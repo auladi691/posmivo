@@ -2,6 +2,7 @@
   "name": "coffee-shop-operating-system",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "build": "TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run build",
