@@ -1,0 +1,651 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import type { Sql } from '@pos/database';
+import { z } from 'zod';
+import {
+  audit,
+  fail,
+  feature,
+  id,
+  money,
+  mutate,
+  permission,
+  routeId,
+  settingsSchema,
+} from '../core.js';
+
+const cartSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: id,
+        quantity: z.number().int().min(1).max(999),
+        optionIds: z.array(id).max(20).default([]),
+      }),
+    )
+    .min(1)
+    .max(100),
+  discount: money.default(0),
+  orderType: z.enum(['dine_in', 'takeaway']).default('takeaway'),
+  tableNumber: z.string().trim().max(24).default(''),
+  note: z.string().max(500).default(''),
+});
+const checkoutSchema = cartSchema.extend({
+  transactionId: id,
+  deviceId: id,
+  createdAt: z.string().datetime(),
+  method: z.enum(['cash', 'qris_static']),
+  tendered: money,
+  confirmed: z.boolean().default(false),
+  reference: z.string().max(120).default(''),
+  expectedTotal: money,
+});
+const tableOrderSchema = cartSchema.extend({
+  deviceId: id,
+  tableNumber: z.string().trim().min(1).max(24),
+  guestCount: z.coerce.number().int().min(1).max(99).default(1),
+});
+const tablePaymentSchema = z.object({
+  deviceId: id,
+  method: z.enum(['cash', 'qris_static']),
+  tendered: money,
+  confirmed: z.boolean().default(false),
+  reference: z.string().max(120).default(''),
+  expectedTotal: money,
+});
+
+async function quote(
+  sql: Sql,
+  req: FastifyRequest,
+  data: z.infer<typeof cartSchema>,
+) {
+  permission(req, 'sales.create');
+  feature(req, 'catalog');
+  const [org] =
+    await sql`select name,settings from organizations where id=${req.user.organizationId}`;
+  const settings = settingsSchema.parse({ name: org!.name, ...org!.settings });
+  if (data.orderType === 'dine_in' && !data.tableNumber)
+    fail(400, 'Isi nomor meja untuk pesanan makan di sini.');
+  const lines = [];
+  const usage = new Map<
+    string,
+    { quantity: number; cost: number; name: string }
+  >();
+  let subtotal = 0;
+  const consume = (
+    ingredientId: string,
+    quantity: number,
+    cost: number,
+    name: string,
+  ) => {
+    const old = usage.get(ingredientId);
+    usage.set(ingredientId, {
+      quantity: (old?.quantity ?? 0) + quantity,
+      cost,
+      name,
+    });
+  };
+  for (const item of data.items) {
+    const [product] =
+      await sql`select p.*,r.id as recipe_id,r.yield_quantity from products p left join recipes r on r.product_id=p.id and r.active where p.id=${item.productId} and p.organization_id=${req.user.organizationId} and p.active`;
+    if (!product)
+      fail(409, 'Salah satu produk tidak tersedia. Muat ulang katalog.');
+    if (!product.recipe_id)
+      fail(409, `Menu ${product.name} belum memiliki resep aktif.`);
+    if (Number(product.yield_quantity) <= 0)
+      fail(409, `Resep ${product.name} tidak memiliki hasil yang valid.`);
+    if (new Set(item.optionIds).size !== item.optionIds.length)
+      fail(400, 'Modifier tidak boleh berulang.');
+    const options = [];
+    let price = Number(product.price);
+    for (const optionId of item.optionIds) {
+      const [option] =
+        await sql`select po.*,i.unit_cost,i.active as ingredient_active from product_options po left join ingredients i on i.id=po.ingredient_id where po.id=${optionId} and po.product_id=${product.id} and po.active`;
+      if (!option) fail(409, 'Modifier tidak tersedia.');
+      price += Number(option.price);
+      options.push({
+        id: option.id,
+        name: option.name,
+        price: Number(option.price),
+      });
+      if (option.ingredient_id) {
+        feature(req, 'inventory');
+        if (!option.ingredient_active) fail(409, 'Bahan modifier tidak aktif.');
+        consume(
+          option.ingredient_id,
+          Number(option.quantity) * item.quantity,
+          Number(option.unit_cost),
+          option.name,
+        );
+      }
+    }
+    feature(req, 'recipes');
+    const ingredients =
+      await sql`select ri.*,i.name,i.unit_cost,i.active from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=${product.recipe_id}`;
+    if (!ingredients.length)
+      fail(409, `Resep ${product.name} belum memiliki bahan.`);
+    for (const ingredient of ingredients) {
+      if (!ingredient.active)
+        fail(409, `Bahan ${ingredient.name} tidak aktif.`);
+      consume(
+        ingredient.ingredient_id,
+        (Number(ingredient.quantity) / Number(product.yield_quantity)) *
+          item.quantity,
+        Number(ingredient.unit_cost),
+        ingredient.name,
+      );
+    }
+    const lineTotal = price * item.quantity;
+    subtotal += lineTotal;
+    lines.push({
+      productId: product.id,
+      recipeId: product.recipe_id ?? null,
+      name: product.name,
+      quantity: item.quantity,
+      unitPrice: price,
+      lineTotal,
+      options,
+    });
+  }
+  if (data.discount > subtotal) fail(400, 'Diskon melebihi subtotal.');
+  if (data.discount > 0) permission(req, 'sales.void');
+  const net = subtotal - data.discount,
+    serviceTotal = Math.round((net * settings.servicePercent) / 100),
+    taxTotal = Math.round(((net + serviceTotal) * settings.taxPercent) / 100);
+  const grandTotal = net + serviceTotal + taxTotal;
+  if (grandTotal > 100_000_000) fail(400, 'Total pesanan melebihi batas.');
+  const costTotal = Math.round(
+    [...usage.values()].reduce((sum, u) => sum + u.quantity * u.cost, 0),
+  );
+  return {
+    lines,
+    subtotal,
+    discountTotal: data.discount,
+    serviceTotal,
+    taxTotal,
+    grandTotal,
+    costTotal,
+    settings,
+    usage,
+  };
+}
+
+async function usageForOpenTable(sql: Sql, orderId: string) {
+  const lines =
+    await sql`select recipe_id,quantity,modifiers from order_items where order_id=${orderId}`;
+  const usage = new Map<
+    string,
+    { quantity: number; cost: number; name: string }
+  >();
+  const consume = (
+    ingredientId: string,
+    quantity: number,
+    cost: number,
+    name: string,
+  ) => {
+    const old = usage.get(ingredientId);
+    usage.set(ingredientId, {
+      quantity: (old?.quantity ?? 0) + quantity,
+      cost,
+      name,
+    });
+  };
+  for (const line of lines) {
+    if (!line.recipe_id)
+      fail(409, 'Salah satu item meja tidak memiliki resep.');
+    const [recipe] =
+      await sql`select yield_quantity from recipes where id=${line.recipe_id}`;
+    if (!recipe || Number(recipe.yield_quantity) <= 0)
+      fail(409, 'Resep salah satu item meja tidak lagi valid.');
+    const ingredients =
+      await sql`select ri.*,i.name,i.unit_cost,i.active from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=${line.recipe_id}`;
+    if (!ingredients.length) fail(409, 'Resep salah satu item meja kosong.');
+    for (const ingredient of ingredients) {
+      if (!ingredient.active)
+        fail(409, `Bahan ${ingredient.name} tidak aktif.`);
+      consume(
+        ingredient.ingredient_id,
+        (Number(ingredient.quantity) / Number(recipe.yield_quantity)) *
+          Number(line.quantity),
+        Number(ingredient.unit_cost),
+        ingredient.name,
+      );
+    }
+    const modifiers = Array.isArray(line.modifiers)
+      ? line.modifiers
+      : JSON.parse(String(line.modifiers ?? '[]'));
+    for (const modifier of modifiers) {
+      const [option] =
+        await sql`select po.*,i.unit_cost,i.active as ingredient_active from product_options po left join ingredients i on i.id=po.ingredient_id where po.id=${modifier.id}`;
+      if (!option?.ingredient_id) continue;
+      if (!option.ingredient_active)
+        fail(409, `Bahan modifier ${option.name} tidak aktif.`);
+      consume(
+        option.ingredient_id,
+        Number(option.quantity) * Number(line.quantity),
+        Number(option.unit_cost),
+        option.name,
+      );
+    }
+  }
+  return {
+    usage,
+    costTotal: Math.round(
+      [...usage.values()].reduce((sum, u) => sum + u.quantity * u.cost, 0),
+    ),
+  };
+}
+
+async function plannedMaterials(sql: Sql, orderId: string) {
+  return sql`select ingredient_id,name,base_unit,sum(quantity) as quantity from (
+    select i.id as ingredient_id,i.name,i.base_unit,(ri.quantity / r.yield_quantity * oi.quantity) as quantity
+      from order_items oi
+      join recipes r on r.id=oi.recipe_id
+      join recipe_items ri on ri.recipe_id=r.id
+      join ingredients i on i.id=ri.ingredient_id
+      where oi.order_id=${orderId} and r.yield_quantity>0
+    union all
+    select i.id as ingredient_id,i.name,i.base_unit,(po.quantity * oi.quantity) as quantity
+      from order_items oi
+      cross join lateral jsonb_array_elements(oi.modifiers) as modifier
+      join product_options po on po.id=(modifier->>'id')::uuid
+      join ingredients i on i.id=po.ingredient_id
+      where oi.order_id=${orderId} and po.ingredient_id is not null
+  ) materials group by ingredient_id,name,base_unit order by name`;
+}
+
+async function consumeStock(
+  tx: Sql,
+  req: FastifyRequest,
+  usage: Map<string, { quantity: number; cost: number; name: string }>,
+  allowNegativeStock: boolean,
+  orderId: string,
+) {
+  for (const [ingredientId, item] of usage) {
+    const [ingredient] =
+      await tx`select requires_expiry from ingredients where id=${ingredientId}`;
+    if (ingredient?.requires_expiry) {
+      const batches =
+        await tx`select * from inventory_batches where outlet_id=${req.user.outletId} and ingredient_id=${ingredientId} and remaining_quantity>0 and expires_at>=current_date order by expires_at,id for update`;
+      const usable = batches.reduce(
+        (total, batch) => total + Number(batch.remaining_quantity),
+        0,
+      );
+      if (usable + 0.00001 < item.quantity)
+        fail(
+          409,
+          `Stok layak pakai ${item.name} tidak mencukupi. Periksa batch yang kedaluwarsa atau terima batch baru.`,
+        );
+      let remaining = item.quantity;
+      for (const batch of batches) {
+        if (remaining <= 0) break;
+        const taken = Math.min(remaining, Number(batch.remaining_quantity));
+        if (!taken) continue;
+        await tx`update inventory_batches set remaining_quantity=remaining_quantity-${taken},updated_at=now() where id=${batch.id}`;
+        await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${ingredientId},${batch.id},'sale',${-taken},'order',${orderId},${req.user.sub},now())`;
+        remaining -= taken;
+      }
+      continue;
+    }
+    const [balance] =
+      await tx`select coalesce(sum(quantity),0) as quantity from inventory_movements where outlet_id=${req.user.outletId} and ingredient_id=${ingredientId}`;
+    if (
+      !allowNegativeStock &&
+      Number(balance!.quantity) + 0.00001 < item.quantity
+    )
+      fail(409, `Stok ${item.name} tidak mencukupi.`);
+    await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${ingredientId},'sale',${-item.quantity},'order',${orderId},${req.user.sub},now())`;
+  }
+}
+
+export const salesRoutes: FastifyPluginAsync = async (app) => {
+  app.addHook('preHandler', app.authenticate);
+  app.post('/devices', async (req) => {
+    permission(req, 'sales.create');
+    const d = z
+      .object({
+        id,
+        name: z.string().min(1).max(100),
+        platform: z.enum(['web', 'android']),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [old] = await tx`select * from devices where id=${d.id}`;
+      if (
+        old &&
+        (old.organization_id !== req.user.organizationId ||
+          old.outlet_id !== req.user.outletId ||
+          old.revoked_at)
+      )
+        fail(409, 'Perangkat terdaftar pada outlet lain atau dinonaktifkan.');
+      const [device] =
+        await tx`insert into devices (id,organization_id,outlet_id,name,platform,last_seen_at) values (${d.id},${req.user.organizationId},${req.user.outletId},${d.name},${d.platform},now()) on conflict(id) do update set last_seen_at=now() returning *`;
+      return device;
+    });
+  });
+  app.get('/table-orders', async (req) => {
+    permission(req, 'sales.create');
+    return {
+      orders:
+        await app.sql`select o.*,count(oi.id)::int as item_lines,coalesce(sum(oi.quantity),0) as item_count from orders o left join order_items oi on oi.order_id=o.id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='open' and o.order_type='dine_in' group by o.id order by o.created_at`,
+    };
+  });
+  app.post('/table-orders', async (req) => {
+    const d = tableOrderSchema.parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      permission(req, 'sales.create');
+      const [device] =
+        await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
+      const [shift] =
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+      if (req.user.features.includes('shifts') && !shift)
+        fail(409, 'Buka shift sebelum membuat tagihan meja.');
+      const q = await quote(tx, req, { ...d, orderType: 'dine_in' });
+      const [existing] =
+        await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`;
+      const orderId = existing?.id ?? randomUUID();
+      const orderNumber =
+        existing?.order_number ??
+        `M-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+      if (existing)
+        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
+      else
+        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.note},${tx.json(q.settings)})`;
+      for (const line of q.lines)
+        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)})`;
+      const [order] = await tx`select * from orders where id=${orderId}`;
+      await audit(
+        tx,
+        req,
+        existing ? 'table_order.items_added' : 'table_order.opened',
+        'order',
+        orderId,
+        {
+          tableNumber: d.tableNumber,
+          guestCount: d.guestCount,
+        },
+      );
+      return order;
+    });
+  });
+  app.post('/table-orders/:id/pay', async (req) => {
+    const d = tablePaymentSchema.parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      permission(req, 'sales.create');
+      feature(req, `payments.${d.method}`);
+      if (d.method === 'qris_static' && (!d.confirmed || !d.reference.trim()))
+        fail(400, 'Konfirmasi dana QRIS dan isi referensi pembayaran.');
+      const [device] =
+        await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
+      const [shift] =
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+      if (req.user.features.includes('shifts') && !shift)
+        fail(409, 'Buka shift sebelum menerima pembayaran.');
+      const [order] =
+        await tx`select * from orders where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' and order_type='dine_in'`;
+      if (!order) fail(404, 'Tagihan meja aktif tidak ditemukan.');
+      if (Number(order.grand_total) !== d.expectedTotal)
+        fail(409, 'Total tagihan meja berubah. Muat ulang pesanan.');
+      if (d.method === 'cash' && d.tendered < Number(order.grand_total))
+        fail(400, 'Uang diterima belum cukup.');
+      const [organization] =
+        await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const settings = settingsSchema.parse({
+        name: organization!.name,
+        ...organization!.settings,
+      });
+      if (d.method === 'qris_static' && !settings.qrisImageUrl)
+        fail(409, 'Gambar QRIS belum dikonfigurasi.');
+      const usage = await usageForOpenTable(tx, order.id);
+      await tx`update orders set status='paid',cost_total=${usage.costTotal},shift_id=${shift?.id ?? null},cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
+      await consumeStock(
+        tx,
+        req,
+        usage.usage,
+        settings.allowNegativeStock,
+        order.id,
+      );
+      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,idempotency_key,paid_at) values (${randomUUID()},${order.id},${d.method},'paid',${order.grand_total},${d.method === 'cash' ? d.tendered : order.grand_total},${d.reference},${String(req.headers['idempotency-key'])},now())`;
+      await audit(tx, req, 'table_order.paid', 'order', order.id, {
+        tableNumber: order.table_number,
+        total: order.grand_total,
+        method: d.method,
+      });
+      return {
+        id: order.id,
+        orderNumber: order.order_number,
+        total: Number(order.grand_total),
+        change:
+          d.method === 'cash' ? d.tendered - Number(order.grand_total) : 0,
+      };
+    });
+  });
+  app.post('/table-orders/:id/cancel', async (req) => {
+    permission(req, 'sales.create');
+    return mutate(app.sql, req, async (tx) => {
+      const [order] =
+        await tx`update orders set status='voided',updated_at=now() where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' and order_type='dine_in' returning *`;
+      if (!order) fail(404, 'Tagihan meja aktif tidak ditemukan.');
+      await audit(tx, req, 'table_order.cancelled', 'order', order.id, {
+        tableNumber: order.table_number,
+      });
+      return { ok: true };
+    });
+  });
+  app.get('/shifts', async (req) => {
+    permission(req, 'sales.create');
+    return {
+      shifts:
+        await app.sql`select s.*,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.outlet_id=${req.user.outletId} and s.organization_id=${req.user.organizationId} order by s.opened_at desc limit 100`,
+    };
+  });
+  app.post('/shifts', async (req) => {
+    permission(req, 'sales.create');
+    feature(req, 'shifts');
+    const d = z.object({ openingCash: money }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      if (
+        (
+          await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`
+        ).length
+      )
+        fail(409, 'Anda masih memiliki shift terbuka.');
+      const [s] =
+        await tx`insert into shifts (organization_id,outlet_id,user_id,opening_cash) values (${req.user.organizationId},${req.user.outletId},${req.user.sub},${d.openingCash}) returning *`;
+      await audit(tx, req, 'shift.opened', 'shift', s!.id, d);
+      return s;
+    });
+  });
+  app.post('/shifts/:id/cash', async (req) => {
+    permission(req, 'sales.create');
+    const d = z
+      .object({
+        amount: z
+          .number()
+          .int()
+          .min(-100_000_000)
+          .max(100_000_000)
+          .refine((n) => n !== 0),
+        reason: z.string().trim().min(3).max(300),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [s] =
+        await tx`select * from shifts where id=${routeId(req)} and outlet_id=${req.user.outletId} and closed_at is null and user_id=${req.user.sub}`;
+      if (!s) fail(404, 'Shift aktif tidak ditemukan.');
+      const [r] =
+        await tx`insert into cash_movements (shift_id,actor_user_id,amount,reason) values (${s.id},${req.user.sub},${d.amount},${d.reason}) returning *`;
+      await audit(tx, req, 'shift.cash_movement', 'shift', s.id, d);
+      return r;
+    });
+  });
+  app.post('/shifts/:id/close', async (req) => {
+    permission(req, 'sales.create');
+    const d = z
+      .object({ closingCash: money, note: z.string().max(500).default('') })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [s] =
+        await tx`select * from shifts where id=${routeId(req)} and outlet_id=${req.user.outletId} and closed_at is null and user_id=${req.user.sub}`;
+      if (!s) fail(404, 'Shift aktif tidak ditemukan.');
+      const [cash] =
+        await tx`select coalesce(sum(p.amount),0) as total from payments p join orders o on o.id=p.order_id where o.shift_id=${s.id} and p.method='cash' and p.status='paid'`;
+      const [movements] =
+        await tx`select coalesce(sum(amount),0) as total from cash_movements where shift_id=${s.id}`;
+      const expected =
+        Number(s.opening_cash) + Number(cash!.total) + Number(movements!.total);
+      const [r] =
+        await tx`update shifts set closing_cash=${d.closingCash},expected_cash=${expected},note=${d.note},closed_at=now() where id=${s.id} returning *`;
+      await audit(tx, req, 'shift.closed', 'shift', s.id, { expected, ...d });
+      return r;
+    });
+  });
+  app.post('/sales/quote', async (req) => {
+    const result = await quote(app.sql, req, cartSchema.parse(req.body));
+    const { usage, costTotal, ...publicQuote } = result;
+    return publicQuote;
+  });
+  app.post('/sales', async (req) => {
+    const d = checkoutSchema.parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      permission(req, 'sales.create');
+      feature(req, `payments.${d.method}`);
+      if (d.method === 'qris_static' && (!d.confirmed || !d.reference.trim()))
+        fail(400, 'Konfirmasi dana QRIS dan isi referensi pembayaran.');
+      const [device] =
+        await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
+      const [shift] =
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+      if (req.user.features.includes('shifts') && !shift)
+        fail(409, 'Buka shift sebelum menerima pembayaran.');
+      const q = await quote(tx, req, d);
+      if (q.grandTotal !== d.expectedTotal)
+        fail(409, 'Harga berubah. Periksa ulang total pesanan.');
+      if (d.method === 'cash' && d.tendered < q.grandTotal)
+        fail(400, 'Uang diterima belum cukup.');
+      if (d.method === 'qris_static' && !q.settings.qrisImageUrl)
+        fail(409, 'Gambar QRIS belum dikonfigurasi.');
+      const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.note},${tx.json(q.settings)})`;
+      for (const line of q.lines)
+        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${d.transactionId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)})`;
+      await consumeStock(
+        tx,
+        req,
+        q.usage,
+        q.settings.allowNegativeStock,
+        d.transactionId,
+      );
+      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,idempotency_key,paid_at) values (${randomUUID()},${d.transactionId},${d.method},'paid',${q.grandTotal},${d.method === 'cash' ? d.tendered : q.grandTotal},${d.reference},${String(req.headers['idempotency-key'])},now())`;
+      await audit(tx, req, 'sale.paid', 'order', d.transactionId, {
+        total: q.grandTotal,
+        method: d.method,
+      });
+      return {
+        id: d.transactionId,
+        orderNumber,
+        total: q.grandTotal,
+        change: d.method === 'cash' ? d.tendered - q.grandTotal : 0,
+      };
+    });
+  });
+  app.get('/sales', async (req) => {
+    permission(req, 'catalog.read');
+    return {
+      orders:
+        await app.sql`select o.*,u.display_name,(select method from payments where order_id=o.id limit 1) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
+    };
+  });
+  for (const path of ['/sales/:id', '/sales/:id/receipt'])
+    app.get(path, async (req) => {
+      if (path.endsWith('/receipt')) feature(req, 'receipts');
+      permission(req, 'catalog.read');
+      const [order] =
+        await app.sql`select o.*,u.display_name,ot.name as outlet_name from orders o join users u on u.id=o.cashier_user_id join outlets ot on ot.id=o.outlet_id where o.id=${routeId(req)} and o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}`;
+      if (!order) fail(404, 'Pesanan tidak ditemukan.');
+      const mayReadInventory = req.user.permissions.includes('inventory.read');
+      const materialStatus = !mayReadInventory
+        ? 'hidden'
+        : order.status === 'open'
+          ? 'planned'
+          : 'consumed';
+      const materials = !mayReadInventory
+        ? []
+        : order.status === 'open'
+          ? await plannedMaterials(app.sql, order.id)
+          : await app.sql`select i.id as ingredient_id,i.name,i.base_unit,abs(sum(im.quantity)) as quantity from inventory_movements im join ingredients i on i.id=im.ingredient_id where im.reference_type='order' and im.reference_id=${order.id} and im.type='sale' group by i.id,i.name,i.base_unit order by i.name`;
+      return {
+        order,
+        items:
+          await app.sql`select * from order_items where order_id=${order.id}`,
+        payments:
+          await app.sql`select * from payments where order_id=${order.id}`,
+        materials,
+        materialStatus,
+      };
+    });
+  app.post('/sales/:id/fulfillment', async (req) => {
+    permission(req, 'catalog.read');
+    const d = z
+      .object({ status: z.enum(['preparing', 'ready', 'served']) })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [o] =
+        await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid'`;
+      if (!o) fail(404, 'Pesanan aktif tidak ditemukan.');
+      const next: Record<string, string> = {
+        queued: 'preparing',
+        preparing: 'ready',
+        ready: 'served',
+      };
+      if (next[o.fulfillment] !== d.status)
+        fail(409, 'Urutan status pesanan tidak valid.');
+      await tx`update orders set fulfillment=${d.status},updated_at=now() where id=${o.id}`;
+      await audit(tx, req, 'order.fulfillment', 'order', o.id, d);
+      return { ok: true };
+    });
+  });
+  app.post('/sales/:id/reverse', async (req) => {
+    const d = z
+      .object({
+        type: z.enum(['void', 'refund']),
+        reason: z.string().trim().min(3).max(500),
+        restock: z.boolean(),
+      })
+      .parse(req.body);
+    permission(req, d.type === 'void' ? 'sales.void' : 'sales.refund');
+    return mutate(app.sql, req, async (tx) => {
+      const [o] =
+        await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId}`;
+      if (!o) fail(404, 'Pesanan tidak ditemukan.');
+      if (o.status !== 'paid')
+        fail(409, 'Pesanan sudah dibatalkan atau dikembalikan.');
+      if (d.type === 'void' && o.fulfillment !== 'queued')
+        fail(409, 'Pesanan sudah diproses. Gunakan refund.');
+      const [shift] =
+        await tx`select closed_at from shifts where id=${o.shift_id ?? null}`;
+      if (shift?.closed_at)
+        fail(
+          409,
+          'Shift transaksi telah ditutup. Refund lintas shift belum didukung.',
+        );
+      await tx`update orders set status=${d.type === 'void' ? 'voided' : 'refunded'},updated_at=now() where id=${o.id}`;
+      await tx`update payments set status='refunded',updated_at=now() where order_id=${o.id}`;
+      await tx`insert into reversals (order_id,actor_user_id,type,reason,restock) values (${o.id},${req.user.sub},${d.type},${d.reason},${d.restock})`;
+      if (d.restock) {
+        const movements =
+          await tx`select ingredient_id,batch_id,quantity from inventory_movements where reference_id=${o.id} and reference_type='order' and type='sale'`;
+        for (const m of movements) {
+          if (m.batch_id)
+            await tx`update inventory_batches set remaining_quantity=remaining_quantity+${-Number(m.quantity)},updated_at=now() where id=${m.batch_id}`;
+          await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reference_type,reference_id,reason,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${m.ingredient_id},${m.batch_id},'adjustment',${-Number(m.quantity)},'reversal',${o.id},${d.reason},${req.user.sub},now())`;
+        }
+      }
+      await audit(tx, req, `sale.${d.type}`, 'order', o.id, d);
+      return { ok: true };
+    });
+  });
+};

@@ -1,0 +1,27 @@
+{
+  "name": "coffee-shop-operating-system",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "build": "TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run build",
+    "dev": "pnpm --filter @pos/contracts build && pnpm --filter @pos/database build && TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run dev --filter=@pos/api --filter=@pos/web",
+    "dev:android": "pnpm --filter @pos/mobile android",
+    "lint": "TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run lint",
+    "test": "TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run test",
+    "typecheck": "TURBO_CONFIG_DIR_PATH=.turbo-config VERCEL_CONFIG_DIR_PATH=.turbo-config turbo run typecheck",
+    "db:generate": "pnpm --filter @pos/database db:generate",
+    "db:migrate": "pnpm --filter @pos/database db:migrate",
+    "db:studio": "pnpm --filter @pos/database db:studio",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "prettier": "^3.9.9",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.7",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  }
+}

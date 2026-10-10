@@ -1,0 +1,277 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
+import argon2 from 'argon2';
+import { featureKeys, permissions, roles } from '@pos/contracts';
+import {
+  audit,
+  fail,
+  id,
+  mutate,
+  name,
+  permission,
+  routeId,
+  settingsSchema,
+} from '../core.js';
+
+export const adminRoutes: FastifyPluginAsync = async (app) => {
+  app.addHook('preHandler', app.authenticate);
+  app.get('/settings', async (req) => {
+    permission(req, 'settings.manage');
+    const [o] =
+      await app.sql`select name,settings from organizations where id=${req.user.organizationId}`;
+    return {
+      settings: settingsSchema.parse({ name: o!.name, ...o!.settings }),
+      flags:
+        await app.sql`select * from feature_flags where organization_id=${req.user.organizationId} order by key`,
+    };
+  });
+  app.put('/settings', async (req) => {
+    permission(req, 'settings.manage');
+    const d = settingsSchema.parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      await tx`update organizations set name=${d.name},settings=${tx.json(d)},updated_at=now() where id=${req.user.organizationId}`;
+      await audit(
+        tx,
+        req,
+        'settings.updated',
+        'organization',
+        req.user.organizationId,
+        d,
+      );
+      return { settings: d };
+    });
+  });
+  app.put('/features', async (req) => {
+    permission(req, 'settings.manage');
+    const d = z
+      .object({
+        key: z.enum(featureKeys),
+        enabled: z.boolean(),
+        outletId: id.nullable().default(null),
+      })
+      .parse(req.body);
+    if (d.enabled && ['offline_sales', 'payments.qris_dynamic'].includes(d.key))
+      fail(409, 'Fitur ini memerlukan integrasi tambahan dan belum tersedia.');
+    return mutate(app.sql, req, async (tx) => {
+      if (
+        d.outletId &&
+        !(
+          await tx`select id from outlets where id=${d.outletId} and organization_id=${req.user.organizationId}`
+        ).length
+      )
+        fail(404, 'Outlet tidak ditemukan.');
+      if (d.enabled && d.key === 'recipes') {
+        const dependencies =
+          await tx`select distinct on (key) key,enabled from feature_flags where organization_id=${req.user.organizationId} and key in ('catalog','inventory') and (outlet_id is null or outlet_id=${d.outletId}) order by key,outlet_id nulls last`;
+        if (dependencies.length < 2 || dependencies.some((f) => !f.enabled))
+          fail(409, 'Aktifkan katalog dan inventory sebelum resep.');
+      }
+      if (
+        !d.enabled &&
+        d.key === 'shifts' &&
+        (
+          await tx`select id from shifts where organization_id=${req.user.organizationId} and closed_at is null`
+        ).length
+      )
+        fail(409, 'Tutup seluruh shift sebelum menonaktifkan fitur.');
+      const [old] =
+        await tx`select id from feature_flags where organization_id=${req.user.organizationId} and key=${d.key} and outlet_id is not distinct from ${d.outletId}::uuid`;
+      if (old)
+        await tx`update feature_flags set enabled=${d.enabled},updated_at=now() where id=${old.id}`;
+      else
+        await tx`insert into feature_flags (organization_id,outlet_id,key,enabled) values (${req.user.organizationId},${d.outletId},${d.key},${d.enabled})`;
+      await audit(tx, req, 'feature.updated', 'feature', d.key, d);
+      return { ok: true };
+    });
+  });
+  app.get('/team', async (req) => {
+    permission(req, 'users.manage');
+    const users =
+      await app.sql`select m.id,m.user_id,m.outlet_id,m.active,u.email,u.display_name,r.key as role from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} order by u.display_name`;
+    const roleList =
+      await app.sql`select r.id,r.key,r.name,coalesce((select json_agg(permission_key order by permission_key) from role_permissions where role_id=r.id),'[]') as permissions from roles r where r.organization_id=${req.user.organizationId} order by r.key`;
+    return { users, roles: roleList, permissions };
+  });
+  app.post('/team', async (req) => {
+    permission(req, 'users.manage');
+    const d = z
+      .object({
+        displayName: name,
+        email: z.string().trim().toLowerCase().email(),
+        password: z.string().min(8).max(200),
+        role: z.enum(roles),
+        outletId: id.nullable(),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      if (req.user.role !== 'owner' && d.role === 'owner')
+        fail(403, 'Hanya owner dapat membuat owner lain.');
+      if (
+        d.outletId &&
+        !(
+          await tx`select id from outlets where id=${d.outletId} and organization_id=${req.user.organizationId}`
+        ).length
+      )
+        fail(404, 'Outlet tidak ditemukan.');
+      if ((await tx`select id from users where lower(email)=${d.email}`).length)
+        fail(409, 'Email telah digunakan.');
+      const [role] =
+        await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
+      const grants =
+        await tx`select permission_key from role_permissions where role_id=${role!.id}`;
+      if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
+        fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
+      const hash = await argon2.hash(d.password, { type: argon2.argon2id });
+      const [user] =
+        await tx`insert into users (email,display_name,password_hash) values (${d.email},${d.displayName},${hash}) returning id`;
+      const [m] =
+        await tx`insert into memberships (organization_id,outlet_id,user_id,role_id) values (${req.user.organizationId},${d.outletId},${user!.id},${role!.id}) returning id`;
+      await audit(tx, req, 'member.created', 'membership', m!.id, {
+        email: d.email,
+        role: d.role,
+        outletId: d.outletId,
+      });
+      return { id: m!.id };
+    });
+  });
+  app.put('/team/:id', async (req) => {
+    permission(req, 'users.manage');
+    const d = z
+      .object({ active: z.boolean(), role: z.enum(roles) })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [m] =
+        await tx`select m.*,r.key as role from memberships m join roles r on r.id=m.role_id where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
+      if (!m) fail(404, 'Anggota tidak ditemukan.');
+      if (m.user_id === req.user.sub)
+        fail(409, 'Perubahan akses sendiri tidak diizinkan.');
+      if (
+        req.user.role !== 'owner' &&
+        (m.role === 'owner' || d.role === 'owner')
+      )
+        fail(403, 'Hanya owner dapat mengubah akses owner.');
+      const [role] =
+        await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
+      const grants =
+        await tx`select permission_key from role_permissions where role_id=${role!.id}`;
+      if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
+        fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
+      await tx`update memberships set active=${d.active},role_id=${role!.id},updated_at=now() where id=${m.id}`;
+      await tx`update sessions set revoked_at=now() where user_id=${m.user_id}`;
+      await audit(tx, req, 'member.updated', 'membership', m.id, d);
+      return { ok: true };
+    });
+  });
+  app.delete('/team/:id', async (req) => {
+    permission(req, 'users.manage');
+    return mutate(app.sql, req, async (tx) => {
+      if (req.user.role !== 'owner')
+        fail(403, 'Hanya owner yang dapat menghapus anggota tim.');
+      const [member] =
+        await tx`select m.*,r.key as role from memberships m join roles r on r.id=m.role_id where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
+      if (!member) fail(404, 'Anggota tidak ditemukan.');
+      if (member.user_id === req.user.sub)
+        fail(409, 'Akun owner yang sedang dipakai tidak dapat dihapus.');
+      if (member.role === 'owner') {
+        const [owners] =
+          await tx`select count(*)::int as count from memberships m join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} and m.active and r.key='owner'`;
+        if (Number(owners!.count) <= 1)
+          fail(409, 'Minimal satu owner aktif harus tetap tersedia.');
+      }
+      await tx`delete from memberships where id=${member.id}`;
+      await tx`update sessions set revoked_at=now() where user_id=${member.user_id} and revoked_at is null`;
+      await audit(tx, req, 'member.deleted', 'membership', member.id, {
+        userId: member.user_id,
+        role: member.role,
+      });
+      return { ok: true };
+    });
+  });
+  app.put('/team/:id/password', async (req) => {
+    permission(req, 'users.manage');
+    const d = z
+      .object({ password: z.string().min(8).max(200) })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      if (req.user.role !== 'owner')
+        fail(403, 'Hanya owner yang dapat mengatur ulang kata sandi anggota.');
+      const [member] =
+        await tx`select m.id,m.user_id from memberships m where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
+      if (!member) fail(404, 'Anggota tidak ditemukan.');
+      const passwordHash = await argon2.hash(d.password, {
+        type: argon2.argon2id,
+      });
+      await tx`update users set password_hash=${passwordHash},updated_at=now() where id=${member.user_id}`;
+      await tx`update sessions set revoked_at=now() where user_id=${member.user_id} and revoked_at is null`;
+      await audit(tx, req, 'member.password_reset', 'membership', member.id, {
+        userId: member.user_id,
+      });
+      return { ok: true };
+    });
+  });
+  app.put('/roles/:id', async (req) => {
+    permission(req, 'roles.manage');
+    const d = z
+      .object({ permissions: z.array(z.enum(permissions)) })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [role] =
+        await tx`select * from roles where id=${routeId(req)} and organization_id=${req.user.organizationId}`;
+      if (!role) fail(404, 'Role tidak ditemukan.');
+      if (role.key === 'owner')
+        fail(409, 'Izin dasar owner tidak dapat diubah.');
+      if (d.permissions.some((p) => !req.user.permissions.includes(p)))
+        fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
+      await tx`delete from role_permissions where role_id=${role.id}`;
+      for (const p of new Set(d.permissions))
+        await tx`insert into role_permissions (role_id,permission_key) values (${role.id},${p})`;
+      await audit(tx, req, 'role.permissions_updated', 'role', role.id, d);
+      return { ok: true };
+    });
+  });
+  app.post('/outlets', async (req) => {
+    permission(req, 'organization.manage');
+    const d = z
+      .object({
+        name,
+        code: z
+          .string()
+          .trim()
+          .regex(/^[A-Z0-9_-]{2,20}$/),
+        timezone: z
+          .enum(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'])
+          .default('Asia/Jakarta'),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [o] =
+        await tx`insert into outlets (organization_id,name,code,timezone) values (${req.user.organizationId},${d.name},${d.code},${d.timezone}) returning *`;
+      await audit(tx, req, 'outlet.created', 'outlet', o!.id, d);
+      return o;
+    });
+  });
+  app.get('/audit', async (req) => {
+    permission(req, 'audit.read');
+    return {
+      events:
+        await app.sql`select a.id,a.action,a.entity_type,a.entity_id,a.metadata,a.created_at,u.display_name from audit_logs a left join users u on u.id=a.actor_user_id where a.organization_id=${req.user.organizationId} and a.outlet_id=${req.user.outletId} order by a.created_at desc limit 300`,
+    };
+  });
+  app.get('/devices', async (req) => {
+    permission(req, 'settings.manage');
+    return {
+      devices:
+        await app.sql`select * from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc`,
+    };
+  });
+  app.post('/devices/:id/revoke', async (req) => {
+    permission(req, 'settings.manage');
+    return mutate(app.sql, req, async (tx) => {
+      const [d] =
+        await tx`update devices set revoked_at=now() where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} returning id`;
+      if (!d) fail(404, 'Perangkat tidak ditemukan.');
+      await audit(tx, req, 'device.revoked', 'device', d.id);
+      return { ok: true };
+    });
+  });
+};

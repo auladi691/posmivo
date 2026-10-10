@@ -1,0 +1,807 @@
+'use client';
+import { useState } from 'react';
+import { api, date, number, Row, rupiah } from './lib';
+import { Empty, Field, Modal, Table } from './components';
+import { ErrorLine, Form, Heading, useApp, useData } from './page';
+
+export function Catalog() {
+  const { data, error } = useData('/catalog');
+  const { can, has, changed } = useApp();
+  const [modal, setModal] = useState(''),
+    [selected, setSelected] = useState<Row | null>(null),
+    [search, setSearch] = useState('');
+  const done = () => {
+    setModal('');
+    setSelected(null);
+    changed();
+  };
+  const products =
+    data?.products.filter((p: Row) =>
+      `${p.name} ${p.sku}`.toLowerCase().includes(search.toLowerCase()),
+    ) ?? [];
+  return (
+    <>
+      <Heading
+        title="Menu & resep."
+        description="Harga dan resep yang sama untuk setiap pesanan."
+      >
+        {can('catalog.manage') && (
+          <>
+            <button onClick={() => setModal('category')}>+ Kategori</button>
+            <button
+              className="primary"
+              onClick={() => {
+                setSelected(null);
+                setModal('product');
+              }}
+            >
+              + Produk
+            </button>
+          </>
+        )}
+      </Heading>
+      <ErrorLine error={error} />
+      <div className="toolbar">
+        <input
+          aria-label="Cari menu"
+          placeholder="Cari nama atau SKU…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <span className="muted">{data?.products.length ?? 0} produk</span>
+      </div>
+      <Table
+        rows={products}
+        empty="Tambahkan menu pertama Anda"
+        columns={[
+          {
+            label: 'Produk',
+            render: (p) => (
+              <div className="productCell">
+                {p.image_url ? (
+                  <img
+                    src={p.image_url}
+                    alt=""
+                    className="productThumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span className="productThumb productFallback">
+                    {p.name[0]}
+                  </span>
+                )}
+                <span>
+                  <strong>{p.name}</strong>
+                  <small className="cellSub">{p.sku}</small>
+                </span>
+              </div>
+            ),
+          },
+          {
+            label: 'Kategori',
+            render: (p) =>
+              data?.categories.find((c: Row) => c.id === p.category_id)?.name ??
+              'Tidak tersedia',
+          },
+          { label: 'Harga', render: (p) => rupiah(p.price) },
+          {
+            label: 'Resep',
+            render: (p) =>
+              p.recipe_id
+                ? `v${p.recipe_version} · ${p.recipe.length} bahan`
+                : 'Belum diatur',
+          },
+          {
+            label: 'Status',
+            render: (p) => (
+              <span className={`badge ${p.active ? 'paid' : 'voided'}`}>
+                {p.active ? 'Aktif' : 'Arsip'}
+              </span>
+            ),
+          },
+          {
+            label: 'Tindakan',
+            render: (p) =>
+              can('catalog.manage') ? (
+                <div className="rowActions">
+                  <button
+                    onClick={() => {
+                      setSelected(p);
+                      setModal('product');
+                    }}
+                  >
+                    Edit
+                  </button>
+                  {has('recipes') && (
+                    <button
+                      onClick={() => {
+                        setSelected(p);
+                        setModal('recipe');
+                      }}
+                    >
+                      Resep
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setSelected(p);
+                      setModal('option');
+                    }}
+                  >
+                    Modifier ({p.options.length})
+                  </button>
+                </div>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+        ]}
+      />
+      {modal === 'category' && (
+        <Modal title="Kategori baru" onClose={() => setModal('')}>
+          <Form submit={(d) => api('/categories', 'POST', d)} onDone={done}>
+            <Field label="Nama kategori" name="name" />
+          </Form>
+        </Modal>
+      )}
+      {modal === 'product' && (
+        <Modal
+          title={selected ? 'Edit produk' : 'Produk baru'}
+          onClose={() => setModal('')}
+        >
+          <Form
+            submit={(d) =>
+              api(
+                selected ? `/products/${selected.id}` : '/products',
+                selected ? 'PUT' : 'POST',
+                {
+                  ...d,
+                  price: Number(d.price),
+                  categoryId: d.categoryId || null,
+                  imageUrl: d.imageUrl || '',
+                  active: d.active === 'true',
+                },
+              )
+            }
+            onDone={done}
+          >
+            <div className="formGrid">
+              <Field label="Nama produk" name="name" value={selected?.name} />
+              <Field label="SKU unik" name="sku" value={selected?.sku} />
+              <Field
+                label="Harga (Rp)"
+                name="price"
+                type="number"
+                min={0}
+                step="1"
+                value={selected?.price}
+              />
+              <Field
+                label="URL foto produk"
+                name="imageUrl"
+                type="url"
+                required={false}
+                value={selected?.image_url}
+              />
+              <Field
+                label="Kategori"
+                name="categoryId"
+                required={false}
+                value={selected?.category_id}
+                options={[
+                  { value: '', label: 'Tanpa kategori' },
+                  ...(data?.categories ?? []).map((c: Row) => ({
+                    value: c.id,
+                    label: c.name,
+                  })),
+                ]}
+              />
+              <Field
+                label="Status"
+                name="active"
+                value={String(selected?.active ?? true)}
+                options={[
+                  { value: 'true', label: 'Aktif' },
+                  { value: 'false', label: 'Arsip' },
+                ]}
+              />
+            </div>
+          </Form>
+        </Modal>
+      )}
+      {modal === 'recipe' && selected && (
+        <RecipeEditor product={selected} onClose={done} />
+      )}
+      {modal === 'option' && selected && (
+        <Options product={selected} onClose={done} />
+      )}
+    </>
+  );
+}
+function RecipeEditor({
+  product,
+  onClose,
+}: {
+  product: Row;
+  onClose: () => void;
+}) {
+  const { data, error } = useData('/inventory');
+  const [items, setItems] = useState<Row[]>(
+    product.recipe.map((r: Row) => ({
+      ingredientId: r.ingredientId,
+      quantity: Number(r.quantity),
+    })),
+  );
+  return (
+    <Modal title={`Resep · ${product.name}`} onClose={onClose}>
+      <p className="muted">
+        Jumlah bahan untuk satu porsi. Menyimpan membuat versi resep baru;
+        transaksi lama tetap memakai versi sebelumnya.
+      </p>
+      <ErrorLine error={error} />
+      <Form
+        submit={() =>
+          api(`/products/${product.id}/recipe`, 'PUT', {
+            items: items.map((i) => ({
+              ingredientId: i.ingredientId,
+              quantity: Number(i.quantity),
+            })),
+          })
+        }
+        onDone={onClose}
+      >
+        {items.map((item, index) => (
+          <div className="recipeLine" key={index}>
+            <select
+              aria-label={`Bahan ${index + 1}`}
+              required
+              value={item.ingredientId}
+              onChange={(e) =>
+                setItems(
+                  items.map((it, j) =>
+                    j === index ? { ...it, ingredientId: e.target.value } : it,
+                  ),
+                )
+              }
+            >
+              <option value="">Pilih bahan</option>
+              {data?.ingredients
+                .filter((i: Row) => i.active)
+                .map((i: Row) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name} ({i.base_unit})
+                  </option>
+                ))}
+            </select>
+            <input
+              aria-label={`Jumlah bahan ${index + 1}`}
+              type="number"
+              min="0.0001"
+              step="0.0001"
+              required
+              value={item.quantity}
+              onChange={(e) =>
+                setItems(
+                  items.map((it, j) =>
+                    j === index ? { ...it, quantity: e.target.value } : it,
+                  ),
+                )
+              }
+            />
+            <button
+              type="button"
+              aria-label={`Hapus bahan ${index + 1}`}
+              onClick={() => setItems(items.filter((_, j) => j !== index))}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() =>
+            setItems([...items, { ingredientId: '', quantity: 1 }])
+          }
+        >
+          + Tambah bahan
+        </button>
+      </Form>
+    </Modal>
+  );
+}
+function Options({ product, onClose }: { product: Row; onClose: () => void }) {
+  const { has } = useApp();
+  const { data: inventory } = useData('/inventory');
+  const [error, setError] = useState('');
+  const [options, setOptions] = useState(product.options as Row[]);
+  return (
+    <Modal title={`Modifier · ${product.name}`} onClose={onClose}>
+      <p className="muted">
+        Tambahan harga untuk pilihan seperti ukuran atau extra shot. Pilih bahan
+        untuk menghitung pemakaian stok tambahan.
+      </p>
+      <ErrorLine error={error} />
+      {options.map((o) => (
+        <div className="alertItem" key={o.id}>
+          <span>
+            {o.name} · {rupiah(o.price)}
+          </span>
+          <button
+            onClick={async () => {
+              try {
+                await api(`/options/${o.id}`, 'DELETE', {});
+                setOptions(options.filter((x) => x.id !== o.id));
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          >
+            Arsipkan
+          </button>
+        </div>
+      ))}
+      <Form
+        submit={(d) =>
+          api(`/products/${product.id}/options`, 'POST', {
+            name: d.name,
+            price: Number(d.price),
+            ingredientId: d.ingredientId || null,
+            quantity: Number(d.quantity || 0),
+          })
+        }
+        onDone={onClose}
+      >
+        <Field label="Nama pilihan" name="name" />
+        <Field
+          label="Tambahan harga (Rp)"
+          name="price"
+          type="number"
+          min={0}
+          step="1"
+          value={0}
+        />
+        {has('inventory') && (
+          <>
+            <Field
+              label="Bahan tambahan (opsional)"
+              name="ingredientId"
+              required={false}
+              options={[
+                { value: '', label: 'Tanpa bahan tambahan' },
+                ...(inventory?.ingredients ?? [])
+                  .filter((i: Row) => i.active)
+                  .map((i: Row) => ({
+                    value: i.id,
+                    label: i.name + ' (' + i.base_unit + ')',
+                  })),
+              ]}
+            />
+            <Field
+              label="Jumlah pemakaian bahan"
+              name="quantity"
+              type="number"
+              min={0}
+              value={0}
+            />
+          </>
+        )}
+      </Form>
+    </Modal>
+  );
+}
+export function Inventory() {
+  const { data, error } = useData('/inventory', 15000);
+  const { me, can, changed } = useApp();
+  const [modal, setModal] = useState(''),
+    [selected, setSelected] = useState<Row | null>(null),
+    [search, setSearch] = useState(''),
+    [movementType, setMovementType] = useState('waste'),
+    [historyFilter, setHistoryFilter] = useState('all');
+  const done = () => {
+    setModal('');
+    setSelected(null);
+    changed();
+  };
+  return (
+    <>
+      <Heading
+        title="Persediaan."
+        description="Setiap perubahan stok tercatat, dari penerimaan sampai cangkir terakhir."
+      >
+        {can('inventory.manage') && (
+          <button
+            className="primary"
+            onClick={() => {
+              setSelected(null);
+              setModal('ingredient');
+            }}
+          >
+            + Bahan
+          </button>
+        )}
+      </Heading>
+      <ErrorLine error={error} />
+      {!!data?.expiryAlerts.length && (
+        <section className="stockAlert expiryAlert">
+          <div>
+            <span className="kicker">Perlu perhatian</span>
+            <h2>Batch mendekati atau melewati kedaluwarsa</h2>
+            <p>
+              Batch kedaluwarsa tidak akan dipakai saat transaksi. Catat waste
+              atau lakukan koreksi setelah pemeriksaan fisik.
+            </p>
+          </div>
+          <div className="expiryAlertItems">
+            {data.expiryAlerts.slice(0, 5).map((batch: Row) => (
+              <div key={batch.id}>
+                <strong>{batch.name}</strong>
+                <span>
+                  {number(batch.remaining_quantity)} {batch.base_unit} ·{' '}
+                  {new Date(`${batch.expires_at}T00:00:00`).toLocaleDateString(
+                    'id-ID',
+                    { dateStyle: 'medium' },
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <div className="toolbar">
+        <input
+          aria-label="Cari bahan"
+          placeholder="Cari bahan…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <span className="muted">Stok outlet aktif</span>
+      </div>
+      <Table
+        rows={
+          data?.ingredients.filter((i: Row) =>
+            i.name.toLowerCase().includes(search.toLowerCase()),
+          ) ?? []
+        }
+        empty="Belum ada bahan baku"
+        columns={[
+          {
+            label: 'Bahan',
+            render: (i) => (
+              <>
+                <strong>{i.name}</strong>
+                <small className="cellSub">
+                  {i.sku} · {i.active ? 'Aktif' : 'Arsip'}
+                </small>
+              </>
+            ),
+          },
+          {
+            label: 'Saldo',
+            render: (i) => (
+              <strong
+                className={
+                  Number(i.requires_expiry ? i.usable_balance : i.balance) <=
+                  Number(i.reorder_point)
+                    ? 'warningText'
+                    : ''
+                }
+              >
+                {number(i.requires_expiry ? i.usable_balance : i.balance)}{' '}
+                {i.base_unit}
+              </strong>
+            ),
+          },
+          {
+            label: 'Kedaluwarsa',
+            render: (i) =>
+              i.requires_expiry ? (
+                <>
+                  {Number(i.expired_balance) > 0 && (
+                    <strong className="warningText">
+                      Kedaluwarsa {number(i.expired_balance)} {i.base_unit}
+                    </strong>
+                  )}
+                  <small className="cellSub">
+                    {i.next_expiry_at
+                      ? `Batch berikutnya: ${new Date(`${i.next_expiry_at}T00:00:00`).toLocaleDateString('id-ID', { dateStyle: 'medium' })}`
+                      : 'Tidak ada batch layak pakai'}
+                  </small>
+                </>
+              ) : (
+                'Tidak dilacak'
+              ),
+          },
+          {
+            label: 'Batas minimum',
+            render: (i) => `${number(i.reorder_point)} ${i.base_unit}`,
+          },
+          { label: 'Biaya / satuan', render: (i) => rupiah(i.unit_cost) },
+          {
+            label: 'Tindakan',
+            render: (i) =>
+              can('inventory.manage') ? (
+                <div className="rowActions">
+                  <button
+                    onClick={() => {
+                      setSelected(i);
+                      setModal('ingredient');
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    title="Salin ID untuk modifier"
+                    onClick={() => navigator.clipboard.writeText(i.id)}
+                  >
+                    Salin ID
+                  </button>
+                </div>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+        ]}
+      />
+      <div className="sectionTitle spaced">
+        <h2>Riwayat bahan baku</h2>
+        <span className="muted">200 catatan terakhir</span>
+      </div>
+      <div className="tabs">
+        <button
+          className={historyFilter === 'all' ? 'selected' : ''}
+          onClick={() => setHistoryFilter('all')}
+        >
+          Semua pergerakan
+        </button>
+        <button
+          className={historyFilter === 'sale' ? 'selected' : ''}
+          onClick={() => setHistoryFilter('sale')}
+        >
+          Pemakaian untuk penjualan
+        </button>
+      </div>
+      <Table
+        rows={
+          data?.movements.filter(
+            (movement: Row) =>
+              historyFilter === 'all' || movement.type === historyFilter,
+          ) ?? []
+        }
+        empty="Belum ada pergerakan stok"
+        columns={[
+          { label: 'Waktu', render: (r) => date(r.occurred_at) },
+          { label: 'Bahan', render: (r) => r.name },
+          {
+            label: 'Jenis',
+            render: (r) =>
+              (
+                ({
+                  receiving: 'Penerimaan',
+                  sale: 'Penjualan',
+                  waste: 'Waste',
+                  adjustment: 'Penyesuaian',
+                  count: 'Opname',
+                  transfer_in: 'Transfer masuk',
+                  transfer_out: 'Transfer keluar',
+                }) as Row
+              )[r.type],
+          },
+          {
+            label: 'Jumlah',
+            render: (r) => (
+              <span className={Number(r.quantity) < 0 ? 'warningText' : ''}>
+                {r.type === 'sale'
+                  ? 'Terpakai '
+                  : Number(r.quantity) > 0
+                    ? '+'
+                    : ''}
+                {number(
+                  r.type === 'sale' ? Math.abs(Number(r.quantity)) : r.quantity,
+                )}{' '}
+                {r.base_unit}
+              </span>
+            ),
+          },
+          {
+            label: 'Dipakai untuk',
+            render: (r) =>
+              r.type === 'sale' ? (
+                <>
+                  <strong>{r.order_number}</strong>
+                  <small className="cellSub">
+                    {r.menu_names || 'Menu pesanan'}
+                  </small>
+                </>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+          {
+            label: 'Saldo setelah',
+            render: (r) => `${number(r.balance_after)} ${r.base_unit}`,
+          },
+          {
+            label: 'Batch',
+            render: (r) =>
+              r.expires_at ? (
+                <>
+                  <strong>{r.lot_code || 'Tidak tersedia'}</strong>
+                  <small className="cellSub">
+                    Kedaluwarsa{' '}
+                    {new Date(`${r.expires_at}T00:00:00`).toLocaleDateString(
+                      'id-ID',
+                      { dateStyle: 'medium' },
+                    )}
+                  </small>
+                </>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+          { label: 'Catatan', render: (r) => r.reason || 'Tidak ada catatan' },
+          { label: 'Petugas', render: (r) => r.display_name },
+        ]}
+      />
+      {modal === 'ingredient' && (
+        <Modal
+          title={selected ? 'Edit bahan' : 'Bahan baru'}
+          onClose={() => setModal('')}
+        >
+          <Form
+            submit={(d) =>
+              api(
+                selected ? `/ingredients/${selected.id}` : '/ingredients',
+                selected ? 'PUT' : 'POST',
+                {
+                  ...d,
+                  unitCost: Number(d.unitCost),
+                  reorderPoint: Number(d.reorderPoint),
+                  initialQuantity: Number(d.initialQuantity || 0),
+                  active: d.active === 'true',
+                },
+              )
+            }
+            onDone={done}
+          >
+            <div className="formGrid">
+              <Field label="Nama bahan" name="name" value={selected?.name} />
+              <Field label="SKU unik" name="sku" value={selected?.sku} />
+              <Field
+                label="Satuan dasar"
+                name="baseUnit"
+                value={selected?.base_unit ?? 'g'}
+                options={['g', 'ml', 'pcs'].map((v) => ({
+                  value: v,
+                  label: v,
+                }))}
+              />
+              <Field
+                label="Biaya per satuan (Rp)"
+                name="unitCost"
+                type="number"
+                min={0}
+                value={selected?.unit_cost ?? 0}
+              />
+              <Field
+                label="Batas minimum stok"
+                name="reorderPoint"
+                type="number"
+                min={0}
+                value={selected?.reorder_point ?? 0}
+              />
+              <Field
+                label={
+                  selected ? 'Stok tambahan (opsional)' : 'Stok awal (opsional)'
+                }
+                name="initialQuantity"
+                type="number"
+                min={0}
+                value={0}
+              />
+              <Field
+                label="Tanggal kedaluwarsa (opsional)"
+                name="expiryDate"
+                type="date"
+                required={false}
+              />
+              <Field
+                label="Kode batch / lot supplier (opsional)"
+                name="lotCode"
+                required={false}
+              />
+              <Field
+                label="Status"
+                name="active"
+                value={String(selected?.active ?? true)}
+                options={[
+                  { value: 'true', label: 'Aktif' },
+                  { value: 'false', label: 'Arsip' },
+                ]}
+              />
+            </div>
+          </Form>
+          {selected && (
+            <button
+              type="button"
+              onClick={() => {
+                setMovementType('waste');
+                setModal('movement');
+              }}
+            >
+              Koreksi stok / catat waste
+            </button>
+          )}
+        </Modal>
+      )}
+      {modal === 'movement' && (
+        <Modal title="Tambah / koreksi stok" onClose={() => setModal('')}>
+          <p className="muted">
+            Gunakan untuk mencatat waste, stock opname, atau koreksi stok.
+            Penerimaan bahan dan tanggal kedaluwarsa dicatat dari formulir Edit
+            bahan. Penjualan dicatat otomatis oleh kasir.
+          </p>
+          <Form
+            submit={(d) =>
+              api('/inventory/movements', 'POST', {
+                ...d,
+                quantity: Number(d.quantity),
+                destinationOutletId: d.destinationOutletId || undefined,
+                expiryDate: d.expiryDate || '',
+              })
+            }
+            onDone={done}
+          >
+            <Field
+              label="Bahan"
+              name="ingredientId"
+              value={selected?.id}
+              options={(data?.ingredients ?? [])
+                .filter((i: Row) => i.active)
+                .map((i: Row) => ({
+                  value: i.id,
+                  label: `${i.name} (${i.base_unit})`,
+                }))}
+            />
+            <Field
+              label="Jenis pencatatan"
+              name="type"
+              value={movementType}
+              onChange={setMovementType}
+              options={[
+                { value: 'waste', label: 'Bahan terbuang / waste' },
+                { value: 'count', label: 'Stock opname · jumlah aktual' },
+                { value: 'adjustment', label: 'Penyesuaian (+ / −)' },
+                { value: 'transfer', label: 'Transfer ke outlet lain' },
+              ]}
+            />
+            <Field
+              label={
+                movementType === 'count'
+                  ? 'Jumlah fisik yang dihitung'
+                  : 'Jumlah (dalam satuan dasar)'
+              }
+              name="quantity"
+              type="number"
+              min={movementType === 'adjustment' ? undefined : 0}
+            />
+            {movementType === 'transfer' && (
+              <Field
+                label="Outlet tujuan"
+                name="destinationOutletId"
+                options={me.outlets
+                  .filter((o: Row) => o.id !== me.user.outletId)
+                  .map((o: Row) => ({ value: o.id, label: o.name }))}
+              />
+            )}
+            <Field
+              label="Alasan / nomor dokumen"
+              name="reason"
+              type="textarea"
+            />
+          </Form>
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Coffee Shop POS",
+    "slug": "coffee-shop-pos",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "scheme": "coffeeshoppos",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.coffeeshop.pos"
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-sharing"]
+  }
+}

@@ -1,0 +1,730 @@
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase } from '@pos/database';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { buildApp } from './app.js';
+
+const adminUrl = process.env.TEST_DATABASE_URL;
+describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
+  const testName = `pos_test_${randomUUID().replaceAll('-', '')}`;
+  let admin: ReturnType<typeof createDatabase>,
+    db: ReturnType<typeof createDatabase>,
+    app: Awaited<ReturnType<typeof buildApp>>;
+  let owner = '',
+    cashier = '',
+    ingredient = '',
+    perishableIngredient = '',
+    product = '',
+    perishableProduct = '',
+    outlet = '',
+    shift = '',
+    sale = '',
+    staffMembership = '';
+  const device = randomUUID();
+  async function call(
+    method: string,
+    url: string,
+    body?: unknown,
+    token = owner,
+    key = randomUUID(),
+  ) {
+    return app.inject({
+      method: method as 'GET',
+      url: `/v1${url}`,
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        'idempotency-key': key,
+      },
+      payload: body as Record<string, unknown> | undefined,
+    });
+  }
+  beforeAll(async () => {
+    admin = createDatabase(adminUrl!);
+    await admin.client`create database ${admin.client(testName)}`;
+    const url = new URL(adminUrl!);
+    url.pathname = `/${testName}`;
+    db = createDatabase(url.toString());
+    await migrate(db.db, {
+      migrationsFolder: fileURLToPath(
+        new URL('../../../packages/database/drizzle', import.meta.url),
+      ),
+    });
+    app = await buildApp({
+      NODE_ENV: 'test',
+      API_HOST: '127.0.0.1',
+      API_PORT: 4000,
+      DATABASE_URL: url.toString(),
+      JWT_SECRET: 'test-only-012345678901234567890123456789',
+      WEB_ORIGIN: 'http://localhost:3000',
+    });
+  }, 30000);
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    if (admin) {
+      await admin.client`drop database if exists ${admin.client(testName)}`;
+      await admin.close();
+    }
+  }, 30000);
+  it('bootstraps once and stores revocable authenticated scope', async () => {
+    const response = await call(
+      'POST',
+      '/auth/setup',
+      {
+        businessName: 'Test Kedai',
+        outletName: 'Jakarta',
+        displayName: 'Owner',
+        email: 'owner@example.test',
+        password: 'testing-pass-2026',
+      },
+      '',
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    owner = response.json().accessToken;
+    const me = await call('GET', '/auth/me');
+    expect(me.statusCode, me.body).toBe(200);
+    outlet = me.json().user.outletId;
+    expect(
+      (
+        await call(
+          'POST',
+          '/auth/setup',
+          {
+            businessName: 'Other',
+            outletName: 'Other',
+            displayName: 'Other',
+            email: 'other@example.test',
+            password: 'testing-pass-2026',
+          },
+          '',
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect((await call('GET', '/inventory', undefined, '')).statusCode).toBe(
+      401,
+    );
+  });
+  it('creates ingredients, products, immutable recipes and initial stock', async () => {
+    let r = await call('POST', '/ingredients', {
+      name: 'Beans',
+      sku: 'BEAN',
+      baseUnit: 'g',
+      unitCost: 100,
+      reorderPoint: 20,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    ingredient = r.json().id;
+    r = await call('POST', '/ingredients', {
+      name: 'Milk',
+      sku: 'MILK',
+      baseUnit: 'ml',
+      unitCost: 20,
+      reorderPoint: 50,
+      initialQuantity: 10,
+      expiryDate: '2099-03-01',
+      lotCode: 'MILK-INITIAL',
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    perishableIngredient = r.json().id;
+    r = await call('POST', '/products', {
+      name: 'Espresso',
+      sku: 'ESP',
+      price: 20000,
+      imageUrl: 'https://images.example.test/espresso.jpg',
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    product = r.json().id;
+    r = await call('POST', '/products', {
+      name: 'Latte',
+      sku: 'LATTE',
+      price: 25000,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    perishableProduct = r.json().id;
+    expect((await call('GET', '/catalog')).json().products[0].image_url).toBe(
+      'https://images.example.test/espresso.jpg',
+    );
+    r = await call('PUT', `/products/${product}/recipe`, {
+      items: [{ ingredientId: ingredient, quantity: 18 }],
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    r = await call('PUT', `/products/${perishableProduct}/recipe`, {
+      items: [{ ingredientId: perishableIngredient, quantity: 100 }],
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    r = await call('POST', '/inventory/movements', {
+      ingredientId: ingredient,
+      type: 'receiving',
+      quantity: 100,
+      reason: 'Initial receipt',
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(100);
+  });
+  it('validates negative prices and duplicate recipe ingredients', async () => {
+    expect(
+      (
+        await call('POST', '/products', {
+          name: 'Invalid',
+          sku: 'BAD',
+          price: -1,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('PUT', `/products/${product}/recipe`, {
+          items: [
+            { ingredientId: ingredient, quantity: 18 },
+            { ingredientId: ingredient, quantity: 2 },
+          ],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (await call('PUT', `/products/${product}/recipe`, { items: [] }))
+        .statusCode,
+    ).toBe(400);
+    const unlinked = await call('POST', '/products', {
+      name: 'Menu tanpa resep',
+      sku: 'NO-RECIPE',
+      price: 18000,
+    });
+    expect(unlinked.statusCode, unlinked.body).toBe(200);
+    expect(
+      (await call('GET', '/catalog?sellable=true'))
+        .json()
+        .products.map((p: { id: string }) => p.id),
+    ).not.toContain(unlinked.json().id);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId: unlinked.json().id, quantity: 1 }],
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId: product, quantity: 1 }],
+          orderType: 'dine_in',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId: product, quantity: 1 }],
+          orderType: 'dine_in',
+          tableNumber: '12',
+        })
+      ).statusCode,
+    ).toBe(200);
+  });
+  it('requires active shift and rejects underpaid cash without touching stock', async () => {
+    await call('POST', '/devices', {
+      id: device,
+      name: 'Test register',
+      platform: 'web',
+    });
+    const payload = {
+      items: [{ productId: product, quantity: 1 }],
+      transactionId: randomUUID(),
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      tendered: 20000,
+      expectedTotal: 20000,
+    };
+    expect((await call('POST', '/sales', payload)).statusCode).toBe(409);
+    const r = await call('POST', '/shifts', { openingCash: 100000 });
+    expect(r.statusCode, r.body).toBe(200);
+    shift = r.json().id;
+    expect(
+      (await call('POST', '/sales', { ...payload, tendered: 1 })).statusCode,
+    ).toBe(400);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(100);
+  });
+  it('commits payment, COGS and consumption exactly once under concurrent retries', async () => {
+    sale = randomUUID();
+    const key = randomUUID();
+    const body = {
+      items: [{ productId: product, quantity: 2 }],
+      transactionId: sale,
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      orderType: 'dine_in',
+      tableNumber: '12',
+      tendered: 50000,
+      expectedTotal: 40000,
+    };
+    const results = await Promise.all([
+      call('POST', '/sales', body, owner, key),
+      call('POST', '/sales', body, owner, key),
+    ]);
+    for (const r of results) expect(r.statusCode, r.body).toBe(200);
+    expect(results[0]!.json()).toEqual(results[1]!.json());
+    expect(results[0]!.json().change).toBe(10000);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(64);
+    const detail = await call('GET', `/sales/${sale}`);
+    expect(Number(detail.json().order.cost_total)).toBe(3600);
+    expect(detail.json().order.table_number).toBe('12');
+    expect(detail.json().payments).toHaveLength(1);
+    expect(detail.json().materialStatus).toBe('consumed');
+    expect(detail.json().materials).toMatchObject([
+      { ingredient_id: ingredient, base_unit: 'g' },
+    ]);
+    expect(Number(detail.json().materials[0].quantity)).toBe(36);
+    const saleMovement = (await call('GET', '/inventory'))
+      .json()
+      .movements.find((movement: { type: string }) => movement.type === 'sale');
+    expect(saleMovement).toMatchObject({
+      name: 'Beans',
+      order_number: detail.json().order.order_number,
+      menu_names: 'Espresso',
+    });
+    expect(Number(saleMovement.balance_after)).toBe(64);
+    expect(
+      (await call('POST', '/sales', { ...body, tendered: 60000 }, owner, key))
+        .statusCode,
+    ).toBe(409);
+  });
+  it('blocks sales that can only use expired perishable batches', async () => {
+    expect(
+      (
+        await call('POST', '/inventory/movements', {
+          ingredientId: perishableIngredient,
+          type: 'receiving',
+          quantity: 100,
+          reason: 'Milk delivery',
+          expiryDate: '2099-01-01',
+          lotCode: 'MILK-TEST',
+        })
+      ).statusCode,
+    ).toBe(200);
+    await db.client`update inventory_batches set expires_at=current_date-1 where ingredient_id=${perishableIngredient}`;
+    expect(
+      (
+        await call('POST', '/sales', {
+          items: [{ productId: perishableProduct, quantity: 1 }],
+          transactionId: randomUUID(),
+          deviceId: device,
+          createdAt: new Date().toISOString(),
+          method: 'cash',
+          tendered: 25000,
+          expectedTotal: 25000,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await call('POST', '/inventory/movements', {
+          ingredientId: perishableIngredient,
+          type: 'receiving',
+          quantity: 100,
+          reason: 'Fresh milk delivery',
+          expiryDate: '2099-02-01',
+          lotCode: 'MILK-FRESH',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const paid = await call('POST', '/sales', {
+      items: [{ productId: perishableProduct, quantity: 1 }],
+      transactionId: randomUUID(),
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      tendered: 30000,
+      expectedTotal: 25000,
+    });
+    expect(paid.statusCode, paid.body).toBe(200);
+    const milkSale = (await call('GET', '/inventory'))
+      .json()
+      .movements.find(
+        (movement: { type: string; ingredient_id: string }) =>
+          movement.type === 'sale' &&
+          movement.ingredient_id === perishableIngredient,
+      );
+    expect(milkSale.lot_code).toBe('MILK-FRESH');
+    expect(
+      (
+        await call('POST', '/inventory/movements', {
+          ingredientId: perishableIngredient,
+          type: 'waste',
+          quantity: 110,
+          reason: 'Expired milk disposal',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const milkWaste = (await call('GET', '/inventory'))
+      .json()
+      .movements.filter(
+        (movement: { type: string; ingredient_id: string }) =>
+          movement.type === 'waste' &&
+          movement.ingredient_id === perishableIngredient,
+      );
+    expect(
+      milkWaste.map((movement: { lot_code: string }) => movement.lot_code),
+    ).toContain('MILK-TEST');
+  });
+  it('rejects overselling and price changes without partial writes', async () => {
+    const base = {
+      transactionId: randomUUID(),
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      tendered: 100000,
+      items: [{ productId: product, quantity: 4 }],
+      expectedTotal: 80000,
+    };
+    expect((await call('POST', '/sales', base)).statusCode).toBe(409);
+    expect(
+      (
+        await call('POST', '/sales', {
+          ...base,
+          items: [{ productId: product, quantity: 1 }],
+          expectedTotal: 1,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(64);
+  });
+  it('enforces role access and changes feature flags without re-login', async () => {
+    let r = await call('POST', '/team', {
+      displayName: 'Cashier',
+      email: 'cashier@example.test',
+      password: 'testing-pass-2026',
+      role: 'cashier',
+      outletId: outlet,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    staffMembership = r.json().id;
+    r = await call(
+      'POST',
+      '/auth/login',
+      { email: 'cashier@example.test', password: 'testing-pass-2026' },
+      '',
+    );
+    cashier = r.json().accessToken;
+    expect(
+      (await call('GET', '/settings', undefined, cashier)).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          'POST',
+          `/sales/${sale}/reverse`,
+          { type: 'refund', reason: 'Test refund', restock: true },
+          cashier,
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await call('DELETE', `/team/${staffMembership}`, undefined, cashier))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call('PUT', '/features', {
+          key: 'inventory',
+          enabled: false,
+          outletId: outlet,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await call('GET', '/inventory', undefined, cashier)).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call('PUT', '/features', {
+          key: 'inventory',
+          enabled: true,
+          outletId: outlet,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await call('GET', '/inventory', undefined, cashier)).statusCode,
+    ).toBe(200);
+  });
+  it('persists settings, exposes branding to the session, and rejects invalid or unauthorized updates', async () => {
+    const original = (await call('GET', '/settings')).json().settings;
+    const draft = {
+      ...original,
+      name: 'Settings Test Coffee',
+      address: 'Alamat uji',
+      logoUrl: 'https://example.test/logo.png',
+      accentColor: '#2d71f8',
+      receiptFooter: 'Terima kasih dari tes',
+      taxPercent: 11,
+      servicePercent: 5,
+      qrisImageUrl: 'https://example.test/qris.png',
+      allowNegativeStock: false,
+    };
+    try {
+      const saved = await call('PUT', '/settings', draft);
+      expect(saved.statusCode, saved.body).toBe(200);
+      expect((await call('GET', '/settings')).json().settings).toEqual(draft);
+      const context = (await call('GET', '/auth/me')).json();
+      expect(context.organization.name).toBe(draft.name);
+      expect(context.organization.settings.logoUrl).toBe(draft.logoUrl);
+      for (const invalid of [
+        { taxPercent: 31 },
+        { servicePercent: -1 },
+        { logoUrl: 'http://example.test/logo.png' },
+        { qrisImageUrl: 'javascript:alert(1)' },
+        { accentColor: 'red' },
+      ]) {
+        const rejected = await call('PUT', '/settings', {
+          ...draft,
+          ...invalid,
+        });
+        expect(rejected.statusCode, rejected.body).toBe(400);
+      }
+      expect((await call('PUT', '/settings', draft, cashier)).statusCode).toBe(
+        403,
+      );
+      expect((await call('GET', '/settings')).json().settings).toEqual(draft);
+      const cleared = await call('PUT', '/settings', {
+        ...draft,
+        logoUrl: '',
+        qrisImageUrl: '',
+      });
+      expect(cleared.statusCode, cleared.body).toBe(200);
+      expect((await call('GET', '/settings')).json().settings.logoUrl).toBe('');
+      const events = (await call('GET', '/audit')).json().events;
+      expect(
+        events.some(
+          (event: { action: string }) => event.action === 'settings.updated',
+        ),
+      ).toBe(true);
+    } finally {
+      await call('PUT', '/settings', original);
+    }
+  });
+  it('rejects unavailable integrations, foreign feature scopes, and disabling an open shift', async () => {
+    for (const key of ['payments.qris_dynamic', 'offline_sales']) {
+      const result = await call('PUT', '/features', { key, enabled: true });
+      expect(result.statusCode, result.body).toBe(409);
+    }
+    expect(
+      (
+        await call('PUT', '/features', {
+          key: 'reports',
+          enabled: false,
+          outletId: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (await call('PUT', '/features', { key: 'shifts', enabled: false }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          'PUT',
+          '/features',
+          { key: 'reports', enabled: false },
+          cashier,
+        )
+      ).statusCode,
+    ).toBe(403);
+  });
+  it('revokes existing sessions when access is removed', async () => {
+    expect(
+      (
+        await call('PUT', `/team/${staffMembership}`, {
+          active: false,
+          role: 'cashier',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await call('GET', '/auth/me', undefined, cashier)).statusCode).toBe(
+      401,
+    );
+  });
+  it('allows an owner to remove a former member while retaining its audit trail', async () => {
+    const r = await call('DELETE', `/team/${staffMembership}`);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(
+      (await call('GET', '/team'))
+        .json()
+        .users.some((member: { id: string }) => member.id === staffMembership),
+    ).toBe(false);
+    expect(
+      (await call('GET', '/audit'))
+        .json()
+        .events.some(
+          (event: { action: string }) => event.action === 'member.deleted',
+        ),
+    ).toBe(true);
+  });
+  it('isolates outlet data and denies foreign product references', async () => {
+    const [foreign] =
+      await db.client`insert into organizations (name,slug) values ('Foreign','foreign') returning id`;
+    const [other] =
+      await db.client`insert into ingredients (organization_id,sku,name,base_unit) values (${foreign!.id},'FOREIGN','Foreign','g') returning id`;
+    expect(
+      (
+        await call('PUT', `/products/${product}/recipe`, {
+          items: [{ ingredientId: other!.id, quantity: 1 }],
+        })
+      ).statusCode,
+    ).toBe(404);
+    const r = await call('POST', '/outlets', { name: 'Bandung', code: 'BDG' });
+    expect(r.statusCode, r.body).toBe(200);
+    const switched = await call('POST', '/auth/switch', {
+      outletId: r.json().id,
+    });
+    owner = switched.json().accessToken;
+    expect((await call('GET', `/sales/${sale}`)).statusCode).toBe(404);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(0);
+    const back = await call('POST', '/auth/switch', { outletId: outlet });
+    owner = back.json().accessToken;
+  });
+  it('produces CSV and XLSX with verified totals', async () => {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+    }).format(new Date());
+    const query = `/reports?from=${today}&to=${today}`;
+    const r = await call('GET', query);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().totals.revenue).toBe(65000);
+    const csv = await call('GET', query + '&format=csv');
+    expect(csv.statusCode).toBe(200);
+    expect(csv.body).toContain('order_number');
+    const xlsx = await call('GET', query + '&format=xlsx');
+    expect(xlsx.statusCode, xlsx.body).toBe(200);
+    expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
+    const dashboard = await call('GET', '/dashboard');
+    expect(dashboard.statusCode, dashboard.body).toBe(200);
+    expect(Number(dashboard.json().sales.net_sales)).toBe(65000);
+    expect(dashboard.json().menuReadiness).toMatchObject({
+      active: 3,
+      drafts: 1,
+      ready: 2,
+    });
+    expect(dashboard.json().openShifts).toHaveLength(1);
+  });
+  it('restores stock only once on a full refund', async () => {
+    const r = await call('POST', `/sales/${sale}/reverse`, {
+      type: 'refund',
+      reason: 'Customer returned',
+      restock: true,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(
+      (
+        await call('POST', `/sales/${sale}/reverse`, {
+          type: 'refund',
+          reason: 'Customer returned',
+          restock: true,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(100);
+  });
+  it('keeps one unpaid tab per table, supports additions, and consumes stock only when paid', async () => {
+    const first = await call('POST', '/table-orders', {
+      items: [{ productId: product, quantity: 1 }],
+      deviceId: device,
+      tableNumber: 'A-7',
+      guestCount: 2,
+      note: 'First round',
+    });
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().status).toBe('open');
+    const second = await call('POST', '/table-orders', {
+      items: [{ productId: product, quantity: 1 }],
+      deviceId: device,
+      tableNumber: 'A-7',
+      guestCount: 3,
+      note: 'One more guest',
+    });
+    expect(second.statusCode, second.body).toBe(200);
+    expect(second.json().id).toBe(first.json().id);
+    expect(second.json().guest_count).toBe(3);
+    const unpaidDetail = await call('GET', `/sales/${first.json().id}`);
+    expect(unpaidDetail.json().materialStatus).toBe('planned');
+    expect(unpaidDetail.json().materials).toMatchObject([
+      { ingredient_id: ingredient, base_unit: 'g' },
+    ]);
+    expect(Number(unpaidDetail.json().materials[0].quantity)).toBe(36);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(100);
+    const tabs = await call('GET', '/table-orders');
+    expect(tabs.statusCode, tabs.body).toBe(200);
+    expect(tabs.json().orders).toHaveLength(1);
+    expect(Number(tabs.json().orders[0].item_count)).toBe(2);
+    const paid = await call('POST', `/table-orders/${first.json().id}/pay`, {
+      deviceId: device,
+      method: 'cash',
+      tendered: 50000,
+      expectedTotal: 40000,
+    });
+    expect(paid.statusCode, paid.body).toBe(200);
+    expect(paid.json().change).toBe(10000);
+    expect((await call('GET', '/table-orders')).json().orders).toHaveLength(0);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(64);
+    const cancelled = await call('POST', '/table-orders', {
+      items: [{ productId: product, quantity: 1 }],
+      deviceId: device,
+      tableNumber: 'B-2',
+    });
+    expect(cancelled.statusCode, cancelled.body).toBe(200);
+    expect(
+      (await call('POST', `/table-orders/${cancelled.json().id}/cancel`, {}))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(64);
+  });
+  it('closes cash shift with reconciliation and records audit', async () => {
+    expect(
+      (
+        await call('POST', `/shifts/${shift}/cash`, {
+          amount: -10000,
+          reason: 'Buy supplies',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const r = await call('POST', `/shifts/${shift}/close`, {
+      closingCash: 155000,
+      note: 'Balanced',
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(Number(r.json().expected_cash)).toBe(155000);
+    const audit = await call('GET', '/audit');
+    expect(
+      audit
+        .json()
+        .events.some((e: { action: string }) => e.action === 'sale.paid'),
+    ).toBe(true);
+    await expect(
+      db.client`update audit_logs set action='tampered'`,
+    ).rejects.toThrow('Ledger is append-only');
+    await expect(
+      db.client`update inventory_movements set quantity=999`,
+    ).rejects.toThrow('Ledger is append-only');
+  });
+});

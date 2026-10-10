@@ -1,0 +1,38 @@
+import type { Permission, Role } from '@pos/contracts';
+import type { Database } from '@pos/database';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+declare module 'fastify' {
+  interface FastifyInstance {
+    db: Database;
+    authenticate: (
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ) => Promise<void>;
+    requirePermission: (
+      permission: Permission,
+    ) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    requireFeature: (
+      feature: string,
+    ) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  }
+}
+declare module '@fastify/jwt' {
+  interface FastifyJWT {
+    payload: {
+      sub: string;
+      sid: string;
+      organizationId: string;
+      outletId: string;
+    };
+    user: {
+      sub: string;
+      sid: string;
+      organizationId: string;
+      outletId: string;
+      role: Role;
+      permissions: Permission[];
+      features: string[];
+      displayName: string;
+    };
+  }
+}

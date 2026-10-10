@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "guest_count" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "orders_open_table_unique" ON "orders" USING btree ("outlet_id","table_number") WHERE "orders"."status" = 'open' AND "orders"."order_type" = 'dine_in';

@@ -1,0 +1,724 @@
+'use client';
+import { useState } from 'react';
+import { api, date, Row, rupiah, today } from './lib';
+import { badge, BrandLogo, Field, Modal, Table } from './components';
+import { ErrorLine, Form, Heading, useApp, useData } from './page';
+
+export function Reports() {
+  const [from, setFrom] = useState(today()),
+    [to, setTo] = useState(today()),
+    [method, setMethod] = useState('');
+  const query = `from=${from}&to=${to}${method ? `&method=${method}` : ''}`;
+  const { data, error } = useData(`/reports?${query}`);
+  return (
+    <>
+      <Heading
+        title="Laporan penjualan."
+        description="Data outlet aktif, berdasarkan waktu setempat."
+      >
+        <a className="button" href={`/api/reports?${query}&format=csv`}>
+          Unduh CSV
+        </a>
+        <a className="button" href={`/api/reports?${query}&format=xlsx`}>
+          Unduh Excel
+        </a>
+        <button className="primary" onClick={() => window.print()}>
+          Cetak / PDF
+        </button>
+      </Heading>
+      <div className="toolbar reportFilters">
+        <label>
+          Dari{' '}
+          <input
+            aria-label="Dari tanggal"
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+        </label>
+        <label>
+          Sampai{' '}
+          <input
+            aria-label="Sampai tanggal"
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Filter metode pembayaran"
+          value={method}
+          onChange={(e) => setMethod(e.target.value)}
+        >
+          <option value="">Semua pembayaran</option>
+          <option value="cash">Tunai</option>
+          <option value="qris_static">QRIS</option>
+        </select>
+      </div>
+      <ErrorLine error={error} />
+      {data && (
+        <>
+          <div className="metrics">
+            <div>
+              <span>Penerimaan</span>
+              <strong>{rupiah(data.totals.revenue)}</strong>
+              <small>{data.totals.orders} pesanan dibayar</small>
+            </div>
+            <div>
+              <span>Penjualan tanpa pajak & layanan</span>
+              <strong>{rupiah(data.totals.net)}</strong>
+              <small>Diskon {rupiah(data.totals.discount)}</small>
+            </div>
+            <div>
+              <span>Margin kotor resep</span>
+              <strong>{rupiah(data.totals.grossProfit)}</strong>
+              <small>Biaya bahan {rupiah(data.totals.cogs)}</small>
+            </div>
+          </div>
+          <p className="footnote">
+            Biaya bahan memakai biaya satuan saat transaksi, belum termasuk
+            tenaga kerja atau overhead. Void/refund{' '}
+            {rupiah(data.totals.reversed)} dikeluarkan dari penjualan. Waktu:{' '}
+            {data.timezone}.
+          </p>
+          <div className="dashboardGrid">
+            <section>
+              <h2>Menu terjual</h2>
+              <Table
+                rows={data.products}
+                columns={[
+                  { label: 'Menu', render: (r) => r.name },
+                  { label: 'Jumlah', render: (r) => r.quantity },
+                  {
+                    label: 'Penjualan sebelum diskon',
+                    render: (r) => rupiah(r.total),
+                  },
+                ]}
+              />
+            </section>
+            <section className="paymentBreakdown">
+              <h2>Metode pembayaran</h2>
+              <Table
+                rows={data.payments}
+                columns={[
+                  { label: 'Metode', render: (r) => badge(r.method) },
+                  { label: 'Transaksi', render: (r) => r.count },
+                  { label: 'Total', render: (r) => rupiah(r.total) },
+                ]}
+              />
+            </section>
+          </div>
+          <h2 className="spaced">Bahan terbuang</h2>
+          <Table
+            rows={data.waste}
+            empty="Tidak ada catatan waste dalam periode ini"
+            columns={[
+              { label: 'Bahan', render: (r) => r.name },
+              {
+                label: 'Jumlah',
+                render: (r) => `${r.quantity} ${r.base_unit}`,
+              },
+              {
+                label: 'Estimasi biaya saat ini',
+                render: (r) => rupiah(r.estimated_cost),
+              },
+            ]}
+          />
+          <h2 className="spaced">Detail transaksi</h2>
+          <Table
+            rows={data.rows}
+            columns={[
+              { label: 'Nomor', render: (r) => r.order_number },
+              { label: 'Waktu', render: (r) => date(r.created_at) },
+              { label: 'Kasir', render: (r) => r.display_name },
+              { label: 'Status', render: (r) => badge(r.status) },
+              { label: 'Metode', render: (r) => badge(r.method) },
+              { label: 'Total', render: (r) => rupiah(r.grand_total) },
+            ]}
+          />
+        </>
+      )}
+    </>
+  );
+}
+export function Team() {
+  const { data, error } = useData('/team');
+  const { me, changed, can } = useApp();
+  const [modal, setModal] = useState(''),
+    [selected, setSelected] = useState<Row | null>(null);
+  const done = () => {
+    setModal('');
+    setSelected(null);
+    changed();
+  };
+  return (
+    <>
+      <Heading
+        title="Tim & akses."
+        description="Berikan setiap anggota izin sesuai tanggung jawabnya."
+      >
+        <button className="primary" onClick={() => setModal('create')}>
+          + Anggota tim
+        </button>
+      </Heading>
+      <ErrorLine error={error} />
+      <Table
+        rows={data?.users ?? []}
+        columns={[
+          {
+            label: 'Nama',
+            render: (u) => (
+              <>
+                <strong>{u.display_name}</strong>
+                <small className="cellSub">{u.email}</small>
+              </>
+            ),
+          },
+          { label: 'Role', render: (u) => u.role },
+          {
+            label: 'Outlet',
+            render: (u) =>
+              u.outlet_id
+                ? (me.outlets.find((o: Row) => o.id === u.outlet_id)?.name ??
+                  'Outlet terpilih')
+                : 'Semua outlet',
+          },
+          {
+            label: 'Status',
+            render: (u) => (
+              <span className={`badge ${u.active ? 'paid' : 'voided'}`}>
+                {u.active ? 'Aktif' : 'Nonaktif'}
+              </span>
+            ),
+          },
+          {
+            label: 'Tindakan',
+            render: (u) =>
+              u.user_id !== me.user.sub ? (
+                <div className="rowActions">
+                  <button
+                    onClick={() => {
+                      setSelected(u);
+                      setModal('edit');
+                    }}
+                  >
+                    Ubah akses
+                  </button>
+                  {me.user.role === 'owner' && (
+                    <button
+                      className="danger"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `Hapus akses ${u.display_name} dari organisasi? Riwayat transaksi tetap disimpan.`,
+                          )
+                        )
+                          return;
+                        try {
+                          await api(`/team/${u.id}`, 'DELETE');
+                          changed();
+                        } catch (e) {
+                          window.alert((e as Error).message);
+                        }
+                      }}
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+              ) : (
+                'Akun Anda'
+              ),
+          },
+        ]}
+      />
+      <h2 className="spaced">Izin per role</h2>
+      <Table
+        rows={data?.roles ?? []}
+        columns={[
+          { label: 'Role', render: (r) => r.name },
+          {
+            label: 'Izin',
+            render: (r) => (
+              <div className="permissionList">
+                {r.permissions.map((p: string) => (
+                  <span className="badge" key={p}>
+                    {p}
+                  </span>
+                ))}
+              </div>
+            ),
+          },
+          {
+            label: 'Tindakan',
+            render: (r) =>
+              can('roles.manage') && r.key !== 'owner' ? (
+                <button
+                  onClick={() => {
+                    setSelected(r);
+                    setModal('role');
+                  }}
+                >
+                  Atur izin
+                </button>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+        ]}
+      />
+      {(modal === 'create' || modal === 'edit') && (
+        <Modal
+          title={
+            modal === 'create'
+              ? 'Anggota baru'
+              : `Akses ${selected?.display_name}`
+          }
+          onClose={() => setModal('')}
+        >
+          <Form
+            onDone={done}
+            submit={(d) =>
+              modal === 'create'
+                ? api('/team', 'POST', { ...d, outletId: d.outletId || null })
+                : api(`/team/${selected!.id}`, 'PUT', {
+                    role: d.role,
+                    active: d.active === 'true',
+                  })
+            }
+          >
+            {modal === 'create' && (
+              <>
+                <Field name="displayName" label="Nama" />
+                <Field name="email" label="Email" type="email" />
+                <Field
+                  name="password"
+                  label="Kata sandi awal (minimal 8 karakter)"
+                  type="password"
+                />
+                <Field
+                  name="outletId"
+                  label="Akses outlet"
+                  required={false}
+                  options={[
+                    { value: '', label: 'Semua outlet' },
+                    ...me.outlets.map((o: Row) => ({
+                      value: o.id,
+                      label: o.name,
+                    })),
+                  ]}
+                />
+              </>
+            )}
+            <Field
+              name="role"
+              label="Role"
+              value={selected?.role ?? 'cashier'}
+              options={['owner', 'manager', 'cashier', 'staff'].map((r) => ({
+                value: r,
+                label: r,
+              }))}
+            />
+            {modal === 'edit' && (
+              <Field
+                name="active"
+                label="Status akses"
+                value={String(selected?.active)}
+                options={[
+                  { value: 'true', label: 'Aktif' },
+                  { value: 'false', label: 'Nonaktif' },
+                ]}
+              />
+            )}
+          </Form>
+        </Modal>
+      )}
+      {modal === 'role' && selected && (
+        <Modal title={`Izin ${selected.name}`} onClose={() => setModal('')}>
+          <Form
+            submit={(d) =>
+              api(`/roles/${selected.id}`, 'PUT', {
+                permissions: Object.keys(d).filter((k) => d[k] === 'on'),
+              })
+            }
+            onDone={done}
+          >
+            {data?.permissions.map((p: string) => (
+              <label className="checkRow" key={p}>
+                <input
+                  type="checkbox"
+                  name={p}
+                  defaultChecked={selected.permissions.includes(p)}
+                />
+                <span>{p}</span>
+              </label>
+            ))}
+          </Form>
+        </Modal>
+      )}
+    </>
+  );
+}
+const featureLabels: Row = {
+  catalog: 'Katalog menu',
+  recipes: 'Resep & konsumsi bahan',
+  inventory: 'Persediaan',
+  'payments.cash': 'Pembayaran tunai',
+  'payments.qris_static': 'QRIS statis (manual)',
+  'payments.qris_dynamic': 'QRIS dinamis (belum terhubung)',
+  receipts: 'Cetak struk',
+  shifts: 'Pengelolaan shift',
+  reports: 'Laporan',
+  offline_sales: 'Transaksi offline (fase berikutnya)',
+};
+export function Settings() {
+  const { data, error, reload } = useData('/settings');
+  const devices = useData('/devices');
+  const { me, refresh, can } = useApp();
+  const [message, setMessage] = useState(''),
+    [success, setSuccess] = useState(''),
+    [outletModal, setOutletModal] = useState(false),
+    [scope, setScope] = useState(''),
+    [savingFeature, setSavingFeature] = useState(''),
+    [logoDraft, setLogoDraft] = useState<string | null>(null),
+    [colorDraft, setColorDraft] = useState<string | null>(null);
+  async function done() {
+    await refresh();
+    await reload();
+    setSuccess('Pengaturan tersimpan.');
+  }
+  return (
+    <>
+      <Heading
+        title="Pengaturan kedai."
+        description="Identitas, aturan pembayaran, dan fitur operasional."
+      />
+      <ErrorLine error={error || message} />
+      {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
+      {error && (
+        <button onClick={() => void reload()}>Muat ulang pengaturan</button>
+      )}
+      {success && (
+        <p className="success" role="status">
+          {success}
+        </p>
+      )}
+      {data && (
+        <>
+          <div className="settingsGrid">
+            <section>
+              <h2>Identitas & struk</h2>
+              <p className="muted">
+                Berlaku untuk seluruh organisasi. Logo tampil di menu samping
+                dan struk transaksi baru.
+              </p>
+              <div className="brandPreview">
+                <BrandLogo
+                  src={logoDraft ?? data.settings.logoUrl}
+                  name={data.settings.name}
+                  color={colorDraft ?? data.settings.accentColor}
+                />
+                <span>
+                  Pratinjau logo
+                  <small>Tanpa logo, sistem menampilkan inisial kedai.</small>
+                </span>
+              </div>
+              <Form
+                label="Simpan pengaturan kedai"
+                submit={async (d) => {
+                  setSuccess('');
+                  setMessage('');
+                  await api('/settings', 'PUT', {
+                    ...d,
+                    taxPercent: Number(d.taxPercent),
+                    servicePercent: Number(d.servicePercent),
+                    allowNegativeStock: d.allowNegativeStock === 'true',
+                  });
+                }}
+                onDone={done}
+              >
+                <Field
+                  label="Nama kedai"
+                  name="name"
+                  value={data.settings.name}
+                />
+                <Field
+                  label="Alamat"
+                  name="address"
+                  type="textarea"
+                  value={data.settings.address}
+                  required={false}
+                  maxLength={500}
+                />
+                <Field
+                  label="URL logo (HTTPS, opsional)"
+                  name="logoUrl"
+                  type="url"
+                  value={data.settings.logoUrl}
+                  required={false}
+                  pattern="https://.*"
+                  onChange={setLogoDraft}
+                />
+                <Field
+                  label="Warna identitas (bingkai logo)"
+                  name="accentColor"
+                  type="color"
+                  value={data.settings.accentColor}
+                  onChange={setColorDraft}
+                />
+                <Field
+                  label="Pesan akhir struk"
+                  name="receiptFooter"
+                  value={data.settings.receiptFooter}
+                  required={false}
+                  maxLength={300}
+                />
+                <div className="formGrid">
+                  <Field
+                    label="Pajak (%)"
+                    name="taxPercent"
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={data.settings.taxPercent}
+                  />
+                  <Field
+                    label="Biaya layanan (%)"
+                    name="servicePercent"
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={data.settings.servicePercent}
+                  />
+                </div>
+                <Field
+                  label="URL gambar QRIS merchant (HTTPS)"
+                  name="qrisImageUrl"
+                  type="url"
+                  value={data.settings.qrisImageUrl}
+                  required={false}
+                  pattern="https://.*"
+                />
+                <Field
+                  label="Kebijakan stok saat penjualan"
+                  name="allowNegativeStock"
+                  value={String(data.settings.allowNegativeStock)}
+                  options={[
+                    { value: 'false', label: 'Tolak jika stok tidak cukup' },
+                    { value: 'true', label: 'Izinkan saldo stok negatif' },
+                  ]}
+                />
+              </Form>
+              <p className="footnote">
+                Pajak dan layanan masing-masing 0–30%. Tautan gambar harus HTTPS
+                dan dapat dibuka publik. Perubahan tidak mengubah struk
+                transaksi lama.
+              </p>
+            </section>
+            <section>
+              <h2>Fitur operasional</h2>
+              <p className="muted">
+                Setiap sakelar langsung disimpan. Form identitas memakai tombol
+                Simpan tersendiri. Resep membutuhkan katalog dan persediaan.
+              </p>
+              <label className="field">
+                <span>Cakupan pengaturan</span>
+                <select
+                  value={scope}
+                  disabled={!!savingFeature}
+                  onChange={(e) => setScope(e.target.value)}
+                >
+                  <option value="">Default seluruh organisasi</option>
+                  {me.outlets.map((o: Row) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {Object.keys(featureLabels).map((key) => {
+                const global = data.flags.find(
+                  (f: Row) => f.key === key && !f.outlet_id,
+                );
+                const flag =
+                  data.flags.find(
+                    (f: Row) => f.key === key && f.outlet_id === scope,
+                  ) ?? global;
+                const unavailable = [
+                  'offline_sales',
+                  'payments.qris_dynamic',
+                ].includes(key);
+                return (
+                  <label
+                    className={`toggleRow ${unavailable ? 'disabled' : ''}`}
+                    key={key}
+                  >
+                    <span>
+                      {featureLabels[key]}
+                      <small>
+                        {scope && flag === global
+                          ? 'Mengikuti default organisasi'
+                          : ''}
+                      </small>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      disabled={unavailable || !!savingFeature}
+                      checked={!!flag?.enabled}
+                      onChange={async (e) => {
+                        if (savingFeature) return;
+                        setSavingFeature(key);
+                        try {
+                          setMessage('');
+                          setSuccess('');
+                          await api('/features', 'PUT', {
+                            key,
+                            enabled: e.target.checked,
+                            outletId: scope || null,
+                          });
+                          await done();
+                        } catch (e) {
+                          setMessage((e as Error).message);
+                        } finally {
+                          setSavingFeature('');
+                        }
+                      }}
+                    />
+                  </label>
+                );
+              })}
+              {savingFeature && <p role="status">Menyimpan fitur…</p>}
+              <div className="note">
+                QRIS statis memerlukan pemeriksaan dana masuk oleh kasir.
+                Pembayaran dinamis dan sinkronisasi offline belum tersedia.
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+      <div className="sectionTitle spaced">
+        <h2>Outlet</h2>
+        {can('organization.manage') && (
+          <button onClick={() => setOutletModal(true)}>+ Outlet</button>
+        )}
+      </div>
+      <Table
+        rows={me.outlets}
+        columns={[
+          { label: 'Nama', render: (o) => o.name },
+          { label: 'Kode', render: (o) => o.code },
+          { label: 'Zona waktu', render: (o) => o.timezone },
+        ]}
+      />
+      <h2 className="spaced">Perangkat kasir</h2>
+      <ErrorLine error={devices.error} />
+      <Table
+        rows={devices.data?.devices ?? []}
+        empty="Perangkat akan terdaftar saat transaksi pertama"
+        columns={[
+          { label: 'Nama', render: (d) => d.name },
+          { label: 'Platform', render: (d) => d.platform },
+          { label: 'Terakhir aktif', render: (d) => date(d.last_seen_at) },
+          {
+            label: 'Status',
+            render: (d) => (d.revoked_at ? 'Dinonaktifkan' : 'Aktif'),
+          },
+          {
+            label: 'Tindakan',
+            render: (d) =>
+              !d.revoked_at ? (
+                <button
+                  onClick={async () => {
+                    if (
+                      !confirm(
+                        'Nonaktifkan perangkat ini? Transaksi berikutnya dari perangkat akan ditolak.',
+                      )
+                    )
+                      return;
+                    try {
+                      setSuccess('');
+                      setMessage('');
+                      await api(`/devices/${d.id}/revoke`, 'POST', {});
+                      await devices.reload();
+                      setSuccess('Perangkat dinonaktifkan.');
+                    } catch (e) {
+                      setMessage((e as Error).message);
+                    }
+                  }}
+                >
+                  Nonaktifkan
+                </button>
+              ) : (
+                'Tidak tersedia'
+              ),
+          },
+        ]}
+      />
+      {outletModal && (
+        <Modal title="Outlet baru" onClose={() => setOutletModal(false)}>
+          <Form
+            submit={(d) => api('/outlets', 'POST', d)}
+            onDone={async () => {
+              await done();
+              setOutletModal(false);
+            }}
+          >
+            <Field label="Nama outlet" name="name" />
+            <Field
+              label="Kode (huruf kapital / angka, 2–20 karakter)"
+              name="code"
+              pattern="[A-Z0-9_\-]{2,20}"
+              maxLength={20}
+            />
+            <Field
+              label="Zona waktu"
+              name="timezone"
+              options={['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].map(
+                (v) => ({ value: v, label: v }),
+              )}
+            />
+          </Form>
+        </Modal>
+      )}
+    </>
+  );
+}
+export function Audit() {
+  const { data, error } = useData('/audit', 15000);
+  return (
+    <>
+      <Heading
+        title="Jejak aktivitas."
+        description="Catatan tindakan tim di outlet ini. Tersimpan tanpa dapat diedit."
+      />
+      <ErrorLine error={error} />
+      <Table
+        rows={data?.events ?? []}
+        columns={[
+          { label: 'Waktu', render: (e) => date(e.created_at) },
+          { label: 'Pelaku', render: (e) => e.display_name ?? 'Sistem' },
+          { label: 'Tindakan', render: (e) => e.action },
+          {
+            label: 'Objek',
+            render: (e) => (
+              <>
+                <span>{e.entity_type}</span>
+                <small className="cellSub monospace">{e.entity_id}</small>
+              </>
+            ),
+          },
+          {
+            label: 'Detail',
+            render: (e) => (
+              <details>
+                <summary>Lihat catatan</summary>
+                <pre>{JSON.stringify(e.metadata, null, 2)}</pre>
+              </details>
+            ),
+          },
+        ]}
+      />
+    </>
+  );
+}
