@@ -1,7 +1,7 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import type { AppConfig } from './config.js';
 import { adminRoutes } from './modules/admin.js';
@@ -14,10 +14,15 @@ import { databasePlugin } from './plugins/database.js';
 import { securityPlugin } from './plugins/security.js';
 import type {} from './types/fastify.js';
 
-export async function buildApp(config: AppConfig, createServer = Fastify) {
-  const app = createServer({
+export async function buildApp(config: AppConfig) {
+  const app = Fastify({
     logger: config.NODE_ENV !== 'test' || process.env.TEST_DEBUG === '1',
   });
+
+  return configureApp(app, config);
+}
+
+export async function configureApp(app: FastifyInstance, config: AppConfig) {
   app.decorate('config', config);
 
   await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
