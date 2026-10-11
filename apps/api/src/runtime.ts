@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import type {} from './types/fastify.js';
 import { loadConfig } from './config.js';
 
 try {
