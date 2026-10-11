@@ -14,8 +14,8 @@ import { databasePlugin } from './plugins/database.js';
 import { securityPlugin } from './plugins/security.js';
 import type {} from './types/fastify.js';
 
-export async function buildApp(config: AppConfig) {
-  const app = Fastify({
+export async function buildApp(config: AppConfig, createServer = Fastify) {
+  const app = createServer({
     logger: config.NODE_ENV !== 'test' || process.env.TEST_DEBUG === '1',
   });
   app.decorate('config', config);
