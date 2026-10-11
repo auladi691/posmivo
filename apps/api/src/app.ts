@@ -1,74 +1,9 @@
-import cors from '@fastify/cors';
-import helmet from '@fastify/helmet';
-import Fastify from 'fastify';
-import type {} from './types/fastify.js';
-import type { AppConfig } from './config.js';
 import { loadConfig } from './config.js';
-import { authRoutes } from './modules/auth/routes.js';
-import { healthRoutes } from './modules/health/routes.js';
-import { catalogRoutes } from './modules/catalog.js';
-import { salesRoutes } from './modules/sales.js';
-import { adminRoutes } from './modules/admin.js';
-import { reportRoutes } from './modules/reports.js';
-import rateLimit from '@fastify/rate-limit';
-import { ZodError } from 'zod';
-import { databasePlugin } from './plugins/database.js';
-import { securityPlugin } from './plugins/security.js';
+import { buildApp } from './factory.js';
 
-export async function buildApp(config: AppConfig) {
-  const app = Fastify({
-    logger: config.NODE_ENV !== 'test' || process.env.TEST_DEBUG === '1',
-  });
-  app.decorate('config', config);
+const config = loadConfig();
+const app = await buildApp(config);
 
-  await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
-  await app.register(helmet);
-  await app.register(rateLimit, { max: 600, timeWindow: '1 minute' });
-  await app.register(databasePlugin);
-  await app.register(securityPlugin);
+await app.listen({ host: config.API_HOST, port: config.API_PORT });
 
-  app.setErrorHandler((error, _request, reply) => {
-    app.log.error(error);
-    if (error instanceof ZodError)
-      return reply.code(400).send({
-        message: 'Data tidak valid.',
-        details: error.issues.map((i) => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-      });
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      ['23505', '23503', '23514'].includes(String(error.code))
-    )
-      return reply.code(409).send({
-        message:
-          'Data bentrok, referensi tidak tersedia, atau nilai tidak valid.',
-      });
-    const statusCode =
-      typeof error === 'object' && error !== null && 'statusCode' in error
-        ? Number(error.statusCode)
-        : 500;
-    const message =
-      error instanceof Error ? error.message : 'Terjadi kesalahan internal.';
-    return reply.code(statusCode).send({
-      code: statusCode < 500 ? 'REQUEST_FAILED' : 'INTERNAL_ERROR',
-      message: statusCode < 500 ? message : 'Terjadi kesalahan internal.',
-    });
-  });
-
-  await app.register(healthRoutes, { prefix: '/v1' });
-  await app.register(authRoutes, { prefix: '/v1/auth' });
-  await app.register(catalogRoutes, { prefix: '/v1' });
-  await app.register(salesRoutes, { prefix: '/v1' });
-  await app.register(adminRoutes, { prefix: '/v1' });
-  await app.register(reportRoutes, { prefix: '/v1' });
-  return app;
-}
-
-const vercelEntry =
-  process.env.VERCEL === '1' ? await buildApp(loadConfig()) : buildApp;
-
-export default vercelEntry;
+export default app;

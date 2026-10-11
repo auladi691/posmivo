@@ -1,4 +1,4 @@
-import { buildApp } from './app.js';
+import { buildApp } from './factory.js';
 import { loadConfig } from './config.js';
 
 try {

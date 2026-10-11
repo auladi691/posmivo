@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase } from '@pos/database';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { buildApp } from './app.js';
+import { buildApp } from './factory.js';
 
 const adminUrl = process.env.TEST_DATABASE_URL;
 describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {

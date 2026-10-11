@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { buildApp } from './app.js';
+import { buildApp } from './factory.js';
 
 // Deliberately test-only: never seed the user's operational database.
 const databaseUrl = process.env.TEST_DATABASE_URL;
