@@ -3,6 +3,7 @@ import helmet from '@fastify/helmet';
 import Fastify from 'fastify';
 import type {} from './types/fastify.js';
 import type { AppConfig } from './config.js';
+import { loadConfig } from './config.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { catalogRoutes } from './modules/catalog.js';
@@ -66,3 +67,8 @@ export async function buildApp(config: AppConfig) {
   await app.register(reportRoutes, { prefix: '/v1' });
   return app;
 }
+
+const vercelEntry =
+  process.env.VERCEL === '1' ? await buildApp(loadConfig()) : buildApp;
+
+export default vercelEntry;
