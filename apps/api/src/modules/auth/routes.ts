@@ -29,9 +29,30 @@ async function issue(
 }
 export const authRoutes: FastifyPluginAsync = async (app) => {
   app.get('/setup', async () => {
-    const [r] =
-      await app.sql`select exists(select 1 from organizations) as initialized`;
-    return { initialized: r!.initialized };
+    const [org] =
+      await app.sql`select name,settings from organizations order by created_at limit 1`;
+    return {
+      initialized: Boolean(org),
+      organization: org
+        ? {
+            name: org.name,
+            logoUrl:
+              typeof org.settings === 'object' &&
+              org.settings !== null &&
+              'logoUrl' in org.settings &&
+              typeof org.settings.logoUrl === 'string'
+                ? org.settings.logoUrl
+                : '',
+            accentColor:
+              typeof org.settings === 'object' &&
+              org.settings !== null &&
+              'accentColor' in org.settings &&
+              typeof org.settings.accentColor === 'string'
+                ? org.settings.accentColor
+                : '#2d71f8',
+          }
+        : null,
+    };
   });
   app.post(
     '/setup',

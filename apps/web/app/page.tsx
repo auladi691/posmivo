@@ -215,6 +215,11 @@ function NavIcon({ name }: { name: NavIconName }) {
 export default function Home() {
   const [me, setMe] = useState<Row | null>(null),
     [initialized, setInitialized] = useState<boolean | null>(null),
+    [brand, setBrand] = useState<{
+      name?: string;
+      logoUrl?: string;
+      accentColor?: string;
+    } | null>(null),
     [error, setError] = useState(''),
     [tab, setTab] = useState('dashboard'),
     [version, setVersion] = useState(0),
@@ -230,13 +235,32 @@ export default function Home() {
     const context = await api('/auth/me');
     dataCache.clear();
     setMe(context);
+    if (context.organization) {
+      setBrand({
+        name: context.organization.name,
+        logoUrl: context.organization.settings?.logoUrl,
+        accentColor: context.organization.settings?.accentColor,
+      });
+    }
   }, []);
   useEffect(() => {
     api('/auth/setup')
-      .then((s) => setInitialized(s.initialized))
+      .then((s) => {
+        setInitialized(s.initialized);
+        if (s.organization) setBrand(s.organization);
+      })
       .catch((e) => setError(e.message));
     api('/auth/me')
-      .then(setMe)
+      .then((context) => {
+        setMe(context);
+        if (context.organization) {
+          setBrand({
+            name: context.organization.name,
+            logoUrl: context.organization.settings?.logoUrl,
+            accentColor: context.organization.settings?.accentColor,
+          });
+        }
+      })
       .catch(() => {});
     const update = () => setOnline(navigator.onLine);
     update();
@@ -251,7 +275,16 @@ export default function Home() {
     if (!me) return;
     const timer = setInterval(() => {
       api('/auth/me')
-        .then(setMe)
+        .then((context) => {
+          setMe(context);
+          if (context.organization) {
+            setBrand({
+              name: context.organization.name,
+              logoUrl: context.organization.settings?.logoUrl,
+              accentColor: context.organization.settings?.accentColor,
+            });
+          }
+        })
         .catch((e) => {
           if (e.status === 401) {
             setMe(null);
@@ -269,9 +302,28 @@ export default function Home() {
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
   if (!me)
     return (
-      <main className="authShell">
+      <main
+        className="authShell"
+        style={brandTheme(brand?.accentColor) as React.CSSProperties}
+      >
         <section className="authStory">
-          <div className="wordmark">K / Kedai</div>
+          <div className="wordmark">
+            {brand?.name ? (
+              <>
+                <BrandLogo
+                  src={brand.logoUrl}
+                  name={brand.name}
+                  color={brand.accentColor}
+                />
+                <span>
+                  {brand.name}
+                  <small>Ruang kerja kedai</small>
+                </span>
+              </>
+            ) : (
+              'K / Kedai'
+            )}
+          </div>
           <p className="eyebrow">RUANG KERJA KEDAI ANDA</p>
           <h1>
             Setiap cangkir.

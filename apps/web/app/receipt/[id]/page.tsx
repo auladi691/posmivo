@@ -1,6 +1,7 @@
 'use client';
 import { use, useEffect, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
+import { brandTheme } from '../../brand-theme';
 export default function Receipt({
   params,
 }: {
@@ -26,7 +27,10 @@ export default function Receipt({
   const { order: o, items, payments } = data;
   const s = o.receipt_settings;
   return (
-    <main className="receiptPage">
+    <main
+      className="receiptPage"
+      style={brandTheme(s?.accentColor) as React.CSSProperties}
+    >
       <div className="printActions">
         <button onClick={() => window.print()}>Cetak / simpan PDF</button>
         <button onClick={() => setTicket(!ticket)}>
