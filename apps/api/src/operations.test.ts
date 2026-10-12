@@ -613,6 +613,14 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     const dashboard = await call('GET', '/dashboard');
     expect(dashboard.statusCode, dashboard.body).toBe(200);
     expect(Number(dashboard.json().sales.net_sales)).toBe(65000);
+    expect(dashboard.json().trend).toHaveLength(2);
+    expect(Number(dashboard.json().trend.at(-1).revenue)).toBe(
+      Number(dashboard.json().sales.revenue),
+    );
+    const weeklyDashboard = await call('GET', '/dashboard?days=7');
+    expect(weeklyDashboard.statusCode, weeklyDashboard.body).toBe(200);
+    expect(weeklyDashboard.json().trend).toHaveLength(14);
+    expect((await call('GET', '/dashboard?days=365')).statusCode).toBe(400);
     expect(dashboard.json().menuReadiness).toMatchObject({
       active: 3,
       drafts: 1,

@@ -104,6 +104,30 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     feature(req, 'reports');
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
+    const { days } = z
+      .object({
+        days: z.coerce
+          .number()
+          .int()
+          .refine((v) => [1, 7, 30].includes(v))
+          .default(1),
+      })
+      .parse(req.query);
+    const trend = await app.sql`
+      with bounds as (select (now() at time zone ${outlet!.timezone})::date as today),
+      daily as (
+        select (created_at at time zone ${outlet!.timezone})::date as day,
+          count(*)::int as orders, sum(grand_total) as revenue,
+          sum(subtotal-discount_total-cost_total) as profit
+        from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
+          and status='paid' and created_at >= ((select today from bounds)-(${days}::int*2-1))::timestamp at time zone ${outlet!.timezone}
+          and created_at < ((select today from bounds)+1)::timestamp at time zone ${outlet!.timezone}
+        group by 1
+      )
+      select to_char(d.day,'YYYY-MM-DD') as day, coalesce(s.orders,0) as orders,
+        coalesce(s.revenue,0) as revenue, coalesce(s.profit,0) as profit
+      from bounds, lateral generate_series(today-(${days}::int*2-1),today,interval '1 day') d(day)
+      left join daily s on s.day=d.day::date order by d.day`;
     const [sales] =
       await app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and (created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date`;
     const [previous] =
@@ -121,6 +145,8 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
     return {
       sales,
+      trend,
+      periodDays: days,
       previousRevenue: previous!.revenue,
       menuReadiness: {
         active: menuReadiness!.active,

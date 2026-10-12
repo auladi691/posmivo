@@ -2138,3 +2138,116 @@ dialog::backdrop {
     margin: 12mm;
   }
 }
+.analyticsPeriod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 24px;
+  background: #fff;
+  border-radius: 24px;
+  margin-bottom: 18px;
+}
+.analyticsPeriod label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.analyticsPeriod select,
+.analyticsChart select {
+  width: auto;
+  min-width: 180px;
+}
+.analyticsMetrics .metricLabel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.metricLabel svg {
+  width: 42px;
+  height: 42px;
+  padding: 11px;
+  background: #f7f7f8;
+  border-radius: 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.metricGrowth {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.metricGrowth span {
+  padding: 7px 10px;
+  border-radius: 24px;
+  background: #f7f7f8;
+}
+.metricGrowth.positive {
+  color: #167461;
+}
+.metricGrowth.positive span {
+  background: #effaf7;
+}
+.metricGrowth.negative {
+  color: #b73535;
+}
+.metricGrowth.negative span {
+  background: #fff1f1;
+}
+.analyticsChart {
+  background: #fff;
+  border-radius: 24px;
+  padding: 26px;
+  margin: 24px 0 32px;
+  box-shadow: 0 4px 22px rgba(25, 35, 50, 0.025);
+}
+.salesChart {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  margin: 20px 0;
+  overflow: visible;
+}
+.salesChart text {
+  font-size: 12px;
+  fill: #666b73;
+}
+.chartGrid {
+  stroke: #e7e9ed;
+  stroke-width: 1;
+}
+.chartArea {
+  fill: var(--primary-soft);
+}
+.chartLine {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.chartPoint {
+  fill: var(--primary);
+}
+.analyticsChart summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+@media (max-width: 700px) {
+  .analyticsPeriod {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .analyticsChart {
+    padding: 18px;
+  }
+  .analyticsChart .sectionTitle {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

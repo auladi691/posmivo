@@ -11,6 +11,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { api, date, Row, rupiah } from './lib';
 import { brandTheme } from './brand-theme';
+import { DashboardAnalytics } from './dashboard-analytics';
 import {
   badge,
   BrandLogo,
@@ -595,7 +596,8 @@ export function Heading({
   );
 }
 function Dashboard() {
-  const { data, error } = useData('/dashboard', 10000);
+  const [days, setDays] = useState(7);
+  const { data, error } = useData(`/dashboard?days=${days}`, 10000);
   const { can, goTo, has } = useApp();
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
@@ -610,50 +612,30 @@ function Dashboard() {
           year: 'numeric',
           timeZone: 'Asia/Jakarta',
         })}
-        title="Hari ini di kedai."
-        description="Angka aktual dari transaksi outlet hari ini."
+        title="Ringkasan kedai."
+        description="Penjualan, pertumbuhan, dan kesiapan operasional outlet."
       />
       <ErrorLine error={error} />
+      <div className="analyticsPeriod">
+        <label>
+          Periode{' '}
+          <select
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          >
+            <option value={1}>Hari ini</option>
+            <option value={7}>7 hari terakhir</option>
+            <option value={30}>30 hari terakhir</option>
+          </select>
+        </label>
+        <span className="muted">
+          Dibanding {days === 1 ? 'kemarin' : `${days} hari sebelumnya`}. Hari
+          ini belum selesai.
+        </span>
+      </div>
       {data ? (
         <>
-          <div className="metrics dashboardMetrics">
-            <div>
-              <span>Penerimaan hari ini</span>
-              <strong>{rupiah(data.sales.revenue)}</strong>
-              <small>
-                {money(data.previousRevenue)
-                  ? `${money(data.sales.revenue) >= money(data.previousRevenue) ? 'Naik' : 'Turun'} ${rupiah(Math.abs(money(data.sales.revenue) - money(data.previousRevenue)))} dari kemarin`
-                  : 'Termasuk pajak & layanan'}
-              </small>
-            </div>
-            <div>
-              <span>Laba kotor resep</span>
-              <strong>
-                {rupiah(money(data.sales.net_sales) - money(data.sales.cost))}
-              </strong>
-              <small>
-                {money(data.sales.net_sales)
-                  ? `${((1 - money(data.sales.cost) / money(data.sales.net_sales)) * 100).toFixed(1)}% margin sebelum overhead`
-                  : 'Akan muncul setelah ada transaksi'}
-              </small>
-            </div>
-            <div>
-              <span>Pesanan dibayar</span>
-              <strong>{data.sales.orders}</strong>
-              <small>Void & refund tidak dihitung</small>
-            </div>
-            <div>
-              <span>Rata-rata pesanan</span>
-              <strong>
-                {rupiah(
-                  Number(data.sales.orders)
-                    ? Number(data.sales.revenue) / Number(data.sales.orders)
-                    : 0,
-                )}
-              </strong>
-              <small>Per transaksi selesai</small>
-            </div>
-          </div>
+          <DashboardAnalytics trend={data.trend} days={days} />
           <div className="dashboardBrief">
             <section>
               <p className="eyebrow">SHIFT & KAS</p>
