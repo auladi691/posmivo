@@ -20,10 +20,10 @@ export const securityPlugin = fp(async (app) => {
       where s.id=${u.sid} and s.user_id=${u.sub} and s.revoked_at is null and s.expires_at>now() and u.active and m.active and o.active and (m.outlet_id is null or m.outlet_id=o.id)
       order by m.outlet_id nulls last limit 1`;
     if (!access) fail(401, 'Sesi tidak aktif atau akses outlet telah dicabut.');
-    const grants =
-      await app.sql`select permission_key from role_permissions where role_id=${access.role_id}`;
-    const flags =
-      await app.sql`select distinct on (key) key,enabled from feature_flags where organization_id=${u.organizationId} and (outlet_id is null or outlet_id=${u.outletId}) order by key,outlet_id nulls last`;
+    const [grants, flags] = await Promise.all([
+      app.sql`select permission_key from role_permissions where role_id=${access.role_id}`,
+      app.sql`select distinct on (key) key,enabled from feature_flags where organization_id=${u.organizationId} and (outlet_id is null or outlet_id=${u.outletId}) order by key,outlet_id nulls last`,
+    ]);
     u.role = access.role;
     u.displayName = access.display_name;
     u.permissions = grants.map((g) => g.permission_key);

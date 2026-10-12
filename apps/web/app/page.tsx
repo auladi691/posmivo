@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { api, date, Row, rupiah } from './lib';
 import {
   badge,
@@ -17,9 +18,52 @@ import {
   OutletPicker,
   Table,
 } from './components';
-import { Catalog, Inventory } from './stock';
-import { Cashier, Orders, Shifts } from './sales';
-import { Audit, Reports, Settings, Team } from './settings';
+
+const PageLoading = () => (
+  <p className="loadingState" role="status">
+    Menyiapkan halaman…
+  </p>
+);
+const Catalog = dynamic(() => import('./stock').then((mod) => mod.Catalog), {
+  loading: PageLoading,
+});
+const Inventory = dynamic(
+  () => import('./stock').then((mod) => mod.Inventory),
+  { loading: PageLoading },
+);
+const Cashier = dynamic(() => import('./sales').then((mod) => mod.Cashier), {
+  loading: PageLoading,
+});
+const Orders = dynamic(() => import('./sales').then((mod) => mod.Orders), {
+  loading: PageLoading,
+});
+const Shifts = dynamic(() => import('./sales').then((mod) => mod.Shifts), {
+  loading: PageLoading,
+});
+const Audit = dynamic(() => import('./settings').then((mod) => mod.Audit), {
+  loading: PageLoading,
+});
+const Reports = dynamic(() => import('./settings').then((mod) => mod.Reports), {
+  loading: PageLoading,
+});
+const Settings = dynamic(
+  () => import('./settings').then((mod) => mod.Settings),
+  { loading: PageLoading },
+);
+const Team = dynamic(() => import('./settings').then((mod) => mod.Team), {
+  loading: PageLoading,
+});
+
+const dataCache = new Map<string, { data: Row; updatedAt: number }>();
+const pendingRequests = new Map<string, Promise<Row>>();
+const dataCacheTtl = 30_000;
+
+function preloadTab(tab: string) {
+  if (['cashier', 'orders', 'shifts'].includes(tab)) void import('./sales');
+  if (['catalog', 'inventory'].includes(tab)) void import('./stock');
+  if (['reports', 'team', 'settings', 'audit'].includes(tab))
+    void import('./settings');
+}
 
 type Context = {
   me: Row;
@@ -33,27 +77,41 @@ type Context = {
 export const AppContext = createContext<Context>(null!);
 export const useApp = () => useContext(AppContext);
 export function useData(path: string, interval = 0) {
-  const { version } = useApp();
-  const [data, setData] = useState<Row | null>(null),
+  const { version, me } = useApp();
+  const cacheKey = `${me.user.sub}:${me.user.outletId}:${path}`;
+  const [data, setData] = useState<Row | null>(
+      () => dataCache.get(cacheKey)?.data ?? null,
+    ),
     [error, setError] = useState('');
   const reload = useCallback(async () => {
+    let request = pendingRequests.get(cacheKey);
+    if (!request) {
+      request = api(path);
+      pendingRequests.set(cacheKey, request);
+    }
     try {
-      setData(await api(path));
+      const next = await request;
+      dataCache.set(cacheKey, { data: next, updatedAt: Date.now() });
+      setData(next);
       setError('');
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      if (pendingRequests.get(cacheKey) === request)
+        pendingRequests.delete(cacheKey);
     }
-  }, [path]);
+  }, [cacheKey, path]);
   useEffect(() => {
-    setData(null);
-    void reload();
+    const cached = dataCache.get(cacheKey);
+    setData(cached?.data ?? null);
+    if (!cached || Date.now() - cached.updatedAt >= dataCacheTtl) void reload();
     const timer = interval
       ? setInterval(() => {
           if (document.visibilityState === 'visible') void reload();
         }, interval)
       : undefined;
     return () => clearInterval(timer);
-  }, [reload, interval, version]);
+  }, [cacheKey, reload, interval, version]);
   return { data, error, reload };
 }
 export function ErrorLine({ error }: { error: string }) {
@@ -270,7 +328,10 @@ export default function Home() {
     me,
     refresh,
     version,
-    changed: () => setVersion((v) => v + 1),
+    changed: () => {
+      dataCache.clear();
+      setVersion((v) => v + 1);
+    },
     goTo: (nextTab: string) => {
       setTab(nextTab);
       setError('');
@@ -340,6 +401,8 @@ export default function Home() {
                   key={n[0]}
                   className={`navItem ${active?.[0] === n[0] ? 'active' : ''}`}
                   aria-current={active?.[0] === n[0] ? 'page' : undefined}
+                  onPointerEnter={() => preloadTab(n[0])}
+                  onFocus={() => preloadTab(n[0])}
                   onClick={() => {
                     setTab(n[0]);
                     setError('');
