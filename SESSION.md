@@ -1,6 +1,6 @@
 # Catatan sesi POS
 
-Disimpan: 10 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 12 Oktober 2026, zona waktu Asia/Jakarta.
 
 Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengkap, sesi login, atau backup kode/database. Tidak ada password, token, cookie, atau isi `.env` yang disimpan di sini.
 
@@ -10,6 +10,31 @@ Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengka
 - Folder mirror ChatGPT di `.codex/.chatgpt-projects/` bukan root aplikasi; `sources/` di sana adalah referensi read-only.
 - Aplikasi lokal terakhir diperiksa di `http://localhost:3000/`. README mencatat API di port 4000. Periksa proses saat melanjutkan, jangan menganggap server selalu hidup.
 - Proyek merupakan monorepo Coffee Shop Operating System. Fokus sesi terakhir adalah UI web Next.js, bukan implementasi ulang backend.
+
+## Deployment demo produksi
+
+- Repository GitHub private: `https://github.com/auladi691/coffee-shop-operating-system`, branch produksi `main`.
+- Aplikasi web: `https://coffee-shop-pos-demo.vercel.app/`.
+- API: `https://coffee-shop-pos-api.vercel.app`.
+- Web dan API memakai Vercel Hobby. Supabase memakai Free Plan.
+- Supabase berada di organisasi terpisah `coffee-shop-pos-demo`, bukan organisasi lama. Project ref: `fnfurogufsnrpmwygjxv`, region Singapore.
+- Migrasi database 0000 sampai 0007 dan data demo lokal sudah dipindahkan. Data yang diverifikasi mencakup 49 produk, 49 resep aktif, 313 komponen resep, 62 bahan, serta akun dan data operasional demo.
+- API memakai akun database khusus `pos_app` melalui transaction pooler Supabase. Kredensial hanya tersimpan sebagai secret Vercel dan tidak dicatat di repository atau dokumen ini.
+- Semua 26 tabel aplikasi memiliki izin baca dan tulis yang diperlukan. Akun tersebut bukan superuser, tidak dapat membuat database, dan tidak dapat membuat role baru.
+- Deployment API produksi terbaru memakai commit `89a6d24` dan berstatus Ready setelah variabel database diperbarui.
+
+## Verifikasi produksi 12 Oktober 2026
+
+- `GET /v1/health` pada API dan `/api/health` pada web mengembalikan HTTP 200.
+- Status setup auth pada API dan proxy web mengembalikan `initialized: true`.
+- Login owner berhasil dan membuka halaman Ringkasan.
+- Ringkasan memuat data aktual, satu shift terbuka, 49 dari 49 menu siap dijual, pesanan terbaru, dan status persediaan.
+- Halaman Kasir memuat 49 menu dalam 6 kategori. Americano dapat ditambahkan dan dikurangi kembali tanpa membuat transaksi.
+- Semua 49 gambar produk selesai dimuat tanpa gambar rusak.
+- Viewport tablet 834 x 1112 tidak mengalami horizontal overflow. Lebar dokumen sama dengan lebar viewport.
+- Console browser produksi tidak mencatat error selama pengujian.
+- Keranjang dikembalikan kosong setelah pengujian. Tidak ada transaksi, pembayaran, atau mutasi stok baru yang dibuat.
+- Pemeriksaan lokal lulus: format, TypeScript 5 paket, build 5 paket, dan 7 tugas test. Tiga test dijalankan dan lulus; 17 test operasi database dilewati karena tidak ada `TEST_DATABASE_URL` khusus pada sesi ini.
 
 ## Permintaan pengguna yang sedang dikerjakan
 
@@ -48,7 +73,7 @@ Permintaan paling baru: simpan panduan agar desain konsisten dan simpan konteks 
 | `apps/web/app/settings.tsx`   | Penyesuaian panel tabel metode pembayaran              |
 | `apps/web/app/components.tsx` | Referensi komponen form, dialog dan tabel bersama      |
 
-Kode proyek tampak sebagai file untracked pada pemeriksaan Git sesi terakhir. Tidak ada commit baru yang dibuat dalam revisi ini. Jangan melakukan reset atau menghapus file untuk membersihkan status tersebut.
+Worktree bersih sebelum pembaruan catatan deployment ini. Commit aplikasi yang aktif di Vercel adalah `89a6d24`.
 
 ## Hasil verifikasi sebelumnya
 
@@ -70,13 +95,13 @@ Percakapan sebelumnya mencakup hubungan menu dengan resep aktif, stok dan kedalu
 
 ## Status dan langkah berikutnya
 
-Revisi telah diterapkan dan diuji dalam lingkup di atas, tetapi pengguna belum memberikan persetujuan final bahwa visualnya sudah sesuai referensi. Jangan mencatat seluruh redesign sebagai selesai atau pixel-perfect.
+Versi demo produksi sudah online dan alur login owner, Ringkasan, data menu, foto produk, keranjang lokal, serta layout kasir tablet telah diverifikasi. Ini belum berarti semua skenario bisnis dan semua role telah diuji penuh.
 
-1. Minta/ikuti masukan visual pengguna pada hasil terakhir sebelum mengubah arah lagi.
-2. Jika pengguna meminta lanjutan, baca panduan desain lalu periksa halaman yang ditunjuk. Pertahankan data dan alur bisnis.
-3. Audit visual mendalam halaman selain kasir belum dicatat selesai; uji navigasi bukan audit tiap form dan skenario.
-4. Arsipkan referensi gambar ke proyek jika diminta dan file asli masih tersedia; jika tidak, minta unggah ulang. Jangan menganggap path sementara sebagai backup.
-5. Perbarui catatan sesi sesudah pekerjaan berikutnya, dengan hasil yang benar-benar diuji dan batasnya.
+1. Lakukan uji penerimaan bersama pengguna atau client pada URL produksi.
+2. Uji satu transaksi demo lengkap dengan role cashier bila pengguna mengizinkan pembuatan transaksi baru.
+3. Audit mendalam halaman selain Kasir tetap dilakukan per fitur agar hasil dan batas pengujiannya jelas.
+4. Siapkan database test terpisah bila 17 test operasi database perlu dijalankan di CI tanpa menyentuh data demo.
+5. Perbarui catatan sesi setelah perubahan berikutnya. Jangan menyimpan password, token, cookie, atau isi secret Vercel.
 
 ## Pemeriksaan dokumentasi
 
