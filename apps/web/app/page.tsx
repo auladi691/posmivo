@@ -17,6 +17,7 @@ import {
   Empty,
   Field,
   OutletPicker,
+  Switch,
   Table,
 } from './components';
 
@@ -594,69 +595,678 @@ export function Heading({
     </div>
   );
 }
+function getCubicBezierPath(pts: { x: number; y: number }[]) {
+  if (pts.length < 2) return '';
+  const first = pts[0];
+  if (!first) return '';
+  let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i === 0 ? 0 : i - 1] ?? first;
+    const p1 = pts[i] ?? first;
+    const p2 = pts[i + 1] ?? p1;
+    const p3 = pts[i + 2] ?? p2;
+
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function HourlySalesChart({
+  hourlySales = [],
+  metric,
+  onMetricChange,
+  totalRevenue,
+  totalOrders,
+  prevRevenue,
+  prevOrders,
+}: {
+  hourlySales: Row[];
+  metric: 'revenue' | 'orders';
+  onMetricChange: (m: 'revenue' | 'orders') => void;
+  totalRevenue: number;
+  totalOrders: number;
+  prevRevenue: number;
+  prevOrders: number;
+}) {
+  const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+  const dataMap = new Map<number, Row>();
+  for (const item of hourlySales) {
+    dataMap.set(Number(item.hour), item);
+  }
+
+  const values: number[] = hours.map((h) => {
+    const row = dataMap.get(h);
+    return row ? Number(metric === 'revenue' ? row.revenue : row.orders) : 0;
+  });
+
+  const maxValRaw = Math.max(...values);
+  const minThreshold = metric === 'revenue' ? 200_000 : 5;
+  const maxVal = Math.max(maxValRaw, minThreshold);
+
+  const padLeft = 60;
+  const padRight = 24;
+  const padTop = 20;
+  const padBottom = 34;
+  const plotWidth = 700 - padLeft - padRight;
+  const plotHeight = 190 - padTop - padBottom;
+  const baseline = padTop + plotHeight;
+
+  const points = hours.map((h, i) => {
+    const val = values[i] ?? 0;
+    const x = padLeft + (i / (hours.length - 1)) * plotWidth;
+    const y = baseline - (val / maxVal) * (plotHeight - 14);
+    return { x, y, val, hour: h };
+  });
+
+  const firstPt = points[0];
+  const lastPt = points[points.length - 1];
+  const linePath = getCubicBezierPath(points);
+  const areaPath =
+    linePath && firstPt && lastPt
+      ? `${linePath} L ${lastPt.x.toFixed(1)} ${baseline} L ${firstPt.x.toFixed(1)} ${baseline} Z`
+      : '';
+
+  const formatY = (v: number) => {
+    if (metric === 'orders') return Math.round(v).toString();
+    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`;
+    if (v >= 1_000) return `${Math.round(v / 1_000)}rb`;
+    return Math.round(v).toString();
+  };
+
+  const prevVal = metric === 'revenue' ? prevRevenue : prevOrders;
+  const currVal = metric === 'revenue' ? totalRevenue : totalOrders;
+  const growth =
+    prevVal > 0 ? (((currVal - prevVal) / prevVal) * 100).toFixed(1) : null;
+  const activeHours = values.filter((v) => v > 0).length || 1;
+
+  return (
+    <div className="graphCard">
+      <div className="graphHeader">
+        <div className="dotTitle">
+          <span className="blueDot" />
+          <h2>Tren Penjualan Per Jam</h2>
+        </div>
+        <select
+          className="graphSelector"
+          aria-label="Metrik grafik"
+          value={metric}
+          onChange={(e) =>
+            onMetricChange(e.target.value as 'revenue' | 'orders')
+          }
+        >
+          <option value="revenue">Penerimaan (Rp)</option>
+          <option value="orders">Jumlah Pesanan</option>
+        </select>
+      </div>
+
+      <div className="chartWrapper">
+        <svg
+          viewBox="0 0 700 190"
+          className="salesChartSvg"
+          aria-label="Grafik area penjualan per jam"
+        >
+          <defs>
+            <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2D71F8" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#2D71F8" stopOpacity="0.0" />
+            </linearGradient>
+            <pattern
+              id="chartHatch"
+              width="8"
+              height="8"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="8"
+                stroke="#2D71F8"
+                strokeWidth="1"
+                strokeOpacity="0.08"
+              />
+            </pattern>
+          </defs>
+
+          {/* Grid lines */}
+          <line
+            x1={padLeft}
+            y1={padTop + 14}
+            x2={700 - padRight}
+            y2={padTop + 14}
+            stroke="#E9EAEC"
+            strokeDasharray="4 4"
+          />
+          <text
+            x={padLeft - 10}
+            y={padTop + 18}
+            textAnchor="end"
+            fontSize="10"
+            fill="#717680"
+          >
+            {formatY(maxVal)}
+          </text>
+
+          <line
+            x1={padLeft}
+            y1={padTop + 14 + (plotHeight - 14) / 2}
+            x2={700 - padRight}
+            y2={padTop + 14 + (plotHeight - 14) / 2}
+            stroke="#E9EAEC"
+            strokeDasharray="4 4"
+          />
+          <text
+            x={padLeft - 10}
+            y={padTop + 18 + (plotHeight - 14) / 2}
+            textAnchor="end"
+            fontSize="10"
+            fill="#717680"
+          >
+            {formatY(maxVal / 2)}
+          </text>
+
+          <line
+            x1={padLeft}
+            y1={baseline}
+            x2={700 - padRight}
+            y2={baseline}
+            stroke="#E9EAEC"
+          />
+          <text
+            x={padLeft - 10}
+            y={baseline + 4}
+            textAnchor="end"
+            fontSize="10"
+            fill="#717680"
+          >
+            0
+          </text>
+
+          {/* Area Fills */}
+          {areaPath && <path d={areaPath} fill="url(#salesGrad)" />}
+          {areaPath && <path d={areaPath} fill="url(#chartHatch)" />}
+
+          {/* Curve Line */}
+          {linePath && (
+            <path
+              d={linePath}
+              fill="none"
+              stroke="#2D71F8"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {/* Data Points */}
+          {points.map((p, i) => {
+            if (p.val <= 0) return null;
+            return (
+              <g key={i}>
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r="4.5"
+                  fill="#FFFFFF"
+                  stroke="#2D71F8"
+                  strokeWidth="2.5"
+                />
+                <title>{`${String(p.hour).padStart(2, '0')}:00 — ${
+                  metric === 'revenue' ? rupiah(p.val) : `${p.val} pesanan`
+                }`}</title>
+              </g>
+            );
+          })}
+
+          {/* X Axis Labels */}
+          {hours.map((h, i) => {
+            if (h % 2 !== 0 && h !== 22) return null;
+            const x = padLeft + (i / (hours.length - 1)) * plotWidth;
+            return (
+              <text
+                key={h}
+                x={x}
+                y={baseline + 18}
+                textAnchor="middle"
+                fontSize="10"
+                fill="#717680"
+                fontWeight="500"
+              >
+                {String(h).padStart(2, '0')}:00
+              </text>
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="graphSummary">
+        <div className="graphSummaryBox">
+          <span>
+            {metric === 'revenue' ? 'TOTAL PENERIMAAN' : 'TOTAL PESANAN'}
+          </span>
+          <strong>
+            {metric === 'revenue'
+              ? rupiah(totalRevenue)
+              : `${totalOrders} pesanan`}
+          </strong>
+        </div>
+        <div className="graphSummaryBox">
+          <span>PERTUMBUHAN VS KEMARIN</span>
+          <strong>
+            {growth !== null
+              ? `${Number(growth) >= 0 ? '+' : ''}${growth}%`
+              : 'Aktif hari ini'}
+          </strong>
+        </div>
+        <div className="graphSummaryBox">
+          <span>
+            {metric === 'revenue'
+              ? 'RATA-RATA TRANSAKSI (AOV)'
+              : 'RATA-RATA / JAM'}
+          </span>
+          <strong>
+            {metric === 'revenue'
+              ? rupiah(totalOrders > 0 ? totalRevenue / totalOrders : 0)
+              : `${(totalOrders / activeHours).toFixed(1)} pesanan/jam`}
+          </strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Dashboard() {
-  const { data, error } = useData('/dashboard', 10000);
+  const { data, error, reload } = useData('/dashboard', 10000);
   const { can, goTo, has } = useApp();
+  const [showGraph, setShowGraph] = useState(true);
+  const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>(
+    'revenue',
+  );
+  const [refreshing, setRefreshing] = useState(false);
+
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
   const money = (value: unknown) => Number(value ?? 0);
+
+  const onReloadClick = async () => {
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const revenue = money(data?.sales?.revenue);
+  const prevRev = money(data?.previousRevenue ?? data?.previous?.revenue);
+  const revDiff = revenue - prevRev;
+  const revPct = prevRev > 0 ? ((revDiff / prevRev) * 100).toFixed(1) : null;
+
+  const itemCount = Number(data?.sales?.item_count ?? 0);
+  const prevItemCount = Number(data?.previous?.item_count ?? 0);
+  const itemDiff = itemCount - prevItemCount;
+  const itemPct =
+    prevItemCount > 0 ? ((itemDiff / prevItemCount) * 100).toFixed(1) : null;
+
+  const ordersCount = Number(data?.sales?.orders ?? 0);
+  const prevOrdersCount = Number(data?.previous?.orders ?? 0);
+  const guestCount = Number(data?.sales?.guest_count ?? ordersCount);
+
+  const netSales = money(data?.sales?.net_sales);
+  const cogs = money(data?.sales?.cost);
+  const grossProfit = netSales - cogs;
+  const grossMargin =
+    netSales > 0 ? ((grossProfit / netSales) * 100).toFixed(1) : '0';
+
+  const aov = ordersCount > 0 ? revenue / ordersCount : 0;
+
   return (
     <>
       <Heading
-        eyebrow={new Date().toLocaleDateString('id-ID', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'Asia/Jakarta',
-        })}
+        eyebrow="RINGKASAN OPERASIONAL"
         title="Hari ini di kedai."
-        description="Angka aktual dari transaksi outlet hari ini."
+        description="Pantauan aktual transaksi, tren penjualan, dan kesiapan operasional outlet hari ini."
       />
+
+      <div className="dashboardToolbar">
+        <div className="toolbarLeft">
+          <div className="toolbarPill">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>
+              {new Intl.DateTimeFormat('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: data?.timezone ?? 'Asia/Jakarta',
+              }).format(new Date())}
+            </span>
+          </div>
+
+          <div
+            className={`toolbarPill shiftPill ${
+              data?.openShifts?.length ? 'active' : 'warn'
+            }`}
+          >
+            <span className="liveDot" />
+            <span>
+              {data?.openShifts?.length
+                ? `${data.openShifts.length} Shift Aktif`
+                : 'Shift Belum Dibuka'}
+            </span>
+          </div>
+
+          <label className="graphToggleWrap">
+            <span className="toggleLabel">Tampilkan Grafik</span>
+            <Switch
+              label="Tampilkan Grafik Penjualan"
+              checked={showGraph}
+              onChange={setShowGraph}
+            />
+          </label>
+        </div>
+
+        <div className="toolbarRight">
+          <button
+            type="button"
+            className="toolbarButton"
+            disabled={refreshing}
+            onClick={onReloadClick}
+            aria-label="Segarkan data ringkasan"
+          >
+            <svg
+              className={refreshing ? 'spinning' : ''}
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19" />
+            </svg>
+            <span>{refreshing ? 'Memuat…' : 'Perbarui'}</span>
+          </button>
+
+          {allowed('sales.create', 'catalog') && (
+            <button
+              type="button"
+              className="primary toolbarButton"
+              onClick={() => goTo('cashier')}
+            >
+              <span>Buka Kasir</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       <ErrorLine error={error} />
+
       {data ? (
         <>
+          {/* 4 Metric Cards */}
           <div className="metrics dashboardMetrics">
-            <div>
-              <span>Penerimaan hari ini</span>
-              <strong>{rupiah(data.sales.revenue)}</strong>
-              <small>
-                {money(data.previousRevenue)
-                  ? `${money(data.sales.revenue) >= money(data.previousRevenue) ? 'Naik' : 'Turun'} ${rupiah(Math.abs(money(data.sales.revenue) - money(data.previousRevenue)))} dari kemarin`
-                  : 'Termasuk pajak & layanan'}
-              </small>
-            </div>
-            <div>
-              <span>Laba kotor resep</span>
-              <strong>
-                {rupiah(money(data.sales.net_sales) - money(data.sales.cost))}
-              </strong>
-              <small>
-                {money(data.sales.net_sales)
-                  ? `${((1 - money(data.sales.cost) / money(data.sales.net_sales)) * 100).toFixed(1)}% margin sebelum overhead`
-                  : 'Akan muncul setelah ada transaksi'}
-              </small>
-            </div>
-            <div>
-              <span>Pesanan dibayar</span>
-              <strong>{data.sales.orders}</strong>
-              <small>Void & refund tidak dihitung</small>
-            </div>
-            <div>
-              <span>Rata-rata pesanan</span>
-              <strong>
-                {rupiah(
-                  Number(data.sales.orders)
-                    ? Number(data.sales.revenue) / Number(data.sales.orders)
-                    : 0,
+            <div className="metricCard">
+              <div className="metricHeader">
+                <span className="metricIcon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                </span>
+                <span className="metricTitle">Total Penerimaan</span>
+              </div>
+              <div className="metricValueRow">
+                <strong className="metricValue">{rupiah(revenue)}</strong>
+              </div>
+              <div className="metricPills">
+                {revPct !== null ? (
+                  <>
+                    <span
+                      className={`metricPill ${
+                        Number(revPct) >= 0 ? 'positive' : 'negative'
+                      }`}
+                    >
+                      {Number(revPct) >= 0 ? '↑' : '↓'}{' '}
+                      {Math.abs(Number(revPct))}%
+                    </span>
+                    <span className="metricPill neutral">
+                      {revDiff >= 0 ? '+' : '-'}
+                      {rupiah(Math.abs(revDiff))}
+                    </span>
+                  </>
+                ) : (
+                  <span className="metricPill neutral">
+                    Termasuk pajak & servis
+                  </span>
                 )}
-              </strong>
-              <small>Per transaksi selesai</small>
+              </div>
+            </div>
+
+            <div className="metricCard">
+              <div className="metricHeader">
+                <span className="metricIcon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                    <path d="M3 6h18" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </span>
+                <span className="metricTitle">Total Menu Terjual</span>
+              </div>
+              <div className="metricValueRow">
+                <strong className="metricValue">
+                  {itemCount} <span className="metricUnit">porsi</span>
+                </strong>
+              </div>
+              <div className="metricPills">
+                {itemPct !== null ? (
+                  <>
+                    <span
+                      className={`metricPill ${
+                        Number(itemPct) >= 0 ? 'positive' : 'negative'
+                      }`}
+                    >
+                      {Number(itemPct) >= 0 ? '↑' : '↓'}{' '}
+                      {Math.abs(Number(itemPct))}%
+                    </span>
+                    <span className="metricPill neutral">
+                      {itemDiff >= 0 ? '+' : ''}
+                      {itemDiff} porsi vs kemarin
+                    </span>
+                  </>
+                ) : (
+                  <span className="metricPill neutral">
+                    Item terjual aktual
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="metricCard">
+              <div className="metricHeader">
+                <span className="metricIcon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
+                </span>
+                <span className="metricTitle">Total Transaksi</span>
+              </div>
+              <div className="metricValueRow">
+                <strong className="metricValue">
+                  {ordersCount} <span className="metricUnit">pesanan</span>
+                </strong>
+              </div>
+              <div className="metricPills">
+                <span className="metricPill neutral">
+                  {guestCount} tamu terlayani
+                </span>
+                <span className="metricPill neutral">AOV {rupiah(aov)}</span>
+              </div>
+            </div>
+
+            <div className="metricCard">
+              <div className="metricHeader">
+                <span className="metricIcon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                    <polyline points="16 7 22 7 22 13" />
+                  </svg>
+                </span>
+                <span className="metricTitle">Estimasi Laba Kotor Resep</span>
+              </div>
+              <div className="metricValueRow">
+                <strong className="metricValue">{rupiah(grossProfit)}</strong>
+              </div>
+              <div className="metricPills">
+                <span className="metricPill positive">
+                  {grossMargin}% margin
+                </span>
+                <span className="metricPill neutral">HPP {rupiah(cogs)}</span>
+              </div>
             </div>
           </div>
+
+          {/* Middle Row: Graph + Favorite Products */}
+          {showGraph && (
+            <div className="dashboardMainRow">
+              <HourlySalesChart
+                hourlySales={data.hourlySales ?? []}
+                metric={chartMetric}
+                onMetricChange={setChartMetric}
+                totalRevenue={revenue}
+                totalOrders={ordersCount}
+                prevRevenue={prevRev}
+                prevOrders={prevOrdersCount}
+              />
+
+              <div className="favoriteCard">
+                <div className="graphHeader">
+                  <div className="dotTitle">
+                    <span className="blueDot" />
+                    <h2>Menu Terfavorit Hari Ini</h2>
+                  </div>
+                </div>
+
+                <div className="favoriteCols">
+                  <span>Item</span>
+                  <span>Menu & Kategori</span>
+                  <span>Terjual</span>
+                </div>
+
+                {data.favoriteProducts?.length ? (
+                  <div className="favoriteList">
+                    {data.favoriteProducts.map((prod: Row, idx: number) => (
+                      <div className="favoriteItem" key={prod.name ?? idx}>
+                        <div className="favoriteThumbWrap">
+                          {prod.image_url ? (
+                            <img
+                              src={prod.image_url}
+                              alt={prod.name}
+                              className="favoriteThumb"
+                            />
+                          ) : (
+                            <span
+                              className="favoriteFallback"
+                              aria-hidden="true"
+                            >
+                              {(prod.name || 'M').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="favoriteDetails">
+                          <strong>{prod.name}</strong>
+                          <span className="favoriteCategory">
+                            {prod.category_name}
+                          </span>
+                        </div>
+                        <div className="favoriteCount">
+                          <strong>{prod.count} terjual</strong>
+                          <small>{rupiah(prod.total)}</small>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty" style={{ padding: '24px 12px' }}>
+                    <p className="muted">
+                      Belum ada menu yang terjual hari ini.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Operational Status Row */}
           <div className="dashboardBrief">
             <section>
-              <p className="eyebrow">SHIFT & KAS</p>
+              <div className="briefHeading">
+                <p className="eyebrow">SHIFT & KAS</p>
+                <span
+                  className={`statusPill ${
+                    data.openShifts.length ? 'active' : 'warn'
+                  }`}
+                >
+                  {data.openShifts.length ? '● Aktif' : 'Perlu Dibuka'}
+                </span>
+              </div>
               <h2>
                 {data.openShifts.length
                   ? `${data.openShifts.length} shift sedang terbuka`
@@ -665,9 +1275,22 @@ function Dashboard() {
               {data.openShifts.length ? (
                 data.openShifts.map((shift: Row) => (
                   <div className="briefRow" key={shift.id}>
-                    <span>{shift.display_name}</span>
+                    <div>
+                      <span>{shift.display_name}</span>
+                      <small
+                        className="muted"
+                        style={{ display: 'block', fontSize: 11, marginTop: 2 }}
+                      >
+                        Buka sejak{' '}
+                        {new Date(shift.opened_at).toLocaleTimeString('id-ID', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: data.timezone ?? 'Asia/Jakarta',
+                        })}
+                      </small>
+                    </div>
                     <strong>
-                      Kas ekspektasi{' '}
+                      Kas{' '}
                       {rupiah(
                         money(shift.opening_cash) +
                           money(shift.cash_sales) +
@@ -678,104 +1301,245 @@ function Dashboard() {
                 ))
               ) : (
                 <p className="muted">
-                  Buka shift sebelum menerima pembayaran di kasir.
+                  Buka shift kasir sebelum memproses transaksi dan menerima uang
+                  tunai.
                 </p>
               )}
               {allowed('sales.create') && (
-                <button onClick={() => goTo('shifts')}>Kelola shift</button>
+                <button
+                  type="button"
+                  className="ghostAction"
+                  onClick={() => goTo('shifts')}
+                  style={{ marginTop: 12 }}
+                >
+                  Kelola shift kasir →
+                </button>
               )}
             </section>
+
             <section>
-              <p className="eyebrow">KESIAPAN MENU</p>
+              <div className="briefHeading">
+                <p className="eyebrow">KESIAPAN MENU</p>
+                <span
+                  className={`statusPill ${
+                    Number(data.menuReadiness.drafts) === 0 &&
+                    Number(data.menuReadiness.active) > 0
+                      ? 'active'
+                      : Number(data.menuReadiness.drafts) > 0
+                        ? 'warn'
+                        : 'neutral'
+                  }`}
+                >
+                  {Number(data.menuReadiness.drafts) === 0 &&
+                  Number(data.menuReadiness.active) > 0
+                    ? '100% Siap'
+                    : Number(data.menuReadiness.drafts) > 0
+                      ? `${data.menuReadiness.drafts} Draft`
+                      : '0 Menu'}
+                </span>
+              </div>
               <h2>
                 {data.menuReadiness.ready} dari {data.menuReadiness.active} menu
                 siap dijual
               </h2>
+              <div className="menuProgressBar">
+                <div
+                  className="menuProgressFill"
+                  style={{
+                    width: `${
+                      Number(data.menuReadiness.active) > 0
+                        ? Math.round(
+                            (Number(data.menuReadiness.ready) /
+                              Number(data.menuReadiness.active)) *
+                              100,
+                          )
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
               {Number(data.menuReadiness.drafts) ? (
                 <p className="warningText">
                   {data.menuReadiness.drafts} menu belum memiliki resep aktif
-                  dan tidak tampil di kasir.
+                  dan tidak dapat dipilih kasir.
                 </p>
               ) : (
                 <p className="muted">
-                  Semua menu aktif sudah memiliki resep dan dapat dijual.
+                  Semua menu aktif memiliki resep baku yang valid dan siap
+                  dijual.
                 </p>
               )}
               {allowed('catalog.manage', 'catalog') && (
-                <button onClick={() => goTo('catalog')}>
-                  Periksa menu & resep
+                <button
+                  type="button"
+                  className="ghostAction"
+                  onClick={() => goTo('catalog')}
+                  style={{ marginTop: 12 }}
+                >
+                  Periksa menu & resep →
                 </button>
               )}
             </section>
-          </div>
-          <div className="dashboardGrid">
-            <section>
-              <div className="sectionTitle">
-                <h2>Pesanan terbaru</h2>
-                <span className="muted">Pembaruan 10 detik</span>
+
+            <section className="stockAlert">
+              <div className="briefHeading">
+                <p className="eyebrow">PERLU PERHATIAN</p>
+                <span
+                  className={`statusPill ${
+                    data.lowStock.length === 0
+                      ? 'active'
+                      : data.lowStock.some((i: Row) => i.severity === 'empty')
+                        ? 'danger'
+                        : 'warn'
+                  }`}
+                >
+                  {data.lowStock.length === 0
+                    ? 'Aman'
+                    : `${data.lowStock.length} Menipis`}
+                </span>
               </div>
-              {data.activity.length ? (
-                <Table
-                  rows={data.activity}
-                  columns={[
-                    {
-                      label: 'Nomor',
-                      render: (r) => (
-                        <a href={`/receipt/${r.id}`} target="_blank">
-                          {r.order_number}
-                        </a>
-                      ),
-                    },
-                    { label: 'Waktu', render: (r) => date(r.created_at) },
-                    { label: 'Status', render: (r) => badge(r.status) },
-                    { label: 'Total', render: (r) => rupiah(r.grand_total) },
-                  ]}
-                />
+              <h2>Status Persediaan Bahan</h2>
+              {data.lowStock.length ? (
+                <div className="alertListScroll">
+                  {data.lowStock.map((i: Row) => (
+                    <div className="alertItem" key={i.id}>
+                      <span>
+                        {i.name}
+                        <small
+                          className={
+                            i.severity === 'empty' ? 'stockEmpty' : 'stockLow'
+                          }
+                        >
+                          {i.severity === 'empty' ? 'HABIS' : 'MENIPIS'}
+                        </small>
+                      </span>
+                      <strong>{`${i.balance} ${i.base_unit}`}</strong>
+                    </div>
+                  ))}
+                </div>
               ) : (
-                <div className="dashboardEmpty">
-                  <p>Belum ada pesanan hari ini.</p>
-                  {allowed('sales.create', 'catalog') && (
-                    <button className="primary" onClick={() => goTo('cashier')}>
-                      Buka kasir
-                    </button>
-                  )}
+                <div className="stockSafeBanner">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                  <span>
+                    Seluruh stok bahan baku berada aman di atas batas minimum.
+                  </span>
                 </div>
               )}
-            </section>
-            <section className="stockAlert">
-              <p className="eyebrow">PERLU PERHATIAN</p>
-              <h2>Persediaan menipis</h2>
-              {data.lowStock.length ? (
-                data.lowStock.map((i: Row) => (
-                  <div className="alertItem" key={i.id}>
-                    <span>
-                      {i.name}
-                      <small
-                        className={
-                          i.severity === 'empty' ? 'stockEmpty' : 'stockLow'
-                        }
-                      >
-                        {i.severity === 'empty' ? 'HABIS' : 'MENIPIS'}
-                      </small>
-                    </span>
-                    <strong>{`${i.balance} ${i.base_unit}`}</strong>
-                  </div>
-                ))
-              ) : (
-                <p className="muted">Tidak ada bahan di bawah batas minimum.</p>
-              )}
-              {data.lowStock.length &&
-              allowed('inventory.manage', 'inventory') ? (
-                <button onClick={() => goTo('inventory')}>
-                  Kelola persediaan
+              {allowed('inventory.manage', 'inventory') && (
+                <button
+                  type="button"
+                  className="ghostAction"
+                  onClick={() => goTo('inventory')}
+                  style={{ marginTop: 12 }}
+                >
+                  Kelola stok persediaan →
                 </button>
-              ) : null}
+              )}
             </section>
           </div>
-          <p className="footnote">Diperbarui {date(data.updatedAt)}</p>
+
+          {/* Recent Orders Table */}
+          <div className="recentOrdersCard">
+            <div className="briefHeading" style={{ marginBottom: 16 }}>
+              <div>
+                <h2>Pesanan Hari Ini</h2>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  10 transaksi terakhir · Pembaruan otomatis 10 detik
+                </span>
+              </div>
+              {allowed('catalog.read') && (
+                <button
+                  type="button"
+                  className="ghostAction"
+                  onClick={() => goTo('orders')}
+                >
+                  Lihat semua pesanan →
+                </button>
+              )}
+            </div>
+
+            {data.activity?.length ? (
+              <Table
+                rows={data.activity}
+                columns={[
+                  {
+                    label: 'Nomor',
+                    render: (r) => (
+                      <a
+                        href={`/receipt/${r.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontWeight: 600 }}
+                      >
+                        {r.order_number}
+                      </a>
+                    ),
+                  },
+                  {
+                    label: 'Waktu',
+                    render: (r) =>
+                      new Date(r.created_at).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        timeZone: data.timezone ?? 'Asia/Jakarta',
+                      }),
+                  },
+                  {
+                    label: 'Tipe / Meja',
+                    render: (r) => (
+                      <span>
+                        {r.order_type === 'dine_in'
+                          ? `Dine In${r.table_number ? ` (Meja ${r.table_number})` : ''}`
+                          : 'Takeaway'}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: 'Metode',
+                    render: (r) => (r.method ? badge(r.method) : '-'),
+                  },
+                  { label: 'Status', render: (r) => badge(r.status) },
+                  {
+                    label: 'Total',
+                    render: (r) => <strong>{rupiah(r.grand_total)}</strong>,
+                  },
+                ]}
+              />
+            ) : (
+              <div className="dashboardEmpty compact">
+                <p>Belum ada transaksi pesanan yang selesai hari ini.</p>
+                {allowed('sales.create', 'catalog') && (
+                  <button
+                    className="primary"
+                    onClick={() => goTo('cashier')}
+                    style={{ marginTop: 8 }}
+                  >
+                    Buka kasir
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <p className="footnote">
+            Diperbarui {date(data.updatedAt)} · Zona waktu:{' '}
+            {data.timezone ?? 'Asia/Jakarta'}
+          </p>
         </>
       ) : (
-        !error && <p>Memuat ringkasan…</p>
+        !error && <p className="loadingState">Memuat ringkasan operasional…</p>
       )}
     </>
   );
