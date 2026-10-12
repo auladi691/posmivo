@@ -104,55 +104,10 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     feature(req, 'reports');
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
-    const [sales] = await app.sql`select count(*) as orders,
-                           coalesce(sum(grand_total),0) as revenue,
-                           coalesce(sum(subtotal-discount_total),0) as net_sales,
-                           coalesce(sum(cost_total),0) as cost,
-                           coalesce((select sum(oi.quantity)::int from order_items oi join orders o2 on o2.id=oi.order_id where o2.outlet_id=${req.user.outletId} and o2.organization_id=${req.user.organizationId} and o2.status='paid' and (o2.created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date),0) as item_count,
-                           coalesce(sum(guest_count)::int,0) as guest_count
-                      from orders
-                     where outlet_id=${req.user.outletId}
-                       and organization_id=${req.user.organizationId}
-                       and status='paid'
-                       and (created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date`;
-    const [previous] = await app.sql`select count(*) as orders,
-                           coalesce(sum(grand_total),0) as revenue,
-                           coalesce((select sum(oi.quantity)::int from order_items oi join orders o2 on o2.id=oi.order_id where o2.outlet_id=${req.user.outletId} and o2.organization_id=${req.user.organizationId} and o2.status='paid' and (o2.created_at at time zone ${outlet!.timezone})::date=((now() at time zone ${outlet!.timezone})::date-1)),0) as item_count,
-                           coalesce(sum(guest_count)::int,0) as guest_count
-                      from orders
-                     where outlet_id=${req.user.outletId}
-                       and organization_id=${req.user.organizationId}
-                       and status='paid'
-                       and (created_at at time zone ${outlet!.timezone})::date=((now() at time zone ${outlet!.timezone})::date-1)`;
-    const hourlySales =
-      await app.sql`select extract(hour from created_at at time zone ${outlet!.timezone})::int as hour,
-                           coalesce(sum(grand_total),0) as revenue,
-                           count(*)::int as orders
-                      from orders
-                     where outlet_id=${req.user.outletId}
-                       and organization_id=${req.user.organizationId}
-                       and status='paid'
-                       and (created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date
-                     group by hour
-                     order by hour`;
-    const favoriteProducts = req.user.features.includes('catalog')
-      ? await app.sql`select oi.product_name_snapshot as name,
-                             coalesce(p.image_url, '') as image_url,
-                             coalesce(c.name, 'Menu') as category_name,
-                             coalesce(sum(oi.quantity)::int, 0) as count,
-                             coalesce(sum(oi.line_total), 0) as total
-                        from order_items oi
-                        join orders o on o.id=oi.order_id
-                        left join products p on p.id=oi.product_id
-                        left join categories c on c.id=p.category_id
-                       where o.outlet_id=${req.user.outletId}
-                         and o.organization_id=${req.user.organizationId}
-                         and o.status='paid'
-                         and (o.created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date
-                       group by oi.product_name_snapshot, p.image_url, c.name
-                       order by count desc, total desc
-                       limit 6`
-      : [];
+    const [sales] =
+      await app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and (created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date`;
+    const [previous] =
+      await app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and (created_at at time zone ${outlet!.timezone})::date=((now() at time zone ${outlet!.timezone})::date-1)`;
     const lowStock = req.user.features.includes('inventory')
       ? await app.sql`select i.id,i.name,i.base_unit,i.reorder_point,coalesce(sum(m.quantity),0) as balance,case when coalesce(sum(m.quantity),0)<=0 then 'empty' else 'low' end as severity from ingredients i left join inventory_movements m on m.ingredient_id=i.id and m.outlet_id=${req.user.outletId} where i.organization_id=${req.user.organizationId} and i.active group by i.id having coalesce(sum(m.quantity),0)<=i.reorder_point order by severity,i.name`
       : [];
@@ -163,13 +118,10 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       ? await app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
       : [];
     const activity =
-      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.order_type,o.table_number,(select method from payments where order_id=o.id limit 1) as method from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 10`;
+      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
     return {
       sales,
-      previous,
       previousRevenue: previous!.revenue,
-      hourlySales,
-      favoriteProducts,
       menuReadiness: {
         active: menuReadiness!.active,
         drafts: menuReadiness!.drafts,
