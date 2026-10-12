@@ -119,20 +119,35 @@ export function useData(path: string, interval = 0) {
 }
 export function ErrorLine({ error }: { error: string }) {
   return error ? (
-    <p role="alert" className="error">
-      {error}
-    </p>
+    <div role="alert" className="error alertBox">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span>{error}</span>
+    </div>
   ) : null;
 }
 export function Form({
   children,
   submit,
   label = 'Simpan',
+  busyLabel,
   onDone,
 }: {
   children: ReactNode;
   submit: (data: Row) => Promise<unknown>;
   label?: string;
+  busyLabel?: string;
   onDone?: () => void | Promise<void>;
 }) {
   const [error, setError] = useState(''),
@@ -158,7 +173,8 @@ export function Form({
       <ErrorLine error={error} />
       <div className="formFooter">
         <button className="primary" disabled={busy}>
-          {busy ? 'Menyimpan…' : label}
+          {busy && <span className="btnSpinner" aria-hidden="true" />}
+          <span>{busy ? (busyLabel ?? 'Menyimpan…') : label}</span>
         </button>
       </div>
     </form>
@@ -306,78 +322,219 @@ export default function Home() {
         className="authShell"
         style={brandTheme(brand?.accentColor) as React.CSSProperties}
       >
-        <section className="authStory">
-          <div className="wordmark">
-            {brand?.name ? (
-              <>
+        <div className="authContainer">
+          <section className="authStory">
+            <div className="authStoryTop">
+              <div className="wordmark">
                 <BrandLogo
-                  src={brand.logoUrl}
-                  name={brand.name}
-                  color={brand.accentColor}
+                  src={brand?.logoUrl}
+                  name={brand?.name || 'Kedai'}
+                  color={brand?.accentColor}
                 />
                 <span>
-                  {brand.name}
+                  {brand?.name || 'K / Kedai'}
                   <small>Ruang kerja kedai</small>
                 </span>
-              </>
+              </div>
+              <span className="systemStatusPill">
+                <span className="liveDot" />
+                <span>Sistem Aktif</span>
+              </span>
+            </div>
+
+            <div className="authStoryBody">
+              <p className="eyebrow">RUANG KERJA KEDAI ANDA</p>
+              <h1>
+                Setiap cangkir.
+                <br />
+                Setiap catatan.
+              </h1>
+              <p className="authStoryDesc">
+                Dari pesanan kasir pertama hingga rekonsiliasi kas terakhir.
+                Operasional kedai dalam satu sistem yang presisi dan
+                offline-ready.
+              </p>
+
+              <div className="authFeatures">
+                <div className="authFeatureItem">
+                  <span className="authFeatureIcon" aria-hidden="true">
+                    ⚡
+                  </span>
+                  <div>
+                    <strong>Kasir Cepat & Struk</strong>
+                    <p>Pencatatan pesanan instan, pembayaran tunai & QRIS.</p>
+                  </div>
+                </div>
+                <div className="authFeatureItem">
+                  <span className="authFeatureIcon" aria-hidden="true">
+                    📦
+                  </span>
+                  <div>
+                    <strong>Resep Baku & Stok</strong>
+                    <p>Pengurangan bahan baku otomatis per transaksi.</p>
+                  </div>
+                </div>
+                <div className="authFeatureItem">
+                  <span className="authFeatureIcon" aria-hidden="true">
+                    🛡️
+                  </span>
+                  <div>
+                    <strong>Shift & Kontrol Kas</strong>
+                    <p>
+                      Rekonsiliasi laci kasir dan catatan audit tanpa selisih.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer className="authStoryFooter">
+              <span>COFFEE SHOP OPERATING SYSTEM</span>
+              <span className="versionBadge">v1.0 · Stabilitas Tinggi</span>
+            </footer>
+          </section>
+
+          <section className="authForm">
+            <div className="authFormHeader">
+              <span className="eyebrow">
+                {initialized === false
+                  ? 'MULAI DI SINI'
+                  : 'SELAMAT DATANG KEMBALI'}
+              </span>
+              <h2>
+                {initialized === false
+                  ? 'Siapkan kedai Anda.'
+                  : 'Masuk ke kedai.'}
+              </h2>
+              <p>
+                {initialized === false
+                  ? 'Buat akun pemilik dan outlet pertama untuk mulai beroperasi.'
+                  : 'Gunakan akun barista atau pemilik yang telah didaftarkan.'}
+              </p>
+            </div>
+
+            <ErrorLine error={error} />
+
+            {initialized === null ? (
+              <div
+                className="authSkeleton"
+                aria-busy="true"
+                aria-label="Menghubungkan ke sistem"
+              >
+                <div
+                  className="skeletonLine"
+                  style={{ width: '40%', height: 16 }}
+                />
+                <div className="skeletonInput" />
+                <div
+                  className="skeletonLine"
+                  style={{ width: '50%', height: 16, marginTop: 12 }}
+                />
+                <div className="skeletonInput" />
+                <div className="skeletonButton" />
+                <p className="loadingNotice">Menghubungkan ke sistem kedai…</p>
+              </div>
             ) : (
-              'K / Kedai'
+              <Form
+                label={
+                  initialized ? 'Masuk ke Kedai →' : 'Buat Kedai & Mulai →'
+                }
+                busyLabel={initialized ? 'Memverifikasi…' : 'Menyiapkan Kedai…'}
+                onDone={() => {
+                  setInitialized(true);
+                  void refresh();
+                }}
+                submit={(d) =>
+                  api(initialized ? '/auth/login' : '/auth/setup', 'POST', d)
+                }
+              >
+                {!initialized ? (
+                  <>
+                    <Field
+                      label="Nama kedai"
+                      name="businessName"
+                      placeholder="Contoh: Kopi Kenangan / Bakehouse"
+                      autoFocus
+                    />
+                    <Field
+                      label="Nama outlet pertama"
+                      name="outletName"
+                      placeholder="Contoh: Outlet Utama / Sudirman"
+                    />
+                    <Field
+                      label="Nama pemilik"
+                      name="displayName"
+                      placeholder="Contoh: Alex Pratama"
+                    />
+                    <Field
+                      label="Email pemilik"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="pemilik@kedai.com"
+                    />
+                    <Field
+                      label="Kata sandi pemilik"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Minimal 8 karakter"
+                      showPasswordToggle
+                      hint="Gunakan kombinasi minimal 8 karakter yang aman."
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Field
+                      label="Email akun"
+                      name="email"
+                      type="email"
+                      autoComplete="username"
+                      placeholder="nama@kedai.com"
+                      autoFocus
+                    />
+                    <Field
+                      label="Kata sandi"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Masukkan kata sandi akun"
+                      showPasswordToggle
+                    />
+                  </>
+                )}
+
+                {initialized && (
+                  <div className="authHelpNotice">
+                    <p>
+                      Lupa akses kata sandi? Hubungi pemilik kedai atau
+                      supervisor untuk mengatur ulang akses akun Anda.
+                    </p>
+                  </div>
+                )}
+
+                <div className="authSecurityBadge">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
+                  <span>
+                    Sesi terenkripsi & data lokal siap operasi offline
+                  </span>
+                </div>
+              </Form>
             )}
-          </div>
-          <p className="eyebrow">RUANG KERJA KEDAI ANDA</p>
-          <h1>
-            Setiap cangkir.
-            <br />
-            Setiap catatan.
-          </h1>
-          <p>
-            Dari pesanan pertama hingga hitung kas terakhir. Semua operasional
-            kedai, dalam satu tempat.
-          </p>
-          <footer>COFFEE SHOP OPERATING SYSTEM · 01</footer>
-        </section>
-        <section className="authForm">
-          <span className="eyebrow">
-            {initialized === false ? 'MULAI DI SINI' : 'SELAMAT DATANG KEMBALI'}
-          </span>
-          <h2>
-            {initialized === false ? 'Siapkan kedai Anda.' : 'Masuk ke kedai.'}
-          </h2>
-          <p>
-            {initialized === false
-              ? 'Buat akun pemilik dan outlet pertama.'
-              : 'Gunakan akun yang diberikan pemilik kedai.'}
-          </p>
-          <ErrorLine error={error} />
-          {initialized === null ? (
-            <p>Menghubungkan ke sistem…</p>
-          ) : (
-            <Form
-              label={initialized ? 'Masuk' : 'Buat kedai'}
-              onDone={() => {
-                setInitialized(true);
-                void refresh();
-              }}
-              submit={(d) =>
-                api(initialized ? '/auth/login' : '/auth/setup', 'POST', d)
-              }
-            >
-              {!initialized && (
-                <>
-                  <Field label="Nama kedai" name="businessName" />
-                  <Field label="Nama outlet" name="outletName" />
-                  <Field label="Nama Anda" name="displayName" />
-                </>
-              )}
-              <Field label="Email" name="email" type="email" />
-              <Field
-                label="Kata sandi (minimal 8 karakter)"
-                name="password"
-                type="password"
-              />
-            </Form>
-          )}
-        </section>
+          </section>
+        </div>
       </main>
     );
   const context = {

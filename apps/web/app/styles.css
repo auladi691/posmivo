@@ -1672,72 +1672,316 @@ dialog::backdrop {
 }
 
 .authShell {
+  align-items: center;
   background: var(--canvas);
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+  display: flex;
+  justify-content: center;
   min-height: 100vh;
-  padding: 20px;
+  padding: 32px 20px;
 }
-.authStory,
-.authForm {
+.authContainer {
   background: var(--white);
   border: 1px solid var(--line);
+  border-radius: 28px;
+  box-shadow: 0 20px 48px -12px rgba(18, 23, 34, 0.08);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
+  max-width: 1060px;
+  min-height: 620px;
+  overflow: hidden;
+  width: 100%;
 }
 .authStory {
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: linear-gradient(180deg, #fafbfc 0%, #f4f6f9 100%);
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  padding: clamp(38px, 6vw, 80px);
+  justify-content: space-between;
+  padding: clamp(36px, 4.5vw, 60px);
 }
-.authStory .wordmark {
-  margin-bottom: auto;
+.authStoryTop {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.systemStatusPill {
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  color: var(--ink);
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 600;
+  gap: 6px;
+  padding: 4px 12px;
+}
+.systemStatusPill .liveDot {
+  background: var(--green);
+  border-radius: 50%;
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+}
+.authStoryBody {
+  margin: auto 0;
 }
 .authStory h1 {
-  font-size: clamp(44px, 5.2vw, 76px);
-  max-width: 660px;
+  font-size: clamp(32px, 3.8vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 10px 0 14px;
 }
-.authStory > p:not(.eyebrow) {
+.authStoryDesc {
   color: var(--muted);
-  font-size: 15px;
-  line-height: 1.7;
-  margin-top: 18px;
-  max-width: 380px;
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 440px;
+  margin-bottom: 28px;
 }
-.authStory footer {
-  color: #8390a5;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  margin-top: auto;
-  padding-top: 72px;
+.authFeatures {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 460px;
+}
+.authFeatureItem {
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(233, 234, 236, 0.8);
+  border-radius: 16px;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  transition: background-color 150ms ease;
+}
+.authFeatureItem:hover {
+  background: var(--white);
+}
+.authFeatureIcon {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  flex: 0 0 32px;
+  font-size: 14px;
+  height: 32px;
+  place-items: center;
+  width: 32px;
+}
+.authFeatureItem strong {
+  color: var(--ink);
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.authFeatureItem p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 2px 0 0;
+}
+.authStoryFooter {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  font-size: 11px;
+  font-weight: 600;
+  justify-content: space-between;
+  letter-spacing: 0.04em;
+  margin-top: 32px;
+  padding-top: 20px;
   text-transform: uppercase;
 }
+.versionBadge {
+  background: #eef1f6;
+  border-radius: 999px;
+  color: #556073;
+  font-size: 10px;
+  padding: 2px 8px;
+}
 .authForm {
-  align-self: stretch;
-  border-left: 0;
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: var(--white);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 48px clamp(28px, 6vw, 100px);
+  padding: clamp(36px, 5vw, 64px);
 }
-.authForm h2 {
-  font-size: 34px;
-  letter-spacing: -0.04em;
-  margin: 7px 0 12px;
+.authFormHeader {
+  margin-bottom: 24px;
 }
-.authForm > p {
+.authFormHeader h2 {
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 6px 0 8px;
+}
+.authFormHeader p {
   color: var(--muted);
-  line-height: 1.65;
-  margin-bottom: 28px;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
 }
 .authForm .formFooter {
   border: 0;
+  margin-top: 14px;
   padding: 0;
 }
 .authForm .formFooter button {
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  min-height: 48px;
   width: 100%;
+}
+.authHelpNotice {
+  background: #f8f9fa;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 16px;
+  padding: 10px 14px;
+}
+.authHelpNotice p {
+  margin: 0;
+}
+.authSecurityBadge {
+  align-items: center;
+  color: #8b92a0;
+  display: flex;
+  font-size: 11px;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.authSecurityBadge svg {
+  color: var(--green);
+}
+.inputWithToggle {
+  position: relative;
+  width: 100%;
+}
+.inputWithToggle input {
+  padding-right: 48px;
+  width: 100%;
+}
+.passwordToggleBtn {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  place-items: center;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+}
+.passwordToggleBtn:hover {
+  background: #eef1f6;
+  color: var(--ink);
+}
+.passwordToggleBtn svg {
+  height: 17px;
+  width: 17px;
+}
+.fieldHint {
+  color: var(--muted);
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.btnSpinner {
+  animation: btnSpin 0.8s linear infinite;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  border-top-color: #fff;
+  display: inline-block;
+  height: 16px;
+  width: 16px;
+}
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.error.alertBox {
+  align-items: flex-start;
+  background: var(--coral-soft);
+  border: 1px solid #f2c2c2;
+  border-radius: var(--radius-sm);
+  color: var(--coral-text);
+  display: flex;
+  font-size: 13px;
+  gap: 10px;
+  line-height: 1.45;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+}
+.error.alertBox svg {
+  flex: 0 0 18px;
+  height: 18px;
+  margin-top: 1px;
+  width: 18px;
+}
+.authSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 0;
+}
+.skeletonLine {
+  animation: shimmer 1.5s infinite;
+  background: linear-gradient(90deg, #f0f1f3 25%, #e6e8eb 50%, #f0f1f3 75%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+}
+.skeletonInput {
+  animation: shimmer 1.5s infinite;
+  background: linear-gradient(90deg, #f0f1f3 25%, #e6e8eb 50%, #f0f1f3 75%);
+  background-size: 200% 100%;
+  border-radius: 999px;
+  height: 44px;
+  width: 100%;
+}
+.skeletonButton {
+  animation: shimmer 1.5s infinite;
+  background: linear-gradient(90deg, #f0f1f3 25%, #e6e8eb 50%, #f0f1f3 75%);
+  background-size: 200% 100%;
+  border-radius: 999px;
+  height: 48px;
+  margin-top: 12px;
+  width: 100%;
+}
+.loadingNotice {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+  text-align: center;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 .receiptPage {
   margin: 30px auto;
@@ -2054,28 +2298,37 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr) 84px 44px;
   }
   .authShell {
-    display: block;
-    padding: 0;
+    align-items: flex-start;
+    padding: 16px;
   }
-  .authStory,
-  .authForm {
-    border: 0;
-    border-radius: 0;
+  .authContainer {
+    border-radius: 20px;
+    display: block;
+    min-height: auto;
   }
   .authStory {
-    min-height: 280px;
-    padding: 32px 24px;
+    border-bottom: 1px solid var(--line);
+    border-right: 0;
+    padding: 24px 20px 20px;
+  }
+  .authStory .authFeatures,
+  .authStoryFooter,
+  .authStoryDesc {
+    display: none;
+  }
+  .authStoryTop {
+    margin-bottom: 8px;
   }
   .authStory h1 {
-    font-size: 40px;
-    margin-top: 40px;
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 6px 0 0;
   }
-  .authStory footer,
-  .authStory > p:not(.eyebrow) {
+  .authStoryBody p.eyebrow {
     display: none;
   }
   .authForm {
-    padding: 34px 24px;
+    padding: 24px 20px 32px;
   }
 }
 @media (max-width: 380px) {
