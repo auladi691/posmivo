@@ -71,5 +71,8 @@ Mockup pengguna adalah referensi visual. File lampiran awal berada di folder sem
 
 ## Catatan pemeriksaan
 
+- Pengaturan warna identitas kini mengatur aksi utama, pilihan aktif, sakelar, dan bingkai logo. Warna kontrol yang terlalu terang digelapkan secara terukur agar teks terbaca. Biru di tabel token tetap palet default; identitas yang disimpan pemilik dapat menggantikannya. Warna status sukses/peringatan tidak ikut diganti.
+- Sakelar menggunakan komponen `Switch` bersama: track 48 × 28px dalam area sentuh 48 × 44px, thumb bundar, status teks, dan fokus keyboard. [Hasil uji Pengaturan](settings-verification.md) mencatat bukti dan batasnya.
+
 - [Verifikasi revisi visual](ui-reference-review.md) mencatat tes sesi redesign sebelumnya.
 - Penulisan dokumentasi ini tidak mengubah UI. Pemeriksaan dokumentasi PASS: nilai token dibandingkan dengan CSS, status persetujuan dan batas pengujian disebutkan, serta tidak menyimpan kredensial.

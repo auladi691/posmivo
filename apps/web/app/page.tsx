@@ -10,6 +10,7 @@ import {
 import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { api, date, Row, rupiah } from './lib';
+import { brandTheme } from './brand-theme';
 import {
   badge,
   BrandLogo,
@@ -94,8 +95,10 @@ export function useData(path: string, interval = 0) {
       dataCache.set(cacheKey, { data: next, updatedAt: Date.now() });
       setData(next);
       setError('');
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       if (pendingRequests.get(cacheKey) === request)
         pendingRequests.delete(cacheKey);
@@ -225,6 +228,7 @@ export default function Home() {
   }, [mobileMenu, Boolean(me)]);
   const refresh = useCallback(async () => {
     const context = await api('/auth/me');
+    dataCache.clear();
     setMe(context);
   }, []);
   useEffect(() => {
@@ -344,10 +348,9 @@ export default function Home() {
       <main
         className={`shell ${active?.[0] === 'cashier' ? 'cashierShell' : ''}`}
         style={
-          {
-            '--brand-accent':
-              me.organization.settings?.accentColor ?? '#2d71f8',
-          } as React.CSSProperties
+          brandTheme(
+            me.organization.settings?.accentColor,
+          ) as React.CSSProperties
         }
       >
         <dialog

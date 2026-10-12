@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
-import { badge, BrandLogo, Field, Modal, Table } from './components';
+import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
+import { brandTheme } from './brand-theme';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
 export function Reports() {
@@ -380,11 +381,16 @@ export function Settings() {
     [outletModal, setOutletModal] = useState(false),
     [scope, setScope] = useState(''),
     [savingFeature, setSavingFeature] = useState(''),
+    [nameDraft, setNameDraft] = useState<string | null>(null),
     [logoDraft, setLogoDraft] = useState<string | null>(null),
     [colorDraft, setColorDraft] = useState<string | null>(null);
   async function done() {
     await refresh();
-    await reload();
+    if (!(await reload())) {
+      throw new Error(
+        'Perubahan disimpan, tetapi data terbaru belum dapat dimuat. Muat ulang pengaturan.',
+      );
+    }
     setSuccess('Pengaturan tersimpan.');
   }
   return (
@@ -412,16 +418,26 @@ export function Settings() {
                 Berlaku untuk seluruh organisasi. Logo tampil di menu samping
                 dan struk transaksi baru.
               </p>
-              <div className="brandPreview">
+              <div
+                className="brandPreview"
+                style={
+                  brandTheme(
+                    colorDraft ?? data.settings.accentColor,
+                  ) as React.CSSProperties
+                }
+              >
                 <BrandLogo
                   src={logoDraft ?? data.settings.logoUrl}
-                  name={data.settings.name}
+                  name={nameDraft ?? data.settings.name}
                   color={colorDraft ?? data.settings.accentColor}
                 />
                 <span>
-                  Pratinjau logo
-                  <small>Tanpa logo, sistem menampilkan inisial kedai.</small>
+                  {nameDraft ?? data.settings.name}
+                  <small>
+                    Pratinjau identitas. Terapkan dengan tombol Simpan.
+                  </small>
                 </span>
+                <span className="brandActionPreview">Warna tombol</span>
               </div>
               <Form
                 label="Simpan pengaturan kedai"
@@ -441,6 +457,7 @@ export function Settings() {
                   label="Nama kedai"
                   name="name"
                   value={data.settings.name}
+                  onChange={setNameDraft}
                 />
                 <Field
                   label="Alamat"
@@ -460,12 +477,17 @@ export function Settings() {
                   onChange={setLogoDraft}
                 />
                 <Field
-                  label="Warna identitas (bingkai logo)"
+                  label="Warna identitas"
                   name="accentColor"
                   type="color"
                   value={data.settings.accentColor}
                   onChange={setColorDraft}
                 />
+                <p className="footnote">
+                  Diterapkan pada tombol utama, pilihan aktif, sakelar, dan
+                  bingkai logo. Warna yang terlalu terang disesuaikan pada
+                  kontrol agar teks tetap terbaca.
+                </p>
                 <Field
                   label="Pesan akhir struk"
                   name="receiptFooter"
@@ -548,43 +570,71 @@ export function Settings() {
                   'offline_sales',
                   'payments.qris_dynamic',
                 ].includes(key);
+                const recipeBlocked =
+                  key === 'recipes' &&
+                  ['catalog', 'inventory'].some((dependency) => {
+                    const dependencyFlag =
+                      data.flags.find(
+                        (f: Row) =>
+                          f.key === dependency && f.outlet_id === scope,
+                      ) ??
+                      data.flags.find(
+                        (f: Row) => f.key === dependency && !f.outlet_id,
+                      );
+                    return !dependencyFlag?.enabled;
+                  });
+                const enabled =
+                  !!flag?.enabled && !recipeBlocked && !unavailable;
                 return (
-                  <label
-                    className={`toggleRow ${unavailable ? 'disabled' : ''}`}
-                    key={key}
-                  >
+                  <label className="toggleRow" key={key}>
                     <span>
                       {featureLabels[key]}
                       <small>
-                        {scope && flag === global
-                          ? 'Mengikuti default organisasi'
-                          : ''}
+                        {unavailable
+                          ? 'Belum tersedia'
+                          : recipeBlocked
+                            ? 'Aktifkan katalog dan persediaan untuk memakai resep'
+                            : scope && flag === global
+                              ? 'Mengikuti default organisasi'
+                              : scope
+                                ? 'Pengaturan khusus outlet'
+                                : 'Default organisasi'}
                       </small>
                     </span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      disabled={unavailable || !!savingFeature}
-                      checked={!!flag?.enabled}
-                      onChange={async (e) => {
-                        if (savingFeature) return;
-                        setSavingFeature(key);
-                        try {
-                          setMessage('');
-                          setSuccess('');
-                          await api('/features', 'PUT', {
-                            key,
-                            enabled: e.target.checked,
-                            outletId: scope || null,
-                          });
-                          await done();
-                        } catch (e) {
-                          setMessage((e as Error).message);
-                        } finally {
-                          setSavingFeature('');
+                    <span className="toggleState">
+                      <span aria-hidden="true">
+                        {savingFeature === key
+                          ? 'Menyimpan…'
+                          : enabled
+                            ? 'Aktif'
+                            : 'Nonaktif'}
+                      </span>
+                      <Switch
+                        label={featureLabels[key]}
+                        disabled={
+                          unavailable || recipeBlocked || !!savingFeature
                         }
-                      }}
-                    />
+                        checked={enabled}
+                        onChange={async (checked) => {
+                          if (savingFeature) return;
+                          setSavingFeature(key);
+                          try {
+                            setMessage('');
+                            setSuccess('');
+                            await api('/features', 'PUT', {
+                              key,
+                              enabled: checked,
+                              outletId: scope || null,
+                            });
+                            await done();
+                          } catch (e) {
+                            setMessage((e as Error).message);
+                          } finally {
+                            setSavingFeature('');
+                          }
+                        }}
+                      />
+                    </span>
                   </label>
                 );
               })}

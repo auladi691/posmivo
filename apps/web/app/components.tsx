@@ -1,6 +1,32 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+export function Switch({
+  label,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <span className="switchControl">
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="switchTrack" aria-hidden="true" />
+    </span>
+  );
+}
+
 export function Field({
   label,
   name,

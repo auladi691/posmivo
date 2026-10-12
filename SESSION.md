@@ -6,6 +6,8 @@ Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengka
 
 ## Lokasi dan konteks
 
+Pembaruan terbaru: perbaikan Pengaturan (toggle bersama, warna identitas pada seluruh kontrol utama, invalidasi cache, status resep sesuai dependensi) sudah diuji lokal. Bukti dan batas ada di [pemeriksaan Pengaturan](docs/settings-verification.md). Test API kini dijalankan dengan database test terpisah: 18 lulus, tidak dilewati. Tidak ada kredensial dalam catatan ini. Deployment yang lebih lama di bawah adalah riwayat; periksa Git/Vercel untuk commit produksi terkini.
+
 - Root proyek: `/Users/definiteuxd/Documents/POS`. Pengguna meminta semua pekerjaan tetap di sini, tanpa membuat proyek lain.
 - Folder mirror ChatGPT di `.codex/.chatgpt-projects/` bukan root aplikasi; `sources/` di sana adalah referensi read-only.
 - Aplikasi lokal terakhir diperiksa di `http://localhost:3000/`. README mencatat API di port 4000. Periksa proses saat melanjutkan, jangan menganggap server selalu hidup.
