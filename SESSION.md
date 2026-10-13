@@ -6,6 +6,17 @@ Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengka
 
 ## Lokasi dan konteks
 
+Penyempurnaan terbaru: dashboard diringkas sesuai arahan pengguna agar tetap clean,
+kondisi kedai dipindahkan ke samping grafik, dan form login memperoleh eye toggle,
+petunjuk kata sandi, serta bantuan akun. Lihat
+[catatan verifikasi](docs/dashboard-login-refinement.md). Perubahan ini belum
+di-commit/push. Pemeriksaan lanjutan selesai: server lokal kembali berjalan,
+login pemilik berhasil, eye toggle bekerja lewat klik dan keyboard, serta layout
+dashboard/login diperiksa pada desktop, tablet 834 px, dan ponsel 390 px tanpa
+overflow horizontal. Screenshot final dan batas uji tersimpan pada catatan verifikasi.
+Peringatan Caps Lock baru diperiksa pada kode; simulasi tombol di browser tidak
+mengaktifkan status lock sistem. Tidak ada data transaksi yang diubah.
+
 Pembaruan 13 Oktober: login memakai foto mesin espresso di kiri dan form di kanan,
 copy antarmuka disederhanakan, dan Riwayat bahan baku menjadi pilihan utama di atas
 Persediaan. Pedoman ada di [bahasa antarmuka](docs/ui-copy.md), bukti dan batas uji

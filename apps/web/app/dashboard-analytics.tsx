@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Row, rupiah } from './lib';
 import { Switch } from './components';
 import styles from './dashboard.module.css';
@@ -47,11 +48,15 @@ export function DashboardAnalytics({
   products = [],
   days,
   onPeriodChange,
+  operations,
+  orders,
 }: {
   trend?: Row[];
   products?: Row[];
   days: number;
   onPeriodChange: (days: number) => void;
+  operations?: ReactNode;
+  orders?: ReactNode;
 }) {
   const [metric, setMetric] = useState('revenue');
   const [showGraph, setShowGraph] = useState(true);
@@ -60,7 +65,10 @@ export function DashboardAnalytics({
     previous = trend.slice(0, days);
   const points = current.map((row) => Number(row[metric] || 0));
   const low = Math.min(0, ...points),
-    high = Math.max(1, ...points);
+    high =
+      metric === 'orders'
+        ? Math.max(2, Math.ceil(Math.max(0, ...points) / 2) * 2)
+        : Math.max(1, ...points);
   const coords = points.map((v, i): [number, number] => [
     52 + (i * 648) / Math.max(1, points.length - 1),
     220 - ((v - low) / (high - low)) * 170,
@@ -73,13 +81,6 @@ export function DashboardAnalytics({
       return `C${px + third},${py} ${x - third},${y} ${x},${y}`;
     })
     .join(' ');
-  const total = sum(current, metric),
-    before = sum(previous, metric),
-    delta = total - before;
-  const growth =
-    before > 0
-      ? `${delta > 0 ? '↑' : delta < 0 ? '↓' : ''} ${Math.abs((delta / before) * 100).toFixed(1)}%`
-      : 'N/A';
   return (
     <div className={styles.analytics}>
       <div className={styles.toolbar}>
@@ -104,8 +105,10 @@ export function DashboardAnalytics({
         </div>
       </div>
       <p className={styles.comparison}>
-        Dibanding {days === 1 ? 'kemarin' : `${days} hari sebelumnya`}. Hari ini
-        masih berjalan.
+        {shortDate(current[0]?.day)} sampai {shortDate(current.at(-1)?.day)}
+        {' · Dibanding '}
+        {shortDate(previous[0]?.day)} sampai {shortDate(previous.at(-1)?.day)}.{' '}
+        Hari ini masih berjalan.
       </p>
       <div className={styles.cards}>
         {metrics.map((card) => {
@@ -121,8 +124,11 @@ export function DashboardAnalytics({
                 <h2>{card.label}</h2>
               </div>
               <div className={styles.cardValue}>
-                <strong>{number(now)}</strong>
-                <span>{card.key === 'orders' ? 'Pesanan' : 'IDR'}</span>
+                <strong>
+                  {card.key !== 'orders' && <small>Rp </small>}
+                  {number(now)}
+                </strong>
+                {card.key === 'orders' && <span>pesanan</span>}
               </div>
               <div className={styles.cardFooter}>
                 <span
@@ -155,15 +161,18 @@ export function DashboardAnalytics({
                 >
                   {prior > 0
                     ? `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${Math.abs((change / prior) * 100).toFixed(1)}%`
-                    : 'N/A'}
+                    : 'Belum terukur'}
                 </span>
               </div>
+              <p className={styles.previousValue}>
+                Sebelumnya: {fullValue(card.key, prior)}
+              </p>
             </section>
           );
         })}
       </div>
-      {showGraph && (
-        <div className={styles.analysisGrid}>
+      <div className={styles.analysisGrid}>
+        {showGraph ? (
           <section className={styles.chartPanel}>
             <div className={styles.panelTitle}>
               <h2>Grafik penjualan</h2>
@@ -235,7 +244,11 @@ export function DashboardAnalytics({
                       key={i}
                       cx={x}
                       cy={y}
-                      r={i === coords.length - 1 || days === 1 ? 3 : 0}
+                      r={
+                        points[i] !== 0 || i === coords.length - 1 || days === 1
+                          ? 3
+                          : 0
+                      }
                       className={styles.chartPoint}
                     >
                       <title>
@@ -251,31 +264,19 @@ export function DashboardAnalytics({
               <text x="700" y="255" textAnchor="end">
                 {shortDate(current.at(-1)?.day)}
               </text>
+              {current.length > 3 && (
+                <text x="376" y="255" textAnchor="middle">
+                  {shortDate(
+                    current[Math.floor((current.length - 1) / 2)]?.day,
+                  )}
+                </text>
+              )}
             </svg>
             {!sum(current, 'orders') && (
               <p className={styles.caption}>
                 Belum ada pesanan dibayar pada periode ini.
               </p>
             )}
-            <div className={styles.chartStats}>
-              <div>
-                <span>Total periode</span>
-                <strong>{fullValue(metric, total)}</strong>
-              </div>
-              <div>
-                <span>Perubahan</span>
-                <strong className={delta < 0 ? styles.downText : styles.upText}>
-                  {delta > 0 ? '+' : delta < 0 ? '−' : ''}
-                  {fullValue(metric, Math.abs(delta))}
-                </strong>
-              </div>
-              <div>
-                <span>Pertumbuhan</span>
-                <strong className={delta < 0 ? styles.downText : styles.upText}>
-                  {growth}
-                </strong>
-              </div>
-            </div>
             <details className={styles.details}>
               <summary>Rincian grafik per hari</summary>
               <div className={styles.tableScroll}>
@@ -302,61 +303,71 @@ export function DashboardAnalytics({
               </div>
             </details>
           </section>
-          <section className={styles.productsPanel}>
-            <div className={styles.panelTitle}>
-              <h2>Menu terlaris</h2>
-            </div>
-            <p className={styles.caption}>
-              Jumlah terjual pada periode terpilih
+        ) : (
+          <section className={styles.chartPanel}>
+            <h2>Grafik disembunyikan</h2>
+            <p className={styles.empty}>
+              Aktifkan Tampilkan grafik untuk melihat penjualan harian.
+              Ringkasan angka tetap tersedia di atas.
             </p>
-            <div className={styles.productHeader}>
-              <span>Menu</span>
-              <span>Terjual</span>
-            </div>
-            {products.length ? (
-              products.map((product, i) => (
-                <div
-                  className={styles.productRow}
-                  key={`${product.product_id}-${i}`}
-                >
-                  <div className={styles.productImage}>
-                    {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.hidden = true;
-                        }}
-                      />
-                    ) : (
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 6h12v9a5 5 0 01-5 5h-2a5 5 0 01-5-5V6z M17 7h2a3 3 0 010 6h-2 M8 2v2 M12 2v2" />
-                      </svg>
-                    )}
-                  </div>
-                  <div className={styles.productName}>
-                    <strong>{product.name}</strong>
-                    {product.category && <small>{product.category}</small>}
-                  </div>
-                  <span>
-                    {number(Number(product.quantity))}
-                    <small> porsi</small>
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className={styles.empty}>
-                Produk terlaris muncul setelah ada pesanan dibayar pada periode
-                ini.
-              </p>
-            )}
           </section>
-        </div>
-      )}
+        )}
+        {operations}
+      </div>
+      <div className={styles.detailGrid}>
+        <section className={styles.productsPanel}>
+          <div className={styles.panelTitle}>
+            <h2>Menu terlaris</h2>
+          </div>
+          <p className={styles.caption}>Jumlah terjual pada periode terpilih</p>
+          <div className={styles.productHeader}>
+            <span>Menu</span>
+            <span>Terjual</span>
+          </div>
+          {products.length ? (
+            products.map((product, i) => (
+              <div
+                className={styles.productRow}
+                key={`${product.product_id}-${i}`}
+              >
+                <div className={styles.productImage}>
+                  {product.image_url ? (
+                    <img
+                      src={product.image_url}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.hidden = true;
+                      }}
+                    />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 6h12v9a5 5 0 01-5 5h-2a5 5 0 01-5-5V6z M17 7h2a3 3 0 010 6h-2 M8 2v2 M12 2v2" />
+                    </svg>
+                  )}
+                </div>
+                <div className={styles.productName}>
+                  <strong>{product.name}</strong>
+                  {product.category && <small>{product.category}</small>}
+                </div>
+                <span>
+                  {number(Number(product.quantity))}
+                  <small> porsi</small>
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className={styles.empty}>
+              Produk terlaris muncul setelah ada pesanan dibayar pada periode
+              ini.
+            </p>
+          )}
+        </section>
+        {orders}
+      </div>
       <p className={styles.note}>
-        IDR = rupiah. Laba kotor belum dikurangi biaya operasional. N/A berarti
-        tidak ada pembanding persentase yang valid.
+        Laba kotor belum dikurangi biaya operasional. Pertumbuhan persentase
+        belum terukur jika nilai periode sebelumnya nol atau negatif.
       </p>
     </div>
   );

@@ -1,12 +1,19 @@
 # Arah desain antarmuka
 
-Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 10 Oktober 2026. Status: arah visual berasal dari pengguna; revisi implementasi terakhir masih menunggu penilaian visual pengguna, bukan persetujuan final.
+Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 13 Oktober 2026. Status: arah visual berasal dari pengguna; revisi implementasi terakhir masih menunggu penilaian visual pengguna, bukan persetujuan final.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
 ## Karakter
 
-Revisi 13 Oktober 2026: ringkasan mengikuti proporsi referensi lebih ketat. Header aplikasi cukup sebagai judul visual; toolbar periode dan toggle grafik, empat kartu angka dengan unit di kanan dan growth sejajar, grafik tipis berarea lembut di kiri dan produk terlaris di kanan. Growth tanpa pembanding memakai N/A dengan penjelasan, bukan mengarang persentase. CSS ringkasan diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Login memakai ilustrasi cangkir kopi SVG yang ringan, panel berwarna identitas lembut di kiri, dan form putih di kanan. Pada ponsel, panel pengantar dipadatkan agar form lebih cepat terlihat.
+Penyempurnaan 13 Oktober: dashboard tetap minimalis. Kartu cukup memuat angka,
+perubahan, dan nilai pembanding; penjelasan berulang tidak ditampilkan di setiap
+kartu. Grafik berdampingan dengan kondisi operasional saat ini, lalu menu terlaris
+dan pesanan terbaru. Rincian harian dibuka melalui disclosure. Login memakai foto
+espresso di kiri dan form terpusat di kanan, dengan kontrol tampil/sembunyikan
+kata sandi. Ini memperbarui deskripsi ilustrasi login pada catatan revisi awal di bawah.
+
+Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): grafik pernah berdampingan dengan produk terlaris, growth kosong memakai N/A, dan login memakai ilustrasi cangkir SVG. Acuan saat ini adalah grafik dengan kondisi kedai, label "Belum terukur", serta foto espresso pada login. CSS ringkasan tetap diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Pada ponsel, panel pengantar dipadatkan agar form lebih cepat terlihat.
 
 - POS yang terang, ringan, dan siap dipakai berulang kali di meja kasir.
 - Prioritasnya adalah pemindaian cepat terhadap menu, tagihan, status pesanan, dan angka operasional.

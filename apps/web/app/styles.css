@@ -1758,17 +1758,185 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 40px clamp(28px, 5vw, 80px);
+  padding: 40px clamp(24px, 4vw, 64px);
+}
+.authFormContent {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
 }
 .authForm h2 {
-  font-size: 34px;
-  letter-spacing: -0.04em;
+  font-size: clamp(26px, 2.4vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
   margin: 7px 0 12px;
 }
-.authForm > p {
+.authFormContent > p {
   color: var(--muted);
   line-height: 1.65;
   margin-bottom: 28px;
+}
+.authForm .field {
+  margin-bottom: 22px;
+  gap: 9px;
+}
+.authForm .field > span,
+.passwordField > label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.authForm input {
+  min-height: 52px;
+  background: #fff;
+  border: 1px solid #858890;
+  box-shadow: none;
+  padding: 12px 18px;
+  font-size: 15px;
+}
+.passwordInput {
+  position: relative;
+}
+.passwordInput input {
+  width: 100%;
+  padding-right: 58px;
+}
+.passwordToggle {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.passwordToggle svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.passwordField small {
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 12px;
+}
+.authForm .formFooter button {
+  min-height: 52px;
+  font-size: 15px;
+}
+.authHelp {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 28px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.authHelp strong {
+  font-weight: 500;
+}
+.authHelp p {
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.dashboardHeading {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0 24px;
+}
+.dashboardHeading h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 500;
+}
+.dashboardHeading p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+.dashboardHeading button {
+  flex: none;
+}
+.dashboardOperations,
+.dashboardOrders {
+  background: #fff;
+  padding: 22px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.dashboardOperations h2,
+.dashboardOrders h2 {
+  font-size: 22px;
+  font-weight: 500;
+}
+.dashboardOperations section {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.dashboardOperations section:last-child {
+  padding-bottom: 0;
+}
+.dashboardOperations h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.dashboardOperations p,
+.dashboardOrders > p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.dashboardOperations button,
+.dashboardOrders button {
+  font-size: 13px;
+}
+.dashboardOperations .briefRow {
+  border: 0;
+  flex-wrap: wrap;
+  padding: 4px 0 12px;
+  font-size: 13px;
+}
+.dashboardOperations .briefRow strong {
+  font-weight: 500;
+  text-align: left;
+}
+.dashboardOrders .tableWrap {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.dashboardOrders table {
+  min-width: 0;
+  width: 100%;
+}
+.dashboardOrders th,
+.dashboardOrders td {
+  padding: 14px 8px;
+  font-size: 13px;
+}
+.dashboardOrders td:first-child {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .dashboardHeading {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dashboardHeading h1 {
+    font-size: 24px;
+  }
+  .dashboardOperations,
+  .dashboardOrders {
+    padding: 18px;
+  }
 }
 .authForm .formFooter {
   border: 0;

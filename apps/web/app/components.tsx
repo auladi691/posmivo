@@ -100,6 +100,63 @@ export function Field({
   );
 }
 
+export function PasswordField({ setup = false }: { setup?: boolean }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  return (
+    <div className="field passwordField">
+      <label htmlFor={id}>Kata sandi</label>
+      <div className="passwordInput">
+        <input
+          id={id}
+          name="password"
+          type={visible ? 'text' : 'password'}
+          autoComplete={setup ? 'new-password' : 'current-password'}
+          required
+          minLength={setup ? 8 : undefined}
+          placeholder={setup ? 'Buat kata sandi' : 'Masukkan kata sandi'}
+          aria-describedby={`${id}-hint${capsLock ? ` ${id}-caps` : ''}`}
+          onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
+          onBlur={() => setCapsLock(false)}
+        />
+        <button
+          type="button"
+          className="passwordToggle"
+          aria-label={
+            visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+          }
+          aria-pressed={visible}
+          aria-controls={id}
+          onClick={() => setVisible((value) => !value)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+            {visible && <path d="m3 3 18 18" />}
+          </svg>
+        </button>
+      </div>
+      <small id={`${id}-hint`}>
+        {setup
+          ? 'Gunakan minimal 8 karakter.'
+          : 'Kata sandi membedakan huruf besar dan kecil.'}
+      </small>
+      {capsLock && (
+        <small id={`${id}-caps`} role="status">
+          Caps Lock sedang aktif.
+        </small>
+      )}
+    </div>
+  );
+}
+
 export function BrandLogo({
   src,
   name,

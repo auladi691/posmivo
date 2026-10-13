@@ -19,6 +19,7 @@ import {
   Empty,
   Field,
   OutletPicker,
+  PasswordField,
   Table,
 } from './components';
 
@@ -341,57 +342,70 @@ export default function Home() {
           </div>
         </section>
         <section className="authForm">
-          <div className="authFormIcon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4 5h16v14H4z M8 9h8 M8 13h4"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+          <div className="authFormContent">
+            <div className="authFormIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 5h16v14H4z M8 9h8 M8 13h4"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <h2>
+              {initialized === false
+                ? 'Siapkan kedai Anda'
+                : 'Masuk ke kedai Anda'}
+            </h2>
+            <p>
+              {initialized === false
+                ? 'Buat akun pemilik dan outlet pertama.'
+                : 'Gunakan akun yang sudah terdaftar. Menu dan akses akan mengikuti peran Anda.'}
+            </p>
+            <ErrorLine error={error} />
+            {initialized === null ? (
+              <p>Menghubungkan ke sistem…</p>
+            ) : (
+              <Form
+                label={initialized ? 'Masuk' : 'Buat kedai'}
+                busyLabel={
+                  initialized ? 'Memeriksa akun…' : 'Menyiapkan kedai…'
+                }
+                onDone={() => {
+                  setInitialized(true);
+                  void refresh();
+                }}
+                submit={(d) =>
+                  api(initialized ? '/auth/login' : '/auth/setup', 'POST', d)
+                }
+              >
+                {!initialized && (
+                  <>
+                    <Field label="Nama kedai" name="businessName" />
+                    <Field label="Nama outlet" name="outletName" />
+                    <Field label="Nama Anda" name="displayName" />
+                  </>
+                )}
+                <Field
+                  label="Alamat email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                />
+                <PasswordField setup={!initialized} />
+              </Form>
+            )}
+            {initialized && (
+              <div className="authHelp">
+                <strong>Belum punya akun atau lupa kata sandi?</strong>
+                <p>
+                  Hubungi pemilik kedai untuk membuat akun atau mengatur ulang
+                  kata sandi Anda.
+                </p>
+              </div>
+            )}
           </div>
-          <h2>
-            {initialized === false
-              ? 'Siapkan kedai Anda'
-              : 'Selamat datang kembali'}
-          </h2>
-          <p>
-            {initialized === false
-              ? 'Buat akun pemilik dan outlet pertama.'
-              : 'Masuk dengan email dan kata sandi akun Anda.'}
-          </p>
-          <ErrorLine error={error} />
-          {initialized === null ? (
-            <p>Menghubungkan ke sistem…</p>
-          ) : (
-            <Form
-              label={initialized ? 'Masuk' : 'Buat kedai'}
-              busyLabel={initialized ? 'Memeriksa akun…' : 'Menyiapkan kedai…'}
-              onDone={() => {
-                setInitialized(true);
-                void refresh();
-              }}
-              submit={(d) =>
-                api(initialized ? '/auth/login' : '/auth/setup', 'POST', d)
-              }
-            >
-              {!initialized && (
-                <>
-                  <Field label="Nama kedai" name="businessName" />
-                  <Field label="Nama outlet" name="outletName" />
-                  <Field label="Nama Anda" name="displayName" />
-                </>
-              )}
-              <Field label="Email" name="email" type="email" />
-              <Field
-                label="Kata sandi (minimal 8 karakter)"
-                name="password"
-                type="password"
-                autoComplete={initialized ? 'current-password' : 'new-password'}
-              />
-            </Form>
-          )}
         </section>
       </main>
     );
@@ -611,15 +625,26 @@ export function Heading({
 }
 function Dashboard() {
   const [days, setDays] = useState(7);
-  const { data, error } = useData(`/dashboard?days=${days}`, 10000);
+  const { data, error, reload } = useData(`/dashboard?days=${days}`, 10000);
   const { can, goTo, has } = useApp();
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
   const money = (value: unknown) => Number(value ?? 0);
   return (
     <>
-      <h1 className="srOnly">Ringkasan kedai</h1>
+      <div className="dashboardHeading">
+        <div>
+          <h1>Ringkasan kedai</h1>
+          <p>Penjualan dan aktivitas outlet dalam satu tampilan.</p>
+        </div>
+        {allowed('sales.create', 'catalog') && (
+          <button className="primary" onClick={() => goTo('cashier')}>
+            Buka kasir
+          </button>
+        )}
+      </div>
       <ErrorLine error={error} />
+      {error && <button onClick={() => void reload()}>Coba lagi</button>}
       {data ? (
         <>
           <DashboardAnalytics
@@ -627,130 +652,151 @@ function Dashboard() {
             products={data.topProducts}
             days={days}
             onPeriodChange={setDays}
-          />
-          <div className="dashboardBrief">
-            <section>
-              <p className="eyebrow">SHIFT & KAS</p>
-              <h2>
-                {data.openShifts.length
-                  ? `${data.openShifts.length} shift sedang terbuka`
-                  : 'Belum ada shift terbuka'}
-              </h2>
-              {data.openShifts.length ? (
-                data.openShifts.map((shift: Row) => (
-                  <div className="briefRow" key={shift.id}>
-                    <span>{shift.display_name}</span>
-                    <strong>
-                      Kas seharusnya{' '}
-                      {rupiah(
-                        money(shift.opening_cash) +
-                          money(shift.cash_sales) +
-                          money(shift.cash_movements),
-                      )}
-                    </strong>
-                  </div>
-                ))
-              ) : (
-                <p className="muted">
-                  Buka shift sebelum menerima pembayaran di kasir.
-                </p>
-              )}
-              {allowed('sales.create') && (
-                <button onClick={() => goTo('shifts')}>Kelola shift</button>
-              )}
-            </section>
-            <section>
-              <p className="eyebrow">KESIAPAN MENU</p>
-              <h2>
-                {data.menuReadiness.ready} dari {data.menuReadiness.active} menu
-                siap dijual
-              </h2>
-              {Number(data.menuReadiness.drafts) ? (
-                <p className="warningText">
-                  {data.menuReadiness.drafts} menu belum memiliki resep aktif
-                  dan tidak tampil di kasir.
-                </p>
-              ) : (
-                <p className="muted">
-                  Semua menu aktif sudah memiliki resep. Stok diperiksa kembali
-                  saat pembayaran.
-                </p>
-              )}
-              {allowed('catalog.manage', 'catalog') && (
-                <button onClick={() => goTo('catalog')}>
-                  Periksa menu & resep
-                </button>
-              )}
-            </section>
-          </div>
-          <div className="dashboardGrid">
-            <section>
-              <div className="sectionTitle">
-                <h2>Pesanan terbaru</h2>
-                <span className="muted">Pembaruan 10 detik</span>
-              </div>
-              {data.activity.length ? (
-                <Table
-                  rows={data.activity}
-                  columns={[
-                    {
-                      label: 'Nomor',
-                      render: (r) => (
-                        <a href={`/receipt/${r.id}`} target="_blank">
-                          {r.order_number}
-                        </a>
-                      ),
-                    },
-                    { label: 'Waktu', render: (r) => date(r.created_at) },
-                    { label: 'Status', render: (r) => badge(r.status) },
-                    { label: 'Total', render: (r) => rupiah(r.grand_total) },
-                  ]}
-                />
-              ) : (
-                <div className="dashboardEmpty">
-                  <p>Belum ada pesanan hari ini.</p>
-                  {allowed('sales.create', 'catalog') && (
-                    <button className="primary" onClick={() => goTo('cashier')}>
-                      Buka kasir
+            operations={
+              <aside
+                className="dashboardOperations"
+                aria-label="Kondisi kedai saat ini"
+              >
+                <div className="sectionTitle">
+                  <h2>Kondisi kedai</h2>
+                  <span className="muted">Saat ini</span>
+                </div>
+                <section>
+                  <h3>
+                    {data.openShifts.length
+                      ? `${data.openShifts.length} shift aktif`
+                      : 'Belum ada shift terbuka'}
+                  </h3>
+                  {data.openShifts.length ? (
+                    data.openShifts.map((shift: Row) => (
+                      <div className="briefRow" key={shift.id}>
+                        <span>{shift.display_name}</span>
+                        <strong>
+                          Kas seharusnya{' '}
+                          {rupiah(
+                            money(shift.opening_cash) +
+                              money(shift.cash_sales) +
+                              money(shift.cash_movements),
+                          )}
+                        </strong>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="muted">
+                      Buka shift sebelum menerima pembayaran di kasir.
+                    </p>
+                  )}
+                  {allowed('sales.create') && (
+                    <button onClick={() => goTo('shifts')}>Kelola shift</button>
+                  )}
+                </section>
+                {has('catalog') && (
+                  <section>
+                    <h3>
+                      {data.menuReadiness.ready} dari{' '}
+                      {data.menuReadiness.active} menu memiliki resep aktif
+                    </h3>
+                    {Number(data.menuReadiness.drafts) ? (
+                      <p className="warningText">
+                        {data.menuReadiness.drafts} menu belum memiliki resep
+                        aktif dan tidak tampil di kasir.
+                      </p>
+                    ) : Number(data.menuReadiness.active) === 0 ? (
+                      <p className="muted">
+                        Tambahkan menu dan resep sebelum mulai menjual.
+                      </p>
+                    ) : (
+                      <p className="muted">
+                        Ketersediaan menu tetap mengikuti stok bahan.
+                      </p>
+                    )}
+                    {allowed('catalog.manage', 'catalog') && (
+                      <button onClick={() => goTo('catalog')}>
+                        Periksa menu & resep
+                      </button>
+                    )}
+                  </section>
+                )}
+                {has('inventory') && (
+                  <section>
+                    <h3>
+                      {data.lowStock.length
+                        ? `${data.lowStock.length} bahan perlu diperiksa`
+                        : 'Stok di atas batas minimum'}
+                    </h3>
+                    <p className="muted">
+                      {data.lowStock.length
+                        ? data.lowStock
+                            .slice(0, 3)
+                            .map((item: Row) => item.name)
+                            .join(', ') +
+                          (data.lowStock.length > 3
+                            ? `, dan ${data.lowStock.length - 3} bahan lainnya.`
+                            : '.')
+                        : 'Tidak ada bahan yang mencapai batas pemesanan ulang.'}
+                    </p>
+                    {allowed('inventory.read', 'inventory') && (
+                      <button onClick={() => goTo('inventory')}>
+                        Lihat persediaan
+                      </button>
+                    )}
+                  </section>
+                )}
+              </aside>
+            }
+            orders={
+              <section className="dashboardOrders">
+                <div className="sectionTitle">
+                  <h2>Pesanan terbaru</h2>
+                  {allowed('catalog.read') && (
+                    <button onClick={() => goTo('orders')}>
+                      Lihat pesanan
                     </button>
                   )}
                 </div>
-              )}
-            </section>
-            <section className="stockAlert">
-              <p className="eyebrow">PERLU PERHATIAN</p>
-              <h2>Persediaan menipis</h2>
-              {data.lowStock.length ? (
-                data.lowStock.map((i: Row) => (
-                  <div className="alertItem" key={i.id}>
-                    <span>
-                      {i.name}
-                      <small
-                        className={
-                          i.severity === 'empty' ? 'stockEmpty' : 'stockLow'
-                        }
+                <p className="muted">
+                  Aktivitas terbaru outlet, di luar filter periode grafik.
+                </p>
+                {data.activity.length ? (
+                  <Table
+                    rows={data.activity}
+                    columns={[
+                      {
+                        label: 'Nomor',
+                        render: (r) => (
+                          <a href={`/receipt/${r.id}`} target="_blank">
+                            {r.order_number}
+                          </a>
+                        ),
+                      },
+                      { label: 'Waktu', render: (r) => date(r.created_at) },
+                      { label: 'Status', render: (r) => badge(r.status) },
+                      { label: 'Total', render: (r) => rupiah(r.grand_total) },
+                    ]}
+                  />
+                ) : (
+                  <div className="dashboardEmpty">
+                    <p>Belum ada pesanan yang tercatat.</p>
+                    {allowed('sales.create', 'catalog') && (
+                      <button
+                        className="primary"
+                        onClick={() => goTo('cashier')}
                       >
-                        {i.severity === 'empty' ? 'HABIS' : 'MENIPIS'}
-                      </small>
-                    </span>
-                    <strong>{`${i.balance} ${i.base_unit}`}</strong>
+                        Buka kasir
+                      </button>
+                    )}
                   </div>
-                ))
-              ) : (
-                <p className="muted">Tidak ada bahan di bawah batas minimum.</p>
-              )}
-              {data.lowStock.length &&
-              allowed('inventory.manage', 'inventory') ? (
-                <button onClick={() => goTo('inventory')}>
-                  Kelola persediaan
-                </button>
-              ) : null}
-            </section>
-          </div>
-          <p className="footnote">Diperbarui {date(data.updatedAt)}</p>
+                )}
+              </section>
+            }
+          />
+          <p className="footnote">
+            Diperbarui {date(data.updatedAt)} · Pembaruan otomatis setiap 10
+            detik
+          </p>
         </>
       ) : (
-        !error && <p>Memuat ringkasan…</p>
+        !error && <p role="status">Memuat penjualan dan kondisi kedai…</p>
       )}
     </>
   );
