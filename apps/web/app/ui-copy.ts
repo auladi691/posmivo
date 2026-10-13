@@ -1,0 +1,67 @@
+export const roleLabels: Record<string, string> = {
+  owner: 'Pemilik',
+  manager: 'Manajer',
+  cashier: 'Kasir',
+  staff: 'Staf',
+};
+export const permissionLabels: Record<string, string> = {
+  'organization.manage': 'Kelola kedai',
+  'outlet.manage': 'Kelola outlet',
+  'users.manage': 'Kelola anggota tim',
+  'roles.manage': 'Atur izin peran',
+  'catalog.read': 'Lihat menu dan pesanan',
+  'catalog.manage': 'Kelola menu dan resep',
+  'inventory.read': 'Lihat stok dan riwayat bahan',
+  'inventory.manage': 'Kelola persediaan',
+  'sales.create': 'Catat pesanan dan pembayaran',
+  'sales.void': 'Batalkan transaksi',
+  'sales.refund': 'Catat pengembalian uang',
+  'reports.read': 'Lihat laporan',
+  'settings.manage': 'Ubah pengaturan',
+  'audit.read': 'Lihat jejak aktivitas',
+};
+export function requestFailure(status: number, message?: string) {
+  if (status >= 500)
+    return 'Sistem belum dapat memproses permintaan. Coba lagi dalam beberapa saat.';
+  if (message) return message;
+  if (status === 401) return 'Sesi berakhir. Masuk kembali untuk melanjutkan.';
+  if (status === 403)
+    return 'Akun Anda tidak memiliki izin untuk tindakan ini. Hubungi pemilik kedai.';
+  return 'Permintaan belum berhasil. Periksa isian Anda dan coba lagi.';
+}
+
+const fieldLabels: Record<string, string> = {
+  email: 'Email',
+  password: 'Kata sandi',
+  name: 'Nama',
+  displayName: 'Nama anggota',
+  businessName: 'Nama kedai',
+  outletName: 'Nama outlet',
+  sku: 'SKU',
+  price: 'Harga',
+  quantity: 'Jumlah',
+  initialQuantity: 'Stok awal atau tambahan',
+  unitCost: 'Biaya per satuan',
+  reorderPoint: 'Batas minimum stok',
+  expiryDate: 'Tanggal kedaluwarsa',
+  reason: 'Alasan',
+  role: 'Peran',
+  openingCash: 'Kas awal',
+  closingCash: 'Kas aktual',
+  amount: 'Nominal',
+  taxPercent: 'Pajak',
+  servicePercent: 'Biaya layanan',
+  logoUrl: 'Tautan logo',
+  qrisImageUrl: 'Tautan QRIS',
+  accentColor: 'Warna identitas',
+};
+export function validationDetail(path: string, message: string) {
+  const field = fieldLabels[path] ?? 'Isian formulir';
+  const length = message.match(/string to have >=(\d+) characters/);
+  if (length) return `${field}: minimal ${length[1]} karakter.`;
+  if (/email/i.test(message))
+    return `${field}: masukkan alamat email yang valid.`;
+  if (/^Too (small|big)|^Invalid |^Unrecognized /i.test(message))
+    return `${field}: periksa format dan batas nilai pada formulir.`;
+  return `${field}: ${message}`;
+}

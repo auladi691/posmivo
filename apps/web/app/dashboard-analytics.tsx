@@ -13,7 +13,7 @@ const metrics = [
   },
   {
     key: 'average',
-    label: 'Rata-rata pesanan',
+    label: 'Rata-rata nilai pesanan',
     path: 'M4 5h16v14H4z M8 9h8 M8 13h3 M15 13h1',
   },
   {
@@ -304,13 +304,13 @@ export function DashboardAnalytics({
           </section>
           <section className={styles.productsPanel}>
             <div className={styles.panelTitle}>
-              <h2>Produk terlaris</h2>
+              <h2>Menu terlaris</h2>
             </div>
             <p className={styles.caption}>
               Jumlah terjual pada periode terpilih
             </p>
             <div className={styles.productHeader}>
-              <span>Produk</span>
+              <span>Menu</span>
               <span>Terjual</span>
             </div>
             {products.length ? (

@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
+import { badge } from '../../components';
 export default function Receipt({
   params,
 }: {
@@ -23,7 +24,7 @@ export default function Receipt({
         <a href="/">Kembali ke kedai</a>
       </main>
     );
-  if (!data) return <p>Memuat struk…</p>;
+  if (!data) return <p role="status">Memuat struk…</p>;
   const { order: o, items, payments } = data;
   const s = o.receipt_settings;
   return (
@@ -36,7 +37,7 @@ export default function Receipt({
         <button onClick={() => setTicket(!ticket)}>
           {ticket ? 'Struk pelanggan' : 'Tiket barista'}
         </button>
-        <a href="/">Kembali</a>
+        <a href="/">Kembali ke kedai</a>
       </div>
       <article className="receipt">
         {s.logoUrl && <img src={s.logoUrl} alt="Logo kedai" />}
@@ -52,7 +53,7 @@ export default function Receipt({
             ? 'TIKET BARISTA'
             : o.status === 'paid'
               ? 'STRUK PEMBAYARAN'
-              : o.status.toUpperCase()}
+              : badge(o.status)}
         </h2>
         <p>
           {o.order_number}

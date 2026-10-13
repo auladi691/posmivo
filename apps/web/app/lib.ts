@@ -1,3 +1,4 @@
+import { requestFailure, validationDetail } from './ui-copy';
 export type Row = Record<string, any>;
 export const rupiah = (n: unknown) =>
   new Intl.NumberFormat('id-ID', {
@@ -28,24 +29,38 @@ export async function api(
   body?: unknown,
   key?: string,
 ): Promise<any> {
-  const response = await fetch(`/api${path}`, {
-    method,
-    headers: {
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(method !== 'GET'
-        ? { 'Idempotency-Key': key ?? crypto.randomUUID() }
-        : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: 'no-store',
-  });
-  const data = await response.json();
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(method !== 'GET'
+          ? { 'Idempotency-Key': key ?? crypto.randomUUID() }
+          : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new Error(
+      'Tidak dapat terhubung ke sistem. Periksa koneksi internet, lalu coba lagi.',
+    );
+  }
+  let data: any;
+  try {
+    data = await response.json();
+  } catch {
+    throw Object.assign(new Error(requestFailure(response.status)), {
+      status: response.status,
+    });
+  }
   if (!response.ok)
     throw Object.assign(
       new Error(
-        data.message +
-          (data.details
-            ? ` ${data.details.map((d: Row) => `${d.path}: ${d.message}`).join('; ')}`
+        requestFailure(response.status, data.message) +
+          (data.details && response.status < 500
+            ? ` ${data.details.map((d: Row) => validationDetail(String(d.path), String(d.message))).join(' ')}`
             : ''),
       ),
       { status: response.status },

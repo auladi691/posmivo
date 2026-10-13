@@ -40,6 +40,7 @@ export function Field({
   pattern,
   step = 'any',
   onChange,
+  autoComplete,
 }: {
   label: string;
   name: string;
@@ -53,6 +54,7 @@ export function Field({
   pattern?: string;
   step?: string;
   onChange?: (value: string) => void;
+  autoComplete?: string;
 }) {
   return (
     <label className="field">
@@ -88,7 +90,9 @@ export function Field({
           maxLength={maxLength}
           pattern={pattern}
           step={step}
-          autoComplete={type === 'password' ? 'new-password' : undefined}
+          autoComplete={
+            autoComplete ?? (type === 'password' ? 'new-password' : undefined)
+          }
           onChange={(e) => onChange?.(e.target.value)}
         />
       )}
@@ -326,11 +330,14 @@ export function Table({
   columns,
   rows,
   empty = 'Belum ada data',
+  loading = false,
 }: {
   columns: { label: string; render: (row: any) => ReactNode }[];
   rows: any[];
   empty?: string;
+  loading?: boolean;
 }) {
+  if (loading) return <p role="status">Memuat data…</p>;
   if (!rows.length) return <Empty title={empty} />;
   return (
     <div className="tableWrap">
@@ -359,9 +366,9 @@ export const badge = (value: string) => (
   <span className={`badge ${value}`}>
     {(
       {
-        paid: 'Dibayar',
-        refunded: 'Refund',
-        voided: 'Void',
+        paid: 'Sudah dibayar',
+        refunded: 'Pengembalian dicatat',
+        voided: 'Dibatalkan',
         queued: 'Menunggu',
         preparing: 'Disiapkan',
         ready: 'Siap',

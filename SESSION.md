@@ -1,10 +1,18 @@
 # Catatan sesi POS
 
-Disimpan: 12 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 13 Oktober 2026, zona waktu Asia/Jakarta.
 
 Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengkap, sesi login, atau backup kode/database. Tidak ada password, token, cookie, atau isi `.env` yang disimpan di sini.
 
 ## Lokasi dan konteks
+
+Pembaruan 13 Oktober: login memakai foto mesin espresso di kiri dan form di kanan,
+copy antarmuka disederhanakan, dan Riwayat bahan baku menjadi pilihan utama di atas
+Persediaan. Pedoman ada di [bahasa antarmuka](docs/ui-copy.md), bukti dan batas uji
+ada di [verifikasi login dan riwayat](docs/login-inventory-verification.md).
+Pengguna meminta commit dan push perubahan sesi ini ke `origin/main`.
+Status deployment perlu diverifikasi setelah push. Tidak ada perubahan
+database, password, pembayaran, atau persediaan.
 
 Pembaruan terbaru: perbaikan Pengaturan (toggle bersama, warna identitas pada seluruh kontrol utama, invalidasi cache, status resep sesuai dependensi) sudah diuji lokal. Bukti dan batas ada di [pemeriksaan Pengaturan](docs/settings-verification.md). Test API kini dijalankan dengan database test terpisah: 18 lulus, tidak dilewati. Tidak ada kredensial dalam catatan ini. Deployment yang lebih lama di bawah adalah riwayat; periksa Git/Vercel untuk commit produksi terkini.
 

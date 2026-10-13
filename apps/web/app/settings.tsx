@@ -3,7 +3,59 @@ import { useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
+import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
+
+const auditLabels: Record<string, string> = {
+  'settings.updated': 'Pengaturan kedai diubah',
+  'feature.updated': 'Fitur diubah',
+  'member.created': 'Anggota tim ditambahkan',
+  'member.updated': 'Akses tim diubah',
+  'member.deleted': 'Akses tim dihapus',
+  'member.password_reset': 'Kata sandi diubah',
+  'role.permissions_updated': 'Izin peran diubah',
+  'outlet.created': 'Outlet ditambahkan',
+  'device.revoked': 'Perangkat dinonaktifkan',
+  'category.created': 'Kategori ditambahkan',
+  'product.created': 'Menu ditambahkan',
+  'product.updated': 'Menu diubah',
+  'recipe.version_created': 'Resep baru disimpan',
+  'modifier.created': 'Pilihan menu ditambahkan',
+  'modifier.archived': 'Pilihan menu diarsipkan',
+  'ingredient.created': 'Bahan ditambahkan',
+  'ingredient.updated': 'Bahan diubah',
+  'inventory.receiving': 'Penerimaan bahan dicatat',
+  'inventory.waste': 'Bahan terbuang dicatat',
+  'inventory.adjustment': 'Stok dikoreksi',
+  'inventory.count': 'Stok fisik dicatat',
+  'inventory.transfer': 'Stok dipindahkan',
+  'table_order.items_added': 'Pesanan meja ditambahkan',
+  'table_order.opened': 'Tagihan meja dibuka',
+  'table_order.paid': 'Tagihan meja dibayar',
+  'table_order.cancelled': 'Tagihan meja dibatalkan',
+  'shift.opened': 'Shift dibuka',
+  'shift.closed': 'Shift ditutup',
+  'shift.cash_movement': 'Kas masuk atau keluar dicatat',
+  'sale.paid': 'Pembayaran dicatat',
+  'sale.void': 'Transaksi dibatalkan',
+  'sale.refund': 'Pengembalian uang dicatat',
+  'order.fulfillment': 'Status pesanan diubah',
+};
+const entityLabels: Record<string, string> = {
+  organization: 'Kedai',
+  feature: 'Fitur',
+  membership: 'Anggota tim',
+  role: 'Peran',
+  outlet: 'Outlet',
+  device: 'Perangkat',
+  category: 'Kategori',
+  product: 'Menu',
+  modifier: 'Pilihan tambahan',
+  ingredient: 'Bahan',
+  movement: 'Perubahan stok',
+  shift: 'Shift',
+  order: 'Pesanan',
+};
 
 export function Reports() {
   const [from, setFrom] = useState(today()),
@@ -14,8 +66,8 @@ export function Reports() {
   return (
     <>
       <Heading
-        title="Laporan penjualan."
-        description="Data outlet aktif, berdasarkan waktu setempat."
+        title="Laporan penjualan"
+        description="Lihat hasil penjualan outlet ini pada periode yang Anda pilih."
       >
         <a className="button" href={`/api/reports?${query}&format=csv`}>
           Unduh CSV
@@ -71,16 +123,16 @@ export function Reports() {
               <small>Diskon {rupiah(data.totals.discount)}</small>
             </div>
             <div>
-              <span>Margin kotor resep</span>
+              <span>Laba kotor resep</span>
               <strong>{rupiah(data.totals.grossProfit)}</strong>
               <small>Biaya bahan {rupiah(data.totals.cogs)}</small>
             </div>
           </div>
           <p className="footnote">
-            Biaya bahan memakai biaya satuan saat transaksi, belum termasuk
-            tenaga kerja atau overhead. Void/refund{' '}
-            {rupiah(data.totals.reversed)} dikeluarkan dari penjualan. Waktu:{' '}
-            {data.timezone}.
+            Biaya bahan memakai biaya satuan saat transaksi, belum termasuk gaji
+            dan biaya operasional lainnya. Transaksi yang dibatalkan atau
+            dikembalikan, sebesar {rupiah(data.totals.reversed)}, tidak dihitung
+            dalam penjualan. Zona waktu: {data.timezone}.
           </p>
           <div className="dashboardGrid">
             <section>
@@ -112,7 +164,7 @@ export function Reports() {
           <h2 className="spaced">Bahan terbuang</h2>
           <Table
             rows={data.waste}
-            empty="Tidak ada catatan waste dalam periode ini"
+            empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
             columns={[
               { label: 'Bahan', render: (r) => r.name },
               {
@@ -155,16 +207,18 @@ export function Team() {
   return (
     <>
       <Heading
-        title="Tim & akses."
-        description="Berikan setiap anggota izin sesuai tanggung jawabnya."
+        title="Tim & akses"
+        description="Kelola akun tim dan tentukan apa yang boleh diakses setiap peran."
       >
         <button className="primary" onClick={() => setModal('create')}>
-          + Anggota tim
+          Tambah anggota
         </button>
       </Heading>
       <ErrorLine error={error} />
       <Table
         rows={data?.users ?? []}
+        loading={!data && !error}
+        empty="Belum ada anggota tim yang tercatat"
         columns={[
           {
             label: 'Nama',
@@ -175,7 +229,7 @@ export function Team() {
               </>
             ),
           },
-          { label: 'Role', render: (u) => u.role },
+          { label: 'Peran', render: (u) => roleLabels[u.role] ?? u.role },
           {
             label: 'Outlet',
             render: (u) =>
@@ -211,7 +265,7 @@ export function Team() {
                       onClick={async () => {
                         if (
                           !window.confirm(
-                            `Hapus akses ${u.display_name} dari organisasi? Riwayat transaksi tetap disimpan.`,
+                            `Hapus akses ${u.display_name} dari kedai? Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.`,
                           )
                         )
                           return;
@@ -233,18 +287,19 @@ export function Team() {
           },
         ]}
       />
-      <h2 className="spaced">Izin per role</h2>
+      <h2 className="spaced">Izin per peran</h2>
       <Table
         rows={data?.roles ?? []}
+        loading={!data && !error}
         columns={[
-          { label: 'Role', render: (r) => r.name },
+          { label: 'Peran', render: (r) => roleLabels[r.key] ?? r.name },
           {
             label: 'Izin',
             render: (r) => (
               <div className="permissionList">
                 {r.permissions.map((p: string) => (
                   <span className="badge" key={p}>
-                    {p}
+                    {permissionLabels[p] ?? p}
                   </span>
                 ))}
               </div>
@@ -313,11 +368,11 @@ export function Team() {
             )}
             <Field
               name="role"
-              label="Role"
+              label="Peran"
               value={selected?.role ?? 'cashier'}
               options={['owner', 'manager', 'cashier', 'staff'].map((r) => ({
                 value: r,
-                label: r,
+                label: roleLabels[r] ?? r,
               }))}
             />
             {modal === 'edit' && (
@@ -335,7 +390,10 @@ export function Team() {
         </Modal>
       )}
       {modal === 'role' && selected && (
-        <Modal title={`Izin ${selected.name}`} onClose={() => setModal('')}>
+        <Modal
+          title={`Izin ${roleLabels[selected.key] ?? selected.name}`}
+          onClose={() => setModal('')}
+        >
           <Form
             submit={(d) =>
               api(`/roles/${selected.id}`, 'PUT', {
@@ -351,7 +409,7 @@ export function Team() {
                   name={p}
                   defaultChecked={selected.permissions.includes(p)}
                 />
-                <span>{p}</span>
+                <span>{permissionLabels[p] ?? p}</span>
               </label>
             ))}
           </Form>
@@ -362,7 +420,7 @@ export function Team() {
 }
 const featureLabels: Row = {
   catalog: 'Katalog menu',
-  recipes: 'Resep & konsumsi bahan',
+  recipes: 'Resep & pemakaian bahan',
   inventory: 'Persediaan',
   'payments.cash': 'Pembayaran tunai',
   'payments.qris_static': 'QRIS statis (manual)',
@@ -370,7 +428,7 @@ const featureLabels: Row = {
   receipts: 'Cetak struk',
   shifts: 'Pengelolaan shift',
   reports: 'Laporan',
-  offline_sales: 'Transaksi offline (fase berikutnya)',
+  offline_sales: 'Transaksi tanpa internet (belum tersedia)',
 };
 export function Settings() {
   const { data, error, reload } = useData('/settings');
@@ -396,8 +454,8 @@ export function Settings() {
   return (
     <>
       <Heading
-        title="Pengaturan kedai."
-        description="Identitas, aturan pembayaran, dan fitur operasional."
+        title="Pengaturan kedai"
+        description="Atur identitas kedai, pembayaran, dan fitur yang digunakan tim."
       />
       <ErrorLine error={error || message} />
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
@@ -415,8 +473,8 @@ export function Settings() {
             <section>
               <h2>Identitas & struk</h2>
               <p className="muted">
-                Berlaku untuk seluruh organisasi. Logo tampil di menu samping
-                dan struk transaksi baru.
+                Berlaku untuk semua outlet. Logo tampil di menu samping dan
+                struk transaksi baru.
               </p>
               <div
                 className="brandPreview"
@@ -434,7 +492,7 @@ export function Settings() {
                 <span>
                   {nameDraft ?? data.settings.name}
                   <small>
-                    Pratinjau identitas. Terapkan dengan tombol Simpan.
+                    Pratinjau. Simpan pengaturan untuk menerapkan perubahan.
                   </small>
                 </span>
                 <span className="brandActionPreview">Warna tombol</span>
@@ -468,7 +526,7 @@ export function Settings() {
                   maxLength={500}
                 />
                 <Field
-                  label="URL logo (HTTPS, opsional)"
+                  label="Tautan logo (HTTPS, opsional)"
                   name="logoUrl"
                   type="url"
                   value={data.settings.logoUrl}
@@ -514,7 +572,7 @@ export function Settings() {
                   />
                 </div>
                 <Field
-                  label="URL gambar QRIS merchant (HTTPS)"
+                  label="Tautan gambar QRIS kedai (HTTPS)"
                   name="qrisImageUrl"
                   type="url"
                   value={data.settings.qrisImageUrl}
@@ -532,16 +590,17 @@ export function Settings() {
                 />
               </Form>
               <p className="footnote">
-                Pajak dan layanan masing-masing 0–30%. Tautan gambar harus HTTPS
-                dan dapat dibuka publik. Perubahan tidak mengubah struk
-                transaksi lama.
+                Pajak dan layanan masing-masing 0 sampai 30%. Tautan gambar
+                harus HTTPS dan dapat dibuka publik. Perubahan tidak mengubah
+                struk transaksi lama.
               </p>
             </section>
             <section>
               <h2>Fitur operasional</h2>
               <p className="muted">
-                Setiap sakelar langsung disimpan. Form identitas memakai tombol
-                Simpan tersendiri. Resep membutuhkan katalog dan persediaan.
+                Perubahan sakelar langsung tersimpan. Untuk identitas kedai,
+                gunakan tombol Simpan pengaturan kedai. Aktifkan katalog dan
+                persediaan sebelum memakai resep.
               </p>
               <label className="field">
                 <span>Cakupan pengaturan</span>
@@ -550,7 +609,7 @@ export function Settings() {
                   disabled={!!savingFeature}
                   onChange={(e) => setScope(e.target.value)}
                 >
-                  <option value="">Default seluruh organisasi</option>
+                  <option value="">Pengaturan dasar semua outlet</option>
                   {me.outlets.map((o: Row) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -595,10 +654,10 @@ export function Settings() {
                           : recipeBlocked
                             ? 'Aktifkan katalog dan persediaan untuk memakai resep'
                             : scope && flag === global
-                              ? 'Mengikuti default organisasi'
+                              ? 'Mengikuti pengaturan dasar kedai'
                               : scope
                                 ? 'Pengaturan khusus outlet'
-                                : 'Default organisasi'}
+                                : 'Pengaturan dasar semua outlet'}
                       </small>
                     </span>
                     <span className="toggleState">
@@ -640,8 +699,8 @@ export function Settings() {
               })}
               {savingFeature && <p role="status">Menyimpan fitur…</p>}
               <div className="note">
-                QRIS statis memerlukan pemeriksaan dana masuk oleh kasir.
-                Pembayaran dinamis dan sinkronisasi offline belum tersedia.
+                Kasir perlu memeriksa dana masuk saat menerima QRIS statis. QRIS
+                dinamis dan transaksi tanpa internet belum tersedia.
               </div>
             </section>
           </div>
@@ -650,7 +709,7 @@ export function Settings() {
       <div className="sectionTitle spaced">
         <h2>Outlet</h2>
         {can('organization.manage') && (
-          <button onClick={() => setOutletModal(true)}>+ Outlet</button>
+          <button onClick={() => setOutletModal(true)}>Tambah outlet</button>
         )}
       </div>
       <Table
@@ -716,7 +775,7 @@ export function Settings() {
           >
             <Field label="Nama outlet" name="name" />
             <Field
-              label="Kode (huruf kapital / angka, 2–20 karakter)"
+              label="Kode outlet (huruf kapital atau angka, 2 sampai 20 karakter)"
               name="code"
               pattern="[A-Z0-9_\-]{2,20}"
               maxLength={20}
@@ -739,21 +798,26 @@ export function Audit() {
   return (
     <>
       <Heading
-        title="Jejak aktivitas."
-        description="Catatan tindakan tim di outlet ini. Tersimpan tanpa dapat diedit."
+        title="Jejak aktivitas"
+        description="Telusuri tindakan tim, waktu kejadian, dan data yang berubah. Catatan ini tidak dapat diedit."
       />
       <ErrorLine error={error} />
       <Table
         rows={data?.events ?? []}
+        loading={!data && !error}
+        empty="Belum ada aktivitas tim yang tercatat"
         columns={[
           { label: 'Waktu', render: (e) => date(e.created_at) },
-          { label: 'Pelaku', render: (e) => e.display_name ?? 'Sistem' },
-          { label: 'Tindakan', render: (e) => e.action },
+          { label: 'Petugas', render: (e) => e.display_name ?? 'Sistem' },
+          {
+            label: 'Tindakan',
+            render: (e) => auditLabels[e.action] ?? e.action,
+          },
           {
             label: 'Objek',
             render: (e) => (
               <>
-                <span>{e.entity_type}</span>
+                <span>{entityLabels[e.entity_type] ?? e.entity_type}</span>
                 <small className="cellSub monospace">{e.entity_id}</small>
               </>
             ),

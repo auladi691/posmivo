@@ -629,7 +629,7 @@ export function Cashier() {
                       );
                     }}
                   >
-                    Tambah
+                    Tambah pesanan
                   </button>
                   <button
                     className="primary"
@@ -867,8 +867,8 @@ export function Orders() {
   return (
     <>
       <Heading
-        title="Pesanan."
-        description="Dari antrean barista hingga transaksi selesai."
+        title="Pesanan"
+        description="Lihat detail pesanan, status pembayaran, dan bahan yang digunakan."
       />
       <ErrorLine error={error || message} />
       <div className="tabs">
@@ -888,6 +888,7 @@ export function Orders() {
         ))}
       </div>
       <Table
+        loading={!data && !error}
         rows={
           data?.orders.filter(
             (o: Row) =>
@@ -895,7 +896,11 @@ export function Orders() {
               (o.status === 'paid' && o.fulfillment === filter),
           ) ?? []
         }
-        empty="Belum ada pesanan"
+        empty={
+          filter === 'all'
+            ? 'Belum ada pesanan. Pesanan akan muncul setelah transaksi di kasir.'
+            : 'Tidak ada pesanan dengan status ini. Pilih Semua untuk melihat pesanan lainnya.'
+        }
         columns={[
           {
             label: 'Pesanan',
@@ -970,7 +975,7 @@ export function Orders() {
                 {o.status === 'paid' &&
                   (can('sales.void') || can('sales.refund')) && (
                     <button onClick={() => setSelected(o)}>
-                      Void / refund
+                      Batalkan / kembalikan uang
                     </button>
                   )}
               </div>
@@ -998,7 +1003,7 @@ export function Orders() {
                     : 'Bawa pulang'}
                   {detailData.order.note && ` · ${detailData.order.note}`}
                 </p>
-                <h3>Item pesanan</h3>
+                <h3>Menu yang dipesan</h3>
                 <div className="detailList">
                   {detailData.items.map((item: Row) => (
                     <div key={item.id}>
@@ -1065,8 +1070,8 @@ export function Orders() {
           onClose={() => setSelected(null)}
         >
           <p className="muted">
-            Pengembalian uang dilakukan oleh kasir. Tindakan ini mencatat
-            koreksi pembayaran; QRIS tidak otomatis dikirim kembali.
+            Tindakan ini hanya mencatat koreksi transaksi. Kasir harus
+            mengembalikan uang kepada pelanggan secara terpisah, termasuk QRIS.
           </p>
           <Form
             label="Catat koreksi transaksi"
@@ -1086,10 +1091,20 @@ export function Orders() {
               name="type"
               options={[
                 ...(can('sales.void') && selected.fulfillment === 'queued'
-                  ? [{ value: 'void', label: 'Void · belum diproses' }]
+                  ? [
+                      {
+                        value: 'void',
+                        label: 'Batalkan transaksi yang belum diproses',
+                      },
+                    ]
                   : []),
                 ...(can('sales.refund')
-                  ? [{ value: 'refund', label: 'Refund penuh' }]
+                  ? [
+                      {
+                        value: 'refund',
+                        label: 'Catat pengembalian uang penuh',
+                      },
+                    ]
                   : []),
               ]}
             />
@@ -1126,8 +1141,8 @@ export function Shifts() {
   return (
     <>
       <Heading
-        title="Shift & kas."
-        description="Mulai dengan saldo awal. Akhiri dengan perhitungan kas aktual."
+        title="Shift & kas"
+        description="Buka shift sebelum berjualan. Saat selesai, hitung uang di laci dan tutup shift."
       >
         {active ? (
           <>
@@ -1169,7 +1184,8 @@ export function Shifts() {
       )}
       <Table
         rows={data?.shifts ?? []}
-        empty="Belum ada shift"
+        loading={!data && !error}
+        empty="Belum ada shift. Buka shift dan masukkan kas awal untuk mulai berjualan."
         columns={[
           { label: 'Petugas', render: (s) => s.display_name },
           { label: 'Dibuka', render: (s) => date(s.opened_at) },
@@ -1204,14 +1220,20 @@ export function Shifts() {
             modal === 'open'
               ? 'Buka shift'
               : modal === 'cash'
-                ? 'Pergerakan kas'
+                ? 'Catat kas masuk atau keluar'
                 : 'Tutup shift'
           }
           onClose={() => setModal('')}
         >
           <Form
             onDone={done}
-            label={modal === 'close' ? 'Selesaikan shift' : 'Simpan'}
+            label={
+              modal === 'close'
+                ? 'Tutup shift'
+                : modal === 'open'
+                  ? 'Buka shift'
+                  : 'Simpan pergerakan kas'
+            }
             submit={(d) =>
               api(
                 modal === 'open'
