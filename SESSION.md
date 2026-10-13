@@ -111,9 +111,9 @@ Versi demo produksi sudah online dan alur login owner, Ringkasan, data menu, fot
 - Konsistensi PASS: hanya `docs/design-direction.md` menjadi acuan desain utama; nilai token dibandingkan dengan stylesheet.
 - Keamanan PASS: dokumen tidak menyalin password, cookie, token, atau konfigurasi rahasia.
 - Lingkup PASS: hanya dokumentasi yang berubah pada langkah penyimpanan ini; tidak mengklaim backup atau pemulihan sesi login otomatis.
+
 # 13 Oktober 2026: revisi dashboard dan login
 
 User meminta style lebih dekat referensi. Dashboard dipindahkan ke CSS Module agar tidak tertimpa style `.metrics` global. Kartu lebih ringkas dengan unit di kanan dan growth sejajar; grafik kurva tanpa overshoot, ringkasan grafik, produk terlaris berdasarkan paid orders, dan toggle grafik. Login memakai ilustrasi kopi SVG ringan di panel kiri, form putih kanan; ponsel memakai intro compact.
 
 Build web, typecheck seluruh workspace, 18 tes API dan 8 tes web lulus. Lokal: login owner berhasil, toggle Space bekerja, periode/metrik berfungsi. Tidak ada horizontal overflow pada viewport 390 dan 834. Tampilan desktop telah diperiksa; tablet fisik belum diuji. Warna identitas tersimpan tetap dipakai, bukan diubah menjadi biru secara diam-diam. Preview: `docs/dashboard-redesign-preview.png` dan `docs/login-redesign-preview.png`.
-
