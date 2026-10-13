@@ -614,6 +614,14 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(dashboard.statusCode, dashboard.body).toBe(200);
     expect(Number(dashboard.json().sales.net_sales)).toBe(65000);
     expect(dashboard.json().trend).toHaveLength(2);
+    expect(dashboard.json().topProducts.length).toBeGreaterThan(0);
+    expect(
+      dashboard
+        .json()
+        .topProducts.every(
+          (product: { quantity: string }) => Number(product.quantity) > 0,
+        ),
+    ).toBe(true);
     expect(Number(dashboard.json().trend.at(-1).revenue)).toBe(
       Number(dashboard.json().sales.revenue),
     );

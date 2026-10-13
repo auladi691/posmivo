@@ -326,18 +326,88 @@ export default function Home() {
             )}
           </div>
           <p className="eyebrow">RUANG KERJA KEDAI ANDA</p>
+          <div className="authCoffee" aria-hidden="true">
+            <svg viewBox="0 0 460 290" fill="none">
+              <ellipse
+                cx="229"
+                cy="246"
+                rx="148"
+                ry="14"
+                fill="currentColor"
+                opacity=".06"
+              />
+              <path
+                d="M134 112h178v62c0 46-40 73-89 73s-89-27-89-73v-62Z"
+                fill="white"
+                stroke="currentColor"
+                strokeWidth="3"
+              />
+              <path
+                d="M312 126h17c41 0 41 56 0 56h-18"
+                stroke="currentColor"
+                strokeWidth="9"
+              />
+              <ellipse
+                cx="223"
+                cy="112"
+                rx="89"
+                ry="25"
+                fill="white"
+                stroke="currentColor"
+                strokeWidth="3"
+              />
+              <ellipse
+                cx="223"
+                cy="115"
+                rx="76"
+                ry="16"
+                fill="currentColor"
+                opacity=".18"
+              />
+              <path
+                d="M198 115c6-18 34-18 41 0-3 6-12 12-20 14-8-2-17-8-21-14Z"
+                fill="white"
+              />
+              <path
+                d="M194 71c-17-20 16-23 4-43 M227 68c-18-23 17-25 6-48 M257 73c-14-17 13-21 8-39"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                opacity=".45"
+              />
+              <path
+                d="M89 219c-22-5-31 17-20 29 15 15 39-3 32-18-3-6-7-9-12-11Z M69 242l26-20"
+                stroke="currentColor"
+                strokeWidth="2"
+                opacity=".55"
+              />
+              <path
+                d="M361 213c-16 4-22 21-11 31 16 11 31-8 24-20-3-5-8-10-13-11Z M351 241l19-22"
+                stroke="currentColor"
+                strokeWidth="2"
+                opacity=".55"
+              />
+            </svg>
+          </div>
           <h1>
-            Setiap cangkir.
+            Mulai hari di kedai.
             <br />
-            Setiap catatan.
+            Semua tercatat.
           </h1>
-          <p>
-            Dari pesanan pertama hingga hitung kas terakhir. Semua operasional
-            kedai, dalam satu tempat.
-          </p>
-          <footer>COFFEE SHOP OPERATING SYSTEM · 01</footer>
+          <p>Pesanan, persediaan, dan laporan dalam satu ruang kerja.</p>
+          <footer>Dirancang untuk ritme kerja kedai.</footer>
         </section>
         <section className="authForm">
+          <div className="authFormIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 5h16v14H4z M8 9h8 M8 13h4"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
           <span className="eyebrow">
             {initialized === false ? 'MULAI DI SINI' : 'SELAMAT DATANG KEMBALI'}
           </span>
@@ -604,38 +674,16 @@ function Dashboard() {
   const money = (value: unknown) => Number(value ?? 0);
   return (
     <>
-      <Heading
-        eyebrow={new Date().toLocaleDateString('id-ID', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'Asia/Jakarta',
-        })}
-        title="Ringkasan kedai."
-        description="Penjualan, pertumbuhan, dan kesiapan operasional outlet."
-      />
+      <h1 className="srOnly">Ringkasan kedai</h1>
       <ErrorLine error={error} />
-      <div className="analyticsPeriod">
-        <label>
-          Periode{' '}
-          <select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-          >
-            <option value={1}>Hari ini</option>
-            <option value={7}>7 hari terakhir</option>
-            <option value={30}>30 hari terakhir</option>
-          </select>
-        </label>
-        <span className="muted">
-          Dibanding {days === 1 ? 'kemarin' : `${days} hari sebelumnya`}. Hari
-          ini belum selesai.
-        </span>
-      </div>
       {data ? (
         <>
-          <DashboardAnalytics trend={data.trend} days={days} />
+          <DashboardAnalytics
+            trend={data.trend}
+            products={data.topProducts}
+            days={days}
+            onPeriodChange={setDays}
+          />
           <div className="dashboardBrief">
             <section>
               <p className="eyebrow">SHIFT & KAS</p>

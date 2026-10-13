@@ -143,9 +143,20 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       : [];
     const activity =
       await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
+    const topProducts =
+      await app.sql`select i.product_id, i.product_name_snapshot as name,
+      p.image_url, c.name as category, sum(i.quantity) as quantity
+      from order_items i join orders o on o.id=i.order_id
+      left join products p on p.id=i.product_id and p.organization_id=o.organization_id
+      left join categories c on c.id=p.category_id
+      where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='paid'
+        and o.created_at >= (((now() at time zone ${outlet!.timezone})::date-${days - 1}::int)::timestamp at time zone ${outlet!.timezone})
+        and o.created_at < (((now() at time zone ${outlet!.timezone})::date+1)::timestamp at time zone ${outlet!.timezone})
+      group by i.product_id,i.product_name_snapshot,p.image_url,c.name order by quantity desc,i.product_name_snapshot limit 5`;
     return {
       sales,
       trend,
+      topProducts,
       periodDays: days,
       previousRevenue: previous!.revenue,
       menuReadiness: {

@@ -6,6 +6,8 @@ Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktob
 
 ## Karakter
 
+Revisi 13 Oktober 2026: ringkasan mengikuti proporsi referensi lebih ketat. Header aplikasi cukup sebagai judul visual; toolbar periode dan toggle grafik, empat kartu angka dengan unit di kanan dan growth sejajar, grafik tipis berarea lembut di kiri dan produk terlaris di kanan. Growth tanpa pembanding memakai N/A dengan penjelasan, bukan mengarang persentase. CSS ringkasan diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Login memakai ilustrasi cangkir kopi SVG yang ringan, panel berwarna identitas lembut di kiri, dan form putih di kanan. Pada ponsel, panel pengantar dipadatkan agar form lebih cepat terlihat.
+
 - POS yang terang, ringan, dan siap dipakai berulang kali di meja kasir.
 - Prioritasnya adalah pemindaian cepat terhadap menu, tagihan, status pesanan, dan angka operasional.
 - Bahasa tetap Indonesia dan memakai data operasional yang benar-benar ada di sistem.
