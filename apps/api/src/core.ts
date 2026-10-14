@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Sql } from '@pos/database';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 export const id = z.string().uuid();
 export const name = z.string().trim().min(1).max(160);
 export const money = z.coerce.number().int().min(0).max(100_000_000);
@@ -79,12 +80,19 @@ export const settingsSchema = z.object({
     .max(300)
     .default('Terima kasih. Sampai jumpa kembali.'),
   logoUrl: z
+    .string()
+    .refine(
+      (value) => value === '' || isBrandLogoUrl(value),
+      'Gunakan logo bawaan atau tautan HTTPS yang valid.',
+    )
+    .default(''),
+  mapsUrl: z
     .union([z.literal(''), z.string().url().startsWith('https://')])
     .default(''),
   accentColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .default('#9d3f25'),
+    .default(halmitBrand.accentColor),
   taxPercent: z.number().min(0).max(30).default(0),
   servicePercent: z.number().min(0).max(30).default(0),
   qrisImageUrl: z

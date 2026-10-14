@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export { halmitBrand, isBrandLogoUrl } from './brand.js';
 
 export const roles = ['owner', 'manager', 'cashier', 'staff'] as const;
 export type Role = (typeof roles)[number];

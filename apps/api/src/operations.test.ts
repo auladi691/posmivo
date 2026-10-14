@@ -464,6 +464,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       ...original,
       name: 'Settings Test Coffee',
       address: 'Alamat uji',
+      mapsUrl: 'https://maps.google.com/',
       logoUrl: 'https://example.test/logo.png',
       accentColor: '#2d71f8',
       receiptFooter: 'Terima kasih dari tes',
@@ -483,6 +484,8 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         { taxPercent: 31 },
         { servicePercent: -1 },
         { logoUrl: 'http://example.test/logo.png' },
+        { logoUrl: '/images/not-shipped.png' },
+        { mapsUrl: 'javascript:alert(1)' },
         { qrisImageUrl: 'javascript:alert(1)' },
         { accentColor: 'red' },
       ]) {
@@ -503,6 +506,15 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       });
       expect(cleared.statusCode, cleared.body).toBe(200);
       expect((await call('GET', '/settings')).json().settings.logoUrl).toBe('');
+      const builtin = await call('PUT', '/settings', {
+        ...draft,
+        logoUrl: '/images/halmit-logo.png',
+      });
+      expect(builtin.statusCode, builtin.body).toBe(200);
+      expect(
+        (await call('GET', '/auth/setup', undefined, '')).json().organization
+          .mapsUrl,
+      ).toBe(draft.mapsUrl);
       const events = (await call('GET', '/audit')).json().events;
       expect(
         events.some(
@@ -511,6 +523,32 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       ).toBe(true);
     } finally {
       await call('PUT', '/settings', original);
+    }
+  });
+  it('renames only a tenant-owned outlet with owner permission and retains its code', async () => {
+    const original = (await call('GET', '/auth/me'))
+      .json()
+      .outlets.find((o: { id: string }) => o.id === outlet);
+    try {
+      expect(
+        (await call('PUT', `/outlets/${outlet}`, { name: 'Changed' }, cashier))
+          .statusCode,
+      ).toBe(403);
+      expect(
+        (await call('PUT', `/outlets/${randomUUID()}`, { name: 'Changed' }))
+          .statusCode,
+      ).toBe(404);
+      expect(
+        (await call('PUT', `/outlets/${outlet}`, { name: ' ' })).statusCode,
+      ).toBe(400);
+      const renamed = await call('PUT', `/outlets/${outlet}`, {
+        name: 'Halmit test outlet',
+      });
+      expect(renamed.statusCode, renamed.body).toBe(200);
+      expect(renamed.json().code).toBe(original.code);
+      expect(renamed.json().name).toBe('Halmit test outlet');
+    } finally {
+      await call('PUT', `/outlets/${outlet}`, { name: original.name });
     }
   });
   it('rejects unavailable integrations, foreign feature scopes, and disabling an open shift', async () => {

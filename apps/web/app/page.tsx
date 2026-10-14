@@ -11,6 +11,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { api, date, Row, rupiah } from './lib';
 import { brandTheme } from './brand-theme';
+import { halmitBrand } from '@pos/contracts';
 import { roleLabels } from './ui-copy';
 import { DashboardAnalytics } from './dashboard-analytics';
 import {
@@ -224,6 +225,7 @@ export default function Home() {
       name?: string;
       logoUrl?: string;
       accentColor?: string;
+      mapsUrl?: string;
     } | null>(null),
     [error, setError] = useState(''),
     [tab, setTab] = useState('dashboard'),
@@ -245,6 +247,7 @@ export default function Home() {
         name: context.organization.name,
         logoUrl: context.organization.settings?.logoUrl,
         accentColor: context.organization.settings?.accentColor,
+        mapsUrl: context.organization.settings?.mapsUrl,
       });
     }
   }, []);
@@ -263,6 +266,7 @@ export default function Home() {
             name: context.organization.name,
             logoUrl: context.organization.settings?.logoUrl,
             accentColor: context.organization.settings?.accentColor,
+            mapsUrl: context.organization.settings?.mapsUrl,
           });
         }
       })
@@ -287,15 +291,14 @@ export default function Home() {
               name: context.organization.name,
               logoUrl: context.organization.settings?.logoUrl,
               accentColor: context.organization.settings?.accentColor,
+              mapsUrl: context.organization.settings?.mapsUrl,
             });
           }
         })
         .catch((e) => {
           if (e.status === 401) {
             setMe(null);
-            setError(
-              'Sesi berakhir. Masuk kembali untuk melanjutkan; transaksi tertunda tetap disimpan.',
-            );
+            setError('Sesi Anda berakhir. Silakan masuk kembali.');
           }
         });
     }, 15000);
@@ -314,64 +317,40 @@ export default function Home() {
         <section className="authStory">
           <img
             className="authPhoto"
-            src="/images/login-coffee.webp"
-            alt=""
+            src={halmitBrand.loginImage}
+            alt="Penyajian kopi dingin spesial dengan krim susu pada meja kafe."
             fetchPriority="high"
             decoding="async"
           />
-          <div className="wordmark">
-            {brand?.name ? (
-              <>
-                <BrandLogo
-                  src={brand.logoUrl}
-                  name={brand.name}
-                  color={brand.accentColor}
-                />
-                <span>
-                  {brand.name}
-                  <small>Ruang kerja kedai</small>
-                </span>
-              </>
-            ) : (
-              'K / Kedai'
-            )}
-          </div>
-          <div className="authCaption">
-            <h1>Siap melayani hari ini?</h1>
-            <p>Kelola pesanan dan pantau stok kedai Anda.</p>
-          </div>
         </section>
         <section className="authForm">
           <div className="authFormContent">
-            <div className="authFormIcon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 5h16v14H4z M8 9h8 M8 13h4"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
+            <div className="authBrand">
+              <BrandLogo
+                src={brand?.logoUrl ?? halmitBrand.logoUrl}
+                name={brand?.name ?? halmitBrand.name}
+                color={brand?.accentColor}
+              />
+              <span>
+                {brand?.name ?? halmitBrand.name}
+                <small>Ruang kerja tim</small>
+              </span>
             </div>
-            <h2>
-              {initialized === false
-                ? 'Siapkan kedai Anda'
-                : 'Masuk ke kedai Anda'}
-            </h2>
+            <h1>
+              {initialized === false ? 'Siapkan kedai Anda' : 'Selamat datang'}
+            </h1>
             <p>
               {initialized === false
                 ? 'Buat akun pemilik dan outlet pertama.'
-                : 'Gunakan akun yang sudah terdaftar. Menu dan akses akan mengikuti peran Anda.'}
+                : 'Masuk untuk mengelola pesanan dan operasional hari ini.'}
             </p>
             <ErrorLine error={error} />
             {initialized === null ? (
-              <p>Menghubungkan ke sistem…</p>
+              <p role="status">Memuat halaman…</p>
             ) : (
               <Form
                 label={initialized ? 'Masuk' : 'Buat kedai'}
-                busyLabel={
-                  initialized ? 'Memeriksa akun…' : 'Menyiapkan kedai…'
-                }
+                busyLabel={initialized ? 'Sedang masuk…' : 'Menyiapkan kedai…'}
                 onDone={() => {
                   setInitialized(true);
                   void refresh();
@@ -398,10 +377,10 @@ export default function Home() {
             )}
             {initialized && (
               <div className="authHelp">
-                <strong>Belum punya akun atau lupa kata sandi?</strong>
+                <strong>Butuh bantuan masuk?</strong>
                 <p>
-                  Hubungi pemilik kedai untuk membuat akun atau mengatur ulang
-                  kata sandi Anda.
+                  Hubungi pemilik kedai jika lupa kata sandi atau belum memiliki
+                  akun.
                 </p>
               </div>
             )}
@@ -456,7 +435,7 @@ export default function Home() {
                 />
                 <span>
                   {me.organization.name}
-                  <small>Ruang kerja kedai</small>
+                  <small>Ruang kerja tim</small>
                 </span>
               </div>
               <button

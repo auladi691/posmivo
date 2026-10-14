@@ -250,6 +250,18 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       return o;
     });
   });
+  app.put('/outlets/:id', async (req) => {
+    permission(req, 'organization.manage');
+    const outletId = routeId(req);
+    const d = z.object({ name }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [outlet] =
+        await tx`update outlets set name=${d.name} where id=${outletId} and organization_id=${req.user.organizationId} returning *`;
+      if (!outlet) fail(404, 'Outlet tidak ditemukan.');
+      await audit(tx, req, 'outlet.updated', 'outlet', outletId, d);
+      return outlet;
+    });
+  });
   app.get('/audit', async (req) => {
     permission(req, 'audit.read');
     return {

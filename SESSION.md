@@ -1,10 +1,30 @@
 # Catatan sesi POS
 
-Disimpan: 13 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 14 Oktober 2026, zona waktu Asia/Jakarta.
 
 Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengkap, sesi login, atau backup kode/database. Tidak ada password, token, cookie, atau isi `.env` yang disimpan di sini.
 
 ## Lokasi dan konteks
+
+Revisi Halmit 14 Oktober: identitas lokal memakai Halmit Coffee & Resto,
+logo asli pemilik, hijau hutan #294B38, kanvas putih hangat, dan alamat serta tautan
+Maps Cibadak. Nama outlet lokal juga sudah Halmit Coffee & Resto saat dilanjutkan.
+Foto login terbaru yang sudah ada di workspace dipertahankan, tidak diklaim sebagai
+foto produk Halmit. Kontrol input/tombol memakai radius 12px, status tetap pill.
+Logo bawaan kini valid pada API, form pengaturan, login, dan navigasi. Pemilik
+dapat mengubah nama outlet tanpa mengubah kode atau ID. Struk lama tidak ditimpa.
+Perubahan belum di-commit/push/deploy; jangan menganggap tampilan Vercel sudah baru.
+Panduan utama diperbarui di docs/design-direction.md.
+Penyempurnaan login pagi 14 Oktober: gambar login diperbarui memakai foto
+kopi dingin bersusu dari Unsplash (login-coffee.webp) yang relevan dan rapi,
+CTA tautan Google Maps pada form login dihapus, dan framing visual diuji pada
+desktop, tablet 834px, dan mobile. Seluruh tes dan build lokal lulus.
+Sesi ini siap di-commit dan di-push ke repository remote.
+
+Revisi copy login 13 Oktober: petunjuk huruf besar/kecil dihapus. Judul cukup
+"Masuk", instruksi cukup satu kalimat, dan bantuan akun dipersingkat. Petunjuk
+minimal 8 karakter hanya muncul saat membuat akun pemilik pertama, bukan saat
+login. Tombol mata dan peringatan Caps Lock tetap tersedia.
 
 Penyempurnaan terbaru: dashboard diringkas sesuai arahan pengguna agar tetap clean,
 kondisi kedai dipindahkan ke samping grafik, dan form login memperoleh eye toggle,

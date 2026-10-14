@@ -1,4 +1,5 @@
-const DEFAULT_ACCENT = '#2d71f8';
+import { halmitBrand } from '@pos/contracts';
+const DEFAULT_ACCENT = halmitBrand.accentColor;
 
 function channels(hex: string) {
   return [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
@@ -35,14 +36,14 @@ export function brandTheme(accent?: string) {
   return {
     '--brand-accent': color,
     '--primary': action,
-    '--primary-deep': color === DEFAULT_ACCENT ? '#205fda' : action,
+    '--primary-deep': action,
     '--primary-soft':
       color === DEFAULT_ACCENT
-        ? '#f1f6ff'
+        ? '#eef3ed'
         : hexColor(rgb.map((value) => 255 * 0.96 + value * 0.04)),
     '--primary-border':
       color === DEFAULT_ACCENT
-        ? '#a9c5ff'
+        ? '#a7b9a9'
         : hexColor(rgb.map((value) => 255 * 0.65 + value * 0.35)),
   };
 }

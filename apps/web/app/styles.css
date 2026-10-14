@@ -2,25 +2,25 @@
 
 :root {
   color-scheme: light;
-  --primary: #2d71f8;
-  --primary-deep: #205fda;
-  --primary-soft: #f1f6ff;
-  --primary-border: #a9c5ff;
+  --primary: #294b38;
+  --primary-deep: #294b38;
+  --primary-soft: #eef3ed;
+  --primary-border: #a7b9a9;
   --green: #1c8370;
   --green-text: #126652;
   --green-soft: #edf9f5;
   --coral: #fc4a4a;
   --coral-text: #af3030;
   --coral-soft: #fff2f2;
-  --ink: #202124;
-  --muted: #686b72;
-  --canvas: #f8f8f8;
-  --line: #e9eaec;
+  --ink: #252923;
+  --muted: #656b62;
+  --canvas: #f7f7f2;
+  --line: #e4e7df;
   --white: #fff;
-  --brand-accent: #2d71f8;
-  --radius-sm: 16px;
-  --radius-md: 20px;
-  --radius-lg: 26px;
+  --brand-accent: #294b38;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
   --shadow-card: 0 3px 16px rgba(30, 35, 45, 0.025);
   --shadow-control: 0 2px 8px rgba(30, 35, 45, 0.045);
   --shadow-float: 0 16px 50px rgba(30, 35, 45, 0.12);
@@ -33,7 +33,7 @@ html {
 }
 body {
   margin: 0;
-  background: #f0f1f2;
+  background: var(--canvas);
   color: var(--ink);
   font-family: 'Urbanist', Arial, sans-serif;
   font-size: 15px;
@@ -51,7 +51,7 @@ button,
   align-items: center;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   cursor: pointer;
   display: inline-flex;
@@ -69,8 +69,8 @@ button,
 }
 button:hover:not(:disabled),
 .button:hover {
-  background: #fbfcff;
-  border-color: #c4d3ea;
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
   box-shadow: var(--shadow-control);
 }
 button:active:not(:disabled),
@@ -103,9 +103,9 @@ a:hover {
 input,
 select,
 textarea {
-  background: #f7f7f8;
-  border: 1px solid #e1e2e5;
-  border-radius: 999px;
+  background: #fafbf8;
+  border: 1px solid #858b80;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   max-width: 100%;
   min-height: 44px;
@@ -241,7 +241,7 @@ strong {
 }
 .brandGlyph {
   background: var(--primary-soft);
-  border: 1px solid #bdd2ff;
+  border: 1px solid var(--primary-border);
   border-radius: 12px;
   color: var(--brand-accent);
   display: grid;
@@ -319,10 +319,10 @@ strong {
   margin-top: 2px;
 }
 .brandLogo {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  border: 2px solid var(--primary);
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border: 1px solid var(--line);
   border-radius: 14px;
   display: grid;
   place-items: center;
@@ -336,7 +336,7 @@ strong {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 4px;
+  padding: 0;
 }
 .brandPreview {
   display: flex;
@@ -430,9 +430,9 @@ strong {
 }
 .avatar {
   align-items: center;
-  background: #dde9ff;
+  background: var(--primary-soft);
   border-radius: 50%;
-  color: #245fc8;
+  color: var(--primary-deep);
   display: flex;
   flex: 0 0 auto;
   font-weight: 700;
@@ -675,8 +675,8 @@ strong {
 }
 .dashboardEmpty,
 .empty {
-  background: #fbfcfe;
-  border: 1px dashed #cad5e5;
+  background: var(--canvas);
+  border: 1px dashed var(--line);
   border-radius: var(--radius-md);
   color: var(--muted);
   padding: 30px 20px;
@@ -880,7 +880,7 @@ td > button {
 }
 .badge.ready {
   background: var(--primary-soft);
-  color: #245fc8;
+  color: var(--primary-deep);
 }
 .badge.preparing {
   background: #fff3d7;
@@ -1339,8 +1339,8 @@ dialog::backdrop {
 }
 .product:hover:not(:disabled) {
   background: var(--white);
-  border-color: #bcd4ff;
-  box-shadow: 0 12px 26px rgba(39, 92, 181, 0.12);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-control);
 }
 .productImage {
   aspect-ratio: 1.25;
@@ -1375,9 +1375,9 @@ dialog::backdrop {
   margin-top: auto;
 }
 .productMeta small {
-  background: #f4f7fc;
+  background: var(--canvas);
   border-radius: 999px;
-  color: #526580;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 400;
   padding: 3px 8px;
@@ -1704,12 +1704,13 @@ dialog::backdrop {
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  padding: clamp(28px, 4vw, 60px);
-  background: #26332e;
+  padding: 0;
+  background: #232f22;
   position: relative;
   isolation: isolate;
   min-height: 580px;
   color: #fff;
+  overflow: hidden;
 }
 .authPhoto {
   position: absolute;
@@ -1717,39 +1718,9 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 43% center;
+  object-position: center 40%;
   border-radius: inherit;
   z-index: -2;
-}
-.authStory::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgba(0, 0, 0, 0.58);
-  z-index: -1;
-}
-.authStory .wordmark {
-  margin-bottom: 32px;
-}
-.authStory .wordmark small {
-  color: #fff;
-}
-.authCaption {
-  margin-top: auto;
-  max-width: 380px;
-}
-.authStory h1 {
-  font-size: clamp(30px, 3.4vw, 48px);
-  font-weight: 500;
-  max-width: 660px;
-}
-.authCaption p {
-  color: #fff;
-  font-size: 15px;
-  line-height: 1.7;
-  margin-top: 18px;
-  max-width: 380px;
 }
 .authForm {
   align-self: stretch;
@@ -1765,7 +1736,7 @@ dialog::backdrop {
   max-width: 400px;
   margin: 0 auto;
 }
-.authForm h2 {
+.authForm h1 {
   font-size: clamp(26px, 2.4vw, 34px);
   line-height: 1.25;
   letter-spacing: -0.025em;
@@ -1945,31 +1916,47 @@ dialog::backdrop {
 .authForm .formFooter button {
   width: 100%;
 }
-.authFormIcon {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-radius: 18px;
+.authBrand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin-bottom: 28px;
+  font-size: 17px;
+  font-weight: 600;
 }
-.authFormIcon svg {
-  width: 28px;
-  height: 28px;
+.authBrand .brandLogo {
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+  border: 0;
+}
+.authBrand small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.authLocation {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 13px;
 }
 @media (max-width: 900px) {
   .authShell {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
     padding: 16px;
   }
-  .authStory,
   .authForm {
     padding: 28px;
   }
   .authStory {
     min-height: 480px;
+  }
+  .authPhoto {
+    object-position: center 35%;
   }
 }
 @media (max-width: 650px) {
@@ -1977,26 +1964,12 @@ dialog::backdrop {
     grid-template-columns: 1fr;
   }
   .authStory {
-    padding: 24px;
-    min-height: 220px;
-  }
-  .authStory .wordmark {
-    margin-bottom: 36px;
-  }
-  .authStory h1 {
-    font-size: 24px;
-    max-width: 280px;
-  }
-  .authCaption p {
-    font-size: 14px;
-    margin-top: 8px;
+    display: none;
   }
   .authForm {
     padding: 28px 24px;
   }
-  .authFormIcon {
-    width: 44px;
-    height: 44px;
+  .authBrand {
     margin-bottom: 18px;
   }
 }

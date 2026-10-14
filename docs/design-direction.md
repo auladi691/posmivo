@@ -1,6 +1,6 @@
 # Arah desain antarmuka
 
-Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 13 Oktober 2026. Status: arah visual berasal dari pengguna; revisi implementasi terakhir masih menunggu penilaian visual pengguna, bukan persetujuan final.
+Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 14 Oktober 2026. Arah terbaru: Halmit Coffee & Resto, mengikuti logo, poster hijau gelap, dan tautan Maps yang diberikan pengguna. Referensi POS sebelumnya tetap menjadi acuan kerapian layout, bukan identitas warna.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
@@ -11,9 +11,9 @@ perubahan, dan nilai pembanding; penjelasan berulang tidak ditampilkan di setiap
 kartu. Grafik berdampingan dengan kondisi operasional saat ini, lalu menu terlaris
 dan pesanan terbaru. Rincian harian dibuka melalui disclosure. Login memakai foto
 espresso di kiri dan form terpusat di kanan, dengan kontrol tampil/sembunyikan
-kata sandi. Ini memperbarui deskripsi ilustrasi login pada catatan revisi awal di bawah.
+kata sandi. Revisi Halmit mengganti identitas, warna utama, dan memakai foto kopi terbaru yang sudah ada di workspace. Foto itu bukan bukti lokasi atau produk Halmit. Poster asli pemilik disimpan terpisah sebagai referensi; tidak ada foto menu yang direkayasa ulang.
 
-Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): grafik pernah berdampingan dengan produk terlaris, growth kosong memakai N/A, dan login memakai ilustrasi cangkir SVG. Acuan saat ini adalah grafik dengan kondisi kedai, label "Belum terukur", serta foto espresso pada login. CSS ringkasan tetap diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Pada ponsel, panel pengantar dipadatkan agar form lebih cepat terlihat.
+Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): grafik pernah berdampingan dengan produk terlaris, growth kosong memakai N/A, dan login memakai ilustrasi cangkir SVG. Acuan saat ini adalah grafik dengan kondisi kedai, label "Belum terukur", serta foto kopi terbaru pada login. CSS ringkasan tetap diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Pada ponsel, panel foto disembunyikan agar form langsung terlihat.
 
 - POS yang terang, ringan, dan siap dipakai berulang kali di meja kasir.
 - Prioritasnya adalah pemindaian cepat terhadap menu, tagihan, status pesanan, dan angka operasional.
@@ -23,11 +23,11 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 
 ## Sistem visual
 
-- Biru royal `#2D71F8` adalah aksi utama dan fokus aktif.
+- Hijau hutan `#294B38` adalah aksi utama dan fokus aktif. Warna ini adalah interpretasi arah poster Halmit, bukan klaim kode warna resmi merek.
 - Hijau `#1C8370` menyatakan kondisi berhasil atau aman.
 - Koral `#FC4A4A` menyatakan tindakan berisiko atau masalah yang perlu perhatian.
-- Putih dan abu netral sangat muda membedakan kanvas, panel kerja, serta permukaan data tanpa efek kaca atau glow. Kanvas `#F8F8F8`, teks `#202124`, teks sekunder `#686B72`.
-- Urbanist regular 400 dan medium 500 mendominasi. Judul ringkas, bukan headline besar dan tebal. Biru aksi `#205FDA` dipakai ketika ada teks putih agar lebih terbaca daripada warna swatch referensi.
+- Putih hangat dan putih panel membedakan area kerja tanpa efek kaca atau glow. Kanvas `#F7F7F2`, teks arang `#252923`, teks sekunder `#656B62`.
+- Urbanist regular 400 dan medium 500 mendominasi karena huruf dan angka tetap mudah dipindai di kasir. Huruf dekoratif poster tidak diterapkan pada label, formulir, atau angka laporan.
 - Bayangan beropasitas rendah memisahkan kartu data dan kontrol yang dapat disentuh dari kanvas nyaris putih. Bayangan lebih dalam hanya dipakai untuk checkout dan dialog, karena keduanya membutuhkan fokus tertinggi.
 
 ## Keputusan komposisi
@@ -36,7 +36,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Foto menu tetap memakai produk yang sudah tersedia, bukan menggantinya dengan aset bakery dari mockup. Kategori dan harga ditampilkan di kartu kasir; SKU tetap tersedia di pengelolaan menu.
 - Kartu produk digunakan karena foto, nama, harga, dan aksi tambah perlu terbaca dalam satu tatapan. Kartu data bukan dekorasi.
 - Tabel dipakai untuk inventaris, pesanan, laporan, serta tim karena pengguna membandingkan beberapa nilai dalam satu baris.
-- Radius 18–26px digunakan pada kartu dan permukaan utama. Input, tombol, pencarian, dan status memakai pill sesuai arahan eksplisit pemilik produk. Bayangan tipis membantu pemisahan tanpa bingkai gelap.
+- Radius kontrol 12px dan panel 18–24px membedakan fungsi. Pill hanya pada kategori, status, dan kontrol ringkas. Ini memperbarui arahan pill menyeluruh setelah pemilik menyetujui rekomendasi adaptasi Halmit.
 - Ruang antarblok dibuat lebih lapang pada desktop untuk memisahkan keputusan, lalu dirapatkan secara terukur di ponsel agar konten tidak terasa sesak atau terlalu tinggi.
 - Tidak ada animasi berulang. Transisi singkat hanya digunakan untuk umpan balik fokus dan perubahan status.
 
@@ -54,12 +54,12 @@ Nilai berikut mencatat token yang ada di `apps/web/app/styles.css`, bukan tema b
 | ---------------- | ------------------------------------------------------------------------------ |
 | Font utama       | Urbanist, fallback Arial / sans-serif; body 15px, line-height 1,5              |
 | Bobot            | 400 untuk body, 500 untuk judul dan aksi; 600 untuk penekanan terbatas         |
-| Permukaan        | Kanvas `#F8F8F8`, kartu `#FFFFFF`, garis `#E9EAEC`                             |
-| Teks             | Utama `#202124`, sekunder `#686B72`                                            |
-| Biru             | Referensi `#2D71F8`, aksi dengan teks putih `#205FDA`, latar aktif `#F1F6FF`   |
+| Permukaan        | Kanvas `#F7F7F2`, kartu `#FFFFFF`, garis `#E4E7DF`                             |
+| Teks             | Utama `#252923`, sekunder `#656B62`                                            |
+| Identitas Halmit | Aksi `#294B38`, latar aktif `#EEF3ED`, batas terpilih `#A7B9A9`                |
 | Hijau            | Referensi `#1C8370`, teks status `#126652`, latar `#EDF9F5`                    |
 | Merah            | Referensi `#FC4A4A`, teks status `#AF3030`, latar `#FFF2F2`                    |
-| Radius token     | 16px / 20px / 26px; kartu produk 18px; kontrol pill 999px                      |
+| Radius token     | 12px / 18px / 24px; kartu produk 18px; pill untuk status dan kategori saja     |
 | Bayangan kartu   | `0 3px 16px rgba(30,35,45,0.025)`                                              |
 | Bayangan kontrol | `0 2px 8px rgba(30,35,45,0.045)`                                               |
 | Bayangan overlay | `0 16px 50px rgba(30,35,45,0.12)`                                              |
@@ -80,7 +80,18 @@ Mockup pengguna adalah referensi visual. File lampiran awal berada di folder sem
 
 ## Catatan pemeriksaan
 
-- Pengaturan warna identitas kini mengatur aksi utama, pilihan aktif, sakelar, dan bingkai logo. Warna kontrol yang terlalu terang digelapkan secara terukur agar teks terbaca. Biru di tabel token tetap palet default; identitas yang disimpan pemilik dapat menggantikannya. Warna status sukses/peringatan tidak ikut diganti.
+- Pengaturan warna identitas mengatur aksi utama, pilihan aktif, sakelar, grafik, avatar inisial, dan bingkai logo. Warna terlalu terang digelapkan pada kontrol agar teks terbaca. Default bersama adalah hijau Halmit, bukan biru atau cokelat lama. Status sukses/peringatan tetap memiliki warna dan label sendiri.
+
+## Identitas dan sumber
+
+- Nama merek: Halmit Coffee & Resto, dari logo pemilik. Nama lokasi Maps: Halmit Signature, Cibadak.
+- Alamat: Jl. Perintis Kemerdekaan, Cibadak, Kec. Cibadak, Kabupaten Sukabumi, Jawa Barat 43351. Sumber: [Maps dari pemilik](https://share.google/2R2ssGG001D4lqy0Z), diperiksa pada 13 Oktober 2026. Plus code `4Q4M+C43` tidak perlu dicetak sebagai alamat jalan.
+- Tidak menambahkan telepon, jam buka, rating, atau klaim pemasaran yang belum terverifikasi.
+- Logo asli disalin tanpa menggambar ulang ke `apps/web/public/images/halmit-logo.png`; poster asli di `halmit-signature.png`.
+- Login memakai foto kiri dan form kanan; pada ponsel foto disembunyikan agar form langsung terlihat. Logo, identitas tim, bantuan akun, dan tautan lokasi tetap terlihat.
+- Nama, logo, warna, alamat, pesan struk, dan tautan lokasi disimpan di Pengaturan. Data transaksi, pajak, harga, stok, dan peran tidak diubah oleh rebranding.
+- Struk baru mengambil snapshot pengaturan. Snapshot struk lama tidak ditimpa.
+- Perubahan ini diverifikasi untuk aplikasi web lokal. Deployment produksi dan aplikasi Android native merupakan verifikasi terpisah.
 - Sakelar menggunakan komponen `Switch` bersama: track 48 × 28px dalam area sentuh 48 × 44px, thumb bundar, status teks, dan fokus keyboard. [Hasil uji Pengaturan](settings-verification.md) mencatat bukti dan batasnya.
 
 - [Verifikasi revisi visual](ui-reference-review.md) mencatat tes sesi redesign sebelumnya.

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
+import { halmitBrand } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
@@ -15,6 +16,7 @@ const auditLabels: Record<string, string> = {
   'member.password_reset': 'Kata sandi diubah',
   'role.permissions_updated': 'Izin peran diubah',
   'outlet.created': 'Outlet ditambahkan',
+  'outlet.updated': 'Nama outlet diubah',
   'device.revoked': 'Perangkat dinonaktifkan',
   'category.created': 'Kategori ditambahkan',
   'product.created': 'Menu ditambahkan',
@@ -437,6 +439,7 @@ export function Settings() {
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [outletModal, setOutletModal] = useState(false),
+    [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
     [scope, setScope] = useState(''),
     [savingFeature, setSavingFeature] = useState(''),
     [nameDraft, setNameDraft] = useState<string | null>(null),
@@ -473,8 +476,8 @@ export function Settings() {
             <section>
               <h2>Identitas & struk</h2>
               <p className="muted">
-                Berlaku untuk semua outlet. Logo tampil di menu samping dan
-                struk transaksi baru.
+                Nama, logo, dan warna tampil di login, menu samping, dan struk
+                transaksi baru. Struk lama tidak berubah.
               </p>
               <div
                 className="brandPreview"
@@ -526,13 +529,24 @@ export function Settings() {
                   maxLength={500}
                 />
                 <Field
-                  label="Tautan logo (HTTPS, opsional)"
+                  label="Logo (bawaan atau tautan HTTPS)"
                   name="logoUrl"
-                  type="url"
                   value={data.settings.logoUrl}
                   required={false}
-                  pattern="https://.*"
+                  pattern="https://.*|/images/halmit-logo\.png"
                   onChange={setLogoDraft}
+                />
+                <p className="footnote">
+                  Logo bawaan Halmit: {halmitBrand.logoUrl}. Kosongkan untuk
+                  memakai inisial.
+                </p>
+                <Field
+                  label="Tautan lokasi (Google Maps, opsional)"
+                  name="mapsUrl"
+                  type="url"
+                  value={data.settings.mapsUrl}
+                  required={false}
+                  pattern="https://.*"
                 />
                 <Field
                   label="Warna identitas"
@@ -590,9 +604,9 @@ export function Settings() {
                 />
               </Form>
               <p className="footnote">
-                Pajak dan layanan masing-masing 0 sampai 30%. Tautan gambar
-                harus HTTPS dan dapat dibuka publik. Perubahan tidak mengubah
-                struk transaksi lama.
+                Pajak dan layanan masing-masing 0 sampai 30%. Logo dapat memakai
+                aset bawaan; tautan gambar eksternal harus HTTPS dan dapat
+                dibuka publik. Perubahan tidak mengubah struk transaksi lama.
               </p>
             </section>
             <section>
@@ -718,6 +732,18 @@ export function Settings() {
           { label: 'Nama', render: (o) => o.name },
           { label: 'Kode', render: (o) => o.code },
           { label: 'Zona waktu', render: (o) => o.timezone },
+          ...(can('organization.manage')
+            ? [
+                {
+                  label: 'Tindakan',
+                  render: (o: Row) => (
+                    <button onClick={() => setEditingOutlet(o)}>
+                      Ubah nama
+                    </button>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
       <h2 className="spaced">Perangkat kasir</h2>
@@ -764,6 +790,28 @@ export function Settings() {
           },
         ]}
       />
+      {editingOutlet && (
+        <Modal title="Ubah nama outlet" onClose={() => setEditingOutlet(null)}>
+          <Form
+            label="Simpan nama outlet"
+            submit={(d) => api(`/outlets/${editingOutlet.id}`, 'PUT', d)}
+            onDone={async () => {
+              await refresh();
+              setEditingOutlet(null);
+            }}
+          >
+            <Field
+              label="Nama outlet"
+              name="name"
+              value={editingOutlet.name}
+              maxLength={160}
+            />
+            <p className="footnote">
+              Kode outlet dan riwayat transaksi tetap sama.
+            </p>
+          </Form>
+        </Modal>
+      )}
       {outletModal && (
         <Modal title="Outlet baru" onClose={() => setOutletModal(false)}>
           <Form

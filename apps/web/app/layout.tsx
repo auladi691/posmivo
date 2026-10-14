@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import './styles.css';
 
 export const metadata: Metadata = {
-  title: 'POS Kedai',
-  description: 'Kelola pesanan, persediaan, dan operasional kedai.',
+  title: 'Halmit | Coffee & Resto',
+  description:
+    'Ruang kerja Halmit untuk pesanan, persediaan, dan operasional coffee & resto.',
 };
 
 export default function RootLayout({

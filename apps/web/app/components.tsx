@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 export function Switch({
   label,
   checked,
@@ -116,7 +117,11 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           required
           minLength={setup ? 8 : undefined}
           placeholder={setup ? 'Buat kata sandi' : 'Masukkan kata sandi'}
-          aria-describedby={`${id}-hint${capsLock ? ` ${id}-caps` : ''}`}
+          aria-describedby={
+            [setup ? `${id}-hint` : '', capsLock ? `${id}-caps` : '']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
           onBlur={() => setCapsLock(false)}
         />
@@ -143,11 +148,7 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           </svg>
         </button>
       </div>
-      <small id={`${id}-hint`}>
-        {setup
-          ? 'Gunakan minimal 8 karakter.'
-          : 'Kata sandi membedakan huruf besar dan kecil.'}
-      </small>
+      {setup && <small id={`${id}-hint`}>Minimal 8 karakter.</small>}
       {capsLock && (
         <small id={`${id}-caps`} role="status">
           Caps Lock sedang aktif.
@@ -160,18 +161,22 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
 export function BrandLogo({
   src,
   name,
-  color = '#2d71f8',
+  color = halmitBrand.accentColor,
 }: {
   src?: string;
   name: string;
   color?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState('');
-  const valid = !!src && src.startsWith('https://') && failedUrl !== src;
+  const valid = !!src && isBrandLogoUrl(src) && failedUrl !== src;
   return (
     <span
       className="brandLogo"
-      style={{ borderColor: /^#[0-9a-f]{6}$/i.test(color) ? color : '#2d71f8' }}
+      style={{
+        borderColor: /^#[0-9a-f]{6}$/i.test(color)
+          ? color
+          : halmitBrand.accentColor,
+      }}
     >
       {valid ? (
         <img

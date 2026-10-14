@@ -4,6 +4,19 @@
 
 ## Keputusan desain
 
+Revisi copy setelah masukan pengguna: login tidak lagi menampilkan penjelasan
+huruf besar/kecil atau penjelasan peran akun. Judul "Masuk" diikuti instruksi
+"Masukkan email dan kata sandi akun Anda." Bantuan cukup mengarahkan pengguna
+yang lupa kata sandi atau belum memiliki akun ke pemilik kedai. Petunjuk minimal
+8 karakter hanya dirender pada setup; aria-describedby hanya menunjuk teks yang
+benar-benar tampil. Teks sesi berakhir tidak lagi memuat klaim penyimpanan transaksi.
+Pemeriksaan copy Anti Slop PASS: langsung, sesuai fitur, tanpa klaim baru atau
+penjelasan teknis yang terus terlihat. Tes web 13/13 dan TypeScript lulus kembali.
+Verifikasi browser revisi copy PASS: teks baru tampil, petunjuk lama hilang,
+tombol mata tetap mengubah tipe input, dan tidak ada aria-describedby menggantung.
+Screenshot login diperbarui. Server web lokal yang tidak merespons dijalankan ulang;
+API tetap aktif dan tidak ada data bisnis yang diubah.
+
 Mengikuti arahan pengguna: Clean Soft Minimalism, ENERGY 2 / RHYTHM 2 / MOTION 1.
 Dashboard menjawab dua kebutuhan: membaca hasil penjualan periode terpilih dan
 mengetahui kondisi operasional saat ini. Angka utama memakai rupiah langsung,

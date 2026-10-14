@@ -20,6 +20,7 @@ describe('brand color readability', () => {
     '#ff0000',
     '#1c8370',
     '#2d71f8',
+    '#294b38',
   ])('keeps %s as the identity while providing readable controls', (color) => {
     const theme = brandTheme(color);
     const action = luminance(theme['--primary-deep']);
@@ -30,6 +31,6 @@ describe('brand color readability', () => {
   });
   it('uses the established palette for absent or invalid colors', () => {
     expect(brandTheme()).toEqual(brandTheme('not-a-color'));
-    expect(brandTheme()['--primary-deep']).toBe('#205fda');
+    expect(brandTheme()['--primary-deep']).toBe('#294b38');
   });
 });
