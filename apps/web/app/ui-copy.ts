@@ -65,3 +65,19 @@ export function validationDetail(path: string, message: string) {
     return `${field}: periksa format dan batas nilai pada formulir.`;
   return `${field}: ${message}`;
 }
+
+export function fieldValidation(
+  label: string,
+  validity: Pick<
+    ValidityState,
+    'valueMissing' | 'typeMismatch' | 'rangeUnderflow' | 'rangeOverflow'
+  >,
+  min?: string,
+  max?: string,
+) {
+  if (validity.valueMissing) return `${label} wajib diisi.`;
+  if (validity.typeMismatch) return `Periksa format ${label.toLowerCase()}.`;
+  if (validity.rangeUnderflow) return `${label} minimal ${min}.`;
+  if (validity.rangeOverflow) return `${label} maksimal ${max}.`;
+  return `Periksa nilai ${label.toLowerCase()}.`;
+}

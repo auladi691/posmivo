@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from './lib';
 import { badge, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import { SummaryCard } from './summary-card';
+import { Notice, StatusIcon, useFeedback } from './feedback';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
   const label = name.toLowerCase();
@@ -25,6 +27,7 @@ function CategoryIcon({ name = '' }: { name?: string }) {
 }
 
 export function Cashier() {
+  const { confirm, notify } = useFeedback();
   const { data, error } = useData('/catalog?sellable=true', 15000);
   const { data: tableData, error: tableError } = useData(
     '/table-orders',
@@ -52,6 +55,41 @@ export function Cashier() {
     [payError, setPayError] = useState(''),
     [busy, setBusy] = useState(false);
   const paying = useRef(false);
+  const categoryList = useRef<HTMLDivElement>(null);
+  const cartPanel = useRef<HTMLElement>(null);
+  const [categoryEdges, setCategoryEdges] = useState({
+    start: true,
+    end: true,
+  });
+  useEffect(() => {
+    const list = categoryList.current;
+    if (!list) return;
+    const update = () => {
+      const edges = {
+        start: list.scrollLeft <= 1,
+        end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1,
+      };
+      setCategoryEdges((previous) =>
+        previous.start === edges.start && previous.end === edges.end
+          ? previous
+          : edges,
+      );
+    };
+    const observer = new ResizeObserver(() => {
+      list.querySelector('[aria-pressed="true"]')?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+      update();
+    });
+    observer.observe(list);
+    list.addEventListener('scroll', update, { passive: true });
+    update();
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('scroll', update);
+    };
+  }, [data?.categories.length]);
   useEffect(() => {
     try {
       const c = JSON.parse(sessionStorage.getItem(storage) ?? '[]');
@@ -163,7 +201,7 @@ export function Cashier() {
       setCart([]);
       setDiscount(0);
       setNote('');
-      setMessage(
+      notify(
         `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
       );
       changed();
@@ -269,6 +307,7 @@ export function Cashier() {
       <ErrorLine error={tableError} />
       {receipt && (
         <div className="success" role="status">
+          <StatusIcon tone="success" />
           <div>
             <strong>{receipt.orderNumber} · Pembayaran tercatat</strong>
             <p>Kembalian {rupiah(receipt.change)}</p>
@@ -286,11 +325,42 @@ export function Cashier() {
       )}
       <div className="posLayout">
         <section className="catalogPane" aria-label="Katalog kasir">
-          <div className="categoryTiles" aria-label="Kategori menu">
+          <div className="categoryToolbar">
+            <span>Kategori menu</span>
+            <div>
+              <button
+                type="button"
+                aria-label="Kategori sebelumnya"
+                disabled={categoryEdges.start}
+                onClick={() => categoryList.current?.scrollBy({ left: -240 })}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Kategori berikutnya"
+                disabled={categoryEdges.end}
+                onClick={() => categoryList.current?.scrollBy({ left: 240 })}
+              >
+                ›
+              </button>
+            </div>
+          </div>
+          <div
+            ref={categoryList}
+            className="categoryTiles"
+            aria-label="Kategori menu"
+          >
             <button
               className={!category ? 'selected' : ''}
               aria-pressed={!category}
-              onClick={() => setCategory('')}
+              onClick={(event) => {
+                setCategory('');
+                event.currentTarget.scrollIntoView({
+                  block: 'nearest',
+                  inline: 'nearest',
+                });
+              }}
             >
               <span className="categoryIcon">
                 <CategoryIcon />
@@ -305,7 +375,13 @@ export function Cashier() {
                 key={c.id}
                 className={category === c.id ? 'selected' : ''}
                 aria-pressed={category === c.id}
-                onClick={() => setCategory(c.id)}
+                onClick={(event) => {
+                  setCategory(c.id);
+                  event.currentTarget.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+                }}
               >
                 <span className="categoryIcon">
                   <CategoryIcon name={c.name} />
@@ -384,7 +460,13 @@ export function Cashier() {
             </Empty>
           )}
         </section>
-        <aside className="cart" aria-label="Pesanan saat ini">
+        <aside
+          ref={cartPanel}
+          id="cashier-cart"
+          tabIndex={-1}
+          className="cart"
+          aria-label="Pesanan saat ini"
+        >
           <div className="cartHeader">
             <span className="orderReceiptIcon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
@@ -597,6 +679,27 @@ export function Cashier() {
             </div>
           )}
         </aside>
+        {cart.length > 0 && (
+          <div className="mobileCartBar">
+            <span>
+              <strong>{rupiah(subtotal)}</strong>
+              <small>
+                {cart.reduce((n, c) => n + c.quantity, 0)} item · sebelum pajak
+                & layanan
+              </small>
+            </span>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                cartPanel.current?.scrollIntoView({ block: 'start' });
+                cartPanel.current?.focus({ preventScroll: true });
+              }}
+            >
+              Lihat pesanan
+            </button>
+          </div>
+        )}
         <details className="tableTabs">
           <summary>
             Tagihan meja aktif{' '}
@@ -624,8 +727,9 @@ export function Cashier() {
                       setOrderType('dine_in');
                       setTableNumber(order.table_number);
                       setGuestCount(Number(order.guest_count));
-                      setMessage(
+                      notify(
                         `Menambah pesanan untuk Meja ${order.table_number}.`,
+                        'info',
                       );
                     }}
                   >
@@ -640,27 +744,28 @@ export function Cashier() {
                   </button>
                   <button
                     disabled={busy || !!pending}
-                    onClick={async () => {
-                      if (
-                        !window.confirm(
-                          `Batalkan seluruh tagihan Meja ${order.table_number}?`,
-                        )
-                      )
-                        return;
-                      try {
-                        setBusy(true);
-                        await api(
-                          `/table-orders/${order.id}/cancel`,
-                          'POST',
-                          {},
-                        );
-                        changed();
-                      } catch (e) {
-                        setMessage((e as Error).message);
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
+                    onClick={() =>
+                      confirm({
+                        title: `Batalkan tagihan Meja ${order.table_number}?`,
+                        description:
+                          'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
+                        actionLabel: 'Batalkan tagihan',
+                        successMessage: 'Tagihan meja dibatalkan.',
+                        action: async () => {
+                          try {
+                            setBusy(true);
+                            await api(
+                              `/table-orders/${order.id}/cancel`,
+                              'POST',
+                              {},
+                            );
+                            changed();
+                          } finally {
+                            setBusy(false);
+                          }
+                        },
+                      })
+                    }
                   >
                     Batalkan
                   </button>
@@ -710,7 +815,13 @@ export function Cashier() {
             }
           }}
         >
-          <ErrorLine error={payError} />
+          {payError && (
+            <Notice>
+              {pending || tablePayment
+                ? `Hasil pembayaran perlu diperiksa. ${payError} Periksa daftar pesanan sebelum menerima pembayaran lagi.`
+                : payError}
+            </Notice>
+          )}
           {pending ? (
             <>
               <p>
@@ -1162,24 +1273,26 @@ export function Shifts() {
       <ErrorLine error={error} />
       {active && (
         <div className="metrics">
-          <div>
-            <span>Kas awal Anda</span>
-            <strong>{rupiah(active.opening_cash)}</strong>
-          </div>
-          <div>
-            <span>Penjualan tunai</span>
-            <strong>{rupiah(active.cash_sales)}</strong>
-          </div>
-          <div>
-            <span>Kas seharusnya</span>
-            <strong>
-              {rupiah(
-                Number(active.opening_cash) +
-                  Number(active.cash_sales) +
-                  Number(active.cash_movements),
-              )}
-            </strong>
-          </div>
+          <SummaryCard
+            title="Kas awal Anda"
+            icon="cash"
+            value={rupiah(active.opening_cash)}
+          />
+          <SummaryCard
+            title="Penjualan tunai"
+            icon="revenue"
+            value={rupiah(active.cash_sales)}
+          />
+          <SummaryCard
+            title="Kas seharusnya"
+            icon="cash"
+            value={rupiah(
+              Number(active.opening_cash) +
+                Number(active.cash_sales) +
+                Number(active.cash_movements),
+            )}
+            detail="Kas awal + penjualan tunai + kas masuk/keluar"
+          />
         </div>
       )}
       <Table

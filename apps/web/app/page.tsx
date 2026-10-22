@@ -14,6 +14,7 @@ import { brandTheme } from './brand-theme';
 import { halmitBrand } from '@pos/contracts';
 import { roleLabels } from './ui-copy';
 import { DashboardAnalytics } from './dashboard-analytics';
+import { Notice, useFeedback } from './feedback';
 import {
   badge,
   BrandLogo,
@@ -122,11 +123,7 @@ export function useData(path: string, interval = 0) {
   return { data, error, reload };
 }
 export function ErrorLine({ error }: { error: string }) {
-  return error ? (
-    <p role="alert" className="error">
-      {error}
-    </p>
-  ) : null;
+  return error ? <Notice>{error}</Notice> : null;
 }
 export function Form({
   children,
@@ -134,37 +131,62 @@ export function Form({
   label = 'Simpan',
   busyLabel = 'Menyimpan…',
   onDone,
+  successMessage = 'Perubahan tersimpan.',
 }: {
   children: ReactNode;
   submit: (data: Row) => Promise<unknown>;
   label?: string;
   busyLabel?: string;
   onDone?: () => void | Promise<void>;
+  successMessage?: string | null;
 }) {
+  const { notify } = useFeedback();
+  const sending = useRef(false);
+  const saved = useRef(false);
+  const [refreshOnly, setRefreshOnly] = useState(false);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (sending.current) return;
+    sending.current = true;
     const form = e.currentTarget;
     setBusy(true);
     setError('');
     try {
-      await submit(Object.fromEntries(new FormData(form)));
+      if (!saved.current) {
+        await submit(Object.fromEntries(new FormData(form)));
+        saved.current = true;
+      }
       await onDone?.();
+      saved.current = false;
+      setRefreshOnly(false);
+      if (successMessage) notify(successMessage);
     } catch (e) {
-      setError((e as Error).message);
+      setRefreshOnly(saved.current);
+      setError(
+        saved.current
+          ? 'Data sudah tersimpan, tetapi tampilan belum diperbarui. Muat ulang tampilan tanpa menyimpan ulang.'
+          : (e as Error).message,
+      );
     } finally {
       setBusy(false);
+      sending.current = false;
     }
   }
   return (
-    <form onSubmit={send}>
+    <form onSubmit={send} aria-busy={busy} noValidate={refreshOnly}>
       {children}
       <ErrorLine error={error} />
       <div className="formFooter">
         <button className="primary" disabled={busy}>
-          {busy ? busyLabel : label}
+          {busy
+            ? refreshOnly
+              ? 'Memuat ulang…'
+              : busyLabel
+            : refreshOnly
+              ? 'Muat ulang tampilan'
+              : label}
         </button>
       </div>
     </form>
@@ -349,6 +371,7 @@ export default function Home() {
               <p role="status">Memuat halaman…</p>
             ) : (
               <Form
+                successMessage={null}
                 label={initialized ? 'Masuk' : 'Buat kedai'}
                 busyLabel={initialized ? 'Sedang masuk…' : 'Menyiapkan kedai…'}
                 onDone={() => {

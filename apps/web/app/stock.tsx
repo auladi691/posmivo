@@ -131,12 +131,13 @@ export function Catalog() {
                     </button>
                   )}
                   <button
+                    aria-label={`Pilihan tambahan ${p.name} (${p.options.length})`}
                     onClick={() => {
                       setSelected(p);
                       setModal('option');
                     }}
                   >
-                    Pilihan tambahan ({p.options.length})
+                    Pilihan ({p.options.length})
                   </button>
                 </div>
               ) : (
@@ -589,8 +590,8 @@ export function Inventory() {
             <span className="muted">Maksimal 200 catatan terbaru</span>
           </div>
           <p className="muted">
-            Lihat kapan bahan berubah, berapa yang terpakai, dan pesanan yang
-            menggunakannya.
+            Pemakaian dicatat per bahan dan batch. Buka rincian untuk melihat
+            isi pesanan, bukan pemakaian bahan per menu.
           </p>
           <div className="toolbar inventoryHistoryFilters">
             <input
@@ -633,7 +634,15 @@ export function Inventory() {
                 : 'Belum ada perubahan stok. Riwayat akan muncul setelah penerimaan atau penjualan.'
             }
             columns={[
-              { label: 'Waktu', render: (r) => date(r.occurred_at) },
+              {
+                label: 'Waktu & petugas',
+                render: (r) => (
+                  <>
+                    {date(r.occurred_at)}
+                    <small className="cellSub">{r.display_name}</small>
+                  </>
+                ),
+              },
               { label: 'Bahan', render: (r) => r.name },
               {
                 label: 'Jenis',
@@ -653,7 +662,7 @@ export function Inventory() {
               {
                 label: 'Jumlah',
                 render: (r) => (
-                  <span className={Number(r.quantity) < 0 ? 'warningText' : ''}>
+                  <span className={r.type === 'waste' ? 'warningText' : ''}>
                     {r.type === 'sale'
                       ? 'Terpakai '
                       : Number(r.quantity) > 0
@@ -669,45 +678,48 @@ export function Inventory() {
                 ),
               },
               {
-                label: 'Dipakai untuk',
-                render: (r) =>
-                  r.type === 'sale' ? (
-                    <>
-                      <strong>{r.order_number}</strong>
-                      <small className="cellSub">
-                        {r.menu_names || 'Menu pesanan'}
-                      </small>
-                    </>
-                  ) : (
-                    'Tidak tersedia'
-                  ),
+                label: 'Pesanan & rincian',
+                render: (r) => (
+                  <div className="movementContext">
+                    {r.order_number && <strong>{r.order_number}</strong>}
+                    <details>
+                      <summary>
+                        {r.type === 'sale'
+                          ? 'Menu dalam pesanan'
+                          : 'Rincian perubahan'}
+                      </summary>
+                      {r.type === 'sale' && (
+                        <p>
+                          {r.menu_names ||
+                            'Nama menu tidak tersedia untuk catatan ini.'}
+                        </p>
+                      )}
+                      {r.type === 'sale' && (
+                        <p>
+                          Daftar ini adalah isi pesanan. Pemakaian bahan per
+                          menu belum tersedia pada riwayat ini.
+                        </p>
+                      )}
+                      {r.lot_code && <p>Batch: {r.lot_code}</p>}
+                      {r.expires_at && (
+                        <p>
+                          Kedaluwarsa:{' '}
+                          {new Date(
+                            `${r.expires_at}T00:00:00`,
+                          ).toLocaleDateString('id-ID', {
+                            dateStyle: 'medium',
+                          })}
+                        </p>
+                      )}
+                      <p>{r.reason || 'Tidak ada catatan tambahan.'}</p>
+                    </details>
+                  </div>
+                ),
               },
               {
                 label: 'Saldo setelah',
                 render: (r) => `${number(r.balance_after)} ${r.base_unit}`,
               },
-              {
-                label: 'Batch',
-                render: (r) =>
-                  r.expires_at ? (
-                    <>
-                      <strong>{r.lot_code || 'Tidak tersedia'}</strong>
-                      <small className="cellSub">
-                        Kedaluwarsa{' '}
-                        {new Date(
-                          `${r.expires_at}T00:00:00`,
-                        ).toLocaleDateString('id-ID', { dateStyle: 'medium' })}
-                      </small>
-                    </>
-                  ) : (
-                    'Tidak tersedia'
-                  ),
-              },
-              {
-                label: 'Catatan',
-                render: (r) => r.reason || 'Tidak ada catatan',
-              },
-              { label: 'Petugas', render: (r) => r.display_name },
             ]}
           />
         </section>

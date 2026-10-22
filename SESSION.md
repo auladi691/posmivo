@@ -1,6 +1,32 @@
 # Catatan sesi POS
 
-Disimpan: 14 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
+
+## Status terbaru: persiapan commit dan push
+
+Permintaan pemilik: lanjutkan dan commit/push perubahan tertunda. Inter, peringkasan dashboard, feedback bersama, validasi inline, konfirmasi tindakan, dan pengaman pengiriman ulang telah diimplementasikan. Perubahan UI/motion/logo dari sesi sebelumnya ikut dipertahankan.
+
+Verifikasi ulang 22 Oktober: 35 tes web, typecheck web, dan build produksi Next berhasil. Browser 21 Oktober membuktikan Inter termuat, login 390px tanpa overflow, eye toggle dan validasi kosong bekerja, login owner berhasil, serta Ringkasan memuat data aktual. Screenshot login desktop tersimpan di docs/login-inter-2026-10-21.png. Akses tab lokal pada 22 Oktober ditolak kebijakan browser; tidak dicoba jalur lain. Pemeriksaan responsif dashboard dengan font baru dan dialog native secara visual masih perlu dilanjutkan.
+
+Tidak mengubah transaksi, stok, akun, atau database demo. Status push harus dibuktikan dari hasil Git; build lokal bukan bukti deployment Vercel selesai. Lihat [verifikasi terbaru](docs/feedback-typography-verification-2026-10-22.md). Catatan setelah bagian ini adalah riwayat, bukan status kode terbaru.
+
+## Tambahan terbaru: motion dan logo
+
+Motion CSS ringan diterapkan pada tombol, sakelar, chevron, dropdown, serta pembukaan drawer/dialog. Logo asli ditampilkan tanpa bingkai berwarna, dengan ukuran konsisten dan nama di bawah logo navigasi. Reduced motion mencakup backdrop. Tidak ada library tambahan atau perubahan data bisnis. Tes web menjadi 25 lulus; typecheck dan diff check lulus. Lihat [verifikasi motion/logo](docs/motion-logo-verification-2026-10-21.md). Perubahan tetap lokal, belum di-commit/push/deploy.
+
+Permintaan berikutnya adalah penilaian dashboard, font, dan feedback sukses/gagal. Belum mengganti font atau mengimplementasikan sistem notifikasi baru. Temuan: Urbanist kecil terlihat tipis; metadata dashboard berulang; feedback mencampur banner, pesan form, dan alert/confirm browser. Usulan perlu persetujuan implementasi berikutnya.
+
+## Status terbaru: penyempurnaan UI 18–21 Oktober
+
+Empat prioritas yang disetujui sudah diimplementasikan: branding Halmit, tabel lebih terbaca, kasir tablet/ponsel, dan riwayat bahan yang tidak menyamakan isi pesanan dengan pemakaian per menu. `SummaryCard` dipakai bersama oleh Ringkasan, Laporan, dan Shift, semuanya dengan ikon relevan. Tidak ada perubahan aturan penjualan, stok, pembayaran, atau hak akses.
+
+Pengaturan merek online sudah disimpan dan diverifikasi pada 18 Oktober: Halmit Coffee & Resto, logo asli, hijau #294b38, alamat/Maps yang telah disetujui, serta outlet Halmit Signature Cibadak. Pajak, layanan, dan kebijakan stok tidak diubah. Ini berbeda dengan perubahan kode layout yang masih lokal, belum di-commit/push/deploy pada sesi ini.
+
+Web: 21 tes lulus, typecheck dan build produksi lulus. Pengujian browser memakai browser dalam aplikasi, bukan Chrome eksternal. Lihat [laporan verifikasi](docs/ui-consistency-verification-2026-10-21.md) untuk cakupan dan batasnya. Tidak membuat transaksi, pembayaran, mutasi stok, atau shift baru saat pemeriksaan. Keranjang uji telah dikosongkan kembali.
+
+Jalankan `pnpm dev` di `/Users/definiteuxd/Documents/POS` bila server lokal berhenti. Pratinjau web di http://localhost:3000, API di 127.0.0.1:4000. `next-env.d.ts` adalah keluaran Next dan sudah berubah ke jalur `.next/dev/types` sebelum pekerjaan UI ini; jangan campurkan perubahan otomatisnya ke commit fitur tanpa memeriksa diff.
+
+Catatan di bawah adalah riwayat sesi terdahulu, bukan status deployment terbaru.
 
 Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengkap, sesi login, atau backup kode/database. Tidak ada password, token, cookie, atau isi `.env` yang disimpan di sini.
 

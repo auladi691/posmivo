@@ -1,6 +1,6 @@
 # Arah desain antarmuka
 
-Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 14 Oktober 2026. Arah terbaru: Halmit Coffee & Resto, mengikuti logo, poster hijau gelap, dan tautan Maps yang diberikan pengguna. Referensi POS sebelumnya tetap menjadi acuan kerapian layout, bukan identitas warna.
+Dokumen ini adalah acuan utama desain proyek. Terakhir diperbarui 22 Oktober 2026. Arah terbaru: Halmit Coffee & Resto, mengikuti logo, poster hijau gelap, dan tautan Maps yang diberikan pengguna. Referensi POS sebelumnya tetap menjadi acuan kerapian layout, bukan identitas warna.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
@@ -19,7 +19,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Prioritasnya adalah pemindaian cepat terhadap menu, tagihan, status pesanan, dan angka operasional.
 - Bahasa tetap Indonesia dan memakai data operasional yang benar-benar ada di sistem.
 - Clean Soft Minimalism: ruang lega, permukaan putih lembut, dan bentuk membulat yang terasa ramah tanpa membuat kerja operasional terlihat main-main.
-- Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
+- Dial: ENERGY 2 / RHYTHM 2 / MOTION 2.
 
 ## Sistem visual
 
@@ -27,7 +27,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Hijau `#1C8370` menyatakan kondisi berhasil atau aman.
 - Koral `#FC4A4A` menyatakan tindakan berisiko atau masalah yang perlu perhatian.
 - Putih hangat dan putih panel membedakan area kerja tanpa efek kaca atau glow. Kanvas `#F7F7F2`, teks arang `#252923`, teks sekunder `#656B62`.
-- Urbanist regular 400 dan medium 500 mendominasi karena huruf dan angka tetap mudah dipindai di kasir. Huruf dekoratif poster tidak diterapkan pada label, formulir, atau angka laporan.
+- Inter menggantikan Urbanist setelah pemilik menyetujui rekomendasi keterbacaan. Body 400, kontrol 500, judul dan angka utama 600 membantu membedakan label kecil dan angka operasional; identitas Halmit tetap berasal dari logo, warna hutan, dan foto kopi. Font disajikan melalui next/font, bukan import CSS eksternal. Huruf dekoratif poster tidak diterapkan pada formulir atau angka laporan.
 - Bayangan beropasitas rendah memisahkan kartu data dan kontrol yang dapat disentuh dari kanvas nyaris putih. Bayangan lebih dalam hanya dipakai untuk checkout dan dialog, karena keduanya membutuhkan fokus tertinggi.
 
 ## Keputusan komposisi
@@ -38,7 +38,8 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Tabel dipakai untuk inventaris, pesanan, laporan, serta tim karena pengguna membandingkan beberapa nilai dalam satu baris.
 - Radius kontrol 12px dan panel 18–24px membedakan fungsi. Pill hanya pada kategori, status, dan kontrol ringkas. Ini memperbarui arahan pill menyeluruh setelah pemilik menyetujui rekomendasi adaptasi Halmit.
 - Ruang antarblok dibuat lebih lapang pada desktop untuk memisahkan keputusan, lalu dirapatkan secara terukur di ponsel agar konten tidak terasa sesak atau terlalu tinggi.
-- Tidak ada animasi berulang. Transisi singkat hanya digunakan untuk umpan balik fokus dan perubahan status.
+- Tidak ada animasi berulang. Token motion 120ms untuk tombol, 180ms untuk sakelar/chevron/dropdown, dan 220ms untuk masuknya drawer/dialog. Penutupan tetap langsung agar pengembalian fokus tidak tertunda. Reduced motion mematikan animasi termasuk backdrop dan perpindahan tombol saat ditekan. Kartu KPI tetap diam karena bukan kontrol interaktif.
+- Logo memakai gambar asli dengan object-fit contain, bingkai putih tanpa garis berwarna: 88px pada navigasi/pratinjau, 104px pada login. Header navigasi menaruh nama di bawah logo agar tidak berdesakan dengan tombol tutup. Hanya gambar Halmit bawaan mendapat clipping tepi kiri untuk menyembunyikan garis screenshot; logo kustom tidak dipotong.
 
 ## Responsif dan aksesibilitas
 
@@ -52,8 +53,8 @@ Nilai berikut mencatat token yang ada di `apps/web/app/styles.css`, bukan tema b
 
 | Bagian           | Nilai / ketentuan                                                              |
 | ---------------- | ------------------------------------------------------------------------------ |
-| Font utama       | Urbanist, fallback Arial / sans-serif; body 15px, line-height 1,5              |
-| Bobot            | 400 untuk body, 500 untuk judul dan aksi; 600 untuk penekanan terbatas         |
+| Font utama       | Inter, fallback Arial / sans-serif; body 15px, line-height 1,5                 |
+| Bobot            | 400 untuk body, 500 untuk aksi, 600 untuk judul dan angka utama                |
 | Permukaan        | Kanvas `#F7F7F2`, kartu `#FFFFFF`, garis `#E4E7DF`                             |
 | Teks             | Utama `#252923`, sekunder `#656B62`                                            |
 | Identitas Halmit | Aksi `#294B38`, latar aktif `#EEF3ED`, batas terpilih `#A7B9A9`                |
@@ -69,6 +70,26 @@ Jarak mengikuti hierarki konten: kategori dan produk memakai gap 12px; kelompok 
 
 ## Menjaga konsistensi saat melanjutkan
 
+### Ringkasan dan feedback, 22 Oktober 2026
+
+- KPI cukup berisi ikon, nilai, dan satu baris perbandingan. Persentase tidak dihitung bila pembanding nol atau negatif. Grafik tanpa penjualan diganti penjelasan ringkas dan pilihan periode lain, bukan kurva contoh.
+- Sukses penyimpanan rutin memakai toast 6 detik, berhenti sementara saat diarahkan pointer atau menerima fokus. Error tetap terlihat sampai diperbaiki atau ditutup. Ikon centang/tanda perhatian melengkapi teks, sehingga warna bukan satu-satunya petunjuk.
+- Kesalahan isian tampil dekat kontrol dan terhubung lewat aria-describedby. Form menahan klik ganda. Bila simpan berhasil tetapi refresh gagal, tombol hanya mengulang refresh, bukan menyimpan ulang.
+- Hapus akses, pembatalan tagihan, dan penonaktifan perangkat memakai dialog berjudul dengan konsekuensi dan tombol Batal. Dialog menahan aksi ganda saat memproses. Pembayaran tetap menampilkan bukti hasil persisten; hasil yang belum pasti harus diperiksa sebelum menerima pembayaran lagi.
+- Toast menggunakan elevasi overlay agar berbeda dari data halaman. Motion singkat mengikuti token bersama dan preferensi reduced motion.
+- Cakupan verifikasi dan yang masih tertunda ada di [catatan Inter dan feedback](feedback-typography-verification-2026-10-22.md).
+
+### Penyempurnaan operasional, 21 Oktober 2026
+
+- Semua kartu KPI pada Ringkasan, Laporan, dan Shift memakai `SummaryCard`: ikon sesuai metrik, angka utama, serta detail/perbandingan jika datanya tersedia. Ikon adalah petunjuk pemindaian, bukan tombol. Jangan menambahkan persentase pertumbuhan tanpa pembanding yang valid.
+- Tabel memakai padding sel 12px × 14px dan teks pendukung 13px. Area sentuh tindakan tetap minimal 44px; tabel lebar bergulir di dalam panel, bukan memperlebar halaman.
+- Kategori kasir lebih ringkas dengan ikon di samping nama. Panah sebelumnya/berikutnya menggeser kategori dan nonaktif di ujung daftar. Kategori terpilih tetap terlihat saat ukuran layar berubah.
+- Ponsel mendapat ringkasan keranjang tetap di bawah saat ada item. Aksi “Lihat pesanan” menggulir sekaligus memindahkan fokus ke keranjang. Subtotal diberi keterangan sebelum pajak dan layanan.
+- Riwayat bahan tetap menjadi tab utama di bagian atas Persediaan. Enam kolom utama memuat waktu/petugas, bahan, jenis, jumlah, pesanan/rincian, dan saldo. Batch, kedaluwarsa, alasan, serta isi pesanan dibuka melalui rincian.
+- Satu catatan pemakaian dapat mewakili satu batch. Daftar menu adalah isi pesanan, bukan bukti bahwa setiap bahan dipakai oleh setiap menu. Jangan melabelinya sebagai rincian penggunaan per menu sebelum backend menyimpan pemetaan tersebut.
+- Arah tetap clean Halmit: ENERGY 2, RHYTHM 2, MOTION 2. Keseragaman KPI sengaja dipakai untuk membandingkan angka; kepadatan katalog dan tabel mengikuti pekerjaan kasir, bukan dekorasi.
+- Bukti dan batas pengujian: [verifikasi UI Oktober](ui-consistency-verification-2026-10-21.md).
+
 1. Baca dokumen ini dan [SESSION.md](../SESSION.md) sebelum perubahan visual. Gunakan Anti Slop sebagai pemeriksaan kualitas, bukan pengganti arah desain pengguna.
 2. Gunakan token dan komponen bersama di `styles.css` serta `components.tsx`. Jangan membuat warna, font, atau bentuk tombol berbeda hanya untuk satu halaman tanpa alasan yang dicatat.
 3. Pertahankan struktur kasir dari referensi. Halaman data memakai ringkasan angka, analisis yang memang tersedia, lalu tabel detail. Grafik hanya ditambahkan jika ada data dan kebutuhan nyata.
@@ -80,7 +101,7 @@ Mockup pengguna adalah referensi visual. File lampiran awal berada di folder sem
 
 ## Catatan pemeriksaan
 
-- Pengaturan warna identitas mengatur aksi utama, pilihan aktif, sakelar, grafik, avatar inisial, dan bingkai logo. Warna terlalu terang digelapkan pada kontrol agar teks terbaca. Default bersama adalah hijau Halmit, bukan biru atau cokelat lama. Status sukses/peringatan tetap memiliki warna dan label sendiri.
+- Pengaturan warna identitas mengatur aksi utama, pilihan aktif, sakelar, grafik, avatar inisial, dan inisial pengganti logo. Logo gambar tidak diberi bingkai berwarna. Warna terlalu terang digelapkan pada kontrol agar teks terbaca. Default bersama adalah hijau Halmit, bukan biru atau cokelat lama. Status sukses/peringatan tetap memiliki warna dan label sendiri.
 
 ## Identitas dan sumber
 

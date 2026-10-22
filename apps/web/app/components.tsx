@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
+import { fieldValidation } from './ui-copy';
 export function Switch({
   label,
   checked,
@@ -57,11 +58,29 @@ export function Field({
   onChange?: (value: string) => void;
   autoComplete?: string;
 }) {
+  const errorId = useId();
+  const [validation, setValidation] = useState('');
+  const accessibility = {
+    'aria-invalid': validation ? true : undefined,
+    'aria-describedby': validation ? errorId : undefined,
+  };
   return (
-    <label className="field">
+    <label
+      className="field"
+      onInputCapture={() => setValidation('')}
+      onInvalidCapture={(event) => {
+        event.preventDefault();
+        const input = event.target as HTMLInputElement;
+        setValidation(
+          fieldValidation(label, input.validity, input.min, input.max),
+        );
+        if (input.form?.querySelector(':invalid') === input) input.focus();
+      }}
+    >
       <span>{label}</span>
       {options ? (
         <select
+          {...accessibility}
           name={name}
           defaultValue={value ?? ''}
           required={required}
@@ -75,6 +94,7 @@ export function Field({
         </select>
       ) : type === 'textarea' ? (
         <textarea
+          {...accessibility}
           name={name}
           defaultValue={value ?? ''}
           required={required}
@@ -82,6 +102,7 @@ export function Field({
         />
       ) : (
         <input
+          {...accessibility}
           name={name}
           type={type}
           defaultValue={value ?? ''}
@@ -97,6 +118,11 @@ export function Field({
           onChange={(e) => onChange?.(e.target.value)}
         />
       )}
+      {validation && (
+        <small className="fieldError" id={errorId}>
+          {validation}
+        </small>
+      )}
     </label>
   );
 }
@@ -105,6 +131,7 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const [validation, setValidation] = useState('');
   return (
     <div className="field passwordField">
       <label htmlFor={id}>Kata sandi</label>
@@ -116,9 +143,28 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           autoComplete={setup ? 'new-password' : 'current-password'}
           required
           minLength={setup ? 8 : undefined}
+          aria-invalid={validation ? true : undefined}
+          onInput={() => setValidation('')}
+          onInvalid={(event) => {
+            event.preventDefault();
+            setValidation(
+              event.currentTarget.validity.valueMissing
+                ? 'Masukkan kata sandi.'
+                : 'Gunakan minimal 8 karakter.',
+            );
+            if (
+              event.currentTarget.form?.querySelector(':invalid') ===
+              event.currentTarget
+            )
+              event.currentTarget.focus();
+          }}
           placeholder={setup ? 'Buat kata sandi' : 'Masukkan kata sandi'}
           aria-describedby={
-            [setup ? `${id}-hint` : '', capsLock ? `${id}-caps` : '']
+            [
+              setup ? `${id}-hint` : '',
+              capsLock ? `${id}-caps` : '',
+              validation ? `${id}-error` : '',
+            ]
               .filter(Boolean)
               .join(' ') || undefined
           }
@@ -149,6 +195,11 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
         </button>
       </div>
       {setup && <small id={`${id}-hint`}>Minimal 8 karakter.</small>}
+      {validation && (
+        <small className="fieldError" id={`${id}-error`}>
+          {validation}
+        </small>
+      )}
       {capsLock && (
         <small id={`${id}-caps`} role="status">
           Caps Lock sedang aktif.
@@ -171,17 +222,18 @@ export function BrandLogo({
   const valid = !!src && isBrandLogoUrl(src) && failedUrl !== src;
   return (
     <span
-      className="brandLogo"
+      className={`brandLogo${valid ? '' : ' brandLogoFallback'}`}
       style={{
-        borderColor: /^#[0-9a-f]{6}$/i.test(color)
-          ? color
-          : halmitBrand.accentColor,
+        color: /^#[0-9a-f]{6}$/i.test(color) ? color : halmitBrand.accentColor,
       }}
     >
       {valid ? (
         <img
+          className={src === halmitBrand.logoUrl ? 'halmitLogo' : undefined}
           src={src}
           alt={`Logo ${name}`}
+          width={88}
+          height={88}
           referrerPolicy="no-referrer"
           onError={() => setFailedUrl(src)}
         />
@@ -348,19 +400,21 @@ export function Modal({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
     >
       <div className="modalHeader">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button
           type="button"
           className="iconButton"

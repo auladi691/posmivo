@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap');
-
 :root {
   color-scheme: light;
   --primary: #294b38;
@@ -24,6 +22,10 @@
   --shadow-card: 0 3px 16px rgba(30, 35, 45, 0.025);
   --shadow-control: 0 2px 8px rgba(30, 35, 45, 0.045);
   --shadow-float: 0 16px 50px rgba(30, 35, 45, 0.12);
+  --motion-fast: 120ms;
+  --motion-control: 180ms;
+  --motion-panel: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 * {
   box-sizing: border-box;
@@ -35,7 +37,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-family: 'Urbanist', Arial, sans-serif;
+  font-family: var(--font-ui), Arial, sans-serif;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.5;
@@ -62,9 +64,11 @@ button,
   padding: 10px 20px;
   text-decoration: none;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-control) ease,
+    transform var(--motion-fast) var(--ease-out);
   white-space: nowrap;
 }
 button:hover:not(:disabled),
@@ -168,14 +172,14 @@ p {
 }
 h1 {
   font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
   margin-bottom: 10px;
 }
 h2 {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.015em;
   margin-bottom: 16px;
 }
@@ -185,6 +189,91 @@ h3 {
 }
 strong {
   font-weight: 600;
+}
+.statusIcon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.notice,
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.notice {
+  margin: 12px 0;
+}
+.notice > div,
+.toast p {
+  min-width: 0;
+}
+.notice-error {
+  background: var(--coral-soft);
+  color: var(--coral-text);
+}
+.notice-success {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.notice-info {
+  background: var(--primary-soft);
+  color: var(--ink);
+}
+.toastRegion {
+  position: fixed;
+  z-index: 100;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  box-shadow: var(--shadow-float);
+  border: 1px solid currentColor;
+  animation: panel-enter var(--motion-control) var(--ease-out);
+  align-items: center;
+}
+.toast p {
+  margin: 0;
+  flex: 1;
+}
+.toast .iconButton {
+  flex-shrink: 0;
+  color: inherit;
+  background: transparent;
+}
+.confirmationActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.confirmationActions .danger {
+  background: var(--coral-text);
+  border-color: var(--coral-text);
+  color: #fff;
+  white-space: normal;
+}
+.confirmationActions .danger:hover:not(:disabled) {
+  background: var(--coral-text);
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--coral-soft);
+}
+.field .fieldError,
+.fieldError {
+  color: var(--coral-text);
+  font-size: 13px;
+}
+[aria-invalid='true'] {
+  border-color: var(--coral-text);
 }
 .srOnly {
   position: absolute;
@@ -213,13 +302,14 @@ strong {
 }
 .drawerHeading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 .wordmark {
-  align-items: center;
+  align-items: flex-start;
   display: flex;
+  flex-direction: column;
   font-size: 17px;
   font-weight: 700;
   gap: 10px;
@@ -228,8 +318,10 @@ strong {
 }
 .wordmark > span:last-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.drawerHeading > .iconButton {
+  flex-shrink: 0;
 }
 .wordmark small {
   color: var(--muted);
@@ -283,6 +375,7 @@ strong {
   fill: none;
   stroke: var(--muted);
   stroke-width: 2;
+  transition: transform var(--motion-control) var(--ease-out);
 }
 .outletTrigger[aria-expanded='true'] .chevron {
   transform: rotate(180deg);
@@ -298,6 +391,7 @@ strong {
   padding: 6px;
   max-height: 240px;
   overflow: auto;
+  animation: panel-enter var(--motion-control) var(--ease-out);
 }
 .outletOptions button {
   width: 100%;
@@ -319,11 +413,10 @@ strong {
   margin-top: 2px;
 }
 .brandLogo {
-  width: 64px;
-  height: 64px;
-  flex: 0 0 64px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  border-radius: 0;
   display: grid;
   place-items: center;
   background: #fff;
@@ -336,7 +429,15 @@ strong {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 0;
+  padding: 4px;
+}
+.brandLogo .halmitLogo {
+  /* Hide the screenshot's thin left-edge artifact, not the original mark. */
+  clip-path: inset(0 0 0 5px);
+}
+.brandLogoFallback {
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
 }
 .brandPreview {
   display: flex;
@@ -575,41 +676,10 @@ strong {
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 32px;
-}
-.metrics > div {
-  background: var(--white);
-  border: 0;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  min-width: 0;
-  padding: 24px;
+  margin-bottom: 24px;
 }
 .dashboardMetrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.metrics span,
-.metrics small {
-  color: var(--muted);
-  display: block;
-  font-size: 14px;
-}
-.metrics span {
-  color: var(--ink);
-  font-weight: 400;
-}
-.metrics strong {
-  display: block;
-  font-size: clamp(28px, 2.8vw, 42px);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin: 26px 0 20px;
-  overflow-wrap: anywhere;
-}
-.metrics small {
-  line-height: 1.45;
 }
 .dashboardBrief {
   display: grid;
@@ -757,7 +827,7 @@ strong {
   box-shadow: var(--shadow-card);
   max-width: 100%;
   overflow-x: auto;
-  padding: 12px 20px;
+  padding: 10px 16px;
 }
 .dashboardGrid .tableWrap {
   box-shadow: none;
@@ -795,26 +865,26 @@ th:last-child {
 td {
   border-bottom: 1px solid var(--line);
   font-size: 14px;
-  padding: 20px 14px;
+  padding: 12px 14px;
   vertical-align: middle;
 }
 tbody tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover td {
-  background: #fbfdff;
+  background: var(--canvas);
 }
 td:last-child,
 th:last-child {
   padding-right: 0;
 }
 td strong {
-  font-weight: 700;
+  font-weight: 500;
 }
 .cellSub {
   color: var(--muted);
   display: block;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.45;
   margin-top: 4px;
 }
@@ -842,6 +912,28 @@ td strong {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.tableWrap .rowActions {
+  flex-wrap: nowrap;
+}
+.rowActions button,
+.rowActions .button {
+  padding-inline: 12px;
+}
+.movementContext {
+  min-width: 220px;
+  max-width: 320px;
+}
+.movementContext summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--primary-deep);
+}
+.movementContext p {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .rowActions button,
 .rowActions .button,
@@ -1023,6 +1115,7 @@ td > button {
   border-radius: 999px;
   background: #777c85;
   position: relative;
+  transition: background-color var(--motion-control) ease;
 }
 .switchTrack::after {
   content: '';
@@ -1033,6 +1126,7 @@ td > button {
   left: 4px;
   border-radius: 50%;
   background: #fff;
+  transition: transform var(--motion-control) var(--ease-out);
 }
 .switchControl input:checked + .switchTrack {
   background: var(--primary-deep);
@@ -1124,6 +1218,41 @@ dialog {
 dialog::backdrop {
   background: rgba(24, 42, 74, 0.4);
 }
+/* Entry only: closing stays immediate so focus and actions are never delayed. */
+dialog[open] {
+  animation: panel-enter var(--motion-panel) var(--ease-out);
+}
+dialog[open]::backdrop {
+  animation: backdrop-enter var(--motion-panel) ease;
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 .modalHeader {
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -1160,6 +1289,9 @@ dialog::backdrop {
 }
 .navDrawer::backdrop {
   background: rgba(48, 63, 89, 0.16);
+}
+.navDrawer[open] {
+  animation-name: drawer-enter;
 }
 .recipeLine {
   display: grid;
@@ -1208,15 +1340,15 @@ dialog::backdrop {
   border: 1px solid transparent;
   border-radius: 18px;
   box-shadow: var(--shadow-card);
-  display: flex;
-  flex: 1 0 116px;
-  flex-direction: column;
-  font-size: 16px;
+  flex: 1 0 152px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  font-size: 14px;
   font-weight: 400;
   gap: 6px;
   justify-content: flex-start;
-  min-height: 146px;
-  padding: 14px;
+  min-height: 76px;
+  padding: 10px;
   text-align: left;
   white-space: normal;
 }
@@ -1230,11 +1362,11 @@ dialog::backdrop {
   border-radius: 50%;
   color: var(--muted);
   display: grid;
-  flex: 0 0 42px;
-  height: 42px;
-  margin-bottom: 12px;
+  grid-row: span 2;
+  align-self: center;
+  height: 32px;
   place-items: center;
-  width: 42px;
+  width: 32px;
 }
 .categoryTiles .selected .categoryIcon {
   background: var(--primary);
@@ -1243,7 +1375,29 @@ dialog::backdrop {
 .categoryTiles small {
   color: var(--muted);
   font-size: 13px;
-  margin-top: auto;
+  grid-column: 2;
+}
+.categoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.categoryToolbar > div {
+  display: flex;
+  gap: 6px;
+}
+.categoryToolbar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+.mobileCartBar {
+  display: none;
 }
 .catalogSearch {
   position: sticky;
@@ -1254,7 +1408,7 @@ dialog::backdrop {
   border-radius: 999px;
   display: flex;
   margin: 6px 0 16px;
-  min-height: 60px;
+  min-height: 52px;
   padding: 6px 14px 6px 6px;
 }
 .catalogSearch input {
@@ -1436,7 +1590,7 @@ dialog::backdrop {
 }
 .cartHeader > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .orderTypes {
   background: #f7f7f8;
@@ -1817,12 +1971,12 @@ dialog::backdrop {
   gap: 20px;
   justify-content: space-between;
   align-items: center;
-  margin: 4px 0 24px;
+  margin: 4px 0 20px;
 }
 .dashboardHeading h1 {
   margin: 0 0 8px;
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .dashboardHeading p {
   color: var(--muted);
@@ -1925,10 +2079,12 @@ dialog::backdrop {
   font-weight: 600;
 }
 .authBrand .brandLogo {
-  width: 88px;
-  height: 88px;
-  flex-basis: 88px;
-  border: 0;
+  width: 104px;
+  height: 104px;
+}
+.authBrand > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .authBrand small {
   display: block;
@@ -2041,9 +2197,9 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr) 330px;
   }
   .categoryTiles button {
-    flex-basis: 110px;
+    flex-basis: 152px;
     font-size: 14px;
-    min-height: 132px;
+    min-height: 76px;
   }
   .product > strong,
   .productMeta > span {
@@ -2056,13 +2212,11 @@ dialog::backdrop {
 }
 @media (min-width: 761px) and (max-width: 1200px) {
   .categoryTiles button {
-    min-height: 112px;
+    min-height: 76px;
   }
   .categoryIcon {
-    margin-bottom: 4px;
-    height: 34px;
-    flex-basis: 34px;
-    width: 34px;
+    height: 32px;
+    width: 32px;
   }
   .cart {
     padding: 16px;
@@ -2156,16 +2310,6 @@ dialog::backdrop {
     gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .metrics > div {
-    padding: 18px;
-  }
-  .metrics strong {
-    font-size: 27px;
-    margin: 22px 0 16px;
-  }
-  .metrics small {
-    font-size: 12px;
-  }
   .dashboardBrief {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2188,7 +2332,7 @@ dialog::backdrop {
     flex: 0 0 auto;
   }
   .cashierContent {
-    padding: 0 12px 24px;
+    padding: 0 12px calc(110px + env(safe-area-inset-bottom));
   }
   .posLayout {
     display: flex;
@@ -2201,15 +2345,13 @@ dialog::backdrop {
     min-height: 320px;
   }
   .categoryTiles button {
-    flex: 0 0 112px;
-    min-height: 122px;
-    padding: 12px;
+    flex: 0 0 152px;
+    min-height: 76px;
+    padding: 10px;
   }
   .categoryIcon {
-    flex-basis: 34px;
-    height: 34px;
-    margin-bottom: 6px;
-    width: 34px;
+    height: 32px;
+    width: 32px;
   }
   .categoryIcon svg {
     width: 20px;
@@ -2219,7 +2361,7 @@ dialog::backdrop {
     min-height: 52px;
   }
   .catalogSearch input {
-    font-size: 14px;
+    font-size: 16px;
   }
   .productGrid {
     gap: 10px;
@@ -2241,6 +2383,35 @@ dialog::backdrop {
   .cart {
     min-height: 380px;
     padding: 18px;
+    scroll-margin-top: 16px;
+  }
+  .mobileCartBar {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--white);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(30, 35, 45, 0.06);
+  }
+  .mobileCartBar > span {
+    min-width: 0;
+  }
+  .mobileCartBar strong {
+    display: block;
+    font-weight: 500;
+  }
+  .mobileCartBar small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mobileCartBar button {
+    flex: none;
   }
   .cartLines {
     flex-basis: 120px;
@@ -2297,12 +2468,36 @@ dialog::backdrop {
     gap: 8px;
   }
 }
+@media (max-width: 520px) {
+  .toastRegion {
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+  .confirmationActions button {
+    flex: 1 1 120px;
+  }
+  .authBrand {
+    gap: 12px;
+    font-size: 15px;
+  }
+  .authBrand .brandLogo {
+    width: 88px;
+    height: 88px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+  button:active:not(:disabled),
+  .button:active {
+    transform: none;
   }
 }
 @media print {

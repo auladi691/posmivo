@@ -4,25 +4,23 @@ import type { ReactNode } from 'react';
 import { Row, rupiah } from './lib';
 import { Switch } from './components';
 import styles from './dashboard.module.css';
+import { SummaryCard } from './summary-card';
 
 const metrics = [
-  { key: 'revenue', label: 'Penerimaan', path: 'M3 17l5-5 4 3 8-10 M15 5h5v5' },
+  { key: 'revenue', label: 'Penerimaan' },
   {
     key: 'orders',
     label: 'Pesanan dibayar',
-    path: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3 M9 8h6 M9 12h6',
   },
   {
     key: 'average',
     label: 'Rata-rata nilai pesanan',
-    path: 'M4 5h16v14H4z M8 9h8 M8 13h3 M15 13h1',
   },
   {
     key: 'profit',
     label: 'Laba kotor resep',
-    path: 'M9 3h6l-1 4c5 3 7 7 5 11-2 4-12 4-14 0-2-4 0-8 5-11L9 3 M9 7h6 M12 11v6 M10 12h3a1 1 0 010 2h-2a1 1 0 000 2h3',
   },
-];
+] as const;
 const sum = (rows: Row[], key: string) =>
   rows.reduce((total, row) => total + Number(row[key] || 0), 0);
 const amount = (rows: Row[], key: string) =>
@@ -108,7 +106,7 @@ export function DashboardAnalytics({
         {shortDate(current[0]?.day)} sampai {shortDate(current.at(-1)?.day)}
         {' · Dibanding '}
         {shortDate(previous[0]?.day)} sampai {shortDate(previous.at(-1)?.day)}.{' '}
-        Hari ini masih berjalan.
+        Hari ini belum lengkap.
       </p>
       <div className={styles.cards}>
         {metrics.map((card) => {
@@ -116,58 +114,44 @@ export function DashboardAnalytics({
             prior = amount(previous, card.key),
             change = now - prior;
           return (
-            <section className={styles.card} key={card.key}>
-              <div className={styles.cardTitle}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={card.path} />
-                </svg>
-                <h2>{card.label}</h2>
-              </div>
-              <div className={styles.cardValue}>
-                <strong>
+            <SummaryCard
+              key={card.key}
+              title={card.label}
+              icon={card.key}
+              value={
+                <>
                   {card.key !== 'orders' && <small>Rp </small>}
                   {number(now)}
-                </strong>
-                {card.key === 'orders' && <span>pesanan</span>}
-              </div>
+                </>
+              }
+              unit={card.key === 'orders' ? 'pesanan' : undefined}
+            >
               <div className={styles.cardFooter}>
                 <span
                   className={
-                    change < 0
-                      ? styles.negative
-                      : change > 0
-                        ? styles.positive
-                        : styles.neutral
+                    prior <= 0
+                      ? styles.neutral
+                      : change < 0
+                        ? styles.negative
+                        : change > 0
+                          ? styles.positive
+                          : styles.neutral
                   }
-                >
-                  {change > 0 ? '+' : change < 0 ? '−' : ''}
-                  {card.key === 'orders'
-                    ? `${number(Math.abs(change))} pesanan`
-                    : rupiah(Math.abs(change))}
-                </span>
-                <span
                   title={
                     prior > 0
                       ? 'Perubahan terhadap periode sebelumnya'
                       : 'Persentase tidak tersedia karena nilai pembanding nol atau negatif'
                   }
-                  className={
-                    prior > 0
-                      ? change < 0
-                        ? styles.negative
-                        : styles.positive
-                      : styles.neutral
-                  }
                 >
                   {prior > 0
-                    ? `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${Math.abs((change / prior) * 100).toFixed(1)}%`
+                    ? `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${Math.abs((change / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
                     : 'Belum terukur'}
                 </span>
+                <span className={styles.previous}>
+                  dari {fullValue(card.key, prior)}
+                </span>
               </div>
-              <p className={styles.previousValue}>
-                Sebelumnya: {fullValue(card.key, prior)}
-              </p>
-            </section>
+            </SummaryCard>
           );
         })}
       </div>
@@ -187,95 +171,107 @@ export function DashboardAnalytics({
               </select>
             </div>
             <p className={styles.caption}>
-              {shortDate(current[0]?.day)} s.d. {shortDate(current.at(-1)?.day)}{' '}
-              ·{' '}
               {metric === 'profit'
                 ? 'Sebelum biaya operasional'
                 : 'Hanya pesanan dibayar'}
             </p>
-            <svg
-              className={styles.chart}
-              viewBox="0 0 740 270"
-              role="img"
-              aria-label="Grafik harian. Angka lengkap tersedia pada rincian grafik."
-            >
-              <defs>
-                <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor="var(--primary)"
-                    stopOpacity=".14"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--primary)"
-                    stopOpacity=".01"
-                  />
-                </linearGradient>
-              </defs>
-              {[0, 1, 2].map((i) => (
-                <g key={i}>
-                  <line
-                    x1="52"
-                    x2="700"
-                    y1={50 + i * 85}
-                    y2={50 + i * 85}
-                    className={styles.gridLine}
-                  />
-                  <text x="52" y={40 + i * 85}>
-                    {metric === 'orders'
-                      ? (high - ((high - low) * i) / 2).toLocaleString('id-ID')
-                      : new Intl.NumberFormat('id-ID', {
-                          notation: 'compact',
-                          maximumFractionDigits: 1,
-                        }).format(high - ((high - low) * i) / 2)}
-                  </text>
-                </g>
-              ))}
-              {coords.length > 0 && (
-                <>
-                  <path
-                    d={`${line} L${coords.at(-1)![0]},220 L52,220 Z`}
-                    fill={`url(#${gradientId})`}
-                  />
-                  <path d={line} className={styles.chartLine} />
-                  {coords.map(([x, y], i) => (
-                    <circle
-                      key={i}
-                      cx={x}
-                      cy={y}
-                      r={
-                        points[i] !== 0 || i === coords.length - 1 || days === 1
-                          ? 3
-                          : 0
-                      }
-                      className={styles.chartPoint}
-                    >
-                      <title>
-                        {current[i]?.day}: {fullValue(metric, points[i] ?? 0)}
-                      </title>
-                    </circle>
-                  ))}
-                </>
-              )}
-              <text x="52" y="255">
-                {shortDate(current[0]?.day)}
-              </text>
-              <text x="700" y="255" textAnchor="end">
-                {shortDate(current.at(-1)?.day)}
-              </text>
-              {current.length > 3 && (
-                <text x="376" y="255" textAnchor="middle">
-                  {shortDate(
-                    current[Math.floor((current.length - 1) / 2)]?.day,
-                  )}
+            {sum(current, 'orders') > 0 ? (
+              <svg
+                className={styles.chart}
+                viewBox="0 0 740 270"
+                role="img"
+                aria-label="Grafik harian. Angka lengkap tersedia pada rincian grafik."
+              >
+                <defs>
+                  <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--primary)"
+                      stopOpacity=".14"
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--primary)"
+                      stopOpacity=".01"
+                    />
+                  </linearGradient>
+                </defs>
+                {[0, 1, 2].map((i) => (
+                  <g key={i}>
+                    <line
+                      x1="52"
+                      x2="700"
+                      y1={50 + i * 85}
+                      y2={50 + i * 85}
+                      className={styles.gridLine}
+                    />
+                    <text x="52" y={40 + i * 85}>
+                      {metric === 'orders'
+                        ? (high - ((high - low) * i) / 2).toLocaleString(
+                            'id-ID',
+                          )
+                        : new Intl.NumberFormat('id-ID', {
+                            notation: 'compact',
+                            maximumFractionDigits: 1,
+                          }).format(high - ((high - low) * i) / 2)}
+                    </text>
+                  </g>
+                ))}
+                {coords.length > 0 && (
+                  <>
+                    <path
+                      d={`${line} L${coords.at(-1)![0]},220 L52,220 Z`}
+                      fill={`url(#${gradientId})`}
+                    />
+                    <path d={line} className={styles.chartLine} />
+                    {coords.map(([x, y], i) => (
+                      <circle
+                        key={i}
+                        cx={x}
+                        cy={y}
+                        r={
+                          points[i] !== 0 ||
+                          i === coords.length - 1 ||
+                          days === 1
+                            ? 3
+                            : 0
+                        }
+                        className={styles.chartPoint}
+                      >
+                        <title>
+                          {current[i]?.day}: {fullValue(metric, points[i] ?? 0)}
+                        </title>
+                      </circle>
+                    ))}
+                  </>
+                )}
+                <text x="52" y="255">
+                  {shortDate(current[0]?.day)}
                 </text>
-              )}
-            </svg>
-            {!sum(current, 'orders') && (
-              <p className={styles.caption}>
-                Belum ada pesanan dibayar pada periode ini.
-              </p>
+                <text x="700" y="255" textAnchor="end">
+                  {shortDate(current.at(-1)?.day)}
+                </text>
+                {current.length > 3 && (
+                  <text x="376" y="255" textAnchor="middle">
+                    {shortDate(
+                      current[Math.floor((current.length - 1) / 2)]?.day,
+                    )}
+                  </text>
+                )}
+              </svg>
+            ) : (
+              <div className={styles.chartEmpty}>
+                <strong>Belum ada penjualan pada periode ini</strong>
+                <p>
+                  Grafik muncul setelah ada pesanan dibayar. Pilih periode lain
+                  untuk melihat penjualan sebelumnya.
+                </p>
+                {days !== 30 && (
+                  <button type="button" onClick={() => onPeriodChange(30)}>
+                    Lihat 30 hari terakhir
+                  </button>
+                )}
+              </div>
             )}
             <details className={styles.details}>
               <summary>Rincian grafik per hari</summary>

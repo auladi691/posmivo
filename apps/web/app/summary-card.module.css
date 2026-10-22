@@ -1,0 +1,89 @@
+.card {
+  min-width: 0;
+  padding: 16px;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.title svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  background: var(--canvas);
+  border-radius: 12px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.title h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 12px;
+}
+.value strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.value strong small {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.value > span,
+.detail {
+  font-size: 13px;
+  color: var(--muted);
+}
+.detail {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.footer {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .card {
+    padding: 14px 12px;
+  }
+  .title {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .title h2 {
+    font-size: 13px;
+  }
+  .title svg {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+  }
+  .value strong {
+    font-size: 24px;
+  }
+}

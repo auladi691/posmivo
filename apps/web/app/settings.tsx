@@ -6,6 +6,8 @@ import { brandTheme } from './brand-theme';
 import { halmitBrand } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import { SummaryCard } from './summary-card';
+import { useFeedback } from './feedback';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
@@ -114,21 +116,24 @@ export function Reports() {
       {data && (
         <>
           <div className="metrics">
-            <div>
-              <span>Penerimaan</span>
-              <strong>{rupiah(data.totals.revenue)}</strong>
-              <small>{data.totals.orders} pesanan dibayar</small>
-            </div>
-            <div>
-              <span>Penjualan tanpa pajak & layanan</span>
-              <strong>{rupiah(data.totals.net)}</strong>
-              <small>Diskon {rupiah(data.totals.discount)}</small>
-            </div>
-            <div>
-              <span>Laba kotor resep</span>
-              <strong>{rupiah(data.totals.grossProfit)}</strong>
-              <small>Biaya bahan {rupiah(data.totals.cogs)}</small>
-            </div>
+            <SummaryCard
+              title="Penerimaan"
+              icon="revenue"
+              value={rupiah(data.totals.revenue)}
+              detail={`${data.totals.orders} pesanan dibayar`}
+            />
+            <SummaryCard
+              title="Penjualan tanpa pajak & layanan"
+              icon="net"
+              value={rupiah(data.totals.net)}
+              detail={`Diskon ${rupiah(data.totals.discount)}`}
+            />
+            <SummaryCard
+              title="Laba kotor resep"
+              icon="profit"
+              value={rupiah(data.totals.grossProfit)}
+              detail={`Biaya bahan ${rupiah(data.totals.cogs)}`}
+            />
           </div>
           <p className="footnote">
             Biaya bahan memakai biaya satuan saat transaksi, belum termasuk gaji
@@ -197,6 +202,7 @@ export function Reports() {
   );
 }
 export function Team() {
+  const { confirm } = useFeedback();
   const { data, error } = useData('/team');
   const { me, changed, can } = useApp();
   const [modal, setModal] = useState(''),
@@ -264,20 +270,19 @@ export function Team() {
                   {me.user.role === 'owner' && (
                     <button
                       className="danger"
-                      onClick={async () => {
-                        if (
-                          !window.confirm(
-                            `Hapus akses ${u.display_name} dari kedai? Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.`,
-                          )
-                        )
-                          return;
-                        try {
-                          await api(`/team/${u.id}`, 'DELETE');
-                          changed();
-                        } catch (e) {
-                          window.alert((e as Error).message);
-                        }
-                      }}
+                      onClick={() =>
+                        confirm({
+                          title: `Hapus akses ${u.display_name}?`,
+                          description:
+                            'Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.',
+                          actionLabel: 'Hapus akses',
+                          successMessage: 'Akses anggota tim dihapus.',
+                          action: async () => {
+                            await api(`/team/${u.id}`, 'DELETE');
+                            changed();
+                          },
+                        })
+                      }
                     >
                       Hapus
                     </button>
@@ -433,11 +438,11 @@ const featureLabels: Row = {
   offline_sales: 'Transaksi tanpa internet (belum tersedia)',
 };
 export function Settings() {
+  const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
   const { me, refresh, can } = useApp();
   const [message, setMessage] = useState(''),
-    [success, setSuccess] = useState(''),
     [outletModal, setOutletModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
     [scope, setScope] = useState(''),
@@ -452,7 +457,7 @@ export function Settings() {
         'Perubahan disimpan, tetapi data terbaru belum dapat dimuat. Muat ulang pengaturan.',
       );
     }
-    setSuccess('Pengaturan tersimpan.');
+    notify('Pengaturan tersimpan.');
   }
   return (
     <>
@@ -464,11 +469,6 @@ export function Settings() {
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
       {error && (
         <button onClick={() => void reload()}>Muat ulang pengaturan</button>
-      )}
-      {success && (
-        <p className="success" role="status">
-          {success}
-        </p>
       )}
       {data && (
         <>
@@ -501,9 +501,9 @@ export function Settings() {
                 <span className="brandActionPreview">Warna tombol</span>
               </div>
               <Form
+                successMessage={null}
                 label="Simpan pengaturan kedai"
                 submit={async (d) => {
-                  setSuccess('');
                   setMessage('');
                   await api('/settings', 'PUT', {
                     ...d,
@@ -693,7 +693,6 @@ export function Settings() {
                           setSavingFeature(key);
                           try {
                             setMessage('');
-                            setSuccess('');
                             await api('/features', 'PUT', {
                               key,
                               enabled: checked,
@@ -764,23 +763,20 @@ export function Settings() {
             render: (d) =>
               !d.revoked_at ? (
                 <button
-                  onClick={async () => {
-                    if (
-                      !confirm(
-                        'Nonaktifkan perangkat ini? Transaksi berikutnya dari perangkat akan ditolak.',
-                      )
-                    )
-                      return;
-                    try {
-                      setSuccess('');
-                      setMessage('');
-                      await api(`/devices/${d.id}/revoke`, 'POST', {});
-                      await devices.reload();
-                      setSuccess('Perangkat dinonaktifkan.');
-                    } catch (e) {
-                      setMessage((e as Error).message);
-                    }
-                  }}
+                  onClick={() =>
+                    confirm({
+                      title: 'Nonaktifkan perangkat?',
+                      description:
+                        'Transaksi berikutnya dari perangkat ini akan ditolak.',
+                      actionLabel: 'Nonaktifkan perangkat',
+                      successMessage: 'Perangkat dinonaktifkan.',
+                      action: async () => {
+                        setMessage('');
+                        await api(`/devices/${d.id}/revoke`, 'POST', {});
+                        await devices.reload();
+                      },
+                    })
+                  }
                 >
                   Nonaktifkan
                 </button>
@@ -815,6 +811,7 @@ export function Settings() {
       {outletModal && (
         <Modal title="Outlet baru" onClose={() => setOutletModal(false)}>
           <Form
+            successMessage={null}
             submit={(d) => api('/outlets', 'POST', d)}
             onDone={async () => {
               await done();
