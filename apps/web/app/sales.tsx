@@ -591,9 +591,19 @@ export function Cashier() {
           {cart.length > 0 && (
             <div className="cartCheckout">
               {orderType === 'dine_in' && (
-                <div className="dineInFields">
-                  <label className="field">
-                    <span>Nomor meja</span>
+                <div
+                  className="dineInFields"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr) 120px',
+                    gap: '12px',
+                    alignItems: 'start',
+                  }}
+                >
+                  <label className="field" style={{ marginBottom: '12px' }}>
+                    <span style={{ whiteSpace: 'nowrap', lineHeight: 1.4 }}>
+                      Nomor meja
+                    </span>
                     <input
                       value={tableNumber}
                       disabled={!!pending}
@@ -603,8 +613,10 @@ export function Cashier() {
                       autoComplete="off"
                     />
                   </label>
-                  <label className="field">
-                    <span>Jumlah tamu</span>
+                  <label className="field" style={{ marginBottom: '12px' }}>
+                    <span style={{ whiteSpace: 'nowrap', lineHeight: 1.4 }}>
+                      Jumlah tamu
+                    </span>
                     <input
                       type="number"
                       min="1"
