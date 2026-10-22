@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
+import { Illustration, type IllustrationKind } from './ui-illustration';
+import { keepDialogFocus } from './dialog-focus';
 export function Switch({
   label,
   checked,
@@ -61,6 +63,7 @@ export function Field({
   const errorId = useId();
   const [validation, setValidation] = useState('');
   const accessibility = {
+    'aria-labelledby': `${errorId}-label`,
     'aria-invalid': validation ? true : undefined,
     'aria-describedby': validation ? errorId : undefined,
   };
@@ -77,7 +80,7 @@ export function Field({
         if (input.form?.querySelector(':invalid') === input) input.focus();
       }}
     >
-      <span>{label}</span>
+      <span id={`${errorId}-label`}>{label}</span>
       {options ? (
         <select
           {...accessibility}
@@ -402,12 +405,22 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
-    ref.current?.showModal();
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      onKeyDown={keepDialogFocus}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -431,14 +444,20 @@ export function Modal({
 export function Empty({
   title,
   children,
+  illustration,
+  action,
 }: {
   title: string;
   children?: ReactNode;
+  illustration?: IllustrationKind;
+  action?: ReactNode;
 }) {
   return (
     <div className="empty">
+      {illustration && <Illustration kind={illustration} />}
       <h3>{title}</h3>
-      <p>{children}</p>
+      {children && <p>{children}</p>}
+      {action && <div className="emptyAction">{action}</div>}
     </div>
   );
 }
@@ -447,16 +466,30 @@ export function Table({
   rows,
   empty = 'Belum ada data',
   loading = false,
+  illustration,
+  emptyDescription,
 }: {
   columns: { label: string; render: (row: any) => ReactNode }[];
   rows: any[];
   empty?: string;
   loading?: boolean;
+  illustration?: IllustrationKind;
+  emptyDescription?: string;
 }) {
   if (loading) return <p role="status">Memuat data…</p>;
-  if (!rows.length) return <Empty title={empty} />;
+  if (!rows.length)
+    return (
+      <Empty title={empty} illustration={illustration}>
+        {emptyDescription}
+      </Empty>
+    );
   return (
-    <div className="tableWrap">
+    <div
+      className="tableWrap"
+      tabIndex={0}
+      role="region"
+      aria-label="Tabel data, dapat digeser mendatar"
+    >
       <table>
         <thead>
           <tr>

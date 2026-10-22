@@ -2,7 +2,17 @@
 
 Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
 
-## Status terbaru: persiapan commit dan push
+## Status terbaru: adaptasi eBay Evo dan ilustrasi Halmit
+
+22 Oktober 2026. Permintaan pemilik untuk menerapkan fondasi eBay Evo sudah diimplementasikan dengan identitas Halmit tetap dipertahankan. Acuan utama sekarang [design-system.md](docs/design-system.md), dengan token bersama di `apps/web/app/design-tokens.css`. Radius 8/16/24px, tombol pill, kontrol 48px, ikon bersama, panel tanpa shadow, tabel netral, dan snackbar bawah tengah diterapkan melalui komponen/CSS bersama. Lima varian ilustrasi SVG asli tersedia untuk setup, pesanan, inventaris, pencarian, dan periode penjualan kosong. Bukan integrasi paket resmi eBay.
+
+Akses browser lokal sudah berhasil setelah pengguna membuka ulang tab. Pemeriksaan memakai browser dalam aplikasi, bukan Chrome eksternal. Sepuluh halaman pemilik diperiksa pada lebar 320px tanpa overflow dokumen; Ringkasan, kasir, Persediaan, dan login juga diperiksa pada ukuran tablet/desktop. Form kosong menampilkan validasi inline; dialog menjaga siklus Tab, dapat ditutup dengan Escape, dan mengembalikan fokus ke tombol asal. Keranjang uji dikosongkan kembali. Tidak membuat transaksi, pembayaran, mutasi stok, akun, atau perubahan pengaturan bisnis.
+
+Typecheck web, 35 tes dalam enam file, dan build produksi berhasil. Log browser hanya memuat peringatan Fast Refresh selama penyuntingan, tidak ada entri error pada pemeriksaan akhir. Pengujian perangkat tablet fisik, printer, pembayaran nyata, dan kegagalan jaringan bukan cakupan sesi visual ini. Bukti, batas pengujian, dan Delivery Gate Anti Slop ada di [verifikasi Evo](docs/evo-verification-2026-10-22.md). Status Git/deployment dicatat setelah hasil aktual tersedia.
+
+Server lokal berjalan pada web port 3000 dan API port 4000. Catatan setelah bagian ini adalah riwayat, bukan status kode terbaru. Jangan menyimpan password, cookie, token, atau isi `.env` dalam dokumentasi.
+
+## Riwayat: persiapan commit dan push
 
 Permintaan pemilik: lanjutkan dan commit/push perubahan tertunda. Inter, peringkasan dashboard, feedback bersama, validasi inline, konfirmasi tindakan, dan pengaman pengiriman ulang telah diimplementasikan. Perubahan UI/motion/logo dari sesi sebelumnya ikut dipertahankan.
 

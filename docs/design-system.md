@@ -1,0 +1,144 @@
+# Halmit Design System
+
+Status: acuan implementasi UI, 22 Oktober 2026.
+
+Halmit menggunakan eBay Evo Playbook sebagai acuan fondasi, komponen, dan pola interaksi. Implementasi ini mengadaptasi Evo ke kebutuhan POS coffee & resto: katalog cepat dipindai, tagihan jelas, dan kontrol nyaman disentuh di tablet. Logo, hijau hutan, foto kopi, dan bahasa antarmuka tetap milik Halmit. Ini bukan integrasi paket komponen eBay atau produk resmi eBay.
+
+Anti Slop during, ENERGY 2 / RHYTHM 2 / MOTION 2. Desain terasa ramah melalui foto, ilustrasi kontekstual, dan bentuk membulat; angka dan kontrol operasional tetap menjadi fokus.
+
+Dokumen ini menjadi acuan komponen dan token. [Arah desain](design-direction.md) menjelaskan konteks merek dan keputusan sebelumnya. Nilai sumber berada di `apps/web/app/design-tokens.css`; perilaku komponen bersama berada di `components.tsx`, `feedback.tsx`, dan `ui-illustration.tsx`. Jangan membuat nilai tandingan per halaman.
+
+## Sumber eBay Evo
+
+- [Tokens](https://playbook.ebay.com/design-system/tokens): nilai dasar, makna semantik, dan pemakaian komponen.
+- [Layout in product](https://playbook.ebay.com/foundations/layout-in-product): ritme 8px, grid responsif, dan ruang antargrup.
+- [Object styles](https://playbook.ebay.com/foundations/object-styles-in-product): border, radius, dan elevasi.
+- [Typography](https://playbook.ebay.com/foundations/typography/using-type-in-digital): gaya teks bernama dan hierarki.
+- [Color in product](https://playbook.ebay.com/foundations/color/using-color-in-product): warna menurut fungsi.
+- [Icons](https://playbook.ebay.com/foundations/iconography/using-icons) dan [interaction states](https://playbook.ebay.com/foundations/interaction-states).
+- [Item tile](https://playbook.ebay.com/design-system/components/item-tile) dan [metrics](https://playbook.ebay.com/design-system/components/metrics).
+- [Snackbar](https://playbook.ebay.com/design-system/components/snackbar), [progressive disclosure](https://playbook.ebay.com/design-system/patterns/progressive-disclosure), dan [empty states](https://playbook.ebay.com/design-system/patterns/empty-states).
+- [Motion in product](https://playbook.ebay.com/foundations/motion/using-motion-in-product).
+
+Ukuran teks, komposisi kasir, durasi notifikasi, serta kontrol 48px di bawah adalah adaptasi Halmit. Jangan menganggap semuanya spesifikasi eBay persis.
+
+## Warna menurut fungsi
+
+| Fungsi                   | Token / nilai                          | Penggunaan                                    |
+| ------------------------ | -------------------------------------- | --------------------------------------------- |
+| Aksi merek               | `--primary`, default `#294B38`         | Aksi utama, pilihan aktif, garis grafik       |
+| Aksi di atas warna merek | Putih                                  | Teks tombol utama                             |
+| Pilihan halus            | `--primary-soft`, default `#EEF3ED`    | Pilihan kategori, tab, dan navigasi           |
+| Kanvas                   | `--color-background-page`, `#F7F7F2`   | Latar area kerja                              |
+| Permukaan                | `--color-background-surface`, putih    | Panel, form, tagihan                          |
+| Permukaan sekunder       | `--color-background-subtle`, `#F1F3ED` | Header tabel dan kelompok pilihan             |
+| Teks utama               | `--color-text-primary`, `#252923`      | Judul, angka, label penting                   |
+| Teks sekunder            | `--color-text-secondary`, `#656B62`    | Penjelasan dan metadata                       |
+| Border dekoratif         | `--color-border-subtle`, `#E4E7DF`     | Pemisahan panel dan baris                     |
+| Border kontrol           | `--color-border-control`, `#7A8176`    | Input dan kontrol yang memerlukan batas jelas |
+| Sukses                   | `#126652` di atas `#EDF9F5`            | Pesanan dibayar, penyimpanan berhasil         |
+| Kritis                   | `#AF3030` di atas `#FFF2F2`            | Gagal, hapus, dibatalkan                      |
+| Perhatian                | `#775013` di atas `#FFF5DF`            | Pesanan disiapkan atau perhatian stok         |
+| Aksen ilustrasi          | `#E9DFC9`                              | Kertas/kemasan pada ilustrasi dekoratif       |
+
+Warna merek dari Pengaturan tetap mengalir melalui `brandTheme`. Nilai aksi yang terlalu terang digelapkan agar label putih terbaca. Warna status tidak mengikuti perubahan merek. Status selalu memiliki teks; warna saja tidak cukup.
+
+## Tipografi
+
+Inter digunakan untuk keterbacaan label kecil dan angka operasional. Market Sans tidak ditambahkan. Font disajikan oleh `next/font` agar tidak memerlukan import font CSS pihak ketiga saat halaman dibuka.
+
+| Gaya          | Ukuran            | Bobot   | Pemakaian                            |
+| ------------- | ----------------- | ------- | ------------------------------------ |
+| Heading       | 24–32px responsif | 600     | Judul halaman                        |
+| Section title | 20px              | 600     | Grafik, tagihan, kelompok pengaturan |
+| Body          | 16px              | 400     | Isi dan input                        |
+| Action        | 14–16px           | 500–600 | Tombol dan pilihan                   |
+| Small         | 14px              | 400–500 | Label, baris tabel                   |
+| Caption       | 13px              | 400–500 | Metadata yang tetap perlu dibaca     |
+| Metric        | 24–32px           | 600     | Angka utama dengan tabular numerals  |
+
+Label tidak memakai huruf kapital penuh atau tracking lebar. Nominal dan jumlah rata kanan bila dibandingkan dalam kolom; metadata tidak bersaing dengan angka utama. Struk cetak memiliki skala khusus yang disesuaikan lebar kertas, bukan dipaksa mengikuti layar.
+
+## Spacing dan bentuk
+
+Skala jarak: 4, 8, 12, 16, 24, 32, 48px. Basisnya 8px; 4/12px digunakan untuk relasi rapat seperti ikon dan teks. Gunakan 16px untuk elemen dalam kelompok dan 24px untuk memisahkan kelompok keputusan.
+
+| Bentuk | Radius | Pemakaian                                    |
+| ------ | ------ | -------------------------------------------- |
+| Small  | 8px    | Input, opsi menu, thumbnail kecil            |
+| Medium | 16px   | Panel, dialog standar, kategori, foto produk |
+| Large  | 24px   | Tile produk, tagihan, panel login            |
+| Full   | 999px  | Tombol aksi, chips, status, pencarian        |
+| Circle | 50%    | Avatar dan tombol ikon                       |
+
+Permukaan data tetap tenang, tanpa shadow per kartu. Border tipis memisahkan area. Shadow kuat hanya untuk dropdown, dialog, snackbar, atau elemen mengambang; shadow navigasi ringan dapat memisahkan bar tetap dari konten.
+
+## Komponen dan state
+
+- Tombol utama memakai isi warna merek. Tombol sekunder memakai batas dan label jelas. Satu aksi paling penting dalam konteks kerja mendapatkan penekanan tertinggi, seperti Bayar pada tagihan atau Simpan di form.
+- Tombol default setinggi minimal 48px. Tombol ikon dan aksi tabel minimal 44 × 44px. Kontrol jumlah tidak diperkecil hanya karena berada dalam keranjang.
+- Hover memberi perubahan permukaan, press memberi respons singkat, selected memiliki batas tegas, focus menggunakan outline 3px. Disabled tetap tidak dapat diaktifkan. Tablet tidak bergantung pada hover untuk menemukan tindakan.
+- Input memakai label tetap, border kontrol, tinggi 48px, dan font 16px. Placeholder memberi contoh format, bukan menggantikan label. Error terhubung ke isian dan muncul dekat sumber masalah.
+- Switch, dropdown outlet, tab, dan pilihan jenis pesanan mengikuti token yang sama di semua halaman. Tab dan kategori aktif tetap terbaca saat hover/focus terjadi bersamaan.
+- `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Jangan menambahkan hover yang menyiratkan kartu bisa diklik.
+- Ikon antarmuka memakai bidang 24px dan kontur 1,75px. Ikon metrik ringkas boleh 16px pada ponsel, sementara area sentuh tombol tetap minimal 44px. Ikon penjualan, struk, rata-rata, dan kantong biaya membedakan empat metrik tanpa dekorasi tambahan.
+- Tile menu memakai foto 5:4, nama dan harga yang jelas, kategori sebagai metadata. Nama boleh membungkus. Foto bukan ilustrasi placeholder yang menyerupai produk nyata.
+- Tabel memakai header netral, pembatas baris, padding sel 16px, dan tindakan yang mudah disentuh. Tabel lebar bergulir di dalam panel. Riwayat bahan tetap berada pada tab utama Persediaan.
+- Detail sekunder dibuka melalui disclosure atau dialog. Informasi yang dibutuhkan untuk memesan atau membayar tetap langsung terlihat.
+
+## Feedback
+
+- Sukses rutin: snackbar ringkas di bawah tengah, hilang setelah 6 detik. Hover/focus menghentikan timer sementara. Tombol tutup tetap tersedia.
+- Snackbar pada ponsel berada di atas ringkasan keranjang ketika bar tersebut muncul, dengan safe-area inset. Jangan menutupi aksi bayar atau pesanan terakhir.
+- Error isian: pesan inline. Error halaman/section: notice persisten pada konteks terkait. Jangan mengganti kegagalan mengambil data dengan klaim bahwa data kosong.
+- Konfirmasi tindakan berisiko: judul, konsekuensi, Batal, dan label tindakan spesifik. Saat proses berjalan, aksi ganda ditahan.
+- Pembayaran: hasil berhasil tetap memiliki nomor pesanan dan akses struk. Hasil belum pasti meminta pemeriksaan daftar pesanan sebelum menerima pembayaran lagi. Idempotency dan aturan backend tetap berlaku.
+
+## Ilustrasi Halmit
+
+Ilustrasi dibuat sebagai SVG asli di `ui-illustration.tsx`, bukan salinan ilustrasi atau logo eBay. Tidak memakai ilustrasi orang, angka statistik, teks di dalam gambar, atau klaim produk.
+
+| Varian      | Objek                          | Konteks                                       |
+| ----------- | ------------------------------ | --------------------------------------------- |
+| `welcome`   | Kopi dan daun                  | Setup kedai pertama, katalog yang belum diisi |
+| `orders`    | Cangkir dan kertas pesanan     | Keranjang kosong dan daftar pesanan kosong    |
+| `inventory` | Stoples kopi dan botol         | Bahan dan riwayat stok yang belum ada         |
+| `search`    | Lembar menu dan kaca pembesar  | Pencarian/filter tanpa hasil                  |
+| `sales`     | Lembar ringkasan dan biji kopi | Periode tanpa penjualan                       |
+
+Bahasa visual: bidang warna datar, kontur 2px, hijau hutan, sage, dan aksen kertas hangat. Ukuran normal 160 × 112px; ringkas 112 × 78px. SVG responsif, tidak bergerak, dan `aria-hidden` karena judul serta penjelasan sudah menyampaikan maknanya.
+
+Ilustrasi membantu pengguna mengenali konteks; teks menjelaskan penyebab dan langkah berikutnya. Tidak semua panel perlu ilustrasi. Empty state kecil pada produk terlaris tetap berupa teks. Error dan kondisi stok berbahaya memakai notice, bukan gambar lucu. Foto login biasa dan foto produk dipertahankan.
+
+Untuk kebutuhan berikutnya, pilih varian terdekat dari komponen ini. Penambahan ilustrasi harus menjelaskan konteks baru yang belum tercakup dan mengikuti palet, ukuran, serta gaya yang sama.
+
+## Penerapan per halaman
+
+| Halaman         | Fondasi/komponen utama                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Login dan setup | Inter, foto kiri, label/input 48px, tombol utama; ilustrasi welcome hanya saat setup pertama |
+| Ringkasan       | KPI bersama, panel netral, grafik data nyata, ilustrasi periode kosong, disclosure rincian   |
+| Kasir           | Tile menu, kategori terpilih, pencarian, keranjang, stepper jumlah, ilustrasi pesanan kosong |
+| Pesanan         | Filter chip, tabel, badge, ilustrasi pesanan/pencarian kosong                                |
+| Shift & kas     | SummaryCard dengan ikon, tabel dan form bersama                                              |
+| Menu & resep    | Tabel, pencarian, form, dialog, ilustrasi katalog/pencarian kosong                           |
+| Persediaan      | Tab utama bahan/riwayat, tabel, notice kedaluwarsa, ilustrasi inventaris/pencarian           |
+| Laporan         | SummaryCard, filter tanggal, tabel, state data                                               |
+| Tim & akses     | Tabel, form, konfirmasi hapus, notice                                                        |
+| Pengaturan      | Panel 16px, form, switch, dropdown, feedback simpan                                          |
+| Jejak aktivitas | Tabel dan state data bersama                                                                 |
+
+## Responsif dan motion
+
+Kasir menampilkan katalog dan tagihan berdampingan selama lebarnya cukup, lalu menumpuk pada ponsel. Desktop memperbanyak kolom produk; tablet memakai kepadatan yang masih menyisakan target sentuh. Nomor meja dan jenis pesanan tetap dekat tagihan.
+
+Periksa lebar 320, 390, 834, 1024, dan 1440px, termasuk potret dan lanskap tablet. Lebar dokumen harus sama dengan viewport; kategori dan tabel boleh bergulir di area sendiri. Label panjang perlu membungkus. Ruang bawah disediakan untuk bar keranjang dan safe area.
+
+Motion 120ms untuk feedback tombol, 180ms untuk switch/chevron/snackbar, 220ms untuk panel. Motion mengarahkan perhatian ke perubahan state; KPI dan ilustrasi kosong tetap diam. `prefers-reduced-motion` mematikan animasi dan perpindahan.
+
+## Aturan pemeliharaan
+
+1. Ubah token lebih dahulu untuk keputusan sistem, kemudian komponen bersama. Jangan menambahkan override per halaman untuk nilai yang sama.
+2. Referensi eBay Evo dipakai untuk struktur dan pola. Kebutuhan kerja kasir menentukan ukuran, kepadatan, dan prioritas.
+3. Sebelum mengirim: periksa kontras, keyboard, state loading/kosong/gagal, responsif, dan build produksi. Catat batas pengujian dengan jelas.
+4. Perbarui dokumen ini dan `SESSION.md` bila keputusan sistem berubah. Jangan menyimpan password, token, cookie, atau isi konfigurasi rahasia di dokumentasi.

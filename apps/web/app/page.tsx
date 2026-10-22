@@ -15,6 +15,7 @@ import { halmitBrand } from '@pos/contracts';
 import { roleLabels } from './ui-copy';
 import { DashboardAnalytics } from './dashboard-analytics';
 import { Notice, useFeedback } from './feedback';
+import { Illustration } from './ui-illustration';
 import {
   badge,
   BrandLogo,
@@ -358,6 +359,7 @@ export default function Home() {
                 <small>Ruang kerja tim</small>
               </span>
             </div>
+            {initialized === false && <Illustration kind="welcome" compact />}
             <h1>
               {initialized === false ? 'Siapkan kedai Anda' : 'Selamat datang'}
             </h1>

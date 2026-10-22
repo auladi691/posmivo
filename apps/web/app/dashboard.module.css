@@ -5,10 +5,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  background: #fff;
-  border-radius: 20px;
-  padding: 10px 16px;
+  gap: var(--space-4);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
 }
 .period,
 .graphToggle {
@@ -26,13 +27,10 @@
   min-width: 170px;
   font-size: 14px;
   background-color: #fff;
-  min-height: 46px;
+  min-height: var(--control-height);
 }
 .graphToggle {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0 10px 0 16px;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .comparison {
   margin: 10px 4px 12px;
@@ -42,7 +40,7 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-4);
 }
 .cardFooter {
   display: flex;
@@ -64,7 +62,13 @@
   border-radius: 0;
 }
 .chartEmpty {
-  padding: 24px 0 12px;
+  padding: var(--space-5) 0 var(--space-3);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.chartEmpty > div {
+  min-width: 0;
 }
 .chartEmpty strong {
   font-size: 15px;
@@ -77,35 +81,35 @@
   margin: 8px 0 16px;
 }
 .positive {
-  color: #126652;
-  background: #edf9f5;
+  color: var(--green-text);
+  background: var(--green-soft);
 }
 .negative {
-  color: #af3030;
-  background: #fff2f2;
+  color: var(--coral-text);
+  background: var(--coral-soft);
 }
 .neutral {
-  color: #686b72;
-  background: #f8f8f8;
+  color: var(--muted);
+  background: var(--color-background-subtle);
 }
 .upText {
-  color: #126652;
+  color: var(--green-text);
 }
 .downText {
-  color: #af3030;
+  color: var(--coral-text);
 }
 .analysisGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
-  gap: 14px;
-  margin-top: 16px;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
   align-items: start;
 }
 .detailGrid {
   display: grid;
   grid-template-columns: minmax(250px, 1fr) minmax(0, 1.8fr);
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
   align-items: start;
 }
 .chartSummary {
@@ -122,9 +126,10 @@
 .chartPanel,
 .productsPanel {
   min-width: 0;
-  background: #fff;
-  border-radius: 20px;
-  padding: 20px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
   box-shadow: var(--shadow-card);
 }
 .panelTitle {
@@ -135,7 +140,7 @@
   min-height: 46px;
 }
 .panelTitle h2 {
-  font-size: 19px;
+  font-size: var(--text-title);
   font-weight: 600;
   margin: 0;
   letter-spacing: -0.025em;
@@ -152,11 +157,11 @@
   overflow: visible;
 }
 .chart text {
-  fill: #686b72;
+  fill: var(--muted);
   font-size: 12px;
 }
 .gridLine {
-  stroke: #f0f1f3;
+  stroke: var(--line);
   stroke-width: 1;
 }
 .chartLine {
@@ -206,11 +211,11 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
   margin-top: 24px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-sm);
 }
 .productRow {
   display: flex;
@@ -226,8 +231,8 @@
   width: 58px;
   height: 58px;
   flex: none;
-  background: #f8f8f8;
-  border-radius: 12px;
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
 }
@@ -235,7 +240,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
 }
 .productImage svg {
   width: 24px;
@@ -256,11 +261,8 @@
 }
 .productName small {
   display: inline-block;
-  font-size: 11px;
-  color: #126652;
-  background: #edf9f5;
-  border-radius: 999px;
-  padding: 2px 8px;
+  font-size: var(--text-caption);
+  color: var(--muted);
   margin-top: 5px;
 }
 .productRow > span {
@@ -268,7 +270,7 @@
   white-space: nowrap;
 }
 .productRow > span small {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .empty {
@@ -324,7 +326,7 @@
     padding: 16px;
   }
   .cards {
-    gap: 10px;
+    gap: var(--space-3);
   }
   .cardFooter {
     flex-wrap: wrap;
@@ -334,6 +336,9 @@
   }
   .panelTitle {
     flex-wrap: wrap;
+  }
+  .chartEmpty {
+    flex-direction: column;
   }
   .chartStats {
     grid-template-columns: 1fr;

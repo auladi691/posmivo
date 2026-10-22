@@ -448,6 +448,20 @@ export function Cashier() {
           </div>
           {data && visibleProducts.length === 0 && (
             <Empty
+              illustration={activeProducts.length ? 'search' : 'welcome'}
+              action={
+                activeProducts.length ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setCategory('');
+                    }}
+                  >
+                    Tampilkan semua menu
+                  </button>
+                ) : undefined
+              }
               title={
                 activeProducts.length
                   ? 'Menu tidak ditemukan'
@@ -497,7 +511,7 @@ export function Cashier() {
           </div>
           <div className="cartLines">
             {!cart.length ? (
-              <Empty title="Belum ada menu dipilih">
+              <Empty title="Belum ada menu dipilih" illustration="orders">
                 Pilih menu untuk mulai mencatat pesanan.
               </Empty>
             ) : (
@@ -1000,6 +1014,7 @@ export function Orders() {
       </div>
       <Table
         loading={!data && !error}
+        illustration={filter === 'all' ? 'orders' : 'search'}
         rows={
           data?.orders.filter(
             (o: Row) =>
@@ -1009,8 +1024,13 @@ export function Orders() {
         }
         empty={
           filter === 'all'
-            ? 'Belum ada pesanan. Pesanan akan muncul setelah transaksi di kasir.'
-            : 'Tidak ada pesanan dengan status ini. Pilih Semua untuk melihat pesanan lainnya.'
+            ? 'Belum ada pesanan'
+            : 'Tidak ada pesanan dengan status ini'
+        }
+        emptyDescription={
+          filter === 'all'
+            ? 'Pesanan muncul setelah transaksi di kasir.'
+            : 'Pilih Semua untuk melihat pesanan lainnya.'
         }
         columns={[
           {
@@ -1298,7 +1318,8 @@ export function Shifts() {
       <Table
         rows={data?.shifts ?? []}
         loading={!data && !error}
-        empty="Belum ada shift. Buka shift dan masukkan kas awal untuk mulai berjualan."
+        empty="Belum ada shift"
+        emptyDescription="Buka shift dan masukkan kas awal untuk mulai berjualan."
         columns={[
           { label: 'Petugas', render: (s) => s.display_name },
           { label: 'Dibuka', render: (s) => date(s.opened_at) },

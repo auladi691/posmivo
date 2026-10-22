@@ -1,32 +1,4 @@
-:root {
-  color-scheme: light;
-  --primary: #294b38;
-  --primary-deep: #294b38;
-  --primary-soft: #eef3ed;
-  --primary-border: #a7b9a9;
-  --green: #1c8370;
-  --green-text: #126652;
-  --green-soft: #edf9f5;
-  --coral: #fc4a4a;
-  --coral-text: #af3030;
-  --coral-soft: #fff2f2;
-  --ink: #252923;
-  --muted: #656b62;
-  --canvas: #f7f7f2;
-  --line: #e4e7df;
-  --white: #fff;
-  --brand-accent: #294b38;
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
-  --shadow-card: 0 3px 16px rgba(30, 35, 45, 0.025);
-  --shadow-control: 0 2px 8px rgba(30, 35, 45, 0.045);
-  --shadow-float: 0 16px 50px rgba(30, 35, 45, 0.12);
-  --motion-fast: 120ms;
-  --motion-control: 180ms;
-  --motion-panel: 220ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
+@import './design-tokens.css';
 * {
   box-sizing: border-box;
 }
@@ -38,7 +10,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-ui), Arial, sans-serif;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 400;
   line-height: 1.5;
 }
@@ -52,16 +24,16 @@ button,
 .button {
   align-items: center;
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
   color: var(--ink);
   cursor: pointer;
   display: inline-flex;
   font-weight: 500;
   gap: 8px;
   justify-content: center;
-  min-height: 44px;
-  padding: 10px 20px;
+  min-height: var(--control-height);
+  padding: 12px 24px;
   text-decoration: none;
   transition:
     background-color var(--motion-fast) ease,
@@ -73,13 +45,13 @@ button,
 }
 button:hover:not(:disabled),
 .button:hover {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
-  box-shadow: var(--shadow-control);
+  background: var(--color-background-subtle);
+  border-color: var(--color-border-control);
 }
 button:active:not(:disabled),
 .button:active {
   transform: translateY(1px);
+  background: var(--primary-soft);
 }
 button:disabled {
   cursor: not-allowed;
@@ -96,10 +68,19 @@ button:disabled {
   border-color: var(--primary-deep);
   color: #fff;
 }
+.primary:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.primary:active:not(:disabled) {
+  background: var(--primary-deep);
+  color: #fff;
+  filter: brightness(0.86);
+}
 a {
   color: var(--primary-deep);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 a:hover {
   text-decoration: underline;
@@ -107,13 +88,17 @@ a:hover {
 input,
 select,
 textarea {
-  background: #fafbf8;
-  border: 1px solid #858b80;
+  background: var(--white);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
   color: var(--ink);
   max-width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: var(--control-height);
+  padding: 12px 16px;
+  font-size: var(--text-body);
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
 }
 textarea {
   border-radius: var(--radius-sm);
@@ -151,6 +136,11 @@ textarea:focus-visible {
   outline: 3px solid var(--primary-deep);
   outline-offset: 2px;
 }
+.tableWrap:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--primary-deep);
+  outline-offset: 2px;
+}
 .muted {
   color: var(--muted);
   line-height: 1.6;
@@ -171,14 +161,14 @@ p {
   margin-top: 0;
 }
 h1 {
-  font-size: clamp(24px, 2.2vw, 32px);
+  font-size: var(--text-heading);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
   margin-bottom: 10px;
 }
 h2 {
-  font-size: 20px;
+  font-size: var(--text-title);
   font-weight: 600;
   letter-spacing: -0.015em;
   margin-bottom: 16px;
@@ -191,9 +181,10 @@ strong {
   font-weight: 600;
 }
 .statusIcon {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  stroke-width: var(--icon-stroke);
 }
 .notice,
 .toast {
@@ -228,15 +219,16 @@ strong {
 .toastRegion {
   position: fixed;
   z-index: 100;
-  top: max(16px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  width: min(420px, calc(100vw - 32px));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 32px));
   pointer-events: none;
 }
 .toast {
   pointer-events: auto;
   box-shadow: var(--shadow-float);
-  border: 1px solid currentColor;
+  border: 1px solid var(--line);
   animation: panel-enter var(--motion-control) var(--ease-out);
   align-items: center;
 }
@@ -310,7 +302,7 @@ strong {
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  font-size: 17px;
+  font-size: var(--text-body);
   font-weight: 700;
   gap: 10px;
   letter-spacing: -0.03em;
@@ -326,7 +318,7 @@ strong {
 .wordmark small {
   color: var(--muted);
   display: block;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 400;
   letter-spacing: 0;
   margin-top: 4px;
@@ -334,7 +326,7 @@ strong {
 .brandGlyph {
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--brand-accent);
   display: grid;
   flex: 0 0 auto;
@@ -350,14 +342,16 @@ strong {
 .outletCaption {
   color: var(--muted);
   display: block;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   margin-bottom: 8px;
 }
 .outletTrigger {
   background: #fff;
+  border-color: var(--color-border-control);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-control);
-  font-size: 15px;
+  font-size: var(--text-body);
   justify-content: space-between;
   min-height: 52px;
   padding: 12px 18px;
@@ -386,7 +380,7 @@ strong {
   z-index: 5;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   padding: 6px;
   max-height: 240px;
@@ -398,7 +392,7 @@ strong {
   justify-content: space-between;
   min-height: 52px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 12px;
   text-align: left;
   white-space: normal;
@@ -445,7 +439,7 @@ strong {
   gap: 14px;
   padding: 16px;
   background: #f7f7f8;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   margin: 20px 0;
 }
 .brandPreview small {
@@ -471,7 +465,7 @@ strong {
 .navItem {
   background: transparent;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font-size: 16px;
   font-weight: 400;
@@ -482,8 +476,8 @@ strong {
 }
 .navIcon {
   align-items: center;
-  background: #f7f7f7;
-  border-radius: 50%;
+  background: transparent;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   display: inline-flex;
   flex: 0 0 38px;
@@ -493,12 +487,12 @@ strong {
 }
 .navIcon svg {
   fill: none;
-  height: 18px;
+  height: 24px;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
-  width: 18px;
+  stroke-width: var(--icon-stroke);
+  width: 24px;
 }
 .navItem.active {
   background: var(--primary-soft);
@@ -506,14 +500,17 @@ strong {
   color: var(--primary-deep);
 }
 .navItem.active .navIcon {
-  background: var(--primary);
-  color: #fff;
+  background: transparent;
+  color: var(--primary);
+}
+.navItem.active {
+  font-weight: 600;
 }
 .identity {
   align-items: center;
   border-top: 1px solid var(--line);
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 9px;
   margin-top: auto;
   padding: 16px 4px 0;
@@ -526,7 +523,7 @@ strong {
 .identity small {
   color: var(--muted);
   display: block;
-  font-size: 10px;
+  font-size: var(--text-caption);
   margin-top: 2px;
 }
 .avatar {
@@ -567,7 +564,7 @@ strong {
 .topbarStart {
   align-items: center;
   display: flex;
-  gap: 18px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .navigationToggle {
@@ -587,12 +584,12 @@ strong {
   height: 24px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .navigationToggle span {
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .topbarTitle {
   font-size: 22px;
@@ -619,7 +616,7 @@ strong {
   border-radius: 999px;
   color: var(--ink);
   display: flex;
-  font-size: 15px;
+  font-size: var(--text-small);
   gap: 12px;
   min-height: 48px;
   padding: 10px 20px;
@@ -691,7 +688,7 @@ strong {
 .stockAlert,
 .dashboardGrid > section {
   background: var(--white);
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   min-width: 0;
@@ -703,19 +700,19 @@ strong {
 }
 .dashboardBrief .muted,
 .warningText {
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.55;
   margin-bottom: 16px;
 }
 .warningText {
-  color: #b33636;
+  color: var(--coral-text);
 }
 .briefRow,
 .alertItem {
   align-items: center;
   border-top: 1px solid var(--line);
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 12px;
   justify-content: space-between;
   padding: 11px 0;
@@ -727,7 +724,7 @@ strong {
 }
 .dashboardGrid {
   display: grid;
-  gap: 22px;
+  gap: var(--space-5);
   grid-template-columns: minmax(0, 1.8fr) minmax(260px, 0.9fr);
 }
 .sectionTitle {
@@ -741,15 +738,15 @@ strong {
   margin: 0;
 }
 .sectionTitle .muted {
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .dashboardEmpty,
 .empty {
-  background: var(--canvas);
-  border: 1px dashed var(--line);
+  background: var(--white);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   color: var(--muted);
-  padding: 30px 20px;
+  padding: var(--space-6) var(--space-5);
   text-align: center;
 }
 .dashboardEmpty p {
@@ -763,8 +760,8 @@ strong {
   gap: 5px;
 }
 .alertItem small {
-  border-radius: 6px;
-  font-size: 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-caption);
   font-weight: 700;
   padding: 3px 6px;
   width: max-content;
@@ -774,8 +771,8 @@ strong {
   color: #a23131;
 }
 .stockLow {
-  background: #fff3d7;
-  color: #916818;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 .expiryAlert {
   display: grid;
@@ -786,7 +783,7 @@ strong {
 .expiryAlert p,
 .expiryAlertItems span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.6;
 }
 .expiryAlertItems {
@@ -801,7 +798,7 @@ strong {
 }
 .footnote {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.6;
   margin-top: 18px;
 }
@@ -817,17 +814,17 @@ strong {
   width: 100%;
 }
 .toolbar .muted {
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .tableWrap {
   background: var(--white);
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   max-width: 100%;
   overflow-x: auto;
-  padding: 10px 16px;
+  padding: 0;
 }
 .dashboardGrid .tableWrap {
   box-shadow: none;
@@ -847,25 +844,25 @@ table {
   padding: 14px 10px;
 }
 th {
-  background: #f8f8f8;
-  border-bottom: 6px solid #fff;
+  background: var(--color-background-subtle);
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;
-  font-weight: 400;
-  padding: 12px 14px;
+  font-weight: 500;
+  padding: 16px;
   text-transform: none;
   white-space: nowrap;
 }
 th:first-child {
-  border-radius: 24px 0 0 24px;
+  border-radius: var(--radius-md) 0 0 0;
 }
 th:last-child {
-  border-radius: 0 24px 24px 0;
+  border-radius: 0 var(--radius-md) 0 0;
 }
 td {
   border-bottom: 1px solid var(--line);
   font-size: 14px;
-  padding: 12px 14px;
+  padding: 16px;
   vertical-align: middle;
 }
 tbody tr:last-child td {
@@ -876,7 +873,7 @@ tbody tr:hover td {
 }
 td:last-child,
 th:last-child {
-  padding-right: 0;
+  padding-right: 16px;
 }
 td strong {
   font-weight: 500;
@@ -943,27 +940,27 @@ td > button {
   padding: 8px 14px;
 }
 .danger {
-  border-color: #f2bcbc;
-  color: #b93232;
+  border-color: var(--coral-text);
+  color: var(--coral-text);
 }
 .danger:hover:not(:disabled) {
   background: var(--coral-soft);
   border-color: #df7b7b;
 }
 .badge {
-  background: #f4f4f5;
+  background: var(--color-background-subtle);
   border-radius: 999px;
-  color: #565960;
+  color: var(--muted);
   display: inline-block;
-  font-size: 12px;
-  font-weight: 400;
-  padding: 5px 12px;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 4px 12px;
   white-space: nowrap;
 }
 .badge.paid,
 .badge.served {
   background: var(--green-soft);
-  color: #147360;
+  color: var(--green-text);
 }
 .badge.refunded,
 .badge.voided {
@@ -975,11 +972,11 @@ td > button {
   color: var(--primary-deep);
 }
 .badge.preparing {
-  background: #fff3d7;
-  color: #8b671e;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 .badge.queued {
-  background: #eef1f6;
+  background: var(--color-background-subtle);
 }
 .spaced {
   margin-top: 32px;
@@ -991,15 +988,36 @@ td > button {
   margin-bottom: 9px;
 }
 .empty h3 {
-  color: #38445c;
-  font-size: 18px;
-  margin-bottom: 7px;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 .empty p {
-  font-size: 12px;
+  font-size: var(--text-small);
   line-height: 1.6;
   margin: 0 auto;
   max-width: 330px;
+}
+.uiIllustration {
+  display: block;
+  width: 160px;
+  height: 112px;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.uiIllustrationCompact {
+  width: 112px;
+  height: 78px;
+}
+.empty > .uiIllustration {
+  margin: 0 auto 16px;
+}
+.emptyAction {
+  margin-top: 16px;
+}
+.authFormContent > .uiIllustration {
+  margin-bottom: 16px;
 }
 .error {
   background: var(--coral-soft);
@@ -1024,21 +1042,21 @@ td > button {
   padding: 18px;
 }
 .success p {
-  color: #397b6e;
-  font-size: 12px;
+  color: var(--green-text);
+  font-size: var(--text-small);
   margin: 4px 0 0;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-2);
   margin-bottom: 16px;
 }
 .field > span {
-  color: #42506a;
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
 }
 .formGrid {
   display: grid;
@@ -1069,13 +1087,14 @@ td > button {
 }
 .settingsGrid {
   display: grid;
-  gap: 28px;
+  gap: var(--space-5);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .settingsGrid > section {
   min-width: 0;
   padding: 24px;
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: #fff;
 }
 .settingsGrid .formFooter {
@@ -1154,13 +1173,13 @@ td > button {
   gap: 10px;
   flex-shrink: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .toggleRow {
   align-items: center;
   border-bottom: 1px solid var(--line);
   display: flex;
-  font-size: 13px;
+  font-size: var(--text-small);
   gap: 16px;
   justify-content: space-between;
   padding: 15px 0;
@@ -1168,7 +1187,7 @@ td > button {
 .toggleRow small {
   color: var(--muted);
   display: block;
-  font-size: 12px;
+  font-size: var(--text-caption);
   margin-top: 4px;
 }
 .toggleRow > span:first-child {
@@ -1182,8 +1201,8 @@ td > button {
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-sm);
-  color: #435472;
-  font-size: 12px;
+  color: var(--ink);
+  font-size: var(--text-small);
   line-height: 1.65;
   margin-top: 20px;
   padding: 15px;
@@ -1195,7 +1214,7 @@ td > button {
   max-width: 650px;
 }
 pre {
-  font-size: 10px;
+  font-size: var(--text-caption);
   max-width: 300px;
   white-space: pre-wrap;
 }
@@ -1207,16 +1226,16 @@ pre {
 dialog {
   background: var(--white);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   color: var(--ink);
-  max-height: min(90vh, 780px);
+  max-height: min(90dvh, 780px);
   overflow: auto;
-  padding: 28px;
+  padding: var(--space-5);
   width: min(560px, calc(100vw - 28px));
 }
 dialog::backdrop {
-  background: rgba(24, 42, 74, 0.4);
+  background: rgb(37 41 35 / 42%);
 }
 /* Entry only: closing stays immediate so focus and actions are never delayed. */
 dialog[open] {
@@ -1329,7 +1348,7 @@ dialog[open]::backdrop {
 }
 .categoryTiles {
   display: flex;
-  gap: 12px;
+  gap: var(--space-2);
   overflow-x: auto;
   padding: 2px 2px 12px;
   scrollbar-width: thin;
@@ -1337,18 +1356,18 @@ dialog[open]::backdrop {
 .categoryTiles button {
   align-items: flex-start;
   background: #fff;
-  border: 1px solid transparent;
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   flex: 1 0 152px;
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   font-size: 14px;
   font-weight: 400;
-  gap: 6px;
+  gap: var(--space-2);
   justify-content: flex-start;
   min-height: 76px;
-  padding: 10px;
+  padding: 12px;
   text-align: left;
   white-space: normal;
 }
@@ -1356,6 +1375,7 @@ dialog[open]::backdrop {
   background: var(--primary-soft);
   border-color: var(--primary);
   color: var(--primary-deep);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 .categoryIcon {
   background: #f6f6f6;
@@ -1395,6 +1415,7 @@ dialog[open]::backdrop {
   min-height: 44px;
   padding: 0;
   font-size: 22px;
+  border-radius: 50%;
 }
 .mobileCartBar {
   display: none;
@@ -1405,7 +1426,8 @@ dialog[open]::backdrop {
   z-index: 1;
   align-items: center;
   background: #fff;
-  border-radius: 999px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
   display: flex;
   margin: 6px 0 16px;
   min-height: 52px;
@@ -1417,6 +1439,13 @@ dialog[open]::backdrop {
   flex: 1;
   font-size: 16px;
   min-width: 0;
+}
+.catalogSearch:focus-within {
+  outline: 3px solid var(--primary-deep);
+  outline-offset: 2px;
+}
+.catalogSearch input:focus-visible {
+  outline: none;
 }
 .catalogSearch svg {
   flex: none;
@@ -1443,18 +1472,18 @@ dialog[open]::backdrop {
   margin-bottom: 22px;
 }
 .tabs button {
-  background: #f4f6fa;
-  border-color: transparent;
-  border-radius: 16px;
+  background: var(--white);
+  border-color: var(--color-border-control);
+  border-radius: var(--radius-full);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   min-height: 44px;
   padding: 9px 15px;
 }
 .tabs button.selected {
   background: var(--primary-soft);
-  border-color: var(--primary-border);
-  box-shadow: inset 0 0 0 1px var(--primary-border);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
   color: var(--primary-deep);
 }
 .inventoryNavigation {
@@ -1474,20 +1503,20 @@ dialog[open]::backdrop {
 }
 .productGrid {
   display: grid;
-  gap: 12px;
+  gap: var(--space-4);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .product {
   align-items: stretch;
   background: var(--white);
-  border: 1px solid transparent;
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   min-width: 0;
-  padding: 10px;
+  padding: 12px;
   text-align: left;
   white-space: normal;
 }
@@ -1498,8 +1527,8 @@ dialog[open]::backdrop {
 }
 .productImage {
   aspect-ratio: 1.25;
-  background: #f5f5f5;
-  border-radius: 12px;
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-md);
   height: auto;
   margin: 0 0 12px;
   object-fit: cover;
@@ -1515,8 +1544,8 @@ dialog[open]::backdrop {
 }
 .product > strong {
   color: var(--ink);
-  font-size: 17px;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: 600;
   line-height: 1.3;
   margin-bottom: 12px;
 }
@@ -1529,17 +1558,17 @@ dialog[open]::backdrop {
   margin-top: auto;
 }
 .productMeta small {
-  background: var(--canvas);
-  border-radius: 999px;
+  background: transparent;
+  border-radius: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 400;
-  padding: 3px 8px;
+  padding: 0;
 }
 .productMeta > span {
   color: var(--ink);
-  font-size: 17px;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: 600;
   white-space: nowrap;
 }
 .product i {
@@ -1556,8 +1585,8 @@ dialog[open]::backdrop {
 }
 .cart {
   background: var(--white);
-  border: 0;
-  border-radius: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -1565,7 +1594,7 @@ dialog[open]::backdrop {
   grid-row: 1 / span 2;
   min-height: 0;
   overflow: auto;
-  padding: 20px;
+  padding: 24px;
 }
 .cartHeader {
   align-items: center;
@@ -1576,7 +1605,7 @@ dialog[open]::backdrop {
 }
 .cartHeader h2 {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   margin: 0;
 }
 .orderReceiptIcon {
@@ -1593,7 +1622,7 @@ dialog[open]::backdrop {
   font-size: 13px;
 }
 .orderTypes {
-  background: #f7f7f8;
+  background: var(--color-background-subtle);
   border-radius: 999px;
   display: flex;
   flex-shrink: 0;
@@ -1614,6 +1643,8 @@ dialog[open]::backdrop {
   background: var(--white);
   box-shadow: var(--shadow-control);
   color: var(--primary-deep);
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
 }
 .cartLines {
   flex: 1 1 140px;
@@ -1637,7 +1668,7 @@ dialog[open]::backdrop {
 .cartThumbnail {
   aspect-ratio: 1;
   background: #f6f6f6;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   width: 64px;
 }
@@ -1670,8 +1701,8 @@ dialog[open]::backdrop {
   margin-top: 10px;
 }
 .quantity button {
-  background: #f7f7f7;
-  border-color: transparent;
+  background: var(--white);
+  border-color: var(--color-border-control);
   border-radius: 50%;
   font-size: 18px;
   height: 44px;
@@ -1680,7 +1711,7 @@ dialog[open]::backdrop {
   width: 44px;
 }
 .quantity span {
-  font-size: 12px;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   min-width: 16px;
   text-align: center;
@@ -1716,8 +1747,8 @@ dialog[open]::backdrop {
   padding: 0 4px;
 }
 .cartCheckout > .primary {
-  font-size: 17px;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: 600;
   min-height: 56px;
 }
 .cartCheckout .totalLine {
@@ -1739,7 +1770,7 @@ dialog[open]::backdrop {
 .tableTabs {
   background: #fff;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   grid-column: 1;
   margin: 0;
   max-height: 240px;
@@ -1763,7 +1794,7 @@ dialog[open]::backdrop {
   margin-bottom: 10px;
 }
 .tableTabs .cartHeader h2 {
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 .tableTab {
   align-items: center;
@@ -1779,7 +1810,7 @@ dialog[open]::backdrop {
 .tableTab small {
   color: var(--muted);
   display: block;
-  font-size: 10px;
+  font-size: var(--text-caption);
   margin-top: 3px;
 }
 .receiptTotals {
@@ -1806,7 +1837,7 @@ dialog[open]::backdrop {
   width: 100%;
 }
 .orderDetail h3 {
-  font-size: 15px;
+  font-size: var(--text-body);
   margin: 22px 0 9px;
 }
 .detailList {
@@ -1816,7 +1847,7 @@ dialog[open]::backdrop {
   align-items: start;
   border-bottom: 1px solid var(--line);
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 16px;
   justify-content: space-between;
   padding: 11px 0;
@@ -1824,7 +1855,7 @@ dialog[open]::backdrop {
 .detailList small {
   color: var(--muted);
   display: block;
-  font-size: 10px;
+  font-size: var(--text-caption);
   margin-top: 4px;
 }
 .reportFilters {
@@ -1833,9 +1864,9 @@ dialog[open]::backdrop {
 }
 .reportFilters label {
   align-items: center;
-  color: #546178;
+  color: var(--muted);
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 600;
   gap: 8px;
 }
@@ -1845,8 +1876,8 @@ dialog[open]::backdrop {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
   min-height: 100dvh;
-  padding: 28px;
-  gap: 16px;
+  padding: 32px;
+  gap: 24px;
 }
 .authStory,
 .authForm {
@@ -1916,7 +1947,7 @@ dialog[open]::backdrop {
   border: 1px solid #858890;
   box-shadow: none;
   padding: 12px 18px;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 .passwordInput {
   position: relative;
@@ -1942,15 +1973,16 @@ dialog[open]::backdrop {
   display: block;
   width: 22px;
   height: 22px;
+  stroke-width: var(--icon-stroke);
 }
 .passwordField small {
   color: var(--muted);
   line-height: 1.5;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .authForm .formFooter button {
   min-height: 52px;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 .authHelp {
   border-top: 1px solid var(--line);
@@ -1990,7 +2022,8 @@ dialog[open]::backdrop {
 .dashboardOrders {
   background: #fff;
   padding: 22px;
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   min-width: 0;
 }
@@ -2007,7 +2040,7 @@ dialog[open]::backdrop {
   padding-bottom: 0;
 }
 .dashboardOperations h3 {
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 500;
   margin: 0 0 8px;
   line-height: 1.5;
@@ -2075,7 +2108,7 @@ dialog[open]::backdrop {
   align-items: center;
   gap: 16px;
   margin-bottom: 28px;
-  font-size: 17px;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 .authBrand .brandLogo {
@@ -2203,7 +2236,7 @@ dialog[open]::backdrop {
   }
   .product > strong,
   .productMeta > span {
-    font-size: 15px;
+    font-size: var(--text-body);
   }
   .productMeta {
     align-items: flex-start;
@@ -2288,7 +2321,7 @@ dialog[open]::backdrop {
     padding: 10px 12px;
   }
   .navigationToggle span {
-    display: none;
+    display: inline;
   }
   .pageContent {
     padding: 18px 16px 32px;
@@ -2364,11 +2397,11 @@ dialog[open]::backdrop {
     font-size: 16px;
   }
   .productGrid {
-    gap: 10px;
+    gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .product {
-    padding: 9px;
+    padding: 12px;
   }
   .product > strong {
     font-size: 16px;
@@ -2470,20 +2503,38 @@ dialog[open]::backdrop {
 }
 @media (max-width: 520px) {
   .toastRegion {
-    top: max(12px, env(safe-area-inset-top));
-    right: 12px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     width: calc(100vw - 24px);
+  }
+  .topbarTitle {
+    font-size: 16px;
+  }
+  .navigationToggle {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .navigationToggle span {
+    font-size: 12px;
+  }
+  .navigationToggle svg {
+    width: 20px;
+    height: 20px;
   }
   .confirmationActions button {
     flex: 1 1 120px;
   }
   .authBrand {
     gap: 12px;
-    font-size: 15px;
+    font-size: var(--text-body);
   }
   .authBrand .brandLogo {
     width: 88px;
     height: 88px;
+  }
+}
+@media (max-width: 760px) {
+  body:has(.mobileCartBar) .toastRegion {
+    bottom: calc(104px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {

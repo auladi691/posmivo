@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { keepDialogFocus } from './dialog-focus';
 
 type Tone = 'success' | 'error' | 'info';
 type Confirmation = {
@@ -144,7 +145,16 @@ function ConfirmationDialog({
   const titleId = useId(),
     descriptionId = useId();
   useEffect(() => {
-    ref.current?.showModal();
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   async function run() {
     if (lock.current) return;
@@ -170,6 +180,7 @@ function ConfirmationDialog({
     <dialog
       ref={ref}
       className="confirmationDialog"
+      onKeyDown={keepDialogFocus}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(e) => {

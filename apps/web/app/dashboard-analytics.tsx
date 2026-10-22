@@ -5,6 +5,7 @@ import { Row, rupiah } from './lib';
 import { Switch } from './components';
 import styles from './dashboard.module.css';
 import { SummaryCard } from './summary-card';
+import { Illustration } from './ui-illustration';
 
 const metrics = [
   { key: 'revenue', label: 'Penerimaan' },
@@ -261,16 +262,19 @@ export function DashboardAnalytics({
               </svg>
             ) : (
               <div className={styles.chartEmpty}>
-                <strong>Belum ada penjualan pada periode ini</strong>
-                <p>
-                  Grafik muncul setelah ada pesanan dibayar. Pilih periode lain
-                  untuk melihat penjualan sebelumnya.
-                </p>
-                {days !== 30 && (
-                  <button type="button" onClick={() => onPeriodChange(30)}>
-                    Lihat 30 hari terakhir
-                  </button>
-                )}
+                <Illustration kind="sales" compact />
+                <div>
+                  <strong>Belum ada penjualan pada periode ini</strong>
+                  <p>
+                    Grafik muncul setelah ada pesanan dibayar. Pilih periode
+                    lain untuk melihat penjualan sebelumnya.
+                  </p>
+                  {days !== 30 && (
+                    <button type="button" onClick={() => onPeriodChange(30)}>
+                      Lihat 30 hari terakhir
+                    </button>
+                  )}
+                </div>
               </div>
             )}
             <details className={styles.details}>

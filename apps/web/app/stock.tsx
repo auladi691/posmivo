@@ -54,11 +54,13 @@ export function Catalog() {
       </div>
       <Table
         rows={products}
+        illustration={search ? 'search' : 'welcome'}
         loading={!data && !error}
-        empty={
+        empty={search ? 'Menu tidak ditemukan' : 'Belum ada menu'}
+        emptyDescription={
           search
-            ? 'Tidak ada menu yang cocok. Coba nama atau SKU lain.'
-            : 'Belum ada menu. Tambahkan menu pertama untuk mulai mengatur resep.'
+            ? 'Coba nama atau SKU lain.'
+            : 'Tambahkan menu pertama untuk mulai mengatur resep.'
         }
         columns={[
           {
@@ -491,15 +493,17 @@ export function Inventory() {
             <span className="muted">Stok outlet aktif</span>
           </div>
           <Table
+            illustration={search ? 'search' : 'inventory'}
             rows={
               data?.ingredients.filter((i: Row) =>
                 i.name.toLowerCase().includes(search.toLowerCase()),
               ) ?? []
             }
-            empty={
+            empty={search ? 'Bahan tidak ditemukan' : 'Belum ada bahan baku'}
+            emptyDescription={
               search
-                ? 'Tidak ada bahan yang cocok. Coba nama lain.'
-                : 'Belum ada bahan baku. Tambahkan bahan untuk mulai mencatat stok.'
+                ? 'Coba nama bahan lain.'
+                : 'Tambahkan bahan untuk mulai mencatat stok.'
             }
             columns={[
               {
@@ -618,6 +622,9 @@ export function Inventory() {
             </div>
           </div>
           <Table
+            illustration={
+              historySearch || historyFilter !== 'all' ? 'search' : 'inventory'
+            }
             rows={
               data?.movements.filter(
                 (movement: Row) =>
@@ -630,8 +637,13 @@ export function Inventory() {
             }
             empty={
               historySearch || historyFilter !== 'all'
-                ? 'Tidak ada catatan yang cocok. Ubah pencarian atau pilih Semua perubahan.'
-                : 'Belum ada perubahan stok. Riwayat akan muncul setelah penerimaan atau penjualan.'
+                ? 'Catatan tidak ditemukan'
+                : 'Belum ada perubahan stok'
+            }
+            emptyDescription={
+              historySearch || historyFilter !== 'all'
+                ? 'Ubah pencarian atau pilih Semua perubahan.'
+                : 'Riwayat muncul setelah penerimaan bahan atau penjualan.'
             }
             columns={[
               {
