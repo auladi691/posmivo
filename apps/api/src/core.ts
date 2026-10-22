@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Sql } from '@pos/database';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
+import { halmitBrand, isBrandLogoUrl, isQrisImageUrl } from '@pos/contracts';
 export const id = z.string().uuid();
 export const name = z.string().trim().min(1).max(160);
 export const money = z.coerce.number().int().min(0).max(100_000_000);
@@ -96,7 +96,12 @@ export const settingsSchema = z.object({
   taxPercent: z.number().min(0).max(30).default(0),
   servicePercent: z.number().min(0).max(30).default(0),
   qrisImageUrl: z
-    .union([z.literal(''), z.string().url().startsWith('https://')])
+    .string()
+    .max(5_000_000)
+    .refine(
+      (value) => isQrisImageUrl(value),
+      'Gunakan berkas gambar (PNG/JPG/WebP) atau tautan HTTPS yang valid.',
+    )
     .default(''),
   allowNegativeStock: z.boolean().default(false),
 });

@@ -29,6 +29,16 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'settings.manage');
     const d = settingsSchema.parse(req.body);
     return mutate(app.sql, req, async (tx) => {
+      if (
+        !d.qrisImageUrl &&
+        (
+          await tx`select id from feature_flags where organization_id=${req.user.organizationId} and key='payments.qris_static' and enabled=true limit 1`
+        ).length
+      )
+        fail(
+          409,
+          'Nonaktifkan QRIS statis sebelum menghapus gambar QRIS resmi.',
+        );
       await tx`update organizations set name=${d.name},settings=${tx.json(d)},updated_at=now() where id=${req.user.organizationId}`;
       await audit(
         tx,
@@ -65,6 +75,19 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           await tx`select distinct on (key) key,enabled from feature_flags where organization_id=${req.user.organizationId} and key in ('catalog','inventory') and (outlet_id is null or outlet_id=${d.outletId}) order by key,outlet_id nulls last`;
         if (dependencies.length < 2 || dependencies.some((f) => !f.enabled))
           fail(409, 'Aktifkan katalog dan inventory sebelum resep.');
+      }
+      if (d.enabled && d.key === 'payments.qris_static') {
+        const [organization] =
+          await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+        const settings = settingsSchema.parse({
+          name: organization!.name,
+          ...organization!.settings,
+        });
+        if (!settings.qrisImageUrl)
+          fail(
+            409,
+            'Simpan gambar QRIS resmi sebelum mengaktifkan QRIS statis.',
+          );
       }
       if (
         !d.enabled &&

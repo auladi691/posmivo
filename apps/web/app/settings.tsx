@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
@@ -449,7 +449,72 @@ export function Settings() {
     [savingFeature, setSavingFeature] = useState(''),
     [nameDraft, setNameDraft] = useState<string | null>(null),
     [logoDraft, setLogoDraft] = useState<string | null>(null),
-    [colorDraft, setColorDraft] = useState<string | null>(null);
+    [colorDraft, setColorDraft] = useState<string | null>(null),
+    [qrisDraft, setQrisDraft] = useState<string | null>(null),
+    [qrisUploadError, setQrisUploadError] = useState(''),
+    [failedQrisUrl, setFailedQrisUrl] = useState(''),
+    [loadedQrisUrl, setLoadedQrisUrl] = useState('');
+  const qrisFileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleQrisFileChange(file: File) {
+    setQrisUploadError('');
+    if (
+      !['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(
+        file.type,
+      )
+    ) {
+      setQrisUploadError(
+        'Pilih berkas gambar dengan format PNG, JPG, atau WebP.',
+      );
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setQrisUploadError('Ukuran berkas gambar maksimal 5 MB.');
+      return;
+    }
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () =>
+          reject(new Error('Gagal membaca berkas gambar.'));
+        reader.onload = () => {
+          const result = reader.result as string;
+          const img = new Image();
+          img.onerror = () => reject(new Error('Gagal memproses gambar.'));
+          img.onload = () => {
+            const maxDim = 1200;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(result);
+            ctx.drawImage(img, 0, 0, width, height);
+            const optimized = canvas.toDataURL('image/png');
+            resolve(optimized.length < result.length ? optimized : result);
+          };
+          img.src = result;
+        };
+        reader.readAsDataURL(file);
+      });
+      setQrisDraft(dataUrl);
+      setFailedQrisUrl('');
+      setLoadedQrisUrl(dataUrl);
+    } catch (err) {
+      setQrisUploadError(
+        err instanceof Error ? err.message : 'Gagal memproses gambar.',
+      );
+    }
+  }
   async function done() {
     await refresh();
     if (!(await reload())) {
@@ -505,8 +570,20 @@ export function Settings() {
                 label="Simpan pengaturan kedai"
                 submit={async (d) => {
                   setMessage('');
+                  const qrisImageUrl = String(d.qrisImageUrl ?? '').trim();
+                  if (
+                    qrisImageUrl &&
+                    !qrisImageUrl.startsWith('data:image/') &&
+                    loadedQrisUrl !== qrisImageUrl
+                  )
+                    throw new Error(
+                      failedQrisUrl === qrisImageUrl
+                        ? 'Gambar QRIS tidak dapat dimuat. Periksa berkas sebelum menyimpan.'
+                        : 'Tunggu sampai pratinjau gambar QRIS selesai dimuat.',
+                    );
                   await api('/settings', 'PUT', {
                     ...d,
+                    qrisImageUrl,
                     taxPercent: Number(d.taxPercent),
                     servicePercent: Number(d.servicePercent),
                     allowNegativeStock: d.allowNegativeStock === 'true',
@@ -585,14 +662,144 @@ export function Settings() {
                     value={data.settings.servicePercent}
                   />
                 </div>
-                <Field
-                  label="Tautan gambar QRIS kedai (HTTPS)"
-                  name="qrisImageUrl"
-                  type="url"
-                  value={data.settings.qrisImageUrl}
-                  required={false}
-                  pattern="https://.*"
-                />
+                <div className="field">
+                  <span>Gambar QRIS resmi</span>
+                  <input
+                    type="hidden"
+                    name="qrisImageUrl"
+                    value={
+                      qrisDraft !== null
+                        ? qrisDraft
+                        : data.settings.qrisImageUrl || ''
+                    }
+                  />
+                  <input
+                    ref={qrisFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleQrisFileChange(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <div className="qrisUploadContainer">
+                    {(() => {
+                      const url = qrisDraft ?? data.settings.qrisImageUrl;
+                      if (!url) {
+                        return (
+                          <div className="qrisUploadEmpty">
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => qrisFileInputRef.current?.click()}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                width="18"
+                                height="18"
+                                aria-hidden="true"
+                              >
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                              </svg>
+                              Unggah Berkas QRIS
+                            </button>
+                            <p className="footnote">
+                              Pilih berkas gambar QRIS merchant resmi (PNG, JPG,
+                              atau WebP). Langsung diunggah tanpa perlu tautan.
+                            </p>
+                          </div>
+                        );
+                      }
+                      if (failedQrisUrl === url) {
+                        return (
+                          <div className="qrisSettingsPreview" role="alert">
+                            <div className="qrisPreviewContent">
+                              <strong>Gambar QRIS tidak dapat dimuat</strong>
+                              <p>
+                                Berkas gambar mungkin rusak atau tidak didukung.
+                              </p>
+                              <div className="qrisActionButtons">
+                                <button
+                                  type="button"
+                                  className="button"
+                                  onClick={() =>
+                                    qrisFileInputRef.current?.click()
+                                  }
+                                >
+                                  Pilih Berkas Lain
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button qrisDeleteBtn"
+                                  onClick={() => {
+                                    setQrisDraft('');
+                                    setLoadedQrisUrl('');
+                                    setFailedQrisUrl('');
+                                  }}
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="qrisSettingsPreview" aria-live="polite">
+                          <img
+                            src={url}
+                            alt="Pratinjau QRIS merchant"
+                            referrerPolicy="no-referrer"
+                            onError={() => setFailedQrisUrl(url)}
+                            onLoad={() => setLoadedQrisUrl(url)}
+                          />
+                          <div className="qrisPreviewContent">
+                            <strong>Pratinjau QRIS merchant</strong>
+                            <p>
+                              {qrisDraft !== null
+                                ? 'Gambar baru siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
+                                : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.'}
+                            </p>
+                            <div className="qrisActionButtons">
+                              <button
+                                type="button"
+                                className="button"
+                                onClick={() =>
+                                  qrisFileInputRef.current?.click()
+                                }
+                              >
+                                Ganti Gambar
+                              </button>
+                              <button
+                                type="button"
+                                className="button qrisDeleteBtn"
+                                onClick={() => {
+                                  setQrisDraft('');
+                                  setLoadedQrisUrl('');
+                                  setFailedQrisUrl('');
+                                }}
+                              >
+                                Hapus QRIS
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  {qrisUploadError && (
+                    <small className="fieldError" role="alert">
+                      {qrisUploadError}
+                    </small>
+                  )}
+                </div>
                 <Field
                   label="Kebijakan stok saat penjualan"
                   name="allowNegativeStock"
@@ -656,6 +863,12 @@ export function Settings() {
                       );
                     return !dependencyFlag?.enabled;
                   });
+                const qrisImageUnavailable =
+                  key === 'payments.qris_static' &&
+                  (!data.settings.qrisImageUrl ||
+                    failedQrisUrl === data.settings.qrisImageUrl);
+                const qrisConfigurationBlocked =
+                  qrisImageUnavailable && !flag?.enabled;
                 const enabled =
                   !!flag?.enabled && !recipeBlocked && !unavailable;
                 return (
@@ -665,13 +878,17 @@ export function Settings() {
                       <small>
                         {unavailable
                           ? 'Belum tersedia'
-                          : recipeBlocked
-                            ? 'Aktifkan katalog dan persediaan untuk memakai resep'
-                            : scope && flag === global
-                              ? 'Mengikuti pengaturan dasar kedai'
-                              : scope
-                                ? 'Pengaturan khusus outlet'
-                                : 'Pengaturan dasar semua outlet'}
+                          : qrisImageUnavailable && flag?.enabled
+                            ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau perbaiki tautannya'
+                            : qrisConfigurationBlocked
+                              ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
+                              : recipeBlocked
+                                ? 'Aktifkan katalog dan persediaan untuk memakai resep'
+                                : scope && flag === global
+                                  ? 'Mengikuti pengaturan dasar kedai'
+                                  : scope
+                                    ? 'Pengaturan khusus outlet'
+                                    : 'Pengaturan dasar semua outlet'}
                       </small>
                     </span>
                     <span className="toggleState">
@@ -685,7 +902,10 @@ export function Settings() {
                       <Switch
                         label={featureLabels[key]}
                         disabled={
-                          unavailable || recipeBlocked || !!savingFeature
+                          unavailable ||
+                          recipeBlocked ||
+                          qrisConfigurationBlocked ||
+                          !!savingFeature
                         }
                         checked={enabled}
                         onChange={async (checked) => {
@@ -712,8 +932,10 @@ export function Settings() {
               })}
               {savingFeature && <p role="status">Menyimpan fitur…</p>}
               <div className="note">
-                Kasir perlu memeriksa dana masuk saat menerima QRIS statis. QRIS
-                dinamis dan transaksi tanpa internet belum tersedia.
+                Pada QRIS statis, pelanggan memasukkan nominal sesuai total
+                tagihan. Kasir perlu memeriksa dana masuk di aplikasi merchant
+                sebelum mencatat pembayaran. QRIS dinamis dan transaksi tanpa
+                internet belum tersedia.
               </div>
             </section>
           </div>

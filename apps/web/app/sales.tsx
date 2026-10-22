@@ -885,7 +885,10 @@ export function Cashier() {
                   total={quote.grandTotal}
                   qrisUrl={me.organization.settings.qrisImageUrl}
                   hasCash={has('payments.cash')}
-                  hasQris={has('payments.qris_static')}
+                  hasQris={
+                    has('payments.qris_static') &&
+                    Boolean(me.organization.settings.qrisImageUrl)
+                  }
                   pay={pay}
                   busy={busy}
                 />
@@ -913,7 +916,16 @@ function PaymentForm({
   busy: boolean;
 }) {
   const [method, setMethod] = useState(hasCash ? 'cash' : 'qris_static'),
-    [tendered, setTendered] = useState(total);
+    [tendered, setTendered] = useState(total),
+    [failedQrisUrl, setFailedQrisUrl] = useState('');
+  const qrisImageFailed = method === 'qris_static' && failedQrisUrl === qrisUrl;
+  if (!hasCash && !hasQris)
+    return (
+      <Notice>
+        Tidak ada metode pembayaran yang siap digunakan. Minta owner memeriksa
+        fitur pembayaran dan konfigurasi QRIS di Pengaturan.
+      </Notice>
+    );
   return (
     <form
       onSubmit={(e) => {
@@ -929,7 +941,12 @@ function PaymentForm({
         options={[
           ...(hasCash ? [{ value: 'cash', label: 'Tunai' }] : []),
           ...(hasQris
-            ? [{ value: 'qris_static', label: 'QRIS · konfirmasi manual' }]
+            ? [
+                {
+                  value: 'qris_static',
+                  label: 'QRIS statis · verifikasi manual',
+                },
+              ]
             : []),
         ]}
       />
@@ -951,21 +968,52 @@ function PaymentForm({
         </>
       ) : (
         <>
-          {qrisUrl && (
-            <img className="qris" src={qrisUrl} alt="Kode QRIS merchant" />
-          )}
-          <Field label="Referensi pembayaran" name="reference" />
+          <div className="qrisPaymentPanel">
+            {qrisImageFailed ? (
+              <Notice>
+                Gambar QRIS tidak dapat dimuat. Pilih pembayaran tunai atau
+                minta owner memperbaiki tautan QRIS di Pengaturan.
+              </Notice>
+            ) : (
+              <img
+                className="qris"
+                src={qrisUrl}
+                alt="Kode QRIS merchant Halmit"
+                referrerPolicy="no-referrer"
+                onError={() => setFailedQrisUrl(qrisUrl)}
+              />
+            )}
+            <div className="qrisAmount">
+              <span>Nominal yang dimasukkan pelanggan</span>
+              <strong>{rupiah(total)}</strong>
+              <small>
+                QRIS statis tidak mengisi nominal otomatis. Cocokkan total
+                sebelum pelanggan mengirim pembayaran.
+              </small>
+            </div>
+          </div>
+          <Field
+            label="Referensi dari aplikasi merchant"
+            name="reference"
+            autoComplete="off"
+          />
           <label className="checkRow">
             <input type="checkbox" name="confirmed" required />
-            <span>Saya sudah memeriksa dana masuk di aplikasi merchant.</span>
+            <span>
+              Dana dengan nominal yang sesuai sudah masuk di aplikasi merchant.
+            </span>
           </label>
         </>
       )}
       <button
         className="primary full"
-        disabled={busy || (!hasCash && !hasQris)}
+        disabled={busy || (!hasCash && !hasQris) || qrisImageFailed}
       >
-        {busy ? 'Mencatat pembayaran…' : 'Konfirmasi pembayaran'}
+        {busy
+          ? 'Mencatat pembayaran…'
+          : method === 'qris_static'
+            ? 'Dana masuk, catat pembayaran'
+            : 'Konfirmasi pembayaran tunai'}
       </button>
     </form>
   );

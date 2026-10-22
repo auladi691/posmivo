@@ -2,7 +2,18 @@
 
 Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
 
-## Status terbaru: adaptasi eBay Evo dan ilustrasi Halmit
+## Status terbaru: direct upload gambar QRIS dan integrasi QRIS CILA STORE
+
+22 Oktober 2026. Fitur input URL teks QRIS telah ditingkatkan menjadi **Direct Upload** gambar langsung dari komputer/perangkat tanpa memerlukan URL eksternal:
+
+- **Kontrak & Keamanan**: `isQrisImageUrl` di `@pos/contracts` mengizinkan format Base64 Data URL (`data:image/png|jpeg|jpg|webp`), aset statis bawaan (`/images/qris.png`), dan URL HTTPS, sambil memblokir format berbahaya (skrip `javascript:`, SVG dengan XSS, atau payload besar melebihi 5MB).
+- **API Fastify**: `settingsSchema` di `apps/api/src/core.ts` telah disesuaikan dengan `isQrisImageUrl`, dan `bodyLimit` Fastify ditingkatkan menjadi 5MB untuk menerima payload upload gambar Base64 secara aman.
+- **UI Pengaturan**: `apps/web/app/settings.tsx` menyediakan tombol "Unggah Berkas QRIS" langsung (file picker PNG/JPG/WebP), kompresi/optimasi kanvas otomatis di sisi klien (maksimal 1200px agar tetap tajam saat di-scan kamera pelanggan namun ringan <250KB), pratinjau instan, tombol "Ganti Gambar", dan tombol "Hapus QRIS".
+- **Aset & Data Aktual**: Gambar QRIS GoPay Merchant resmi milik pemilik ("CILA STORE" - NMID ID1026621847387) telah diarsipkan ke `apps/web/public/images/qris.png`, disimpan ke database lokal `organizations.settings.qrisImageUrl`, dan feature flag `payments.qris_static` telah diaktifkan.
+- **Penyederhanaan UI Login**: Teks bantuan akun ("Butuh bantuan masuk? Hubungi pemilik kedai...") dan garis pemisahnya telah dihilangkan dari form login agar tampilan lebih ringkas dan bersih.
+- **Pengujian**: Semua typecheck (5/5 paket), 35 unit test web, 17 test contracts, 19 test API integration, dan build produksi monorepo lulus 100%.
+
+## Status sebelumnya: adaptasi eBay Evo dan ilustrasi Halmit
 
 22 Oktober 2026. Permintaan pemilik untuk menerapkan fondasi eBay Evo sudah diimplementasikan dengan identitas Halmit tetap dipertahankan. Acuan utama sekarang [design-system.md](docs/design-system.md), dengan token bersama di `apps/web/app/design-tokens.css`. Radius 8/16/24px, tombol pill, kontrol 48px, ikon bersama, panel tanpa shadow, tabel netral, dan snackbar bawah tengah diterapkan melalui komponen/CSS bersama. Lima varian ilustrasi SVG asli tersedia untuk setup, pesanan, inventaris, pencarian, dan periode penjualan kosong. Bukan integrasi paket resmi eBay.
 

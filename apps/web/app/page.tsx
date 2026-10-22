@@ -400,15 +400,6 @@ export default function Home() {
                 <PasswordField setup={!initialized} />
               </Form>
             )}
-            {initialized && (
-              <div className="authHelp">
-                <strong>Butuh bantuan masuk?</strong>
-                <p>
-                  Hubungi pemilik kedai jika lupa kata sandi atau belum memiliki
-                  akun.
-                </p>
-              </div>
-            )}
           </div>
         </section>
       </main>

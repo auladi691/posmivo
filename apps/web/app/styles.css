@@ -1832,9 +1832,119 @@ dialog[open]::backdrop {
 }
 .qris {
   display: block;
-  margin: 20px auto;
-  max-width: 260px;
+  margin: 0 auto;
+  max-width: 248px;
   width: 100%;
+}
+.qrisPaymentPanel {
+  background: var(--color-background-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 20px;
+  padding: 20px;
+}
+.qrisAmount {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+.qrisAmount span,
+.qrisAmount small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+.qrisAmount strong {
+  color: var(--ink);
+  font-size: clamp(24px, 4vw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+.qrisSettingsPreview {
+  align-items: center;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  min-height: 112px;
+  padding: 16px;
+}
+.qrisSettingsPreview img {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  height: 96px;
+  object-fit: contain;
+  padding: 6px;
+  width: 96px;
+}
+.qrisSettingsPreview strong {
+  display: block;
+  font-size: var(--text-small);
+  margin-bottom: 4px;
+}
+.qrisSettingsPreview p {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+  margin: 0;
+}
+.qrisUploadContainer {
+  margin: 4px 0 16px;
+}
+.qrisUploadEmpty {
+  align-items: center;
+  background: var(--color-background-subtle);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+.qrisUploadEmpty:hover {
+  background: var(--white);
+  border-color: var(--color-border-control);
+}
+.qrisUploadEmpty .button {
+  gap: 8px;
+}
+.qrisUploadEmpty .footnote {
+  margin: 0;
+}
+.qrisPreviewContent {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+.qrisActionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.qrisActionButtons .button {
+  font-size: var(--text-small);
+  min-height: 38px;
+  padding: 6px 16px;
+}
+.qrisDeleteBtn {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.qrisDeleteBtn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--color-danger, #b3261e);
 }
 .orderDetail h3 {
   font-size: var(--text-body);
@@ -1983,20 +2093,6 @@ dialog[open]::backdrop {
 .authForm .formFooter button {
   min-height: 52px;
   font-size: var(--text-body);
-}
-.authHelp {
-  border-top: 1px solid var(--line);
-  padding-top: 22px;
-  margin-top: 28px;
-  font-size: 13px;
-  line-height: 1.65;
-}
-.authHelp strong {
-  font-weight: 500;
-}
-.authHelp p {
-  color: var(--muted);
-  margin: 6px 0 0;
 }
 .dashboardHeading {
   display: flex;

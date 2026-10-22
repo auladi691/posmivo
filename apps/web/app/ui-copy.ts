@@ -52,7 +52,7 @@ const fieldLabels: Record<string, string> = {
   taxPercent: 'Pajak',
   servicePercent: 'Biaya layanan',
   logoUrl: 'Tautan logo',
-  qrisImageUrl: 'Tautan QRIS',
+  qrisImageUrl: 'Gambar QRIS',
   accentColor: 'Warna identitas',
 };
 export function validationDetail(path: string, message: string) {

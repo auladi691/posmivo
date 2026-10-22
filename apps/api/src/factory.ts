@@ -17,6 +17,7 @@ import type {} from './types/fastify.js';
 export async function buildApp(config: AppConfig) {
   const app = Fastify({
     logger: config.NODE_ENV !== 'test' || process.env.TEST_DEBUG === '1',
+    bodyLimit: 5 * 1024 * 1024,
   });
 
   return configureApp(app, config);

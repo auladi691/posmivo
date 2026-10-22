@@ -477,6 +477,36 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       const saved = await call('PUT', '/settings', draft);
       expect(saved.statusCode, saved.body).toBe(200);
       expect((await call('GET', '/settings')).json().settings).toEqual(draft);
+      const dataUrlDraft = {
+        ...draft,
+        qrisImageUrl:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      };
+      const savedDataUrl = await call('PUT', '/settings', dataUrlDraft);
+      expect(savedDataUrl.statusCode, savedDataUrl.body).toBe(200);
+      expect(
+        (await call('GET', '/settings')).json().settings.qrisImageUrl,
+      ).toBe(dataUrlDraft.qrisImageUrl);
+      // Restore draft with url
+      await call('PUT', '/settings', draft);
+      const qrisEnabled = await call('PUT', '/features', {
+        key: 'payments.qris_static',
+        enabled: true,
+      });
+      expect(qrisEnabled.statusCode, qrisEnabled.body).toBe(200);
+      const blockedQrisRemoval = await call('PUT', '/settings', {
+        ...draft,
+        qrisImageUrl: '',
+      });
+      expect(blockedQrisRemoval.statusCode, blockedQrisRemoval.body).toBe(409);
+      expect(blockedQrisRemoval.json().message).toContain(
+        'Nonaktifkan QRIS statis',
+      );
+      const qrisDisabled = await call('PUT', '/features', {
+        key: 'payments.qris_static',
+        enabled: false,
+      });
+      expect(qrisDisabled.statusCode, qrisDisabled.body).toBe(200);
       const context = (await call('GET', '/auth/me')).json();
       expect(context.organization.name).toBe(draft.name);
       expect(context.organization.settings.logoUrl).toBe(draft.logoUrl);
@@ -487,6 +517,8 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         { logoUrl: '/images/not-shipped.png' },
         { mapsUrl: 'javascript:alert(1)' },
         { qrisImageUrl: 'javascript:alert(1)' },
+        { qrisImageUrl: 'data:image/svg+xml;base64,PHN2Zz4=' },
+        { qrisImageUrl: 'http://example.test/qris.png' },
         { accentColor: 'red' },
       ]) {
         const rejected = await call('PUT', '/settings', {
@@ -552,6 +584,14 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     }
   });
   it('rejects unavailable integrations, foreign feature scopes, and disabling an open shift', async () => {
+    const settings = (await call('GET', '/settings')).json().settings;
+    expect(settings.qrisImageUrl).toBe('');
+    const staticQris = await call('PUT', '/features', {
+      key: 'payments.qris_static',
+      enabled: true,
+    });
+    expect(staticQris.statusCode, staticQris.body).toBe(409);
+    expect(staticQris.json().message).toContain('gambar QRIS resmi');
     for (const key of ['payments.qris_dynamic', 'offline_sales']) {
       const result = await call('PUT', '/features', { key, enabled: true });
       expect(result.statusCode, result.body).toBe(409);
