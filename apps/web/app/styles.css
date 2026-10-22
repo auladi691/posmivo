@@ -1734,9 +1734,17 @@ dialog[open]::backdrop {
   padding-top: 12px;
 }
 .dineInFields {
+  align-items: start;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px;
   gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 116px;
+}
+.dineInFields .field {
+  margin-bottom: 12px;
+}
+.dineInFields .field > span {
+  line-height: 1.4;
+  white-space: nowrap;
 }
 .dineInFields input {
   width: 100%;
