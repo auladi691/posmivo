@@ -250,11 +250,27 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       Number((await call('GET', '/inventory')).json().ingredients[0].balance),
     ).toBe(100);
   });
+  it('validates per-item notes and keeps old clients compatible', async () => {
+    const rejected = await call('POST', '/sales/quote', {
+      items: [{ productId: product, quantity: 1, note: 'a'.repeat(301) }],
+    });
+    expect(rejected.statusCode).toBe(400);
+    const original = await call('POST', '/sales/quote', {
+      items: [{ productId: product, quantity: 1 }],
+    });
+    expect(original.statusCode, original.body).toBe(200);
+    expect(original.json().lines[0].note).toBe('');
+    const noted = await call('POST', '/sales/quote', {
+      items: [{ productId: product, quantity: 1, note: '  Tanpa gula  ' }],
+    });
+    expect(noted.json().lines[0].note).toBe('Tanpa gula');
+    expect(noted.json().grandTotal).toBe(original.json().grandTotal);
+  });
   it('commits payment, COGS and consumption exactly once under concurrent retries', async () => {
     sale = randomUUID();
     const key = randomUUID();
     const body = {
-      items: [{ productId: product, quantity: 2 }],
+      items: [{ productId: product, quantity: 2, note: '  Tanpa gula  ' }],
       transactionId: sale,
       deviceId: device,
       createdAt: new Date().toISOString(),
@@ -277,6 +293,10 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     const detail = await call('GET', `/sales/${sale}`);
     expect(Number(detail.json().order.cost_total)).toBe(3600);
     expect(detail.json().order.table_number).toBe('12');
+    expect(detail.json().items[0].note).toBe('Tanpa gula');
+    expect(
+      (await call('GET', `/sales/${sale}/receipt`)).json().items[0].note,
+    ).toBe('Tanpa gula');
     expect(detail.json().payments).toHaveLength(1);
     expect(detail.json().materialStatus).toBe('consumed');
     expect(detail.json().materials).toMatchObject([
@@ -736,7 +756,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
   });
   it('keeps one unpaid tab per table, supports additions, and consumes stock only when paid', async () => {
     const first = await call('POST', '/table-orders', {
-      items: [{ productId: product, quantity: 1 }],
+      items: [{ productId: product, quantity: 1, note: 'Tanpa gula' }],
       deviceId: device,
       tableNumber: 'A-7',
       guestCount: 2,
@@ -745,7 +765,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(first.statusCode, first.body).toBe(200);
     expect(first.json().status).toBe('open');
     const second = await call('POST', '/table-orders', {
-      items: [{ productId: product, quantity: 1 }],
+      items: [{ productId: product, quantity: 1, note: 'Gula terpisah' }],
       deviceId: device,
       tableNumber: 'A-7',
       guestCount: 3,
@@ -756,6 +776,9 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(second.json().guest_count).toBe(3);
     const unpaidDetail = await call('GET', `/sales/${first.json().id}`);
     expect(unpaidDetail.json().materialStatus).toBe('planned');
+    expect(
+      unpaidDetail.json().items.map((item: { note: string }) => item.note),
+    ).toEqual(expect.arrayContaining(['Tanpa gula', 'Gula terpisah']));
     expect(unpaidDetail.json().materials).toMatchObject([
       { ingredient_id: ingredient, base_unit: 'g' },
     ]);
@@ -775,6 +798,11 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(paid.statusCode, paid.body).toBe(200);
     expect(paid.json().change).toBe(10000);
+    expect(
+      (await call('GET', `/sales/${first.json().id}/receipt`))
+        .json()
+        .items.map((item: { note: string }) => item.note),
+    ).toEqual(expect.arrayContaining(['Tanpa gula', 'Gula terpisah']));
     expect((await call('GET', '/table-orders')).json().orders).toHaveLength(0);
     expect(
       Number((await call('GET', '/inventory')).json().ingredients[0].balance),

@@ -21,6 +21,7 @@ const cartSchema = z.object({
         productId: id,
         quantity: z.number().int().min(1).max(999),
         optionIds: z.array(id).max(20).default([]),
+        note: z.string().trim().max(300).default(''),
       }),
     )
     .min(1)
@@ -142,6 +143,7 @@ async function quote(
       recipeId: product.recipe_id ?? null,
       name: product.name,
       quantity: item.quantity,
+      note: item.note,
       unitPrice: price,
       lineTotal,
       options,
@@ -353,7 +355,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       else
         await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.note},${tx.json(q.settings)})`;
       for (const line of q.lines)
-        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)})`;
+        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)},${line.note})`;
       const [order] = await tx`select * from orders where id=${orderId}`;
       await audit(
         tx,
@@ -531,7 +533,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
       await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.note},${tx.json(q.settings)})`;
       for (const line of q.lines)
-        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${d.transactionId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)})`;
+        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${d.transactionId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)},${line.note})`;
       await consumeStock(
         tx,
         req,

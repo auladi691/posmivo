@@ -500,6 +500,7 @@ export const orderItems = pgTable(
       .references(() => products.id),
     recipeId: uuid('recipe_id').references(() => recipes.id),
     productNameSnapshot: text('product_name_snapshot').notNull(),
+    note: text('note').default('').notNull(),
     quantity: numeric('quantity', { precision: 12, scale: 3 }).notNull(),
     unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
     lineTotal: numeric('line_total', { precision: 14, scale: 2 }).notNull(),

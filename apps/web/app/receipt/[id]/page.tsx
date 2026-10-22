@@ -80,6 +80,7 @@ export default function Receipt({
                 {Number(i.quantity)} × {i.product_name_snapshot}
               </strong>
               <small>{i.modifiers.map((m: Row) => m.name).join(', ')}</small>
+              {i.note && <small>Catatan: {i.note}</small>}
             </div>
             {!ticket && <span>{rupiah(i.line_total)}</span>}
           </div>

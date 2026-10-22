@@ -1,10 +1,15 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
 import { Illustration, type IllustrationKind } from './ui-illustration';
 import { keepDialogFocus } from './dialog-focus';
+import {
+  currencyError,
+  formatRupiahInput,
+  normalizeRupiahInput,
+} from './currency-input';
 export function Switch({
   label,
   checked,
@@ -115,6 +120,13 @@ export function Field({
           maxLength={maxLength}
           pattern={pattern}
           step={step}
+          inputMode={
+            type === 'number'
+              ? step === 'any' || String(step).includes('.')
+                ? 'decimal'
+                : 'numeric'
+              : undefined
+          }
           autoComplete={
             autoComplete ?? (type === 'password' ? 'new-password' : undefined)
           }
@@ -127,6 +139,134 @@ export function Field({
         </small>
       )}
     </label>
+  );
+}
+
+export function CurrencyField({
+  label,
+  name,
+  value,
+  min = 0,
+  required = true,
+  fractionDigits = 0,
+  disabled = false,
+  onChange,
+  onErrorChange,
+}: {
+  label: string;
+  name: string;
+  value?: string | number;
+  min?: number;
+  required?: boolean;
+  fractionDigits?: number;
+  disabled?: boolean;
+  onChange?: (value: string) => void;
+  onErrorChange?: (error: string) => void;
+}) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  const [display, setDisplay] = useState(() =>
+    formatRupiahInput(value === undefined || value === '' ? '' : Number(value)),
+  );
+  const [validation, setValidation] = useState('');
+  const raw = normalizeRupiahInput(display);
+  const error = currencyError(raw, min, fractionDigits);
+
+  useEffect(() => {
+    onErrorChange?.(error);
+  }, [error, onErrorChange]);
+
+  useEffect(() => {
+    if (value !== undefined)
+      setDisplay((current) => {
+        const currentRaw = normalizeRupiahInput(current);
+        return currentRaw !== null && Number(currentRaw) === Number(value)
+          ? current
+          : formatRupiahInput(value === '' ? '' : Number(value));
+      });
+  }, [value]);
+
+  useLayoutEffect(() => {
+    inputRef.current?.setCustomValidity(error);
+    if (caret.current !== null) {
+      inputRef.current?.setSelectionRange(caret.current, caret.current);
+      caret.current = null;
+    }
+  }, [display, error]);
+
+  const update = (next: string, position: number) => {
+    const numeric = normalizeRupiahInput(next);
+    const formatted = numeric === null ? next : formatRupiahInput(numeric);
+    const charactersBefore = next.slice(0, position).replace(/\./g, '').length;
+    let counted = 0;
+    let target = 0;
+    while (target < formatted.length && counted < charactersBefore) {
+      if (formatted[target] !== '.') counted++;
+      target++;
+    }
+    caret.current = target;
+    setDisplay(formatted);
+    setValidation('');
+    if (numeric !== null && !currencyError(numeric, 0, fractionDigits))
+      onChange?.(numeric);
+  };
+
+  return (
+    <div className="field">
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </label>
+      <input
+        ref={inputRef}
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={validation ? `${id}-error` : undefined}
+        aria-invalid={validation ? true : undefined}
+        type="text"
+        inputMode={fractionDigits === 4 ? 'decimal' : 'numeric'}
+        autoComplete="off"
+        required={required}
+        disabled={disabled}
+        value={display}
+        placeholder="0"
+        onChange={(event) =>
+          update(
+            event.target.value,
+            event.target.selectionStart ?? event.target.value.length,
+          )
+        }
+        onBlur={() => setValidation(error)}
+        onKeyDown={(event) => {
+          const input = event.currentTarget;
+          const start = input.selectionStart ?? 0;
+          if (start !== input.selectionEnd) return;
+          const backspace =
+            event.key === 'Backspace' && display[start - 1] === '.';
+          const forward = event.key === 'Delete' && display[start] === '.';
+          if (backspace || forward) {
+            event.preventDefault();
+            const from = backspace ? start - 2 : start;
+            update(display.slice(0, from) + display.slice(from + 2), from);
+          }
+        }}
+        onInvalid={(event) => {
+          event.preventDefault();
+          setValidation(error || 'Masukkan nominal.');
+          if (
+            event.currentTarget.form?.querySelector(':invalid') ===
+            event.currentTarget
+          )
+            event.currentTarget.focus();
+        }}
+      />
+      <input type="hidden" name={name} value={raw ?? ''} disabled={disabled} />
+      {validation && (
+        <small id={`${id}-error`} className="fieldError">
+          {validation}
+        </small>
+      )}
+    </div>
   );
 }
 

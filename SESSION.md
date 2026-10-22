@@ -2,11 +2,33 @@
 
 Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
 
+## Status terbaru: kontrol ringkas, rounded dan catatan per item
+
+22 Oktober 2026. Stepper keranjang menjadi satu kelompok dengan target sentuh 44px. Header item memuat nama/total, thumbnail 56px, harga satuan hanya muncul untuk jumlah di atas satu. Catatan per baris menu memiliki dialog opsional maksimal 300 karakter dan tersimpan di order_items.note melalui migration 0007. Tambahan menu yang sama memilih baris tanpa catatan, sehingga pesanan dengan instruksi berbeda tidak tergabung. Catatan diteruskan ke quote, tagihan meja, penjualan langsung, detail, struk dan tiket barista. Catatan umum tetap tersedia untuk seluruh pesanan.
+
+Dropdown native dan pemicu outlet kini pill; SummaryCard memakai radius 24px bersama pada Ringkasan/Laporan/Shift. Input teks tetap 8px, panel 16px. Perubahan sesuai penyederhanaan yang diminta pemilik dan adaptasi Evo, bukan pemasangan library baru.
+
+Migration lokal berhasil setelah pemeriksaan hostname localhost. 31 tes API (termasuk 19 integrasi PostgreSQL dalam database uji sementara) dan 40 tes web lulus. Typecheck/build API, web, database lulus; diff check lulus. Browser memeriksa simpan/batal catatan, pemisahan item sama, jumlah dan harga, 320/390/834/1024px tanpa overflow, tombol 44px, dropdown 48px/pill dan KPI 24px. Sembilan halaman selain kasir dikunjungi untuk pemeriksaan gaya bersama. Tidak menyimpan transaksi atau pembayaran demo; perubahan draft uji dikembalikan sehingga dua item awal tanpa catatan tetap sama. Console akhir tanpa error.
+
+Belum commit/push/deploy. PENTING saat rilis berikutnya: terapkan migration 0007 pada database production sebelum merilis API yang menulis order_items.note. Migration menambah kolom dengan default kosong, sehingga API lama tetap kompatibel. Hanya database lokal yang dimigrasikan pada sesi ini. Bukti dan batas di [verifikasi catatan/komponen](docs/item-notes-consistency-verification-2026-10-22.md).
+
 ## Rilis GitHub, 22 Oktober 2026
 
 Pemilik meminta commit dan push revisi meja ke branch `main` pada repository `auladi691/coffee-shop-operating-system`. Paket perubahan mencakup pemilih meja/tamu ringkas, grid Meja 1–10, pengaturan jumlah meja, validasi API, tes schema, dan dokumentasi/pratinjau. Build dan typecheck lima paket berhasil; 35 tes web serta 12 tes API nonintegrasi lulus. Sebanyak 18 tes integrasi database dilewati karena TEST_DATABASE_URL tidak tersedia.
 
 Catatan “masih lokal/belum dipush” di bawah adalah status pengujian sebelum permintaan rilis ini. Status GitHub dan deployment harus dicocokkan dengan commit aktual setelah push; keberhasilan build lokal bukan bukti production sudah diperbarui. Tidak ada migrasi schema database yang diperlukan. Pengaturan lama menggunakan default 10 sampai disimpan melalui Pengaturan.
+
+## Status terbaru: dashboard minimalis
+
+22 Oktober 2026. Grid dashboard memakai dua kolom tetap pada desktop: grafik/pesanan di utama, kondisi/menu terlaris di pendamping. Aliran masing-masing kolom mengurangi ruang kosong ketika panel berbeda tinggi. Tablet menumpuk kolom utama lalu dua panel pendamping, ponsel menjadi satu kolom. Pemilik meminta area periode disederhanakan: panel latar dan switch grafik dihapus, tanggal serta pembanding ringkas di kiri dan dropdown periode di kanan. Grafik selalu tersedia, dengan empty state bila belum ada transaksi. Label SVG tetap 13px karena viewBox menyesuaikan lebar aktual. Tidak mengubah API, metrik, transaksi atau stok.
+
+40 tes web, typecheck, build web dan diff check lulus. Browser memeriksa 1440/834/390/320px tanpa overflow dokumen, nol switch, pergantian 30/7 hari dan metrik, serta disclosure 30 baris rincian. Console akhir tanpa error. Pratinjau dan bukti pada [verifikasi dashboard](docs/dashboard-minimal-verification-2026-10-22.md). Perubahan dashboard dan input nominal masih lokal, belum commit/push/deploy.
+
+## Riwayat: input nominal dengan keypad angka
+
+22 Oktober 2026. Harga menu, tambahan harga, biaya bahan, diskon, uang diterima, serta nominal kas buka/tutup/pergerakan kini memakai komponen rupiah bersama. Kontrol meminta keypad angka dan menambahkan titik ribuan otomatis, sehingga `25000` terbaca sebagai `25.000`, sementara nilai yang dikirim tetap `25000`. Input angka non-uang kini juga memberi browser petunjuk keypad numeric/decimal sesuai langkahnya. Pergerakan kas memakai pilihan Kas masuk/Kas keluar; UI mengirim nominal negatif saat keluar. Biaya bahan tetap menerima empat desimal melalui koma. Format database seperti `31400.00` dibaca dengan benar. Implementasi tidak mengubah API atau data tersimpan.
+
+Verifikasi: 40 tes web, typecheck, build web, serta diff check lulus. Browser lokal membuktikan harga lama 31.400, format 25.000, penghapusan di pemisah, validasi huruf/kosong, kas awal 500.000, dan pembayaran total 67.000 dengan uang 100.000 menghasilkan kembalian 33.000. Uang 50.000 ditolak sebelum submit. Form diperiksa pada 320px dan 834px tanpa overflow, input setinggi 50px, Escape menutup, console tanpa error. Tidak menyimpan menu, shift, transaksi, atau pembayaran; dua item keranjang yang sudah ada dipertahankan. Keypad perangkat fisik belum diuji. Native Android belum diubah. Perubahan nominal masih lokal, belum commit/push/deploy. Bukti dan batas ada di [verifikasi input uang](docs/currency-input-verification-2026-10-22.md).
 
 ## Status terbaru: pilihan Meja 1–10 dan pengaturan jumlah meja
 

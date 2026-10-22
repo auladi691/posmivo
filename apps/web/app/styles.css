@@ -105,6 +105,7 @@ textarea {
 }
 select {
   appearance: none;
+  border-radius: var(--radius-full);
   padding-right: 48px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686b72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -349,7 +350,7 @@ strong {
 .outletTrigger {
   background: #fff;
   border-color: var(--color-border-control);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   box-shadow: var(--shadow-control);
   font-size: var(--text-body);
   justify-content: space-between;
@@ -1053,7 +1054,8 @@ td > button {
   gap: var(--space-2);
   margin-bottom: 16px;
 }
-.field > span {
+.field > span,
+.field > label {
   color: var(--ink);
   font-size: var(--text-small);
   font-weight: 500;
@@ -1658,9 +1660,9 @@ dialog[open]::backdrop {
 }
 .cartLine {
   align-items: flex-start;
-  border-bottom: 1px dashed #e0e0e3;
-  display: flex;
-  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
   font-size: 14px;
   gap: 12px;
   padding: 12px 0;
@@ -1670,21 +1672,28 @@ dialog[open]::backdrop {
   background: #f6f6f6;
   border-radius: var(--radius-sm);
   object-fit: cover;
-  width: 64px;
+  width: 56px;
 }
 .cartLineInfo {
-  flex: 1;
-  min-width: 100px;
+  min-width: 0;
 }
-.cartLineInfo > strong {
+.cartLineNoImage {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cartLineTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cartLineTitle strong {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
-.cartLine > strong {
+.cartLineTitle strong:last-child {
   font-size: 13px;
   font-weight: 500;
   margin-left: auto;
-}
-.cartLine > strong {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1696,24 +1705,61 @@ dialog[open]::backdrop {
 }
 .quantity {
   align-items: center;
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  display: inline-flex;
+  gap: 0;
+  position: relative;
+  flex: none;
+}
+.quantity::before {
+  content: '';
+  position: absolute;
+  inset: 6px 2px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-background-subtle);
+  pointer-events: none;
 }
 .quantity button {
-  background: var(--white);
-  border-color: var(--color-border-control);
-  border-radius: 50%;
-  font-size: 18px;
+  position: relative;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  font-size: 16px;
   height: 44px;
   min-height: 44px;
   padding: 0;
   width: 44px;
 }
+.quantity button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--primary-deep);
+}
+.cartLineActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+.itemNoteButton {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  font-size: var(--text-caption);
+  color: var(--primary-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cartItemNote {
+  overflow-wrap: anywhere;
+}
 .quantity span {
+  position: relative;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
-  min-width: 16px;
+  min-width: 12px;
   text-align: center;
 }
 .totalLine {
@@ -2289,7 +2335,7 @@ dialog[open]::backdrop {
 .dashboardOperations,
 .dashboardOrders {
   background: #fff;
-  padding: 22px;
+  padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
@@ -2297,8 +2343,9 @@ dialog[open]::backdrop {
 }
 .dashboardOperations h2,
 .dashboardOrders h2 {
-  font-size: 22px;
-  font-weight: 500;
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 .dashboardOperations section {
   border-top: 1px solid var(--line);
@@ -2323,9 +2370,21 @@ dialog[open]::backdrop {
 .dashboardOrders button {
   font-size: 13px;
 }
+.dashboardOperations button {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 0;
+  background: transparent;
+  color: var(--primary-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .dashboardOperations .briefRow {
   border: 0;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   padding: 4px 0 12px;
   font-size: 13px;
 }
@@ -2346,6 +2405,11 @@ dialog[open]::backdrop {
 .dashboardOrders td {
   padding: 14px 8px;
   font-size: 13px;
+}
+.dashboardOrders th:last-child,
+.dashboardOrders td:last-child {
+  text-align: right;
+  white-space: nowrap;
 }
 .dashboardOrders td:first-child {
   overflow-wrap: anywhere;
@@ -2530,11 +2594,6 @@ dialog[open]::backdrop {
   }
   .cartLines {
     margin: 12px 0;
-  }
-  .quantity button {
-    min-height: 48px;
-    width: 48px;
-    height: 48px;
   }
   .catalogSearch input,
   .cart input {

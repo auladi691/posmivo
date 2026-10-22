@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from './lib';
-import { badge, Empty, Field, Modal, Table } from './components';
+import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { Notice, StatusIcon, useFeedback } from './feedback';
@@ -44,9 +44,11 @@ export function Cashier() {
     [category, setCategory] = useState(''),
     [search, setSearch] = useState(''),
     [optionProduct, setOptionProduct] = useState<Row | null>(null),
+    [noteItem, setNoteItem] = useState<Row | null>(null),
     [checkout, setCheckout] = useState(false),
     [quote, setQuote] = useState<Row | null>(null),
     [discount, setDiscount] = useState(0),
+    [discountError, setDiscountError] = useState(''),
     [orderType, setOrderType] = useState('takeaway'),
     [tableNumber, setTableNumber] = useState(''),
     [guestCount, setGuestCount] = useState(1),
@@ -112,6 +114,7 @@ export function Cashier() {
     productId: c.product.id,
     quantity: c.quantity,
     optionIds: c.options.map((o: Row) => o.id),
+    note: c.note ?? '',
   }));
   const subtotal = cart.reduce(
     (s, c) =>
@@ -134,10 +137,33 @@ export function Cashier() {
       .sort()
       .join(',')}`;
     setCart((c) => {
-      const exists = c.find((x) => x.key === key);
+      const exists = c.find(
+        (x) =>
+          x.product.id === product.id &&
+          !x.note &&
+          x.options
+            .map((o: Row) => o.id)
+            .sort()
+            .join(',') ===
+            options
+              .map((o) => o.id)
+              .sort()
+              .join(','),
+      );
       return exists
-        ? c.map((x) => (x.key === key ? { ...x, quantity: x.quantity + 1 } : x))
-        : [...c, { key, product, options, quantity: 1 }];
+        ? c.map((x) =>
+            x.key === exists.key ? { ...x, quantity: x.quantity + 1 } : x,
+          )
+        : [
+            ...c,
+            {
+              key: c.some((x) => x.key === key) ? crypto.randomUUID() : key,
+              product,
+              options,
+              quantity: 1,
+              note: '',
+            },
+          ];
     });
     setOptionProduct(null);
     setReceipt(null);
@@ -157,7 +183,7 @@ export function Cashier() {
     return deviceId;
   }
   async function prepare() {
-    if (!cart.length || busy) return;
+    if (!cart.length || busy || discountError) return;
     if (orderType === 'dine_in' && !tableNumber.trim()) {
       setMessage('Isi nomor meja untuk pesanan makan di sini.');
       return;
@@ -183,7 +209,7 @@ export function Cashier() {
     }
   }
   async function addToTable() {
-    if (!cart.length || busy) return;
+    if (!cart.length || busy || discountError) return;
     if (!tableNumber.trim()) {
       setMessage('Isi nomor meja untuk menyimpan tagihan.');
       return;
@@ -541,7 +567,10 @@ export function Cashier() {
               </Empty>
             ) : (
               cart.map((c) => (
-                <div className="cartLine" key={c.key}>
+                <div
+                  className={`cartLine${c.product.image_url ? '' : ' cartLineNoImage'}`}
+                  key={c.key}
+                >
                   {c.product.image_url && (
                     <img
                       className="cartThumbnail"
@@ -550,67 +579,83 @@ export function Cashier() {
                     />
                   )}
                   <div className="cartLineInfo">
-                    <strong>{c.product.name}</strong>
-                    <small>
-                      {rupiah(
-                        Number(c.product.price) +
-                          c.options.reduce(
-                            (s: number, o: Row) => s + Number(o.price),
-                            0,
-                          ),
-                      )}
-                    </small>
+                    <div className="cartLineTitle">
+                      <strong>{c.product.name}</strong>
+                      <strong>
+                        {rupiah(
+                          (Number(c.product.price) +
+                            c.options.reduce(
+                              (sum: number, o: Row) => sum + Number(o.price),
+                              0,
+                            )) *
+                            c.quantity,
+                        )}
+                      </strong>
+                    </div>
+                    {c.quantity > 1 && (
+                      <small>
+                        {rupiah(
+                          Number(c.product.price) +
+                            c.options.reduce(
+                              (s: number, o: Row) => s + Number(o.price),
+                              0,
+                            ),
+                        )}{' '}
+                        / porsi
+                      </small>
+                    )}
                     {c.options.length > 0 && (
                       <small>
                         {c.options.map((o: Row) => o.name).join(', ')}
                       </small>
                     )}
-                    <div className="quantity">
+                    {c.note && <small className="cartItemNote">{c.note}</small>}
+                    <div className="cartLineActions">
+                      <div className="quantity">
+                        <button
+                          aria-label={`Kurangi ${c.product.name}`}
+                          disabled={!!pending}
+                          onClick={() =>
+                            setCart(
+                              cart.flatMap((x) =>
+                                x.key === c.key
+                                  ? x.quantity > 1
+                                    ? [{ ...x, quantity: x.quantity - 1 }]
+                                    : []
+                                  : [x],
+                              ),
+                            )
+                          }
+                        >
+                          −
+                        </button>
+                        <span>{c.quantity}</span>
+                        <button
+                          aria-label={`Tambah ${c.product.name}`}
+                          disabled={!!pending}
+                          onClick={() =>
+                            setCart(
+                              cart.map((x) =>
+                                x.key === c.key
+                                  ? { ...x, quantity: x.quantity + 1 }
+                                  : x,
+                              ),
+                            )
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
-                        aria-label={`Kurangi ${c.product.name}`}
-                        disabled={!!pending}
-                        onClick={() =>
-                          setCart(
-                            cart.flatMap((x) =>
-                              x.key === c.key
-                                ? x.quantity > 1
-                                  ? [{ ...x, quantity: x.quantity - 1 }]
-                                  : []
-                                : [x],
-                            ),
-                          )
-                        }
+                        className="itemNoteButton"
+                        aria-label={`Catatan ${c.product.name}`}
+                        disabled={!!pending || busy}
+                        onClick={() => setNoteItem(c)}
                       >
-                        −
-                      </button>
-                      <span>{c.quantity}</span>
-                      <button
-                        aria-label={`Tambah ${c.product.name}`}
-                        disabled={!!pending}
-                        onClick={() =>
-                          setCart(
-                            cart.map((x) =>
-                              x.key === c.key
-                                ? { ...x, quantity: x.quantity + 1 }
-                                : x,
-                            ),
-                          )
-                        }
-                      >
-                        +
+                        {c.note ? 'Edit catatan' : 'Catatan'}
                       </button>
                     </div>
                   </div>
-                  <strong>
-                    {rupiah(
-                      (Number(c.product.price) +
-                        c.options.reduce(
-                          (s: number, o: Row) => s + Number(o.price),
-                          0,
-                        )) *
-                        c.quantity,
-                    )}
-                  </strong>
                 </div>
               ))
             )}
@@ -623,25 +668,25 @@ export function Cashier() {
                   {note || discount ? ' · terisi' : ''}
                 </summary>
                 <label className="field">
-                  <span>Catatan pesanan</span>
+                  <span>Catatan seluruh pesanan</span>
                   <input
                     value={note}
                     disabled={!!pending}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Contoh: tanpa sedotan"
+                    placeholder="Contoh: pisahkan kemasan"
+                    maxLength={500}
                   />
                 </label>
                 {can('sales.void') && (
-                  <label className="field">
-                    <span>Diskon nominal (Rp)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={discount}
-                      disabled={!!pending}
-                      onChange={(e) => setDiscount(Number(e.target.value))}
-                    />
-                  </label>
+                  <CurrencyField
+                    label="Diskon nominal (Rp)"
+                    name="discount"
+                    value={discount}
+                    required={false}
+                    disabled={!!pending}
+                    onChange={(value) => setDiscount(Number(value || 0))}
+                    onErrorChange={setDiscountError}
+                  />
                 )}
               </details>
               <div className="totalLine">
@@ -653,7 +698,7 @@ export function Cashier() {
               </div>
               <button
                 className="primary full"
-                disabled={busy || !cart.length}
+                disabled={busy || !cart.length || !!discountError}
                 onClick={() =>
                   pending
                     ? setCheckout(true)
@@ -807,6 +852,39 @@ export function Cashier() {
           </Form>
         </Modal>
       )}
+      {noteItem && (
+        <Modal
+          title={`Catatan · ${noteItem.product.name}`}
+          onClose={() => setNoteItem(null)}
+        >
+          <p className="muted">
+            Berlaku untuk {noteItem.quantity} porsi pada baris menu ini.
+          </p>
+          <Form
+            label="Simpan catatan"
+            successMessage={null}
+            submit={async (d) => {
+              setCart((current) =>
+                current.map((item) =>
+                  item.key === noteItem.key
+                    ? { ...item, note: String(d.note ?? '').trim() }
+                    : item,
+                ),
+              );
+            }}
+            onDone={() => setNoteItem(null)}
+          >
+            <Field
+              label="Catatan menu"
+              name="note"
+              type="textarea"
+              value={noteItem.note ?? ''}
+              maxLength={300}
+              required={false}
+            />
+          </Form>
+        </Modal>
+      )}
       {checkout && (
         <Modal
           title={
@@ -946,13 +1024,11 @@ function PaymentForm({
       />
       {method === 'cash' ? (
         <>
-          <Field
+          <CurrencyField
             label="Uang diterima (Rp)"
             name="tendered"
-            type="number"
             min={total}
-            step="1"
-            value={total}
+            value={tendered}
             onChange={(v) => setTendered(Number(v))}
           />
           <p className="totalLine">
@@ -1190,6 +1266,7 @@ export function Orders() {
                             {item.modifiers.map((m: Row) => m.name).join(', ')}
                           </small>
                         )}
+                        {item.note && <small>Catatan: {item.note}</small>}
                       </div>
                       <strong>{rupiah(item.line_total)}</strong>
                     </div>
@@ -1421,7 +1498,8 @@ export function Shifts() {
                   Object.entries(d).map(([k, v]) => [
                     k,
                     ['openingCash', 'closingCash', 'amount'].includes(k)
-                      ? Number(v)
+                      ? Number(v) *
+                        (k === 'amount' && d.direction === 'out' ? -1 : 1)
                       : v,
                   ]),
                 ),
@@ -1429,21 +1507,23 @@ export function Shifts() {
             }
           >
             {modal === 'open' ? (
-              <Field
+              <CurrencyField
                 label="Kas awal laci (Rp)"
                 name="openingCash"
-                type="number"
                 min={0}
-                step="1"
               />
             ) : modal === 'cash' ? (
               <>
                 <Field
-                  label="Nominal (+ masuk, − keluar)"
-                  name="amount"
-                  type="number"
-                  step="1"
+                  label="Jenis pergerakan kas"
+                  name="direction"
+                  value="in"
+                  options={[
+                    { value: 'in', label: 'Kas masuk' },
+                    { value: 'out', label: 'Kas keluar' },
+                  ]}
                 />
+                <CurrencyField label="Nominal (Rp)" name="amount" min={1} />
                 <Field label="Alasan" name="reason" />
               </>
             ) : (
@@ -1457,12 +1537,10 @@ export function Shifts() {
                   )}
                   .
                 </p>
-                <Field
+                <CurrencyField
                   label="Kas aktual di laci (Rp)"
                   name="closingCash"
-                  type="number"
                   min={0}
-                  step="1"
                 />
                 <Field
                   label="Catatan penutupan"

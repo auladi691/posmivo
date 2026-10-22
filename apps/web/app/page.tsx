@@ -627,17 +627,11 @@ function Dashboard() {
   const money = (value: unknown) => Number(value ?? 0);
   return (
     <>
-      <div className="dashboardHeading">
-        <div>
+      {!data && (
+        <div className="dashboardHeading">
           <h1>Ringkasan kedai</h1>
-          <p>Penjualan dan aktivitas outlet dalam satu tampilan.</p>
         </div>
-        {allowed('sales.create', 'catalog') && (
-          <button className="primary" onClick={() => goTo('cashier')}>
-            Buka kasir
-          </button>
-        )}
-      </div>
+      )}
       <ErrorLine error={error} />
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
       {data ? (
@@ -647,6 +641,13 @@ function Dashboard() {
             products={data.topProducts}
             days={days}
             onPeriodChange={setDays}
+            action={
+              allowed('sales.create', 'catalog') ? (
+                <button className="primary" onClick={() => goTo('cashier')}>
+                  Buka kasir
+                </button>
+              ) : undefined
+            }
             operations={
               <aside
                 className="dashboardOperations"

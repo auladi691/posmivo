@@ -79,12 +79,23 @@ Permukaan data tetap tenang, tanpa shadow per kartu. Border tipis memisahkan are
 - Tombol default setinggi minimal 48px. Tombol ikon dan aksi tabel minimal 44 × 44px. Kontrol jumlah tidak diperkecil hanya karena berada dalam keranjang.
 - Hover memberi perubahan permukaan, press memberi respons singkat, selected memiliki batas tegas, focus menggunakan outline 3px. Disabled tetap tidak dapat diaktifkan. Tablet tidak bergantung pada hover untuk menemukan tindakan.
 - Input memakai label tetap, border kontrol, tinggi 48px, dan font 16px. Placeholder memberi contoh format, bukan menggantikan label. Error terhubung ke isian dan muncul dekat sumber masalah.
+- Input uang memakai petunjuk keypad angka pada tablet/ponsel. Kasir cukup mengetik digit, lalu titik pemisah ribuan ditambahkan otomatis, misalnya `25000` tampil sebagai `25.000`. Nilai yang dikirim tetap `25000`. Biaya per satuan bahan menerima koma desimal sampai empat angka, sesuai presisi penyimpanan. Pergerakan kas memakai pilihan Kas masuk/Kas keluar, sehingga nominal selalu diisi positif dan sistem menentukan tandanya. Pilihan ini menghindari kebutuhan tombol minus pada keypad tablet. Kontrol memakai token input yang sama dan tidak menambahkan panel atau teks bantuan berulang.
 - Switch, dropdown outlet, tab, dan pilihan jenis pesanan mengikuti token yang sama di semua halaman. Tab dan kategori aktif tetap terbaca saat hover/focus terjadi bersamaan.
-- `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Jangan menambahkan hover yang menyiratkan kartu bisa diklik.
+- `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Semua kartu ini memakai radius large 24px pada Ringkasan, Laporan, dan Shift. Jangan menambahkan hover yang menyiratkan kartu bisa diklik.
+- Dropdown native dan pemicu outlet memakai radius full dengan ruang chevron 18px dari kanan dan tinggi minimal 48px. Input teks tetap radius small 8px; panel memakai medium 16px, sementara kartu KPI/produk memakai large 24px. Pembulatan mengikuti fungsi, bukan memaksa semua elemen menjadi bentuk yang sama.
+- Stepper jumlah keranjang berupa satu kelompok pill dengan tombol tambah/kurang 44×44px, tanpa dua lingkaran berbingkai terpisah. Thumbnail 56px, nama dan total berada pada satu header; harga satuan hanya muncul jika jumlah lebih dari satu.
+- Setiap baris menu memiliki aksi Catatan. Catatan berlaku untuk semua porsi pada baris itu, maksimal 300 karakter. Tambahan menu yang sama tidak bergabung otomatis ke baris yang sudah memiliki catatan. Catatan seluruh pesanan tetap terpisah untuk instruksi kemasan/pesanan umum. Catatan per item tersimpan, terlihat pada detail, serta struk dan tiket barista.
 - Ikon antarmuka memakai bidang 24px dan kontur 1,75px. Ikon metrik ringkas boleh 16px pada ponsel, sementara area sentuh tombol tetap minimal 44px. Ikon penjualan, struk, rata-rata, dan kantong biaya membedakan empat metrik tanpa dekorasi tambahan.
 - Tile menu memakai foto 5:4, nama dan harga yang jelas, kategori sebagai metadata. Nama boleh membungkus. Foto bukan ilustrasi placeholder yang menyerupai produk nyata.
 - Tabel memakai header netral, pembatas baris, padding sel 16px, dan tindakan yang mudah disentuh. Tabel lebar bergulir di dalam panel. Riwayat bahan tetap berada pada tab utama Persediaan.
 - Detail sekunder dibuka melalui disclosure atau dialog. Informasi yang dibutuhkan untuk memesan atau membayar tetap langsung terlihat.
+
+## Grid ringkasan kedai
+
+- Filter periode berada langsung di atas KPI tanpa panel tambahan. Tanggal aktif dan pembanding memakai dua baris ringkas di kiri; pilihan periode berada di kanan dan melebar pada ponsel. Keterangan hari berjalan berada di catatan bawah agar kontrol utama tetap ringan.
+- Grafik selalu tersedia; tidak ada switch tampil/sembunyikan. Jika periode belum memiliki penjualan, panel menjelaskan kondisi kosong sesuai data.
+- Desktop memakai kolom utama untuk grafik dan pesanan terbaru, serta kolom pendamping untuk kondisi kedai dan menu terlaris. Kedua kolom mengalir sendiri sehingga tinggi kondisi kedai tidak menambah ruang kosong di bawah grafik. Tablet menumpuk area utama, kemudian dua panel pendamping berdampingan; ponsel menumpuk semua panel dengan urutan DOM yang sama.
+- KPI tetap memakai SummaryCard dengan ikon. Jarak antarpanel 24px, padding dan judul panel seragam. Label grafik mempertahankan ukuran 13px melalui viewBox yang mengikuti lebar aktual, agar tidak mengecil bersama seluruh SVG.
 
 ## Meja dan tamu di kasir
 

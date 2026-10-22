@@ -50,6 +50,13 @@
       "when": 1791564239450,
       "tag": "0006_overrated_firelord",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792683857648,
+      "tag": "0007_smiling_lady_mastermind",
+      "breakpoints": true
     }
   ]
 }

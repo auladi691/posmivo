@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { api, date, number, Row, rupiah } from './lib';
-import { Empty, Field, Modal, Table } from './components';
+import { CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
 export function Catalog() {
@@ -179,12 +179,10 @@ export function Catalog() {
             <div className="formGrid">
               <Field label="Nama menu" name="name" value={selected?.name} />
               <Field label="SKU unik" name="sku" value={selected?.sku} />
-              <Field
+              <CurrencyField
                 label="Harga (Rp)"
                 name="price"
-                type="number"
                 min={0}
-                step="1"
                 value={selected?.price}
               />
               <Field
@@ -287,6 +285,7 @@ function RecipeEditor({
             <input
               aria-label={`Jumlah bahan ${index + 1}`}
               type="number"
+              inputMode="decimal"
               min="0.0001"
               step="0.0001"
               required
@@ -363,12 +362,10 @@ function Options({ product, onClose }: { product: Row; onClose: () => void }) {
         onDone={onClose}
       >
         <Field label="Nama pilihan" name="name" />
-        <Field
+        <CurrencyField
           label="Tambahan harga (Rp)"
           name="price"
-          type="number"
           min={0}
-          step="1"
           value={0}
         />
         {has('inventory') && (
@@ -769,11 +766,11 @@ export function Inventory() {
                   label: v,
                 }))}
               />
-              <Field
+              <CurrencyField
                 label="Biaya per satuan (Rp)"
                 name="unitCost"
-                type="number"
                 min={0}
+                fractionDigits={4}
                 value={selected?.unit_cost ?? 0}
               />
               <Field
