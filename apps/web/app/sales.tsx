@@ -993,8 +993,9 @@ function PaymentForm({
             </div>
           </div>
           <Field
-            label="Referensi dari aplikasi merchant"
+            label="Referensi dari aplikasi merchant (opsional)"
             name="reference"
+            required={false}
             autoComplete="off"
           />
           <label className="checkRow">

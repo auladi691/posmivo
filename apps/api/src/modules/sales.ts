@@ -374,8 +374,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       feature(req, `payments.${d.method}`);
-      if (d.method === 'qris_static' && (!d.confirmed || !d.reference.trim()))
-        fail(400, 'Konfirmasi dana QRIS dan isi referensi pembayaran.');
+      if (d.method === 'qris_static' && !d.confirmed)
+        fail(400, 'Konfirmasi dana QRIS sebelum mencatat pembayaran.');
       const [device] =
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
@@ -512,8 +512,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       feature(req, `payments.${d.method}`);
-      if (d.method === 'qris_static' && (!d.confirmed || !d.reference.trim()))
-        fail(400, 'Konfirmasi dana QRIS dan isi referensi pembayaran.');
+      if (d.method === 'qris_static' && !d.confirmed)
+        fail(400, 'Konfirmasi dana QRIS sebelum mencatat pembayaran.');
       const [device] =
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');

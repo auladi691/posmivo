@@ -963,7 +963,7 @@ export default function PosHome() {
                             />
                           )}
                           <Input
-                            label="Referensi pembayaran"
+                            label="Referensi pembayaran (opsional)"
                             value={reference}
                             onChangeText={setReference}
                           />
@@ -987,7 +987,7 @@ export default function PosHome() {
                             !has('payments.qris_static')) ||
                           (method === 'cash'
                             ? Number(amount) < quote.grandTotal
-                            : !confirmed || !reference)
+                            : !confirmed)
                         }
                         onPress={() => void pay()}
                       />

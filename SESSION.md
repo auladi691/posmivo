@@ -11,6 +11,7 @@ Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
 - **UI Pengaturan**: `apps/web/app/settings.tsx` menyediakan tombol "Unggah Berkas QRIS" langsung (file picker PNG/JPG/WebP), kompresi/optimasi kanvas otomatis di sisi klien (maksimal 1200px agar tetap tajam saat di-scan kamera pelanggan namun ringan <250KB), pratinjau instan, tombol "Ganti Gambar", dan tombol "Hapus QRIS".
 - **Aset & Data Aktual**: Gambar QRIS GoPay Merchant resmi milik pemilik ("CILA STORE" - NMID ID1026621847387) telah diarsipkan ke `apps/web/public/images/qris.png`, disimpan ke database lokal `organizations.settings.qrisImageUrl`, dan feature flag `payments.qris_static` telah diaktifkan.
 - **Penyederhanaan UI Login**: Teks bantuan akun ("Butuh bantuan masuk? Hubungi pemilik kedai...") dan garis pemisahnya telah dihilangkan dari form login agar tampilan lebih ringkas dan bersih.
+- **Referensi QRIS Opsional**: Field "Referensi dari aplikasi merchant" pada alur pembayaran QRIS statis kini bersifat opsional di antarmuka web (`apps/web/app/sales.tsx`), aplikasi kasir Android (`apps/pos/app/index.tsx`), dan validasi API (`apps/api/src/modules/sales.ts`). Kasir dapat langsung menyelesaikan transaksi setelah mencentang konfirmasi dana masuk tanpa diwajibkan mengetik nomor referensi.
 - **Pengujian**: Semua typecheck (5/5 paket), 35 unit test web, 17 test contracts, 19 test API integration, dan build produksi monorepo lulus 100%.
 
 ## Status sebelumnya: adaptasi eBay Evo dan ilustrasi Halmit
