@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 import type { Sql } from '@pos/database';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { halmitBrand, isBrandLogoUrl, isQrisImageUrl } from '@pos/contracts';
+import {
+  defaultTableCount,
+  halmitBrand,
+  isBrandLogoUrl,
+  isQrisImageUrl,
+  maxTableCount,
+} from '@pos/contracts';
 export const id = z.string().uuid();
 export const name = z.string().trim().min(1).max(160);
 export const money = z.coerce.number().int().min(0).max(100_000_000);
@@ -104,4 +110,10 @@ export const settingsSchema = z.object({
     )
     .default(''),
   allowNegativeStock: z.boolean().default(false),
+  tableCount: z
+    .number()
+    .int()
+    .min(1)
+    .max(maxTableCount)
+    .default(defaultTableCount),
 });

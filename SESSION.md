@@ -2,6 +2,28 @@
 
 Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
 
+## Rilis GitHub, 22 Oktober 2026
+
+Pemilik meminta commit dan push revisi meja ke branch `main` pada repository `auladi691/coffee-shop-operating-system`. Paket perubahan mencakup pemilih meja/tamu ringkas, grid Meja 1–10, pengaturan jumlah meja, validasi API, tes schema, dan dokumentasi/pratinjau. Build dan typecheck lima paket berhasil; 35 tes web serta 12 tes API nonintegrasi lulus. Sebanyak 18 tes integrasi database dilewati karena TEST_DATABASE_URL tidak tersedia.
+
+Catatan “masih lokal/belum dipush” di bawah adalah status pengujian sebelum permintaan rilis ini. Status GitHub dan deployment harus dicocokkan dengan commit aktual setelah push; keberhasilan build lokal bukan bukti production sudah diperbarui. Tidak ada migrasi schema database yang diperlukan. Pengaturan lama menggunakan default 10 sampai disimpan melalui Pengaturan.
+
+## Status terbaru: pilihan Meja 1–10 dan pengaturan jumlah meja
+
+22 Oktober 2026. Pemilik menyetujui nomor 1 sampai 10 dan meminta pengaturannya. Dialog meja sekarang berupa grid tanpa kolom ketik atau riwayat pilihan perangkat. `tableCount` disimpan dalam JSON pengaturan kedai melalui endpoint dan izin settings.manage yang sudah ada. Default bersama 10 berlaku untuk konfigurasi lama; validasi API dan form menerima bilangan bulat 1–100. Pengaturan > Meja makan di sini > Jumlah meja berlaku untuk semua outlet. Kasir memakai nilai konteks kedai, sementara tagihan aktif di luar rentang baru tetap dapat dipilih sampai selesai.
+
+Penyimpanan lokal diuji dari 10 ke 12, grid menjadi 12 pilihan; dikembalikan dan disimpan ke 10. Reload halaman tetap memuat 10. Uji jumlah 0 menampilkan error inline. Dialog kasir memuat tepat 10 tombol dan nol input. Build dan typecheck lima paket lulus, 35 tes web lulus, dan 12 tes API nonintegrasi lulus; 18 tes database dilewati karena TEST_DATABASE_URL tidak tersedia. Tidak membuat pesanan atau pembayaran. Dua penyimpanan pengaturan uji dicatat oleh audit lokal; jumlah akhir 10.
+
+Perubahan meja tetap lokal, belum commit/push/deploy pada sesi ini. Native Android belum diubah ke pemilih nomor, meskipun export Android ikut berhasil dalam build monorepo. Bukti dan batas ada di [verifikasi meja bernomor](docs/cashier-numbered-tables-verification-2026-10-22.md).
+
+## Riwayat: pratinjau pemilih meja dan tamu
+
+22 Oktober 2026. Pemilik meminta mencoba dua pemilih ringkas di atas daftar pesanan. Implementasi lokal di `dine-in-picker.tsx`, dihubungkan melalui `sales.tsx`, mengganti form meja/tamu di footer. Dialog meja memuat input nomor/nama, tagihan aktif, dan pilihan terakhir per outlet pada sesi perangkat. Dialog tamu memuat stepper, pilihan cepat, dan validasi total 1–99 tamu. Batal/Escape tidak mengubah draft yang sudah dipilih. Memilih meja aktif yang berbeda mengambil jumlah tamu tagihan tersebut; backend tidak diubah.
+
+Footer subtotal dirapatkan dan baris opsi kosong di item dihilangkan. Tampilan tablet 1024 × 768 dan 834 × 1112 serta ponsel 320/390 dan desktop 1440 diperiksa. Typecheck/build web dan 35 tes web lulus. Uji browser memeriksa pemilihan, validasi, Batal, keyboard, disclosure, dan pergantian jenis pesanan. Tidak membuat pesanan, pembayaran, atau mutasi stok. Keranjang uji dikosongkan dan tab uji diganti pratinjau bersih.
+
+Perubahan ini masih lokal untuk ditinjau pemilik; belum commit/push/deploy pada sesi pemilih meja ini. Acuan dan bukti ada di [design system](docs/design-system.md) dan [verifikasi pemilih](docs/cashier-picker-verification-2026-10-22.md). Catatan setelah bagian ini adalah riwayat.
+
 ## Status terbaru: direct upload gambar QRIS dan integrasi QRIS CILA STORE
 
 22 Oktober 2026. Fitur input URL teks QRIS telah ditingkatkan menjadi **Direct Upload** gambar langsung dari komputer/perangkat tanpa memerlukan URL eksternal:

@@ -5,6 +5,8 @@ import { badge, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { Notice, StatusIcon, useFeedback } from './feedback';
+import { DineInPicker } from './dine-in-picker';
+import { defaultTableCount } from '@pos/contracts';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
   const label = name.toLowerCase();
@@ -29,10 +31,11 @@ function CategoryIcon({ name = '' }: { name?: string }) {
 export function Cashier() {
   const { confirm, notify } = useFeedback();
   const { data, error } = useData('/catalog?sellable=true', 15000);
-  const { data: tableData, error: tableError } = useData(
-    '/table-orders',
-    10000,
-  );
+  const {
+    data: tableData,
+    error: tableError,
+    reload: reloadTables,
+  } = useData('/table-orders', 10000);
   const { me, has, can, changed } = useApp();
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
@@ -509,6 +512,28 @@ export function Cashier() {
               </button>
             ))}
           </div>
+          {orderType === 'dine_in' && (
+            <DineInPicker
+              tableNumber={tableNumber}
+              guestCount={guestCount}
+              activeTables={tableData?.orders}
+              tableError={tableError}
+              tableCount={
+                me.organization.settings.tableCount ?? defaultTableCount
+              }
+              onReloadTables={() => {
+                void reloadTables();
+              }}
+              disabled={!!pending || busy}
+              onTableChange={(table, existingGuests) => {
+                setTableNumber(table);
+                if (existingGuests !== undefined)
+                  setGuestCount(Number(existingGuests));
+                setMessage('');
+              }}
+              onGuestChange={setGuestCount}
+            />
+          )}
           <div className="cartLines">
             {!cart.length ? (
               <Empty title="Belum ada menu dipilih" illustration="orders">
@@ -535,9 +560,11 @@ export function Cashier() {
                           ),
                       )}
                     </small>
-                    <small>
-                      {c.options.map((o: Row) => o.name).join(', ')}
-                    </small>
+                    {c.options.length > 0 && (
+                      <small>
+                        {c.options.map((o: Row) => o.name).join(', ')}
+                      </small>
+                    )}
                     <div className="quantity">
                       <button
                         aria-label={`Kurangi ${c.product.name}`}
@@ -590,51 +617,6 @@ export function Cashier() {
           </div>
           {cart.length > 0 && (
             <div className="cartCheckout">
-              {orderType === 'dine_in' && (
-                <div
-                  className="dineInFields"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) 120px',
-                    gap: '12px',
-                    alignItems: 'start',
-                  }}
-                >
-                  <label className="field" style={{ marginBottom: '12px' }}>
-                    <span style={{ whiteSpace: 'nowrap', lineHeight: 1.4 }}>
-                      Nomor meja
-                    </span>
-                    <input
-                      value={tableNumber}
-                      disabled={!!pending}
-                      onChange={(e) => setTableNumber(e.target.value)}
-                      maxLength={24}
-                      placeholder="Contoh: 12 atau Teras A"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="field" style={{ marginBottom: '12px' }}>
-                    <span style={{ whiteSpace: 'nowrap', lineHeight: 1.4 }}>
-                      Jumlah tamu
-                    </span>
-                    <input
-                      type="number"
-                      min="1"
-                      max="99"
-                      value={guestCount}
-                      disabled={!!pending}
-                      onChange={(e) =>
-                        setGuestCount(
-                          Math.max(
-                            1,
-                            Math.min(99, Number(e.target.value) || 1),
-                          ),
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-              )}
               <details className="orderExtras">
                 <summary>
                   Catatan{can('sales.void') ? ' & diskon' : ''}
@@ -663,12 +645,12 @@ export function Cashier() {
                 )}
               </details>
               <div className="totalLine">
-                <span>Subtotal</span>
+                <span className="subtotalCaption">
+                  <span>Subtotal</span>
+                  <small>Sebelum pajak & layanan</small>
+                </span>
                 <strong>{rupiah(subtotal)}</strong>
               </div>
-              <p className="footnote">
-                Pajak & layanan ditampilkan sebelum pembayaran.
-              </p>
               <button
                 className="primary full"
                 disabled={busy || !cart.length}
@@ -693,12 +675,12 @@ export function Cashier() {
           {!cart.length && (
             <div className="cartCheckout">
               <div className="totalLine">
-                <span>Subtotal</span>
+                <span className="subtotalCaption">
+                  <span>Subtotal</span>
+                  <small>Sebelum pajak & layanan</small>
+                </span>
                 <strong>{rupiah(0)}</strong>
               </div>
-              <p className="footnote">
-                Pajak & layanan dihitung sebelum pembayaran.
-              </p>
               <button className="primary full" disabled>
                 Pilih menu terlebih dahulu
               </button>

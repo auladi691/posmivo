@@ -86,6 +86,17 @@ Permukaan data tetap tenang, tanpa shadow per kartu. Border tipis memisahkan are
 - Tabel memakai header netral, pembatas baris, padding sel 16px, dan tindakan yang mudah disentuh. Tabel lebar bergulir di dalam panel. Riwayat bahan tetap berada pada tab utama Persediaan.
 - Detail sekunder dibuka melalui disclosure atau dialog. Informasi yang dibutuhkan untuk memesan atau membayar tetap langsung terlihat.
 
+## Meja dan tamu di kasir
+
+- Untuk makan di sini, dua pemicu ringkas berada di atas daftar pesanan: meja dan jumlah tamu. Ikon meja/orang membedakan dua konteks, chevron menandai dialog pemilihan. Tinggi kontrol 48px menjaga penggunaan tablet tanpa menaruh dua form besar di footer.
+- Dialog meja sepenuhnya berupa grid pilihan, tanpa input ketik. Nomor 1 sampai jumlah meja berasal dari Pengaturan, dengan nilai awal 10 sesuai persetujuan pemilik. Grid memakai lima kolom di tablet/desktop dan tiga kolom di layar kecil. Status tagihan aktif berasal dari API; jangan menyamakannya dengan status meja fisik kosong/terisi.
+- Pemilihan meja aktif mengambil jumlah tamunya ketika berganti meja. Memilih kembali meja yang sama mempertahankan jumlah tamu yang sedang disunting. Backend tetap menerima total tamu, bukan angka tambahan.
+- Dialog tamu memakai stepper, pilihan cepat 1/2/3/4/6/8, dan input 1–99. Batal, tombol tutup, dan Escape membuang perubahan yang belum disimpan. Pembaruan pilihan hanya mengubah draft; pesanan baru tersimpan saat aksi simpan tagihan dijalankan.
+- Pengaturan > Meja makan di sini > Jumlah meja menerima 1–100 bilangan bulat dan berlaku untuk semua outlet. Menyimpan jumlah mengubah grid kasir setelah konteks dimuat ulang. Tagihan lama dengan nomor/nama di luar daftar tetap ditampilkan dalam kelompok tersendiri agar dapat dilanjutkan.
+- Nama meja lama yang panjang memakai ellipsis hanya pada ringkasan tombol, dengan nama lengkap pada label aksesibel, tooltip desktop, dan pilihan tagihan lama dalam dialog.
+- Subtotal mengelompokkan keterangan sebelum pajak/layanan tepat di bawah label. Catatan/diskon tetap disclosure, dan daftar item mendapat sisa tinggi panel yang dapat digulir.
+- Bukti lokal dan batas pengujian terbaru: [verifikasi meja bernomor](cashier-numbered-tables-verification-2026-10-22.md). [Pratinjau pertama](cashier-picker-verification-2026-10-22.md) adalah riwayat sebelum pilihan nomor tetap.
+
 ## Feedback
 
 - Sukses rutin: snackbar ringkas di bawah tengah, hilang setelah 6 detik. Hover/focus menghentikan timer sementara. Tombol tutup tetap tersedia.

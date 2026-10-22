@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
-import { halmitBrand } from '@pos/contracts';
+import { halmitBrand, maxTableCount } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
@@ -587,6 +587,7 @@ export function Settings() {
                     taxPercent: Number(d.taxPercent),
                     servicePercent: Number(d.servicePercent),
                     allowNegativeStock: d.allowNegativeStock === 'true',
+                    tableCount: Number(d.tableCount),
                   });
                 }}
                 onDone={done}
@@ -800,6 +801,23 @@ export function Settings() {
                     </small>
                   )}
                 </div>
+                <fieldset className="tableSettingsFields">
+                  <legend>Meja makan di sini</legend>
+                  <Field
+                    label="Jumlah meja"
+                    name="tableCount"
+                    type="number"
+                    min={1}
+                    max={maxTableCount}
+                    step="1"
+                    value={data.settings.tableCount}
+                  />
+                  <p className="footnote">
+                    Kasir menampilkan pilihan Meja 1 sampai jumlah ini di semua
+                    outlet. Tagihan meja yang sudah aktif tetap bisa
+                    dilanjutkan.
+                  </p>
+                </fieldset>
                 <Field
                   label="Kebijakan stok saat penjualan"
                   name="allowNegativeStock"
