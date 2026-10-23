@@ -611,6 +611,13 @@ strong {
   display: flex;
   gap: 16px;
 }
+.screenLock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+}
 .topbarMeta time {
   align-items: center;
   background: #fff;
@@ -2531,6 +2538,16 @@ dialog[open]::backdrop {
   overflow-wrap: anywhere;
 }
 @media (max-width: 520px) {
+  .screenLock {
+    padding: 10px;
+  }
+  .screenLock span,
+  .topbarMeta .connection:not(.offline) {
+    display: none;
+  }
+  .topbar:has(.connection.offline) {
+    flex-wrap: wrap;
+  }
   .dashboardHeading {
     align-items: start;
     flex-direction: column;

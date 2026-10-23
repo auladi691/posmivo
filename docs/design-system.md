@@ -136,6 +136,16 @@ Untuk kebutuhan berikutnya, pilih varian terdekat dari komponen ini. Penambahan 
 
 ## Penerapan per halaman
 
+### Login PIN, 23 Oktober 2026
+
+Referensi terbaru pemilik memakai latar foto penuh, permukaan putih rounded, dan aksen transparansi. Login kini memakai foto kopi yang sudah tersedia sebagai latar, logo asli pada satu permukaan transparan, caption singkat di kiri, dan panel akses putih di kanan. Ini menggantikan komposisi foto kiri/form kanan terdahulu. Tidak menyalin kartu rapat, avatar, pemandangan rumput atau statistik dari referensi. ENERGY 2 / RHYTHM 2 / MOTION 2 tetap berlaku.
+
+Keypad 3 kolom memakai tombol 60px pada tablet dan 56px di ponsel sempit, radius medium 16px, gap 8–12px. Enam indikator tersamarkan menunjukkan progres; angka keenam memproses login tanpa memilih nama. Hapus satu/semua, keyboard fisik, feedback sedang masuk, error, dan hitung mundur tersedia. Panel/foto tidak bergerak. Shadow hanya mengangkat panel akses di atas foto; blur hanya pada identitas merek. Teks caption memakai permukaan hampir putih agar kontras stabil di seluruh foto.
+
+Pada lebar 700px ke bawah, caption disembunyikan dan panel akses menjadi satu kolom. Layar PIN 320×700 dan 1024×768 muat penuh. Email/kata sandi serta eye toggle tetap menjadi akses cadangan. Pemilik mengatur PIN melalui Tim & akses dan mengaktifkan tablet melalui Menu > Akses PIN tablet. Tombol Kunci tetap mudah dijangkau pada header; pada ponsel bentuknya ikon dengan nama aksesibel. Status offline tetap ditampilkan.
+
+PIN mengikuti akun, bukan pemilihan role. Semua peran yang tersedia (pemilik, manajer, kasir, staf) memakai alur yang sama dengan izin masing-masing. PIN unik per kedai, aktivasi tablet terikat outlet, dan perubahan akses/pengaturan sensitif meminta kata sandi. Bukti dan batas: [verifikasi login PIN](pin-login-verification-2026-10-23.md).
+
 | Halaman         | Fondasi/komponen utama                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------- |
 | Login dan setup | Inter, foto kiri, label/input 48px, tombol utama; ilustrasi welcome hanya saat setup pertama |

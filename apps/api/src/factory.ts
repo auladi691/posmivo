@@ -6,6 +6,7 @@ import { ZodError } from 'zod';
 import type { AppConfig } from './config.js';
 import { adminRoutes } from './modules/admin.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { pinRoutes } from './modules/auth/pin.js';
 import { catalogRoutes } from './modules/catalog.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { reportRoutes } from './modules/reports.js';
@@ -66,6 +67,7 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
 
   await app.register(healthRoutes, { prefix: '/v1' });
   await app.register(authRoutes, { prefix: '/v1/auth' });
+  await app.register(pinRoutes, { prefix: '/v1' });
   await app.register(catalogRoutes, { prefix: '/v1' });
   await app.register(salesRoutes, { prefix: '/v1' });
   await app.register(adminRoutes, { prefix: '/v1' });

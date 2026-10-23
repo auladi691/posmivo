@@ -2,9 +2,28 @@
 
 Disimpan: 23 Oktober 2026, zona waktu Asia/Jakarta.
 
-## Status terbaru: fitur pilihan tipe diskon (Fix Rp & Persen %)
+## Integrasi lokal PIN dan diskon, 23 Oktober 2026
+
+Branch `codex/local-hig-refinement` menggabungkan backup PIN `ea92c2f` dengan pilihan diskon `b0a3b8c` dan hotfix pembayaran `134ef08`. Pekerjaan ini hanya lokal; tidak push, deploy, atau migrasi database production. Catatan verifikasi di bagian historis berikut berlaku pada sesi masing-masing, bukan hasil uji integrasi terbaru.
+
+Integrasi terbaru: konflik dokumentasi diselesaikan dengan mempertahankan kedua riwayat. Pemulihan draft kasir disesuaikan untuk menyimpan tipe diskon, nominal tetap, dan input persen, bukan hanya hasil perhitungannya; draft lama bernominal Rupiah tetap terbaca. Ini juga menghapus pemanggilan setter lama dan ketergantungan effect ke variabel yang belum diinisialisasi. Lima tes regresi baru mencakup draft lama, nominal baru, persen yang dihitung ulang saat subtotal berubah, validasi persen, dan nilai rusak.
+
+Verifikasi 23 Oktober: 53 tes web lulus; 39 tes API lulus termasuk 27 integrasi pada database uji sementara PostgreSQL lokal; typecheck lima paket dan build workspace lulus (tiga paket build menggunakan cache). Browser dalam aplikasi di localhost:3000 menampilkan login PIN enam digit, keypad, logo, dan fallback email setelah reload. Tidak mengatur PIN baru atau menjalankan pembayaran nyata; alur login akun/draft end-to-end setelah merge belum diulang di browser. Redesign HIG dashboard belum diimplementasikan pada tahap penggabungan ini.
+
+## Fitur pilihan tipe diskon (Fix Rp & Persen %)
 
 23 Oktober 2026. Menambahkan fitur pemilihan tipe diskon pada Kasir Web: pilihan Fix (Rp) dan Persen (%). Diskon persen dihitung secara otomatis dan reaktif terhadap subtotal keranjang, dengan opsi preset cepat (5%, 10%, 15%, 20%, 50%, 100%) dan live preview nominal potongan dalam Rupiah. Nilai diskon yang dikirim ke backend tetap berupa nominal Rupiah yang dihitung di client, menjaga kompatibilitas penuh dengan API dan database live tanpa perlu migrasi schema di production. Komponen dipisahkan secara modular dalam `discount-control.tsx` lengkap dengan unit test vitest. Perubahan lokal sebelumnya diamankan di branch `feat/pin-login-backup`, dan pekerjaan ini berbasis langsung dari branch live `origin/main`.
+## Login PIN otomatis dan akses tablet
+
+23 Oktober 2026. Pemilik meminta PIN 6 digit mengenali akun tanpa memilih nama untuk semua role serta visual sesuai referensi foto penuh/panel rounded. Login web sekarang memakai foto kopi yang sudah tersedia sebagai latar, logo asli, panel putih kanan dan caption kiri, satu kolom pada ponsel. Keypad touch 56–60px memproses digit keenam, menampilkan titik tersamarkan, hapus satu/semua, loading, error dan hitung mundur. Email/kata sandi serta eye toggle tetap tersedia.
+
+Owner mengatur/reset/hapus PIN (termasuk miliknya) melalui Tim & akses. PIN unik per kedai, Argon2id serta lookup HMAC ber-secret server; tidak menyimpan PIN mentah pada audit/idempotency. Owner mengaktifkan browser tablet 30 hari untuk satu outlet melalui Menu > Akses PIN tablet, dan dapat mencabutnya. Token tablet serta sesi disimpan oleh proxy Next sebagai HttpOnly SameSite Strict cookies, Secure pada HTTPS. PIN hanya bekerja pada tablet aktif, sesuai akun/anggota/outlet yang masih aktif. Lima kesalahan memberi jeda 60 detik pada row database yang dikunci sehingga berlaku lintas instance/proses. Kata sandi dikonfirmasi ulang untuk perubahan admin sensitif, berlaku 5 menit.
+
+Kunci layar mencabut sesi server dan menghapus cookie; UI dikunci segera saat menunggu koneksi. Auto-lock browser setelah 5 menit tanpa aktivitas memakai aktivitas bersama antartab. Draft keranjang, jenis pesanan, meja, tamu, diskon, dan catatan dipisahkan per pengguna/outlet. Kasir masuk langsung ke Kasir. Perubahan akun mengosongkan cache dan menolak refresh lama yang terlambat. Shift tidak ditutup otomatis. Native Android belum mendapat UI PIN.
+
+Migration 0008 menambah pin_credentials, pin_terminals dan kolom sesi; 0009 mengaktifkan RLS pada dua tabel baru tanpa kebijakan publik. Kedua migration hanya diterapkan lokal. Production belum dimigrasikan/diubah, jangan push/deploy API ini sebelum migration 0007–0009 yang diperlukan diverifikasi dan diterapkan di target production yang benar. HEAD saat pekerjaan dimulai c09047f sudah berada di origin/main; fitur PIN ini belum commit/push.
+
+39 tes API lulus dengan PostgreSQL lokal (27 integrasi termasuk 8 skenario PIN); 42 tes web lulus, typecheck lima paket dan build lulus. Pergantian outlet tidak memperbarui bukti password; sesi email tetap kompatibel dengan operasi admin native lama. Browser membuktikan auto login owner/kasir, hak menu, draft terpisah/pulih dengan Meja 6, PIN salah, jeda 60 detik, fallback email selama jeda, eye toggle, konfirmasi kata sandi salah/batal, dan lebar 320/834/1024. Dua PIN sementara pada akun owner/kasir telah dihapus setelah pengujian; password tidak diubah. Satu aktivasi browser lokal tetap tersedia, satu aktivasi uji sebelumnya dicabut. Tidak membuat transaksi/pembayaran/shift atau mutasi stok. Atur PIN pribadi sendiri di Tim & akses sebelum memakai PIN harian. Bukti dan batas pada [verifikasi PIN](docs/pin-login-verification-2026-10-23.md).
 
 ## Status terbaru: kontrol ringkas, rounded dan catatan per item
 
