@@ -18,6 +18,8 @@ async function proxy(
   if (body) headers['Content-Type'] = 'application/json';
   const token = request.cookies.get('pos_session')?.value;
   if (token) headers.Authorization = `Bearer ${token}`;
+  const terminalToken = request.cookies.get('pos_terminal')?.value;
+  if (terminalToken) headers['X-Pos-Terminal'] = terminalToken;
   const key = request.headers.get('idempotency-key');
   if (key) headers['Idempotency-Key'] = key;
   try {
@@ -35,8 +37,21 @@ async function proxy(
     if (type.includes('application/json')) {
       const data = await response.json();
       const accessToken = data.accessToken;
+      const newTerminalToken = data.terminalToken;
       delete data.accessToken;
+      delete data.terminalToken;
       const result = NextResponse.json(data, { status: response.status });
+      result.headers.set('Cache-Control', 'no-store');
+      if (newTerminalToken)
+        result.cookies.set('pos_terminal', newTerminalToken, {
+          httpOnly: true,
+          sameSite: 'strict',
+          secure: request.nextUrl.protocol === 'https:',
+          path: '/',
+          maxAge: data.terminalExpiresIn ?? 30 * 86400,
+        });
+      if (data.code === 'TERMINAL_REQUIRED')
+        result.cookies.delete('pos_terminal');
       if (accessToken)
         result.cookies.set('pos_session', accessToken, {
           httpOnly: true,
@@ -58,13 +73,15 @@ async function proxy(
       },
     });
   } catch {
-    return NextResponse.json(
+    const result = NextResponse.json(
       {
         message:
           'API tidak dapat dihubungi. Periksa koneksi dan coba lagi dengan permintaan yang sama.',
       },
       { status: 503 },
     );
+    if (path.join('/') === 'auth/logout') result.cookies.delete('pos_session');
+    return result;
   }
 }
 export const GET = proxy;

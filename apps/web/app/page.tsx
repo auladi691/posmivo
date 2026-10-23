@@ -9,20 +9,27 @@ import {
 } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { api, date, Row, rupiah } from './lib';
+import {
+  api,
+  date,
+  Row,
+  rupiah,
+  setReauthenticationHandler,
+  announceAuthChange,
+} from './lib';
+import { PinLogin } from './pin-login';
+import { TabletAccess } from './pin-access';
 import { brandTheme } from './brand-theme';
-import { halmitBrand } from '@pos/contracts';
 import { roleLabels } from './ui-copy';
 import { DashboardAnalytics } from './dashboard-analytics';
 import { Notice, useFeedback } from './feedback';
-import { Illustration } from './ui-illustration';
 import {
   badge,
   BrandLogo,
   Empty,
-  Field,
   OutletPicker,
   PasswordField,
+  Modal,
   Table,
 } from './components';
 
@@ -242,6 +249,7 @@ function NavIcon({ name }: { name: NavIconName }) {
   );
 }
 export default function Home() {
+  const { notify } = useFeedback();
   const [me, setMe] = useState<Row | null>(null),
     [initialized, setInitialized] = useState<boolean | null>(null),
     [brand, setBrand] = useState<{
@@ -255,6 +263,16 @@ export default function Home() {
     [version, setVersion] = useState(0),
     [online, setOnline] = useState(true),
     [mobileMenu, setMobileMenu] = useState(false);
+  const [tabletOpen, setTabletOpen] = useState(false);
+  const [trustedTablet, setTrustedTablet] = useState(false);
+  const [locking, setLocking] = useState(false);
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const reauthResolve = useRef<{
+    resolve: () => void;
+    reject: (e: Error) => void;
+  } | null>(null);
+  const lockSending = useRef(false);
+  const authGeneration = useRef(0);
   const navigationDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = navigationDialog.current;
@@ -262,7 +280,9 @@ export default function Home() {
     if (!mobileMenu && dialog?.open) dialog.close();
   }, [mobileMenu, Boolean(me)]);
   const refresh = useCallback(async () => {
+    const generation = authGeneration.current;
     const context = await api('/auth/me');
+    if (generation !== authGeneration.current) return;
     dataCache.clear();
     setMe(context);
     if (context.organization) {
@@ -274,7 +294,112 @@ export default function Home() {
       });
     }
   }, []);
+  const lockScreen = useCallback(async () => {
+    if (lockSending.current) return;
+    lockSending.current = true;
+    setLocking(true);
+    authGeneration.current++;
+    reauthResolve.current?.reject(
+      new Error('Layar dikunci. Masuk kembali untuk melanjutkan.'),
+    );
+    reauthResolve.current = null;
+    setReauthOpen(false);
+    setTabletOpen(false);
+    setMobileMenu(false);
+    setMe(null);
+    dataCache.clear();
+    pendingRequests.clear();
+    try {
+      await api('/auth/logout', 'POST', {});
+      setError('');
+    } catch {
+      setError('Layar dikunci. Periksa koneksi sebelum masuk kembali.');
+    } finally {
+      announceAuthChange();
+      lockSending.current = false;
+      setLocking(false);
+    }
+  }, []);
   useEffect(() => {
+    if (!me) {
+      setReauthenticationHandler(undefined);
+      return;
+    }
+    setReauthenticationHandler(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          reauthResolve.current = { resolve, reject };
+          setReauthOpen(true);
+        }),
+    );
+    return () => {
+      setReauthenticationHandler(undefined);
+    };
+  }, [Boolean(me)]);
+  useEffect(() => {
+    if (!me) return;
+    void api('/auth/terminal')
+      .then((d) => setTrustedTablet(!!d.terminal))
+      .catch(() => setTrustedTablet(false));
+  }, [Boolean(me)]);
+  useEffect(() => {
+    if (!me || !trustedTablet) return;
+    let last = Date.now();
+    let published = 0;
+    const activity = () => {
+      last = Date.now();
+      if (last - published > 1000) {
+        try {
+          localStorage.setItem('pos-last-activity', String(last));
+        } catch {}
+        published = last;
+      }
+    };
+    const check = () => {
+      try {
+        last = Math.max(
+          last,
+          Number(localStorage.getItem('pos-last-activity')) || 0,
+        );
+      } catch {}
+      if (Date.now() - last >= 5 * 60_000) void lockScreen();
+    };
+    window.addEventListener('pointerdown', activity, { passive: true });
+    window.addEventListener('keydown', activity);
+    document.addEventListener('visibilitychange', check);
+    const timer = setInterval(check, 10_000);
+    return () => {
+      window.removeEventListener('pointerdown', activity);
+      window.removeEventListener('keydown', activity);
+      document.removeEventListener('visibilitychange', check);
+      clearInterval(timer);
+    };
+  }, [me?.user.sid, trustedTablet, lockScreen]);
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key !== 'pos-auth-event') return;
+      const generation = ++authGeneration.current;
+      reauthResolve.current?.reject(
+        new Error('Akun pada tablet berubah. Masuk kembali untuk melanjutkan.'),
+      );
+      reauthResolve.current = null;
+      setReauthOpen(false);
+      dataCache.clear();
+      pendingRequests.clear();
+      setMobileMenu(false);
+      setTabletOpen(false);
+      setMe(null);
+      void api('/auth/me')
+        .then((context) => {
+          if (generation === authGeneration.current) setMe(context);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  useEffect(() => {
+    const generation = authGeneration.current;
     api('/auth/setup')
       .then((s) => {
         setInitialized(s.initialized);
@@ -283,6 +408,7 @@ export default function Home() {
       .catch((e) => setError(e.message));
     api('/auth/me')
       .then((context) => {
+        if (generation !== authGeneration.current) return;
         setMe(context);
         if (context.organization) {
           setBrand({
@@ -306,8 +432,10 @@ export default function Home() {
   useEffect(() => {
     if (!me) return;
     const timer = setInterval(() => {
+      const generation = authGeneration.current;
       api('/auth/me')
         .then((context) => {
+          if (generation !== authGeneration.current) return;
           setMe(context);
           if (context.organization) {
             setBrand({
@@ -319,6 +447,7 @@ export default function Home() {
           }
         })
         .catch((e) => {
+          if (generation !== authGeneration.current) return;
           if (e.status === 401) {
             setMe(null);
             setError('Sesi Anda berakhir. Silakan masuk kembali.');
@@ -333,76 +462,26 @@ export default function Home() {
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
   if (!me)
     return (
-      <main
-        className="authShell"
-        style={brandTheme(brand?.accentColor) as React.CSSProperties}
-      >
-        <section className="authStory">
-          <img
-            className="authPhoto"
-            src={halmitBrand.loginImage}
-            alt="Penyajian kopi dingin spesial dengan krim susu pada meja kafe."
-            fetchPriority="high"
-            decoding="async"
-          />
-        </section>
-        <section className="authForm">
-          <div className="authFormContent">
-            <div className="authBrand">
-              <BrandLogo
-                src={brand?.logoUrl ?? halmitBrand.logoUrl}
-                name={brand?.name ?? halmitBrand.name}
-                color={brand?.accentColor}
-              />
-              <span>
-                {brand?.name ?? halmitBrand.name}
-                <small>Ruang kerja tim</small>
-              </span>
-            </div>
-            {initialized === false && <Illustration kind="welcome" compact />}
-            <h1>
-              {initialized === false ? 'Siapkan kedai Anda' : 'Selamat datang'}
-            </h1>
-            <p>
-              {initialized === false
-                ? 'Buat akun pemilik dan outlet pertama.'
-                : 'Masuk untuk mengelola pesanan dan operasional hari ini.'}
-            </p>
-            <ErrorLine error={error} />
-            {initialized === null ? (
-              <p role="status">Memuat halaman…</p>
-            ) : (
-              <Form
-                successMessage={null}
-                label={initialized ? 'Masuk' : 'Buat kedai'}
-                busyLabel={initialized ? 'Sedang masuk…' : 'Menyiapkan kedai…'}
-                onDone={() => {
-                  setInitialized(true);
-                  void refresh();
-                }}
-                submit={(d) =>
-                  api(initialized ? '/auth/login' : '/auth/setup', 'POST', d)
-                }
-              >
-                {!initialized && (
-                  <>
-                    <Field label="Nama kedai" name="businessName" />
-                    <Field label="Nama outlet" name="outletName" />
-                    <Field label="Nama Anda" name="displayName" />
-                  </>
-                )}
-                <Field
-                  label="Alamat email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                />
-                <PasswordField setup={!initialized} />
-              </Form>
-            )}
-          </div>
-        </section>
-      </main>
+      <PinLogin
+        brand={brand}
+        initialized={initialized}
+        error={error}
+        pendingLock={locking}
+        onSignedIn={async () => {
+          authGeneration.current++;
+          setInitialized(true);
+          setError('');
+          const context = await api('/auth/me');
+          dataCache.clear();
+          pendingRequests.clear();
+          setTab(context.user.role === 'cashier' ? 'cashier' : 'dashboard');
+          await refresh();
+          announceAuthChange();
+          notify(
+            `Masuk sebagai ${context.user.displayName} · ${roleLabels[context.user.role] ?? context.user.role}.`,
+          );
+        }}
+      />
     );
   const context = {
     me,
@@ -475,6 +554,23 @@ export default function Home() {
               }}
             />
             <nav id="main-navigation" aria-label="Menu utama">
+              {me.user.role === 'owner' && (
+                <button
+                  type="button"
+                  className="navItem"
+                  onClick={() => {
+                    setMobileMenu(false);
+                    setTabletOpen(true);
+                  }}
+                >
+                  <span className="navIcon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 3h12v18H6V3Zm4 15h4M9 7h6m-6 4h6" />
+                    </svg>
+                  </span>
+                  <span>Akses PIN tablet</span>
+                </button>
+              )}
               {accessible.map((n) => (
                 <button
                   key={n[0]}
@@ -506,15 +602,7 @@ export default function Home() {
               <button
                 className="logout"
                 aria-label="Keluar"
-                onClick={async () => {
-                  try {
-                    await api('/auth/logout', 'POST', {});
-                    setMobileMenu(false);
-                    setMe(null);
-                  } catch (e) {
-                    setError((e as Error).message);
-                  }
-                }}
+                onClick={() => void lockScreen()}
               >
                 ↗
               </button>
@@ -543,6 +631,17 @@ export default function Home() {
               </span>
             </div>
             <div className="topbarMeta">
+              <button
+                type="button"
+                className="screenLock"
+                onClick={() => void lockScreen()}
+                aria-label="Kunci layar"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5V10Zm7 4v3" />
+                </svg>
+                <span>Kunci</span>
+              </button>
               <time dateTime={new Date().toISOString()}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 5h14v15H5V5Zm0 5h14M8 3v4m8-4v4M8 14h2m4 0h2" />
@@ -563,7 +662,7 @@ export default function Home() {
           <ErrorLine error={error} />
           <div
             className={`pageContent ${active?.[0] === 'cashier' ? 'cashierContent' : ''}`}
-            key={`${active?.[0]}-${me.user.outletId}`}
+            key={`${active?.[0]}-${me.user.sub}-${me.user.outletId}`}
           >
             {active?.[0] === 'dashboard' ? (
               <Dashboard />
@@ -593,6 +692,40 @@ export default function Home() {
           </div>
         </section>
       </main>
+      {tabletOpen && me.user.role === 'owner' && (
+        <Modal title="Akses PIN tablet" onClose={() => setTabletOpen(false)}>
+          <TabletAccess onActivated={() => setTrustedTablet(true)} />
+        </Modal>
+      )}
+      {reauthOpen && (
+        <Modal
+          title="Konfirmasi kata sandi"
+          onClose={() => {
+            reauthResolve.current?.reject(
+              new Error('Konfirmasi dibatalkan. Perubahan belum disimpan.'),
+            );
+            reauthResolve.current = null;
+            setReauthOpen(false);
+          }}
+        >
+          <p>
+            Konfirmasi akun {me.user.displayName} untuk mengubah pengaturan atau
+            akses tim.
+          </p>
+          <Form
+            label="Konfirmasi"
+            successMessage={null}
+            submit={(d) => api('/auth/reauthenticate', 'POST', d)}
+            onDone={() => {
+              reauthResolve.current?.resolve();
+              reauthResolve.current = null;
+              setReauthOpen(false);
+            }}
+          >
+            <PasswordField />
+          </Form>
+        </Modal>
+      )}
     </AppContext.Provider>
   );
 }

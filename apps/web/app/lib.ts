@@ -1,5 +1,15 @@
 import { requestFailure, validationDetail } from './ui-copy';
 export type Row = Record<string, any>;
+let reauthenticate: (() => Promise<void>) | undefined;
+let reauthentication: Promise<void> | undefined;
+export function setReauthenticationHandler(handler?: () => Promise<void>) {
+  reauthenticate = handler;
+}
+export function announceAuthChange() {
+  try {
+    localStorage.setItem('pos-auth-event', crypto.randomUUID());
+  } catch {}
+}
 export const rupiah = (n: unknown) =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -28,16 +38,17 @@ export async function api(
   method = 'GET',
   body?: unknown,
   key?: string,
+  retried = false,
 ): Promise<any> {
+  const requestKey =
+    key ?? (method === 'GET' ? undefined : crypto.randomUUID());
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(method !== 'GET'
-          ? { 'Idempotency-Key': key ?? crypto.randomUUID() }
-          : {}),
+        ...(method !== 'GET' ? { 'Idempotency-Key': requestKey! } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
@@ -55,6 +66,14 @@ export async function api(
       status: response.status,
     });
   }
+  if (data.code === 'REAUTH_REQUIRED' && reauthenticate && !retried) {
+    if (!reauthentication)
+      reauthentication = reauthenticate().finally(() => {
+        reauthentication = undefined;
+      });
+    await reauthentication;
+    return api(path, method, body, requestKey, true);
+  }
   if (!response.ok)
     throw Object.assign(
       new Error(
@@ -63,7 +82,7 @@ export async function api(
             ? ` ${data.details.map((d: Row) => validationDetail(String(d.path), String(d.message))).join(' ')}`
             : ''),
       ),
-      { status: response.status },
+      { status: response.status, code: data.code, retryAfter: data.retryAfter },
     );
   return data;
 }

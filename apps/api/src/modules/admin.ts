@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import argon2 from 'argon2';
 import { featureKeys, permissions, roles } from '@pos/contracts';
+import { requirePassword } from './auth/session.js';
 import {
   audit,
   fail,
@@ -15,6 +16,10 @@ import {
 
 export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
+  app.addHook('preHandler', async (req, reply) => {
+    if (!reply.sent && req.method !== 'GET')
+      await requirePassword(app, req, reply);
+  });
   app.get('/settings', async (req) => {
     permission(req, 'settings.manage');
     const [o] =
@@ -110,7 +115,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.get('/team', async (req) => {
     permission(req, 'users.manage');
     const users =
-      await app.sql`select m.id,m.user_id,m.outlet_id,m.active,u.email,u.display_name,r.key as role from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} order by u.display_name`;
+      await app.sql`select m.id,m.user_id,m.outlet_id,m.active,u.email,u.display_name,r.key as role,exists(select 1 from pin_credentials p where p.user_id=u.id and p.organization_id=m.organization_id) as has_pin from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} order by u.display_name`;
     const roleList =
       await app.sql`select r.id,r.key,r.name,coalesce((select json_agg(permission_key order by permission_key) from role_permissions where role_id=r.id),'[]') as permissions from roles r where r.organization_id=${req.user.organizationId} order by r.key`;
     return { users, roles: roleList, permissions };

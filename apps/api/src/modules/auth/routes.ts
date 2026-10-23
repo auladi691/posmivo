@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { fail, id, name, settingsSchema } from '../../core.js';
 import type { Sql } from '@pos/database';
+import { issueSession } from './session.js';
 const credentials = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(200),
@@ -16,16 +17,18 @@ async function issue(
   userId: string,
   organizationId: string,
   outletId: string,
+  terminalId: string | null = null,
+  passwordVerifiedAt?: string | null,
 ) {
-  const sid = randomUUID();
-  await sql`insert into sessions (id,user_id,token_hash,expires_at) values (${sid},${userId},'jwt-session',now()+interval '12 hours')`;
-  return {
-    accessToken: await reply.jwtSign(
-      { sub: userId, sid, organizationId, outletId },
-      { expiresIn: '12h' },
-    ),
-    expiresIn: 43200,
-  };
+  return issueSession(
+    reply.server,
+    sql,
+    userId,
+    organizationId,
+    outletId,
+    terminalId,
+    passwordVerifiedAt,
+  );
 }
 export const authRoutes: FastifyPluginAsync = async (app) => {
   app.get('/setup', async () => {
@@ -130,9 +133,16 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     { preHandler: app.authenticate },
     async (request, reply) => {
       const { outletId } = z.object({ outletId: id }).parse(request.body);
+      if (request.user.pinTerminalId && outletId !== request.user.outletId)
+        fail(
+          403,
+          'Tablet ini terikat pada satu outlet. Masuk dengan email untuk mengganti outlet.',
+        );
       const [scope] =
         await app.sql`select o.id from outlets o join memberships m on m.organization_id=o.organization_id and (m.outlet_id is null or m.outlet_id=o.id) where o.id=${outletId} and o.organization_id=${request.user.organizationId} and m.user_id=${request.user.sub} and m.active and o.active`;
       if (!scope) fail(403, 'Outlet tidak tersedia.');
+      const [currentSession] =
+        await app.sql`select password_verified_at from sessions where id=${request.user.sid}`;
       await app.sql`update sessions set revoked_at=now() where id=${request.user.sid}`;
       return issue(
         app.sql,
@@ -140,6 +150,10 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         request.user.sub,
         request.user.organizationId,
         outletId,
+        request.user.pinTerminalId ?? null,
+        currentSession?.password_verified_at
+          ? new Date(currentSession.password_verified_at).toISOString()
+          : null,
       );
     },
   );

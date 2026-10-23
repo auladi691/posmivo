@@ -1,0 +1,264 @@
+.scene {
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(16px, 3vw, 40px);
+  background: #253c2e;
+  display: flex;
+  flex-direction: column;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: -2;
+}
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(15 32 22 / 34%);
+  z-index: -1;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgb(255 255 255 / 95%);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg);
+  padding: 8px 20px 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+}
+.brand > span {
+  font-weight: 600;
+  line-height: 1.4;
+}
+.brand small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.brand :global(.brandLogo) {
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+}
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  align-items: center;
+  gap: 40px;
+  padding: 16px 0 0;
+  max-width: 1200px;
+  width: 100%;
+  margin: auto;
+}
+.caption {
+  align-self: end;
+  max-width: 420px;
+  background: rgb(255 255 255 / 95%);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.caption h2 {
+  margin: 0;
+  font-weight: 500;
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.caption p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.card {
+  width: 100%;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-float);
+}
+.card h1 {
+  font-size: clamp(24px, 2.3vw, 30px);
+  line-height: 1.25;
+  margin: 0 0 8px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.intro {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+.outlet {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.pinEntry {
+  width: 100%;
+}
+.digits {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0 24px;
+}
+.digits span {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: 50%;
+  transition: background-color 120ms;
+}
+.digits .filled {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.keypad button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-background-subtle);
+  height: 60px;
+  padding: 0;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--ink);
+  touch-action: manipulation;
+}
+.keypad button:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.keypad button:active {
+  background: var(--primary);
+  color: white;
+}
+.keypad .utility {
+  font-size: 13px;
+  background: white;
+}
+.keypad svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.feedback {
+  min-height: 28px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 16px 0 4px;
+  color: var(--muted);
+}
+.error {
+  color: #af3030;
+}
+.alternate {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  text-decoration: underline;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.card :global(.formFooter) {
+  margin-top: 20px;
+}
+.card :global(.formFooter button) {
+  width: 100%;
+}
+.footer {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 16px 0 0;
+  text-align: center;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tools button {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: 24px;
+  }
+  .caption {
+    max-width: 300px;
+  }
+}
+@media (max-width: 700px) {
+  .body {
+    display: block;
+    max-width: 400px;
+    padding: 24px 0 0;
+  }
+  .caption {
+    display: none;
+  }
+  .scene {
+    justify-content: center;
+  }
+  .brand {
+    align-self: center;
+  }
+  .card {
+    padding: 24px;
+  }
+}
+@media (max-width: 380px) {
+  .card {
+    padding: 20px;
+  }
+  .keypad {
+    gap: 8px;
+  }
+  .keypad button {
+    height: 56px;
+  }
+  .brand {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  .brand :global(.brandLogo) {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+  }
+  .digits {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .digits span {
+    transition: none;
+  }
+}

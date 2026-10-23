@@ -1,6 +1,18 @@
 # Catatan sesi POS
 
-Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 23 Oktober 2026, zona waktu Asia/Jakarta.
+
+## Status terbaru: login PIN otomatis dan akses tablet
+
+23 Oktober 2026. Pemilik meminta PIN 6 digit mengenali akun tanpa memilih nama untuk semua role serta visual sesuai referensi foto penuh/panel rounded. Login web sekarang memakai foto kopi yang sudah tersedia sebagai latar, logo asli, panel putih kanan dan caption kiri, satu kolom pada ponsel. Keypad touch 56–60px memproses digit keenam, menampilkan titik tersamarkan, hapus satu/semua, loading, error dan hitung mundur. Email/kata sandi serta eye toggle tetap tersedia.
+
+Owner mengatur/reset/hapus PIN (termasuk miliknya) melalui Tim & akses. PIN unik per kedai, Argon2id serta lookup HMAC ber-secret server; tidak menyimpan PIN mentah pada audit/idempotency. Owner mengaktifkan browser tablet 30 hari untuk satu outlet melalui Menu > Akses PIN tablet, dan dapat mencabutnya. Token tablet serta sesi disimpan oleh proxy Next sebagai HttpOnly SameSite Strict cookies, Secure pada HTTPS. PIN hanya bekerja pada tablet aktif, sesuai akun/anggota/outlet yang masih aktif. Lima kesalahan memberi jeda 60 detik pada row database yang dikunci sehingga berlaku lintas instance/proses. Kata sandi dikonfirmasi ulang untuk perubahan admin sensitif, berlaku 5 menit.
+
+Kunci layar mencabut sesi server dan menghapus cookie; UI dikunci segera saat menunggu koneksi. Auto-lock browser setelah 5 menit tanpa aktivitas memakai aktivitas bersama antartab. Draft keranjang, jenis pesanan, meja, tamu, diskon, dan catatan dipisahkan per pengguna/outlet. Kasir masuk langsung ke Kasir. Perubahan akun mengosongkan cache dan menolak refresh lama yang terlambat. Shift tidak ditutup otomatis. Native Android belum mendapat UI PIN.
+
+Migration 0008 menambah pin_credentials, pin_terminals dan kolom sesi; 0009 mengaktifkan RLS pada dua tabel baru tanpa kebijakan publik. Kedua migration hanya diterapkan lokal. Production belum dimigrasikan/diubah, jangan push/deploy API ini sebelum migration 0007–0009 yang diperlukan diverifikasi dan diterapkan di target production yang benar. HEAD saat pekerjaan dimulai c09047f sudah berada di origin/main; fitur PIN ini belum commit/push.
+
+39 tes API lulus dengan PostgreSQL lokal (27 integrasi termasuk 8 skenario PIN); 42 tes web lulus, typecheck lima paket dan build lulus. Pergantian outlet tidak memperbarui bukti password; sesi email tetap kompatibel dengan operasi admin native lama. Browser membuktikan auto login owner/kasir, hak menu, draft terpisah/pulih dengan Meja 6, PIN salah, jeda 60 detik, fallback email selama jeda, eye toggle, konfirmasi kata sandi salah/batal, dan lebar 320/834/1024. Dua PIN sementara pada akun owner/kasir telah dihapus setelah pengujian; password tidak diubah. Satu aktivasi browser lokal tetap tersedia, satu aktivasi uji sebelumnya dicabut. Tidak membuat transaksi/pembayaran/shift atau mutasi stok. Atur PIN pribadi sendiri di Tim & akses sebelum memakai PIN harian. Bukti dan batas pada [verifikasi PIN](docs/pin-login-verification-2026-10-23.md).
 
 ## Status terbaru: kontrol ringkas, rounded dan catatan per item
 

@@ -8,6 +8,7 @@ import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
+import { PinEditor } from './pin-access';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
@@ -16,6 +17,10 @@ const auditLabels: Record<string, string> = {
   'member.updated': 'Akses tim diubah',
   'member.deleted': 'Akses tim dihapus',
   'member.password_reset': 'Kata sandi diubah',
+  'member.pin_updated': 'PIN anggota diatur',
+  'member.pin_removed': 'PIN anggota dihapus',
+  'terminal.activated': 'Tablet PIN diaktifkan',
+  'terminal.revoked': 'Akses tablet PIN dicabut',
   'role.permissions_updated': 'Izin peran diubah',
   'outlet.created': 'Outlet ditambahkan',
   'outlet.updated': 'Nama outlet diubah',
@@ -239,6 +244,24 @@ export function Team() {
           },
           { label: 'Peran', render: (u) => roleLabels[u.role] ?? u.role },
           {
+            label: 'PIN',
+            render: (u) => (
+              <div className="rowActions">
+                <span>{u.has_pin ? 'Siap digunakan' : 'Belum diatur'}</span>
+                {me.user.role === 'owner' && u.active && (
+                  <button
+                    onClick={() => {
+                      setSelected(u);
+                      setModal('pin');
+                    }}
+                  >
+                    {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
+                  </button>
+                )}
+              </div>
+            ),
+          },
+          {
             label: 'Outlet',
             render: (u) =>
               u.outlet_id
@@ -395,6 +418,13 @@ export function Team() {
             )}
           </Form>
         </Modal>
+      )}
+      {modal === 'pin' && selected && (
+        <PinEditor
+          member={selected}
+          onDone={done}
+          onClose={() => setModal('')}
+        />
       )}
       {modal === 'role' && selected && (
         <Modal

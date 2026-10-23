@@ -172,6 +172,53 @@ export const devices = pgTable(
   (table) => [index('devices_outlet_idx').on(table.outletId)],
 );
 
+export const pinCredentials = pgTable(
+  'pin_credentials',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    pinHash: text('pin_hash').notNull(),
+    pinLookup: text('pin_lookup').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('pin_credentials_org_user_unique').on(
+      table.organizationId,
+      table.userId,
+    ),
+    uniqueIndex('pin_credentials_org_lookup_unique').on(
+      table.organizationId,
+      table.pinLookup,
+    ),
+  ],
+).enableRLS();
+
+export const pinTerminals = pgTable(
+  'pin_terminals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    outletId: uuid('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    failedAttempts: integer('failed_attempts').default(0).notNull(),
+    blockedUntil: timestamp('blocked_until', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index('pin_terminals_org_idx').on(table.organizationId)],
+).enableRLS();
+
 export const sessions = pgTable(
   'sessions',
   {
@@ -180,6 +227,10 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     deviceId: uuid('device_id').references(() => devices.id),
+    pinTerminalId: uuid('pin_terminal_id').references(() => pinTerminals.id),
+    passwordVerifiedAt: timestamp('password_verified_at', {
+      withTimezone: true,
+    }),
     tokenHash: text('token_hash').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),

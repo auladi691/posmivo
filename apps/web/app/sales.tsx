@@ -39,6 +39,7 @@ export function Cashier() {
   const { me, has, can, changed } = useApp();
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
+  const draftStorage = `pos-draft-${me.user.sub}-${me.user.outletId}`;
   const [cart, setCart] = useState<Row[]>([]),
     [ready, setReady] = useState(false),
     [category, setCategory] = useState(''),
@@ -99,6 +100,14 @@ export function Cashier() {
     try {
       const c = JSON.parse(sessionStorage.getItem(storage) ?? '[]');
       setCart(c);
+      const draft = JSON.parse(sessionStorage.getItem(draftStorage) ?? 'null');
+      if (draft) {
+        setDiscount(draft.discount ?? 0);
+        setOrderType(draft.orderType ?? 'takeaway');
+        setTableNumber(draft.tableNumber ?? '');
+        setGuestCount(draft.guestCount ?? 1);
+        setNote(draft.note ?? '');
+      }
       const p = JSON.parse(sessionStorage.getItem(pendingStorage) ?? 'null');
       if (p) {
         setPending(p);
@@ -106,10 +115,17 @@ export function Cashier() {
       }
     } catch {}
     setReady(true);
-  }, [storage, pendingStorage]);
+  }, [storage, pendingStorage, draftStorage]);
   useEffect(() => {
     if (ready) sessionStorage.setItem(storage, JSON.stringify(cart));
   }, [cart, ready, storage]);
+  useEffect(() => {
+    if (ready)
+      sessionStorage.setItem(
+        draftStorage,
+        JSON.stringify({ discount, orderType, tableNumber, guestCount, note }),
+      );
+  }, [discount, orderType, tableNumber, guestCount, note, ready, draftStorage]);
   const items = cart.map((c) => ({
     productId: c.product.id,
     quantity: c.quantity,
