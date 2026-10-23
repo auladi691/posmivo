@@ -1,0 +1,155 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  calculateDiscount,
+  DiscountControl,
+  validateDiscount,
+} from './discount-control';
+
+describe('discount calculations and validations', () => {
+  it('menghitung diskon fix (nominal rupiah)', () => {
+    expect(calculateDiscount('fixed', 15000, '', 50000)).toBe(15000);
+    expect(calculateDiscount('fixed', 0, '', 50000)).toBe(0);
+    expect(calculateDiscount('fixed', -5000, '', 50000)).toBe(0);
+    // jika subtotal 0, diskon selalu 0
+    expect(calculateDiscount('fixed', 15000, '', 0)).toBe(0);
+  });
+
+  it('menghitung diskon persen dari subtotal', () => {
+    // 10% dari 50.000 = 5.000
+    expect(calculateDiscount('percent', 0, '10', 50000)).toBe(5000);
+    // 15% dari 30.000 = 4.500
+    expect(calculateDiscount('percent', 0, '15', 30000)).toBe(4500);
+    // 100% dari 25.000 = 25.000
+    expect(calculateDiscount('percent', 0, '100', 25000)).toBe(25000);
+    // 0% atau kosong = 0
+    expect(calculateDiscount('percent', 0, '', 50000)).toBe(0);
+    expect(calculateDiscount('percent', 0, '0', 50000)).toBe(0);
+    // melebihi 100% diabaikan (0)
+    expect(calculateDiscount('percent', 0, '150', 50000)).toBe(0);
+    // pembulatan integer
+    expect(calculateDiscount('percent', 0, '10', 33333)).toBe(3333);
+  });
+
+  it('validasi diskon fix', () => {
+    expect(validateDiscount('fixed', 10000, '', 50000)).toBe('');
+    expect(validateDiscount('fixed', 60000, '', 50000)).toBe(
+      'Diskon melebihi subtotal.',
+    );
+    expect(validateDiscount('fixed', -1000, '', 50000)).toBe(
+      'Diskon tidak boleh negatif.',
+    );
+    expect(validateDiscount('fixed', 10000, '', 50000, 'Format tidak valid')).toBe(
+      'Format tidak valid',
+    );
+  });
+
+  it('validasi diskon persen', () => {
+    expect(validateDiscount('percent', 0, '10', 50000)).toBe('');
+    expect(validateDiscount('percent', 0, '0', 50000)).toBe('');
+    expect(validateDiscount('percent', 0, '', 50000)).toBe('');
+    expect(validateDiscount('percent', 0, '100', 50000)).toBe('');
+    expect(validateDiscount('percent', 0, '101', 50000)).toBe(
+      'Persentase diskon harus antara 0% dan 100%.',
+    );
+    expect(validateDiscount('percent', 0, '-5', 50000)).toBe(
+      'Persentase diskon harus antara 0% dan 100%.',
+    );
+    expect(validateDiscount('percent', 0, 'abc', 50000)).toBe(
+      'Persentase diskon harus berupa angka.',
+    );
+  });
+});
+
+describe('komponen DiscountControl', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('merender pilihan tipe diskon dan mengganti tipe', async () => {
+    const onTypeChange = vi.fn();
+    await act(async () =>
+      root.render(
+        <DiscountControl
+          subtotal={50000}
+          discountType="fixed"
+          fixedDiscount={0}
+          percentInput=""
+          onDiscountTypeChange={onTypeChange}
+          onFixedDiscountChange={vi.fn()}
+          onPercentInputChange={vi.fn()}
+        />,
+      ),
+    );
+
+    const buttons = container.querySelectorAll<HTMLButtonElement>(
+      '.discountTypeSelector button',
+    );
+    expect(buttons.length).toBe(2);
+    expect(buttons[0]?.textContent?.trim()).toBe('Fix (Rp)');
+    expect(buttons[1]?.textContent?.trim()).toBe('Persen (%)');
+    expect(buttons[0]?.classList.contains('selected')).toBe(true);
+    expect(buttons[1]?.classList.contains('selected')).toBe(false);
+
+    await act(async () => {
+      buttons[1]?.click();
+    });
+    expect(onTypeChange).toHaveBeenCalledWith('percent');
+  });
+
+  it('merender input persen dan preset chip ketika tipe persen aktif', async () => {
+    const onPercentChange = vi.fn();
+    await act(async () =>
+      root.render(
+        <DiscountControl
+          subtotal={50000}
+          discountType="percent"
+          fixedDiscount={0}
+          percentInput="10"
+          onDiscountTypeChange={vi.fn()}
+          onFixedDiscountChange={vi.fn()}
+          onPercentInputChange={onPercentChange}
+        />,
+      ),
+    );
+
+    const percentInput = container.querySelector<HTMLInputElement>(
+      'input[name="discountPercent"]',
+    );
+    expect(percentInput).toBeTruthy();
+    expect(percentInput?.value).toBe('10');
+
+    // Preset buttons
+    const presetButtons =
+      container.querySelectorAll<HTMLButtonElement>('.percentPresetBtn');
+    expect(presetButtons.length).toBe(6); // 5, 10, 15, 20, 50, 100
+
+    // Preview
+    const preview = container.querySelector('.discountCalculatedPreview');
+    expect(preview).toBeTruthy();
+    expect(preview?.textContent).toContain('5.000');
+
+    // Click preset 20%
+    const btn20 = Array.from(presetButtons).find(
+      (b) => b.textContent?.trim() === '20%',
+    );
+    await act(async () => {
+      btn20?.click();
+    });
+    expect(onPercentChange).toHaveBeenCalledWith('20');
+  });
+});

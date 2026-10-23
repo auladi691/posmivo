@@ -6,6 +6,12 @@ import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { Notice, StatusIcon, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
+import {
+  calculateDiscount,
+  DiscountControl,
+  type DiscountType,
+  validateDiscount,
+} from './discount-control';
 import { defaultTableCount } from '@pos/contracts';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
@@ -47,8 +53,10 @@ export function Cashier() {
     [noteItem, setNoteItem] = useState<Row | null>(null),
     [checkout, setCheckout] = useState(false),
     [quote, setQuote] = useState<Row | null>(null),
-    [discount, setDiscount] = useState(0),
-    [discountError, setDiscountError] = useState(''),
+    [discountType, setDiscountType] = useState<DiscountType>('fixed'),
+    [fixedDiscount, setFixedDiscount] = useState(0),
+    [percentInput, setPercentInput] = useState(''),
+    [fixedDiscountError, setFixedDiscountError] = useState(''),
     [orderType, setOrderType] = useState('takeaway'),
     [tableNumber, setTableNumber] = useState(''),
     [guestCount, setGuestCount] = useState(1),
@@ -124,6 +132,38 @@ export function Cashier() {
         c.quantity,
     0,
   );
+  const discount = calculateDiscount(
+    discountType,
+    fixedDiscount,
+    percentInput,
+    subtotal,
+  );
+  const discountError = can('sales.void')
+    ? validateDiscount(
+        discountType,
+        fixedDiscount,
+        percentInput,
+        subtotal,
+        fixedDiscountError,
+      )
+    : '';
+
+  function resetDiscount() {
+    setDiscountType('fixed');
+    setFixedDiscount(0);
+    setPercentInput('');
+    setFixedDiscountError('');
+  }
+
+  function handleDiscountTypeChange(nextType: DiscountType) {
+    setDiscountType(nextType);
+    if (nextType === 'fixed') {
+      setPercentInput('');
+    } else {
+      setFixedDiscount(0);
+      setFixedDiscountError('');
+    }
+  }
   const activeProducts: Row[] =
     data?.products.filter((product: Row) => product.active) ?? [];
   const visibleProducts = activeProducts.filter(
@@ -228,7 +268,7 @@ export function Cashier() {
         deviceId,
       });
       setCart([]);
-      setDiscount(0);
+      resetDiscount();
       setNote('');
       notify(
         `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
@@ -310,7 +350,7 @@ export function Cashier() {
       const result = await api('/sales', 'POST', current.body, current.key);
       setReceipt(result);
       setCart([]);
-      setDiscount(0);
+      resetDiscount();
       setTableNumber('');
       setNote('');
       setQuote(null);
@@ -678,14 +718,19 @@ export function Cashier() {
                   />
                 </label>
                 {can('sales.void') && (
-                  <CurrencyField
-                    label="Diskon nominal (Rp)"
-                    name="discount"
-                    value={discount}
-                    required={false}
+                  <DiscountControl
+                    subtotal={subtotal}
+                    discountType={discountType}
+                    fixedDiscount={fixedDiscount}
+                    percentInput={percentInput}
                     disabled={!!pending}
-                    onChange={(value) => setDiscount(Number(value || 0))}
-                    onErrorChange={setDiscountError}
+                    onDiscountTypeChange={handleDiscountTypeChange}
+                    onFixedDiscountChange={setFixedDiscount}
+                    onPercentInputChange={setPercentInput}
+                    onFixedErrorChange={setFixedDiscountError}
+                    percentError={
+                      discountType === 'percent' ? discountError : ''
+                    }
                   />
                 )}
               </details>

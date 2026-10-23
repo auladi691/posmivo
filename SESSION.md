@@ -1,6 +1,10 @@
 # Catatan sesi POS
 
-Disimpan: 22 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 23 Oktober 2026, zona waktu Asia/Jakarta.
+
+## Status terbaru: fitur pilihan tipe diskon (Fix Rp & Persen %)
+
+23 Oktober 2026. Menambahkan fitur pemilihan tipe diskon pada Kasir Web: pilihan Fix (Rp) dan Persen (%). Diskon persen dihitung secara otomatis dan reaktif terhadap subtotal keranjang, dengan opsi preset cepat (5%, 10%, 15%, 20%, 50%, 100%) dan live preview nominal potongan dalam Rupiah. Nilai diskon yang dikirim ke backend tetap berupa nominal Rupiah yang dihitung di client, menjaga kompatibilitas penuh dengan API dan database live tanpa perlu migrasi schema di production. Komponen dipisahkan secara modular dalam `discount-control.tsx` lengkap dengan unit test vitest. Perubahan lokal sebelumnya diamankan di branch `feat/pin-login-backup`, dan pekerjaan ini berbasis langsung dari branch live `origin/main`.
 
 ## Status terbaru: kontrol ringkas, rounded dan catatan per item
 

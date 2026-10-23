@@ -1948,7 +1948,7 @@ dialog[open]::backdrop {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 .cart .orderExtras[open] {
-  max-height: 180px;
+  max-height: 280px;
   overflow: auto;
   padding: 0 4px;
 }
@@ -1984,6 +1984,122 @@ dialog[open]::backdrop {
 }
 .orderExtras .field {
   margin-top: 10px;
+}
+.discountBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.discountHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+.discountLabel {
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.discountTypeSelector {
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-full);
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+}
+.discountTypeSelector button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 4px 12px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.discountTypeSelector button.selected {
+  background: var(--white);
+  box-shadow: var(--shadow-control);
+  color: var(--primary-deep);
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+}
+.discountPercentSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.percentInputWrapper {
+  align-items: center;
+  display: flex;
+  position: relative;
+  width: 100%;
+}
+.percentInputWrapper input {
+  padding-right: 36px;
+  width: 100%;
+}
+.percentSuffix {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+  position: absolute;
+  right: 14px;
+}
+.percentPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.percentPresetBtn {
+  background: var(--white);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 4px 12px;
+  transition: all 120ms ease;
+}
+.percentPresetBtn:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.percentPresetBtn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  color: var(--primary-deep);
+  font-weight: 600;
+}
+.discountCalculatedPreview {
+  background: var(--primary-soft);
+  border-radius: var(--radius-sm);
+  color: var(--primary-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 8px 12px;
+}
+.discountCalculatedPreview span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.discountCalculatedPreview strong {
+  font-weight: 600;
+}
+.discountCalculatedPreview small {
+  color: var(--primary);
+  font-size: 12px;
 }
 .tableTabs {
   background: #fff;
