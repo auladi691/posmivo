@@ -172,6 +172,34 @@ async function quote(
   };
 }
 
+async function orderItemNotesAvailable(sql: Sql) {
+  const [column] = await sql`
+    select exists (
+      select 1
+      from information_schema.columns
+      where table_schema = current_schema()
+        and table_name = 'order_items'
+        and column_name = 'note'
+    ) as available
+  `;
+  return Boolean(column?.available);
+}
+
+async function insertOrderItems(
+  sql: Sql,
+  orderId: string,
+  lines: Awaited<ReturnType<typeof quote>>['lines'],
+) {
+  const includeNote = await orderItemNotesAvailable(sql);
+  for (const line of lines) {
+    if (includeNote) {
+      await sql`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)},${line.note})`;
+    } else {
+      await sql`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)})`;
+    }
+  }
+}
+
 async function usageForOpenTable(sql: Sql, orderId: string) {
   const lines =
     await sql`select recipe_id,quantity,modifiers from order_items where order_id=${orderId}`;
@@ -354,8 +382,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
       else
         await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.note},${tx.json(q.settings)})`;
-      for (const line of q.lines)
-        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)},${line.note})`;
+      await insertOrderItems(tx, orderId, q.lines);
       const [order] = await tx`select * from orders where id=${orderId}`;
       await audit(
         tx,
@@ -532,8 +559,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         fail(409, 'Gambar QRIS belum dikonfigurasi.');
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
       await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.note},${tx.json(q.settings)})`;
-      for (const line of q.lines)
-        await tx`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${d.transactionId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${tx.json(line.options)},${line.note})`;
+      await insertOrderItems(tx, d.transactionId, q.lines);
       await consumeStock(
         tx,
         req,
