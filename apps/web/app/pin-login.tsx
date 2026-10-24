@@ -12,13 +12,13 @@ export function PinLogin({
   brand,
   initialized,
   error,
-  pendingLock = false,
+  signingOut = false,
   onSignedIn,
 }: {
   brand: Row | null;
   initialized: boolean | null;
   error: string;
-  pendingLock?: boolean;
+  signingOut?: boolean;
   onSignedIn: () => Promise<void>;
 }) {
   const [terminal, setTerminal] = useState<Row | null>(null);
@@ -81,138 +81,146 @@ export function PinLogin({
       className={styles.scene}
       style={brandTheme(brand?.accentColor) as React.CSSProperties}
     >
-      <img
-        src={halmitBrand.loginImage}
-        className={styles.photo}
-        alt=""
-        fetchPriority="high"
-        decoding="async"
-      />
-      <div className={styles.brand}>
-        <BrandLogo
-          src={brand?.logoUrl ?? halmitBrand.logoUrl}
-          name={brand?.name ?? halmitBrand.name}
-          color={brand?.accentColor}
-        />
-        <span>
-          {brand?.name ?? halmitBrand.name}
-          <small>Coffee & resto</small>
-        </span>
-      </div>
       <div className={styles.body}>
         <aside className={styles.caption}>
           <h2>
-            Siap melayani
+            Selamat datang di
             <br />
-            hari ini.
+            {brand?.name ?? halmitBrand.name}
           </h2>
-          <p>Ruang kerja untuk pesanan, kasir, dan tim kedai.</p>
+          <p>Kelola pesanan, kasir, dan kebutuhan kedai dalam satu tempat.</p>
+          <div className={styles.photoFrame}>
+            <img
+              src={halmitBrand.loginImage}
+              className={styles.photo}
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+            />
+          </div>
         </aside>
-        <section className={styles.card} aria-label="Masuk ke kedai">
-          {terminal && <p className={styles.outlet}>{terminal.outlet_name}</p>}
-          <h1>
-            {initialized === false
-              ? 'Siapkan kedai'
-              : pinMode
-                ? 'Masukkan PIN Anda'
-                : 'Selamat datang'}
-          </h1>
-          <p className={styles.intro}>
-            {initialized === false
-              ? 'Buat akun pemilik dan outlet pertama.'
-              : pinMode
-                ? 'Enam angka untuk masuk ke akun Anda.'
-                : terminal && !terminal.has_pins
-                  ? 'Masuk sebagai pemilik untuk mengatur PIN tim.'
-                  : 'Masuk dengan email dan kata sandi Anda.'}
-          </p>
-          <ErrorLine error={error} />
-          {initialized === null && error && (
-            <button type="button" onClick={() => window.location.reload()}>
-              Muat ulang halaman
-            </button>
-          )}
-          {loading || initialized === null || pendingLock ? (
-            <p role="status">
-              {pendingLock ? 'Mengunci layar…' : 'Menyiapkan akses…'}
+        <div className={styles.access}>
+          <div className={styles.brand}>
+            <BrandLogo
+              src={brand?.logoUrl ?? halmitBrand.logoUrl}
+              name={brand?.name ?? halmitBrand.name}
+              color={brand?.accentColor}
+            />
+            <span>{brand?.name ?? halmitBrand.name}</span>
+          </div>
+          <section
+            className={`${styles.card} ${pinMode ? styles.pinCard : ''}`}
+            aria-label="Masuk ke kedai"
+          >
+            {terminal &&
+              terminal.outlet_name !== (brand?.name ?? halmitBrand.name) && (
+                <p className={styles.outlet}>{terminal.outlet_name}</p>
+              )}
+            <h1>
+              {initialized === false
+                ? 'Siapkan kedai'
+                : pinMode
+                  ? 'Masukkan PIN Anda'
+                  : 'Selamat datang'}
+            </h1>
+            <p className={styles.intro}>
+              {initialized === false
+                ? 'Buat akun pemilik dan outlet pertama.'
+                : pinMode
+                  ? 'Enam angka untuk masuk ke akun Anda.'
+                  : terminal && !terminal.has_pins
+                    ? 'Belum ada PIN tim. Masuk dengan email untuk mengaturnya.'
+                    : !terminal && initialized
+                      ? 'Belum ada PIN tim. Masuk dengan email untuk mengaturnya.'
+                      : 'Masuk dengan email dan kata sandi Anda.'}
             </p>
-          ) : pinMode ? (
-            <>
-              <PinPad
-                onComplete={(pin) => void login(pin)}
-                disabled={busy || seconds > 0}
-                resetKey={resetKey}
-              />
-              <p
-                role={pinError ? 'alert' : 'status'}
-                className={`${styles.feedback} ${pinError ? styles.error : ''}`}
-              >
-                {busy
-                  ? 'Sedang masuk…'
-                  : seconds > 0
-                    ? `Coba lagi dalam ${seconds} detik.`
-                    : pinError ||
-                      'Akun dikenali otomatis setelah angka keenam.'}
+            <ErrorLine error={error} />
+            {initialized === null && error && (
+              <button type="button" onClick={() => window.location.reload()}>
+                Muat ulang halaman
+              </button>
+            )}
+            {loading || initialized === null || signingOut ? (
+              <p role="status">
+                {signingOut ? 'Mengakhiri sesi…' : 'Menyiapkan akses…'}
               </p>
-            </>
-          ) : (
-            <>
-              <ErrorLine error={pinError} />
-              <Form
-                key={String(initialized)}
-                successMessage={null}
-                label={initialized ? 'Masuk' : 'Buat kedai'}
-                busyLabel="Sedang masuk…"
-                onDone={onSignedIn}
-                submit={(data) =>
-                  api(initialized ? '/auth/login' : '/auth/setup', 'POST', data)
-                }
-              >
-                {!initialized && (
-                  <>
-                    <Field label="Nama kedai" name="businessName" />
-                    <Field label="Nama outlet" name="outletName" />
-                    <Field label="Nama Anda" name="displayName" />
-                  </>
-                )}
-                <Field
-                  label="Alamat email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
+            ) : pinMode ? (
+              <>
+                <PinPad
+                  onComplete={(pin) => void login(pin)}
+                  disabled={busy || seconds > 0}
+                  resetKey={resetKey}
                 />
-                <PasswordField setup={!initialized} />
-              </Form>
-            </>
-          )}
-          {terminal?.has_pins && (
-            <button
-              type="button"
-              className={styles.alternate}
-              disabled={busy}
-              onClick={() => {
-                setPassword(!password);
-                setPinError('');
-                setResetKey((v) => v + 1);
-              }}
-            >
-              {pinMode ? 'Masuk dengan email' : 'Kembali ke PIN'}
-            </button>
-          )}
-          {!terminal && !loading && initialized && !pinError && (
-            <p className={styles.footer}>
-              Pemilik dapat mengaktifkan akses PIN setelah masuk.
-            </p>
-          )}
-          {!terminal && !loading && pinError && (
-            <button
-              className={styles.alternate}
-              onClick={() => void loadTerminal()}
-            >
-              Coba muat akses PIN
-            </button>
-          )}
-        </section>
+                <p
+                  role={pinError ? 'alert' : 'status'}
+                  className={`${styles.feedback} ${pinError ? styles.error : ''}`}
+                >
+                  {busy
+                    ? 'Sedang masuk…'
+                    : seconds > 0
+                      ? `Coba lagi dalam ${seconds} detik.`
+                      : pinError}
+                </p>
+              </>
+            ) : (
+              <>
+                <ErrorLine error={pinError} />
+                <Form
+                  key={String(initialized)}
+                  successMessage={null}
+                  label={initialized ? 'Masuk' : 'Buat kedai'}
+                  busyLabel="Sedang masuk…"
+                  onDone={onSignedIn}
+                  submit={(data) =>
+                    api(
+                      initialized ? '/auth/login' : '/auth/setup',
+                      'POST',
+                      data,
+                    )
+                  }
+                >
+                  {!initialized && (
+                    <>
+                      <Field label="Nama kedai" name="businessName" />
+                      <Field label="Nama outlet" name="outletName" />
+                      <Field label="Nama Anda" name="displayName" />
+                    </>
+                  )}
+                  <Field
+                    label="Alamat email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                  />
+                  <PasswordField setup={!initialized} />
+                </Form>
+              </>
+            )}
+            {terminal?.has_pins && (
+              <button
+                type="button"
+                className={styles.alternate}
+                disabled={busy}
+                onClick={() => {
+                  setPassword(!password);
+                  setPinError('');
+                  setResetKey((v) => v + 1);
+                }}
+              >
+                {pinMode ? 'Masuk dengan email' : 'Kembali ke PIN'}
+              </button>
+            )}
+            {!terminal && !loading && pinError && (
+              <button
+                className={styles.alternate}
+                onClick={() => void loadTerminal()}
+              >
+                Coba muat akses PIN
+              </button>
+            )}
+          </section>
+          <p className={styles.accessFooter}>Ruang kerja tim kedai</p>
+        </div>
       </div>
     </main>
   );

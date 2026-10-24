@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { settingsSchema } from './core.js';
 
+describe('pengaturan QRIS utama', () => {
+  it('memberi nama bawaan untuk pengaturan lama', () => {
+    expect(settingsSchema.parse({ name: 'Kedai uji' }).qrisLabel).toBe(
+      'QRIS utama',
+    );
+  });
+
+  it('menyimpan nama QRIS yang ditentukan pemilik', () => {
+    expect(
+      settingsSchema.parse({ name: 'Kedai uji', qrisLabel: 'QRIS Halmit' })
+        .qrisLabel,
+    ).toBe('QRIS Halmit');
+  });
+
+  it.each(['', ' ', 'A'])(
+    'menolak nama QRIS yang tidak informatif %j',
+    (qrisLabel) => {
+      expect(
+        settingsSchema.safeParse({ name: 'Kedai uji', qrisLabel }).success,
+      ).toBe(false);
+    },
+  );
+});
+
 describe('pengaturan jumlah meja', () => {
-  it('memakai sepuluh meja untuk pengaturan lama yang belum memiliki jumlah meja', () => {
-    expect(settingsSchema.parse({ name: 'Kedai uji' }).tableCount).toBe(10);
+  it('memakai lima puluh meja untuk pengaturan lama yang belum memiliki jumlah meja', () => {
+    expect(settingsSchema.parse({ name: 'Kedai uji' }).tableCount).toBe(50);
   });
 
   it.each([1, 10, 25, 100])('menerima jumlah meja %s', (tableCount) => {
@@ -20,4 +44,73 @@ describe('pengaturan jumlah meja', () => {
       ).toBe(false);
     },
   );
+});
+
+describe('pengaturan cetak dua tujuan', () => {
+  it('tidak menyalakan cetak otomatis untuk pengaturan lama', () => {
+    const settings = settingsSchema.parse({ name: 'Kedai uji' });
+    expect(settings.customerAutoPrint).toBe(false);
+    expect(settings.staffAutoPrint).toBe(false);
+    expect(settings.staffTicketTitle).toBe('TIKET DAPUR / BARISTA');
+  });
+
+  it('menyimpan dua alur cetak dan judul tiket staf', () => {
+    const settings = settingsSchema.parse({
+      name: 'Kedai uji',
+      customerAutoPrint: true,
+      staffAutoPrint: true,
+      staffTicketTitle: 'TIKET BAR',
+    });
+    expect(settings.customerAutoPrint).toBe(true);
+    expect(settings.staffAutoPrint).toBe(true);
+    expect(settings.staffTicketTitle).toBe('TIKET BAR');
+  });
+
+  it('menolak judul tiket staf yang kosong', () => {
+    expect(
+      settingsSchema.safeParse({
+        name: 'Kedai uji',
+        staffTicketTitle: ' ',
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('pengaturan preset diskon', () => {
+  it('menerima preset persen dan nominal yang valid', () => {
+    const settings = settingsSchema.parse({
+      name: 'Kedai uji',
+      discountPresets: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          label: 'Opening',
+          type: 'percent',
+          value: 10,
+        },
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          label: 'Kompensasi',
+          type: 'fixed',
+          value: 15000,
+        },
+      ],
+    });
+    expect(settings.discountPresets).toHaveLength(2);
+  });
+
+  it('menolak preset persen di atas seratus', () => {
+    expect(
+      settingsSchema.safeParse({
+        name: 'Kedai uji',
+        discountPresets: [
+          {
+            id: '11111111-1111-4111-8111-111111111111',
+            label: 'Tidak valid',
+            type: 'percent',
+            value: 101,
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
 });

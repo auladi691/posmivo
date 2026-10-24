@@ -137,10 +137,10 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     product = r.json().id;
     r = await call('POST', '/products', {
       name: 'Latte',
-      sku: 'LATTE',
       price: 25000,
     });
     expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().sku).toMatch(/^LATTE-[A-F0-9]{6}$/);
     perishableProduct = r.json().id;
     expect((await call('GET', '/catalog')).json().products[0].image_url).toBe(
       'https://images.example.test/espresso.jpg',
@@ -277,6 +277,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       method: 'cash',
       orderType: 'dine_in',
       tableNumber: '12',
+      customerName: 'Rina',
       tendered: 50000,
       expectedTotal: 40000,
     };
@@ -293,6 +294,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     const detail = await call('GET', `/sales/${sale}`);
     expect(Number(detail.json().order.cost_total)).toBe(3600);
     expect(detail.json().order.table_number).toBe('12');
+    expect(detail.json().order.customer_name).toBe('Rina');
     expect(detail.json().items[0].note).toBe('Tanpa gula');
     expect(
       (await call('GET', `/sales/${sale}/receipt`)).json().items[0].note,
@@ -312,6 +314,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       menu_names: 'Espresso',
     });
     expect(Number(saleMovement.balance_after)).toBe(64);
+    expect(Number(saleMovement.balance_before)).toBe(100);
     expect(
       (await call('POST', '/sales', { ...body, tendered: 60000 }, owner, key))
         .statusCode,
@@ -436,6 +439,42 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       '',
     );
     cashier = r.json().accessToken;
+    const cashierContext = (
+      await call('GET', '/auth/me', undefined, cashier)
+    ).json();
+    expect(cashierContext.user.permissions).toEqual(
+      expect.arrayContaining([
+        'catalog.read',
+        'inventory.read',
+        'sales.create',
+        'sales.discount',
+      ]),
+    );
+    expect(cashierContext.user.permissions).not.toEqual(
+      expect.arrayContaining([
+        'catalog.manage',
+        'inventory.manage',
+        'sales.void',
+        'sales.refund',
+        'reports.read',
+        'settings.manage',
+        'users.manage',
+      ]),
+    );
+    const discountedQuote = await call(
+      'POST',
+      '/sales/quote',
+      {
+        items: [{ productId: product, quantity: 1 }],
+        discount: 1000,
+        discountLabel: 'Diskon kasir',
+        discountType: 'fixed',
+        discountValue: 1000,
+      },
+      cashier,
+    );
+    expect(discountedQuote.statusCode, discountedQuote.body).toBe(200);
+    expect(discountedQuote.json().discountTotal).toBe(1000);
     expect(
       (await call('GET', '/settings', undefined, cashier)).statusCode,
     ).toBe(403);
@@ -492,6 +531,15 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       servicePercent: 5,
       qrisImageUrl: 'https://example.test/qris.png',
       allowNegativeStock: false,
+      tableCount: 50,
+      discountPresets: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          label: 'Opening',
+          type: 'percent',
+          value: 10,
+        },
+      ],
     };
     try {
       const saved = await call('PUT', '/settings', draft);
@@ -530,6 +578,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       const context = (await call('GET', '/auth/me')).json();
       expect(context.organization.name).toBe(draft.name);
       expect(context.organization.settings.logoUrl).toBe(draft.logoUrl);
+      expect(context.organization.settings.qrisLabel).toBe(draft.qrisLabel);
       for (const invalid of [
         { taxPercent: 31 },
         { servicePercent: -1 },
@@ -764,6 +813,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(first.statusCode, first.body).toBe(200);
     expect(first.json().status).toBe('open');
+    expect(first.json().ticketItemIds).toHaveLength(1);
     const second = await call('POST', '/table-orders', {
       items: [{ productId: product, quantity: 1, note: 'Gula terpisah' }],
       deviceId: device,
@@ -774,11 +824,23 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(second.statusCode, second.body).toBe(200);
     expect(second.json().id).toBe(first.json().id);
     expect(second.json().guest_count).toBe(3);
+    expect(second.json().ticketItemIds).toHaveLength(1);
+    expect(second.json().ticketItemIds[0]).not.toBe(
+      first.json().ticketItemIds[0],
+    );
     const unpaidDetail = await call('GET', `/sales/${first.json().id}`);
     expect(unpaidDetail.json().materialStatus).toBe('planned');
     expect(
       unpaidDetail.json().items.map((item: { note: string }) => item.note),
     ).toEqual(expect.arrayContaining(['Tanpa gula', 'Gula terpisah']));
+    expect(
+      unpaidDetail
+        .json()
+        .items.map((item: { id: string }) => item.id)
+        .sort(),
+    ).toEqual(
+      [...first.json().ticketItemIds, ...second.json().ticketItemIds].sort(),
+    );
     expect(unpaidDetail.json().materials).toMatchObject([
       { ingredient_id: ingredient, base_unit: 'g' },
     ]);
@@ -820,6 +882,169 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(
       Number((await call('GET', '/inventory')).json().ingredients[0].balance),
     ).toBe(64);
+  });
+  it('records mixed tenders atomically without doubling reports and reverses every allocation', async () => {
+    const original = (await call('GET', '/settings')).json().settings;
+    const qrisId = randomUUID(),
+      edcId = randomUUID();
+    const updated = await call('PUT', '/settings', {
+      ...original,
+      paymentAccounts: [
+        {
+          id: qrisId,
+          label: 'QRIS uji',
+          method: 'qris_static',
+          imageUrl: '/images/qris.png',
+        },
+        { id: edcId, label: 'EDC uji', method: 'edc', imageUrl: '' },
+      ],
+    });
+    expect(updated.statusCode, updated.body).toBe(200);
+    expect(
+      (
+        await call('PUT', '/features', {
+          key: 'payments.qris_static',
+          enabled: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+    }).format(new Date());
+    const reportUrl = `/reports?from=${today}&to=${today}`;
+    const baseline = (await call('GET', reportUrl)).json();
+    const stock = Number(
+      (await call('GET', '/inventory')).json().ingredients[0].balance,
+    );
+    for (const method of ['qris_static', 'edc']) {
+      const transactionId = randomUUID(),
+        key = randomUUID();
+      const body = {
+        items: [{ productId: product, quantity: 1 }],
+        transactionId,
+        deviceId: device,
+        createdAt: new Date().toISOString(),
+        method: 'mixed',
+        tendered: 10000,
+        expectedTotal: 20000,
+        payments: [
+          { method: 'cash', amount: 5000, tendered: 10000 },
+          {
+            method,
+            amount: 15000,
+            tendered: 15000,
+            accountId: method === 'edc' ? edcId : qrisId,
+            confirmed: true,
+          },
+        ],
+      };
+      const invalid = structuredClone(body);
+      invalid.payments[1]!.confirmed = false;
+      expect((await call('POST', '/sales', invalid)).statusCode).toBe(400);
+      expect(
+        Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+      ).toBe(stock);
+      const responses = await Promise.all([
+        call('POST', '/sales', body, owner, key),
+        call('POST', '/sales', body, owner, key),
+      ]);
+      for (const response of responses) {
+        expect(response.statusCode, response.body).toBe(200);
+        expect(response.json().change).toBe(5000);
+      }
+      const detail = (
+        await call('GET', `/sales/${transactionId}/receipt`)
+      ).json();
+      expect(detail.payments).toHaveLength(2);
+      expect(
+        detail.payments.find((p: { method: string }) => p.method === method)
+          .provider_name,
+      ).toBe(method === 'edc' ? 'EDC uji' : 'QRIS uji');
+      const report = (await call('GET', reportUrl)).json();
+      expect(report.totals.revenue).toBe(baseline.totals.revenue + 20000);
+      expect(report.totals.orders).toBe(baseline.totals.orders + 1);
+      expect(
+        report.rows.filter((r: { id: string }) => r.id === transactionId),
+      ).toHaveLength(1);
+      const cashTotal = (data: typeof report) =>
+        data.payments.find((p: { method: string }) => p.method === 'cash')
+          .total;
+      expect(cashTotal(report) - cashTotal(baseline)).toBe(5000);
+      expect(
+        (
+          await call('POST', `/sales/${transactionId}/reverse`, {
+            type: 'void',
+            reason: 'Test reversal',
+            restock: true,
+          })
+        ).statusCode,
+      ).toBe(200);
+      const reversed = (await call('GET', `/sales/${transactionId}`)).json();
+      expect(
+        reversed.payments.every(
+          (p: { status: string }) => p.status === 'refunded',
+        ),
+      ).toBe(true);
+      expect(
+        Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+      ).toBe(stock);
+    }
+    // The same allocation pipeline is used for an existing table bill.
+    const table = await call('POST', '/table-orders', {
+      deviceId: device,
+      tableNumber: '50',
+      items: [{ productId: product, quantity: 1 }],
+    });
+    const body = {
+      deviceId: device,
+      method: 'mixed',
+      tendered: 5000,
+      expectedTotal: 20000,
+      payments: [
+        { method: 'cash', amount: 5000, tendered: 5000 },
+        {
+          method: 'edc',
+          amount: 15000,
+          tendered: 15000,
+          accountId: edcId,
+          confirmed: true,
+        },
+      ],
+    };
+    const key = randomUUID();
+    const first = await call(
+      'POST',
+      `/table-orders/${table.json().id}/pay`,
+      body,
+      owner,
+      key,
+    );
+    expect(first.statusCode, first.body).toBe(200);
+    expect(
+      (
+        await call(
+          'POST',
+          `/table-orders/${table.json().id}/pay`,
+          body,
+          owner,
+          key,
+        )
+      ).json(),
+    ).toEqual(first.json());
+    expect(
+      (
+        await call('POST', `/sales/${table.json().id}/reverse`, {
+          type: 'void',
+          reason: 'Test table reversal',
+          restock: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    await call('PUT', '/features', {
+      key: 'payments.qris_static',
+      enabled: false,
+    });
+    await call('PUT', '/settings', original);
   });
   it('closes cash shift with reconciliation and records audit', async () => {
     expect(

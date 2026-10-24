@@ -41,9 +41,9 @@ describe('discount calculations and validations', () => {
     expect(validateDiscount('fixed', -1000, '', 50000)).toBe(
       'Diskon tidak boleh negatif.',
     );
-    expect(validateDiscount('fixed', 10000, '', 50000, 'Format tidak valid')).toBe(
-      'Format tidak valid',
-    );
+    expect(
+      validateDiscount('fixed', 10000, '', 50000, 'Format tidak valid'),
+    ).toBe('Format tidak valid');
   });
 
   it('validasi diskon persen', () => {
@@ -151,5 +151,40 @@ describe('komponen DiscountControl', () => {
       btn20?.click();
     });
     expect(onPercentChange).toHaveBeenCalledWith('20');
+  });
+
+  it('menampilkan preset bernama dan mengirim pilihan ke kasir', async () => {
+    const onPresetSelect = vi.fn();
+    await act(async () =>
+      root.render(
+        <DiscountControl
+          subtotal={50000}
+          discountType="percent"
+          fixedDiscount={0}
+          percentInput="10"
+          presets={[
+            {
+              id: 'opening',
+              label: 'Diskon opening',
+              type: 'percent',
+              value: 10,
+            },
+          ]}
+          selectedPresetId="opening"
+          onPresetSelect={onPresetSelect}
+          onDiscountTypeChange={vi.fn()}
+          onFixedDiscountChange={vi.fn()}
+          onPercentInputChange={vi.fn()}
+        />,
+      ),
+    );
+
+    const preset = container.querySelector<HTMLButtonElement>(
+      '.namedDiscountPresets button',
+    );
+    expect(preset?.textContent).toContain('Diskon opening');
+    expect(preset?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => preset?.click());
+    expect(onPresetSelect).toHaveBeenCalledWith('opening');
   });
 });

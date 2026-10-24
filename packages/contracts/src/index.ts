@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export { halmitBrand, isBrandLogoUrl, isQrisImageUrl } from './brand.js';
 
-export const defaultTableCount = 10;
+export const defaultTableCount = 50;
 export const maxTableCount = 100;
 
 export const roles = ['owner', 'manager', 'cashier', 'staff'] as const;
@@ -17,6 +17,7 @@ export const permissions = [
   'inventory.read',
   'inventory.manage',
   'sales.create',
+  'sales.discount',
   'sales.void',
   'sales.refund',
   'reports.read',

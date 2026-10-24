@@ -85,6 +85,14 @@ export const settingsSchema = z.object({
     .string()
     .max(300)
     .default('Terima kasih. Sampai jumpa kembali.'),
+  customerAutoPrint: z.boolean().default(false),
+  staffAutoPrint: z.boolean().default(false),
+  staffTicketTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('TIKET DAPUR / BARISTA'),
   logoUrl: z
     .string()
     .refine(
@@ -101,6 +109,7 @@ export const settingsSchema = z.object({
     .default(halmitBrand.accentColor),
   taxPercent: z.number().min(0).max(30).default(0),
   servicePercent: z.number().min(0).max(30).default(0),
+  qrisLabel: z.string().trim().min(2).max(60).default('QRIS utama'),
   qrisImageUrl: z
     .string()
     .max(5_000_000)
@@ -110,10 +119,54 @@ export const settingsSchema = z.object({
     )
     .default(''),
   allowNegativeStock: z.boolean().default(false),
+  paymentAccounts: z
+    .array(
+      z
+        .object({
+          id: z.string().uuid(),
+          label: z.string().trim().min(2).max(60),
+          method: z.enum(['qris_static', 'edc']),
+          imageUrl: z.string().max(500_000).refine(isQrisImageUrl).default(''),
+        })
+        .refine(
+          (account) =>
+            account.method !== 'qris_static' || Boolean(account.imageUrl),
+          'Unggah gambar QRIS untuk pilihan ini.',
+        ),
+    )
+    .max(8)
+    .default([])
+    .refine(
+      (accounts) =>
+        new Set(accounts.map((account) => account.id)).size === accounts.length,
+      'ID pilihan pembayaran harus berbeda.',
+    ),
   tableCount: z
     .number()
     .int()
     .min(1)
     .max(maxTableCount)
     .default(defaultTableCount),
+  discountPresets: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        label: z.string().trim().min(2).max(80),
+        type: z.enum(['fixed', 'percent']),
+        value: z.number().positive().max(100_000_000),
+      }),
+    )
+    .max(20)
+    .default([])
+    .superRefine((presets, context) => {
+      for (const [index, preset] of presets.entries()) {
+        if (preset.type === 'percent' && preset.value > 100) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Diskon persen maksimal 100%.',
+            path: [index, 'value'],
+          });
+        }
+      }
+    }),
 });

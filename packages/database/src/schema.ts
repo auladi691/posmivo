@@ -212,7 +212,9 @@ export const pinTerminals = pgTable(
     tokenHash: text('token_hash').notNull().unique(),
     failedAttempts: integer('failed_attempts').default(0).notNull(),
     blockedUntil: timestamp('blocked_until', { withTimezone: true }),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .default(sql`'infinity'::timestamptz`)
+      .notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     ...timestamps,
   },
@@ -495,6 +497,7 @@ export const orders = pgTable(
     orderType: text('order_type').default('takeaway').notNull(),
     tableNumber: text('table_number').default('').notNull(),
     guestCount: integer('guest_count').default(1).notNull(),
+    customerName: text('customer_name').default('').notNull(),
     note: text('note').default('').notNull(),
     fulfillment: text('fulfillment').default('queued').notNull(),
     receiptSettings: jsonb('receipt_settings')
@@ -504,6 +507,11 @@ export const orders = pgTable(
     status: orderStatusEnum('status').default('draft').notNull(),
     subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
     discountTotal: numeric('discount_total', { precision: 14, scale: 2 })
+      .default('0')
+      .notNull(),
+    discountLabel: text('discount_label').default('').notNull(),
+    discountType: text('discount_type').default('').notNull(),
+    discountValue: numeric('discount_value', { precision: 14, scale: 2 })
       .default('0')
       .notNull(),
     taxTotal: numeric('tax_total', { precision: 14, scale: 2 })
@@ -574,6 +582,7 @@ export const payments = pgTable(
       .default('0')
       .notNull(),
     externalReference: text('external_reference'),
+    providerName: text('provider_name').default('').notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     ...timestamps,

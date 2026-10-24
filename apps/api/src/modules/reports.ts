@@ -6,7 +6,7 @@ const filters = z
   .object({
     from: z.string().date(),
     to: z.string().date(),
-    method: z.enum(['cash', 'qris_static']).optional(),
+    method: z.enum(['cash', 'qris_static', 'edc']).optional(),
     cashierId: id.optional(),
     format: z.enum(['json', 'csv', 'xlsx']).default('json'),
   })
@@ -22,7 +22,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
     const rows =
-      await app.sql`select o.id,o.order_number,o.created_at,o.status,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,p.method from orders o join users u on u.id=o.cashier_user_id join payments p on p.order_id=o.id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.created_at>=${f.from}::date at time zone ${outlet!.timezone} and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} and (${f.method ?? null}::text is null or p.method=${f.method ?? null}) and (${f.cashierId ?? null}::uuid is null or o.cashier_user_id=${f.cashierId ?? null}) order by o.created_at desc`;
+      await app.sql`select o.id,o.order_number,o.created_at,o.status,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,(select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.created_at>=${f.from}::date at time zone ${outlet!.timezone} and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} and exists(select 1 from payments p where p.order_id=o.id and (${f.method ?? null}::text is null or p.method=${f.method ?? null})) and (${f.cashierId ?? null}::uuid is null or o.cashier_user_id=${f.cashierId ?? null}) order by o.created_at desc`;
     const paid = rows.filter((r) => r.status === 'paid');
     const sum = (key: string) => paid.reduce((s, r) => s + Number(r[key]), 0);
     const totals = {
@@ -43,13 +43,17 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const products = salesIds.length
       ? await app.sql`select product_name_snapshot as name,sum(quantity) as quantity,sum(line_total) as total from order_items where order_id in ${app.sql(salesIds)} group by product_name_snapshot order by total desc`
       : [];
-    const payments = ['cash', 'qris_static'].map((method) => ({
-      method,
-      count: paid.filter((r) => r.method === method).length,
-      total: paid
-        .filter((r) => r.method === method)
-        .reduce((s, r) => s + Number(r.grand_total), 0),
-    }));
+    const allocations = salesIds.length
+      ? await app.sql`select method,count(*) as count,sum(amount) as total from payments where order_id in ${app.sql(salesIds)} and status='paid' group by method`
+      : [];
+    const payments = ['cash', 'qris_static', 'edc'].map((method) => {
+      const allocation = allocations.find((p) => p.method === method);
+      return {
+        method,
+        count: Number(allocation?.count ?? 0),
+        total: Number(allocation?.total ?? 0),
+      };
+    });
     const waste =
       await app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`;
     if (f.format === 'json')

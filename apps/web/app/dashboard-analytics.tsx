@@ -253,10 +253,10 @@ export function DashboardAnalytics({
                           }
                           className={styles.chartPoint}
                         >
-                          <title>
-                            {current[i]?.day}:{' '}
-                            {fullValue(metric, points[i] ?? 0)}
-                          </title>
+                          <title>{`${current[i]?.day}: ${fullValue(
+                            metric,
+                            points[i] ?? 0,
+                          )}`}</title>
                         </circle>
                       ))}
                     </>

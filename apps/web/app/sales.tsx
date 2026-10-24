@@ -14,6 +14,16 @@ import {
 } from './discount-control';
 import { defaultTableCount } from '@pos/contracts';
 import { restoreDiscountDraft } from './cashier-draft';
+import { PaymentForm } from './payment-form';
+import { paymentLabels } from './payment-options';
+import {
+  buildPrintUrl,
+  closePrintWindows,
+  deliverPrintWindows,
+  reservePrintWindows,
+  type PrintTarget,
+  type ReservedPrintWindow,
+} from './print-flow';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
   const label = name.toLowerCase();
@@ -53,21 +63,26 @@ export function Cashier() {
     [search, setSearch] = useState(''),
     [optionProduct, setOptionProduct] = useState<Row | null>(null),
     [noteItem, setNoteItem] = useState<Row | null>(null),
+    [orderDetailsOpen, setOrderDetailsOpen] = useState(false),
+    [discountOpen, setDiscountOpen] = useState(false),
     [checkout, setCheckout] = useState(false),
     [quote, setQuote] = useState<Row | null>(null),
     [discountType, setDiscountType] = useState<DiscountType>('fixed'),
     [fixedDiscount, setFixedDiscount] = useState(0),
     [percentInput, setPercentInput] = useState(''),
+    [discountPresetId, setDiscountPresetId] = useState(''),
     [fixedDiscountError, setFixedDiscountError] = useState(''),
     [orderType, setOrderType] = useState('takeaway'),
     [tableNumber, setTableNumber] = useState(''),
     [guestCount, setGuestCount] = useState(1),
+    [customerName, setCustomerName] = useState(''),
     [note, setNote] = useState(''),
     [message, setMessage] = useState(''),
     [receipt, setReceipt] = useState<Row | null>(null),
     [pending, setPending] = useState<Row | null>(null),
     [tablePayment, setTablePayment] = useState<Row | null>(null),
     [payError, setPayError] = useState(''),
+    [autoPrintNotice, setAutoPrintNotice] = useState(''),
     [busy, setBusy] = useState(false);
   const paying = useRef(false);
   const categoryList = useRef<HTMLDivElement>(null);
@@ -118,6 +133,8 @@ export function Cashier() {
         setOrderType(draft.orderType ?? 'takeaway');
         setTableNumber(draft.tableNumber ?? '');
         setGuestCount(draft.guestCount ?? 1);
+        setCustomerName(draft.customerName ?? '');
+        setDiscountPresetId(draft.discountPresetId ?? '');
         setNote(draft.note ?? '');
       }
       const p = JSON.parse(sessionStorage.getItem(pendingStorage) ?? 'null');
@@ -142,6 +159,8 @@ export function Cashier() {
           orderType,
           tableNumber,
           guestCount,
+          customerName,
+          discountPresetId,
           note,
         }),
       );
@@ -152,6 +171,8 @@ export function Cashier() {
     orderType,
     tableNumber,
     guestCount,
+    customerName,
+    discountPresetId,
     note,
     ready,
     draftStorage,
@@ -176,7 +197,7 @@ export function Cashier() {
     percentInput,
     subtotal,
   );
-  const discountError = can('sales.void')
+  const discountError = can('sales.discount')
     ? validateDiscount(
         discountType,
         fixedDiscount,
@@ -191,15 +212,47 @@ export function Cashier() {
     setFixedDiscount(0);
     setPercentInput('');
     setFixedDiscountError('');
+    setDiscountPresetId('');
   }
 
   function handleDiscountTypeChange(nextType: DiscountType) {
+    setDiscountPresetId('');
     setDiscountType(nextType);
     if (nextType === 'fixed') {
       setPercentInput('');
     } else {
       setFixedDiscount(0);
       setFixedDiscountError('');
+    }
+  }
+  const discountPresets = me.organization.settings.discountPresets ?? [];
+  const printSettings = me.organization.settings ?? {};
+  const selectedDiscountPreset = discountPresets.find(
+    (preset: Row) => preset.id === discountPresetId,
+  );
+  const discountSnapshot = {
+    discountLabel: selectedDiscountPreset?.label ?? '',
+    discountType: discount > 0 ? discountType : '',
+    discountValue:
+      discount > 0
+        ? discountType === 'percent'
+          ? Number(percentInput || 0)
+          : fixedDiscount
+        : 0,
+  };
+
+  function selectDiscountPreset(id: string) {
+    const preset = discountPresets.find((item: Row) => item.id === id);
+    if (!preset) return;
+    setDiscountPresetId(id);
+    setDiscountType(preset.type);
+    if (preset.type === 'percent') {
+      setPercentInput(String(preset.value));
+      setFixedDiscount(0);
+      setFixedDiscountError('');
+    } else {
+      setFixedDiscount(Number(preset.value));
+      setPercentInput('');
     }
   }
   const activeProducts: Row[] =
@@ -273,8 +326,10 @@ export function Cashier() {
         await api('/sales/quote', 'POST', {
           items,
           discount,
+          ...discountSnapshot,
           orderType,
           tableNumber,
+          customerName,
           note,
         }),
       );
@@ -292,6 +347,10 @@ export function Cashier() {
       setMessage('Isi nomor meja untuk menyimpan tagihan.');
       return;
     }
+    const reservedPrints =
+      has('receipts') && printSettings.staffAutoPrint
+        ? reservePrintWindows(['staff'])
+        : [];
     setBusy(true);
     setMessage('');
     try {
@@ -299,20 +358,31 @@ export function Cashier() {
       const order = await api('/table-orders', 'POST', {
         items,
         discount,
+        ...discountSnapshot,
         orderType: 'dine_in',
         tableNumber,
         guestCount,
+        customerName,
         note,
         deviceId,
       });
+      const blocked = deliverPrintWindows(
+        reservedPrints,
+        order.id,
+        order.ticketItemIds ?? [],
+      );
       setCart([]);
       resetDiscount();
+      setCustomerName('');
       setNote('');
       notify(
-        `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
+        blocked.length
+          ? `Pesanan masuk ke Meja ${order.table_number}. Browser memblokir tiket otomatis; gunakan Cetak tiket staf pada daftar meja.`
+          : `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
       );
       changed();
     } catch (e) {
+      closePrintWindows(reservedPrints);
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
@@ -332,9 +402,17 @@ export function Cashier() {
   }
   async function pay(d: Row) {
     if (paying.current) return;
+    const printTargets: PrintTarget[] = [];
+    if (has('receipts') && printSettings.customerAutoPrint)
+      printTargets.push('customer');
+    if (has('receipts') && !tablePayment && printSettings.staffAutoPrint)
+      printTargets.push('staff');
+    const reservedPrints: ReservedPrintWindow[] =
+      reservePrintWindows(printTargets);
     paying.current = true;
     setBusy(true);
     setPayError('');
+    setAutoPrintNotice('');
     try {
       if (!navigator.onLine)
         throw new Error(
@@ -348,12 +426,18 @@ export function Cashier() {
           {
             deviceId,
             method: d.method,
+            payments: d.payments,
             tendered: Number(d.tendered || quote!.grandTotal),
             confirmed: d.confirmed === 'on',
             reference: d.reference ?? '',
             expectedTotal: quote!.grandTotal,
           },
         );
+        const blocked = deliverPrintWindows(reservedPrints, result.id);
+        if (blocked.length)
+          setAutoPrintNotice(
+            'Browser memblokir cetak otomatis. Gunakan tombol cetak manual di bawah.',
+          );
         setReceipt(result);
         setTablePayment(null);
         setQuote(null);
@@ -369,13 +453,16 @@ export function Cashier() {
           body: {
             items,
             discount,
+            ...discountSnapshot,
             orderType,
             tableNumber,
+            customerName,
             note,
             deviceId,
             transactionId: crypto.randomUUID(),
             createdAt: new Date().toISOString(),
             method: d.method,
+            payments: d.payments,
             tendered: Number(d.tendered || quote!.grandTotal),
             confirmed: d.confirmed === 'on',
             reference: d.reference ?? '',
@@ -386,10 +473,16 @@ export function Cashier() {
         setPending(current);
       }
       const result = await api('/sales', 'POST', current.body, current.key);
+      const blocked = deliverPrintWindows(reservedPrints, result.id);
+      if (blocked.length)
+        setAutoPrintNotice(
+          'Browser memblokir sebagian tujuan cetak. Gunakan tombol cetak manual di bawah.',
+        );
       setReceipt(result);
       setCart([]);
       resetDiscount();
       setTableNumber('');
+      setCustomerName('');
       setNote('');
       setQuote(null);
       setCheckout(false);
@@ -397,6 +490,7 @@ export function Cashier() {
       sessionStorage.removeItem(pendingStorage);
       changed();
     } catch (e) {
+      closePrintWindows(reservedPrints);
       setPayError((e as Error).message);
       if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
         setPending(null);
@@ -418,15 +512,25 @@ export function Cashier() {
           <div>
             <strong>{receipt.orderNumber} · Pembayaran tercatat</strong>
             <p>Kembalian {rupiah(receipt.change)}</p>
+            {autoPrintNotice && <p>{autoPrintNotice}</p>}
           </div>
           {has('receipts') && (
-            <a
-              className="button primary"
-              href={`/receipt/${receipt.id}`}
-              target="_blank"
-            >
-              Buka & cetak struk ↗
-            </a>
+            <div className="rowActions printFallbackActions">
+              <a
+                className="button primary"
+                href={buildPrintUrl(receipt.id, 'customer')}
+                target="_blank"
+              >
+                Cetak struk
+              </a>
+              <a
+                className="button"
+                href={buildPrintUrl(receipt.id, 'staff')}
+                target="_blank"
+              >
+                Cetak tiket staf
+              </a>
+            </div>
           )}
         </div>
       )}
@@ -629,16 +733,23 @@ export function Cashier() {
                 void reloadTables();
               }}
               disabled={!!pending || busy}
-              onTableChange={(table, existingGuests) => {
+              onTableChange={(table, existingGuests, existingCustomerName) => {
                 setTableNumber(table);
-                if (existingGuests !== undefined)
+                if (existingGuests !== undefined) {
                   setGuestCount(Number(existingGuests));
+                  setCustomerName(existingCustomerName ?? '');
+                }
                 setMessage('');
               }}
               onGuestChange={setGuestCount}
             />
           )}
-          <div className="cartLines">
+          <div
+            className="cartLines"
+            role="region"
+            aria-label="Daftar menu dalam pesanan"
+            tabIndex={0}
+          >
             {!cart.length ? (
               <Empty title="Belum ada menu dipilih" illustration="orders">
                 Pilih menu untuk mulai mencatat pesanan.
@@ -740,22 +851,69 @@ export function Cashier() {
           </div>
           {cart.length > 0 && (
             <div className="cartCheckout">
-              <details className="orderExtras">
-                <summary>
-                  Catatan{can('sales.void') ? ' & diskon' : ''}
-                  {note || discount ? ' · terisi' : ''}
-                </summary>
-                <label className="field">
-                  <span>Catatan seluruh pesanan</span>
-                  <input
-                    value={note}
-                    disabled={!!pending}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Contoh: pisahkan kemasan"
-                    maxLength={500}
-                  />
-                </label>
-                {can('sales.void') && (
+              <div className="cartUtilityActions">
+                <button
+                  type="button"
+                  className="orderDetailsTrigger"
+                  aria-haspopup="dialog"
+                  onClick={() => setOrderDetailsOpen(true)}
+                >
+                  Pelanggan & catatan
+                  {customerName || note ? ' · terisi' : ''}
+                </button>
+                {can('sales.discount') && (
+                  <button
+                    type="button"
+                    className="orderDetailsTrigger"
+                    aria-haspopup="dialog"
+                    onClick={() => setDiscountOpen(true)}
+                  >
+                    {discount ? `Diskon · ${rupiah(discount)}` : 'Diskon'}
+                  </button>
+                )}
+              </div>
+              {orderDetailsOpen && (
+                <Modal
+                  title="Detail pesanan"
+                  onClose={() => setOrderDetailsOpen(false)}
+                >
+                  <label className="field">
+                    <span>Nama pelanggan (opsional)</span>
+                    <input
+                      value={customerName}
+                      disabled={!!pending}
+                      onChange={(event) => setCustomerName(event.target.value)}
+                      placeholder="Contoh: Rina"
+                      maxLength={120}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Catatan seluruh pesanan</span>
+                    <input
+                      value={note}
+                      disabled={!!pending}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Contoh: pisahkan kemasan"
+                      maxLength={500}
+                    />
+                  </label>
+                  <div className="formFooter">
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => setOrderDetailsOpen(false)}
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </Modal>
+              )}
+              {discountOpen && can('sales.discount') && (
+                <Modal
+                  title="Diskon pesanan"
+                  onClose={() => setDiscountOpen(false)}
+                >
                   <DiscountControl
                     subtotal={subtotal}
                     discountType={discountType}
@@ -763,15 +921,33 @@ export function Cashier() {
                     percentInput={percentInput}
                     disabled={!!pending}
                     onDiscountTypeChange={handleDiscountTypeChange}
-                    onFixedDiscountChange={setFixedDiscount}
-                    onPercentInputChange={setPercentInput}
+                    onFixedDiscountChange={(value) => {
+                      setDiscountPresetId('');
+                      setFixedDiscount(value);
+                    }}
+                    onPercentInputChange={(value) => {
+                      setDiscountPresetId('');
+                      setPercentInput(value);
+                    }}
                     onFixedErrorChange={setFixedDiscountError}
                     percentError={
                       discountType === 'percent' ? discountError : ''
                     }
+                    presets={discountPresets}
+                    selectedPresetId={discountPresetId}
+                    onPresetSelect={selectDiscountPreset}
                   />
-                )}
-              </details>
+                  <div className="formFooter">
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => setDiscountOpen(false)}
+                    >
+                      Terapkan diskon
+                    </button>
+                  </div>
+                </Modal>
+              )}
               <div className="totalLine">
                 <span className="subtotalCaption">
                   <span>Subtotal</span>
@@ -851,6 +1027,7 @@ export function Cashier() {
                 <div>
                   <strong>Meja {order.table_number}</strong>
                   <small>
+                    {order.customer_name ? `${order.customer_name} · ` : ''}
                     {order.guest_count} tamu · {order.item_count} item · belum
                     dibayar
                   </small>
@@ -863,6 +1040,7 @@ export function Cashier() {
                       setOrderType('dine_in');
                       setTableNumber(order.table_number);
                       setGuestCount(Number(order.guest_count));
+                      setCustomerName(order.customer_name ?? '');
                       notify(
                         `Menambah pesanan untuk Meja ${order.table_number}.`,
                         'info',
@@ -871,6 +1049,28 @@ export function Cashier() {
                   >
                     Tambah pesanan
                   </button>
+                  {has('receipts') && (
+                    <select
+                      className="printSelect"
+                      aria-label={`Pilih dokumen untuk Meja ${order.table_number}`}
+                      defaultValue=""
+                      onChange={(event) => {
+                        const target = event.target.value as PrintTarget;
+                        if (target)
+                          window.open(
+                            buildPrintUrl(order.id, target),
+                            '_blank',
+                          );
+                        event.target.value = '';
+                      }}
+                    >
+                      <option value="" disabled>
+                        Cetak
+                      </option>
+                      <option value="customer">Tagihan pelanggan</option>
+                      <option value="staff">Tiket staf</option>
+                    </select>
+                  )}
                   <button
                     className="primary"
                     disabled={busy || !!pending}
@@ -999,7 +1199,7 @@ export function Cashier() {
               </p>
               <p>
                 Total {rupiah(pending.body.expectedTotal)} ·{' '}
-                {pending.body.method === 'cash' ? 'Tunai' : 'QRIS'}
+                {paymentLabels[pending.body.method] ?? pending.body.method}
               </p>
               <button
                 className="primary full"
@@ -1038,12 +1238,11 @@ export function Cashier() {
                 </div>
                 <PaymentForm
                   total={quote.grandTotal}
+                  qrisLabel={me.organization.settings.qrisLabel}
                   qrisUrl={me.organization.settings.qrisImageUrl}
+                  accounts={me.organization.settings.paymentAccounts ?? []}
                   hasCash={has('payments.cash')}
-                  hasQris={
-                    has('payments.qris_static') &&
-                    Boolean(me.organization.settings.qrisImageUrl)
-                  }
+                  hasQris={has('payments.qris_static')}
                   pay={pay}
                   busy={busy}
                 />
@@ -1053,123 +1252,6 @@ export function Cashier() {
         </Modal>
       )}
     </>
-  );
-}
-function PaymentForm({
-  total,
-  qrisUrl,
-  hasCash,
-  hasQris,
-  pay,
-  busy,
-}: {
-  total: number;
-  qrisUrl: string;
-  hasCash: boolean;
-  hasQris: boolean;
-  pay: (d: Row) => Promise<void>;
-  busy: boolean;
-}) {
-  const [method, setMethod] = useState(hasCash ? 'cash' : 'qris_static'),
-    [tendered, setTendered] = useState(total),
-    [failedQrisUrl, setFailedQrisUrl] = useState('');
-  const qrisImageFailed = method === 'qris_static' && failedQrisUrl === qrisUrl;
-  if (!hasCash && !hasQris)
-    return (
-      <Notice>
-        Tidak ada metode pembayaran yang siap digunakan. Minta owner memeriksa
-        fitur pembayaran dan konfigurasi QRIS di Pengaturan.
-      </Notice>
-    );
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void pay(Object.fromEntries(new FormData(e.currentTarget)));
-      }}
-    >
-      <Field
-        label="Metode pembayaran"
-        name="method"
-        value={method}
-        onChange={setMethod}
-        options={[
-          ...(hasCash ? [{ value: 'cash', label: 'Tunai' }] : []),
-          ...(hasQris
-            ? [
-                {
-                  value: 'qris_static',
-                  label: 'QRIS statis · verifikasi manual',
-                },
-              ]
-            : []),
-        ]}
-      />
-      {method === 'cash' ? (
-        <>
-          <CurrencyField
-            label="Uang diterima (Rp)"
-            name="tendered"
-            min={total}
-            value={tendered}
-            onChange={(v) => setTendered(Number(v))}
-          />
-          <p className="totalLine">
-            <span>Kembalian</span>
-            <strong>{rupiah(Math.max(0, tendered - total))}</strong>
-          </p>
-        </>
-      ) : (
-        <>
-          <div className="qrisPaymentPanel">
-            {qrisImageFailed ? (
-              <Notice>
-                Gambar QRIS tidak dapat dimuat. Pilih pembayaran tunai atau
-                minta owner memperbaiki tautan QRIS di Pengaturan.
-              </Notice>
-            ) : (
-              <img
-                className="qris"
-                src={qrisUrl}
-                alt="Kode QRIS merchant Halmit"
-                referrerPolicy="no-referrer"
-                onError={() => setFailedQrisUrl(qrisUrl)}
-              />
-            )}
-            <div className="qrisAmount">
-              <span>Nominal yang dimasukkan pelanggan</span>
-              <strong>{rupiah(total)}</strong>
-              <small>
-                QRIS statis tidak mengisi nominal otomatis. Cocokkan total
-                sebelum pelanggan mengirim pembayaran.
-              </small>
-            </div>
-          </div>
-          <Field
-            label="Referensi dari aplikasi merchant (opsional)"
-            name="reference"
-            required={false}
-            autoComplete="off"
-          />
-          <label className="checkRow">
-            <input type="checkbox" name="confirmed" required />
-            <span>
-              Dana dengan nominal yang sesuai sudah masuk di aplikasi merchant.
-            </span>
-          </label>
-        </>
-      )}
-      <button
-        className="primary full"
-        disabled={busy || (!hasCash && !hasQris) || qrisImageFailed}
-      >
-        {busy
-          ? 'Mencatat pembayaran…'
-          : method === 'qris_static'
-            ? 'Dana masuk, catat pembayaran'
-            : 'Konfirmasi pembayaran tunai'}
-      </button>
-    </form>
   );
 }
 export function Orders() {
@@ -1246,6 +1328,11 @@ export function Orders() {
                     ? `Di sini · Meja ${o.table_number}`
                     : 'Bawa pulang'}
                 </small>
+                {o.customer_name && (
+                  <small className="cellSub">
+                    Pelanggan: {o.customer_name}
+                  </small>
+                )}
                 {o.note && <small className="cellSub">{o.note}</small>}
               </>
             ),
@@ -1336,6 +1423,16 @@ export function Orders() {
                     : 'Bawa pulang'}
                   {detailData.order.note && ` · ${detailData.order.note}`}
                 </p>
+                {detailData.order.customer_name && (
+                  <p>
+                    <strong>Pelanggan:</strong> {detailData.order.customer_name}
+                  </p>
+                )}
+                {detailData.order.discount_label && (
+                  <p>
+                    <strong>Diskon:</strong> {detailData.order.discount_label}
+                  </p>
+                )}
                 <h3>Menu yang dipesan</h3>
                 <div className="detailList">
                   {detailData.items.map((item: Row) => (

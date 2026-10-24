@@ -36,6 +36,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       if (
         !d.qrisImageUrl &&
+        !d.paymentAccounts.some((a) => a.method === 'qris_static') &&
         (
           await tx`select id from feature_flags where organization_id=${req.user.organizationId} and key='payments.qris_static' and enabled=true limit 1`
         ).length
@@ -88,7 +89,10 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           name: organization!.name,
           ...organization!.settings,
         });
-        if (!settings.qrisImageUrl)
+        if (
+          !settings.qrisImageUrl &&
+          !settings.paymentAccounts.some((a) => a.method === 'qris_static')
+        )
           fail(
             409,
             'Simpan gambar QRIS resmi sebelum mengaktifkan QRIS statis.',

@@ -6,7 +6,7 @@ Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktob
 
 ## Karakter
 
-Revisi 23 Oktober 2026: pemilik menyetujui login PIN 6 digit yang mengenali akun otomatis untuk semua role pada tablet yang diaktifkan owner. Referensi terbaru mengarahkan latar foto penuh dan panel putih membulat dengan transparansi ringan. Foto kopi, logo Halmit, Inter dan palet hutan dipertahankan. Panel PIN kanan dan caption kiri menggantikan layout login dua panel terdahulu; email/kata sandi tetap tersedia. Rincian terkini ada di bagian Login PIN pada design-system.md. Arah ini bersumber dari permintaan eksplisit pemilik, bukan perubahan gaya otomatis.
+Revisi terakhir 23 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Halmit, Inter dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
 
 Penyempurnaan 13 Oktober: dashboard tetap minimalis. Kartu cukup memuat angka,
 perubahan, dan nilai pembanding; penjelasan berulang tidak ditampilkan di setiap

@@ -27,9 +27,31 @@ export const pinRoutes: FastifyPluginAsync = async (app) => {
   };
 
   app.get('/auth/terminal', async (req) => {
-    const [terminal] =
+    const [registered] =
       await app.sql`select t.id,t.name,o.name as outlet_name,g.name as organization_name,t.expires_at,exists(select 1 from pin_credentials p join users u on u.id=p.user_id join memberships m on m.user_id=u.id and m.organization_id=p.organization_id where p.organization_id=t.organization_id and u.active and m.active and (m.outlet_id is null or m.outlet_id=t.outlet_id)) as has_pins from pin_terminals t join outlets o on o.id=t.outlet_id join organizations g on g.id=t.organization_id where t.token_hash=${terminalHash(req)} and t.revoked_at is null and t.expires_at>now() and o.active`;
-    return { terminal: terminal ?? null };
+    if (registered) return { terminal: registered };
+
+    const [outlet] =
+      await app.sql`select o.id as outlet_id,o.name as outlet_name,g.id as organization_id,g.name as organization_name from outlets o join organizations g on g.id=o.organization_id where o.active and exists(select 1 from pin_credentials p join users u on u.id=p.user_id join memberships m on m.user_id=u.id and m.organization_id=p.organization_id where p.organization_id=g.id and u.active and m.active and (m.outlet_id is null or m.outlet_id=o.id)) order by g.created_at,o.created_at limit 1`;
+    if (!outlet) return { terminal: null };
+
+    // The token is deterministic per outlet: clearing the browser cookie can
+    // restore access without requiring the owner to activate the tablet again.
+    const token = createHmac('sha256', app.config.JWT_SECRET)
+      .update(`pos-auto-terminal-v1:${outlet.outlet_id}`)
+      .digest('hex');
+    const [terminal] =
+      await app.sql`insert into pin_terminals (organization_id,outlet_id,name,token_hash,expires_at) values (${outlet.organization_id},${outlet.outlet_id},'Akses PIN otomatis',${digest(token)},'infinity'::timestamptz) on conflict (token_hash) do update set revoked_at=null,expires_at='infinity'::timestamptz,updated_at=now() returning id,name,expires_at`;
+    return {
+      terminal: {
+        ...terminal,
+        outlet_name: outlet.outlet_name,
+        organization_name: outlet.organization_name,
+        has_pins: true,
+      },
+      terminalToken: token,
+      terminalExpiresIn: 400 * 86400,
+    };
   });
 
   app.post('/auth/terminal', authenticated, async (req, reply) => {
@@ -45,12 +67,12 @@ export const pinRoutes: FastifyPluginAsync = async (app) => {
       if (!outlet) fail(404, 'Outlet tidak tersedia.');
       await tx`update pin_terminals set revoked_at=now() where token_hash=${terminalHash(req)} and organization_id=${req.user.organizationId}`;
       const [terminal] =
-        await tx`insert into pin_terminals (organization_id,outlet_id,name,token_hash,expires_at) values (${req.user.organizationId},${d.outletId},${d.name},${digest(token)},now()+interval '30 days') returning id,name,expires_at`;
+        await tx`insert into pin_terminals (organization_id,outlet_id,name,token_hash,expires_at) values (${req.user.organizationId},${d.outletId},${d.name},${digest(token)},'infinity'::timestamptz) returning id,name,expires_at`;
       await audit(tx, req, 'terminal.activated', 'pin_terminal', terminal!.id, {
         name: d.name,
         outletId: d.outletId,
       });
-      return { terminal, terminalToken: token, terminalExpiresIn: 30 * 86400 };
+      return { terminal, terminalToken: token, terminalExpiresIn: 400 * 86400 };
     });
   });
 
@@ -91,7 +113,7 @@ export const pinRoutes: FastifyPluginAsync = async (app) => {
           return {
             status: 403,
             code: 'TERMINAL_REQUIRED',
-            message: 'Aktifkan kembali tablet ini melalui akun pemilik.',
+            message: 'Akses PIN belum siap. Muat ulang halaman dan coba lagi.',
           };
         if (terminal.retry_after > 0)
           return {

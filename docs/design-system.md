@@ -100,13 +100,43 @@ Permukaan data tetap tenang, tanpa shadow per kartu. Border tipis memisahkan are
 ## Meja dan tamu di kasir
 
 - Untuk makan di sini, dua pemicu ringkas berada di atas daftar pesanan: meja dan jumlah tamu. Ikon meja/orang membedakan dua konteks, chevron menandai dialog pemilihan. Tinggi kontrol 48px menjaga penggunaan tablet tanpa menaruh dua form besar di footer.
-- Dialog meja sepenuhnya berupa grid pilihan, tanpa input ketik. Nomor 1 sampai jumlah meja berasal dari Pengaturan, dengan nilai awal 10 sesuai persetujuan pemilik. Grid memakai lima kolom di tablet/desktop dan tiga kolom di layar kecil. Status tagihan aktif berasal dari API; jangan menyamakannya dengan status meja fisik kosong/terisi.
+- Dialog meja sepenuhnya berupa grid pilihan, tanpa input ketik. Nomor 1 sampai jumlah meja berasal dari Pengaturan, dengan nilai awal 50 sesuai keputusan operasional terbaru. Grid memakai lima kolom di tablet/desktop dan tiga kolom di layar kecil. Status tagihan aktif berasal dari API; jangan menyamakannya dengan status meja fisik kosong/terisi.
 - Pemilihan meja aktif mengambil jumlah tamunya ketika berganti meja. Memilih kembali meja yang sama mempertahankan jumlah tamu yang sedang disunting. Backend tetap menerima total tamu, bukan angka tambahan.
 - Dialog tamu memakai stepper, pilihan cepat 1/2/3/4/6/8, dan input 1–99. Batal, tombol tutup, dan Escape membuang perubahan yang belum disimpan. Pembaruan pilihan hanya mengubah draft; pesanan baru tersimpan saat aksi simpan tagihan dijalankan.
 - Pengaturan > Meja makan di sini > Jumlah meja menerima 1–100 bilangan bulat dan berlaku untuk semua outlet. Menyimpan jumlah mengubah grid kasir setelah konteks dimuat ulang. Tagihan lama dengan nomor/nama di luar daftar tetap ditampilkan dalam kelompok tersendiri agar dapat dilanjutkan.
 - Nama meja lama yang panjang memakai ellipsis hanya pada ringkasan tombol, dengan nama lengkap pada label aksesibel, tooltip desktop, dan pilihan tagihan lama dalam dialog.
 - Subtotal mengelompokkan keterangan sebelum pajak/layanan tepat di bawah label. Catatan/diskon tetap disclosure, dan daftar item mendapat sisa tinggi panel yang dapat digulir.
 - Bukti lokal dan batas pengujian terbaru: [verifikasi meja bernomor](cashier-numbered-tables-verification-2026-10-22.md). [Pratinjau pertama](cashier-picker-verification-2026-10-22.md) adalah riwayat sebelum pilihan nomor tetap.
+
+## Paket operasional prioritas 1
+
+- Nama pelanggan bersifat opsional dan berada dalam disclosure bersama catatan serta diskon. Nilai disimpan pada pesanan supaya terlihat kembali di tagihan, daftar pesanan, detail, dan struk.
+- Pengaturan dapat menyimpan maksimal 20 preset diskon bernama. Setiap preset memakai nominal Rupiah atau persen 1–100; kasir memilih preset untuk menghindari input berulang, tetapi kontrol manual tetap tersedia.
+- SKU menu dan bahan dibuat otomatis ketika isian SKU kosong. SKU tetap terlihat dan dapat diubah saat penyuntingan agar migrasi katalog lama tidak terganggu.
+- Riwayat bahan menampilkan saldo sebelum dan saldo setelah perubahan. Nilai dihitung menurut urutan mutasi database, bukan perkiraan di antarmuka.
+- Tagihan meja aktif dapat dicetak sebelum pembayaran. Dokumen diberi judul `TAGIHAN SEMENTARA`, tidak menampilkan kembalian, dan menjelaskan bahwa tagihan belum dibayar.
+- Bukti lokal dan batas pengujian: [verifikasi prioritas 1](priority-1-operations-verification-2026-10-24.md).
+
+## Pembayaran manual dan campuran
+
+- Kasir memilih satu dari tiga metode utama: Tunai, QRIS, atau EDC. Nama penyedia hanya muncul setelah QRIS/EDC dipilih, sehingga layar awal tetap ringkas.
+- Pengaturan menyimpan maksimal delapan profil pembayaran. Profil QRIS memiliki nama dan gambar kode; profil EDC memiliki nama mesin/bank. Kasir tidak mengetik nama penyedia setiap transaksi.
+- Pembayaran campuran selalu terdiri dari satu porsi tunai dan satu porsi QRIS/EDC. Kasir mengisi porsi tunai; sistem menghitung sisa non-tunai dan menyamakan nilai awal uang diterima dengan porsi tersebut. Ini mencegah kembalian semu saat kontrol baru diaktifkan.
+- QRIS statis tidak mengklaim nominal otomatis. Layar menampilkan nominal yang perlu dibayar dan meminta konfirmasi dana masuk. EDC meminta konfirmasi hasil mesin. Nomor referensi keduanya opsional.
+- Tombol pencatatan berada setelah seluruh konfirmasi, tidak mengambang di atas isian. Dialog dapat bergulir pada tablet pendek tanpa menutupi nominal, kode QR, atau checkbox.
+- Setiap alokasi disimpan sebagai baris pembayaran terpisah dengan snapshot nama penyedia. Laporan menjumlah nilai alokasi, sementara jumlah pesanan dan omzet tetap dihitung sekali per pesanan. Struk menampilkan semua alokasi.
+- Warna, input 48px, target sentuh 44px, radius, notice, fokus, dan keadaan disabled mengikuti komponen bersama. Tidak ada warna khusus bank atau logo dekoratif yang mengalahkan identitas Halmit.
+- Bukti lokal dan batas pengujian: [verifikasi pembayaran prioritas 2](payment-priority-2-verification-2026-10-24.md).
+
+## Cetak dua tujuan
+
+- Struk pelanggan dan tiket staf adalah dua keluaran berbeda. Struk pelanggan dibuka setelah pembayaran berhasil; tiket staf dibuka ketika pesanan baru disimpan.
+- Penambahan pada tagihan meja hanya mencetak item yang baru dikirim. Item lama tidak dimasukkan lagi agar dapur atau barista tidak membuat pesanan dua kali.
+- Judul tiket staf dapat diatur sesuai operasi kedai. Nilai awal `TIKET DAPUR / BARISTA` mencakup kebutuhan coffee dan resto tanpa mengunci nama perangkat.
+- Pengaturan otomatis tidak menggantikan akses manual. Hasil pembayaran menyediakan Cetak struk dan Cetak tiket staf; daftar tagihan meja menyediakan Cetak tagihan dan Tiket staf.
+- Browser tablet dapat membuka dialog cetak secara otomatis, tetapi tidak diizinkan memilih dua printer fisik secara diam-diam. Pemilihan printer tetap dilakukan pada dialog perangkat. Cetak langsung ke printer tertentu membutuhkan mode kiosk atau penghubung printer yang sesuai dengan merek dan koneksi perangkat.
+- Setiap tombol dan sakelar mengikuti target sentuh minimum 44px, fokus keyboard, warna status, radius, dan feedback bersama. Jika popup diblokir, transaksi tetap berhasil dan pengguna diarahkan ke tombol cetak manual.
+- Bukti lokal dan batas pengujian: [verifikasi cetak dua tujuan](dual-print-verification-2026-10-24.md).
 
 ## Feedback
 
@@ -138,13 +168,13 @@ Untuk kebutuhan berikutnya, pilih varian terdekat dari komponen ini. Penambahan 
 
 ### Login PIN, 23 Oktober 2026
 
-Referensi terbaru pemilik memakai latar foto penuh, permukaan putih rounded, dan aksen transparansi. Login kini memakai foto kopi yang sudah tersedia sebagai latar, logo asli pada satu permukaan transparan, caption singkat di kiri, dan panel akses putih di kanan. Ini menggantikan komposisi foto kiri/form kanan terdahulu. Tidak menyalin kartu rapat, avatar, pemandangan rumput atau statistik dari referensi. ENERGY 2 / RHYTHM 2 / MOTION 2 tetap berlaku.
+Referensi terakhir pemilik memakai dua kolom: sambutan dan foto dalam panel hijau Halmit di kiri, logo asli serta akses pada bidang putih kanan. Ini menggantikan foto penuh sebelumnya. Tidak menyalin bingkai perangkat, carousel, warna merah atau identitas restoran pada referensi. ENERGY 2 / RHYTHM 2 / MOTION 2 tetap berlaku.
 
-Keypad 3 kolom memakai tombol 60px pada tablet dan 56px di ponsel sempit, radius medium 16px, gap 8–12px. Enam indikator tersamarkan menunjukkan progres; angka keenam memproses login tanpa memilih nama. Hapus satu/semua, keyboard fisik, feedback sedang masuk, error, dan hitung mundur tersedia. Panel/foto tidak bergerak. Shadow hanya mengangkat panel akses di atas foto; blur hanya pada identitas merek. Teks caption memakai permukaan hampir putih agar kontras stabil di seluruh foto.
+Keypad 3 kolom memakai tombol bulat 64–76px, gap vertikal 10–12px dan horizontal 16–20px. Enam indikator tersamarkan menunjukkan progres; angka keenam memproses login tanpa memilih nama. Hapus satu/semua, keyboard fisik, feedback sedang masuk, error, dan hitung mundur tersedia. Panel/foto tidak bergerak. Tidak ada shadow atau blur dekoratif. Teks sambutan putih pada hijau solid; foto terpisah dari teks.
 
-Pada lebar 700px ke bawah, caption disembunyikan dan panel akses menjadi satu kolom. Layar PIN 320×700 dan 1024×768 muat penuh. Email/kata sandi serta eye toggle tetap menjadi akses cadangan. Pemilik mengatur PIN melalui Tim & akses dan mengaktifkan tablet melalui Menu > Akses PIN tablet. Tombol Kunci tetap mudah dijangkau pada header; pada ponsel bentuknya ikon dengan nama aksesibel. Status offline tetap ditampilkan.
+Pada lebar 700px ke bawah, panel sambutan/foto disembunyikan dan akses menjadi satu kolom. Ukuran 1024×768 muat penuh; layar kecil dapat scroll vertikal tanpa memotong kontrol. Email/kata sandi serta eye toggle tetap menjadi akses cadangan. Pemilik mengatur PIN melalui Tim & akses; browser menyiapkan akses outlet otomatis ketika minimal satu PIN aktif, tanpa aktivasi tablet manual. Bukti tampilan terbaru: [login dua kolom](login-split-verification-2026-10-23.md).
 
-PIN mengikuti akun, bukan pemilihan role. Semua peran yang tersedia (pemilik, manajer, kasir, staf) memakai alur yang sama dengan izin masing-masing. PIN unik per kedai, aktivasi tablet terikat outlet, dan perubahan akses/pengaturan sensitif meminta kata sandi. Bukti dan batas: [verifikasi login PIN](pin-login-verification-2026-10-23.md).
+PIN mengikuti akun, bukan pemilihan role. Semua peran yang tersedia (pemilik, manajer, kasir, staf) memakai alur yang sama dengan izin masing-masing. PIN unik per kedai, akses browser dipulihkan otomatis untuk outlet, dan perubahan akses/pengaturan sensitif meminta kata sandi. Bukti lama tentang aktivasi tablet pada [verifikasi login PIN](pin-login-verification-2026-10-23.md) telah digantikan oleh keputusan zero-setup 23 Oktober 2026.
 
 | Halaman         | Fondasi/komponen utama                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------- |

@@ -11,6 +11,7 @@ export const defaultRolePermissions: Record<Role, readonly Permission[]> = {
     'inventory.read',
     'inventory.manage',
     'sales.create',
+    'sales.discount',
     'sales.void',
     'sales.refund',
     'reports.read',
@@ -24,11 +25,12 @@ export const defaultRolePermissions: Record<Role, readonly Permission[]> = {
     'inventory.read',
     'inventory.manage',
     'sales.create',
+    'sales.discount',
     'sales.void',
     'sales.refund',
     'reports.read',
   ],
-  cashier: ['catalog.read', 'inventory.read', 'sales.create'],
+  cashier: ['catalog.read', 'inventory.read', 'sales.create', 'sales.discount'],
   staff: ['catalog.read', 'inventory.read'],
 };
 

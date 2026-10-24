@@ -18,7 +18,6 @@ import {
   announceAuthChange,
 } from './lib';
 import { PinLogin } from './pin-login';
-import { TabletAccess } from './pin-access';
 import { brandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { DashboardAnalytics } from './dashboard-analytics';
@@ -263,9 +262,7 @@ export default function Home() {
     [version, setVersion] = useState(0),
     [online, setOnline] = useState(true),
     [mobileMenu, setMobileMenu] = useState(false);
-  const [tabletOpen, setTabletOpen] = useState(false);
-  const [trustedTablet, setTrustedTablet] = useState(false);
-  const [locking, setLocking] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [reauthOpen, setReauthOpen] = useState(false);
   const reauthResolve = useRef<{
     resolve: () => void;
@@ -294,17 +291,16 @@ export default function Home() {
       });
     }
   }, []);
-  const lockScreen = useCallback(async () => {
+  const signOut = useCallback(async () => {
     if (lockSending.current) return;
     lockSending.current = true;
-    setLocking(true);
+    setSigningOut(true);
     authGeneration.current++;
     reauthResolve.current?.reject(
-      new Error('Layar dikunci. Masuk kembali untuk melanjutkan.'),
+      new Error('Anda telah keluar. Masuk kembali untuk melanjutkan.'),
     );
     reauthResolve.current = null;
     setReauthOpen(false);
-    setTabletOpen(false);
     setMobileMenu(false);
     setMe(null);
     dataCache.clear();
@@ -313,11 +309,11 @@ export default function Home() {
       await api('/auth/logout', 'POST', {});
       setError('');
     } catch {
-      setError('Layar dikunci. Periksa koneksi sebelum masuk kembali.');
+      setError('Belum dapat keluar. Periksa koneksi, lalu coba lagi.');
     } finally {
       announceAuthChange();
       lockSending.current = false;
-      setLocking(false);
+      setSigningOut(false);
     }
   }, []);
   useEffect(() => {
@@ -337,45 +333,6 @@ export default function Home() {
     };
   }, [Boolean(me)]);
   useEffect(() => {
-    if (!me) return;
-    void api('/auth/terminal')
-      .then((d) => setTrustedTablet(!!d.terminal))
-      .catch(() => setTrustedTablet(false));
-  }, [Boolean(me)]);
-  useEffect(() => {
-    if (!me || !trustedTablet) return;
-    let last = Date.now();
-    let published = 0;
-    const activity = () => {
-      last = Date.now();
-      if (last - published > 1000) {
-        try {
-          localStorage.setItem('pos-last-activity', String(last));
-        } catch {}
-        published = last;
-      }
-    };
-    const check = () => {
-      try {
-        last = Math.max(
-          last,
-          Number(localStorage.getItem('pos-last-activity')) || 0,
-        );
-      } catch {}
-      if (Date.now() - last >= 5 * 60_000) void lockScreen();
-    };
-    window.addEventListener('pointerdown', activity, { passive: true });
-    window.addEventListener('keydown', activity);
-    document.addEventListener('visibilitychange', check);
-    const timer = setInterval(check, 10_000);
-    return () => {
-      window.removeEventListener('pointerdown', activity);
-      window.removeEventListener('keydown', activity);
-      document.removeEventListener('visibilitychange', check);
-      clearInterval(timer);
-    };
-  }, [me?.user.sid, trustedTablet, lockScreen]);
-  useEffect(() => {
     const sync = (e: StorageEvent) => {
       if (e.key !== 'pos-auth-event') return;
       const generation = ++authGeneration.current;
@@ -387,7 +344,6 @@ export default function Home() {
       dataCache.clear();
       pendingRequests.clear();
       setMobileMenu(false);
-      setTabletOpen(false);
       setMe(null);
       void api('/auth/me')
         .then((context) => {
@@ -466,7 +422,7 @@ export default function Home() {
         brand={brand}
         initialized={initialized}
         error={error}
-        pendingLock={locking}
+        signingOut={signingOut}
         onSignedIn={async () => {
           authGeneration.current++;
           setInitialized(true);
@@ -554,23 +510,6 @@ export default function Home() {
               }}
             />
             <nav id="main-navigation" aria-label="Menu utama">
-              {me.user.role === 'owner' && (
-                <button
-                  type="button"
-                  className="navItem"
-                  onClick={() => {
-                    setMobileMenu(false);
-                    setTabletOpen(true);
-                  }}
-                >
-                  <span className="navIcon">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M6 3h12v18H6V3Zm4 15h4M9 7h6m-6 4h6" />
-                    </svg>
-                  </span>
-                  <span>Akses PIN tablet</span>
-                </button>
-              )}
               {accessible.map((n) => (
                 <button
                   key={n[0]}
@@ -602,7 +541,7 @@ export default function Home() {
               <button
                 className="logout"
                 aria-label="Keluar"
-                onClick={() => void lockScreen()}
+                onClick={() => void signOut()}
               >
                 ↗
               </button>
@@ -631,17 +570,6 @@ export default function Home() {
               </span>
             </div>
             <div className="topbarMeta">
-              <button
-                type="button"
-                className="screenLock"
-                onClick={() => void lockScreen()}
-                aria-label="Kunci layar"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5V10Zm7 4v3" />
-                </svg>
-                <span>Kunci</span>
-              </button>
               <time dateTime={new Date().toISOString()}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 5h14v15H5V5Zm0 5h14M8 3v4m8-4v4M8 14h2m4 0h2" />
@@ -692,11 +620,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-      {tabletOpen && me.user.role === 'owner' && (
-        <Modal title="Akses PIN tablet" onClose={() => setTabletOpen(false)}>
-          <TabletAccess onActivated={() => setTrustedTablet(true)} />
-        </Modal>
-      )}
       {reauthOpen && (
         <Modal
           title="Konfirmasi kata sandi"

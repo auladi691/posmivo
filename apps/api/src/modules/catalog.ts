@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
@@ -15,7 +16,7 @@ import {
 
 const productSchema = z.object({
   name,
-  sku: name,
+  sku: name.optional().default(''),
   categoryId: id.nullable().default(null),
   imageUrl: z
     .union([z.literal(''), z.string().url().startsWith('https://')])
@@ -25,7 +26,7 @@ const productSchema = z.object({
 });
 const ingredientSchema = z.object({
   name,
-  sku: name,
+  sku: name.optional().default(''),
   baseUnit: z.enum(['g', 'ml', 'pcs']),
   unitCost: amount,
   reorderPoint: amount.default(0),
@@ -39,6 +40,16 @@ const ingredientSchema = z.object({
   lotCode: z.string().trim().max(100).default(''),
   active: z.boolean().default(true),
 });
+
+function automaticSku(label: string) {
+  const prefix = label
+    .normalize('NFKD')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 18)
+    .toUpperCase();
+  return `${prefix || 'ITEM'}-${randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()}`;
+}
 export const catalogRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
   app.get('/catalog', async (req) => {
@@ -91,9 +102,10 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
             ).length
           )
             fail(404, 'Kategori tidak ditemukan.');
+          const sku = d.sku || automaticSku(d.name);
           const rows = edit
-            ? await tx`update products set name=${d.name},sku=${d.sku},category_id=${d.categoryId},image_url=${d.imageUrl},price=${d.price},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
-            : await tx`insert into products (organization_id,name,sku,category_id,image_url,price,active) values (${org},${d.name},${d.sku},${d.categoryId},${d.imageUrl},${d.price},${d.active}) returning *`;
+            ? await tx`update products set name=${d.name},sku=${sku},category_id=${d.categoryId},image_url=${d.imageUrl},price=${d.price},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
+            : await tx`insert into products (organization_id,name,sku,category_id,image_url,price,active) values (${org},${d.name},${sku},${d.categoryId},${d.imageUrl},${d.price},${d.active}) returning *`;
           if (!rows[0]) fail(404, 'Produk tidak ditemukan.');
           await audit(
             tx,
@@ -101,7 +113,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
             edit ? 'product.updated' : 'product.created',
             'product',
             rows[0].id,
-            d,
+            { ...d, sku },
           );
           return rows[0];
         });
@@ -196,7 +208,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     const ingredients =
       await app.sql`select i.*,coalesce(sum(m.quantity),0) as balance,case when i.requires_expiry then coalesce((select sum(b.remaining_quantity) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.expires_at>=current_date),0) else coalesce(sum(m.quantity),0) end as usable_balance,coalesce((select sum(b.remaining_quantity) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.expires_at<current_date),0) as expired_balance,(select min(b.expires_at) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.remaining_quantity>0 and b.expires_at>=current_date) as next_expiry_at from ingredients i left join inventory_movements m on m.ingredient_id=i.id and m.outlet_id=${req.user.outletId} where i.organization_id=${req.user.organizationId} group by i.id order by i.name`;
     const movements =
-      await app.sql`select m.*,i.name,i.base_unit,u.display_name,b.lot_code,b.expires_at,o.order_number,o.status as order_status,coalesce(order_items.menu_names,'') as menu_names,sum(m.quantity) over (partition by m.ingredient_id order by m.occurred_at,m.created_at,m.id) as balance_after from inventory_movements m join ingredients i on i.id=m.ingredient_id left join inventory_batches b on b.id=m.batch_id left join users u on u.id=m.actor_user_id left join orders o on m.reference_type='order' and m.reference_id=o.id left join lateral (select string_agg(distinct oi.product_name_snapshot,', ' order by oi.product_name_snapshot) as menu_names from order_items oi where oi.order_id=o.id) order_items on true where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} order by m.occurred_at desc,m.created_at desc,m.id desc limit 200`;
+      await app.sql`select m.*,i.name,i.base_unit,u.display_name,b.lot_code,b.expires_at,o.order_number,o.status as order_status,coalesce(order_items.menu_names,'') as menu_names,(sum(m.quantity) over movement_order)-m.quantity as balance_before,sum(m.quantity) over movement_order as balance_after from inventory_movements m join ingredients i on i.id=m.ingredient_id left join inventory_batches b on b.id=m.batch_id left join users u on u.id=m.actor_user_id left join orders o on m.reference_type='order' and m.reference_id=o.id left join lateral (select string_agg(distinct oi.product_name_snapshot,', ' order by oi.product_name_snapshot) as menu_names from order_items oi where oi.order_id=o.id) order_items on true where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} window movement_order as (partition by m.ingredient_id order by m.occurred_at,m.created_at,m.id) order by m.occurred_at desc,m.created_at desc,m.id desc limit 200`;
     const expiryAlerts =
       await app.sql`select b.*,i.name,i.base_unit from inventory_batches b join ingredients i on i.id=b.ingredient_id where b.organization_id=${req.user.organizationId} and b.outlet_id=${req.user.outletId} and b.remaining_quantity>0 and b.expires_at<=current_date+7 order by b.expires_at,b.created_at limit 100`;
     return { ingredients, movements, expiryAlerts };
@@ -221,9 +233,10 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
                 'Satuan dasar bahan yang sudah dibuat tidak dapat diubah.',
               );
           }
+          const sku = d.sku || automaticSku(d.name);
           const [r] = edit
-            ? await tx`update ingredients set name=${d.name},sku=${d.sku},unit_cost=${d.unitCost},reorder_point=${d.reorderPoint},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
-            : await tx`insert into ingredients (organization_id,name,sku,base_unit,unit_cost,reorder_point) values (${org},${d.name},${d.sku},${d.baseUnit},${d.unitCost},${d.reorderPoint}) returning *`;
+            ? await tx`update ingredients set name=${d.name},sku=${sku},unit_cost=${d.unitCost},reorder_point=${d.reorderPoint},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
+            : await tx`insert into ingredients (organization_id,name,sku,base_unit,unit_cost,reorder_point) values (${org},${d.name},${sku},${d.baseUnit},${d.unitCost},${d.reorderPoint}) returning *`;
           if (!r) fail(404, 'Bahan tidak ditemukan.');
           if (d.expiryDate && !d.initialQuantity)
             fail(400, 'Isi jumlah stok untuk menyimpan tanggal kedaluwarsa.');
@@ -249,7 +262,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
             edit ? 'ingredient.updated' : 'ingredient.created',
             'ingredient',
             r!.id,
-            d,
+            { ...d, sku },
           );
           return r;
         });

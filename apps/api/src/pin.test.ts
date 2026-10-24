@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { buildApp } from './factory.js';
 
 const adminUrl = process.env.TEST_DATABASE_URL;
-describe.skipIf(!adminUrl)('PIN on trusted outlet tablets', () => {
+describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
   const databaseName = `pos_pin_test_${randomUUID().replaceAll('-', '')}`;
   let admin: ReturnType<typeof createDatabase>,
     db: ReturnType<typeof createDatabase>,
@@ -38,6 +38,12 @@ describe.skipIf(!adminUrl)('PIN on trusted outlet tablets', () => {
       outletId,
     });
     expect(r.statusCode, r.body).toBe(200);
+    return r.json();
+  }
+  async function automaticTerminal() {
+    const r = await request('GET', '/auth/terminal', undefined, '');
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().terminalToken).toMatch(/^[a-f0-9]{64}$/);
     return r.json();
   }
   beforeAll(async () => {
@@ -114,7 +120,10 @@ describe.skipIf(!adminUrl)('PIN on trusted outlet tablets', () => {
   }, 30000);
 
   it('detects all four roles by PIN without names and preserves role permissions', async () => {
-    const terminal = await activate();
+    const terminal = await automaticTerminal();
+    const [storedTerminal] =
+      await db.client`select expires_at::text as expires_at from pin_terminals where id=${terminal.terminal.id}`;
+    expect(storedTerminal!.expires_at).toBe('infinity');
     for (const role of ['owner', 'manager', 'cashier', 'staff']) {
       const r = await request(
         'POST',
@@ -155,11 +164,23 @@ describe.skipIf(!adminUrl)('PIN on trusted outlet tablets', () => {
     expect(security).toHaveLength(2);
     expect(security.every((r) => r.relrowsecurity)).toBe(true);
   });
-  it('requires a registered tablet and prevents duplicate or malformed PINs', async () => {
+  it('automatically prepares access without owner activation and rejects malformed PINs', async () => {
     expect(
       (await request('POST', '/auth/pin', { pin: members.owner!.pin }, ''))
         .statusCode,
     ).toBe(403);
+    const automatic = await automaticTerminal();
+    expect(
+      (
+        await request(
+          'POST',
+          '/auth/pin',
+          { pin: members.owner!.pin },
+          '',
+          automatic.terminalToken,
+        )
+      ).statusCode,
+    ).toBe(200);
     expect(
       (await request('POST', '/auth/pin', { pin: '12345' }, '')).statusCode,
     ).toBe(400);

@@ -44,6 +44,13 @@ async function render(props = {}) {
 }
 const submitted = () =>
   new FormData(container.querySelector('form')!).get('amount');
+async function isValid() {
+  let valid = false;
+  await act(async () => {
+    valid = input().checkValidity();
+  });
+  return valid;
+}
 
 describe('input rupiah', () => {
   it('membedakan format database dan format tampilan tanpa mengalikan nominal', () => {
@@ -61,25 +68,25 @@ describe('input rupiah', () => {
     expect(submitted()).toBe('25000');
     await type('');
     expect(submitted()).toBe('');
-    expect(input().checkValidity()).toBe(false);
+    expect(await isValid()).toBe(false);
   });
   it('mempertahankan biaya pecahan dan melarang pecahan pada uang tunai', async () => {
     await render({ value: '12.3456', fractionDigits: 4 });
     expect(input().value).toBe('12,3456');
     expect(submitted()).toBe('12.3456');
-    expect(input().checkValidity()).toBe(true);
+    expect(await isValid()).toBe(true);
     expect(currencyError('12.5', 0, 0)).toContain('tanpa desimal');
   });
   it('memblokir nominal kurang, input tidak valid, dan batas server dengan pesan inline', async () => {
     await render({ min: 25000 });
     await type('20000');
-    expect(input().checkValidity()).toBe(false);
+    expect(await isValid()).toBe(false);
     expect(input().validationMessage).toContain('25.000');
     await type('30000');
-    expect(input().checkValidity()).toBe(true);
+    expect(await isValid()).toBe(true);
     await type('1e5');
     expect(input().value).toBe('1e5');
-    expect(input().checkValidity()).toBe(false);
+    expect(await isValid()).toBe(false);
     expect(currencyError('100000001', 0, 0)).toContain('terlalu besar');
   });
   it('menjaga posisi kursor saat menyunting angka di tengah', async () => {

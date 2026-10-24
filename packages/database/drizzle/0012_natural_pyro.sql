@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "provider_name" text DEFAULT '' NOT NULL;

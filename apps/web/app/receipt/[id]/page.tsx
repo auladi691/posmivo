@@ -1,8 +1,7 @@
 'use client';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
-import { badge } from '../../components';
 export default function Receipt({
   params,
 }: {
@@ -11,12 +10,45 @@ export default function Receipt({
   const { id } = use(params);
   const [data, setData] = useState<Row | null>(null),
     [error, setError] = useState(''),
-    [ticket, setTicket] = useState(false);
+    [ticket, setTicket] = useState(false),
+    [autoPrint, setAutoPrint] = useState(false),
+    [queryReady, setQueryReady] = useState(false),
+    [ticketItemIds, setTicketItemIds] = useState<string[]>([]);
+  const printStarted = useRef(false);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    setTicket(query.get('view') === 'staff');
+    setAutoPrint(query.get('autoprint') === '1');
+    setTicketItemIds((query.get('items') ?? '').split(',').filter(Boolean));
+    setQueryReady(true);
+  }, []);
   useEffect(() => {
     api(`/sales/${id}/receipt`)
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id]);
+  useEffect(() => {
+    if (!data || !queryReady || !autoPrint || printStarted.current) return;
+    printStarted.current = true;
+    const printWhenReady = async () => {
+      await document.fonts?.ready;
+      await Promise.all(
+        Array.from(document.images).map(
+          (image) =>
+            image.complete ||
+            new Promise<void>((resolve) => {
+              image.addEventListener('load', () => resolve(), { once: true });
+              image.addEventListener('error', () => resolve(), { once: true });
+            }),
+        ),
+      );
+      window.addEventListener('afterprint', () => window.close(), {
+        once: true,
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    };
+    void printWhenReady();
+  }, [autoPrint, data, queryReady]);
   if (error)
     return (
       <main className="receiptPage">
@@ -27,6 +59,10 @@ export default function Receipt({
   if (!data) return <p role="status">Memuat struk…</p>;
   const { order: o, items, payments } = data;
   const s = o.receipt_settings;
+  const visibleItems =
+    ticket && ticketItemIds.length
+      ? items.filter((item: Row) => ticketItemIds.includes(item.id))
+      : items;
   return (
     <main
       className="receiptPage"
@@ -35,7 +71,7 @@ export default function Receipt({
       <div className="printActions">
         <button onClick={() => window.print()}>Cetak / simpan PDF</button>
         <button onClick={() => setTicket(!ticket)}>
-          {ticket ? 'Struk pelanggan' : 'Tiket barista'}
+          {ticket ? 'Struk pelanggan' : 'Tiket staf'}
         </button>
         <a href="/">Kembali ke kedai</a>
       </div>
@@ -50,10 +86,10 @@ export default function Receipt({
         <hr />
         <h2>
           {ticket
-            ? 'TIKET BARISTA'
+            ? s.staffTicketTitle || 'TIKET DAPUR / BARISTA'
             : o.status === 'paid'
               ? 'STRUK PEMBAYARAN'
-              : badge(o.status)}
+              : 'TAGIHAN SEMENTARA'}
         </h2>
         <p>
           {o.order_number}
@@ -61,6 +97,12 @@ export default function Receipt({
           {date(o.created_at)}
           <br />
           Kasir: {o.display_name}
+          {o.customer_name && (
+            <>
+              <br />
+              Pelanggan: {o.customer_name}
+            </>
+          )}
           <br />
           {o.order_type === 'dine_in' ? 'Makan di sini' : 'Bawa pulang'}
           {o.order_type === 'dine_in' && o.table_number && (
@@ -73,7 +115,7 @@ export default function Receipt({
           )}
         </p>
         <hr />
-        {items.map((i: Row) => (
+        {visibleItems.map((i: Row) => (
           <div className="receiptItem" key={i.id}>
             <div>
               <strong>
@@ -96,7 +138,10 @@ export default function Receipt({
             <div className="receiptTotals">
               {[
                 ['Subtotal', o.subtotal],
-                ['Diskon', -Number(o.discount_total)],
+                [
+                  o.discount_label ? `Diskon · ${o.discount_label}` : 'Diskon',
+                  -Number(o.discount_total),
+                ],
                 ['Layanan', o.service_total],
                 ['Pajak', o.tax_total],
                 ['TOTAL', o.grand_total],
@@ -108,26 +153,38 @@ export default function Receipt({
               ))}
               {payments.map((p: Row) => (
                 <div key={p.id}>
-                  <span>{p.method === 'cash' ? 'Tunai' : 'QRIS'} diterima</span>
+                  <span>
+                    {p.method === 'cash'
+                      ? 'Tunai'
+                      : p.provider_name ||
+                        (p.method === 'edc' ? 'EDC' : 'QRIS')}{' '}
+                    diterima
+                  </span>
                   <span>{rupiah(p.tendered)}</span>
                 </div>
               ))}
-              <div>
-                <span>Kembalian</span>
-                <span>
-                  {rupiah(
-                    payments.reduce(
-                      (sum: number, p: Row) =>
-                        sum +
-                        Math.max(0, Number(p.tendered) - Number(p.amount)),
-                      0,
-                    ),
-                  )}
-                </span>
-              </div>
+              {payments.length > 0 && (
+                <div>
+                  <span>Kembalian</span>
+                  <span>
+                    {rupiah(
+                      payments.reduce(
+                        (sum: number, p: Row) =>
+                          sum +
+                          Math.max(0, Number(p.tendered) - Number(p.amount)),
+                        0,
+                      ),
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
             <hr />
-            <p>{s.receiptFooter}</p>
+            <p>
+              {o.status === 'paid'
+                ? s.receiptFooter
+                : 'Tagihan ini belum dibayar.'}
+            </p>
           </>
         )}
       </article>

@@ -39,7 +39,8 @@ export function validateDiscount(
   if (!percentInput.trim()) return '';
   const pct = Number(percentInput);
   if (isNaN(pct)) return 'Persentase diskon harus berupa angka.';
-  if (pct < 0 || pct > 100) return 'Persentase diskon harus antara 0% dan 100%.';
+  if (pct < 0 || pct > 100)
+    return 'Persentase diskon harus antara 0% dan 100%.';
   return '';
 }
 
@@ -54,6 +55,14 @@ export interface DiscountControlProps {
   onPercentInputChange: (value: string) => void;
   onFixedErrorChange?: (error: string) => void;
   percentError?: string;
+  presets?: Array<{
+    id: string;
+    label: string;
+    type: DiscountType;
+    value: number;
+  }>;
+  selectedPresetId?: string;
+  onPresetSelect?: (id: string) => void;
 }
 
 export function DiscountControl({
@@ -67,6 +76,9 @@ export function DiscountControl({
   onPercentInputChange,
   onFixedErrorChange,
   percentError,
+  presets = [],
+  selectedPresetId = '',
+  onPresetSelect,
 }: DiscountControlProps) {
   const percentInputId = useId();
   const calculatedDiscount = calculateDiscount(
@@ -83,6 +95,30 @@ export function DiscountControl({
 
   return (
     <div className="discountBlock">
+      {presets.length > 0 && (
+        <div
+          className="namedDiscountPresets"
+          role="group"
+          aria-label="Preset diskon"
+        >
+          {presets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={selectedPresetId === preset.id}
+              disabled={disabled}
+              onClick={() => onPresetSelect?.(preset.id)}
+            >
+              <strong>{preset.label}</strong>
+              <small>
+                {preset.type === 'percent'
+                  ? `${preset.value}%`
+                  : rupiah(preset.value)}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="discountHeader">
         <span className="discountLabel">Diskon</span>
         <div

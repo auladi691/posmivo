@@ -45,6 +45,7 @@ export function Field({
   required = true,
   min,
   max,
+  minLength,
   maxLength,
   pattern,
   step = 'any',
@@ -59,6 +60,7 @@ export function Field({
   required?: boolean;
   min?: number;
   max?: number;
+  minLength?: number;
   maxLength?: number;
   pattern?: string;
   step?: string;
@@ -106,6 +108,7 @@ export function Field({
           name={name}
           defaultValue={value ?? ''}
           required={required}
+          minLength={minLength}
           maxLength={maxLength}
         />
       ) : (
@@ -117,6 +120,7 @@ export function Field({
           required={required}
           min={min}
           max={max}
+          minLength={minLength}
           maxLength={maxLength}
           pattern={pattern}
           step={step}
@@ -664,6 +668,8 @@ export const badge = (value: string) => (
         served: 'Selesai',
         cash: 'Tunai',
         qris_static: 'QRIS',
+        edc: 'EDC',
+        mixed: 'Gabungan',
       } as Record<string, string>
     )[value] ?? value}
   </span>

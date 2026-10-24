@@ -178,7 +178,13 @@ export function Catalog() {
           >
             <div className="formGrid">
               <Field label="Nama menu" name="name" value={selected?.name} />
-              <Field label="SKU unik" name="sku" value={selected?.sku} />
+              {selected ? (
+                <Field label="SKU unik" name="sku" value={selected.sku} />
+              ) : (
+                <p className="formHint">
+                  SKU unik dibuat otomatis setelah menu disimpan.
+                </p>
+              )}
               <CurrencyField
                 label="Harga (Rp)"
                 name="price"
@@ -726,6 +732,10 @@ export function Inventory() {
                 ),
               },
               {
+                label: 'Saldo sebelum',
+                render: (r) => `${number(r.balance_before)} ${r.base_unit}`,
+              },
+              {
                 label: 'Saldo setelah',
                 render: (r) => `${number(r.balance_after)} ${r.base_unit}`,
               },
@@ -756,7 +766,13 @@ export function Inventory() {
           >
             <div className="formGrid">
               <Field label="Nama bahan" name="name" value={selected?.name} />
-              <Field label="SKU unik" name="sku" value={selected?.sku} />
+              {selected ? (
+                <Field label="SKU unik" name="sku" value={selected.sku} />
+              ) : (
+                <p className="formHint">
+                  SKU unik dibuat otomatis setelah bahan disimpan.
+                </p>
+              )}
               <Field
                 label="Satuan dasar"
                 name="baseUnit"

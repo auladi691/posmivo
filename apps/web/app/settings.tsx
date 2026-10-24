@@ -9,6 +9,7 @@ import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
+import { PaymentAccountEditor } from './payment-account-editor';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
@@ -115,6 +116,7 @@ export function Reports() {
           <option value="">Semua pembayaran</option>
           <option value="cash">Tunai</option>
           <option value="qris_static">QRIS</option>
+          <option value="edc">EDC</option>
         </select>
       </div>
       <ErrorLine error={error} />
@@ -467,6 +469,186 @@ const featureLabels: Row = {
   reports: 'Laporan',
   offline_sales: 'Transaksi tanpa internet (belum tersedia)',
 };
+
+function PrintSettingsEditor({ settings }: { settings: Row }) {
+  const [customerAutoPrint, setCustomerAutoPrint] = useState(
+    Boolean(settings.customerAutoPrint),
+  );
+  const [staffAutoPrint, setStaffAutoPrint] = useState(
+    Boolean(settings.staffAutoPrint),
+  );
+  return (
+    <fieldset className="printSettingsFields">
+      <legend>Cetak dua tujuan</legend>
+      <input
+        type="hidden"
+        name="customerAutoPrint"
+        value={String(customerAutoPrint)}
+      />
+      <input
+        type="hidden"
+        name="staffAutoPrint"
+        value={String(staffAutoPrint)}
+      />
+      <label className="toggleRow">
+        <span>
+          Struk pelanggan setelah pembayaran
+          <small>Membuka dialog cetak struk saat pembayaran berhasil.</small>
+        </span>
+        <span className="toggleState">
+          <span aria-hidden="true">
+            {customerAutoPrint ? 'Otomatis' : 'Manual'}
+          </span>
+          <Switch
+            label="Cetak otomatis struk pelanggan"
+            checked={customerAutoPrint}
+            onChange={setCustomerAutoPrint}
+          />
+        </span>
+      </label>
+      <label className="toggleRow">
+        <span>
+          Tiket staf saat pesanan disimpan
+          <small>
+            Hanya item baru yang dikirim ke dapur atau barista yang dicetak.
+          </small>
+        </span>
+        <span className="toggleState">
+          <span aria-hidden="true">
+            {staffAutoPrint ? 'Otomatis' : 'Manual'}
+          </span>
+          <Switch
+            label="Cetak otomatis tiket staf"
+            checked={staffAutoPrint}
+            onChange={setStaffAutoPrint}
+          />
+        </span>
+      </label>
+      <Field
+        label="Judul tiket staf"
+        name="staffTicketTitle"
+        value={settings.staffTicketTitle}
+        maxLength={60}
+      />
+      <p className="footnote">
+        Di browser tablet, mode otomatis langsung membuka dialog cetak. Pilih
+        printer pelanggan atau printer staf pada dialog perangkat. Cetak tanpa
+        dialog memerlukan mode kiosk atau penghubung printer sesuai merek
+        perangkat.
+      </p>
+    </fieldset>
+  );
+}
+
+type DiscountPreset = {
+  id: string;
+  label: string;
+  type: 'fixed' | 'percent';
+  value: number;
+};
+
+function DiscountPresetEditor({ value }: { value: DiscountPreset[] }) {
+  const [presets, setPresets] = useState<DiscountPreset[]>(value);
+  const update = (id: string, next: Partial<DiscountPreset>) =>
+    setPresets((current) =>
+      current.map((preset) =>
+        preset.id === id ? { ...preset, ...next } : preset,
+      ),
+    );
+  return (
+    <fieldset className="discountPresetSettings">
+      <legend>Preset diskon kasir</legend>
+      <p className="footnote">
+        Simpan diskon yang sering dipakai agar kasir cukup memilih, tanpa
+        mengetik ulang.
+      </p>
+      <input
+        type="hidden"
+        name="discountPresets"
+        value={JSON.stringify(presets)}
+      />
+      {presets.length === 0 ? (
+        <p className="muted">Belum ada preset diskon.</p>
+      ) : (
+        <div className="discountPresetRows">
+          {presets.map((preset, index) => (
+            <div className="discountPresetRow" key={preset.id}>
+              <label>
+                <span>Nama preset {index + 1}</span>
+                <input
+                  value={preset.label}
+                  required
+                  maxLength={80}
+                  onChange={(event) =>
+                    update(preset.id, { label: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span>Tipe</span>
+                <select
+                  value={preset.type}
+                  onChange={(event) =>
+                    update(preset.id, {
+                      type: event.target.value as DiscountPreset['type'],
+                    })
+                  }
+                >
+                  <option value="percent">Persen</option>
+                  <option value="fixed">Nominal</option>
+                </select>
+              </label>
+              <label>
+                <span>{preset.type === 'percent' ? 'Persen' : 'Nominal'}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={preset.type === 'percent' ? 100 : 100_000_000}
+                  step="1"
+                  required
+                  value={preset.value}
+                  onChange={(event) =>
+                    update(preset.id, { value: Number(event.target.value) })
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                aria-label={`Hapus preset ${preset.label || index + 1}`}
+                onClick={() =>
+                  setPresets((current) =>
+                    current.filter((item) => item.id !== preset.id),
+                  )
+                }
+              >
+                Hapus
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={presets.length >= 20}
+        onClick={() =>
+          setPresets((current) => [
+            ...current,
+            {
+              id: crypto.randomUUID(),
+              label: '',
+              type: 'percent',
+              value: 10,
+            },
+          ])
+        }
+      >
+        Tambah preset diskon
+      </button>
+    </fieldset>
+  );
+}
+
 export function Settings() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
@@ -614,10 +796,18 @@ export function Settings() {
                   await api('/settings', 'PUT', {
                     ...d,
                     qrisImageUrl,
+                    paymentAccounts: JSON.parse(
+                      String(d.paymentAccounts || '[]'),
+                    ),
                     taxPercent: Number(d.taxPercent),
                     servicePercent: Number(d.servicePercent),
+                    customerAutoPrint: d.customerAutoPrint === 'true',
+                    staffAutoPrint: d.staffAutoPrint === 'true',
                     allowNegativeStock: d.allowNegativeStock === 'true',
                     tableCount: Number(d.tableCount),
+                    discountPresets: JSON.parse(
+                      String(d.discountPresets || '[]'),
+                    ),
                   });
                 }}
                 onDone={done}
@@ -675,6 +865,10 @@ export function Settings() {
                   required={false}
                   maxLength={300}
                 />
+                <PrintSettingsEditor
+                  key={`${data.settings.customerAutoPrint}-${data.settings.staffAutoPrint}-${data.settings.staffTicketTitle}`}
+                  settings={data.settings}
+                />
                 <div className="formGrid">
                   <Field
                     label="Pajak (%)"
@@ -693,6 +887,17 @@ export function Settings() {
                     value={data.settings.servicePercent}
                   />
                 </div>
+                <Field
+                  label="Nama QRIS utama"
+                  name="qrisLabel"
+                  value={data.settings.qrisLabel}
+                  minLength={2}
+                  maxLength={60}
+                />
+                <p className="footnote">
+                  Nama ini tampil saat kasir memilih tujuan QRIS dan tersimpan
+                  pada riwayat pembayaran.
+                </p>
                 <div className="field">
                   <span>Gambar QRIS resmi</span>
                   <input
@@ -831,6 +1036,11 @@ export function Settings() {
                     </small>
                   )}
                 </div>
+                <PaymentAccountEditor
+                  key={JSON.stringify(data.settings.paymentAccounts ?? [])}
+                  initial={data.settings.paymentAccounts ?? []}
+                  primaryLabel={data.settings.qrisLabel}
+                />
                 <fieldset className="tableSettingsFields">
                   <legend>Meja makan di sini</legend>
                   <Field
@@ -848,6 +1058,10 @@ export function Settings() {
                     dilanjutkan.
                   </p>
                 </fieldset>
+                <DiscountPresetEditor
+                  key={JSON.stringify(data.settings.discountPresets)}
+                  value={data.settings.discountPresets}
+                />
                 <Field
                   label="Kebijakan stok saat penjualan"
                   name="allowNegativeStock"
@@ -914,7 +1128,10 @@ export function Settings() {
                 const qrisImageUnavailable =
                   key === 'payments.qris_static' &&
                   (!data.settings.qrisImageUrl ||
-                    failedQrisUrl === data.settings.qrisImageUrl);
+                    failedQrisUrl === data.settings.qrisImageUrl) &&
+                  !(data.settings.paymentAccounts ?? []).some(
+                    (a: Row) => a.method === 'qris_static' && a.imageUrl,
+                  );
                 const qrisConfigurationBlocked =
                   qrisImageUnavailable && !flag?.enabled;
                 const enabled =

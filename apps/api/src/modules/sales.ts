@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
+import { paymentFields, preparePayments, savePayments } from '../payment.js';
 import {
   audit,
   fail,
@@ -27,18 +28,19 @@ const cartSchema = z.object({
     .min(1)
     .max(100),
   discount: money.default(0),
+  discountLabel: z.string().trim().max(80).default(''),
+  discountType: z.enum(['', 'fixed', 'percent']).default(''),
+  discountValue: z.number().min(0).max(100_000_000).default(0),
   orderType: z.enum(['dine_in', 'takeaway']).default('takeaway'),
   tableNumber: z.string().trim().max(24).default(''),
+  customerName: z.string().trim().max(120).default(''),
   note: z.string().max(500).default(''),
 });
 const checkoutSchema = cartSchema.extend({
   transactionId: id,
   deviceId: id,
   createdAt: z.string().datetime(),
-  method: z.enum(['cash', 'qris_static']),
-  tendered: money,
-  confirmed: z.boolean().default(false),
-  reference: z.string().max(120).default(''),
+  ...paymentFields,
   expectedTotal: money,
 });
 const tableOrderSchema = cartSchema.extend({
@@ -48,10 +50,7 @@ const tableOrderSchema = cartSchema.extend({
 });
 const tablePaymentSchema = z.object({
   deviceId: id,
-  method: z.enum(['cash', 'qris_static']),
-  tendered: money,
-  confirmed: z.boolean().default(false),
-  reference: z.string().max(120).default(''),
+  ...paymentFields,
   expectedTotal: money,
 });
 
@@ -150,7 +149,7 @@ async function quote(
     });
   }
   if (data.discount > subtotal) fail(400, 'Diskon melebihi subtotal.');
-  if (data.discount > 0) permission(req, 'sales.void');
+  if (data.discount > 0) permission(req, 'sales.discount');
   const net = subtotal - data.discount,
     serviceTotal = Math.round((net * settings.servicePercent) / 100),
     taxTotal = Math.round(((net + serviceTotal) * settings.taxPercent) / 100);
@@ -191,13 +190,17 @@ async function insertOrderItems(
   lines: Awaited<ReturnType<typeof quote>>['lines'],
 ) {
   const includeNote = await orderItemNotesAvailable(sql);
+  const itemIds: string[] = [];
   for (const line of lines) {
+    const itemId = randomUUID();
+    itemIds.push(itemId);
     if (includeNote) {
-      await sql`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)},${line.note})`;
+      await sql`insert into order_items (id,order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers,note) values (${itemId},${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)},${line.note})`;
     } else {
-      await sql`insert into order_items (order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)})`;
+      await sql`insert into order_items (id,order_id,product_id,recipe_id,product_name_snapshot,quantity,unit_price,line_total,modifiers) values (${itemId},${orderId},${line.productId},${line.recipeId},${line.name},${line.quantity},${line.unitPrice},${line.lineTotal},${sql.json(line.options)})`;
     }
   }
+  return itemIds;
 }
 
 async function usageForOpenTable(sql: Sql, orderId: string) {
@@ -378,11 +381,20 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const orderNumber =
         existing?.order_number ??
         `M-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-      if (existing)
-        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
-      else
-        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.note},${tx.json(q.settings)})`;
-      await insertOrderItems(tx, orderId, q.lines);
+      if (existing) {
+        const discountLabel = [existing.discount_label, d.discountLabel]
+          .filter(Boolean)
+          .join(', ');
+        const discountType = !d.discountType
+          ? existing.discount_type
+          : !existing.discount_type || existing.discount_type === d.discountType
+            ? d.discountType
+            : 'mixed';
+        const discountValue = Number(existing.discount_value) + d.discountValue;
+        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
+      } else
+        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
+      const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
       const [order] = await tx`select * from orders where id=${orderId}`;
       await audit(
         tx,
@@ -393,18 +405,17 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         {
           tableNumber: d.tableNumber,
           guestCount: d.guestCount,
+          customerName: d.customerName,
+          discountLabel: d.discountLabel,
         },
       );
-      return order;
+      return { ...order, ticketItemIds };
     });
   });
   app.post('/table-orders/:id/pay', async (req) => {
     const d = tablePaymentSchema.parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
-      feature(req, `payments.${d.method}`);
-      if (d.method === 'qris_static' && !d.confirmed)
-        fail(400, 'Konfirmasi dana QRIS sebelum mencatat pembayaran.');
       const [device] =
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
@@ -417,16 +428,18 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       if (!order) fail(404, 'Tagihan meja aktif tidak ditemukan.');
       if (Number(order.grand_total) !== d.expectedTotal)
         fail(409, 'Total tagihan meja berubah. Muat ulang pesanan.');
-      if (d.method === 'cash' && d.tendered < Number(order.grand_total))
-        fail(400, 'Uang diterima belum cukup.');
       const [organization] =
         await tx`select name,settings from organizations where id=${req.user.organizationId}`;
       const settings = settingsSchema.parse({
         name: organization!.name,
         ...organization!.settings,
       });
-      if (d.method === 'qris_static' && !settings.qrisImageUrl)
-        fail(409, 'Gambar QRIS belum dikonfigurasi.');
+      const parts = preparePayments(
+        req,
+        d,
+        Number(order.grand_total),
+        settings,
+      );
       const usage = await usageForOpenTable(tx, order.id);
       await tx`update orders set status='paid',cost_total=${usage.costTotal},shift_id=${shift?.id ?? null},cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
       await consumeStock(
@@ -436,7 +449,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         settings.allowNegativeStock,
         order.id,
       );
-      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,idempotency_key,paid_at) values (${randomUUID()},${order.id},${d.method},'paid',${order.grand_total},${d.method === 'cash' ? d.tendered : order.grand_total},${d.reference},${String(req.headers['idempotency-key'])},now())`;
+      const change = await savePayments(tx, req, order.id, parts);
       await audit(tx, req, 'table_order.paid', 'order', order.id, {
         tableNumber: order.table_number,
         total: order.grand_total,
@@ -446,8 +459,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         id: order.id,
         orderNumber: order.order_number,
         total: Number(order.grand_total),
-        change:
-          d.method === 'cash' ? d.tendered - Number(order.grand_total) : 0,
+        change,
       };
     });
   });
@@ -540,9 +552,6 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     const d = checkoutSchema.parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
-      feature(req, `payments.${d.method}`);
-      if (d.method === 'qris_static' && !d.confirmed)
-        fail(400, 'Konfirmasi dana QRIS sebelum mencatat pembayaran.');
       const [device] =
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
@@ -553,12 +562,9 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const q = await quote(tx, req, d);
       if (q.grandTotal !== d.expectedTotal)
         fail(409, 'Harga berubah. Periksa ulang total pesanan.');
-      if (d.method === 'cash' && d.tendered < q.grandTotal)
-        fail(400, 'Uang diterima belum cukup.');
-      if (d.method === 'qris_static' && !q.settings.qrisImageUrl)
-        fail(409, 'Gambar QRIS belum dikonfigurasi.');
+      const parts = preparePayments(req, d, q.grandTotal, q.settings);
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.note},${tx.json(q.settings)})`;
+      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
       await insertOrderItems(tx, d.transactionId, q.lines);
       await consumeStock(
         tx,
@@ -567,16 +573,18 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         q.settings.allowNegativeStock,
         d.transactionId,
       );
-      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,idempotency_key,paid_at) values (${randomUUID()},${d.transactionId},${d.method},'paid',${q.grandTotal},${d.method === 'cash' ? d.tendered : q.grandTotal},${d.reference},${String(req.headers['idempotency-key'])},now())`;
+      const change = await savePayments(tx, req, d.transactionId, parts);
       await audit(tx, req, 'sale.paid', 'order', d.transactionId, {
         total: q.grandTotal,
         method: d.method,
+        customerName: d.customerName,
+        discountLabel: d.discountLabel,
       });
       return {
         id: d.transactionId,
         orderNumber,
         total: q.grandTotal,
-        change: d.method === 'cash' ? d.tendered - q.grandTotal : 0,
+        change,
       };
     });
   });
@@ -584,7 +592,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'catalog.read');
     return {
       orders:
-        await app.sql`select o.*,u.display_name,(select method from payments where order_id=o.id limit 1) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
+        await app.sql`select o.*,u.display_name,(select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
     };
   });
   for (const path of ['/sales/:id', '/sales/:id/receipt'])

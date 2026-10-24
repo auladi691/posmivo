@@ -1,6 +1,34 @@
 # Catatan sesi POS
 
-Disimpan: 23 Oktober 2026, zona waktu Asia/Jakarta.
+Disimpan: 24 Oktober 2026, zona waktu Asia/Jakarta.
+
+## Pembayaran prioritas 2, 24 Oktober 2026
+
+Tahap pembayaran lokal selesai: Pengaturan dapat menyimpan beberapa profil QRIS/EDC; kasir menerima Tunai, QRIS, EDC, campuran Tunai + QRIS, dan campuran Tunai + EDC pada penjualan langsung maupun tagihan meja. Setiap alokasi disimpan terpisah dengan snapshot penyedia, retry tetap idempoten, struk menampilkan semua tender, dan laporan tidak menggandakan omzet/jumlah pesanan.
+
+Verifikasi akhir: 51 tes API dan 55 tes web lulus; typecheck, lint, dan build lima paket lulus. Browser dalam aplikasi memeriksa alur Tunai, QRIS, EDC, campuran, perhitungan sisa, dan dialog tablet. Tombol yang sempat menutupi input pada dialog pendek diperbaiki. Inspeksi tidak mengirim pembayaran baru. Migration 0012 diterapkan hanya ke PostgreSQL lokal.
+
+Semua perubahan tetap lokal di branch `codex/local-hig-refinement`; belum commit, push, deploy, atau mengubah GitHub/Vercel/database production. Detail ada di [verifikasi pembayaran prioritas 2](docs/payment-priority-2-verification-2026-10-24.md).
+
+## Paket operasional prioritas 1, 24 Oktober 2026
+
+Tahap pertama dari audit operasional selesai di versi lokal: jumlah meja default dan data lokal menjadi 50, nama pelanggan opsional tersimpan bersama pesanan, preset diskon bernama dapat diatur dan dipilih kasir, SKU menu/bahan dibuat otomatis, riwayat bahan menampilkan saldo sebelum/sesudah, serta tagihan meja dapat dicetak sebelum pembayaran sebagai tagihan sementara. Migration 0011 menambah snapshot pelanggan dan diskon pada pesanan; migration hanya diterapkan ke database lokal.
+
+Verifikasi akhir: 41 tes API lulus dengan PostgreSQL uji lokal, 54 tes web lulus, typecheck dan build lima paket lulus. Browser dalam aplikasi memeriksa Pengaturan, preset diskon, Kasir, pilihan Meja 1–50, disclosure pelanggan/diskon, Persediaan, saldo sebelum/sesudah, dan form bahan tanpa input SKU. Satu overflow editor preset pada kartu tablet ditemukan lalu diperbaiki. Tidak membuat transaksi, pembayaran, bahan, atau mutasi stok saat inspeksi; akun inspeksi sementara sudah dihapus. Detail ada di [verifikasi prioritas 1](docs/priority-1-operations-verification-2026-10-24.md).
+
+Perubahan ini tetap lokal pada branch `codex/local-hig-refinement`. Belum commit, push, deploy, atau mengubah GitHub/Vercel/database production. Pembayaran campuran dan EDC/QRIS multi-provider kemudian diselesaikan pada paket prioritas 2 di atas; split bill dan diskon kategori masih belum diimplementasikan. Dua tujuan cetak web kini tersedia secara lokal: struk pelanggan setelah pembayaran dan tiket staf untuk item baru saat pesanan disimpan. Browser membuka dialog masing-masing; pemilihan printer fisik tanpa dialog masih memerlukan kiosk atau print bridge. Rincian ada di [verifikasi cetak dua tujuan](docs/dual-print-verification-2026-10-24.md).
+
+## PIN zero-setup dan akses persisten, 23 Oktober 2026
+
+Atas keputusan pemilik, browser tidak lagi perlu diaktifkan melalui akun Pemilik. Saat halaman login dibuka dan kedai sudah memiliki minimal satu PIN aktif, API menyiapkan akses outlet secara otomatis. Token outlet disimpan sebagai cookie HttpOnly; terminal database memakai `expires_at = infinity`. Batas penyimpanan cookie browser sekitar 400 hari ditangani dengan menerbitkan kembali akses secara otomatis ketika cookie hilang, sehingga tidak ada aktivasi manual atau kedaluwarsa yang terlihat oleh pengguna. Menu dan modal Akses PIN tablet dihapus. Sesi akun tetap 12 jam, PIN tetap diatur dari Tim & akses, dan lima kesalahan tetap memberi jeda 60 detik. Perubahan ini lokal saja; belum push/deploy dan migration 0010 belum diterapkan ke production.
+
+## Tombol Kunci dihapus, 23 Oktober 2026
+
+Atas permintaan pemilik, tombol Kunci pada header, CSS khususnya, dan auto-lock setelah 5 menit dihapus. PIN sekarang dipakai sebagai metode masuk cepat, bukan sebagai fitur penguncian layar; keluar secara sengaja tetap tersedia melalui menu. PIN tidak memiliki kedaluwarsa terjadwal dan sesi login tetap 12 jam. Catatan aktivasi 30 hari pada riwayat lama telah digantikan oleh alur zero-setup di atas.
+
+## Login dua kolom, 23 Oktober 2026
+
+Referensi terbaru diterapkan lokal: sambutan/foto kopi di kiri, logo dan keypad bulat di kanan dengan warna Halmit. Ponsel memakai satu kolom; PIN enam digit dan fallback email tetap. Tidak push/deploy. Detail dan bukti pengujian: [verifikasi login dua kolom](docs/login-split-verification-2026-10-23.md). Arah ini menggantikan komposisi foto penuh pada catatan PIN lama, tanpa mengubah perilaku akses.
 
 ## Integrasi lokal PIN dan diskon, 23 Oktober 2026
 
@@ -13,6 +41,7 @@ Verifikasi 23 Oktober: 53 tes web lulus; 39 tes API lulus termasuk 27 integrasi 
 ## Fitur pilihan tipe diskon (Fix Rp & Persen %)
 
 23 Oktober 2026. Menambahkan fitur pemilihan tipe diskon pada Kasir Web: pilihan Fix (Rp) dan Persen (%). Diskon persen dihitung secara otomatis dan reaktif terhadap subtotal keranjang, dengan opsi preset cepat (5%, 10%, 15%, 20%, 50%, 100%) dan live preview nominal potongan dalam Rupiah. Nilai diskon yang dikirim ke backend tetap berupa nominal Rupiah yang dihitung di client, menjaga kompatibilitas penuh dengan API dan database live tanpa perlu migrasi schema di production. Komponen dipisahkan secara modular dalam `discount-control.tsx` lengkap dengan unit test vitest. Perubahan lokal sebelumnya diamankan di branch `feat/pin-login-backup`, dan pekerjaan ini berbasis langsung dari branch live `origin/main`.
+
 ## Login PIN otomatis dan akses tablet
 
 23 Oktober 2026. Pemilik meminta PIN 6 digit mengenali akun tanpa memilih nama untuk semua role serta visual sesuai referensi foto penuh/panel rounded. Login web sekarang memakai foto kopi yang sudah tersedia sebagai latar, logo asli, panel putih kanan dan caption kiri, satu kolom pada ponsel. Keypad touch 56–60px memproses digit keenam, menampilkan titik tersamarkan, hapus satu/semua, loading, error dan hitung mundur. Email/kata sandi serta eye toggle tetap tersedia.

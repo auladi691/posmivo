@@ -14,6 +14,7 @@ export const permissionLabels: Record<string, string> = {
   'inventory.read': 'Lihat stok dan riwayat bahan',
   'inventory.manage': 'Kelola persediaan',
   'sales.create': 'Catat pesanan dan pembayaran',
+  'sales.discount': 'Berikan diskon',
   'sales.void': 'Batalkan transaksi',
   'sales.refund': 'Catat pengembalian uang',
   'reports.read': 'Lihat laporan',
@@ -53,6 +54,7 @@ const fieldLabels: Record<string, string> = {
   servicePercent: 'Biaya layanan',
   logoUrl: 'Tautan logo',
   qrisImageUrl: 'Gambar QRIS',
+  qrisLabel: 'Nama QRIS utama',
   accentColor: 'Warna identitas',
 };
 export function validationDetail(path: string, message: string) {

@@ -2,6 +2,8 @@
 
 23 Oktober 2026. Cakupan: aplikasi web dan API lokal, belum commit/push/deploy.
 
+> Catatan historis: aktivasi owner 30 hari, tombol kunci, dan auto-lock yang dijelaskan di bawah sudah digantikan pada 23 Oktober 2026. Alur terbaru menyiapkan akses outlet otomatis tanpa aktivasi Pemilik, memakai terminal database tanpa kedaluwarsa, tidak menampilkan menu aktivasi, dan tidak mengunci layar otomatis. Bukti lama dipertahankan agar riwayat keputusan tetap dapat ditelusuri.
+
 ## Hasil dan keputusan
 
 - Alur yang diminta: input enam angka, akun dikenali server, role dan izin tetap berasal dari membership aktif. Tidak ada daftar nama atau pemilihan role di layar publik.

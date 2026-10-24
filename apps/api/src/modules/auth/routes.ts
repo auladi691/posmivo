@@ -126,7 +126,17 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       await app.sql`select distinct o.id,o.name,o.code,o.timezone from outlets o join memberships m on m.organization_id=o.organization_id and (m.outlet_id is null or m.outlet_id=o.id) where m.user_id=${u.sub} and m.organization_id=${u.organizationId} and m.active and o.active order by o.name`;
     const [organization] =
       await app.sql`select id,name,settings from organizations where id=${u.organizationId}`;
-    return { user: u, outlets, organization };
+    return {
+      user: u,
+      outlets,
+      organization: {
+        ...organization!,
+        settings: settingsSchema.parse({
+          name: organization!.name,
+          ...organization!.settings,
+        }),
+      },
+    };
   });
   app.post(
     '/switch',

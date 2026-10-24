@@ -6,6 +6,7 @@ type ActiveTable = {
   id: string;
   table_number: string;
   guest_count: number;
+  customer_name?: string;
 };
 
 export function DineInPicker({
@@ -26,7 +27,11 @@ export function DineInPicker({
   tableCount: number;
   onReloadTables: () => void;
   disabled: boolean;
-  onTableChange: (table: string, existingGuests?: number) => void;
+  onTableChange: (
+    table: string,
+    existingGuests?: number,
+    existingCustomerName?: string,
+  ) => void;
   onGuestChange: (guests: number) => void;
 }) {
   const id = useId();
@@ -49,6 +54,7 @@ export function DineInPicker({
     onTableChange(
       table,
       table !== tableNumber ? existing?.guest_count : undefined,
+      table !== tableNumber ? existing?.customer_name : undefined,
     );
     setOpen(null);
   }

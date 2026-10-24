@@ -48,7 +48,10 @@ async function proxy(
           sameSite: 'strict',
           secure: request.nextUrl.protocol === 'https:',
           path: '/',
-          maxAge: data.terminalExpiresIn ?? 30 * 86400,
+          // Browsers cap persistent cookies (Chromium currently caps them at
+          // roughly 400 days). If it is ever cleared, the API restores this
+          // outlet token automatically without owner activation.
+          maxAge: data.terminalExpiresIn ?? 400 * 86400,
         });
       if (data.code === 'TERMINAL_REQUIRED')
         result.cookies.delete('pos_terminal');
