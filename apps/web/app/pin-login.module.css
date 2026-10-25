@@ -10,21 +10,21 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
   min-height: 100dvh;
-  background: var(--white);
+  background: var(--color-background-surface);
 }
 .caption {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(24px, 3vw, 48px);
+  padding: clamp(32px, 4vw, 64px);
   background: var(--primary-deep);
   color: #fff;
 }
 .caption h2 {
   margin: 0;
   font-size: clamp(26px, 2.4vw, 36px);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -33,7 +33,7 @@
   max-width: 46ch;
   font-size: 15px;
   line-height: 1.7;
-  color: #fff;
+  color: rgb(255 255 255 / 82%);
 }
 .photoFrame {
   position: relative;
@@ -48,13 +48,13 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
 }
 .access {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 24px clamp(24px, 3vw, 48px);
+  padding: 28px clamp(32px, 5vw, 76px);
 }
 .brand {
   display: flex;
@@ -63,23 +63,23 @@
   align-self: center;
   justify-content: center;
   text-align: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 100%;
 }
 .brand > span {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .brand :global(.brandLogo) {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
 }
 .card {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
   padding: 24px 0;
   margin: auto;
 }
@@ -87,8 +87,8 @@
   font-size: clamp(24px, 2vw, 28px);
   line-height: 1.25;
   margin: 0 0 8px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 650;
+  letter-spacing: -0.035em;
 }
 .pinCard {
   text-align: center;
@@ -120,11 +120,14 @@
   height: 14px;
   border: 1.5px solid var(--color-border-control);
   border-radius: 50%;
-  transition: background-color 120ms;
+  transition:
+    background-color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
 }
 .digits .filled {
   border-color: var(--primary-deep);
   background: var(--primary-deep);
+  transform: scale(1.08);
 }
 .keypad {
   display: grid;
@@ -144,7 +147,7 @@
   min-height: 64px;
   padding: 0;
   font-size: 28px;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--ink);
   touch-action: manipulation;
 }
@@ -152,6 +155,9 @@
   background: var(--primary-soft);
   border-color: var(--primary-border);
   color: var(--primary-deep);
+}
+.keypad button:focus-visible {
+  outline-offset: 3px;
 }
 .keypad button:active:not(:disabled) {
   background: var(--primary-deep);
@@ -186,10 +192,14 @@
   border: 0;
   background: transparent;
   font-size: 14px;
-  text-decoration: underline;
+  text-decoration: none;
   min-height: 44px;
   margin-top: 8px;
   white-space: normal;
+  color: var(--primary-deep);
+}
+.alternate:hover:not(:disabled) {
+  background: var(--primary-soft);
 }
 .card :global(.formFooter) {
   margin-top: 20px;
@@ -199,7 +209,7 @@
 }
 .accessFooter {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-text-tertiary);
   margin: 16px 0 0;
   text-align: center;
 }

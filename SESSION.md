@@ -1,6 +1,167 @@
 # Catatan sesi POS
 
+## CHECKPOINT TERBARU: Redesign Apple Liquid Glass selesai lokal, 25 Oktober 2026
+
+Master prompt redesign telah diselesaikan pada branch lokal `codex/apple-liquid-glass-redesign` dengan basis HEAD `12fcdc0`. Tidak ada commit, push, deploy, migration production, atau perubahan versi live. Working tree tetap sengaja kotor karena menyimpan redesign ini bersama pekerjaan printer/API/database/native Android dari sesi sebelumnya.
+
+Hasil utama:
+
+- Discovery, audit P0 sampai P3, inventaris route/komponen, design direction, design system, implementation summary, before/after, QA, quality gate 12 pertanyaan, dan Anti Slop Delivery Gate sudah tersedia.
+- Login, shell, drawer, top bar, dashboard, kasir, tabel, form, dialog, toast, pengaturan, dan seluruh halaman operasional memakai sistem visual Halmit yang konsisten.
+- Liquid Glass dibatasi pada navigasi dan overlay. Panel data, tabel, form, kartu menu, serta keranjang tetap solid.
+- Kasir terverifikasi pada tablet 768×1024 dengan 11 item: daftar pesanan memiliki scroll mandiri dan CTA tetap terlihat.
+- Browser QA dilakukan pada 1440×900, 1280×800, 768×1024, dan 390×844. Semua halaman utama dibuka; dialog aman, filter, tab, drawer, download CSV, fokus keyboard, overflow, reduced motion, dan console diperiksa.
+- Sesi QA sementara telah dihapus dari database lokal, cookie dibersihkan, browser QA ditutup, dan tidak ada token/cookie disimpan ke Git atau dokumentasi.
+- Quality pass React terakhir memperbaiki error handling aksi Tes cetak dan Coba lagi pada panel printer. Typecheck web dan 60 test web kembali lulus setelah perubahan.
+
+Verifikasi final:
+
+- `pnpm typecheck`: lulus 5 package.
+- `pnpm lint`: lulus 5 package.
+- `pnpm test`: lulus, web 60, API 33, contracts 19, mobile 2; 29 test integrasi API dilewati oleh konfigurasi lingkungan.
+- `pnpm build`: lulus untuk Next.js dan Expo Android export.
+- Prettier scoped seluruh file redesign: lulus.
+- `pnpm format:check` seluruh repo tetap gagal pada 128 file yang mencakup referensi vendor `.agents/`, satu file printer native yang sudah ada, dan lockfile. Ini dicatat apa adanya; file redesign lulus pemeriksaan scoped.
+
+Dokumen final:
+
+- [Audit](docs/apple-liquid-glass-audit-2026-10-25.md)
+- [Design system](docs/design-system.md)
+- [Implementation summary](docs/apple-liquid-glass-implementation-2026-10-25.md)
+- [Before/after](docs/apple-liquid-glass-before-after-2026-10-25.md)
+- [QA report](docs/apple-liquid-glass-qa-2026-10-25.md)
+- [Anti Slop Delivery Gate](docs/anti-slop-delivery-gate-2026-10-25.md)
+
+Semua screenshot final berada di `docs/apple-liquid-glass/`. Versi live tetap tidak berubah sampai pemilik secara eksplisit meminta commit/push/deploy. Jangan membuang perubahan printer/API/database/native Android yang bercampur di working tree.
+
+## Riwayat checkpoint: Redesign Apple Liquid Glass dijeda, 25 Oktober 2026
+
+Pemilik meminta pekerjaan disimpan dan dilanjutkan nanti siang. Goal redesign **belum selesai** dan sengaja dijeda; jangan menyatakan hasil final sebelum seluruh checklist master prompt terbukti. Semua pekerjaan berada hanya di lokal pada branch `codex/apple-liquid-glass-redesign` dengan basis commit `12fcdc0`. **Jangan commit, push, deploy, menjalankan migration production, atau mengubah versi live** sampai pemilik memberi instruksi baru. Live yang terlihat di Vercel bukan pratinjau redesign ini.
+
+Master prompt yang menjadi sumber scope lengkap:
+
+- `/Users/definiteuxd/.codex/attachments/3d05b7b5-34bf-4307-8ee7-9e2119ee7825/Pasted text.txt`
+
+Target akhir tetap utuh: audit menyeluruh, pembaruan design system, implementasi seluruh halaman yang responsif, visual QA pada 1440×900 / 1280×800 / 768×1024 / 390×844, regression testing, dokumentasi sebelum-sesudah, dan quality gate 12 pertanyaan—tanpa push ke live.
+
+### Yang sudah dikerjakan pada redesign lokal
+
+- Design direction ditetapkan: Halmit yang tenang, premium, taktil; `ENERGY 1`, `RHYTHM 2`, `MOTION 1`.
+- Apple HIG menjadi acuan utama dan eBay Playbook menjadi acuan sekunder. Liquid Glass dibatasi untuk navigasi, toolbar, sidebar, dropdown, dialog, toast, dan kontrol; panel data, tabel, form, dan konten tetap solid agar terbaca.
+- `apps/web/app/design-tokens.css` diperbarui dengan system font Apple/SF fallback, warna netral hangat, radius bertingkat, shadow halus, glass tokens, dan motion tokens.
+- `apps/web/app/layout.tsx` tidak lagi memuat Google Inter; seluruh web memakai system font stack.
+- Summary card, dashboard, login PIN, topbar, navigation drawer, tabel, form, dialog, toast, kasir tablet, Pengaturan, serta breakpoint ponsel/tablet telah mendapat lapisan visual awal yang konsisten.
+- Grafik dashboard tidak lagi memakai gradient SVG dekoratif; area memakai fill solid transparan.
+- Login memakai copy yang lebih ringkas: “Kasir, pesanan, stok, dan laporan kedai dalam satu ruang kerja.”
+- Fallback `prefers-reduced-transparency`, `prefers-reduced-motion`, dan `prefers-contrast` sudah ditambahkan.
+- Dokumen arah dan sistem desain telah diperbarui di `docs/design-direction.md` dan `docs/design-system.md`.
+- Audit awal tersimpan di `docs/apple-liquid-glass-audit-2026-10-25.md`.
+- Bukti sebelum perubahan tersimpan di `docs/apple-liquid-glass/before-dashboard-1058x725.png`.
+
+### Verifikasi yang sudah dilakukan
+
+- `pnpm --filter @pos/web typecheck` lulus.
+- `pnpm --filter @pos/web lint` lulus.
+- Pemeriksaan visual browser lokal 1058×725 menunjukkan dashboard lebih bersih dan area kasir lebih lapang; daftar tiga item serta CTA pembayaran terlihat dalam viewport tanpa mengirim transaksi.
+- Versi live tidak disentuh dalam tahap redesign ini.
+
+### Kondisi Git dan batas penting
+
+- Branch aktif: `codex/apple-liquid-glass-redesign`.
+- HEAD saat checkpoint: `12fcdc0`.
+- Working tree masih sengaja kotor karena mencakup pekerjaan cetak otomatis sebelumnya dan redesign saat ini. Jangan membuang, reset, atau menimpa perubahan yang bukan bagian redesign.
+- File utama redesign yang berubah: `apps/web/app/design-tokens.css`, `layout.tsx`, `styles.css`, `dashboard-analytics.tsx`, `dashboard.module.css`, `summary-card.module.css`, `pin-login.tsx`, dan `pin-login.module.css`.
+- Perubahan printer/API/database/native Android yang sudah ada tetap harus dipertahankan. Migration `0014_automatic_print_queue.sql` masih lokal.
+- Token autentikasi QA sementara di `output/playwright/apple-redesign/auth-token.txt` dihapus saat checkpoint ini; buat token sementara baru pada sesi QA berikutnya dan jangan menuliskannya ke dokumentasi atau Git.
+- `next-env.d.ts` adalah file keluaran Next; periksa agar kembali ke path production sebelum final jika dev server mengubahnya.
+
+### Urutan pekerjaan saat dilanjutkan
+
+1. Baca kembali checkpoint ini dan master prompt; jangan memulai ulang atau menghapus perubahan yang sudah ada.
+2. Audit sisa kontradiksi dokumentasi/token lama dengan pencarian `ENERGY`, `Inter`, radius 24/full, warna lama, serta penggunaan gradient dekoratif.
+3. Periksa semua halaman secara visual dan fungsional: Login, Ringkasan, Kasir, Pesanan, Persediaan, Laporan, Shift, Tim & akses, Audit, dan Pengaturan.
+4. Tuntaskan layout responsif dan hierarki pada desktop, tablet landscape/portrait, dan ponsel; fokus khusus pada kasir 768×1024 serta Pengaturan yang padat.
+5. Siapkan browser QA terautentikasi. Playwright CLI sebelumnya terhalang folder cache `~/Library/Caches/ms-playwright` yang dimiliki root; coba `XDG_CACHE_HOME`/cache lokal yang aman setelah memeriksa source CLI, atau gunakan Playwright headless langsung dari paket yang sudah tersedia. Jangan membuka Chrome eksternal.
+6. Ambil bukti sesudah pada tepat 1440×900, 1280×800, 768×1024, dan 390×844; simpan pilihan final di `docs/apple-liquid-glass/` dan periksa console/overflow/focus/touch target.
+7. Jalankan contrast checker Anti Slop untuk pasangan warna utama, pencarian copy yang tidak konsisten, pemeriksaan target sentuh minimal 44px, reduced motion, reduced transparency, dan keyboard focus.
+8. Jalankan verifikasi final: test web, test API/contracts/printer yang relevan, typecheck, lint, full build, format check, dan `git diff --check`.
+9. Buat `docs/apple-liquid-glass-implementation-2026-10-25.md` dan `docs/apple-liquid-glass-qa-2026-10-25.md`, tambahkan perbandingan sebelum/sesudah serta jawaban quality gate 12 pertanyaan.
+10. Audit requirement satu per satu terhadap master prompt. Goal baru boleh dinyatakan selesai setelah semua bukti lengkap; tetap jangan push live tanpa perintah eksplisit pemilik.
+
+Server lokal sebelumnya tersedia pada `http://localhost:3000` dan API `http://127.0.0.1:4000`, tetapi status proses harus diperiksa ulang saat sesi dilanjutkan. Tidak ada password, cookie, JWT, isi `.env`, atau secret lain yang disimpan di checkpoint ini.
+
+## Keputusan rencana APK — 25 Oktober 2026
+
+Pemilik memutuskan pembuatan APK Android dilakukan pada tahap paling akhir. Sampai tahap tersebut, pekerjaan difokuskan pada penyelesaian fitur, UI/UX, API, database lokal, antrean cetak, dan pengujian otomatis tanpa mengubah live. Implementasi native printer yang sudah ada tetap dipertahankan dalam kode.
+
+Tahap penutup sebelum rilis production adalah: menyiapkan JDK dan Android SDK, membuat APK Halmit native, memasang APK pada tablet Android, menghubungkan RPP02N Bluetooth 58 mm dan Epson TM-T82X LAN 80 mm, menguji transaksi serta retry pada perangkat asli, kemudian menerapkan migration/deploy production hanya setelah hasil fisik lulus. Expo Go tidak digunakan untuk validasi printer. Selama foreground service belum dibuat, aplikasi Halmit perlu tetap terbuka dalam mode kasir/kiosk agar worker cetak berjalan.
+
+## Snapshot terbaru: cetak otomatis dua printer — 25 Oktober 2026
+
+Cetak otomatis dua tujuan sudah diimplementasikan **hanya pada branch lokal** `codex/local-hig-refinement`; GitHub, Vercel, dan database production belum diubah. RPP02N Bluetooth 58 mm dipetakan ke struk pelanggan, sedangkan Epson TM-T82X LAN/TCP 80 mm dipetakan ke tiket staf. Profil perangkat disimpan pada tablet Android, mencakup koneksi, alamat/perangkat, lebar kertas, salinan, kategori tiket staf, tes cetak, dan status.
+
+API dan database lokal sekarang memiliki print agent, antrean idempoten, claim atomik, heartbeat, complete/fail, retry bertahap, pengambilan kembali tugas stale, serta status untuk Pengaturan web. Transaksi disimpan sebelum tugas cetak; printer putus tidak membatalkan pembayaran dan tidak membuat transaksi duplikat. Tiket staf hanya memuat item baru. Popup otomatis web dihapus untuk mencegah cetak ganda, sementara cetak manual tetap tersedia.
+
+Pengaturan web menampilkan tablet Android, dua tujuan printer, status, antrean, tes, dan retry. Pemeriksaan visual pada viewport 1058 px menemukan panel sempit; breakpoint Pengaturan diubah menjadi satu kolom sampai 1180 px, sehingga fieldset printer melebar dari 423 px menjadi 920 px tanpa overflow dan tanpa error console.
+
+Migration `0014_automatic_print_queue.sql` sudah diterapkan hanya ke PostgreSQL lokal setelah hostname diverifikasi localhost. Modul Expo native lokal menyediakan Bluetooth SPP dan TCP port 9100. Modul tidak bekerja di Expo Go dan memerlukan native build. Mesin ini belum memiliki JDK/Android SDK dan dua printer fisik tidak tersedia, jadi APK Gradle serta hardware belum dapat divalidasi. Worker cetak saat ini mengandalkan aplikasi Halmit Android tetap berjalan di foreground/kiosk; foreground service Android belum tersedia.
+
+Struk otomatis pelanggan mencetak seluruh tender pembayaran campuran, nama provider QRIS/EDC, nominal diterima, dan total kembalian. Verifikasi final lokal lulus: 62 test API dengan PostgreSQL lokal, 60 test web, 19 test contracts, 2 test printer Android, typecheck/lint/build lima paket, Next production build, Expo Android JS export, autolinking modul native, pemeriksaan format, dan `git diff --check`. Browser lokal membuktikan status Offline yang aman sebelum tablet tersambung, tes cetak nonaktif, layout Pengaturan tablet tanpa overflow, dan console tanpa error.
+
+Urutan rilis aman: build dan uji APK pada RPP02N/TM-T82X, terapkan migration 0014 ke production, deploy API lalu web, instal aplikasi Android, simpan/tes kedua printer, baru aktifkan dua sakelar otomatis. Jangan mengubah live sebelum urutan tersebut siap. Detail: [verifikasi cetak otomatis dua printer](docs/automatic-printing-verification-2026-10-25.md).
+
 Disimpan: 24 Oktober 2026, zona waktu Asia/Jakarta.
+
+## Snapshot lanjutan: live, database, dan cetak otomatis — 24 Oktober 2026
+
+Snapshot ini menjadi acuan terbaru dan menggantikan keterangan lama yang masih menyebut seluruh paket prioritas hanya lokal. Sebelum catatan ini ditambahkan, `HEAD`, `origin/main`, dan `origin/codex/local-hig-refinement` sama-sama berada pada commit `12fcdc00999abce2ef0d40a27238ce3a6e523d77`. Aplikasi web live berada di `https://coffee-shop-pos-demo.vercel.app/` dan API live berada di `https://coffee-shop-pos-api.vercel.app`.
+
+### Yang sudah dirilis ke GitHub/live
+
+- Paket utama UI/operasional dirilis melalui commit `f6d81ff` (`feat(pos): complete tablet checkout and operations flow`), kemudian deployment API distabilkan pada `12fcdc0` (`fix(deploy): keep production migrations explicit`).
+- Migration production `0008` sampai `0013` sudah diterapkan manual ke project Supabase production yang benar. Schema PIN, terminal tepercaya, snapshot pelanggan/diskon, penyedia pembayaran, dan izin diskon kasir sudah tersedia.
+- Endpoint API `/v1/health` dan `/v1/ready` merespons 200. Endpoint `/v1/auth/terminal` kembali merespons 200 dan tidak lagi gagal 500.
+- Login live dapat dimuat tanpa error console. PIN berlaku tanpa aktivasi tablet oleh Pemilik; terminal dipercaya persisten dan akses outlet diterbitkan ulang otomatis bila cookie browser hilang. PIN tim tetap perlu dibuat melalui Tim & akses sebelum login PIN dapat dipakai.
+- Login memakai layout penuh dua kolom pada tablet/desktop, keypad PIN enam digit, fallback email, logo Halmit yang dirapikan, serta layout satu kolom pada layar sempit.
+- Kasir tablet memiliki pemilih meja, jumlah tamu, nama pelanggan opsional, catatan pesanan dan catatan per menu, stepper jumlah ringkas, tagihan meja aktif, serta area keranjang yang dapat digulir.
+- Jumlah meja default menjadi 50 dan dapat diatur. Riwayat bahan menampilkan stok sebelum dan sesudah. SKU menu/bahan dibuat otomatis.
+- Diskon mendukung nominal tetap dan persen, preset bernama dari Pengaturan, serta izin penggunaan untuk Pemilik, Manajer, dan Kasir.
+- Pembayaran mendukung Tunai, QRIS, EDC, Tunai + QRIS, dan Tunai + EDC. Beberapa profil QRIS/EDC dapat disimpan di Pengaturan; snapshot penyedia disimpan pada transaksi. Verifikasi QRIS/EDC masih manual sesuai keputusan demo.
+- Tagihan awal dapat dicetak sebelum pembayaran. Struk pelanggan dan tiket staf memiliki format terpisah; tiket staf hanya memuat item baru ketika pesanan meja diperbarui.
+- Masalah validasi pilihan "QRIS utama" telah diperbaiki melalui penggunaan ID profil yang konsisten, bukan label tampilan sebagai nilai internal.
+- Smoke test terakhir: web live 200, health/readiness API 200, auth terminal 200, dan login live tanpa error console.
+
+### Status permintaan operasional
+
+| Permintaan                                  | Status terbaru                                                |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| Diskon nominal dan persen                   | Tersedia                                                      |
+| Preset diskon yang dapat dipilih saat order | Tersedia                                                      |
+| Diskon otomatis berdasarkan kategori menu   | Belum tersedia; preset saat ini berlaku pada subtotal pesanan |
+| Dua hasil cetak: pelanggan dan staf         | Format dan pemicu tersedia                                    |
+| Menyimpan dua perangkat printer tertentu    | Belum tersedia                                                |
+| Silent print tanpa dialog browser           | Belum tersedia pada web biasa                                 |
+| Stok sebelum/sesudah di riwayat bahan       | Tersedia                                                      |
+| Total meja 50 dan dapat diatur              | Tersedia                                                      |
+| Nama pelanggan pada order                   | Tersedia                                                      |
+| Multi-provider QRIS dan EDC                 | Tersedia                                                      |
+| SKU unik otomatis                           | Tersedia                                                      |
+| Split bill per item/orang                   | Belum tersedia                                                |
+| Cetak tagihan sebelum bayar                 | Tersedia                                                      |
+| Pembayaran campuran                         | Tersedia untuk Tunai + QRIS dan Tunai + EDC                   |
+| EDC dengan verifikasi manual                | Tersedia                                                      |
+
+### Status printer saat snapshot disimpan
+
+Pengaturan sudah mempunyai sakelar cetak otomatis pelanggan, sakelar tiket staf, dan judul tiket staf. Web sudah menyiapkan dua dokumen cetak terpisah dan memanggil dialog cetak setelah pembayaran/penyimpanan pesanan. Aplikasi Android memakai `expo-print`, sehingga saat ini juga masih melalui alur cetak sistem.
+
+Yang belum ada adalah profil perangkat printer persisten, pemetaan printer pelanggan versus printer staf, tes koneksi, antrean/retry job, dan silent print langsung ke printer fisik. Browser web dan AirPrint iPad tidak boleh memilih printer serta mencetak diam-diam secara universal. Implementasi produksi yang disarankan adalah tablet Android dengan dua printer ESC/POS LAN atau sebuah local print bridge/kiosk: satu profil untuk struk pelanggan dan satu profil untuk tiket staf, lengkap dengan fallback ke dialog sistem. Model printer, lebar kertas, dan jenis koneksi perlu dikonfirmasi sebelum driver fisik dibuat agar tidak menghasilkan integrasi semu.
+
+### Catatan rilis database
+
+Percobaan menambahkan migration otomatis saat build pada commit `5404e49` gagal karena database production historis tidak memiliki tabel `drizzle.__drizzle_migrations`. Deployment gagal tersebut tidak pernah menggantikan live. Perubahan itu dikembalikan pada `12fcdc0`; migration production tetap eksplisit/manual. Deployment API production terakhir yang siap adalah `dpl_GMd5euSGMSSVsJZ3Mwqxjwwes2qQ`. Jangan menaruh password, token, cookie, secret JWT, atau isi `.env` dalam catatan sesi.
+
+Catatan sesi ini sendiri baru disimpan lokal dan belum di-commit atau di-push.
 
 ## Pembayaran prioritas 2, 24 Oktober 2026
 

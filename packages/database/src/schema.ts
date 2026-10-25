@@ -172,6 +172,77 @@ export const devices = pgTable(
   (table) => [index('devices_outlet_idx').on(table.outletId)],
 );
 
+export const printAgents = pgTable(
+  'print_agents',
+  {
+    deviceId: uuid('device_id')
+      .primaryKey()
+      .references(() => devices.id, { onDelete: 'cascade' }),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    outletId: uuid('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    appVersion: text('app_version').default('').notNull(),
+    status: text('status').default('offline').notNull(),
+    printerSummary: jsonb('printer_summary')
+      .$type<Record<string, unknown>>()
+      .default({})
+      .notNull(),
+    lastError: text('last_error').default('').notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index('print_agents_outlet_idx').on(table.outletId)],
+);
+
+export const printJobs = pgTable(
+  'print_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    outletId: uuid('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    orderId: uuid('order_id').references(() => orders.id, {
+      onDelete: 'cascade',
+    }),
+    target: text('target').notNull(),
+    kind: text('kind').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    status: text('status').default('queued').notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    maxAttempts: integer('max_attempts').default(5).notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    claimedByDeviceId: uuid('claimed_by_device_id').references(
+      () => devices.id,
+      { onDelete: 'set null' },
+    ),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    availableAt: timestamp('available_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    lastError: text('last_error').default('').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('print_jobs_idempotency_unique').on(
+      table.organizationId,
+      table.idempotencyKey,
+    ),
+    index('print_jobs_claim_idx').on(
+      table.outletId,
+      table.status,
+      table.availableAt,
+    ),
+    index('print_jobs_order_idx').on(table.orderId),
+  ],
+);
+
 export const pinCredentials = pgTable(
   'pin_credentials',
   {

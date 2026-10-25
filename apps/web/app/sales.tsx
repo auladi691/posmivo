@@ -16,14 +16,7 @@ import { defaultTableCount } from '@pos/contracts';
 import { restoreDiscountDraft } from './cashier-draft';
 import { PaymentForm } from './payment-form';
 import { paymentLabels } from './payment-options';
-import {
-  buildPrintUrl,
-  closePrintWindows,
-  deliverPrintWindows,
-  reservePrintWindows,
-  type PrintTarget,
-  type ReservedPrintWindow,
-} from './print-flow';
+import { buildPrintUrl, type PrintTarget } from './print-flow';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
   const label = name.toLowerCase();
@@ -347,10 +340,6 @@ export function Cashier() {
       setMessage('Isi nomor meja untuk menyimpan tagihan.');
       return;
     }
-    const reservedPrints =
-      has('receipts') && printSettings.staffAutoPrint
-        ? reservePrintWindows(['staff'])
-        : [];
     setBusy(true);
     setMessage('');
     try {
@@ -366,23 +355,17 @@ export function Cashier() {
         note,
         deviceId,
       });
-      const blocked = deliverPrintWindows(
-        reservedPrints,
-        order.id,
-        order.ticketItemIds ?? [],
-      );
       setCart([]);
       resetDiscount();
       setCustomerName('');
       setNote('');
       notify(
-        blocked.length
-          ? `Pesanan masuk ke Meja ${order.table_number}. Browser memblokir tiket otomatis; gunakan Cetak tiket staf pada daftar meja.`
+        printSettings.staffAutoPrint
+          ? `Pesanan masuk ke Meja ${order.table_number}; tiket staf masuk antrean printer.`
           : `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
       );
       changed();
     } catch (e) {
-      closePrintWindows(reservedPrints);
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
@@ -402,13 +385,6 @@ export function Cashier() {
   }
   async function pay(d: Row) {
     if (paying.current) return;
-    const printTargets: PrintTarget[] = [];
-    if (has('receipts') && printSettings.customerAutoPrint)
-      printTargets.push('customer');
-    if (has('receipts') && !tablePayment && printSettings.staffAutoPrint)
-      printTargets.push('staff');
-    const reservedPrints: ReservedPrintWindow[] =
-      reservePrintWindows(printTargets);
     paying.current = true;
     setBusy(true);
     setPayError('');
@@ -433,11 +409,8 @@ export function Cashier() {
             expectedTotal: quote!.grandTotal,
           },
         );
-        const blocked = deliverPrintWindows(reservedPrints, result.id);
-        if (blocked.length)
-          setAutoPrintNotice(
-            'Browser memblokir cetak otomatis. Gunakan tombol cetak manual di bawah.',
-          );
+        if (printSettings.customerAutoPrint)
+          setAutoPrintNotice('Struk pelanggan masuk antrean printer.');
         setReceipt(result);
         setTablePayment(null);
         setQuote(null);
@@ -473,11 +446,11 @@ export function Cashier() {
         setPending(current);
       }
       const result = await api('/sales', 'POST', current.body, current.key);
-      const blocked = deliverPrintWindows(reservedPrints, result.id);
-      if (blocked.length)
-        setAutoPrintNotice(
-          'Browser memblokir sebagian tujuan cetak. Gunakan tombol cetak manual di bawah.',
-        );
+      const queued: string[] = [];
+      if (printSettings.customerAutoPrint) queued.push('struk pelanggan');
+      if (printSettings.staffAutoPrint) queued.push('tiket staf');
+      if (queued.length)
+        setAutoPrintNotice(`${queued.join(' dan ')} masuk antrean printer.`);
       setReceipt(result);
       setCart([]);
       resetDiscount();
@@ -490,7 +463,6 @@ export function Cashier() {
       sessionStorage.removeItem(pendingStorage);
       changed();
     } catch (e) {
-      closePrintWindows(reservedPrints);
       setPayError((e as Error).message);
       if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
         setPending(null);

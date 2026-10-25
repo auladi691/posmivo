@@ -99,6 +99,13 @@
       "when": 1792838623000,
       "tag": "0013_cashier_discount_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792890000000,
+      "tag": "0014_automatic_print_queue",
+      "breakpoints": true
     }
   ]
 }

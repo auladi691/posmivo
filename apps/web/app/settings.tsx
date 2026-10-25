@@ -531,12 +531,138 @@ function PrintSettingsEditor({ settings }: { settings: Row }) {
         maxLength={60}
       />
       <p className="footnote">
-        Di browser tablet, mode otomatis langsung membuka dialog cetak. Pilih
-        printer pelanggan atau printer staf pada dialog perangkat. Cetak tanpa
-        dialog memerlukan mode kiosk atau penghubung printer sesuai merek
-        perangkat.
+        Mode otomatis mengirim tugas ke aplikasi Halmit Android pada tablet.
+        Transaksi tetap tersimpan jika printer terputus; tugas dicoba ulang
+        tanpa membuat transaksi baru.
       </p>
+      <PrinterAgentStatus />
     </fieldset>
+  );
+}
+
+function PrinterAgentStatus() {
+  const { data, error, reload } = useData('/print-agent/status', 5000);
+  const { notify } = useFeedback();
+  const [busy, setBusy] = useState('');
+  const [actionError, setActionError] = useState('');
+  const agent = data?.agents?.[0] as Row | undefined;
+  const summary = (agent?.printer_summary ?? {}) as Row;
+  async function queueTest(target: 'customer' | 'staff') {
+    if (busy) return;
+    setBusy(target);
+    setActionError('');
+    try {
+      await api('/print-jobs/test', 'POST', { target });
+      notify(
+        target === 'customer'
+          ? 'Tes struk pelanggan masuk antrean.'
+          : 'Tes tiket staf masuk antrean.',
+      );
+      await reload();
+    } catch (cause) {
+      setActionError((cause as Error).message);
+    } finally {
+      setBusy('');
+    }
+  }
+  async function retryJob(jobId: string) {
+    if (busy) return;
+    setBusy(jobId);
+    setActionError('');
+    try {
+      await api(`/print-jobs/${jobId}/retry`, 'POST', {});
+      notify('Tugas cetak dikirim ulang.');
+      await reload();
+    } catch (cause) {
+      setActionError((cause as Error).message);
+    } finally {
+      setBusy('');
+    }
+  }
+  return (
+    <div className="printerBridge" aria-live="polite">
+      <div className="printerBridgeHeading">
+        <span>
+          <strong>Penghubung printer Android</strong>
+          <small>
+            {agent
+              ? `${agent.device_name} · terakhir aktif ${date(agent.last_seen_at)}`
+              : 'Belum ada tablet Android yang terhubung.'}
+          </small>
+        </span>
+        <span
+          className={`badge ${
+            agent?.live_status === 'ready'
+              ? 'paid'
+              : agent?.live_status === 'degraded'
+                ? 'preparing'
+                : 'voided'
+          }`}
+        >
+          {agent?.live_status === 'ready'
+            ? 'Siap'
+            : agent?.live_status === 'degraded'
+              ? 'Sebagian siap'
+              : 'Offline'}
+        </span>
+      </div>
+      <ErrorLine error={actionError || error} />
+      <div className="printerDestinationGrid">
+        {(
+          [
+            ['customer', 'Struk pelanggan'],
+            ['staff', 'Tiket staf'],
+          ] as const
+        ).map(([target, label]) => {
+          const printer = (summary[target] ?? {}) as Row;
+          return (
+            <article key={target} className="printerDestination">
+              <span>
+                <strong>{label}</strong>
+                <small>
+                  {printer.configured
+                    ? `${printer.name} · ${String(printer.connection).toUpperCase()} · ${printer.paperWidth ?? '-'} mm`
+                    : 'Belum dikonfigurasi pada tablet'}
+                </small>
+              </span>
+              <button
+                type="button"
+                disabled={!agent || !printer.configured || !!busy}
+                onClick={() => void queueTest(target)}
+              >
+                {busy === target ? 'Mengirim…' : 'Tes cetak'}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      {data?.queue && (
+        <p className="footnote">
+          Antrean {data.queue.pending} · gagal {data.queue.failed} · selesai 24
+          jam terakhir {data.queue.printed_today}
+        </p>
+      )}
+      {!!data?.failedJobs?.length && (
+        <div className="failedPrintJobs">
+          <strong>Perlu diperiksa</strong>
+          {data.failedJobs.map((job: Row) => (
+            <div key={job.id}>
+              <span>
+                {job.target === 'customer' ? 'Struk pelanggan' : 'Tiket staf'}
+                <small>{job.last_error}</small>
+              </span>
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => void retryJob(job.id)}
+              >
+                {busy === job.id ? 'Mengirim…' : 'Coba lagi'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -1046,6 +1046,89 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     await call('PUT', '/settings', original);
   });
+  it('queues, claims and completes two printer destinations without duplicate jobs', async () => {
+    const current = (await call('GET', '/settings')).json().settings;
+    const configured = await call('PUT', '/settings', {
+      ...current,
+      customerAutoPrint: true,
+      staffAutoPrint: true,
+    });
+    expect(configured.statusCode, configured.body).toBe(200);
+    const transactionId = randomUUID();
+    const key = randomUUID();
+    const body = {
+      items: [{ productId: product, quantity: 1 }],
+      transactionId,
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      tendered: 20000,
+      expectedTotal: 20000,
+    };
+    const sales = await Promise.all([
+      call('POST', '/sales', body, owner, key),
+      call('POST', '/sales', body, owner, key),
+    ]);
+    for (const response of sales)
+      expect(response.statusCode, response.body).toBe(200);
+    const [jobCount] =
+      await db.client`select count(*)::int as count from print_jobs where order_id=${transactionId}`;
+    expect(jobCount!.count).toBe(2);
+
+    const agent = randomUUID();
+    expect(
+      (
+        await call('POST', '/devices', {
+          id: agent,
+          name: 'Tablet printer uji',
+          platform: 'android',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const heartbeat = await call('POST', '/print-agent/heartbeat', {
+      deviceId: agent,
+      appVersion: 'test',
+      status: 'ready',
+      lastError: '',
+      printers: {
+        customer: {
+          configured: true,
+          name: 'RPP02N',
+          connection: 'bluetooth',
+          status: 'ready',
+          paperWidth: '58',
+        },
+        staff: {
+          configured: true,
+          name: 'TM-T82X',
+          connection: 'lan',
+          status: 'ready',
+          paperWidth: '80',
+        },
+      },
+    });
+    expect(heartbeat.statusCode, heartbeat.body).toBe(200);
+    for (const target of ['customer', 'staff']) {
+      const claimed = await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: [target],
+      });
+      expect(claimed.statusCode, claimed.body).toBe(200);
+      expect(claimed.json().job.target).toBe(target);
+      const completed = await call(
+        'POST',
+        `/print-jobs/${claimed.json().job.id}/complete`,
+        { deviceId: agent },
+      );
+      expect(completed.statusCode, completed.body).toBe(200);
+    }
+    const status = await call('GET', '/print-agent/status');
+    expect(status.statusCode, status.body).toBe(200);
+    expect(status.json().queue.pending).toBe(0);
+    expect(status.json().queue.printed_today).toBeGreaterThanOrEqual(2);
+    await db.client`update orders set shift_id=null where id=${transactionId}`;
+    await call('PUT', '/settings', current);
+  });
   it('closes cash shift with reconciliation and records audit', async () => {
     expect(
       (

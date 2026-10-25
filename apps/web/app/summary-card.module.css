@@ -1,9 +1,9 @@
 .card {
   min-width: 0;
-  padding: var(--space-5);
+  padding: 20px;
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
 .title {
@@ -17,10 +17,10 @@
   width: 40px;
   height: 40px;
   padding: 8px;
-  background: var(--color-background-subtle);
-  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border-radius: 50%;
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--primary-deep);
   stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -42,7 +42,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;

@@ -151,9 +151,9 @@ summary:focus-visible {
   color: var(--primary-deep);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   margin: 0 0 8px;
-  text-transform: uppercase;
+  text-transform: none;
 }
 h1,
 h2,
@@ -1896,6 +1896,51 @@ dialog[open]::backdrop {
 .printSettingsFields .toggleRow:last-of-type {
   margin-bottom: 16px;
 }
+.printerBridge {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-background-subtle);
+}
+.printerBridgeHeading,
+.printerDestination,
+.failedPrintJobs > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.printerBridgeHeading > span:first-child,
+.printerDestination > span,
+.failedPrintJobs span {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.printerBridge small,
+.failedPrintJobs small {
+  color: var(--muted);
+  line-height: 1.4;
+}
+.printerDestinationGrid,
+.failedPrintJobs {
+  display: grid;
+  gap: var(--space-2);
+}
+.printerDestination,
+.failedPrintJobs > div {
+  min-height: 64px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+.failedPrintJobs {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
 .discountPresetSettings {
   min-width: 0;
   margin: 24px 0;
@@ -2880,8 +2925,7 @@ dialog[open]::backdrop {
   .dashboardMetrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dashboardGrid,
-  .settingsGrid {
+  .dashboardGrid {
     grid-template-columns: minmax(0, 1fr);
   }
   .productGrid {
@@ -2892,6 +2936,11 @@ dialog[open]::backdrop {
   }
   .topbarOutlet {
     display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .settingsGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
@@ -3230,4 +3279,411 @@ dialog[open]::backdrop {
 .paymentAccountRow input[type='file'] {
   width: 100%;
   min-width: 0;
+}
+
+/* Apple-inspired Halmit layer: glass is reserved for navigation and overlays. */
+html {
+  min-width: 320px;
+  background: var(--color-background-page);
+}
+body {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button,
+.button {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+input,
+select,
+textarea {
+  border-color: var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+select {
+  border-radius: var(--radius-sm);
+}
+.primary {
+  box-shadow: 0 1px 2px rgb(22 48 33 / 18%);
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
+h1 {
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+h2 {
+  letter-spacing: -0.025em;
+  font-weight: 650;
+}
+.shell {
+  border-radius: 0;
+  margin: 0;
+  min-height: 100dvh;
+}
+.workspace {
+  min-height: 100dvh;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 72px;
+  border-bottom: 1px solid var(--glass-separator);
+  background: var(--glass-fill);
+  box-shadow: var(--shadow-navigation);
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+.navigationToggle,
+.topbarMeta time,
+.connection {
+  border: 1px solid var(--glass-border);
+  background: rgb(255 255 255 / 72%);
+  box-shadow: var(--shadow-control);
+}
+.navigationToggle {
+  border-radius: var(--radius-full);
+}
+.topbarMeta time,
+.connection {
+  border-radius: var(--radius-full);
+}
+.topbarTitle {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.pageContent {
+  max-width: 1560px;
+  padding: 28px clamp(20px, 2.6vw, 40px) 48px;
+}
+.pageHeading {
+  margin-bottom: 24px;
+}
+.pageHeading h1 {
+  margin-bottom: 6px;
+}
+.navDrawer {
+  background: transparent;
+  box-shadow: var(--shadow-float);
+}
+.navDrawer::backdrop {
+  background: rgb(19 26 21 / 24%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.rail {
+  background: var(--glass-fill-strong);
+  border-right: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+.wordmark {
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+.drawerHeading {
+  align-items: flex-start;
+}
+.drawerHeading .wordmark {
+  align-items: flex-start;
+  text-align: left;
+}
+.navItem {
+  border-radius: var(--radius-sm);
+}
+.navItem.active {
+  box-shadow: inset 0 0 0 1px rgb(41 75 56 / 10%);
+}
+.outletTrigger,
+.outletOptions,
+dialog {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+.outletTrigger {
+  border-color: var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+.outletOptions,
+dialog {
+  border-radius: var(--radius-lg);
+}
+dialog::backdrop {
+  background: rgb(19 26 21 / 32%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.modalHeader {
+  margin-bottom: 18px;
+}
+.iconButton {
+  background: var(--color-background-subtle);
+}
+.metrics,
+.dashboardMetrics {
+  gap: 14px;
+}
+.dashboardBrief section,
+.stockAlert,
+.dashboardGrid > section,
+.dashboardOperations,
+.dashboardOrders,
+.settingsGrid > section,
+.tableWrap,
+.panel,
+.success,
+.empty,
+.dashboardEmpty {
+  border-color: var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+.tableWrap {
+  overflow: auto;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+th {
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+tbody tr {
+  transition: background-color var(--motion-fast) ease;
+}
+tbody tr:hover {
+  background: rgb(41 75 56 / 3%);
+}
+.badge,
+.tabs button,
+.brandActionPreview,
+.percentPresetBtn {
+  border-radius: var(--radius-full);
+}
+.settingsGrid {
+  align-items: start;
+}
+.settingsGrid > section {
+  padding: clamp(20px, 2vw, 28px);
+}
+.settingsGrid .formFooter {
+  background: var(--color-background-surface);
+  border-top: 1px solid var(--color-border-subtle);
+  margin-inline: -2px;
+  padding-bottom: 4px;
+}
+.brandPreview,
+.printerBridge,
+.formHint,
+.qrisPaymentPanel,
+.qrisUploadEmpty {
+  background: var(--color-background-subtle);
+}
+.toggleRow {
+  min-height: 64px;
+}
+.switchTrack {
+  background: #737b74;
+}
+.productGrid {
+  gap: 14px;
+}
+.product {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-control) ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+.product:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgb(31 36 32 / 7%);
+}
+.productImage {
+  border-radius: var(--radius-sm);
+}
+.categoryTiles button {
+  border-radius: var(--radius-md);
+}
+.catalogSearch {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-control);
+}
+.cart {
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 30px rgb(31 36 32 / 6%);
+}
+.orderTypes {
+  border-radius: var(--radius-md);
+}
+.orderTypes button {
+  border-radius: var(--radius-sm);
+}
+.cartLines {
+  scrollbar-color: var(--primary-border) transparent;
+}
+.cartLine {
+  padding-block: 10px;
+}
+.tableTabs {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+.mobileCartBar {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+.toast {
+  background: var(--glass-fill-strong);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+
+@media (min-width: 980px) {
+  .settingsGrid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 0.8fr);
+  }
+  .settingsGrid > section:nth-child(2) {
+    position: sticky;
+    top: 96px;
+    max-height: calc(100dvh - 116px);
+    overflow: auto;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  .topbar {
+    min-height: 64px;
+    padding-inline: 16px;
+  }
+  .pageContent {
+    padding: 22px 18px 36px;
+  }
+  .cashierContent {
+    padding: 0 10px 10px;
+  }
+  .posLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(350px, 39%);
+    gap: 10px;
+  }
+  .productGrid {
+    gap: 10px;
+  }
+  .product {
+    padding: 10px;
+  }
+  .productImage {
+    margin-bottom: 10px;
+  }
+  .cart {
+    padding: 14px;
+  }
+  .cartLine {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .cartThumbnail {
+    width: 48px;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    background: var(--glass-fill-strong);
+    padding: 10px 12px;
+  }
+  .topbarOutlet {
+    display: none;
+  }
+  .pageContent {
+    padding: 20px 14px 36px;
+  }
+  .pageHeading {
+    gap: 14px;
+  }
+  .metrics,
+  .dashboardMetrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalogPane {
+    max-height: 58dvh;
+  }
+  .cart {
+    height: min(700px, 78dvh);
+  }
+  .settingsGrid > section {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 430px) {
+  .topbarTitle {
+    max-width: 32vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .navigationToggle span {
+    display: none;
+  }
+  .metrics,
+  .dashboardMetrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .productGrid {
+    gap: 10px;
+  }
+  .product > strong,
+  .productMeta > span {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .rail,
+  .outletTrigger,
+  .outletOptions,
+  dialog,
+  .mobileCartBar,
+  .toast {
+    background: var(--color-background-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .navDrawer::backdrop,
+  dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .topbar,
+  .rail,
+  .outletTrigger,
+  .outletOptions,
+  dialog,
+  .cart,
+  .product,
+  .tableWrap,
+  .settingsGrid > section {
+    border-color: var(--color-text-primary);
+  }
 }

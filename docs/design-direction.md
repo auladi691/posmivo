@@ -1,12 +1,12 @@
 # Arah desain antarmuka
 
-Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 22 Oktober 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi kini ada di [Halmit Design System](design-system.md), adaptasi eBay Evo Playbook yang disetujui pemilik. Identitas Halmit tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
+Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 25 Oktober 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi kini ada di [Halmit Design System](design-system.md). Apple Human Interface Guidelines menjadi acuan utama untuk hierarki, material, adaptivitas, aksesibilitas, dan motion; pola eBay Evo yang masih relevan tetap dipakai sebagai acuan sekunder. Identitas Halmit tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
 ## Karakter
 
-Revisi terakhir 23 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Halmit, Inter dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
+Revisi terakhir 25 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Halmit, font sistem, dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
 
 Penyempurnaan 13 Oktober: dashboard tetap minimalis. Kartu cukup memuat angka,
 perubahan, dan nilai pembanding; penjelasan berulang tidak ditampilkan di setiap
@@ -20,16 +20,17 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - POS yang terang, ringan, dan siap dipakai berulang kali di meja kasir.
 - Prioritasnya adalah pemindaian cepat terhadap menu, tagihan, status pesanan, dan angka operasional.
 - Bahasa tetap Indonesia dan memakai data operasional yang benar-benar ada di sistem.
-- Adaptasi eBay Evo: ruang terukur, permukaan tenang, bentuk membulat sesuai fungsi, dan ilustrasi kontekstual dengan karakter Halmit.
-- Dial: ENERGY 2 / RHYTHM 2 / MOTION 2.
+- Arah Apple Liquid Glass: material kaca terbatas pada navigasi, overlay, dan kontrol mengambang; konten operasional tetap solid.
+- Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.
 
 ## Sistem visual
 
 - Hijau hutan `#294B38` adalah aksi utama dan fokus aktif. Warna ini adalah interpretasi arah poster Halmit, bukan klaim kode warna resmi merek.
 - Hijau `#1C8370` menyatakan kondisi berhasil atau aman.
 - Koral `#FC4A4A` menyatakan tindakan berisiko atau masalah yang perlu perhatian.
-- Putih hangat dan putih panel membedakan area kerja tanpa efek kaca atau glow. Kanvas `#F7F7F2`, teks arang `#252923`, teks sekunder `#656B62`.
-- Inter menggantikan Urbanist setelah pemilik menyetujui rekomendasi keterbacaan. Body 400, kontrol 500, judul dan angka utama 600 membantu membedakan label kecil dan angka operasional; identitas Halmit tetap berasal dari logo, warna hutan, dan foto kopi. Font disajikan melalui next/font, bukan import CSS eksternal. Huruf dekoratif poster tidak diterapkan pada formulir atau angka laporan.
+- Kanvas abu netral dingin `#F5F6F4` dan panel putih memisahkan area kerja. Teks utama `#1F2420`, teks sekunder `#616862`.
+- Font sistem mengikuti perangkat: San Francisco pada macOS/iPadOS, Segoe UI pada Windows, dan Roboto pada Android. Body 400, kontrol 600, serta judul dan angka utama 650 menjaga keterbacaan tanpa memuat font pihak ketiga. Huruf dekoratif poster tidak diterapkan pada formulir atau angka laporan.
+- Top bar, drawer, dialog, dropdown, toast, dan mobile cart bar memakai material kaca ringan dengan fallback solid. Kartu data, tabel, formulir, tile produk, dan panel keranjang tidak memakai blur.
 - Border tipis memisahkan kartu data dan panel. Shadow digunakan pada elemen mengambang seperti dropdown, dialog, dan snackbar. Kartu data dan tombol biasa tidak memiliki shadow default.
 
 ## Keputusan komposisi
@@ -38,9 +39,9 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Foto menu tetap memakai produk yang sudah tersedia, bukan menggantinya dengan aset bakery dari mockup. Kategori dan harga ditampilkan di kartu kasir; SKU tetap tersedia di pengelolaan menu.
 - Kartu produk digunakan karena foto, nama, harga, dan aksi tambah perlu terbaca dalam satu tatapan. Kartu data bukan dekorasi.
 - Tabel dipakai untuk inventaris, pesanan, laporan, serta tim karena pengguna membandingkan beberapa nilai dalam satu baris.
-- Radius 8px untuk input/opsi menu, 16px untuk panel/dialog/foto, dan 24px untuk tile produk/tagihan/login. Tombol aksi dan chips memakai full rounding, tombol ikon berbentuk lingkaran. Ini menggantikan skala 12/18/24px terdahulu.
+- Radius 8px untuk detail rapat, 12px untuk kontrol, 18px untuk kartu ringkas, 22px untuk panel dan tagihan, serta 28px untuk foto login. Pill hanya dipakai untuk filter, status, dan segmentasi. Tombol ikon berbentuk lingkaran.
 - Ruang antarblok dibuat lebih lapang pada desktop untuk memisahkan keputusan, lalu dirapatkan secara terukur di ponsel agar konten tidak terasa sesak atau terlalu tinggi.
-- Tidak ada animasi berulang. Token motion 120ms untuk tombol, 180ms untuk sakelar/chevron/dropdown, dan 220ms untuk masuknya drawer/dialog. Penutupan tetap langsung agar pengembalian fokus tidak tertunda. Reduced motion mematikan animasi termasuk backdrop dan perpindahan tombol saat ditekan. Kartu KPI tetap diam karena bukan kontrol interaktif.
+- Tidak ada animasi berulang. Token motion 120ms untuk tombol, 180ms untuk sakelar/chevron/dropdown, dan 240ms untuk masuknya drawer/dialog. Penutupan tetap langsung agar pengembalian fokus tidak tertunda. Reduced motion mematikan animasi termasuk backdrop dan perpindahan tombol saat ditekan. Reduced transparency mengganti semua kaca dengan putih solid. Kartu KPI tetap diam karena bukan kontrol interaktif.
 - Logo memakai gambar asli dengan object-fit contain, bingkai putih tanpa garis berwarna: 88px pada navigasi/pratinjau, 104px pada login. Header navigasi menaruh nama di bawah logo agar tidak berdesakan dengan tombol tutup. Hanya gambar Halmit bawaan mendapat clipping tepi kiri untuk menyembunyikan garis screenshot; logo kustom tidak dipotong.
 
 ## Responsif dan aksesibilitas
@@ -55,17 +56,17 @@ Nilai berikut mengikuti `apps/web/app/design-tokens.css`. Rincian penggunaan ber
 
 | Bagian           | Nilai / ketentuan                                                         |
 | ---------------- | ------------------------------------------------------------------------- |
-| Font utama       | Inter, fallback Arial / sans-serif; body 16px, line-height 1,5            |
-| Bobot            | 400 untuk body, 500 untuk aksi, 600 untuk judul dan angka utama           |
-| Permukaan        | Kanvas `#F7F7F2`, kartu `#FFFFFF`, garis `#E4E7DF`                        |
-| Teks             | Utama `#252923`, sekunder `#656B62`                                       |
-| Identitas Halmit | Aksi `#294B38`, latar aktif `#EEF3ED`, batas terpilih `#A7B9A9`           |
+| Font utama       | System UI stack; body 16px, line-height 1,5                               |
+| Bobot            | 400 untuk body, 600 untuk aksi, 650 untuk judul dan angka utama           |
+| Permukaan        | Kanvas `#F5F6F4`, kartu `#FFFFFF`, garis `#DFE3DE`                        |
+| Teks             | Utama `#1F2420`, sekunder `#616862`                                       |
+| Identitas Halmit | Aksi `#294B38`, latar aktif `#EDF3EF`, batas terpilih `#B3C2B7`           |
 | Hijau            | Referensi `#1C8370`, teks status `#126652`, latar `#EDF9F5`               |
 | Merah            | Referensi `#FC4A4A`, teks status `#AF3030`, latar `#FFF2F2`               |
-| Radius token     | 8px / 16px / 24px; tombol/chips full; tombol ikon lingkaran               |
-| Bayangan kartu   | Tidak ada, permukaan dibatasi border halus                                |
-| Bayangan kontrol | Tidak ada secara default                                                  |
-| Bayangan overlay | `0 8px 32px rgb(37 41 35 / 14%), 0 2px 8px rgb(37 41 35 / 6%)`            |
+| Radius token     | 8px / 12px / 18px / 22px / 28px; pill hanya untuk fungsi tertentu         |
+| Bayangan kartu   | `0 1px 2px rgb(31 36 32 / 4%)`                                            |
+| Bayangan kontrol | `0 1px 2px rgb(31 36 32 / 5%)`                                            |
+| Bayangan overlay | `0 20px 60px rgb(31 36 32 / 16%), 0 2px 8px rgb(31 36 32 / 6%)`           |
 | Interaksi        | Kontrol utama 48px, target ringkas minimal 44px, fokus dan reduced motion |
 
 Jarak mengikuti basis 8px dengan langkah 4/12px untuk detail rapat. Kelompok panel berjarak 24px, produk desktop 16px dan ponsel 12px. Pada ponsel, area halaman memakai ruang horizontal 16px, dengan penyesuaian khusus katalog.
@@ -79,7 +80,7 @@ Jarak mengikuti basis 8px dengan langkah 4/12px untuk detail rapat. Kelompok pan
 - Kesalahan isian tampil dekat kontrol dan terhubung lewat aria-describedby. Form menahan klik ganda. Bila simpan berhasil tetapi refresh gagal, tombol hanya mengulang refresh, bukan menyimpan ulang.
 - Hapus akses, pembatalan tagihan, dan penonaktifan perangkat memakai dialog berjudul dengan konsekuensi dan tombol Batal. Dialog menahan aksi ganda saat memproses. Pembayaran tetap menampilkan bukti hasil persisten; hasil yang belum pasti harus diperiksa sebelum menerima pembayaran lagi.
 - Toast menggunakan elevasi overlay agar berbeda dari data halaman. Motion singkat mengikuti token bersama dan preferensi reduced motion.
-- Cakupan verifikasi dan yang masih tertunda ada di [catatan Inter dan feedback](feedback-typography-verification-2026-10-22.md).
+- Cakupan verifikasi lama dan yang masih tertunda ada di [catatan tipografi dan feedback](feedback-typography-verification-2026-10-22.md). Dokumen itu merekam fase Inter sebelum keputusan font sistem 25 Oktober 2026 dan bukan lagi acuan token aktif.
 
 ### Penyempurnaan operasional, 21 Oktober 2026
 
@@ -89,7 +90,7 @@ Jarak mengikuti basis 8px dengan langkah 4/12px untuk detail rapat. Kelompok pan
 - Ponsel mendapat ringkasan keranjang tetap di bawah saat ada item. Aksi “Lihat pesanan” menggulir sekaligus memindahkan fokus ke keranjang. Subtotal diberi keterangan sebelum pajak dan layanan.
 - Riwayat bahan tetap menjadi tab utama di bagian atas Persediaan. Enam kolom utama memuat waktu/petugas, bahan, jenis, jumlah, pesanan/rincian, dan saldo. Batch, kedaluwarsa, alasan, serta isi pesanan dibuka melalui rincian.
 - Satu catatan pemakaian dapat mewakili satu batch. Daftar menu adalah isi pesanan, bukan bukti bahwa setiap bahan dipakai oleh setiap menu. Jangan melabelinya sebagai rincian penggunaan per menu sebelum backend menyimpan pemetaan tersebut.
-- Arah tetap clean Halmit: ENERGY 2, RHYTHM 2, MOTION 2. Keseragaman KPI sengaja dipakai untuk membandingkan angka; kepadatan katalog dan tabel mengikuti pekerjaan kasir, bukan dekorasi.
+- Arah tetap clean Halmit: ENERGY 1, RHYTHM 2, MOTION 1. Keseragaman KPI sengaja dipakai untuk membandingkan angka; kepadatan katalog dan tabel mengikuti pekerjaan kasir, bukan dekorasi.
 - Bukti dan batas pengujian: [verifikasi UI Oktober](ui-consistency-verification-2026-10-21.md).
 
 1. Baca [design system](design-system.md), dokumen ini, dan [SESSION.md](../SESSION.md) sebelum perubahan visual. Gunakan Anti Slop sebagai pemeriksaan kualitas di atas arah desain pengguna.

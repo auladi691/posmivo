@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Row, rupiah } from './lib';
 import styles from './dashboard.module.css';
@@ -59,7 +59,6 @@ export function DashboardAnalytics({
   action?: ReactNode;
 }) {
   const [metric, setMetric] = useState('revenue');
-  const gradientId = useId();
   const chartRef = useRef<HTMLDivElement>(null);
   const [chartWidth, setChartWidth] = useState(740);
   useEffect(() => {
@@ -197,20 +196,6 @@ export function DashboardAnalytics({
                   role="img"
                   aria-label="Grafik harian. Angka lengkap tersedia pada rincian grafik."
                 >
-                  <defs>
-                    <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                      <stop
-                        offset="0%"
-                        stopColor="var(--primary)"
-                        stopOpacity=".14"
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor="var(--primary)"
-                        stopOpacity=".01"
-                      />
-                    </linearGradient>
-                  </defs>
                   {[0, 1, 2].map((i) => (
                     <g key={i}>
                       <line
@@ -236,7 +221,8 @@ export function DashboardAnalytics({
                     <>
                       <path
                         d={`${line} L${coords.at(-1)![0]},220 L${plotStart},220 Z`}
-                        fill={`url(#${gradientId})`}
+                        fill="var(--primary)"
+                        fillOpacity=".08"
                       />
                       <path d={line} className={styles.chartLine} />
                       {coords.map(([x, y], i) => (

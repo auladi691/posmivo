@@ -1,0 +1,12 @@
+{
+  "name": "expo-pos-printer",
+  "version": "0.1.0",
+  "description": "Direct ESC/POS transport for the Halmit Android POS",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "expo": "*",
+    "expo-modules-core": "*",
+    "react-native": "*"
+  }
+}

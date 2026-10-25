@@ -26,6 +26,20 @@ import {
   uuid,
 } from '../lib/api';
 import { Button, Input, s } from '../lib/ui';
+import {
+  buildEscPosDocument,
+  defaultPrinterSettings,
+  directPrintingAvailable,
+  loadPrinterSettings,
+  pairedBluetoothPrinters,
+  printerState,
+  printDirect,
+  savePrinterSettings,
+  type PrinterSettings,
+  type PrinterTarget,
+} from '../lib/printer';
+import { PrinterSettingsPanel } from '../lib/printer-settings';
+import type { BondedPrinter } from 'expo-pos-printer';
 
 export default function PosHome() {
   const { width } = useWindowDimensions();
@@ -38,6 +52,7 @@ export default function PosHome() {
     [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('menu'),
     [products, setProducts] = useState<Row[]>([]),
+    [categories, setCategories] = useState<Row[]>([]),
     [search, setSearch] = useState(''),
     [cart, setCart] = useState<Row[]>([]);
   const [shift, setShift] = useState<Row | null>(null),
@@ -60,8 +75,15 @@ export default function PosHome() {
     [guestCount, setGuestCount] = useState('1'),
     [tablePayment, setTablePayment] = useState<Row | null>(null),
     [note, setNote] = useState('');
+  const [printerSettings, setPrinterSettings] = useState<PrinterSettings>(
+      defaultPrinterSettings,
+    ),
+    [pairedPrinters, setPairedPrinters] = useState<BondedPrinter[]>([]),
+    [printerMessage, setPrinterMessage] = useState(''),
+    [printerOnline, setPrinterOnline] = useState(false);
   const locked = useRef(false),
-    hydrated = useRef(false);
+    hydrated = useRef(false),
+    printWorker = useRef(false);
   const can = (key: string) => me?.user.permissions.includes(key),
     has = (key: string) => me?.user.features.includes(key);
   const scope = me ? me.user.sub + '-' + me.user.outletId : '';
@@ -85,6 +107,7 @@ export default function PosHome() {
     ]);
     setMe(context);
     setProducts(catalog.products);
+    setCategories(catalog.categories ?? []);
     setShift(
       shifts.shifts.find(
         (s: Row) => s.user_id === context.user.sub && !s.closed_at,
@@ -144,6 +167,12 @@ export default function PosHome() {
       .catch((e) => setError(e.message));
   }, [scope]);
   useEffect(() => {
+    if (!me?.user.outletId) return;
+    loadPrinterSettings(me.user.outletId)
+      .then(setPrinterSettings)
+      .catch((e) => setPrinterMessage((e as Error).message));
+  }, [me?.user.outletId]);
+  useEffect(() => {
     if (scope && hydrated.current)
       void AsyncStorage.setItem('cart-' + scope, JSON.stringify(cart));
   }, [cart, scope]);
@@ -191,6 +220,156 @@ export default function PosHome() {
       platform: 'android',
     });
     return deviceId;
+  }
+  async function runPrintJob(job: Row, settings = printerSettings) {
+    const target = job.target as PrinterTarget;
+    const profile = settings[target];
+    let receiptData =
+      job.kind === 'test'
+        ? undefined
+        : await api(`/sales/${job.order_id}/receipt`);
+    if (target === 'staff' && receiptData && profile.categoryIds.length > 0) {
+      const allowed = new Set(profile.categoryIds);
+      receiptData = {
+        ...receiptData,
+        items: receiptData.items.filter((item: Row) =>
+          allowed.has(item.category_id),
+        ),
+      };
+      if (!receiptData.items.length) return;
+    }
+    const bytes = buildEscPosDocument({
+      target,
+      paperWidth: profile.paperWidth,
+      job,
+      receipt: receiptData,
+    });
+    for (let copy = 0; copy < profile.copies; copy += 1)
+      await printDirect(profile, bytes);
+  }
+  useEffect(() => {
+    if (!me?.user.outletId || !token) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      if (cancelled || printWorker.current) return;
+      printWorker.current = true;
+      let job: Row | null = null;
+      try {
+        const deviceId = await registerDevice();
+        const customer = printerState(printerSettings.customer);
+        const staff = printerState(printerSettings.staff);
+        const direct = directPrintingAvailable();
+        const supportedTargets = (
+          [
+            ['customer', customer, printerSettings.customer],
+            ['staff', staff, printerSettings.staff],
+          ] as const
+        )
+          .filter(
+            ([, state, profile]) =>
+              direct &&
+              state.configured &&
+              profile.connection !== 'system' &&
+              profile.enabled,
+          )
+          .map(([target]) => target);
+        await api('/print-agent/heartbeat', 'POST', {
+          deviceId,
+          appVersion: '0.1.0',
+          status:
+            direct && supportedTargets.length === 2
+              ? 'ready'
+              : supportedTargets.length
+                ? 'degraded'
+                : 'offline',
+          lastError: printerMessage,
+          printers: { customer, staff },
+        });
+        setPrinterOnline(direct && supportedTargets.length > 0);
+        if (!supportedTargets.length) return;
+        const claimed = await api('/print-jobs/claim', 'POST', {
+          deviceId,
+          targets: supportedTargets,
+        });
+        job = claimed.job;
+        if (!job) return;
+        await runPrintJob(job, printerSettings);
+        await api(`/print-jobs/${job.id}/complete`, 'POST', { deviceId });
+        setPrinterMessage('');
+      } catch (e) {
+        const message = (e as Error).message;
+        setPrinterMessage(message);
+        setPrinterOnline(false);
+        if (job)
+          try {
+            const deviceId = await AsyncStorage.getItem(
+              'device-' + me.user.outletId,
+            );
+            if (deviceId)
+              await api(`/print-jobs/${job.id}/fail`, 'POST', {
+                deviceId,
+                error: message,
+              });
+          } catch {
+            // The server reclaims a processing job after the claim timeout.
+          }
+      } finally {
+        printWorker.current = false;
+        if (!cancelled) timer = setTimeout(poll, 3000);
+      }
+    };
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [me?.user.outletId, token, base, printerSettings]);
+
+  async function findBluetoothPrinters() {
+    await run(async () => {
+      setPairedPrinters(await pairedBluetoothPrinters());
+    });
+  }
+
+  async function savePrinters() {
+    await run(async () => {
+      const customer = printerSettings.customer;
+      const staff = printerSettings.staff;
+      if (
+        customer.enabled &&
+        customer.connection === 'bluetooth' &&
+        !customer.bluetoothAddress
+      )
+        throw new Error('Pilih printer Bluetooth untuk struk pelanggan.');
+      if (staff.enabled && staff.connection === 'lan' && !staff.host.trim())
+        throw new Error('Isi alamat IP TM-T82X untuk tiket staf.');
+      const saved = await savePrinterSettings(
+        me!.user.outletId,
+        printerSettings,
+      );
+      setPrinterSettings(saved);
+      setPrinterMessage('Pengaturan printer tersimpan di tablet ini.');
+    });
+  }
+
+  async function testPrinter(target: PrinterTarget) {
+    await run(async () => {
+      const profile = printerSettings[target];
+      const bytes = buildEscPosDocument({
+        target,
+        paperWidth: profile.paperWidth,
+        job: {
+          kind: 'test',
+          payload: {
+            message: 'Tes printer berhasil',
+            createdAt: new Date().toISOString(),
+          },
+        },
+      });
+      await printDirect(profile, bytes);
+      setPrinterMessage(`${profile.name} berhasil mencetak halaman tes.`);
+    });
   }
   async function addToTable() {
     await run(async () => {
@@ -383,6 +562,14 @@ export default function PosHome() {
           />
           <Button title="Outlet" onPress={() => setModal('outlet')} />
           <Button
+            title={printerOnline ? 'Printer siap' : 'Atur printer'}
+            onPress={() => {
+              setModal('printer');
+              if (printerSettings.customer.connection === 'bluetooth')
+                void findBluetoothPrinters();
+            }}
+          />
+          <Button
             title="Keluar"
             onPress={() =>
               void run(async () => {
@@ -418,6 +605,11 @@ export default function PosHome() {
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
+        </Text>
+      )}
+      {!!printerMessage && modal !== 'printer' && (
+        <Text accessibilityRole="alert" style={s.warning}>
+          Printer: {printerMessage}
         </Text>
       )}
       {receipt && (
@@ -825,6 +1017,7 @@ export default function PosHome() {
                           close: 'Tutup shift',
                           cash: 'Pergerakan kas',
                           outlet: 'Pilih outlet',
+                          printer: 'Pengaturan printer',
                         } as Row
                       )[modal]}
                 </Text>
@@ -838,6 +1031,23 @@ export default function PosHome() {
                 />
               </View>
               {!!error && <Text style={s.error}>{error}</Text>}
+              {modal === 'printer' && (
+                <>
+                  {!!printerMessage && (
+                    <Text style={s.warning}>{printerMessage}</Text>
+                  )}
+                  <PrinterSettingsPanel
+                    value={printerSettings}
+                    paired={pairedPrinters}
+                    categories={categories}
+                    busy={busy}
+                    onChange={setPrinterSettings}
+                    onFindBluetooth={() => void findBluetoothPrinters()}
+                    onSave={() => void savePrinters()}
+                    onTest={(target) => void testPrinter(target)}
+                  />
+                </>
+              )}
               {modal === 'outlet' &&
                 me.outlets.map((o: Row) => (
                   <View key={o.id} style={{ marginTop: 12 }}>

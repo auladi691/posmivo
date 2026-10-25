@@ -88,7 +88,7 @@ export function PinLogin({
             <br />
             {brand?.name ?? halmitBrand.name}
           </h2>
-          <p>Kelola pesanan, kasir, dan kebutuhan kedai dalam satu tempat.</p>
+          <p>Kasir, pesanan, stok, dan laporan kedai dalam satu ruang kerja.</p>
           <div className={styles.photoFrame}>
             <img
               src={halmitBrand.loginImage}

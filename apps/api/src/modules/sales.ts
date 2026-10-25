@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import { paymentFields, preparePayments, savePayments } from '../payment.js';
+import { enqueueAutomaticPrintJobs } from './printing.js';
 import {
   audit,
   fail,
@@ -396,6 +397,12 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
       const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
       const [order] = await tx`select * from orders where id=${orderId}`;
+      await enqueueAutomaticPrintJobs(tx, req, {
+        orderId,
+        orderNumber,
+        settings: q.settings,
+        staffItemIds: ticketItemIds,
+      });
       await audit(
         tx,
         req,
@@ -450,6 +457,12 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         order.id,
       );
       const change = await savePayments(tx, req, order.id, parts);
+      await enqueueAutomaticPrintJobs(tx, req, {
+        orderId: order.id,
+        orderNumber: order.order_number,
+        settings,
+        customer: true,
+      });
       await audit(tx, req, 'table_order.paid', 'order', order.id, {
         tableNumber: order.table_number,
         total: order.grand_total,
@@ -565,7 +578,11 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const parts = preparePayments(req, d, q.grandTotal, q.settings);
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
       await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
-      await insertOrderItems(tx, d.transactionId, q.lines);
+      const ticketItemIds = await insertOrderItems(
+        tx,
+        d.transactionId,
+        q.lines,
+      );
       await consumeStock(
         tx,
         req,
@@ -574,6 +591,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         d.transactionId,
       );
       const change = await savePayments(tx, req, d.transactionId, parts);
+      await enqueueAutomaticPrintJobs(tx, req, {
+        orderId: d.transactionId,
+        orderNumber,
+        settings: q.settings,
+        customer: true,
+        staffItemIds: ticketItemIds,
+      });
       await audit(tx, req, 'sale.paid', 'order', d.transactionId, {
         total: q.grandTotal,
         method: d.method,
@@ -616,7 +640,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       return {
         order,
         items:
-          await app.sql`select * from order_items where order_id=${order.id}`,
+          await app.sql`select oi.*,p.category_id,c.name as category_name from order_items oi join products p on p.id=oi.product_id left join categories c on c.id=p.category_id where oi.order_id=${order.id}`,
         payments:
           await app.sql`select * from payments where order_id=${order.id}`,
         materials,
