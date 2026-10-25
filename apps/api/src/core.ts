@@ -155,12 +155,27 @@ export const settingsSchema = z.object({
         label: z.string().trim().min(2).max(80),
         type: z.enum(['fixed', 'percent']),
         value: z.number().positive().max(100_000_000),
+        categoryIds: z.array(z.string().uuid()).max(50).optional(),
+        autoApply: z.boolean().optional(),
+        active: z.boolean().optional(),
+        maxDiscount: z.number().int().min(0).max(100_000_000).optional(),
+        startDate: z.union([z.literal(''), z.string().date()]).optional(),
+        endDate: z.union([z.literal(''), z.string().date()]).optional(),
       }),
     )
     .max(20)
     .default([])
     .superRefine((presets, context) => {
+      const seenIds = new Set<string>();
       for (const [index, preset] of presets.entries()) {
+        if (seenIds.has(preset.id)) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'ID preset diskon harus berbeda.',
+            path: [index, 'id'],
+          });
+        }
+        seenIds.add(preset.id);
         if (preset.type === 'percent' && preset.value > 100) {
           context.addIssue({
             code: z.ZodIssueCode.custom,
@@ -168,6 +183,99 @@ export const settingsSchema = z.object({
             path: [index, 'value'],
           });
         }
+        if (
+          preset.startDate &&
+          preset.endDate &&
+          preset.startDate > preset.endDate
+        ) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Tanggal mulai diskon tidak boleh melebihi tanggal akhir.',
+            path: [index, 'endDate'],
+          });
+        }
       }
     }),
 });
+
+export type DiscountPresetRule = z.infer<
+  typeof settingsSchema
+>['discountPresets'][number];
+
+export function evaluateDiscountPreset(
+  preset: DiscountPresetRule,
+  lines: ReadonlyArray<{ categoryId?: string | null; lineTotal: number }>,
+  today = new Date().toISOString().slice(0, 10),
+): {
+  applicable: boolean;
+  eligibleSubtotal: number;
+  discountTotal: number;
+} {
+  if (preset.active === false) {
+    return { applicable: false, eligibleSubtotal: 0, discountTotal: 0 };
+  }
+  if (preset.startDate && preset.startDate > today) {
+    return { applicable: false, eligibleSubtotal: 0, discountTotal: 0 };
+  }
+  if (preset.endDate && preset.endDate < today) {
+    return { applicable: false, eligibleSubtotal: 0, discountTotal: 0 };
+  }
+  const categoryIds = preset.categoryIds ?? [];
+  const eligibleSubtotal =
+    categoryIds.length > 0
+      ? lines
+          .filter(
+            (line) =>
+              Boolean(line.categoryId) &&
+              categoryIds.includes(String(line.categoryId)),
+          )
+          .reduce((sum, line) => sum + line.lineTotal, 0)
+      : lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  if (eligibleSubtotal <= 0) {
+    return { applicable: false, eligibleSubtotal: 0, discountTotal: 0 };
+  }
+  const raw =
+    preset.type === 'percent'
+      ? Math.round((eligibleSubtotal * preset.value) / 100)
+      : Math.round(preset.value);
+  const capped =
+    preset.maxDiscount && preset.maxDiscount > 0
+      ? Math.min(raw, Math.round(preset.maxDiscount))
+      : raw;
+  const discountTotal = Math.max(0, Math.min(capped, eligibleSubtotal));
+  return {
+    applicable: discountTotal > 0,
+    eligibleSubtotal,
+    discountTotal,
+  };
+}
+
+export function selectAutomaticDiscountPreset(
+  presets: ReadonlyArray<DiscountPresetRule>,
+  lines: ReadonlyArray<{ categoryId?: string | null; lineTotal: number }>,
+  today = new Date().toISOString().slice(0, 10),
+): {
+  preset: DiscountPresetRule;
+  eligibleSubtotal: number;
+  discountTotal: number;
+} | null {
+  let best: {
+    preset: DiscountPresetRule;
+    eligibleSubtotal: number;
+    discountTotal: number;
+  } | null = null;
+  for (const preset of presets) {
+    if (!preset.autoApply) continue;
+    const result = evaluateDiscountPreset(preset, lines, today);
+    if (!result.applicable) continue;
+    if (!best || result.discountTotal > best.discountTotal) {
+      best = {
+        preset,
+        eligibleSubtotal: result.eligibleSubtotal,
+        discountTotal: result.discountTotal,
+      };
+    }
+  }
+  return best;
+}

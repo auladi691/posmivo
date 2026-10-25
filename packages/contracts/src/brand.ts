@@ -4,7 +4,7 @@ export const halmitBrand = {
   outletName: 'Halmit Signature Cibadak',
   accentColor: '#294b38',
   logoUrl: '/images/halmit-logo.png',
-  loginImage: '/images/login-coffee.webp',
+  loginImage: '/images/login-coffee.webp?v=52zdoe8-kF0',
   address:
     'Jl. Perintis Kemerdekaan, Cibadak, Kec. Cibadak, Kabupaten Sukabumi, Jawa Barat 43351',
   mapsUrl: 'https://share.google/2R2ssGG001D4lqy0Z',

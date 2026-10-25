@@ -79,15 +79,76 @@ export function preparePayments(
   });
 }
 
+export type PaymentSplitMeta = {
+  splitMode?: 'full' | 'item' | 'equal' | 'amount';
+  splitNote?: string;
+  splitItems?: Array<{
+    orderItemId: string;
+    name: string;
+    quantity: number;
+    amount: number;
+  }>;
+};
+
+let splitBillSchemaEnsured = false;
+
+export async function ensureSplitBillColumns(sql: Sql) {
+  if (splitBillSchemaEnsured) return;
+  try {
+    const [column] = await sql`
+      select exists (
+        select 1
+        from information_schema.columns
+        where table_schema = current_schema()
+          and table_name = 'payments'
+          and column_name = 'split_mode'
+      ) as available
+    `;
+    if (column?.available) {
+      splitBillSchemaEnsured = true;
+      return;
+    }
+    await sql`alter table order_items add column if not exists paid_quantity integer default 0 not null`;
+    await sql`alter table payments add column if not exists split_mode text default 'full' not null`;
+    await sql`alter table payments add column if not exists split_note text default '' not null`;
+    await sql`alter table payments add column if not exists split_items jsonb default '[]'::jsonb not null`;
+    splitBillSchemaEnsured = true;
+  } catch {
+    // Fallback to information_schema checks inside transactions if DDL is restricted.
+  }
+}
+
+async function paymentSplitColumnsAvailable(sql: Sql) {
+  const [column] = await sql`
+    select exists (
+      select 1
+      from information_schema.columns
+      where table_schema = current_schema()
+        and table_name = 'payments'
+        and column_name = 'split_mode'
+    ) as available
+  `;
+  return Boolean(column?.available);
+}
+
 export async function savePayments(
   tx: Sql,
   req: FastifyRequest,
   orderId: string,
   parts: ReturnType<typeof preparePayments>,
+  splitMeta?: PaymentSplitMeta,
 ) {
+  const hasSplitColumns = await paymentSplitColumnsAvailable(tx);
+  const splitMode = splitMeta?.splitMode ?? 'full';
+  const splitNote = splitMeta?.splitNote ?? '';
+  const splitItems = splitMeta?.splitItems ?? [];
   for (const [index, part] of parts.entries()) {
     const key = `${String(req.headers['idempotency-key'])}:${index}`;
-    await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${key},now())`;
+    if (hasSplitColumns) {
+      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,split_mode,split_note,split_items,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${splitMode},${splitNote},${tx.json(splitItems as never)},${key},now())`;
+    } else {
+      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${key},now())`;
+    }
   }
   return parts.reduce(
     (sum, part) =>

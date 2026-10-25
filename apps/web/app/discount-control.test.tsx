@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   calculateDiscount,
   DiscountControl,
+  evaluateCartDiscountPreset,
+  selectAutomaticCartDiscount,
   validateDiscount,
 } from './discount-control';
 
@@ -100,7 +102,7 @@ describe('komponen DiscountControl', () => {
       '.discountTypeSelector button',
     );
     expect(buttons.length).toBe(2);
-    expect(buttons[0]?.textContent?.trim()).toBe('Fix (Rp)');
+    expect(buttons[0]?.textContent?.trim()).toBe('Nominal (Rp)');
     expect(buttons[1]?.textContent?.trim()).toBe('Persen (%)');
     expect(buttons[0]?.classList.contains('selected')).toBe(true);
     expect(buttons[1]?.classList.contains('selected')).toBe(false);
@@ -186,5 +188,46 @@ describe('komponen DiscountControl', () => {
     expect(preset?.getAttribute('aria-pressed')).toBe('true');
     await act(async () => preset?.click());
     expect(onPresetSelect).toHaveBeenCalledWith('opening');
+  });
+
+  it('mengevaluasi diskon otomatis per kategori dan memilih potongan terbesar tanpa menumpuk', () => {
+    const coffeeCategory = '11111111-1111-4111-8111-111111111111';
+    const pastryCategory = '22222222-2222-4222-8222-222222222222';
+    const lines = [
+      { categoryId: coffeeCategory, lineTotal: 40000 },
+      { categoryId: pastryCategory, lineTotal: 25000 },
+    ];
+    const presets = [
+      {
+        id: 'promo-coffee',
+        label: 'Promo Kopi 20%',
+        type: 'percent' as const,
+        value: 20,
+        categoryIds: [coffeeCategory],
+        autoApply: true,
+        maxDiscount: 6000,
+      },
+      {
+        id: 'promo-pastry',
+        label: 'Potongan Pastry Rp 5.000',
+        type: 'fixed' as const,
+        value: 5000,
+        categoryIds: [pastryCategory],
+        autoApply: true,
+      },
+    ];
+
+    const coffeeEval = evaluateCartDiscountPreset(
+      presets[0]!,
+      lines,
+      '2026-10-25',
+    );
+    expect(coffeeEval.eligibleSubtotal).toBe(40000);
+    // 20% of 40.000 is 8.000, capped at maxDiscount 6.000
+    expect(coffeeEval.discountTotal).toBe(6000);
+
+    const bestAuto = selectAutomaticCartDiscount(presets, lines, '2026-10-25');
+    expect(bestAuto?.preset.id).toBe('promo-coffee');
+    expect(bestAuto?.discountTotal).toBe(6000);
   });
 });

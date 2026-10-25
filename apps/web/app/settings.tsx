@@ -116,9 +116,11 @@ export function Reports() {
         </button>
       </Heading>
       <section className="reportControlPanel reportFilters">
-        <div>
-          <strong>Periode & filter</strong>
-          <small>Semua angka mengikuti waktu outlet.</small>
+        <div className="reportControlHeader">
+          <div className="reportControlIntro">
+            <strong>Periode & filter</strong>
+            <small>Semua angka mengikuti waktu outlet.</small>
+          </div>
           <div className="reportPresets" aria-label="Pilihan periode cepat">
             <button type="button" onClick={() => chooseRecentDays(1)}>
               Hari ini
@@ -131,37 +133,39 @@ export function Reports() {
             </button>
           </div>
         </div>
-        <label>
-          Dari
-          <input
-            aria-label="Dari tanggal"
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          Sampai
-          <input
-            aria-label="Sampai tanggal"
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-        <label>
-          Pembayaran
-          <select
-            aria-label="Filter metode pembayaran"
-            value={method}
-            onChange={(e) => setMethod(e.target.value)}
-          >
-            <option value="">Semua pembayaran</option>
-            <option value="cash">Tunai</option>
-            <option value="qris_static">QRIS</option>
-            <option value="edc">EDC</option>
-          </select>
-        </label>
+        <div className="reportControlFields">
+          <label>
+            <span>Dari</span>
+            <input
+              aria-label="Dari tanggal"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>Sampai</span>
+            <input
+              aria-label="Sampai tanggal"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>Pembayaran</span>
+            <select
+              aria-label="Filter metode pembayaran"
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+            >
+              <option value="">Semua pembayaran</option>
+              <option value="cash">Tunai</option>
+              <option value="qris_static">QRIS</option>
+              <option value="edc">EDC</option>
+            </select>
+          </label>
+        </div>
       </section>
       <ErrorLine error={error} />
       {data && (
@@ -810,9 +814,21 @@ type DiscountPreset = {
   label: string;
   type: 'fixed' | 'percent';
   value: number;
+  categoryIds?: string[];
+  autoApply?: boolean;
+  active?: boolean;
+  maxDiscount?: number;
+  startDate?: string;
+  endDate?: string;
 };
 
-function DiscountPresetEditor({ value }: { value: DiscountPreset[] }) {
+function DiscountPresetEditor({
+  value,
+  categories = [],
+}: {
+  value: DiscountPreset[];
+  categories?: Row[];
+}) {
   const [presets, setPresets] = useState<DiscountPreset[]>(value);
   const update = (id: string, next: Partial<DiscountPreset>) =>
     setPresets((current) =>
@@ -820,12 +836,21 @@ function DiscountPresetEditor({ value }: { value: DiscountPreset[] }) {
         preset.id === id ? { ...preset, ...next } : preset,
       ),
     );
+  const toggleCategory = (preset: DiscountPreset, categoryId: string) => {
+    const currentIds = preset.categoryIds ?? [];
+    const nextIds = currentIds.includes(categoryId)
+      ? currentIds.filter((item) => item !== categoryId)
+      : [...currentIds, categoryId];
+    update(preset.id, {
+      categoryIds: nextIds.length > 0 ? nextIds : undefined,
+    });
+  };
   return (
     <fieldset className="discountPresetSettings">
-      <legend>Preset diskon kasir</legend>
+      <legend>Preset & diskon otomatis per kategori</legend>
       <p className="footnote">
-        Simpan diskon yang sering dipakai agar kasir cukup memilih, tanpa
-        mengetik ulang.
+        Atur diskon manual maupun diskon otomatis untuk seluruh menu atau
+        kategori tertentu. Perubahan aturan tidak mengubah transaksi lama.
       </p>
       <input
         type="hidden"
@@ -836,61 +861,212 @@ function DiscountPresetEditor({ value }: { value: DiscountPreset[] }) {
         <p className="muted">Belum ada preset diskon.</p>
       ) : (
         <div className="discountPresetRows">
-          {presets.map((preset, index) => (
-            <div className="discountPresetRow" key={preset.id}>
-              <label>
-                <span>Nama preset {index + 1}</span>
-                <input
-                  value={preset.label}
-                  required
-                  maxLength={80}
-                  onChange={(event) =>
-                    update(preset.id, { label: event.target.value })
-                  }
-                />
-              </label>
-              <label>
-                <span>Tipe</span>
-                <select
-                  value={preset.type}
-                  onChange={(event) =>
-                    update(preset.id, {
-                      type: event.target.value as DiscountPreset['type'],
-                    })
-                  }
-                >
-                  <option value="percent">Persen</option>
-                  <option value="fixed">Nominal</option>
-                </select>
-              </label>
-              <label>
-                <span>{preset.type === 'percent' ? 'Persen' : 'Nominal'}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={preset.type === 'percent' ? 100 : 100_000_000}
-                  step="1"
-                  required
-                  value={preset.value}
-                  onChange={(event) =>
-                    update(preset.id, { value: Number(event.target.value) })
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                aria-label={`Hapus preset ${preset.label || index + 1}`}
-                onClick={() =>
-                  setPresets((current) =>
-                    current.filter((item) => item.id !== preset.id),
-                  )
-                }
-              >
-                Hapus
-              </button>
-            </div>
-          ))}
+          {presets.map((preset, index) => {
+            const selectedCategories = preset.categoryIds ?? [];
+            return (
+              <div className="discountPresetCard" key={preset.id}>
+                <div className="discountPresetCardHeader">
+                  <div className="discountPresetCardTitle">
+                    <strong>Preset diskon {index + 1}</strong>
+                    <span
+                      className={`badge ${
+                        preset.active === false
+                          ? 'voided'
+                          : preset.autoApply
+                            ? 'ready'
+                            : 'paid'
+                      }`}
+                    >
+                      {preset.active === false
+                        ? 'Nonaktif'
+                        : preset.autoApply
+                          ? 'Otomatis'
+                          : 'Manual'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="discountPresetDeleteBtn"
+                    aria-label={`Hapus preset ${preset.label || index + 1}`}
+                    onClick={() =>
+                      setPresets((current) =>
+                        current.filter((item) => item.id !== preset.id),
+                      )
+                    }
+                  >
+                    Hapus
+                  </button>
+                </div>
+
+                <div className="discountPresetRow">
+                  <label>
+                    <span>Nama preset {index + 1}</span>
+                    <input
+                      value={preset.label}
+                      placeholder="Contoh: Promo kopi pagi"
+                      required
+                      maxLength={80}
+                      onChange={(event) =>
+                        update(preset.id, { label: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>Tipe potongan</span>
+                    <select
+                      value={preset.type}
+                      onChange={(event) =>
+                        update(preset.id, {
+                          type: event.target.value as DiscountPreset['type'],
+                        })
+                      }
+                    >
+                      <option value="percent">Persen (%)</option>
+                      <option value="fixed">Nominal (Rp)</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>
+                      {preset.type === 'percent'
+                        ? 'Persen (%)'
+                        : 'Nominal (Rp)'}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={preset.type === 'percent' ? 100 : 100_000_000}
+                      step="1"
+                      required
+                      value={preset.value}
+                      onChange={(event) =>
+                        update(preset.id, { value: Number(event.target.value) })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="discountPresetOptionsGrid">
+                  <label>
+                    <span>Cara penerapan</span>
+                    <select
+                      value={preset.autoApply ? 'auto' : 'manual'}
+                      onChange={(event) =>
+                        update(preset.id, {
+                          autoApply:
+                            event.target.value === 'auto' ? true : undefined,
+                        })
+                      }
+                    >
+                      <option value="manual">Manual (dipilih kasir)</option>
+                      <option value="auto">Otomatis diterapkan</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Status</span>
+                    <select
+                      value={preset.active === false ? 'inactive' : 'active'}
+                      onChange={(event) =>
+                        update(preset.id, {
+                          active:
+                            event.target.value === 'inactive'
+                              ? false
+                              : undefined,
+                        })
+                      }
+                    >
+                      <option value="active">Aktif</option>
+                      <option value="inactive">Nonaktif</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Maks. potongan (Rp)</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={100_000_000}
+                      step="1"
+                      placeholder="Tanpa batas"
+                      value={preset.maxDiscount ?? ''}
+                      onChange={(event) => {
+                        const raw = event.target.value.trim();
+                        update(preset.id, {
+                          maxDiscount:
+                            raw && Number(raw) > 0 ? Number(raw) : undefined,
+                        });
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="discountPresetDatesGrid">
+                  <label>
+                    <span>Berlaku mulai (opsional)</span>
+                    <input
+                      type="date"
+                      value={preset.startDate ?? ''}
+                      onChange={(event) =>
+                        update(preset.id, {
+                          startDate: event.target.value || undefined,
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>Berlaku sampai (opsional)</span>
+                    <input
+                      type="date"
+                      value={preset.endDate ?? ''}
+                      onChange={(event) =>
+                        update(preset.id, {
+                          endDate: event.target.value || undefined,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                {categories.length > 0 && (
+                  <div className="discountPresetCategories">
+                    <span>Cakupan kategori menu</span>
+                    <div
+                      className="discountCategoryPills"
+                      role="group"
+                      aria-label={`Kategori untuk ${preset.label || `preset ${index + 1}`}`}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={selectedCategories.length === 0}
+                        className={
+                          selectedCategories.length === 0 ? 'selected' : ''
+                        }
+                        onClick={() =>
+                          update(preset.id, { categoryIds: undefined })
+                        }
+                      >
+                        Semua kategori
+                      </button>
+                      {categories.map((cat) => {
+                        const checked = selectedCategories.includes(cat.id);
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            aria-pressed={checked}
+                            className={checked ? 'selected' : ''}
+                            onClick={() => toggleCategory(preset, cat.id)}
+                          >
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
       <button
@@ -919,6 +1095,7 @@ export function Settings() {
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
   const { me, refresh, can } = useApp();
+  const catalog = useData(can('catalog.read') ? '/catalog' : '');
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
@@ -1134,8 +1311,8 @@ export function Settings() {
                                 {logoUploading
                                   ? 'Memproses…'
                                   : currentLogo
-                                    ? 'Unggah Logo Baru'
-                                    : 'Unggah Berkas Logo'}
+                                    ? 'Unggah logo baru'
+                                    : 'Unggah berkas logo'}
                               </button>
                               {currentLogo !== halmitBrand.logoUrl && (
                                 <button
@@ -1150,7 +1327,7 @@ export function Settings() {
                                     setLogoUploadError('');
                                   }}
                                 >
-                                  Pakai Logo Bawaan
+                                  Pakai logo bawaan
                                 </button>
                               )}
                               {Boolean(currentLogo) && (
@@ -1166,7 +1343,7 @@ export function Settings() {
                                     setLogoUploadError('');
                                   }}
                                 >
-                                  Pakai Inisial
+                                  Pakai inisial
                                 </button>
                               )}
                             </div>
@@ -1290,7 +1467,7 @@ export function Settings() {
                               </svg>
                               {qrisUploading
                                 ? 'Memproses QRIS…'
-                                : 'Unggah Berkas QRIS'}
+                                : 'Unggah berkas QRIS'}
                             </button>
                             <p className="footnote">
                               Pilih berkas gambar QRIS merchant resmi (PNG, JPG,
@@ -1315,7 +1492,7 @@ export function Settings() {
                                     qrisFileInputRef.current?.click()
                                   }
                                 >
-                                  Pilih Berkas Lain
+                                  Pilih berkas lain
                                 </button>
                                 <button
                                   type="button"
@@ -1359,7 +1536,7 @@ export function Settings() {
                                   qrisFileInputRef.current?.click()
                                 }
                               >
-                                {qrisUploading ? 'Memproses…' : 'Ganti Gambar'}
+                                {qrisUploading ? 'Memproses…' : 'Ganti gambar'}
                               </button>
                               <button
                                 type="button"
@@ -1411,6 +1588,7 @@ export function Settings() {
                 <DiscountPresetEditor
                   key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
                   value={data.settings.discountPresets}
+                  categories={catalog.data?.categories ?? []}
                 />
                 <Field
                   label="Kebijakan stok saat penjualan"

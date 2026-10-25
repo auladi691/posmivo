@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { settingsSchema } from './core.js';
+import {
+  evaluateDiscountPreset,
+  selectAutomaticDiscountPreset,
+  settingsSchema,
+} from './core.js';
 
 describe('pengaturan QRIS utama', () => {
   it('memberi nama bawaan untuk pengaturan lama', () => {
@@ -112,6 +116,51 @@ describe('pengaturan preset diskon', () => {
         ],
       }).success,
     ).toBe(false);
+  });
+
+  it('menerima aturan diskon otomatis per kategori beserta batas maksimal dan periode', () => {
+    const catKopi = '33333333-3333-4333-8333-333333333333';
+    const catSnack = '44444444-4444-4444-8444-444444444444';
+    const settings = settingsSchema.parse({
+      name: 'Kedai uji',
+      discountPresets: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          label: 'Promo Kopi Pagi',
+          type: 'percent',
+          value: 20,
+          categoryIds: [catKopi],
+          autoApply: true,
+          active: true,
+          maxDiscount: 10000,
+          startDate: '2026-01-01',
+          endDate: '2026-12-31',
+        },
+      ],
+    });
+    const preset = settings.discountPresets[0]!;
+    expect(preset.categoryIds).toEqual([catKopi]);
+    expect(preset.autoApply).toBe(true);
+
+    const evalResult = evaluateDiscountPreset(
+      preset,
+      [
+        { categoryId: catKopi, lineTotal: 60000 },
+        { categoryId: catSnack, lineTotal: 40000 },
+      ],
+      '2026-06-15',
+    );
+    expect(evalResult.applicable).toBe(true);
+    expect(evalResult.eligibleSubtotal).toBe(60000);
+    // 20% of 60.000 = 12.000, capped by maxDiscount 10.000
+    expect(evalResult.discountTotal).toBe(10000);
+
+    const autoSelected = selectAutomaticDiscountPreset(
+      settings.discountPresets,
+      [{ categoryId: catSnack, lineTotal: 40000 }],
+      '2026-06-15',
+    );
+    expect(autoSelected).toBeNull();
   });
 });
 

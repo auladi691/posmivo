@@ -7,10 +7,16 @@ import {
   type FulfillmentStatus,
 } from '@pos/contracts';
 import { z } from 'zod';
-import { paymentFields, preparePayments, savePayments } from '../payment.js';
+import {
+  ensureSplitBillColumns,
+  paymentFields,
+  preparePayments,
+  savePayments,
+} from '../payment.js';
 import { enqueueAutomaticPrintJobs } from './printing.js';
 import {
   audit,
+  evaluateDiscountPreset,
   fail,
   feature,
   id,
@@ -18,6 +24,7 @@ import {
   mutate,
   permission,
   routeId,
+  selectAutomaticDiscountPreset,
   settingsSchema,
 } from '../core.js';
 
@@ -34,6 +41,8 @@ const cartSchema = z.object({
     .min(1)
     .max(100),
   discount: money.default(0),
+  discountPresetId: id.optional(),
+  autoDiscount: z.boolean().optional(),
   discountLabel: z.string().trim().max(80).default(''),
   discountType: z.enum(['', 'fixed', 'percent']).default(''),
   discountValue: z.number().min(0).max(100_000_000).default(0),
@@ -51,13 +60,22 @@ const checkoutSchema = cartSchema.extend({
 });
 const tableOrderSchema = cartSchema.extend({
   deviceId: id,
-  tableNumber: z.string().trim().min(1).max(24),
+  tableNumber: z.string().trim().max(24).default(''),
   guestCount: z.coerce.number().int().min(1).max(99).default(1),
+});
+const splitItemInput = z.object({
+  orderItemId: id,
+  quantity: z.number().int().min(1).max(999),
 });
 const tablePaymentSchema = z.object({
   deviceId: id,
   ...paymentFields,
   expectedTotal: money,
+  splitMode: z.enum(['full', 'item', 'equal', 'amount']).default('full'),
+  splitAmount: money.optional(),
+  splitCount: z.number().int().min(2).max(50).optional(),
+  splitNote: z.string().trim().max(160).default(''),
+  splitItems: z.array(splitItemInput).max(100).optional(),
 });
 
 async function quote(
@@ -145,6 +163,7 @@ async function quote(
     subtotal += lineTotal;
     lines.push({
       productId: product.id,
+      categoryId: (product.category_id as string | null) ?? null,
       recipeId: product.recipe_id ?? null,
       name: product.name,
       quantity: item.quantity,
@@ -154,9 +173,70 @@ async function quote(
       options,
     });
   }
-  if (data.discount > subtotal) fail(400, 'Diskon melebihi subtotal.');
-  if (data.discount > 0) permission(req, 'sales.discount');
-  const net = subtotal - data.discount,
+  const [outletClock] = await sql`
+    select to_char(
+      (now() at time zone coalesce(
+        (select timezone from outlets where id=${req.user.outletId}),
+        'Asia/Jakarta'
+      ))::date,
+      'YYYY-MM-DD'
+    ) as today
+  `;
+  const today = String(
+    outletClock?.today ?? new Date().toISOString().slice(0, 10),
+  );
+  let discountTotal = data.discount;
+  let discountLabel = data.discountLabel;
+  let discountType = data.discountType;
+  let discountValue = data.discountValue;
+  let discountPresetId: string | null = null;
+  let eligibleDiscountSubtotal = subtotal;
+
+  if (data.discountPresetId) {
+    const preset = settings.discountPresets.find(
+      (item) => item.id === data.discountPresetId,
+    );
+    if (!preset)
+      fail(
+        409,
+        'Preset diskon tidak ditemukan atau sudah diubah. Muat ulang kasir.',
+      );
+    const evaluated = evaluateDiscountPreset(preset, lines, today);
+    if (!evaluated.applicable)
+      fail(
+        409,
+        'Preset diskon tidak berlaku untuk kategori menu di keranjang saat ini.',
+      );
+    discountTotal = evaluated.discountTotal;
+    discountLabel = preset.label;
+    discountType = preset.type;
+    discountValue = preset.value;
+    discountPresetId = preset.id;
+    eligibleDiscountSubtotal = evaluated.eligibleSubtotal;
+  } else if (data.autoDiscount) {
+    const auto = selectAutomaticDiscountPreset(
+      settings.discountPresets,
+      lines,
+      today,
+    );
+    if (auto) {
+      discountTotal = auto.discountTotal;
+      discountLabel = auto.preset.label;
+      discountType = auto.preset.type;
+      discountValue = auto.preset.value;
+      discountPresetId = auto.preset.id;
+      eligibleDiscountSubtotal = auto.eligibleSubtotal;
+    } else {
+      discountTotal = 0;
+      discountLabel = '';
+      discountType = '';
+      discountValue = 0;
+    }
+  }
+
+  if (discountTotal > subtotal) fail(400, 'Diskon melebihi subtotal.');
+  if (discountTotal > 0) permission(req, 'sales.discount');
+  const net = subtotal - discountTotal,
     serviceTotal = Math.round((net * settings.servicePercent) / 100),
     taxTotal = Math.round(((net + serviceTotal) * settings.taxPercent) / 100);
   const grandTotal = net + serviceTotal + taxTotal;
@@ -167,7 +247,12 @@ async function quote(
   return {
     lines,
     subtotal,
-    discountTotal: data.discount,
+    eligibleDiscountSubtotal,
+    discountTotal,
+    discountLabel,
+    discountType,
+    discountValue,
+    discountPresetId,
     serviceTotal,
     taxTotal,
     grandTotal,
@@ -175,6 +260,19 @@ async function quote(
     settings,
     usage,
   };
+}
+
+async function orderItemPaidQuantityAvailable(sql: Sql) {
+  const [column] = await sql`
+    select exists (
+      select 1
+      from information_schema.columns
+      where table_schema = current_schema()
+        and table_name = 'order_items'
+        and column_name = 'paid_quantity'
+    ) as available
+  `;
+  return Boolean(column?.available);
 }
 
 async function orderItemNotesAvailable(sql: Sql) {
@@ -364,13 +462,47 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   app.get('/table-orders', async (req) => {
     permission(req, 'sales.create');
+    await ensureSplitBillColumns(app.sql);
+    const hasPaidQty = await orderItemPaidQuantityAvailable(app.sql);
+    const itemsSelect = hasPaidQty
+      ? `coalesce((select json_agg(json_build_object('id',oi.id,'product_id',oi.product_id,'product_name_snapshot',oi.product_name_snapshot,'note',oi.note,'quantity',oi.quantity,'paid_quantity',oi.paid_quantity,'unit_price',oi.unit_price,'line_total',oi.line_total,'modifiers',oi.modifiers) order by oi.id) from order_items oi where oi.order_id=o.id),'[]')`
+      : `coalesce((select json_agg(json_build_object('id',oi.id,'product_id',oi.product_id,'product_name_snapshot',oi.product_name_snapshot,'note',oi.note,'quantity',oi.quantity,'paid_quantity',0,'unit_price',oi.unit_price,'line_total',oi.line_total,'modifiers',oi.modifiers) order by oi.id) from order_items oi where oi.order_id=o.id),'[]')`;
+    const rows = await app.sql.unsafe(
+      `select o.*,
+        count(oi.id)::int as item_lines,
+        coalesce(sum(oi.quantity),0) as item_count,
+        coalesce((select sum(p.amount) from payments p where p.order_id=o.id and p.status='paid'),0) as paid_total,
+        (select count(*)::int from payments p where p.order_id=o.id and p.status='paid') as payment_count,
+        ${itemsSelect} as items,
+        coalesce((select json_agg(p order by p.paid_at,p.created_at,p.id) from payments p where p.order_id=o.id and p.status='paid'),'[]') as payments
+      from orders o
+      left join order_items oi on oi.order_id=o.id
+      where o.organization_id=$1
+        and o.outlet_id=$2
+        and o.status='open'
+      group by o.id
+      order by o.created_at`,
+      [req.user.organizationId, req.user.outletId],
+    );
     return {
-      orders:
-        await app.sql`select o.*,count(oi.id)::int as item_lines,coalesce(sum(oi.quantity),0) as item_count from orders o left join order_items oi on oi.order_id=o.id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='open' and o.order_type='dine_in' group by o.id order by o.created_at`,
+      orders: rows.map((row) => ({
+        ...row,
+        remaining_total: Math.max(
+          0,
+          Number(row.grand_total) - Number(row.paid_total ?? 0),
+        ),
+      })),
     };
   });
   app.post('/table-orders', async (req) => {
-    const d = tableOrderSchema.parse(req.body);
+    const rawBody =
+      typeof req.body === 'object' && req.body !== null
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const d = tableOrderSchema.parse({
+      ...rawBody,
+      orderType: rawBody.orderType === 'takeaway' ? 'takeaway' : 'dine_in',
+    });
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       const [device] =
@@ -380,26 +512,29 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum membuat tagihan meja.');
-      const q = await quote(tx, req, { ...d, orderType: 'dine_in' });
+      const q = await quote(tx, req, d);
       const [existing] =
-        await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`;
+        d.orderType === 'dine_in'
+          ? await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`
+          : [undefined];
       const orderId = existing?.id ?? randomUUID();
+      const prefix = d.orderType === 'dine_in' ? 'M' : 'S';
       const orderNumber =
         existing?.order_number ??
-        `M-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+        `${prefix}-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
       if (existing) {
-        const discountLabel = [existing.discount_label, d.discountLabel]
+        const discountLabel = [existing.discount_label, q.discountLabel]
           .filter(Boolean)
           .join(', ');
-        const discountType = !d.discountType
+        const discountType = !q.discountType
           ? existing.discount_type
-          : !existing.discount_type || existing.discount_type === d.discountType
-            ? d.discountType
+          : !existing.discount_type || existing.discount_type === q.discountType
+            ? q.discountType
             : 'mixed';
-        const discountValue = Number(existing.discount_value) + d.discountValue;
+        const discountValue = Number(existing.discount_value) + q.discountValue;
         await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
       } else
-        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},'dine_in',${d.tableNumber},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
+        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
       const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
       const [order] = await tx`select * from orders where id=${orderId}`;
       await enqueueAutomaticPrintJobs(tx, req, {
@@ -416,9 +551,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         orderId,
         {
           tableNumber: d.tableNumber,
+          orderType: d.orderType,
           guestCount: d.guestCount,
           customerName: d.customerName,
-          discountLabel: d.discountLabel,
+          discountLabel: q.discountLabel,
         },
       );
       return { ...order, ticketItemIds };
@@ -426,6 +562,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   app.post('/table-orders/:id/pay', async (req) => {
     const d = tablePaymentSchema.parse(req.body);
+    await ensureSplitBillColumns(app.sql);
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       const [device] =
@@ -436,47 +573,195 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum menerima pembayaran.');
       const [order] =
-        await tx`select * from orders where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' and order_type='dine_in'`;
+        await tx`select * from orders where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' for update`;
       if (!order) fail(404, 'Tagihan meja aktif tidak ditemukan.');
       if (Number(order.grand_total) !== d.expectedTotal)
         fail(409, 'Total tagihan meja berubah. Muat ulang pesanan.');
+      const [paidSummary] = await tx`
+        select coalesce(sum(amount), 0) as paid_total
+        from payments
+        where order_id = ${order.id} and status = 'paid'
+      `;
+      const alreadyPaid = Number(paidSummary?.paid_total ?? 0);
+      const remainingBefore = Number(order.grand_total) - alreadyPaid;
+      if (remainingBefore <= 0) fail(409, 'Tagihan ini sudah lunas.');
+
+      const hasPaidQty = await orderItemPaidQuantityAvailable(tx);
+      const orderItems = hasPaidQty
+        ? await tx`select id, product_id, product_name_snapshot, quantity, coalesce(paid_quantity, 0) as paid_quantity, unit_price, line_total from order_items where order_id=${order.id} order by id for update`
+        : await tx`select id, product_id, product_name_snapshot, quantity, 0::numeric as paid_quantity, unit_price, line_total from order_items where order_id=${order.id} order by id for update`;
+
+      let amountToPay = remainingBefore;
+      let splitNote = d.splitNote;
+      const resolvedSplitItems: Array<{
+        orderItemId: string;
+        name: string;
+        quantity: number;
+        amount: number;
+      }> = [];
+
+      if (d.splitMode === 'full') {
+        if (d.splitAmount !== undefined && d.splitAmount !== remainingBefore)
+          fail(400, 'Jumlah pembayaran penuh harus sesuai sisa tagihan.');
+        amountToPay = remainingBefore;
+      } else if (d.splitMode === 'item') {
+        if (!d.splitItems?.length)
+          fail(400, 'Pilih minimal satu item untuk dibagi.');
+        const requestedIds = d.splitItems.map((item) => item.orderItemId);
+        if (new Set(requestedIds).size !== requestedIds.length)
+          fail(400, 'Item bagi tagihan tidak boleh berulang.');
+        let unpaidSubtotal = 0;
+        for (const item of orderItems) {
+          const remQty = Math.max(
+            0,
+            Number(item.quantity) - Number(item.paid_quantity),
+          );
+          unpaidSubtotal += remQty * Number(item.unit_price);
+        }
+        if (unpaidSubtotal <= 0)
+          fail(
+            409,
+            'Seluruh item sudah dialokasikan. Gunakan bagi nominal untuk sisa tagihan.',
+          );
+        let selectedSubtotal = 0;
+        for (const reqItem of d.splitItems) {
+          const item = orderItems.find((row) => row.id === reqItem.orderItemId);
+          if (!item) fail(404, 'Item pesanan tidak ditemukan.');
+          const remQty = Math.max(
+            0,
+            Number(item.quantity) - Number(item.paid_quantity),
+          );
+          if (reqItem.quantity > remQty)
+            fail(
+              409,
+              `Jumlah ${item.product_name_snapshot} melebihi sisa item yang belum dibayar.`,
+            );
+          const itemSub = reqItem.quantity * Number(item.unit_price);
+          selectedSubtotal += itemSub;
+          resolvedSplitItems.push({
+            orderItemId: item.id,
+            name: String(item.product_name_snapshot),
+            quantity: reqItem.quantity,
+            amount: itemSub,
+          });
+        }
+        const isFinalItemSplit = selectedSubtotal >= unpaidSubtotal;
+        const computedItemAmount = isFinalItemSplit
+          ? remainingBefore
+          : Math.min(
+              remainingBefore - 1,
+              Math.max(
+                1,
+                Math.round(
+                  (selectedSubtotal / unpaidSubtotal) * remainingBefore,
+                ),
+              ),
+            );
+        if (
+          d.splitAmount !== undefined &&
+          d.splitAmount !== computedItemAmount
+        ) {
+          fail(400, 'Nominal bagi per item tidak sesuai perhitungan tagihan.');
+        }
+        amountToPay = computedItemAmount;
+        if (!splitNote) {
+          splitNote =
+            `Bagi per item (${resolvedSplitItems.map((i) => `${i.quantity}× ${i.name}`).join(', ')})`.slice(
+              0,
+              160,
+            );
+        }
+        if (hasPaidQty) {
+          for (const reqItem of d.splitItems) {
+            await tx`update order_items set paid_quantity=paid_quantity+${reqItem.quantity} where id=${reqItem.orderItemId} and order_id=${order.id}`;
+          }
+        }
+      } else if (d.splitMode === 'equal') {
+        const count = d.splitCount ?? 2;
+        const defaultEqual =
+          d.splitAmount ??
+          Math.max(
+            1,
+            Math.min(remainingBefore, Math.floor(remainingBefore / count)),
+          );
+        if (defaultEqual <= 0 || defaultEqual > remainingBefore)
+          fail(400, 'Nominal bagi rata harus di antara Rp 1 dan sisa tagihan.');
+        amountToPay = defaultEqual;
+        if (!splitNote) {
+          splitNote = d.splitCount
+            ? `Bagi rata (${d.splitCount} orang)`
+            : 'Bagi rata';
+        }
+      } else if (d.splitMode === 'amount') {
+        if (!d.splitAmount || d.splitAmount <= 0)
+          fail(400, 'Masukkan nominal pembayaran sebagian yang valid.');
+        if (d.splitAmount > remainingBefore)
+          fail(400, 'Nominal pembayaran melebihi sisa tagihan.');
+        amountToPay = d.splitAmount;
+        if (!splitNote) splitNote = 'Bagi nominal';
+      }
+
       const [organization] =
         await tx`select name,settings from organizations where id=${req.user.organizationId}`;
       const settings = settingsSchema.parse({
         name: organization!.name,
         ...organization!.settings,
       });
-      const parts = preparePayments(
-        req,
-        d,
-        Number(order.grand_total),
-        settings,
-      );
-      const usage = await usageForOpenTable(tx, order.id);
-      await tx`update orders set status='paid',cost_total=${usage.costTotal},shift_id=${shift?.id ?? null},cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
-      await consumeStock(
-        tx,
-        req,
-        usage.usage,
-        settings.allowNegativeStock,
-        order.id,
-      );
-      const change = await savePayments(tx, req, order.id, parts);
-      await enqueueAutomaticPrintJobs(tx, req, {
-        orderId: order.id,
-        orderNumber: order.order_number,
-        settings,
-        customer: true,
+      const parts = preparePayments(req, d, amountToPay, settings);
+      const change = await savePayments(tx, req, order.id, parts, {
+        splitMode: d.splitMode,
+        splitNote,
+        splitItems: resolvedSplitItems,
       });
-      await audit(tx, req, 'table_order.paid', 'order', order.id, {
-        tableNumber: order.table_number,
-        total: order.grand_total,
-        method: d.method,
-      });
+      const remainingAfter = remainingBefore - amountToPay;
+
+      if (remainingAfter === 0) {
+        if (hasPaidQty) {
+          await tx`update order_items set paid_quantity=quantity where order_id=${order.id}`;
+        }
+        const usage = await usageForOpenTable(tx, order.id);
+        await tx`update orders set status='paid',cost_total=${usage.costTotal},shift_id=coalesce(shift_id,${shift?.id ?? null}),cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
+        await consumeStock(
+          tx,
+          req,
+          usage.usage,
+          settings.allowNegativeStock,
+          order.id,
+        );
+        await enqueueAutomaticPrintJobs(tx, req, {
+          orderId: order.id,
+          orderNumber: order.order_number,
+          settings,
+          customer: true,
+        });
+        await audit(tx, req, 'table_order.paid', 'order', order.id, {
+          tableNumber: order.table_number,
+          total: order.grand_total,
+          paidAmount: amountToPay,
+          splitMode: d.splitMode,
+          method: d.method,
+        });
+      } else {
+        await tx`update orders set shift_id=coalesce(shift_id,${shift?.id ?? null}),cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
+        await audit(tx, req, 'table_order.split_paid', 'order', order.id, {
+          tableNumber: order.table_number,
+          total: order.grand_total,
+          paidAmount: amountToPay,
+          paidTotal: alreadyPaid + amountToPay,
+          remainingTotal: remainingAfter,
+          splitMode: d.splitMode,
+          splitNote,
+          method: d.method,
+        });
+      }
       return {
         id: order.id,
         orderNumber: order.order_number,
+        status: remainingAfter === 0 ? 'paid' : 'open',
         total: Number(order.grand_total),
+        paidAmount: amountToPay,
+        paidTotal: alreadyPaid + amountToPay,
+        remainingTotal: remainingAfter,
         change,
       };
     });
@@ -484,11 +769,20 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.post('/table-orders/:id/cancel', async (req) => {
     permission(req, 'sales.create');
     return mutate(app.sql, req, async (tx) => {
-      const [order] =
-        await tx`update orders set status='voided',updated_at=now() where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' and order_type='dine_in' returning *`;
-      if (!order) fail(404, 'Tagihan meja aktif tidak ditemukan.');
-      await audit(tx, req, 'table_order.cancelled', 'order', order.id, {
-        tableNumber: order.table_number,
+      const orderId = routeId(req);
+      const [existing] =
+        await tx`select * from orders where id=${orderId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' for update`;
+      if (!existing) fail(404, 'Tagihan meja aktif tidak ditemukan.');
+      const [paidCount] =
+        await tx`select count(*)::int as count from payments where order_id=${orderId} and status='paid'`;
+      if (Number(paidCount?.count ?? 0) > 0)
+        fail(
+          409,
+          'Tagihan ini sudah memiliki pembayaran sebagian. Gunakan pembatalan/refund transaksi oleh manajer atau pemilik.',
+        );
+      await tx`update orders set status='voided',updated_at=now() where id=${orderId}`;
+      await audit(tx, req, 'table_order.cancelled', 'order', existing.id, {
+        tableNumber: existing.table_number,
       });
       return { ok: true };
     });
@@ -645,6 +939,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   app.post('/sales', async (req) => {
     const d = checkoutSchema.parse(req.body);
+    await ensureSplitBillColumns(app.sql);
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       const [device] =
@@ -659,12 +954,15 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         fail(409, 'Harga berubah. Periksa ulang total pesanan.');
       const parts = preparePayments(req, d, q.grandTotal, q.settings);
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${d.discountLabel},${d.discountType},${d.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
+      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
       const ticketItemIds = await insertOrderItems(
         tx,
         d.transactionId,
         q.lines,
       );
+      if (await orderItemPaidQuantityAvailable(tx)) {
+        await tx`update order_items set paid_quantity=quantity where order_id=${d.transactionId}`;
+      }
       await consumeStock(
         tx,
         req,
@@ -684,7 +982,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         total: q.grandTotal,
         method: d.method,
         customerName: d.customerName,
-        discountLabel: d.discountLabel,
+        discountLabel: q.discountLabel,
       });
       return {
         id: d.transactionId,
@@ -722,9 +1020,9 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       return {
         order,
         items:
-          await app.sql`select oi.*,p.category_id,c.name as category_name from order_items oi join products p on p.id=oi.product_id left join categories c on c.id=p.category_id where oi.order_id=${order.id}`,
+          await app.sql`select oi.*,p.category_id,c.name as category_name from order_items oi join products p on p.id=oi.product_id left join categories c on c.id=p.category_id where oi.order_id=${order.id} order by oi.id`,
         payments:
-          await app.sql`select * from payments where order_id=${order.id}`,
+          await app.sql`select * from payments where order_id=${order.id} order by paid_at,created_at,id`,
         materials,
         materialStatus,
       };
@@ -766,7 +1064,11 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [o] =
         await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId}`;
       if (!o) fail(404, 'Pesanan tidak ditemukan.');
-      if (o.status !== 'paid')
+      const [paidCount] =
+        await tx`select count(*)::int as count from payments where order_id=${o.id} and status='paid'`;
+      const hasPartialPayment =
+        o.status === 'open' && Number(paidCount?.count ?? 0) > 0;
+      if (o.status !== 'paid' && !hasPartialPayment)
         fail(409, 'Pesanan sudah dibatalkan atau dikembalikan.');
       if (d.type === 'void' && o.fulfillment !== 'queued')
         fail(409, 'Pesanan sudah diproses. Gunakan refund.');

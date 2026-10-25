@@ -1172,6 +1172,172 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     await db.client`update orders set shift_id=null where id=${transactionId}`;
     await call('PUT', '/settings', current);
   });
+  it('supports automatic category discounts and split bill partial payments without double counting stock or shift cash', async () => {
+    const currentSettings = (await call('GET', '/settings')).json().settings;
+    const catRes = await call('POST', '/categories', { name: 'Kopi Spesial' });
+    expect(catRes.statusCode, catRes.body).toBe(200);
+    const catId = catRes.json().id;
+
+    const coffeeProdRes = await call('POST', '/products', {
+      name: 'Kopi Susu Gula Aren',
+      price: 30000,
+      categoryId: catId,
+    });
+    expect(coffeeProdRes.statusCode, coffeeProdRes.body).toBe(200);
+    const coffeeProdId = coffeeProdRes.json().id;
+    expect(
+      (
+        await call('PUT', `/products/${coffeeProdId}/recipe`, {
+          items: [{ ingredientId: ingredient, quantity: 10 }],
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const presetId = randomUUID();
+    const updatedSettings = await call('PUT', '/settings', {
+      ...currentSettings,
+      discountPresets: [
+        {
+          id: presetId,
+          label: 'Diskon Kategori Kopi 10%',
+          type: 'percent',
+          value: 10,
+          categoryIds: [catId],
+          autoApply: true,
+          active: true,
+        },
+      ],
+    });
+    expect(updatedSettings.statusCode, updatedSettings.body).toBe(200);
+
+    // Quote with 1 Kopi Susu (30.000, in catId) + 1 Espresso (20.000, no category)
+    // Auto category discount should only apply 10% to 30.000 = 3.000 -> net 47.000
+    const quoteRes = await call('POST', '/sales/quote', {
+      items: [
+        { productId: coffeeProdId, quantity: 1 },
+        { productId: product, quantity: 1 },
+      ],
+      discountPresetId: presetId,
+    });
+    expect(quoteRes.statusCode, quoteRes.body).toBe(200);
+    expect(quoteRes.json().subtotal).toBe(50000);
+    expect(quoteRes.json().eligibleDiscountSubtotal).toBe(30000);
+    expect(quoteRes.json().discountTotal).toBe(3000);
+    expect(quoteRes.json().grandTotal).toBe(47000);
+
+    // Open a table bill with this category discount
+    const stockBefore = Number(
+      (await call('GET', '/inventory')).json().ingredients[0].balance,
+    );
+    const tableRes = await call('POST', '/table-orders', {
+      deviceId: device,
+      tableNumber: '19',
+      guestCount: 2,
+      items: [
+        { productId: coffeeProdId, quantity: 1 },
+        { productId: product, quantity: 1 },
+      ],
+      discountPresetId: presetId,
+    });
+    expect(tableRes.statusCode, tableRes.body).toBe(200);
+    const splitOrderId = tableRes.json().id;
+    expect(Number(tableRes.json().grand_total)).toBe(47000);
+
+    // Fetch open table orders to get order_items IDs
+    const openTabs = (await call('GET', '/table-orders')).json().orders;
+    const openTab = openTabs.find((o: { id: string }) => o.id === splitOrderId);
+    expect(openTab).toBeTruthy();
+    expect(openTab.remaining_total).toBe(47000);
+    const firstItem = openTab.items.find(
+      (i: { product_id: string }) => i.product_id === coffeeProdId,
+    );
+    expect(firstItem).toBeTruthy();
+
+    // Split payment #1: Pay per item for Kopi Susu (proportional share of 47.000 is round(30000/50000 * 47000) = 28.200)
+    const splitKey1 = randomUUID();
+    const payPart1 = await call(
+      'POST',
+      `/table-orders/${splitOrderId}/pay`,
+      {
+        deviceId: device,
+        method: 'cash',
+        tendered: 30000,
+        expectedTotal: 47000,
+        splitMode: 'item',
+        splitAmount: 28200,
+        splitItems: [{ orderItemId: firstItem.id, quantity: 1 }],
+      },
+      owner,
+      splitKey1,
+    );
+    expect(payPart1.statusCode, payPart1.body).toBe(200);
+    expect(payPart1.json()).toMatchObject({
+      status: 'open',
+      total: 47000,
+      paidAmount: 28200,
+      paidTotal: 28200,
+      remainingTotal: 18800,
+      change: 1800,
+    });
+
+    // Stock must not be deducted while order is still open
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(stockBefore);
+
+    // Simple cancel must be blocked because partial payment exists
+    expect(
+      (await call('POST', `/table-orders/${splitOrderId}/cancel`, {}))
+        .statusCode,
+    ).toBe(409);
+
+    // Split payment #2: Pay remaining 18.800 by nominal
+    const splitKey2 = randomUUID();
+    const payPart2 = await call(
+      'POST',
+      `/table-orders/${splitOrderId}/pay`,
+      {
+        deviceId: device,
+        method: 'cash',
+        tendered: 20000,
+        expectedTotal: 47000,
+        splitMode: 'amount',
+        splitAmount: 18800,
+      },
+      owner,
+      splitKey2,
+    );
+    expect(payPart2.statusCode, payPart2.body).toBe(200);
+    expect(payPart2.json()).toMatchObject({
+      status: 'paid',
+      total: 47000,
+      paidAmount: 18800,
+      paidTotal: 47000,
+      remainingTotal: 0,
+      change: 1200,
+    });
+
+    // Now stock is deducted exactly once (10g + 18g = 28g)
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(stockBefore - 28);
+
+    // Editing or removing the preset later must not alter historical order discount snapshot
+    await call('PUT', '/settings', currentSettings);
+    const paidDetail = (await call('GET', `/sales/${splitOrderId}`)).json();
+    expect(paidDetail.order.discount_label).toBe('Diskon Kategori Kopi 10%');
+    expect(Number(paidDetail.order.discount_total)).toBe(3000);
+    expect(paidDetail.payments).toHaveLength(2);
+
+    // Unlink shift_id and restore stock so subsequent shift reconciliation test sees its exact expected baseline
+    await db.client`update orders set shift_id=null where id=${splitOrderId}`;
+    await call('POST', '/inventory/movements', {
+      ingredientId: ingredient,
+      type: 'receiving',
+      quantity: 28,
+      reason: 'Restore after split bill test',
+    });
+  });
   it('closes cash shift with reconciliation and records audit', async () => {
     expect(
       (

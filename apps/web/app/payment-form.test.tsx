@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PaymentForm } from './payment-form';
+import { computeSplitItemAmount, PaymentForm } from './payment-form';
 
 describe('PaymentForm', () => {
   let container: HTMLDivElement;
@@ -162,5 +162,105 @@ describe('PaymentForm', () => {
       }),
     );
     expect(pay.mock.calls[0]![0].payments[0]).not.toHaveProperty('accountId');
+  });
+
+  it('mendukung bagi tagihan per item dan bagi rata hingga lunas ke rupiah terakhir', async () => {
+    const items = [
+      {
+        id: 'item-1',
+        name: 'Espresso',
+        quantity: 2,
+        paidQuantity: 0,
+        unitPrice: 20000,
+      },
+      {
+        id: 'item-2',
+        name: 'Croissant',
+        quantity: 1,
+        paidQuantity: 0,
+        unitPrice: 15000,
+      },
+    ];
+    // Total with tax/service = 60.500 (subtotal 55.000 + 10% 5.500)
+    const part1 = computeSplitItemAmount(items, { 'item-1': 1 }, 60500);
+    expect(part1.amountToPay).toBe(22000);
+    expect(part1.isFinalItemSplit).toBe(false);
+
+    // Remaining items after 1 Espresso is paid
+    const itemsAfter = [
+      {
+        id: 'item-1',
+        name: 'Espresso',
+        quantity: 2,
+        paidQuantity: 1,
+        unitPrice: 20000,
+      },
+      {
+        id: 'item-2',
+        name: 'Croissant',
+        quantity: 1,
+        paidQuantity: 0,
+        unitPrice: 15000,
+      },
+    ];
+    const part2 = computeSplitItemAmount(
+      itemsAfter,
+      { 'item-1': 1, 'item-2': 1 },
+      60500 - part1.amountToPay,
+    );
+    expect(part2.isFinalItemSplit).toBe(true);
+    expect(part1.amountToPay + part2.amountToPay).toBe(60500);
+
+    const pay = vi.fn().mockResolvedValue(undefined);
+    await act(async () =>
+      root.render(
+        <PaymentForm
+          total={100000}
+          paidTotal={0}
+          allowSplit
+          splitItems={items}
+          qrisLabel="QRIS Halmit"
+          qrisUrl="/images/qris.png"
+          hasCash
+          hasQris
+          pay={pay}
+          busy={false}
+        />,
+      ),
+    );
+
+    const modeButtons = container.querySelectorAll<HTMLButtonElement>(
+      '.splitModeSelector button',
+    );
+    const equalBtn = Array.from(modeButtons).find(
+      (b) => b.textContent?.trim() === 'Bagi rata',
+    );
+    await act(async () => {
+      equalBtn?.click();
+    });
+
+    const threePeopleBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('.splitCountPills button'),
+    ).find((b) => b.textContent?.includes('3 orang'));
+    await act(async () => {
+      threePeopleBtn?.click();
+    });
+
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        );
+    });
+
+    expect(pay).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'cash',
+        splitMode: 'equal',
+        splitCount: 3,
+        splitAmount: 33333,
+      }),
+    );
   });
 });

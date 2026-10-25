@@ -383,10 +383,6 @@ export function Catalog() {
                 min={0}
                 value={selected?.price}
               />
-              <ProductImageField
-                key={selected?.id ?? 'new'}
-                initialUrl={selected?.image_url ?? ''}
-              />
               <Field
                 label="Kategori"
                 name="categoryId"
@@ -410,6 +406,10 @@ export function Catalog() {
                 ]}
               />
             </div>
+            <ProductImageField
+              key={selected?.id ?? 'new'}
+              initialUrl={selected?.image_url ?? ''}
+            />
           </Form>
         </Modal>
       )}

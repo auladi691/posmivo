@@ -39,9 +39,9 @@ Foto mesin espresso menghubungkan login dengan pekerjaan kedai. Foto ilustratif,
 bukan klaim foto outlet pengguna. Form putih berada di kanan pada desktop dan
 tablet; pada ponsel foto dipadatkan di atas form.
 
-Foto oleh [Andrew Tanglao di Unsplash](https://unsplash.com/photos/OuJDvYPgG2E),
+Foto dari [Unsplash](https://unsplash.com/photos/person-pouring-water-on-clear-glass-mug-52zdoe8-kF0),
 digunakan berdasarkan [Unsplash License](https://unsplash.com/license).
-Aset disimpan lokal di `apps/web/public/images/login-coffee.webp`, sekitar 69 KB,
+Aset disimpan lokal di `apps/web/public/images/login-coffee.webp`,
 sehingga login tidak perlu meminta foto dari situs eksternal.
 
 Lapisan hitam 58% menjaga teks putih tetap terbaca bahkan pada piksel foto putih:

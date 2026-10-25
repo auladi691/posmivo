@@ -14,7 +14,10 @@ import { DineInPicker } from './dine-in-picker';
 import {
   calculateDiscount,
   DiscountControl,
+  type DiscountPreset,
   type DiscountType,
+  evaluateCartDiscountPreset,
+  selectAutomaticCartDiscount,
   validateDiscount,
 } from './discount-control';
 import { defaultTableCount } from '@pos/contracts';
@@ -69,6 +72,7 @@ export function Cashier() {
     [fixedDiscount, setFixedDiscount] = useState(0),
     [percentInput, setPercentInput] = useState(''),
     [discountPresetId, setDiscountPresetId] = useState(''),
+    [manualDiscountOverride, setManualDiscountOverride] = useState(false),
     [fixedDiscountError, setFixedDiscountError] = useState(''),
     [orderType, setOrderType] = useState('takeaway'),
     [tableNumber, setTableNumber] = useState(''),
@@ -181,29 +185,45 @@ export function Cashier() {
     optionIds: c.options.map((o: Row) => o.id),
     note: c.note ?? '',
   }));
-  const subtotal = cart.reduce(
-    (s, c) =>
-      s +
+  const cartDiscountLines = cart.map((c) => ({
+    categoryId: (c.product.category_id as string | null) ?? null,
+    lineTotal:
       (Number(c.product.price) +
         c.options.reduce((n: number, o: Row) => n + Number(o.price), 0)) *
-        c.quantity,
-    0,
+      c.quantity,
+  }));
+  const subtotal = cartDiscountLines.reduce((s, c) => s + c.lineTotal, 0);
+  const discountPresets: DiscountPreset[] =
+    me.organization.settings.discountPresets ?? [];
+  const printSettings = me.organization.settings ?? {};
+  const autoPresetMatch =
+    !manualDiscountOverride && can('sales.discount') && cart.length > 0
+      ? selectAutomaticCartDiscount(discountPresets, cartDiscountLines)
+      : null;
+  const activePresetId = autoPresetMatch
+    ? autoPresetMatch.preset.id
+    : discountPresetId;
+  const selectedDiscountPreset = discountPresets.find(
+    (preset) => preset.id === activePresetId,
   );
-  const discount = calculateDiscount(
-    discountType,
-    fixedDiscount,
-    percentInput,
-    subtotal,
-  );
-  const discountError = can('sales.discount')
-    ? validateDiscount(
-        discountType,
-        fixedDiscount,
-        percentInput,
-        subtotal,
-        fixedDiscountError,
-      )
-    : '';
+  const selectedPresetEval = selectedDiscountPreset
+    ? evaluateCartDiscountPreset(selectedDiscountPreset, cartDiscountLines)
+    : null;
+  const discount = !can('sales.discount')
+    ? 0
+    : selectedPresetEval
+      ? selectedPresetEval.discountTotal
+      : calculateDiscount(discountType, fixedDiscount, percentInput, subtotal);
+  const discountError =
+    can('sales.discount') && !selectedDiscountPreset
+      ? validateDiscount(
+          discountType,
+          fixedDiscount,
+          percentInput,
+          subtotal,
+          fixedDiscountError,
+        )
+      : '';
 
   function resetDiscount() {
     setDiscountType('fixed');
@@ -211,9 +231,20 @@ export function Cashier() {
     setPercentInput('');
     setFixedDiscountError('');
     setDiscountPresetId('');
+    setManualDiscountOverride(false);
+  }
+
+  function clearDiscount() {
+    setDiscountType('fixed');
+    setFixedDiscount(0);
+    setPercentInput('');
+    setFixedDiscountError('');
+    setDiscountPresetId('');
+    setManualDiscountOverride(true);
   }
 
   function handleDiscountTypeChange(nextType: DiscountType) {
+    setManualDiscountOverride(true);
     setDiscountPresetId('');
     setDiscountType(nextType);
     if (nextType === 'fixed') {
@@ -223,25 +254,30 @@ export function Cashier() {
       setFixedDiscountError('');
     }
   }
-  const discountPresets = me.organization.settings.discountPresets ?? [];
-  const printSettings = me.organization.settings ?? {};
-  const selectedDiscountPreset = discountPresets.find(
-    (preset: Row) => preset.id === discountPresetId,
-  );
   const discountSnapshot = {
-    discountLabel: selectedDiscountPreset?.label ?? '',
-    discountType: discount > 0 ? discountType : '',
+    ...(selectedDiscountPreset && discount > 0
+      ? { discountPresetId: selectedDiscountPreset.id }
+      : {}),
+    discountLabel:
+      selectedDiscountPreset && discount > 0
+        ? selectedDiscountPreset.label
+        : '',
+    discountType:
+      discount > 0 ? (selectedDiscountPreset?.type ?? discountType) : '',
     discountValue:
       discount > 0
-        ? discountType === 'percent'
-          ? Number(percentInput || 0)
-          : fixedDiscount
+        ? selectedDiscountPreset
+          ? Number(selectedDiscountPreset.value)
+          : discountType === 'percent'
+            ? Number(percentInput || 0)
+            : fixedDiscount
         : 0,
   };
 
   function selectDiscountPreset(id: string) {
-    const preset = discountPresets.find((item: Row) => item.id === id);
+    const preset = discountPresets.find((item) => item.id === id);
     if (!preset) return;
+    setManualDiscountOverride(true);
     setDiscountPresetId(id);
     setDiscountType(preset.type);
     if (preset.type === 'percent') {
@@ -408,18 +444,118 @@ export function Cashier() {
             deviceId,
             method: d.method,
             payments: d.payments,
-            tendered: Number(d.tendered || quote!.grandTotal),
+            tendered: Number(d.tendered || d.splitAmount || quote!.grandTotal),
             confirmed: d.confirmed === 'on',
             reference: d.reference ?? '',
             expectedTotal: quote!.grandTotal,
+            ...(d.splitMode ? { splitMode: d.splitMode } : {}),
+            ...(d.splitAmount !== undefined
+              ? { splitAmount: Number(d.splitAmount) }
+              : {}),
+            ...(d.splitCount !== undefined
+              ? { splitCount: Number(d.splitCount) }
+              : {}),
+            ...(d.splitNote ? { splitNote: d.splitNote } : {}),
+            ...(d.splitItems ? { splitItems: d.splitItems } : {}),
           },
         );
+        if (result.status === 'open') {
+          const refreshed = await api('/table-orders');
+          reloadTables();
+          const updatedOrder = refreshed?.orders?.find(
+            (row: Row) => row.id === tablePayment.id,
+          ) ?? {
+            ...tablePayment,
+            paid_total: result.paidTotal,
+            remaining_total: result.remainingTotal,
+          };
+          setTablePayment(updatedOrder);
+          notify(
+            `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${
+              result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
+            } Sisa tagihan ${rupiah(result.remainingTotal)}.`,
+          );
+          changed();
+          return;
+        }
         if (printSettings.customerAutoPrint)
           setAutoPrintNotice('Struk pelanggan masuk antrean printer.');
         setReceipt(result);
         setTablePayment(null);
         setQuote(null);
         setCheckout(false);
+        changed();
+        return;
+      }
+      const isDirectSplitPartial =
+        Boolean(d.splitMode) &&
+        d.splitMode !== 'full' &&
+        Number(d.splitAmount || 0) > 0 &&
+        Number(d.splitAmount) < quote!.grandTotal;
+      if (isDirectSplitPartial) {
+        const deviceId = await registerDevice();
+        const opened = await api('/table-orders', 'POST', {
+          items,
+          discount,
+          ...discountSnapshot,
+          orderType,
+          tableNumber,
+          guestCount,
+          customerName,
+          note,
+          deviceId,
+        });
+        const mappedSplitItems = Array.isArray(d.splitItems)
+          ? d.splitItems
+              .map((reqItem: Row) => {
+                const match = /^cart-(\d+)$/.exec(String(reqItem.orderItemId));
+                const resolvedId = match
+                  ? opened.ticketItemIds?.[Number(match[1])]
+                  : reqItem.orderItemId;
+                return resolvedId
+                  ? {
+                      orderItemId: resolvedId,
+                      quantity: Number(reqItem.quantity),
+                    }
+                  : null;
+              })
+              .filter(Boolean)
+          : undefined;
+        const result = await api(`/table-orders/${opened.id}/pay`, 'POST', {
+          deviceId,
+          method: d.method,
+          payments: d.payments,
+          tendered: Number(d.tendered || d.splitAmount),
+          confirmed: d.confirmed === 'on',
+          reference: d.reference ?? '',
+          expectedTotal: Number(opened.grand_total),
+          splitMode: d.splitMode,
+          splitAmount: Number(d.splitAmount),
+          ...(d.splitCount !== undefined
+            ? { splitCount: Number(d.splitCount) }
+            : {}),
+          ...(d.splitNote ? { splitNote: d.splitNote } : {}),
+          ...(mappedSplitItems?.length ? { splitItems: mappedSplitItems } : {}),
+        });
+        setCart([]);
+        resetDiscount();
+        setCustomerName('');
+        setNote('');
+        const refreshed = await api('/table-orders');
+        reloadTables();
+        const updatedOrder = refreshed?.orders?.find(
+          (row: Row) => row.id === opened.id,
+        ) ?? {
+          ...opened,
+          paid_total: result.paidTotal,
+          remaining_total: result.remainingTotal,
+        };
+        setTablePayment(updatedOrder);
+        notify(
+          `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${
+            result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
+          } Sisa tagihan ${rupiah(result.remainingTotal)}.`,
+        );
         changed();
         return;
       }
@@ -845,7 +981,13 @@ export function Cashier() {
                     aria-haspopup="dialog"
                     onClick={() => setDiscountOpen(true)}
                   >
-                    {discount ? `Diskon · ${rupiah(discount)}` : 'Diskon'}
+                    {discount
+                      ? `${
+                          selectedDiscountPreset
+                            ? selectedDiscountPreset.label
+                            : 'Diskon'
+                        } · −${rupiah(discount)}`
+                      : 'Diskon'}
                   </button>
                 )}
               </div>
@@ -899,10 +1041,12 @@ export function Cashier() {
                     disabled={!!pending}
                     onDiscountTypeChange={handleDiscountTypeChange}
                     onFixedDiscountChange={(value) => {
+                      setManualDiscountOverride(true);
                       setDiscountPresetId('');
                       setFixedDiscount(value);
                     }}
                     onPercentInputChange={(value) => {
+                      setManualDiscountOverride(true);
                       setDiscountPresetId('');
                       setPercentInput(value);
                     }}
@@ -911,8 +1055,12 @@ export function Cashier() {
                       discountType === 'percent' ? discountError : ''
                     }
                     presets={discountPresets}
-                    selectedPresetId={discountPresetId}
+                    categories={data?.categories ?? []}
+                    cartLines={cartDiscountLines}
+                    selectedPresetId={activePresetId}
+                    isAutoApplied={Boolean(autoPresetMatch)}
                     onPresetSelect={selectDiscountPreset}
+                    onClearDiscount={clearDiscount}
                   />
                   <div className="formFooter">
                     <button
@@ -925,12 +1073,24 @@ export function Cashier() {
                   </div>
                 </Modal>
               )}
+              {discount > 0 && (
+                <div className="totalLine discountLine">
+                  <span className="subtotalCaption">
+                    <span>
+                      {selectedDiscountPreset
+                        ? `${autoPresetMatch ? 'Otomatis · ' : ''}${selectedDiscountPreset.label}`
+                        : 'Diskon'}
+                    </span>
+                  </span>
+                  <strong>− {rupiah(discount)}</strong>
+                </div>
+              )}
               <div className="totalLine">
                 <span className="subtotalCaption">
-                  <span>Subtotal</span>
+                  <span>{discount > 0 ? 'Subtotal bersih' : 'Subtotal'}</span>
                   <small>Sebelum pajak & layanan</small>
                 </span>
-                <strong>{rupiah(subtotal)}</strong>
+                <strong>{rupiah(Math.max(0, subtotal - discount))}</strong>
               </div>
               <button
                 className="primary full"
@@ -999,92 +1159,121 @@ export function Cashier() {
           {!tableData?.orders.length ? (
             <p className="muted">Belum ada pesanan yang menunggu pembayaran.</p>
           ) : (
-            tableData.orders.map((order: Row) => (
-              <div className="tableTab" key={order.id}>
-                <div>
-                  <strong>Meja {order.table_number}</strong>
-                  <small>
-                    {order.customer_name ? `${order.customer_name} · ` : ''}
-                    {order.guest_count} tamu · {order.item_count} item · belum
-                    dibayar
-                  </small>
-                  <small>{rupiah(order.grand_total)}</small>
-                </div>
-                <div className="rowActions">
-                  <button
-                    disabled={busy || !!pending}
-                    onClick={() => {
-                      setOrderType('dine_in');
-                      setTableNumber(order.table_number);
-                      setGuestCount(Number(order.guest_count));
-                      setCustomerName(order.customer_name ?? '');
-                      notify(
-                        `Menambah pesanan untuk Meja ${order.table_number}.`,
-                        'info',
-                      );
-                    }}
-                  >
-                    Tambah pesanan
-                  </button>
-                  {has('receipts') && (
-                    <select
-                      className="printSelect"
-                      aria-label={`Pilih dokumen untuk Meja ${order.table_number}`}
-                      defaultValue=""
-                      onChange={(event) => {
-                        const target = event.target.value as PrintTarget;
-                        if (target)
-                          window.open(
-                            buildPrintUrl(order.id, target),
-                            '_blank',
+            tableData.orders.map((order: Row) => {
+              const paidAmt = Number(order.paid_total ?? 0);
+              const remAmt = Math.max(0, Number(order.grand_total) - paidAmt);
+              return (
+                <div className="tableTab" key={order.id}>
+                  <div>
+                    <strong>
+                      {order.order_type === 'dine_in' && order.table_number
+                        ? `Meja ${order.table_number}`
+                        : `Pesanan ${order.order_number}`}
+                    </strong>
+                    <small>
+                      {order.customer_name ? `${order.customer_name} · ` : ''}
+                      {order.order_type === 'dine_in'
+                        ? `${order.guest_count} tamu · `
+                        : 'Bawa pulang · '}
+                      {order.item_count} item ·{' '}
+                      {paidAmt > 0
+                        ? `dibayar sebagian (${rupiah(paidAmt)})`
+                        : 'belum dibayar'}
+                    </small>
+                    <small>
+                      {paidAmt > 0
+                        ? `Sisa tagihan ${rupiah(remAmt)} dari ${rupiah(order.grand_total)}`
+                        : rupiah(order.grand_total)}
+                    </small>
+                  </div>
+                  <div className="rowActions">
+                    {order.order_type === 'dine_in' && (
+                      <button
+                        disabled={busy || !!pending}
+                        onClick={() => {
+                          setOrderType('dine_in');
+                          setTableNumber(order.table_number);
+                          setGuestCount(Number(order.guest_count));
+                          setCustomerName(order.customer_name ?? '');
+                          notify(
+                            `Menambah pesanan untuk Meja ${order.table_number}.`,
+                            'info',
                           );
-                        event.target.value = '';
-                      }}
-                    >
-                      <option value="" disabled>
-                        Cetak
-                      </option>
-                      <option value="customer">Tagihan pelanggan</option>
-                      <option value="staff">Tiket staf</option>
-                    </select>
-                  )}
-                  <button
-                    className="primary"
-                    disabled={busy || !!pending}
-                    onClick={() => payTable(order)}
-                  >
-                    Bayar
-                  </button>
-                  <button
-                    disabled={busy || !!pending}
-                    onClick={() =>
-                      confirm({
-                        title: `Batalkan tagihan Meja ${order.table_number}?`,
-                        description:
-                          'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
-                        actionLabel: 'Batalkan tagihan',
-                        successMessage: 'Tagihan meja dibatalkan.',
-                        action: async () => {
-                          try {
-                            setBusy(true);
-                            await api(
-                              `/table-orders/${order.id}/cancel`,
-                              'POST',
-                              {},
+                        }}
+                      >
+                        Tambah pesanan
+                      </button>
+                    )}
+                    {has('receipts') && (
+                      <select
+                        className="printSelect"
+                        aria-label={`Pilih dokumen untuk ${
+                          order.table_number
+                            ? `Meja ${order.table_number}`
+                            : order.order_number
+                        }`}
+                        defaultValue=""
+                        onChange={(event) => {
+                          const target = event.target.value as PrintTarget;
+                          if (target)
+                            window.open(
+                              buildPrintUrl(order.id, target),
+                              '_blank',
                             );
-                            changed();
-                          } finally {
-                            setBusy(false);
-                          }
-                        },
-                      })
-                    }
-                  >
-                    Batalkan
-                  </button>
+                          event.target.value = '';
+                        }}
+                      >
+                        <option value="" disabled>
+                          Cetak
+                        </option>
+                        <option value="customer">Tagihan pelanggan</option>
+                        <option value="staff">Tiket staf</option>
+                      </select>
+                    )}
+                    <button
+                      className="primary"
+                      disabled={busy || !!pending}
+                      onClick={() => payTable(order)}
+                    >
+                      {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                    </button>
+                    {paidAmt === 0 && (
+                      <button
+                        disabled={busy || !!pending}
+                        onClick={() =>
+                          confirm({
+                            title: `Batalkan tagihan ${
+                              order.table_number
+                                ? `Meja ${order.table_number}`
+                                : order.order_number
+                            }?`,
+                            description:
+                              'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
+                            actionLabel: 'Batalkan tagihan',
+                            successMessage: 'Tagihan meja dibatalkan.',
+                            action: async () => {
+                              try {
+                                setBusy(true);
+                                await api(
+                                  `/table-orders/${order.id}/cancel`,
+                                  'POST',
+                                  {},
+                                );
+                                changed();
+                              } finally {
+                                setBusy(false);
+                              }
+                            },
+                          })
+                        }
+                      >
+                        Batalkan
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </details>
       </div>
@@ -1214,7 +1403,43 @@ export function Cashier() {
                   </div>
                 </div>
                 <PaymentForm
+                  key={
+                    tablePayment
+                      ? `${tablePayment.id}-${tablePayment.paid_total ?? 0}`
+                      : 'cart-checkout'
+                  }
                   total={quote.grandTotal}
+                  paidTotal={
+                    tablePayment ? Number(tablePayment.paid_total ?? 0) : 0
+                  }
+                  allowSplit={!pending}
+                  existingPayments={
+                    tablePayment ? (tablePayment.payments ?? []) : []
+                  }
+                  splitItems={
+                    tablePayment
+                      ? (tablePayment.items ?? []).map((item: Row) => ({
+                          id: item.id,
+                          name: item.product_name_snapshot,
+                          quantity: Number(item.quantity),
+                          paidQuantity: Number(item.paid_quantity ?? 0),
+                          unitPrice: Number(item.unit_price),
+                          note: item.note ?? '',
+                        }))
+                      : cart.map((c, idx) => ({
+                          id: `cart-${idx}`,
+                          name: c.product.name,
+                          quantity: c.quantity,
+                          paidQuantity: 0,
+                          unitPrice:
+                            Number(c.product.price) +
+                            c.options.reduce(
+                              (sum: number, o: Row) => sum + Number(o.price),
+                              0,
+                            ),
+                          note: c.note ?? '',
+                        }))
+                  }
                   qrisLabel={me.organization.settings.qrisLabel}
                   qrisUrl={me.organization.settings.qrisImageUrl}
                   accounts={me.organization.settings.paymentAccounts ?? []}
@@ -1306,7 +1531,7 @@ export function Orders() {
                 <small className="cellSub">
                   {date(o.created_at)} ·{' '}
                   {o.order_type === 'dine_in'
-                    ? `Di sini · Meja ${o.table_number}`
+                    ? `Makan di sini · Meja ${o.table_number}`
                     : 'Bawa pulang'}
                 </small>
                 {o.note && <small className="cellSub">{o.note}</small>}
@@ -1437,6 +1662,29 @@ export function Orders() {
                     </div>
                   ))}
                 </div>
+                {detailData.payments?.length > 0 && (
+                  <>
+                    <h3>Rincian pembayaran</h3>
+                    <div className="detailList">
+                      {detailData.payments.map((payment: Row, idx: number) => (
+                        <div key={payment.id || idx}>
+                          <div>
+                            <strong>
+                              {paymentSourceLabel(
+                                payment.method,
+                                payment.provider_name,
+                              )}
+                            </strong>
+                            {payment.split_note && (
+                              <small>{payment.split_note}</small>
+                            )}
+                          </div>
+                          <strong>{rupiah(payment.amount)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
                 {detailData.materialStatus === 'hidden' ? (
                   <p className="muted">
                     Anda tidak memiliki izin untuk melihat penggunaan bahan.
@@ -1883,7 +2131,7 @@ export function Shifts() {
                   rupiah(Number(s.closing_cash) - Number(s.expected_cash)),
               },
               {
-                label: 'Aksi',
+                label: 'Tindakan',
                 render: (s) => (
                   <button onClick={() => setSelectedShiftId(s.id)}>
                     Lihat detail

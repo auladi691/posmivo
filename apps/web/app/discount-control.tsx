@@ -4,21 +4,144 @@ import { rupiah } from './lib';
 
 export type DiscountType = 'fixed' | 'percent';
 
+export type DiscountPreset = {
+  id: string;
+  label: string;
+  type: DiscountType;
+  value: number;
+  categoryIds?: string[];
+  autoApply?: boolean;
+  active?: boolean;
+  maxDiscount?: number;
+  startDate?: string;
+  endDate?: string;
+};
+
+export type CartDiscountLine = {
+  categoryId?: string | null;
+  lineTotal: number;
+};
+
 export const PERCENT_PRESETS = [5, 10, 15, 20, 50, 100] as const;
+
+export function isPresetActiveOnDate(
+  preset: DiscountPreset,
+  today = new Date().toISOString().slice(0, 10),
+): boolean {
+  if (preset.active === false) return false;
+  if (preset.startDate && preset.startDate > today) return false;
+  if (preset.endDate && preset.endDate < today) return false;
+  return true;
+}
+
+export function evaluateCartDiscountPreset(
+  preset: DiscountPreset,
+  lines: ReadonlyArray<CartDiscountLine>,
+  today = new Date().toISOString().slice(0, 10),
+): {
+  activeOnDate: boolean;
+  applicable: boolean;
+  eligibleSubtotal: number;
+  discountTotal: number;
+} {
+  const activeOnDate = isPresetActiveOnDate(preset, today);
+  if (!activeOnDate) {
+    return {
+      activeOnDate: false,
+      applicable: false,
+      eligibleSubtotal: 0,
+      discountTotal: 0,
+    };
+  }
+  const categoryIds = preset.categoryIds ?? [];
+  const eligibleSubtotal =
+    categoryIds.length > 0
+      ? lines
+          .filter(
+            (line) =>
+              Boolean(line.categoryId) &&
+              categoryIds.includes(String(line.categoryId)),
+          )
+          .reduce((sum, line) => sum + line.lineTotal, 0)
+      : lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  if (eligibleSubtotal <= 0) {
+    return {
+      activeOnDate: true,
+      applicable: false,
+      eligibleSubtotal: 0,
+      discountTotal: 0,
+    };
+  }
+  const raw =
+    preset.type === 'percent'
+      ? Math.round((eligibleSubtotal * preset.value) / 100)
+      : Math.round(preset.value);
+  const capped =
+    preset.maxDiscount && preset.maxDiscount > 0
+      ? Math.min(raw, Math.round(preset.maxDiscount))
+      : raw;
+  const discountTotal = Math.max(0, Math.min(capped, eligibleSubtotal));
+  return {
+    activeOnDate: true,
+    applicable: discountTotal > 0,
+    eligibleSubtotal,
+    discountTotal,
+  };
+}
+
+export function selectAutomaticCartDiscount(
+  presets: ReadonlyArray<DiscountPreset>,
+  lines: ReadonlyArray<CartDiscountLine>,
+  today = new Date().toISOString().slice(0, 10),
+): {
+  preset: DiscountPreset;
+  eligibleSubtotal: number;
+  discountTotal: number;
+} | null {
+  let best: {
+    preset: DiscountPreset;
+    eligibleSubtotal: number;
+    discountTotal: number;
+  } | null = null;
+  for (const preset of presets) {
+    if (!preset.autoApply) continue;
+    const result = evaluateCartDiscountPreset(preset, lines, today);
+    if (!result.applicable) continue;
+    if (!best || result.discountTotal > best.discountTotal) {
+      best = {
+        preset,
+        eligibleSubtotal: result.eligibleSubtotal,
+        discountTotal: result.discountTotal,
+      };
+    }
+  }
+  return best;
+}
 
 export function calculateDiscount(
   type: DiscountType,
   fixedValue: number,
   percentInput: string,
   subtotal: number,
+  maxDiscount?: number,
 ): number {
   if (subtotal <= 0) return 0;
+  let amount = 0;
   if (type === 'fixed') {
-    return Math.max(0, Math.round(Number(fixedValue) || 0));
+    amount = Math.min(
+      subtotal,
+      Math.max(0, Math.round(Number(fixedValue) || 0)),
+    );
+  } else {
+    const pct = Number(percentInput);
+    if (isNaN(pct) || pct <= 0 || pct > 100) return 0;
+    amount = Math.min(subtotal, Math.round((subtotal * pct) / 100));
   }
-  const pct = Number(percentInput);
-  if (isNaN(pct) || pct <= 0 || pct > 100) return 0;
-  return Math.min(subtotal, Math.round((subtotal * pct) / 100));
+  if (maxDiscount && maxDiscount > 0) {
+    return Math.min(amount, Math.round(maxDiscount));
+  }
+  return amount;
 }
 
 export function validateDiscount(
@@ -55,14 +178,13 @@ export interface DiscountControlProps {
   onPercentInputChange: (value: string) => void;
   onFixedErrorChange?: (error: string) => void;
   percentError?: string;
-  presets?: Array<{
-    id: string;
-    label: string;
-    type: DiscountType;
-    value: number;
-  }>;
+  presets?: Array<DiscountPreset>;
+  categories?: ReadonlyArray<{ id: string; name: string }>;
+  cartLines?: ReadonlyArray<CartDiscountLine>;
   selectedPresetId?: string;
+  isAutoApplied?: boolean;
   onPresetSelect?: (id: string) => void;
+  onClearDiscount?: () => void;
 }
 
 export function DiscountControl({
@@ -77,50 +199,122 @@ export function DiscountControl({
   onFixedErrorChange,
   percentError,
   presets = [],
+  categories = [],
+  cartLines,
   selectedPresetId = '',
+  isAutoApplied = false,
   onPresetSelect,
+  onClearDiscount,
 }: DiscountControlProps) {
   const percentInputId = useId();
-  const calculatedDiscount = calculateDiscount(
-    discountType,
-    fixedDiscount,
-    percentInput,
-    subtotal,
+  const categoryNameMap = new Map(categories.map((cat) => [cat.id, cat.name]));
+  const linesForEval: ReadonlyArray<CartDiscountLine> = cartLines ?? [
+    { categoryId: null, lineTotal: subtotal },
+  ];
+  const visiblePresets = presets.filter((preset) =>
+    isPresetActiveOnDate(preset),
   );
+  const selectedPreset = visiblePresets.find(
+    (preset) => preset.id === selectedPresetId,
+  );
+  const selectedPresetEval = selectedPreset
+    ? evaluateCartDiscountPreset(selectedPreset, linesForEval)
+    : null;
+  const effectiveSubtotal = selectedPresetEval
+    ? selectedPresetEval.eligibleSubtotal
+    : subtotal;
+  const calculatedDiscount = selectedPresetEval
+    ? selectedPresetEval.discountTotal
+    : calculateDiscount(
+        discountType,
+        fixedDiscount,
+        percentInput,
+        effectiveSubtotal,
+      );
 
   const handlePercentChange = (val: string) => {
     const sanitized = val.replace(/[^0-9.]/g, '');
     onPercentInputChange(sanitized);
   };
 
+  const formatCategoryScope = (categoryIds?: string[]) => {
+    if (!categoryIds?.length) return '';
+    const names = categoryIds
+      .map((id) => categoryNameMap.get(id))
+      .filter(Boolean);
+    return names.length > 0 ? names.join(', ') : 'Kategori terpilih';
+  };
+
   return (
     <div className="discountBlock">
-      {presets.length > 0 && (
+      {selectedPreset && (
+        <div className="discountActiveBanner" role="status">
+          <div>
+            <strong>
+              {isAutoApplied ? 'Diskon otomatis: ' : 'Preset aktif: '}
+              {selectedPreset.label}
+            </strong>
+            <small>
+              Potongan {rupiah(calculatedDiscount)}
+              {selectedPreset.categoryIds?.length
+                ? ` · Kategori ${formatCategoryScope(selectedPreset.categoryIds)} (Subtotal kategori ${rupiah(effectiveSubtotal)})`
+                : ''}
+            </small>
+          </div>
+          {onClearDiscount && (
+            <button
+              type="button"
+              className="discountClearBtn"
+              disabled={disabled}
+              onClick={onClearDiscount}
+            >
+              Hapus diskon
+            </button>
+          )}
+        </div>
+      )}
+      {visiblePresets.length > 0 && (
         <div
           className="namedDiscountPresets"
           role="group"
           aria-label="Preset diskon"
         >
-          {presets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={selectedPresetId === preset.id}
-              disabled={disabled}
-              onClick={() => onPresetSelect?.(preset.id)}
-            >
-              <strong>{preset.label}</strong>
-              <small>
-                {preset.type === 'percent'
-                  ? `${preset.value}%`
-                  : rupiah(preset.value)}
-              </small>
-            </button>
-          ))}
+          {visiblePresets.map((preset) => {
+            const evalResult = evaluateCartDiscountPreset(preset, linesForEval);
+            const hasCategoryFilter = Boolean(preset.categoryIds?.length);
+            const categoryScope = formatCategoryScope(preset.categoryIds);
+            const isUnavailable =
+              hasCategoryFilter &&
+              cartLines !== undefined &&
+              evalResult.eligibleSubtotal <= 0;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={selectedPresetId === preset.id}
+                disabled={disabled || isUnavailable}
+                onClick={() => onPresetSelect?.(preset.id)}
+              >
+                <strong>
+                  {preset.label}
+                  {preset.autoApply ? ' · Otomatis' : ''}
+                </strong>
+                <small>
+                  {preset.type === 'percent'
+                    ? `${preset.value}%`
+                    : rupiah(preset.value)}
+                  {preset.maxDiscount
+                    ? ` (maks. ${rupiah(preset.maxDiscount)})`
+                    : ''}
+                  {categoryScope ? ` · ${categoryScope}` : ' · Semua menu'}
+                </small>
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="discountHeader">
-        <span className="discountLabel">Diskon</span>
+        <span className="discountLabel">Diskon manual</span>
         <div
           className="discountTypeSelector"
           role="radiogroup"
@@ -134,7 +328,7 @@ export function DiscountControl({
             disabled={disabled}
             onClick={() => onDiscountTypeChange('fixed')}
           >
-            Fix (Rp)
+            Nominal (Rp)
           </button>
           <button
             type="button"
@@ -215,7 +409,9 @@ export function DiscountControl({
                 Potongan: <strong>{rupiah(calculatedDiscount)}</strong>
               </span>
               <small>
-                ({percentInput}% dari Subtotal {rupiah(subtotal)})
+                ({percentInput}% dari subtotal{' '}
+                {selectedPreset?.categoryIds?.length ? 'kategori ' : ''}
+                {rupiah(effectiveSubtotal)})
               </small>
             </div>
           )}

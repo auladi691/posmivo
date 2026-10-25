@@ -174,11 +174,46 @@ export default function Receipt({
               {payments.map((p: Row) => (
                 <div key={p.id}>
                   <span>
-                    {paymentSourceLabel(p.method, p.provider_name)} diterima
+                    {paymentSourceLabel(p.method, p.provider_name)}
+                    {p.split_note ? ` (${p.split_note})` : ' diterima'}
                   </span>
                   <span>{rupiah(p.tendered)}</span>
                 </div>
               ))}
+              {o.status === 'open' && payments.length > 0 && (
+                <>
+                  <div>
+                    <span>Sudah dibayar</span>
+                    <strong>
+                      {rupiah(
+                        payments
+                          .filter((p: Row) => p.status === 'paid')
+                          .reduce(
+                            (sum: number, p: Row) => sum + Number(p.amount),
+                            0,
+                          ),
+                      )}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Sisa tagihan</span>
+                    <strong>
+                      {rupiah(
+                        Math.max(
+                          0,
+                          Number(o.grand_total) -
+                            payments
+                              .filter((p: Row) => p.status === 'paid')
+                              .reduce(
+                                (sum: number, p: Row) => sum + Number(p.amount),
+                                0,
+                              ),
+                        ),
+                      )}
+                    </strong>
+                  </div>
+                </>
+              )}
               {payments.length > 0 && (
                 <div>
                   <span>Kembalian</span>
@@ -199,7 +234,9 @@ export default function Receipt({
             <p>
               {o.status === 'paid'
                 ? s.receiptFooter
-                : 'Tagihan ini belum dibayar.'}
+                : payments.length > 0
+                  ? 'Tagihan ini baru dibayar sebagian.'
+                  : 'Tagihan ini belum dibayar.'}
             </p>
           </>
         )}

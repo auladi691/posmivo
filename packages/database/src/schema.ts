@@ -632,6 +632,9 @@ export const orderItems = pgTable(
     productNameSnapshot: text('product_name_snapshot').notNull(),
     note: text('note').default('').notNull(),
     quantity: numeric('quantity', { precision: 12, scale: 3 }).notNull(),
+    paidQuantity: numeric('paid_quantity', { precision: 12, scale: 3 })
+      .default('0')
+      .notNull(),
     unitPrice: numeric('unit_price', { precision: 14, scale: 2 }).notNull(),
     lineTotal: numeric('line_total', { precision: 14, scale: 2 }).notNull(),
     modifiers: jsonb('modifiers').$type<unknown[]>().default([]).notNull(),
@@ -654,6 +657,9 @@ export const payments = pgTable(
       .notNull(),
     externalReference: text('external_reference'),
     providerName: text('provider_name').default('').notNull(),
+    splitMode: text('split_mode').default('full').notNull(),
+    splitNote: text('split_note').default('').notNull(),
+    splitItems: jsonb('split_items').$type<unknown[]>().default([]).notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     ...timestamps,

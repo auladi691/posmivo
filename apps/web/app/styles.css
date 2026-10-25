@@ -22,6 +22,7 @@ textarea {
 }
 button,
 .button {
+  -webkit-tap-highlight-color: transparent;
   align-items: center;
   background: var(--white);
   border: 1px solid var(--color-border-control);
@@ -653,11 +654,15 @@ strong {
   padding: 22px 28px 40px;
 }
 .pageHeading {
-  align-items: center;
+  align-items: flex-start;
   display: flex;
-  gap: 24px;
+  gap: 20px;
   justify-content: space-between;
   margin-bottom: 26px;
+}
+.pageHeading > div:first-child {
+  flex: 1 1 280px;
+  min-width: 0;
 }
 .pageHeading .muted {
   font-size: 14px;
@@ -665,9 +670,12 @@ strong {
   max-width: 660px;
 }
 .headingActions {
+  align-items: center;
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+  justify-content: flex-end;
 }
 
 .metrics {
@@ -806,16 +814,26 @@ strong {
 .toolbar {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  justify-content: space-between;
+  justify-content: flex-start;
   margin-bottom: 18px;
 }
 .toolbar > input {
-  max-width: 390px;
+  flex: 1 1 260px;
+  max-width: 380px;
+  min-width: 200px;
   width: 100%;
 }
+.toolbar > select {
+  flex: 0 0 auto;
+  min-width: 190px;
+}
 .toolbar .muted {
-  font-size: var(--text-caption);
+  font-size: var(--text-small);
+  font-weight: 500;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .tableWrap {
@@ -1045,10 +1063,19 @@ td > button {
   border-radius: var(--radius-md);
   color: #176b5b;
   display: flex;
-  gap: 15px;
-  justify-content: space-between;
-  margin-bottom: 18px;
-  padding: 18px;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: flex-start;
+  margin: 4px 0 14px;
+  padding: 14px 18px;
+}
+.success > div:first-of-type {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.success .printFallbackActions {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .success p {
   color: var(--green-text);
@@ -1068,10 +1095,12 @@ td > button {
   font-size: var(--text-small);
   font-weight: 500;
 }
-.formGrid {
+.formGrid,
+.two {
+  align-items: end;
   display: grid;
   gap: 0 16px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .formFooter {
   border-top: 1px solid var(--line);
@@ -1108,11 +1137,9 @@ td > button {
   background: #fff;
 }
 .settingsGrid .formFooter {
-  position: sticky;
-  bottom: 0;
-  background: #fff;
-  padding: 16px 0;
-  z-index: 1;
+  position: static;
+  background: transparent;
+  padding: 16px 0 0;
 }
 .toggleRow {
   min-height: 60px;
@@ -1338,7 +1365,7 @@ dialog[open]::backdrop {
 
 .cashierContent {
   max-width: none;
-  padding: 0 12px 12px;
+  padding: 12px;
 }
 .posLayout {
   align-items: stretch;
@@ -1508,7 +1535,7 @@ dialog[open]::backdrop {
   min-width: 0;
 }
 .inventoryHistoryFilters .tabs {
-  margin: 0;
+  margin: 0 0 0 auto;
   flex-wrap: wrap;
 }
 .productGrid {
@@ -1945,7 +1972,7 @@ dialog[open]::backdrop {
 .discountPresetSettings {
   min-width: 0;
   margin: 24px 0;
-  padding: 16px;
+  padding: 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
@@ -1956,23 +1983,26 @@ dialog[open]::backdrop {
 }
 .discountPresetRows {
   display: grid;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
+  gap: 16px;
+  margin: 14px 0 18px;
 }
 .discountPresetRow {
   align-items: end;
   display: grid;
-  gap: var(--space-2);
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.7fr);
+  gap: 12px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 .discountPresetRow label {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: flex-end;
   min-width: 0;
 }
 .discountPresetRow label span {
   color: var(--muted);
   font-size: var(--text-caption);
+  font-weight: 600;
 }
 .discountPresetRow button {
   justify-self: start;
@@ -1984,7 +2014,7 @@ dialog[open]::backdrop {
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-small);
-  margin: 0;
+  margin: 0 0 16px;
   min-height: var(--control-height);
   padding: 12px;
 }
@@ -2423,8 +2453,8 @@ dialog[open]::backdrop {
 }
 .qrisActionButtons .button {
   font-size: var(--text-small);
-  min-height: 38px;
-  padding: 6px 16px;
+  min-height: var(--control-compact-height);
+  padding: 8px 16px;
 }
 .qrisDeleteBtn {
   background: transparent;
@@ -2465,41 +2495,47 @@ dialog[open]::backdrop {
   flex-wrap: wrap;
   justify-content: flex-start;
 }
-.reportFilters label {
-  align-items: center;
-  color: var(--muted);
-  display: flex;
-  font-size: var(--text-small);
-  font-weight: 600;
-  gap: 8px;
-}
 .reportControlPanel {
-  align-items: end;
   background: var(--color-background-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: grid;
   gap: 16px;
-  grid-template-columns: minmax(190px, 1fr) repeat(3, minmax(150px, auto));
+  grid-template-columns: minmax(0, 1fr);
   margin-bottom: 22px;
-  padding: 18px;
+  padding: 18px 20px;
 }
-.reportControlPanel > div {
-  align-self: center;
+.reportControlHeader {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding-bottom: 14px;
+}
+.reportControlIntro {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 .reportPresets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
+  margin: 0;
 }
 .reportPresets button {
-  min-height: 36px;
-  padding: 7px 11px;
+  min-height: var(--control-compact-height);
+  padding: 8px 14px;
   font-size: var(--text-caption);
+}
+.reportControlFields {
+  align-items: end;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .reportViewTabs {
   margin: 4px 0 20px;
@@ -2513,8 +2549,13 @@ dialog[open]::backdrop {
 }
 .reportControlPanel label {
   align-items: stretch;
-  display: grid;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-small);
+  font-weight: 600;
   gap: 7px;
+  min-width: 0;
 }
 .reportControlPanel input,
 .reportControlPanel select {
@@ -3115,12 +3156,6 @@ dialog[open]::backdrop {
   .dashboardGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .reportControlPanel {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .reportControlPanel > div {
-    grid-column: 1 / -1;
-  }
   .reportGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3181,6 +3216,7 @@ dialog[open]::backdrop {
     margin-bottom: 24px;
   }
   .headingActions {
+    justify-content: flex-start;
     width: 100%;
   }
   .headingActions > * {
@@ -3192,13 +3228,11 @@ dialog[open]::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .reportControlPanel,
+  .reportControlFields,
   .reportReconciliation,
   .shiftSummaryGrid,
   .shiftDetailGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .reportControlPanel > div {
-    grid-column: auto;
   }
   .reportReconciliation > div + div {
     border-left: 0;
@@ -3345,22 +3379,22 @@ dialog[open]::backdrop {
     padding: 14px 0 0;
   }
   .settingsGrid,
-  .formGrid {
+  .formGrid,
+  .two {
     grid-template-columns: minmax(0, 1fr);
   }
-  .discountPresetRow {
+  .discountPresetRow,
+  .discountPresetOptionsGrid,
+  .discountPresetDatesGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .reportFilters label {
-    justify-content: space-between;
-  }
-  .reportFilters input {
-    flex: 1;
-    min-width: 0;
   }
   .success {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .success .printFallbackActions {
+    margin-left: 0;
+    width: 100%;
   }
   .success .button {
     width: 100%;
@@ -3695,12 +3729,15 @@ dialog::backdrop {
 .settingsGrid > section,
 .tableWrap,
 .panel,
-.success,
 .empty,
 .dashboardEmpty {
   border-color: var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+.success {
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 .tableWrap {
@@ -3734,10 +3771,10 @@ tbody tr:hover {
   padding: clamp(20px, 2vw, 28px);
 }
 .settingsGrid .formFooter {
-  background: var(--color-background-surface);
+  background: transparent;
   border-top: 1px solid var(--color-border-subtle);
-  margin-inline: -2px;
-  padding-bottom: 4px;
+  margin-inline: 0;
+  padding-bottom: 0;
 }
 .brandPreview,
 .printerBridge,
@@ -3809,9 +3846,315 @@ tbody tr:hover {
   backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 
-@media (min-width: 980px) {
+/* Split Bill & Automatic Category Discount Styles */
+.discountPresetCard {
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.discountPresetCardHeader {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-bottom: 12px;
+}
+.discountPresetCardTitle {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.discountPresetDeleteBtn {
+  font-size: var(--text-small);
+  min-height: var(--control-compact-height);
+  padding: 8px 16px;
+}
+.discountPresetOptionsGrid {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 1fr);
+}
+.discountPresetDatesGrid {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.discountPresetOptionsGrid label,
+.discountPresetDatesGrid label {
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  gap: 6px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.discountPresetCard input,
+.discountPresetCard select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+.discountPresetCategories {
+  display: grid;
+  gap: 8px;
+}
+.discountPresetCategories > span {
+  font-size: var(--text-caption);
+  color: var(--muted);
+  font-weight: 600;
+}
+.discountCategoryPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.discountCategoryPills button {
+  border-radius: var(--radius-full);
+  min-height: var(--control-compact-height);
+  padding: 8px 14px;
+  font-size: var(--text-caption);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-control);
+  color: var(--color-text-secondary);
+}
+.discountCategoryPills button.selected,
+.discountCategoryPills button[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-deep);
+}
+.discountActiveBanner {
+  align-items: center;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+.discountActiveBanner > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.discountActiveBanner strong {
+  color: var(--primary-deep);
+  font-size: var(--text-small);
+}
+.discountActiveBanner small {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+}
+.discountClearBtn {
+  background: var(--color-background-surface);
+  border-color: var(--primary-border);
+  color: var(--primary-deep);
+  flex: none;
+  font-size: var(--text-caption);
+  min-height: var(--control-compact-height);
+  padding: 8px 12px;
+}
+.discountLine strong {
+  color: var(--green-text);
+}
+
+.splitBillPanel {
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+}
+.splitSummaryCards {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.splitSummaryCards > div {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.splitSummaryCards > div span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.splitSummaryCards > div strong {
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+.splitSummaryCards > .splitActiveDue {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+.splitSummaryCards > .splitActiveDue span,
+.splitSummaryCards > .splitActiveDue strong {
+  color: var(--primary-deep);
+}
+.splitPaymentHistory {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.splitSectionLabel {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.splitPaymentHistory ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.splitPaymentHistory li {
+  align-items: center;
+  display: flex;
+  font-size: var(--text-caption);
+  gap: 10px;
+  justify-content: space-between;
+}
+.splitPaymentHistory li strong {
+  font-variant-numeric: tabular-nums;
+}
+.splitModeSelector {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  padding: 4px;
+}
+.splitModeSelector button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  min-height: var(--control-compact-height);
+  padding: 8px 10px;
+}
+.splitModeSelector button.selected,
+.splitModeSelector button[aria-checked='true'] {
+  background: var(--primary);
+  color: #fff;
+}
+.splitItemPicker,
+.splitEqualPicker,
+.splitAmountPicker {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.splitItemHeader {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+.splitItemHeader > span,
+.splitEqualPicker > span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.splitItemList {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.splitItemRow {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+.splitItemRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.splitItemInfo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.splitItemInfo strong {
+  font-size: var(--text-small);
+}
+.splitItemInfo small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.splitItemRow .qty {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+.splitItemRow .qty button {
+  min-height: var(--control-compact-height);
+  min-width: var(--control-compact-height);
+  padding: 0;
+}
+.splitItemRow .qty span {
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 48px;
+  text-align: center;
+}
+.splitCountPills,
+.splitQuickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.splitCountPills button,
+.splitQuickBtn {
+  border-radius: var(--radius-full);
+  font-size: var(--text-caption);
+  min-height: var(--control-compact-height);
+  padding: 8px 14px;
+}
+.splitCountPills button.selected,
+.splitCountPills button[aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-deep);
+}
+.badge.open {
+  background: var(--amber-soft);
+  color: var(--amber-text);
+}
+
+@media (min-width: 1181px) {
   .settingsGrid {
-    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 0.8fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
   }
   .settingsGrid > section:nth-child(2) {
     position: sticky;
@@ -3830,11 +4173,11 @@ tbody tr:hover {
     padding: 22px 18px 36px;
   }
   .cashierContent {
-    padding: 0 10px 10px;
+    padding: 10px;
   }
   .posLayout {
-    grid-template-columns: minmax(0, 1fr) minmax(350px, 39%);
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+    gap: 12px;
   }
   .productGrid {
     gap: 10px;
@@ -3856,6 +4199,19 @@ tbody tr:hover {
   }
   .cartThumbnail {
     width: 48px;
+  }
+  .reportReconciliation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reportReconciliation > div:nth-child(3) {
+    border-left: 0;
+  }
+  .reportReconciliation > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  dialog {
+    max-height: min(90dvh, 840px);
+    width: min(640px, calc(100vw - 32px));
   }
 }
 

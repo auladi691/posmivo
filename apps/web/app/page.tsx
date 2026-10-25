@@ -670,7 +670,7 @@ export function Heading({
         <h1>{title}</h1>
         {description && <p className="muted">{description}</p>}
       </div>
-      <div className="headingActions">{children}</div>
+      {children && <div className="headingActions">{children}</div>}
     </div>
   );
 }

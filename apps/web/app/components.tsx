@@ -49,6 +49,7 @@ export function Field({
   maxLength,
   pattern,
   step = 'any',
+  placeholder,
   onChange,
   autoComplete,
 }: {
@@ -64,6 +65,7 @@ export function Field({
   maxLength?: number;
   pattern?: string;
   step?: string;
+  placeholder?: string;
   onChange?: (value: string) => void;
   autoComplete?: string;
 }) {
@@ -110,6 +112,7 @@ export function Field({
           required={required}
           minLength={minLength}
           maxLength={maxLength}
+          placeholder={placeholder}
         />
       ) : (
         <input
@@ -124,6 +127,7 @@ export function Field({
           maxLength={maxLength}
           pattern={pattern}
           step={step}
+          placeholder={placeholder}
           inputMode={
             type === 'number'
               ? step === 'any' || String(step).includes('.')
@@ -664,12 +668,13 @@ export const badge = (value: string) => (
   <span className={`badge ${value}`}>
     {(
       {
+        open: 'Belum lunas',
         paid: 'Sudah dibayar',
         refunded: 'Pengembalian dicatat',
         voided: 'Dibatalkan',
         queued: 'Menunggu',
         preparing: 'Disiapkan',
-        ready: 'Siap',
+        ready: 'Siap diambil',
         served: 'Selesai',
         cash: 'Tunai',
         qris_static: 'QRIS',

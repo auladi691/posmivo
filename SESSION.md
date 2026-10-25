@@ -1,5 +1,96 @@
 # Catatan sesi POS
 
+## CHECKPOINT TERBARU: Tablet UI/UX, Copywriting DNA, Split Bill, Diskon Otomatis per Kategori, & Polish Login, 26 Oktober 2026
+
+Checkpoint ini merilis paket perapihan UI/UX tablet, audit Copywriting DNA, fitur **Split Bill (Bagi Tagihan)**, **Diskon Otomatis per Kategori**, serta pembaruan foto & animasi keypad PIN di halaman login ke branch kerja `codex/apple-liquid-glass-redesign` dan `main`.
+
+### Ringkasan paket yang diselesaikan
+
+1. **Kerapihan & Konsistensi UI/UX Tablet/iPad (Awal Login sampai Akhir)**:
+   - Memperbarui foto login dari Unsplash (`52zdoe8-kF0`) pada aset lokal `apps/web/public/images/login-coffee.webp`.
+   - Memperbaiki perilaku sentuh (_tap_) tombol keypad PIN agar 100% bulat sempurna (`border-radius: 50% !important`, `clip-path: circle(50%)`, `-webkit-tap-highlight-color: transparent`) dengan animasi tekan melingkar yang halus (`scale(0.92)` + umpan balik `data-pressed` 150ms) serta mencegah _sticky hover_ pada layar sentuh.
+   - Merapikan banner transaksi berhasil (`.success`), kartu aturan diskon di Pengaturan (`.discountPresetCard`), toolbar pencarian/aksi di Menu & Persediaan (`.toolbar`), serta panel filter periode laporan (`.reportControlPanel`).
+   - Menyelaraskan touch target minimum `44px` pada kontrol aksi QRIS/logo di Pengaturan dan preset tanggal di Laporan, serta ukuran dialog/modal di viewport tablet (`761px`–`1180px`).
+2. **Audit Copywriting DNA (Bahasa Indonesia Profesional & Konsisten)**:
+   - Menstandarkan kapitalisasi tombol dan aksi ke _Sentence case_ di seluruh halaman (mis. `Unggah logo baru`, `Unggah berkas logo`, `Pakai logo bawaan`, `Pakai inisial`, `Unggah berkas QRIS`, `Pilih berkas lain`, `Ganti gambar`).
+   - Menyeragamkan istilah operasional dari login hingga struk: `Nominal (Rp)` (menggantikan `Fix (Rp)`), `Tindakan` (menggantikan `Aksi`), `Siap diambil` dan `Belum lunas` pada status pesanan, serta format lokasi pesanan `Makan di sini · Meja ...`.
+3. **Split Bill (Bagi Tagihan — Per Item, Bagi Rata, Per Nominal)**:
+   - Migration `0015_split_bill.sql` serta penjaminan kolom idempoten (`ensureSplitBillColumns`) menambahkan `paid_quantity` pada `order_items` serta `split_mode`, `split_note`, dan `split_items` pada `payments`.
+   - Kasir mendukung pembagian tagihan langsung dari keranjang maupun dari tagihan meja aktif dengan mode **Bayar penuh / Lunasi sisa**, **Per item**, **Bagi rata (per orang)**, dan **Per nominal**.
+   - Tagihan tetap berstatus `open` (`Belum lunas`) selama `remaining_total > 0`, menyimpan riwayat pembayaran sebagian beserta catatan pembagian, dan otomatis berubah menjadi `paid` serta memotong stok bahan (`consumeStock`) tepat satu kali ketika sisa tagihan mencapai `Rp 0`.
+   - Pembatalan tagihan meja yang sudah memiliki pembayaran sebagian diblokir untuk kasir biasa dan diarahkan ke alur void/refund Manajer/Pemilik; laporan tidak menghitung tagihan `open` sebagai transaksi dibatalkan.
+4. **Diskon Otomatis per Kategori (Category-Scoped & Auto-Apply Discounts)**:
+   - Preset diskon di **Pengaturan > Operasional kasir** kini mendukung cakupan kategori (`Semua kategori` atau satu/lebih kategori tertentu), mode penerapan (`Manual` vs `Otomatis diterapkan`), status aktif, batas potongan maksimum (`maxDiscount`), dan periode berlaku (`startDate`–`endDate`).
+   - Kasir dan endpoint `/v1/sales/quote`, `/v1/sales`, serta `/v1/table-orders` mengevaluasi diskon otomatis hanya terhadap subtotal item pada kategori yang memenuhi syarat, memilih 1 aturan terbaik secara deterministik (tanpa menumpuk diskon), serta menyimpan snapshot diskon secara permanen pada transaksi.
+
+### Verifikasi rilis
+
+- `pnpm typecheck`: lulus 5 package (`@pos/contracts`, `@pos/database`, `@pos/api`, `@pos/web`, `@pos/mobile`).
+- `pnpm lint`: lulus 5 package.
+- `pnpm test`: seluruh unit test dan 66 test `@pos/api` (termasuk 22 test integrasi `operations.test.ts` dan 8 test `pin.test.ts` pada PostgreSQL lokal) lulus.
+- `pnpm db:migrate`: lulus (`0015_split_bill.sql`).
+- `pnpm build` & `git diff --check`: lulus tanpa error.
+
+## CHECKPOINT SEBELUMNYA: local, GitHub, web, dan API sinkron, 25 Oktober 2026
+
+Checkpoint ini menggantikan semua keterangan historis di bawah yang menyebut perubahan masih lokal, working tree kotor, atau live belum diperbarui.
+
+### Status sumber dan deployment
+
+| Target              | Status                                                                           |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Branch lokal        | `codex/apple-liquid-glass-redesign`                                              |
+| HEAD lokal          | `38a44eb4a536c569dcc3e5a189c76c0ac224d507`                                       |
+| GitHub `main`       | `38a44eb4a536c569dcc3e5a189c76c0ac224d507`                                       |
+| GitHub branch kerja | `38a44eb4a536c569dcc3e5a189c76c0ac224d507`                                       |
+| Working tree        | Bersih                                                                           |
+| Web production      | `READY`, deployment `dpl_2AEkBK6EKo2j4JAh1BohNBqqygiS`, commit `38a44eb`         |
+| API production      | `READY`, deployment `dpl_4F9ZZpJNwNLEG5mrq6ER2qkUs7Aw`, commit `38a44eb`         |
+| Web utama           | `https://coffee-shop-pos-demo.vercel.app/`, HTTP 200                             |
+| API utama           | `https://coffee-shop-pos-api.vercel.app/`, `/v1/health` dan `/v1/ready` berhasil |
+
+Commit fitur utama adalah `fff2309` (`feat(pos): complete tablet operations audit`). Deployment API pertama untuk commit itu gagal karena Vercel tidak mendeteksi impor Fastify pada entrypoint. Commit `38a44eb` (`fix(deploy): restore Fastify entrypoint detection`) memulihkan entrypoint langsung dan membuat deployment API berhasil. Web kemudian dideploy ulang secara eksplisit dari commit `38a44eb`, sehingga local, GitHub, web production, dan API production sekarang memakai commit yang sama.
+
+### Hasil paket operasional 10 poin
+
+1. Tabel Pesanan dan aktivitas Ringkasan menampilkan kolom `Atas nama`; data kosong ditulis `Tanpa nama`.
+2. Persediaan > Menu menyediakan tambah, ubah, filter, dan hapus kategori. Produk juga dapat diedit dan dihapus. Kategori yang masih dipakai produk tidak dapat dihapus.
+3. Satu outlet memakai satu shift aktif bersama. Transaksi operator lain tetap masuk ke shift outlet yang sama. Kas masuk/keluar menyimpan pelaku dan alasan; penutupan menghitung kas yang diharapkan, kas aktual, dan selisih.
+4. Layout tablet mendapat perapihan pada tabel, tab laporan, kontrol tanggal, editor kategori, dan panel operasional. Kasir mempertahankan area keranjang dengan scroll mandiri.
+5. API dan UI menerapkan batas status pesanan yang sama. Staf, Pemilik, dan Manajer menangani Antrean sampai Siap diambil. Kasir, Pemilik, dan Manajer mengonfirmasi pesanan Diserahkan.
+6. Laporan memiliki tab Ringkasan, Transaksi, dan Bahan terbuang. Tabel serta ekspor memuat pelanggan, tipe pesanan, meja, tender, provider, dan nilai transaksi.
+7. Ringkasan menerima rentang tanggal khusus maksimal 90 hari. Periode pembanding otomatis memakai durasi yang sama tepat sebelum periode terpilih.
+8. Struk pelanggan menyembunyikan baris bernilai nol dan informasi internal. Nama kasir serta jumlah tamu hanya muncul pada tiket staf bila relevan. QRIS/EDC memakai nama provider yang tersimpan.
+9. Logo, foto produk, gambar QRIS, dan gambar akun pembayaran memakai upload berkas. Client memvalidasi file, mempertahankan proporsi, melakukan resize bertahap, dan mengonversi ke WebP dengan batas ukuran sesuai jenis aset.
+10. Kebutuhan yang belum tersedia dicatat terbuka: split bill per item/orang, diskon otomatis per kategori, QRIS dinamis, offline multi-device, serta validasi APK native dan printer fisik.
+
+### Verifikasi sebelum dan sesudah rilis
+
+- `pnpm typecheck`: lulus untuk lima package.
+- `pnpm lint`: lulus untuk lima package.
+- `pnpm test`: 133 test aktif lulus. Sebanyak 29 test integrasi API dilewati karena `TEST_DATABASE_URL` tidak tersedia pada pemeriksaan tersebut.
+- `pnpm build`: lulus untuk web Next.js, API, contracts, database, dan Expo Android export.
+- Test hotfix API: 35 test aktif lulus; 29 test integrasi dilewati.
+- Prettier scoped seluruh file perubahan: lulus.
+- `git diff --check`: lulus.
+- Smoke test production: web HTTP 200, API health `ok`, API readiness berhasil.
+- `pnpm format:check` global masih menemukan berkas referensi vendor Apple Design dan dua berkas lama di luar paket perubahan. File yang dirilis sudah lulus pemeriksaan scoped.
+
+### Batas dan keputusan yang tetap berlaku
+
+- APK native dibuat pada tahap terakhir setelah fitur web/API stabil.
+- Printer RPP02N Bluetooth 58 mm untuk pelanggan dan Epson TM-T82X LAN 80 mm untuk staf belum dinyatakan lulus sebelum diuji pada perangkat fisik.
+- QRIS saat ini statis dan diverifikasi manual. QRIS dinamis memerlukan provider resmi serta kredensial merchant.
+- Split bill dan diskon kategori belum tersedia.
+- Tidak ada password, PIN, cookie, JWT, token Vercel, isi `.env`, atau kredensial database yang disimpan dalam dokumentasi.
+
+Dokumen acuan:
+
+- [Audit operasional 10 poin](docs/ten-point-operations-audit-2026-10-25.md)
+- [Rencana pekerjaan berikutnya](docs/NEXT_PLAN.md)
+- [Status implementasi](docs/STATUS.md)
+- [Verifikasi cetak otomatis](docs/automatic-printing-verification-2026-10-25.md)
+
 ## CHECKPOINT TERBARU: audit operasional 10 poin siap rilis, 25 Oktober 2026
 
 Audit terakhir menutup sepuluh area yang diminta pemilik: nama pelanggan di tabel Pesanan, CRUD kategori menu, shift bersama per outlet dan rekonsiliasi kas, perapihan layout tablet, pembatasan status pemenuhan berdasarkan peran, laporan bertab, rentang tanggal khusus pada Ringkasan, struk yang lebih ringkas, unggah aset melalui berkas dengan kompresi WebP, serta daftar pekerjaan lanjutan yang belum diklaim selesai.

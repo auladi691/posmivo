@@ -1,6 +1,6 @@
 'use client';
-import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import styles from './pin-login.module.css';
 
 export function PinPad({
@@ -34,6 +34,30 @@ function PinEntry({
 }) {
   const [digits, setDigits] = useState('');
   const value = useRef('');
+  const pressTimers = useRef<
+    Map<HTMLButtonElement, ReturnType<typeof setTimeout>>
+  >(new Map());
+  useEffect(() => {
+    const timers = pressTimers.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+  function triggerPressFeedback(button: HTMLButtonElement) {
+    if (disabled) return;
+    const prev = pressTimers.current.get(button);
+    if (prev) clearTimeout(prev);
+    button.dataset.pressed = 'true';
+    const timer = setTimeout(() => {
+      delete button.dataset.pressed;
+      pressTimers.current.delete(button);
+    }, 150);
+    pressTimers.current.set(button, timer);
+  }
+  function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
+    triggerPressFeedback(event.currentTarget);
+  }
   function enter(key: string) {
     if (disabled || value.current.length === 6) return;
     value.current =
@@ -80,7 +104,7 @@ function PinEntry({
           />
         ))}
       </div>
-      <div className={styles.keypad}>
+      <div className={styles.keypad} onTouchStart={() => {}}>
         {[
           '1',
           '2',
@@ -99,6 +123,7 @@ function PinEntry({
             key={key}
             type="button"
             disabled={disabled}
+            onPointerDown={handlePointerDown}
             onClick={() => enter(key)}
             aria-label={
               key === 'clear'

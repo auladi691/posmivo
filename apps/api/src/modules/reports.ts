@@ -22,7 +22,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
     const rows = await app.sql`
-      select o.id,o.order_number,o.created_at,o.status,o.customer_name,o.order_type,o.table_number,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
+      select o.id,o.order_number,o.created_at,o.status,o.customer_name,o.order_type,o.table_number,o.subtotal,o.discount_total,o.discount_label,o.discount_type,o.discount_value,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
         (select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
         (select string_agg(source,', ' order by source) from (
           select distinct case
@@ -41,6 +41,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         ) payment_sources) as payment_sources
       from orders o join users u on u.id=o.cashier_user_id
       where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}
+        and o.status in ('paid','voided','refunded')
         and o.created_at>=${f.from}::date at time zone ${outlet!.timezone}
         and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone}
         and exists(select 1 from payments p where p.order_id=o.id and (${f.method ?? null}::text is null or p.method=${f.method ?? null}))
@@ -59,7 +60,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       cogs: sum('cost_total'),
       grossProfit: sum('subtotal') - sum('discount_total') - sum('cost_total'),
       reversed: rows
-        .filter((r) => r.status !== 'paid')
+        .filter((r) => r.status === 'voided' || r.status === 'refunded')
         .reduce((s, r) => s + Number(r.grand_total), 0),
     };
     const salesIds = paid.map((r) => r.id);
