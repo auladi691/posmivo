@@ -11,6 +11,7 @@ import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';
 import { paymentSourceLabel } from './payment-options';
+import { compressImageFile, formatFileSize } from './image-upload';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
@@ -28,8 +29,11 @@ const auditLabels: Record<string, string> = {
   'outlet.updated': 'Nama outlet diubah',
   'device.revoked': 'Perangkat dinonaktifkan',
   'category.created': 'Kategori ditambahkan',
+  'category.updated': 'Kategori diubah',
+  'category.deleted': 'Kategori dihapus',
   'product.created': 'Menu ditambahkan',
   'product.updated': 'Menu diubah',
+  'product.deleted': 'Menu dihapus',
   'recipe.version_created': 'Resep baru disimpan',
   'modifier.created': 'Pilihan menu ditambahkan',
   'modifier.archived': 'Pilihan menu diarsipkan',
@@ -82,7 +86,17 @@ const reportDate = (value: string) =>
 export function Reports() {
   const [from, setFrom] = useState(today()),
     [to, setTo] = useState(today()),
-    [method, setMethod] = useState('');
+    [method, setMethod] = useState(''),
+    [view, setView] = useState<'summary' | 'transactions' | 'inventory'>(
+      'summary',
+    );
+  const chooseRecentDays = (days: number) => {
+    const end = new Date(`${today()}T00:00:00Z`);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    setFrom(start.toISOString().slice(0, 10));
+    setTo(end.toISOString().slice(0, 10));
+  };
   const query = `from=${from}&to=${to}${method ? `&method=${method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
   return (
@@ -105,6 +119,17 @@ export function Reports() {
         <div>
           <strong>Periode & filter</strong>
           <small>Semua angka mengikuti waktu outlet.</small>
+          <div className="reportPresets" aria-label="Pilihan periode cepat">
+            <button type="button" onClick={() => chooseRecentDays(1)}>
+              Hari ini
+            </button>
+            <button type="button" onClick={() => chooseRecentDays(7)}>
+              7 hari
+            </button>
+            <button type="button" onClick={() => chooseRecentDays(30)}>
+              30 hari
+            </button>
+          </div>
         </div>
         <label>
           Dari
@@ -161,117 +186,158 @@ export function Reports() {
               detail={`Biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
-          <section className="reportReconciliation" aria-label="Rincian nilai">
-            <div>
-              <span>Penjualan kotor</span>
-              <strong>{rupiah(data.totals.gross)}</strong>
-            </div>
-            <div>
-              <span>Diskon</span>
-              <strong>− {rupiah(data.totals.discount)}</strong>
-            </div>
-            <div>
-              <span>Pajak & layanan</span>
-              <strong>{rupiah(data.totals.tax + data.totals.service)}</strong>
-            </div>
-            <div>
-              <span>Dibatalkan / refund</span>
-              <strong>{rupiah(data.totals.reversed)}</strong>
-            </div>
-          </section>
-          <div className="reportGrid">
-            <section className="reportSection">
+          <div
+            className="tabs reportViewTabs"
+            role="tablist"
+            aria-label="Bagian laporan"
+          >
+            {[
+              ['summary', 'Ringkasan'],
+              ['transactions', 'Transaksi'],
+              ['inventory', 'Bahan terbuang'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                className={view === key ? 'selected' : ''}
+                onClick={() =>
+                  setView(key as 'summary' | 'transactions' | 'inventory')
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {view === 'summary' && (
+            <>
+              <section
+                className="reportReconciliation"
+                aria-label="Rincian nilai"
+              >
+                <div>
+                  <span>Penjualan kotor</span>
+                  <strong>{rupiah(data.totals.gross)}</strong>
+                </div>
+                <div>
+                  <span>Diskon</span>
+                  <strong>− {rupiah(data.totals.discount)}</strong>
+                </div>
+                <div>
+                  <span>Pajak & layanan</span>
+                  <strong>
+                    {rupiah(data.totals.tax + data.totals.service)}
+                  </strong>
+                </div>
+                <div>
+                  <span>Dibatalkan / refund</span>
+                  <strong>{rupiah(data.totals.reversed)}</strong>
+                </div>
+              </section>
+              <div className="reportGrid">
+                <section className="reportSection">
+                  <div className="sectionTitle">
+                    <div>
+                      <h2>Menu terjual</h2>
+                      <p className="muted">Urut berdasarkan nilai penjualan.</p>
+                    </div>
+                  </div>
+                  <Table
+                    rows={data.products}
+                    empty="Belum ada menu terjual"
+                    columns={[
+                      { label: 'Menu', render: (r) => r.name },
+                      { label: 'Jumlah', render: (r) => Number(r.quantity) },
+                      {
+                        label: 'Penjualan sebelum diskon',
+                        render: (r) => rupiah(r.total),
+                      },
+                    ]}
+                  />
+                </section>
+                <section className="reportSection paymentBreakdown">
+                  <div className="sectionTitle">
+                    <div>
+                      <h2>Sumber pembayaran</h2>
+                      <p className="muted">
+                        Dana dipisahkan per akun, misalnya QRIS BCA.
+                      </p>
+                    </div>
+                  </div>
+                  <Table
+                    rows={data.payments}
+                    empty="Belum ada pembayaran"
+                    columns={[
+                      { label: 'Kanal', render: (r) => badge(r.method) },
+                      { label: 'Sumber dana', render: paymentSource },
+                      { label: 'Transaksi', render: (r) => r.count },
+                      { label: 'Penerimaan', render: (r) => rupiah(r.total) },
+                      {
+                        label: 'Refund',
+                        render: (r) => rupiah(r.refundedTotal),
+                      },
+                    ]}
+                  />
+                </section>
+              </div>
+            </>
+          )}
+          {view === 'inventory' && (
+            <section className="reportSection spaced">
               <div className="sectionTitle">
                 <div>
-                  <h2>Menu terjual</h2>
-                  <p className="muted">Urut berdasarkan nilai penjualan.</p>
+                  <h2>Bahan terbuang</h2>
+                  <p className="muted">Dampak waste pada periode laporan.</p>
                 </div>
               </div>
               <Table
-                rows={data.products}
-                empty="Belum ada menu terjual"
+                rows={data.waste}
+                empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
                 columns={[
-                  { label: 'Menu', render: (r) => r.name },
-                  { label: 'Jumlah', render: (r) => Number(r.quantity) },
+                  { label: 'Bahan', render: (r) => r.name },
                   {
-                    label: 'Penjualan sebelum diskon',
-                    render: (r) => rupiah(r.total),
+                    label: 'Jumlah',
+                    render: (r) => `${r.quantity} ${r.base_unit}`,
+                  },
+                  {
+                    label: 'Estimasi biaya saat ini',
+                    render: (r) => rupiah(r.estimated_cost),
                   },
                 ]}
               />
             </section>
-            <section className="reportSection paymentBreakdown">
+          )}
+          {view === 'transactions' && (
+            <section className="reportSection spaced">
               <div className="sectionTitle">
                 <div>
-                  <h2>Sumber pembayaran</h2>
+                  <h2>Detail transaksi</h2>
                   <p className="muted">
-                    Dana dipisahkan per akun, misalnya QRIS BCA.
+                    Sumber dana ditampilkan sesuai akun pembayaran yang dipilih.
                   </p>
                 </div>
               </div>
               <Table
-                rows={data.payments}
-                empty="Belum ada pembayaran"
+                rows={data.rows}
                 columns={[
-                  { label: 'Kanal', render: (r) => badge(r.method) },
-                  { label: 'Sumber dana', render: paymentSource },
-                  { label: 'Transaksi', render: (r) => r.count },
-                  { label: 'Penerimaan', render: (r) => rupiah(r.total) },
+                  { label: 'Nomor', render: (r) => r.order_number },
+                  { label: 'Waktu', render: (r) => date(r.created_at) },
                   {
-                    label: 'Refund',
-                    render: (r) => rupiah(r.refundedTotal),
+                    label: 'Atas nama',
+                    render: (r) => r.customer_name || 'Tanpa nama',
                   },
+                  { label: 'Kasir', render: (r) => r.display_name },
+                  { label: 'Status', render: (r) => badge(r.status) },
+                  {
+                    label: 'Sumber dana',
+                    render: (r) => r.payment_sources || 'Belum tercatat',
+                  },
+                  { label: 'Total', render: (r) => rupiah(r.grand_total) },
                 ]}
               />
             </section>
-          </div>
-          <section className="reportSection spaced">
-            <div className="sectionTitle">
-              <div>
-                <h2>Bahan terbuang</h2>
-                <p className="muted">Dampak waste pada periode laporan.</p>
-              </div>
-            </div>
-            <Table
-              rows={data.waste}
-              empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
-              columns={[
-                { label: 'Bahan', render: (r) => r.name },
-                {
-                  label: 'Jumlah',
-                  render: (r) => `${r.quantity} ${r.base_unit}`,
-                },
-                {
-                  label: 'Estimasi biaya saat ini',
-                  render: (r) => rupiah(r.estimated_cost),
-                },
-              ]}
-            />
-          </section>
-          <section className="reportSection spaced">
-            <div className="sectionTitle">
-              <div>
-                <h2>Detail transaksi</h2>
-                <p className="muted">
-                  Sumber dana ditampilkan sesuai akun pembayaran yang dipilih.
-                </p>
-              </div>
-            </div>
-            <Table
-              rows={data.rows}
-              columns={[
-                { label: 'Nomor', render: (r) => r.order_number },
-                { label: 'Waktu', render: (r) => date(r.created_at) },
-                { label: 'Kasir', render: (r) => r.display_name },
-                { label: 'Status', render: (r) => badge(r.status) },
-                {
-                  label: 'Sumber dana',
-                  render: (r) => r.payment_sources || 'Belum tercatat',
-                },
-                { label: 'Total', render: (r) => rupiah(r.grand_total) },
-              ]}
-            />
-          </section>
+          )}
           <p className="footnote">
             Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk
             gaji atau biaya operasional lain. Zona waktu: {data.timezone}.
@@ -860,70 +926,54 @@ export function Settings() {
     [savingFeature, setSavingFeature] = useState(''),
     [nameDraft, setNameDraft] = useState<string | null>(null),
     [logoDraft, setLogoDraft] = useState<string | null>(null),
+    [logoUploadError, setLogoUploadError] = useState(''),
+    [logoUploading, setLogoUploading] = useState(false),
+    [logoStatusNote, setLogoStatusNote] = useState(''),
     [colorDraft, setColorDraft] = useState<string | null>(null),
     [qrisDraft, setQrisDraft] = useState<string | null>(null),
     [qrisUploadError, setQrisUploadError] = useState(''),
+    [qrisUploading, setQrisUploading] = useState(false),
+    [qrisStatusNote, setQrisStatusNote] = useState(''),
     [failedQrisUrl, setFailedQrisUrl] = useState(''),
     [loadedQrisUrl, setLoadedQrisUrl] = useState('');
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
   const qrisFileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleLogoFileChange(file: File) {
+    setLogoUploadError('');
+    setLogoUploading(true);
+    try {
+      const result = await compressImageFile(file, 'logo');
+      setLogoDraft(result.dataUrl);
+      setLogoStatusNote(
+        `Logo baru siap disimpan (${formatFileSize(result.compressedBytes)} · ${result.width}×${result.height} px).`,
+      );
+    } catch (err) {
+      setLogoUploadError(
+        err instanceof Error ? err.message : 'Gagal memproses berkas logo.',
+      );
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   async function handleQrisFileChange(file: File) {
     setQrisUploadError('');
-    if (
-      !['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(
-        file.type,
-      )
-    ) {
-      setQrisUploadError(
-        'Pilih berkas gambar dengan format PNG, JPG, atau WebP.',
-      );
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setQrisUploadError('Ukuran berkas gambar maksimal 5 MB.');
-      return;
-    }
+    setQrisUploading(true);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () =>
-          reject(new Error('Gagal membaca berkas gambar.'));
-        reader.onload = () => {
-          const result = reader.result as string;
-          const img = new Image();
-          img.onerror = () => reject(new Error('Gagal memproses gambar.'));
-          img.onload = () => {
-            const maxDim = 1200;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              if (width > height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return resolve(result);
-            ctx.drawImage(img, 0, 0, width, height);
-            const optimized = canvas.toDataURL('image/png');
-            resolve(optimized.length < result.length ? optimized : result);
-          };
-          img.src = result;
-        };
-        reader.readAsDataURL(file);
-      });
-      setQrisDraft(dataUrl);
+      const result = await compressImageFile(file, 'qris');
+      setQrisDraft(result.dataUrl);
       setFailedQrisUrl('');
-      setLoadedQrisUrl(dataUrl);
+      setLoadedQrisUrl(result.dataUrl);
+      setQrisStatusNote(
+        `Gambar baru siap disimpan (${formatFileSize(result.compressedBytes)} · ${result.width}×${result.height} px). Klik "Simpan pengaturan kedai" untuk menerapkan.`,
+      );
     } catch (err) {
       setQrisUploadError(
         err instanceof Error ? err.message : 'Gagal memproses gambar.',
       );
+    } finally {
+      setQrisUploading(false);
     }
   }
   async function done() {
@@ -1025,18 +1075,112 @@ export function Settings() {
                   required={false}
                   maxLength={500}
                 />
-                <Field
-                  label="Logo (bawaan atau tautan HTTPS)"
-                  name="logoUrl"
-                  value={data.settings.logoUrl}
-                  required={false}
-                  pattern="https://.*|/images/halmit-logo\.png"
-                  onChange={setLogoDraft}
-                />
-                <p className="footnote">
-                  Logo bawaan Halmit: {halmitBrand.logoUrl}. Kosongkan untuk
-                  memakai inisial.
-                </p>
+                <div className="field">
+                  <span>Logo kedai</span>
+                  <input
+                    type="hidden"
+                    name="logoUrl"
+                    value={
+                      logoDraft !== null
+                        ? logoDraft
+                        : data.settings.logoUrl || ''
+                    }
+                  />
+                  <input
+                    ref={logoFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleLogoFileChange(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <div className="qrisUploadContainer">
+                    {(() => {
+                      const currentLogo =
+                        logoDraft !== null ? logoDraft : data.settings.logoUrl;
+                      return (
+                        <div className="qrisSettingsPreview" aria-live="polite">
+                          <BrandLogo
+                            src={currentLogo}
+                            name={nameDraft ?? data.settings.name}
+                            color={colorDraft ?? data.settings.accentColor}
+                          />
+                          <div className="qrisPreviewContent">
+                            <strong>
+                              {currentLogo === halmitBrand.logoUrl
+                                ? 'Logo bawaan Halmit'
+                                : currentLogo
+                                  ? 'Logo kustom kedai'
+                                  : 'Inisial nama kedai'}
+                            </strong>
+                            <p>
+                              {logoStatusNote ||
+                                (logoDraft !== null
+                                  ? 'Perubahan logo siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
+                                  : 'Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan tanpa pecah.')}
+                            </p>
+                            <div className="qrisActionButtons">
+                              <button
+                                type="button"
+                                className="button"
+                                disabled={logoUploading}
+                                onClick={() =>
+                                  logoFileInputRef.current?.click()
+                                }
+                              >
+                                {logoUploading
+                                  ? 'Memproses…'
+                                  : currentLogo
+                                    ? 'Unggah Logo Baru'
+                                    : 'Unggah Berkas Logo'}
+                              </button>
+                              {currentLogo !== halmitBrand.logoUrl && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  disabled={logoUploading}
+                                  onClick={() => {
+                                    setLogoDraft(halmitBrand.logoUrl);
+                                    setLogoStatusNote(
+                                      'Logo bawaan Halmit dipilih.',
+                                    );
+                                    setLogoUploadError('');
+                                  }}
+                                >
+                                  Pakai Logo Bawaan
+                                </button>
+                              )}
+                              {Boolean(currentLogo) && (
+                                <button
+                                  type="button"
+                                  className="button qrisDeleteBtn"
+                                  disabled={logoUploading}
+                                  onClick={() => {
+                                    setLogoDraft('');
+                                    setLogoStatusNote(
+                                      'Inisial nama kedai dipilih.',
+                                    );
+                                    setLogoUploadError('');
+                                  }}
+                                >
+                                  Pakai Inisial
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  {logoUploadError && (
+                    <small className="fieldError" role="alert">
+                      {logoUploadError}
+                    </small>
+                  )}
+                </div>
                 <Field
                   label="Tautan lokasi (Google Maps, opsional)"
                   name="mapsUrl"
@@ -1128,6 +1272,7 @@ export function Settings() {
                             <button
                               type="button"
                               className="button"
+                              disabled={qrisUploading}
                               onClick={() => qrisFileInputRef.current?.click()}
                             >
                               <svg
@@ -1143,11 +1288,13 @@ export function Settings() {
                                 <polyline points="17 8 12 3 7 8" />
                                 <line x1="12" y1="3" x2="12" y2="15" />
                               </svg>
-                              Unggah Berkas QRIS
+                              {qrisUploading
+                                ? 'Memproses QRIS…'
+                                : 'Unggah Berkas QRIS'}
                             </button>
                             <p className="footnote">
                               Pilih berkas gambar QRIS merchant resmi (PNG, JPG,
-                              atau WebP). Langsung diunggah tanpa perlu tautan.
+                              atau WebP). Otomatis diringankan tanpa pecah.
                             </p>
                           </div>
                         );
@@ -1198,25 +1345,29 @@ export function Settings() {
                           <div className="qrisPreviewContent">
                             <strong>Pratinjau QRIS merchant</strong>
                             <p>
-                              {qrisDraft !== null
-                                ? 'Gambar baru siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
-                                : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.'}
+                              {qrisStatusNote ||
+                                (qrisDraft !== null
+                                  ? 'Gambar baru siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
+                                  : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.')}
                             </p>
                             <div className="qrisActionButtons">
                               <button
                                 type="button"
                                 className="button"
+                                disabled={qrisUploading}
                                 onClick={() =>
                                   qrisFileInputRef.current?.click()
                                 }
                               >
-                                Ganti Gambar
+                                {qrisUploading ? 'Memproses…' : 'Ganti Gambar'}
                               </button>
                               <button
                                 type="button"
                                 className="button qrisDeleteBtn"
+                                disabled={qrisUploading}
                                 onClick={() => {
                                   setQrisDraft('');
+                                  setQrisStatusNote('');
                                   setLoadedQrisUrl('');
                                   setFailedQrisUrl('');
                                 }}
@@ -1272,9 +1423,9 @@ export function Settings() {
                 />
               </Form>
               <p className="footnote">
-                Pajak dan layanan masing-masing 0 sampai 30%. Logo dapat memakai
-                aset bawaan; tautan gambar eksternal harus HTTPS dan dapat
-                dibuka publik. Perubahan tidak mengubah struk transaksi lama.
+                Pajak dan layanan masing-masing 0 sampai 30%. Logo dan gambar
+                QRIS diunggah langsung dari perangkat serta diringankan otomatis
+                tanpa pecah. Perubahan tidak mengubah struk transaksi lama.
               </p>
             </section>
             <section>
@@ -1343,7 +1494,7 @@ export function Settings() {
                         {unavailable
                           ? 'Belum tersedia'
                           : qrisImageUnavailable && flag?.enabled
-                            ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau perbaiki tautannya'
+                            ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau unggah ulang berkasnya'
                             : qrisConfigurationBlocked
                               ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
                               : recipeBlocked

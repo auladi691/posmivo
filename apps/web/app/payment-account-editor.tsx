@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Field } from './components';
+import { compressImageFile } from './image-upload';
 import type { PaymentAccount } from './payment-options';
 
 export function PaymentAccountEditor({
@@ -22,39 +23,15 @@ export function PaymentAccountEditor({
   }
   async function upload(id: string, file: File) {
     setError('');
-    if (
-      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      setError('Pilih gambar PNG, JPG, atau WebP maksimal 5 MB.');
-      return;
-    }
     setUploading(id);
-    const url = URL.createObjectURL(file);
     try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(image.width * scale);
-      canvas.height = Math.round(image.height * scale);
-      const context = canvas.getContext('2d');
-      if (!context)
-        throw new Error('Gambar tidak dapat diproses. Coba berkas lain.');
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const result = canvas.toDataURL('image/png');
-      if (result.length > 500_000)
-        throw new Error(
-          'Gambar masih terlalu besar. Gunakan potongan QRIS yang lebih kecil dan jelas.',
-        );
-      update(id, { imageUrl: result });
+      const result = await compressImageFile(file, 'qris');
+      update(id, { imageUrl: result.dataUrl });
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Gambar tidak dapat dibaca.',
       );
     } finally {
-      URL.revokeObjectURL(url);
       setUploading('');
     }
   }

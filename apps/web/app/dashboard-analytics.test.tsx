@@ -41,4 +41,21 @@ describe('ringkasan periode', () => {
   it('menandai penurunan dengan arah yang benar', () => {
     expect(render(100, 50)).toContain('↓ 50%');
   });
+
+  it('menampilkan kontrol tanggal khusus yang sudah dipilih', () => {
+    const html = renderToStaticMarkup(
+      <DashboardAnalytics
+        days={7}
+        onPeriodChange={() => {}}
+        customRange={{ from: '2026-10-01', to: '2026-10-14' }}
+        onCustomRangeChange={() => {}}
+        trend={[]}
+      />,
+    );
+
+    expect(html).toContain('Pilih tanggal');
+    expect(html).toContain('value="2026-10-01"');
+    expect(html).toContain('value="2026-10-14"');
+    expect(html).toContain('Terapkan');
+  });
 });

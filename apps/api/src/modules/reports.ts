@@ -22,7 +22,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
     const rows = await app.sql`
-      select o.id,o.order_number,o.created_at,o.status,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
+      select o.id,o.order_number,o.created_at,o.status,o.customer_name,o.order_type,o.table_number,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
         (select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
         (select string_agg(source,', ' order by source) from (
           select distinct case
@@ -103,6 +103,9 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       'order_number',
       'created_at',
       'status',
+      'customer_name',
+      'order_type',
+      'table_number',
       'display_name',
       'method',
       'payment_sources',
@@ -143,34 +146,71 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     feature(req, 'reports');
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
-    const { days } = z
+    const range = z
       .object({
         days: z.coerce
           .number()
           .int()
           .refine((v) => [1, 7, 30].includes(v))
-          .default(1),
+          .optional(),
+        from: z.string().date().optional(),
+        to: z.string().date().optional(),
+      })
+      .superRefine((value, context) => {
+        if (Boolean(value.from) !== Boolean(value.to))
+          context.addIssue({
+            code: 'custom',
+            message: 'Isi tanggal awal dan akhir.',
+          });
+        if (value.from && value.to && value.from > value.to)
+          context.addIssue({
+            code: 'custom',
+            message: 'Rentang tanggal tidak valid.',
+          });
       })
       .parse(req.query);
+    const [clock] =
+      await app.sql`select to_char((now() at time zone ${outlet!.timezone})::date,'YYYY-MM-DD') as today`;
+    const toIso = (value: Date) => value.toISOString().slice(0, 10);
+    const shiftDate = (value: string, offset: number) => {
+      const date = new Date(`${value}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return toIso(date);
+    };
+    const periodTo = range.to ?? String(clock!.today);
+    const periodFrom =
+      range.from ?? shiftDate(periodTo, -(range.days ?? 1) + 1);
+    const days =
+      Math.round(
+        (Date.parse(`${periodTo}T00:00:00Z`) -
+          Date.parse(`${periodFrom}T00:00:00Z`)) /
+          86_400_000,
+      ) + 1;
+    if (days > 90)
+      fail(
+        400,
+        'Rentang ringkasan maksimal 90 hari. Gunakan Laporan untuk rentang yang lebih panjang.',
+      );
+    const previousTo = shiftDate(periodFrom, -1);
+    const previousFrom = shiftDate(periodFrom, -days);
     const trend = await app.sql`
-      with bounds as (select (now() at time zone ${outlet!.timezone})::date as today),
-      daily as (
+      with daily as (
         select (created_at at time zone ${outlet!.timezone})::date as day,
           count(*)::int as orders, sum(grand_total) as revenue,
           sum(subtotal-discount_total-cost_total) as profit
         from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
-          and status='paid' and created_at >= ((select today from bounds)-(${days}::int*2-1))::timestamp at time zone ${outlet!.timezone}
-          and created_at < ((select today from bounds)+1)::timestamp at time zone ${outlet!.timezone}
+          and status='paid' and created_at >= ${previousFrom}::date::timestamp at time zone ${outlet!.timezone}
+          and created_at < (${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
         group by 1
       )
       select to_char(d.day,'YYYY-MM-DD') as day, coalesce(s.orders,0) as orders,
         coalesce(s.revenue,0) as revenue, coalesce(s.profit,0) as profit
-      from bounds, lateral generate_series(today-(${days}::int*2-1),today,interval '1 day') d(day)
+      from generate_series(${previousFrom}::date,${periodTo}::date,interval '1 day') d(day)
       left join daily s on s.day=d.day::date order by d.day`;
     const [sales] =
-      await app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and (created_at at time zone ${outlet!.timezone})::date=(now() at time zone ${outlet!.timezone})::date`;
+      await app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}`;
     const [previous] =
-      await app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and (created_at at time zone ${outlet!.timezone})::date=((now() at time zone ${outlet!.timezone})::date-1)`;
+      await app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${previousFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${previousTo}::date+1)::timestamp at time zone ${outlet!.timezone}`;
     const lowStock = req.user.features.includes('inventory')
       ? await app.sql`select i.id,i.name,i.base_unit,i.reorder_point,coalesce(sum(m.quantity),0) as balance,case when coalesce(sum(m.quantity),0)<=0 then 'empty' else 'low' end as severity from ingredients i left join inventory_movements m on m.ingredient_id=i.id and m.outlet_id=${req.user.outletId} where i.organization_id=${req.user.organizationId} and i.active group by i.id having coalesce(sum(m.quantity),0)<=i.reorder_point order by severity,i.name`
       : [];
@@ -181,7 +221,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       ? await app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
       : [];
     const activity =
-      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
+      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
     const topProducts =
       await app.sql`select i.product_id, i.product_name_snapshot as name,
       p.image_url, c.name as category, sum(i.quantity) as quantity
@@ -189,14 +229,18 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       left join products p on p.id=i.product_id and p.organization_id=o.organization_id
       left join categories c on c.id=p.category_id
       where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='paid'
-        and o.created_at >= (((now() at time zone ${outlet!.timezone})::date-${days - 1}::int)::timestamp at time zone ${outlet!.timezone})
-        and o.created_at < (((now() at time zone ${outlet!.timezone})::date+1)::timestamp at time zone ${outlet!.timezone})
+        and o.created_at >= ${periodFrom}::date::timestamp at time zone ${outlet!.timezone}
+        and o.created_at < (${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
       group by i.product_id,i.product_name_snapshot,p.image_url,c.name order by quantity desc,i.product_name_snapshot limit 5`;
     return {
       sales,
       trend,
       topProducts,
       periodDays: days,
+      periodFrom,
+      periodTo,
+      previousFrom,
+      previousTo,
       previousRevenue: previous!.revenue,
       menuReadiness: {
         active: menuReadiness!.active,

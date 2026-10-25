@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
+import {
+  canAdvanceFulfillment,
+  nextFulfillmentStatus,
+  type FulfillmentStatus,
+} from '@pos/contracts';
 import { z } from 'zod';
 import { paymentFields, preparePayments, savePayments } from '../payment.js';
 import { enqueueAutomaticPrintJobs } from './printing.js';
@@ -372,7 +377,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
       const [shift] =
-        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum membuat tagihan meja.');
       const q = await quote(tx, req, { ...d, orderType: 'dine_in' });
@@ -427,7 +432,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
       const [shift] =
-        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum menerima pembayaran.');
       const [order] =
@@ -579,10 +584,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       if (
         (
-          await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`
+          await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null`
         ).length
       )
-        fail(409, 'Anda masih memiliki shift terbuka.');
+        fail(409, 'Outlet ini masih memiliki shift terbuka.');
       const [s] =
         await tx`insert into shifts (organization_id,outlet_id,user_id,opening_cash) values (${req.user.organizationId},${req.user.outletId},${req.user.sub},${d.openingCash}) returning *`;
       await audit(tx, req, 'shift.opened', 'shift', s!.id, d);
@@ -604,7 +609,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [s] =
-        await tx`select * from shifts where id=${routeId(req)} and outlet_id=${req.user.outletId} and closed_at is null and user_id=${req.user.sub}`;
+        await tx`select * from shifts where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and closed_at is null`;
       if (!s) fail(404, 'Shift aktif tidak ditemukan.');
       const [r] =
         await tx`insert into cash_movements (shift_id,actor_user_id,amount,reason) values (${s.id},${req.user.sub},${d.amount},${d.reason}) returning *`;
@@ -619,7 +624,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [s] =
-        await tx`select * from shifts where id=${routeId(req)} and outlet_id=${req.user.outletId} and closed_at is null and user_id=${req.user.sub}`;
+        await tx`select * from shifts where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and closed_at is null`;
       if (!s) fail(404, 'Shift aktif tidak ditemukan.');
       const [cash] =
         await tx`select coalesce(sum(p.amount),0) as total from payments p join orders o on o.id=p.order_id where o.shift_id=${s.id} and p.method='cash' and p.status='paid'`;
@@ -646,7 +651,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
       const [shift] =
-        await tx`select id from shifts where outlet_id=${req.user.outletId} and user_id=${req.user.sub} and closed_at is null`;
+        await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum menerima pembayaran.');
       const q = await quote(tx, req, d);
@@ -733,13 +738,16 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [o] =
         await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid'`;
       if (!o) fail(404, 'Pesanan aktif tidak ditemukan.');
-      const next: Record<string, string> = {
-        queued: 'preparing',
-        preparing: 'ready',
-        ready: 'served',
-      };
-      if (next[o.fulfillment] !== d.status)
+      const current = o.fulfillment as FulfillmentStatus;
+      if (current === 'served' || nextFulfillmentStatus[current] !== d.status)
         fail(409, 'Urutan status pesanan tidak valid.');
+      if (!canAdvanceFulfillment(req.user.role, current))
+        fail(
+          403,
+          current === 'ready'
+            ? 'Hanya kasir, manajer, atau pemilik yang dapat menyelesaikan penyerahan pesanan.'
+            : 'Hanya staf produksi, manajer, atau pemilik yang dapat menyiapkan dan mengonfirmasi pesanan siap diambil.',
+        );
       await tx`update orders set fulfillment=${d.status},updated_at=now() where id=${o.id}`;
       await audit(tx, req, 'order.fulfillment', 'order', o.id, d);
       return { ok: true };

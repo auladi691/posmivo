@@ -2440,6 +2440,9 @@ dialog[open]::backdrop {
   font-size: var(--text-body);
   margin: 22px 0 9px;
 }
+.orderWorkflowHint {
+  margin: -4px 0 14px;
+}
 .detailList {
   border-top: 1px solid var(--line);
 }
@@ -2486,6 +2489,22 @@ dialog[open]::backdrop {
   align-self: center;
   display: grid;
   gap: 4px;
+}
+.reportPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.reportPresets button {
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: var(--text-caption);
+}
+.reportViewTabs {
+  margin: 4px 0 20px;
+  width: max-content;
+  max-width: 100%;
 }
 .reportControlPanel small,
 .reportSection .muted {
@@ -2543,7 +2562,7 @@ dialog[open]::backdrop {
   box-shadow: none;
 }
 .reportSection.spaced {
-  margin-top: 24px;
+  margin-top: 0;
 }
 
 .shiftTabs {

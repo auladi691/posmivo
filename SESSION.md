@@ -1,5 +1,15 @@
 # Catatan sesi POS
 
+## CHECKPOINT TERBARU: audit operasional 10 poin siap rilis, 25 Oktober 2026
+
+Audit terakhir menutup sepuluh area yang diminta pemilik: nama pelanggan di tabel Pesanan, CRUD kategori menu, shift bersama per outlet dan rekonsiliasi kas, perapihan layout tablet, pembatasan status pemenuhan berdasarkan peran, laporan bertab, rentang tanggal khusus pada Ringkasan, struk yang lebih ringkas, unggah aset melalui berkas dengan kompresi WebP, serta daftar pekerjaan lanjutan yang belum diklaim selesai.
+
+Aturan status pesanan sekarang divalidasi di UI dan API: Staf/Pemilik/Manajer menangani Antrean sampai Siap diambil, sedangkan Kasir/Pemilik/Manajer mengonfirmasi penyerahan. Semua transaksi pada satu outlet masuk ke satu shift aktif bersama walau operator berganti. Sumber pembayaran/provider dicatat di histori dan struk.
+
+Verifikasi sebelum rilis: typecheck dan lint lima package lulus; 133 test aktif lulus; build Next.js, API, contracts/database, dan Expo Android export lulus; seluruh berkas perubahan lulus Prettier scoped dan `git diff --check`. Sebanyak 29 test integrasi database dilewati ketika `TEST_DATABASE_URL` tidak tersedia. Pemeriksaan format global masih menemukan berkas referensi vendor Apple Design dan dua berkas lama di luar perubahan ini.
+
+Rincian lengkap: [audit operasional 10 poin](docs/ten-point-operations-audit-2026-10-25.md).
+
 ## CHECKPOINT TERBARU: Redesign Apple Liquid Glass selesai lokal, 25 Oktober 2026
 
 Master prompt redesign telah diselesaikan pada branch lokal `codex/apple-liquid-glass-redesign` dengan basis HEAD `12fcdc0`. Tidak ada commit, push, deploy, migration production, atau perubahan versi live. Working tree tetap sengaja kotor karena menyimpan redesign ini bersama pekerjaan printer/API/database/native Android dari sesi sebelumnya.

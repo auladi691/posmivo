@@ -95,9 +95,10 @@ export const settingsSchema = z.object({
     .default('TIKET DAPUR / BARISTA'),
   logoUrl: z
     .string()
+    .max(2_000_000)
     .refine(
       (value) => value === '' || isBrandLogoUrl(value),
-      'Gunakan logo bawaan atau tautan HTTPS yang valid.',
+      'Unggah berkas logo (PNG, JPG, atau WebP) atau gunakan logo bawaan.',
     )
     .default(''),
   mapsUrl: z

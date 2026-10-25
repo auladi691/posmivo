@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
+import { isProductImageUrl } from '@pos/contracts';
 import { z } from 'zod';
 import {
   audit,
@@ -19,7 +20,12 @@ const productSchema = z.object({
   sku: name.optional().default(''),
   categoryId: id.nullable().default(null),
   imageUrl: z
-    .union([z.literal(''), z.string().url().startsWith('https://')])
+    .string()
+    .max(2_000_000)
+    .refine(
+      (value) => isProductImageUrl(value),
+      'Unggah berkas foto produk (PNG, JPG, atau WebP) yang valid.',
+    )
     .default(''),
   price: money,
   active: z.boolean().default(true),
@@ -81,8 +87,42 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       const [r] =
         await tx`insert into categories (organization_id,name) values (${req.user.organizationId},${d.name}) returning *`;
-      await audit(tx, req, 'category.created', 'category', r!.id);
+      await audit(tx, req, 'category.created', 'category', r!.id, {
+        name: d.name,
+      });
       return r;
+    });
+  });
+  app.put('/categories/:id', async (req) => {
+    permission(req, 'catalog.manage');
+    feature(req, 'catalog');
+    const categoryId = routeId(req);
+    const d = z.object({ name }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [r] =
+        await tx`update categories set name=${d.name},updated_at=now() where id=${categoryId} and organization_id=${req.user.organizationId} returning *`;
+      if (!r) fail(404, 'Kategori tidak ditemukan.');
+      await audit(tx, req, 'category.updated', 'category', r.id, {
+        name: d.name,
+      });
+      return r;
+    });
+  });
+  app.delete('/categories/:id', async (req) => {
+    permission(req, 'catalog.manage');
+    feature(req, 'catalog');
+    const categoryId = routeId(req);
+    const org = req.user.organizationId;
+    return mutate(app.sql, req, async (tx) => {
+      const [cat] =
+        await tx`select id,name from categories where id=${categoryId} and organization_id=${org}`;
+      if (!cat) fail(404, 'Kategori tidak ditemukan.');
+      await tx`update products set category_id=null,updated_at=now() where category_id=${categoryId} and organization_id=${org}`;
+      await tx`delete from categories where id=${categoryId} and organization_id=${org}`;
+      await audit(tx, req, 'category.deleted', 'category', cat.id, {
+        name: cat.name,
+      });
+      return { ok: true };
     });
   });
   for (const edit of [false, true])
@@ -119,6 +159,39 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         });
       },
     });
+  app.delete('/products/:id', async (req) => {
+    permission(req, 'catalog.manage');
+    feature(req, 'catalog');
+    const productId = routeId(req);
+    const org = req.user.organizationId;
+    return mutate(app.sql, req, async (tx) => {
+      const [product] =
+        await tx`select id,name,sku from products where id=${productId} and organization_id=${org}`;
+      if (!product) fail(404, 'Produk tidak ditemukan.');
+      const [openOrder] =
+        await tx`select o.id from order_items oi join orders o on o.id=oi.order_id where oi.product_id=${productId} and o.organization_id=${org} and o.status='open' limit 1`;
+      if (openOrder)
+        fail(
+          409,
+          'Menu sedang berada di tagihan meja aktif. Selesaikan atau batalkan tagihan terlebih dahulu.',
+        );
+      const [usedOrder] =
+        await tx`select id from order_items where product_id=${productId} limit 1`;
+      if (usedOrder)
+        fail(
+          409,
+          'Menu sudah memiliki riwayat transaksi sehingga tidak dapat dihapus permanen. Ubah statusnya menjadi Arsip melalui Edit agar tidak tampil di kasir.',
+        );
+      await tx`delete from product_options where product_id=${productId}`;
+      await tx`delete from recipes where product_id=${productId}`;
+      await tx`delete from products where id=${productId} and organization_id=${org}`;
+      await audit(tx, req, 'product.deleted', 'product', product.id, {
+        name: product.name,
+        sku: product.sku,
+      });
+      return { ok: true };
+    });
+  });
   app.put('/products/:id/recipe', async (req) => {
     permission(req, 'catalog.manage');
     feature(req, 'recipes');

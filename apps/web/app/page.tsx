@@ -676,7 +676,17 @@ export function Heading({
 }
 function Dashboard() {
   const [days, setDays] = useState(7);
-  const { data, error, reload } = useData(`/dashboard?days=${days}`, 10000);
+  const [customRange, setCustomRange] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
+  const dashboardQuery = customRange
+    ? `from=${customRange.from}&to=${customRange.to}`
+    : `days=${days}`;
+  const { data, error, reload } = useData(
+    `/dashboard?${dashboardQuery}`,
+    10000,
+  );
   const { can, goTo, has } = useApp();
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
@@ -695,8 +705,13 @@ function Dashboard() {
           <DashboardAnalytics
             trend={data.trend}
             products={data.topProducts}
-            days={days}
-            onPeriodChange={setDays}
+            days={Number(data.periodDays ?? days)}
+            customRange={customRange}
+            onPeriodChange={(nextDays) => {
+              setCustomRange(null);
+              setDays(nextDays);
+            }}
+            onCustomRangeChange={(from, to) => setCustomRange({ from, to })}
             action={
               allowed('sales.create', 'catalog') ? (
                 <button className="primary" onClick={() => goTo('cashier')}>
@@ -822,6 +837,10 @@ function Dashboard() {
                         ),
                       },
                       { label: 'Waktu', render: (r) => date(r.created_at) },
+                      {
+                        label: 'Atas nama',
+                        render: (r) => r.customer_name || 'Tanpa nama',
+                      },
                       { label: 'Status', render: (r) => badge(r.status) },
                       { label: 'Total', render: (r) => rupiah(r.grand_total) },
                     ]}

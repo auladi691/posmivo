@@ -2,6 +2,7 @@
 import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
+import { paymentSourceLabel } from '../../payment-options';
 export default function Receipt({
   params,
 }: {
@@ -76,13 +77,15 @@ export default function Receipt({
         <a href="/">Kembali ke kedai</a>
       </div>
       <article className="receipt">
-        {s.logoUrl && <img src={s.logoUrl} alt="Logo kedai" />}
+        {!ticket && s.logoUrl && <img src={s.logoUrl} alt="Logo kedai" />}
         <h1>{s.name}</h1>
-        <p>
-          {o.outlet_name}
-          <br />
-          {s.address}
-        </p>
+        {!ticket && (o.outlet_name || s.address) && (
+          <p>
+            {o.outlet_name}
+            {o.outlet_name && s.address && <br />}
+            {s.address}
+          </p>
+        )}
         <hr />
         <h2>
           {ticket
@@ -95,8 +98,12 @@ export default function Receipt({
           {o.order_number}
           <br />
           {date(o.created_at)}
-          <br />
-          Kasir: {o.display_name}
+          {ticket && (
+            <>
+              <br />
+              Kasir: {o.display_name}
+            </>
+          )}
           {o.customer_name && (
             <>
               <br />
@@ -109,8 +116,12 @@ export default function Receipt({
             <>
               <br />
               Meja: {o.table_number}
-              <br />
-              Tamu: {o.guest_count}
+              {ticket && (
+                <>
+                  <br />
+                  Tamu: {o.guest_count}
+                </>
+              )}
             </>
           )}
         </p>
@@ -121,7 +132,9 @@ export default function Receipt({
               <strong>
                 {Number(i.quantity)} × {i.product_name_snapshot}
               </strong>
-              <small>{i.modifiers.map((m: Row) => m.name).join(', ')}</small>
+              {i.modifiers.length > 0 && (
+                <small>{i.modifiers.map((m: Row) => m.name).join(', ')}</small>
+              )}
               {i.note && <small>Catatan: {i.note}</small>}
             </div>
             {!ticket && <span>{rupiah(i.line_total)}</span>}
@@ -136,29 +149,32 @@ export default function Receipt({
           <>
             <hr />
             <div className="receiptTotals">
-              {[
-                ['Subtotal', o.subtotal],
+              {(
                 [
-                  o.discount_label ? `Diskon · ${o.discount_label}` : 'Diskon',
-                  -Number(o.discount_total),
-                ],
-                ['Layanan', o.service_total],
-                ['Pajak', o.tax_total],
-                ['TOTAL', o.grand_total],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <strong>{rupiah(value)}</strong>
-                </div>
-              ))}
+                  ['Subtotal', o.subtotal, true],
+                  [
+                    o.discount_label
+                      ? `Diskon · ${o.discount_label}`
+                      : 'Diskon',
+                    -Number(o.discount_total),
+                    false,
+                  ],
+                  ['Layanan', o.service_total, false],
+                  ['Pajak', o.tax_total, false],
+                  ['TOTAL', o.grand_total, true],
+                ] as [string, unknown, boolean][]
+              )
+                .filter(([, value, always]) => always || Number(value) !== 0)
+                .map(([label, value]) => (
+                  <div key={label}>
+                    <span>{label}</span>
+                    <strong>{rupiah(value)}</strong>
+                  </div>
+                ))}
               {payments.map((p: Row) => (
                 <div key={p.id}>
                   <span>
-                    {p.method === 'cash'
-                      ? 'Tunai'
-                      : p.provider_name ||
-                        (p.method === 'edc' ? 'EDC' : 'QRIS')}{' '}
-                    diterima
+                    {paymentSourceLabel(p.method, p.provider_name)} diterima
                   </span>
                   <span>{rupiah(p.tendered)}</span>
                 </div>

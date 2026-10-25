@@ -10,8 +10,7 @@ export const halmitBrand = {
   mapsUrl: 'https://share.google/2R2ssGG001D4lqy0Z',
 } as const;
 
-export function isBrandLogoUrl(value: string) {
-  if (value === halmitBrand.logoUrl) return true;
+function isHttpsImageUrl(value: string) {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password;
@@ -20,31 +19,43 @@ export function isBrandLogoUrl(value: string) {
   }
 }
 
-export function isQrisImageUrl(value: string) {
-  if (value === '' || value === '/images/qris.png') return true;
-  if (value.startsWith('data:image/') && value.includes(';base64,')) {
-    const parts = value.split(';base64,');
-    if (parts.length !== 2) return false;
-    const [header, base64] = parts;
-    if (
-      !header ||
-      !base64 ||
-      ![
-        'data:image/png',
-        'data:image/jpeg',
-        'data:image/jpg',
-        'data:image/webp',
-      ].includes(header)
-    ) {
-      return false;
-    }
-    if (base64.length > 5_000_000) return false;
-    return /^[A-Za-z0-9+/=\r\n]+$/.test(base64);
-  }
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch {
+export function isImageDataUrl(value: string, maxBase64Length = 5_000_000) {
+  if (!value.startsWith('data:image/') || !value.includes(';base64,')) {
     return false;
   }
+  const parts = value.split(';base64,');
+  if (parts.length !== 2) return false;
+  const [header, base64] = parts;
+  if (
+    !header ||
+    !base64 ||
+    ![
+      'data:image/png',
+      'data:image/jpeg',
+      'data:image/jpg',
+      'data:image/webp',
+    ].includes(header)
+  ) {
+    return false;
+  }
+  if (base64.length > maxBase64Length) return false;
+  return /^[A-Za-z0-9+/=\r\n]+$/.test(base64);
+}
+
+export function isBrandLogoUrl(value: string) {
+  if (value === halmitBrand.logoUrl) return true;
+  if (isImageDataUrl(value, 2_000_000)) return true;
+  return isHttpsImageUrl(value);
+}
+
+export function isQrisImageUrl(value: string) {
+  if (value === '' || value === '/images/qris.png') return true;
+  if (isImageDataUrl(value, 5_000_000)) return true;
+  return isHttpsImageUrl(value);
+}
+
+export function isProductImageUrl(value: string) {
+  if (value === '') return true;
+  if (isImageDataUrl(value, 2_000_000)) return true;
+  return isHttpsImageUrl(value);
 }

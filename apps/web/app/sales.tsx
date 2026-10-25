@@ -1,5 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {
+  canAdvanceFulfillment,
+  nextFulfillmentStatus,
+  type FulfillmentStatus,
+} from '@pos/contracts';
 import { api, date, Row, rupiah } from './lib';
 import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
@@ -1228,7 +1233,7 @@ export function Cashier() {
 }
 export function Orders() {
   const { data, error } = useData('/sales', 10000);
-  const { can, has, changed } = useApp();
+  const { can, has, changed, me } = useApp();
   const [selected, setSelected] = useState<Row | null>(null),
     [detail, setDetail] = useState<Row | null>(null),
     [detailData, setDetailData] = useState<Row | null>(null),
@@ -1268,6 +1273,10 @@ export function Orders() {
           </button>
         ))}
       </div>
+      <p className="footnote orderWorkflowHint">
+        Staf mengonfirmasi pesanan disiapkan dan siap diambil. Kasir
+        menyelesaikan penyerahan. Pemilik dan manajer dapat membantu keduanya.
+      </p>
       <Table
         loading={!data && !error}
         illustration={filter === 'all' ? 'orders' : 'search'}
@@ -1300,14 +1309,13 @@ export function Orders() {
                     ? `Di sini · Meja ${o.table_number}`
                     : 'Bawa pulang'}
                 </small>
-                {o.customer_name && (
-                  <small className="cellSub">
-                    Pelanggan: {o.customer_name}
-                  </small>
-                )}
                 {o.note && <small className="cellSub">{o.note}</small>}
               </>
             ),
+          },
+          {
+            label: 'Atas nama',
+            render: (o) => o.customer_name || 'Tanpa nama',
           },
           { label: 'Kasir', render: (o) => o.display_name },
           {
@@ -1334,36 +1342,41 @@ export function Orders() {
                     Struk
                   </a>
                 )}
-                {o.status === 'paid' && o.fulfillment !== 'served' && (
-                  <button
-                    onClick={async () => {
-                      try {
-                        await api(`/sales/${o.id}/fulfillment`, 'POST', {
-                          status: (
-                            {
-                              queued: 'preparing',
-                              preparing: 'ready',
-                              ready: 'served',
-                            } as Row
-                          )[o.fulfillment],
-                        });
-                        changed();
-                      } catch (e) {
-                        setMessage((e as Error).message);
+                {o.status === 'paid' &&
+                  o.fulfillment !== 'served' &&
+                  canAdvanceFulfillment(
+                    me.user.role,
+                    o.fulfillment as FulfillmentStatus,
+                  ) && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await api(`/sales/${o.id}/fulfillment`, 'POST', {
+                            status:
+                              nextFulfillmentStatus[
+                                o.fulfillment as Exclude<
+                                  FulfillmentStatus,
+                                  'served'
+                                >
+                              ],
+                          });
+                          changed();
+                        } catch (e) {
+                          setMessage((e as Error).message);
+                        }
+                      }}
+                    >
+                      {
+                        (
+                          {
+                            queued: 'Siapkan',
+                            preparing: 'Tandai siap',
+                            ready: 'Selesai',
+                          } as Row
+                        )[o.fulfillment]
                       }
-                    }}
-                  >
-                    {
-                      (
-                        {
-                          queued: 'Siapkan',
-                          preparing: 'Tandai siap',
-                          ready: 'Selesai',
-                        } as Row
-                      )[o.fulfillment]
-                    }
-                  </button>
-                )}
+                    </button>
+                  )}
                 {o.status === 'paid' &&
                   (can('sales.void') || can('sales.refund')) && (
                     <button onClick={() => setSelected(o)}>
@@ -1738,13 +1751,11 @@ function ShiftDetail({
 
 export function Shifts() {
   const { data, error } = useData('/shifts', 10000);
-  const { me, has, changed } = useApp();
+  const { has, changed } = useApp();
   const [modal, setModal] = useState('');
   const [view, setView] = useState<'current' | 'history'>('current');
   const [selectedShiftId, setSelectedShiftId] = useState('');
-  const active = data?.shifts.find(
-    (s: Row) => s.user_id === me.user.sub && !s.closed_at,
-  );
+  const active = data?.shifts.find((s: Row) => !s.closed_at);
   const history = data?.shifts.filter((s: Row) => s.closed_at) ?? [];
   const done = () => {
     setModal('');
@@ -1754,7 +1765,7 @@ export function Shifts() {
     <>
       <Heading
         title="Shift & kas"
-        description="Buka shift sebelum berjualan. Saat selesai, hitung uang di laci dan tutup shift."
+        description="Satu shift aktif dipakai bersama oleh kasir di outlet ini. Saat selesai, hitung uang di laci lalu tutup shift."
       >
         {active ? (
           <>
@@ -1799,8 +1810,10 @@ export function Shifts() {
           <section className="shiftCurrentPanel">
             <div className="sectionTitle">
               <div>
-                <h2>Shift {active.display_name}</h2>
-                <p className="muted">Dibuka {date(active.opened_at)}</p>
+                <h2>Shift aktif</h2>
+                <p className="muted">
+                  Dibuka {active.display_name} · {date(active.opened_at)}
+                </p>
               </div>
               <button onClick={() => setSelectedShiftId(active.id)}>
                 Lihat rekap sementara
@@ -1808,7 +1821,7 @@ export function Shifts() {
             </div>
             <div className="metrics">
               <SummaryCard
-                title="Kas awal Anda"
+                title="Kas awal"
                 icon="cash"
                 value={rupiah(active.opening_cash)}
               />

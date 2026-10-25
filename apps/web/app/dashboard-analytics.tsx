@@ -46,6 +46,8 @@ export function DashboardAnalytics({
   products = [],
   days,
   onPeriodChange,
+  customRange,
+  onCustomRangeChange = () => undefined,
   operations,
   orders,
   action,
@@ -54,11 +56,17 @@ export function DashboardAnalytics({
   products?: Row[];
   days: number;
   onPeriodChange: (days: number) => void;
+  customRange?: { from: string; to: string } | null;
+  onCustomRangeChange?: (from: string, to: string) => void;
   operations?: ReactNode;
   orders?: ReactNode;
   action?: ReactNode;
 }) {
   const [metric, setMetric] = useState('revenue');
+  const [showCustomRange, setShowCustomRange] = useState(Boolean(customRange));
+  const [customFrom, setCustomFrom] = useState(customRange?.from ?? '');
+  const [customTo, setCustomTo] = useState(customRange?.to ?? '');
+  const [rangeError, setRangeError] = useState('');
   const chartRef = useRef<HTMLDivElement>(null);
   const [chartWidth, setChartWidth] = useState(740);
   useEffect(() => {
@@ -71,6 +79,12 @@ export function DashboardAnalytics({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    if (!customRange) return;
+    setCustomFrom(customRange.from);
+    setCustomTo(customRange.to);
+    setShowCustomRange(true);
+  }, [customRange]);
   const plotStart = 16;
   const plotEnd = chartWidth - 16;
   const current = trend.slice(-days),
@@ -110,17 +124,75 @@ export function DashboardAnalytics({
           <label className={styles.period}>
             <span className="srOnly">Periode</span>
             <select
-              value={days}
-              onChange={(e) => onPeriodChange(Number(e.target.value))}
+              value={showCustomRange ? 'custom' : String(days)}
+              onChange={(e) => {
+                if (e.target.value === 'custom') {
+                  setShowCustomRange(true);
+                  return;
+                }
+                setShowCustomRange(false);
+                setRangeError('');
+                onPeriodChange(Number(e.target.value));
+              }}
             >
               <option value={1}>Hari ini</option>
               <option value={7}>7 hari terakhir</option>
               <option value={30}>30 hari terakhir</option>
+              <option value="custom">Pilih tanggal</option>
             </select>
           </label>
           {action}
         </div>
       </div>
+      {showCustomRange && (
+        <form
+          className={styles.customRange}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!customFrom || !customTo) {
+              setRangeError('Pilih tanggal awal dan akhir.');
+              return;
+            }
+            if (customFrom > customTo) {
+              setRangeError('Tanggal awal tidak boleh melewati tanggal akhir.');
+              return;
+            }
+            const span =
+              Math.round(
+                (Date.parse(`${customTo}T00:00:00Z`) -
+                  Date.parse(`${customFrom}T00:00:00Z`)) /
+                  86_400_000,
+              ) + 1;
+            if (span > 90) {
+              setRangeError('Rentang ringkasan maksimal 90 hari.');
+              return;
+            }
+            setRangeError('');
+            onCustomRangeChange(customFrom, customTo);
+          }}
+        >
+          <label>
+            <span>Dari</span>
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(event) => setCustomFrom(event.target.value)}
+            />
+          </label>
+          <label>
+            <span>Sampai</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(event) => setCustomTo(event.target.value)}
+            />
+          </label>
+          <button className="primary" type="submit">
+            Terapkan
+          </button>
+          {rangeError && <small role="alert">{rangeError}</small>}
+        </form>
+      )}
       <div className={styles.cards}>
         {metrics.map((card) => {
           const now = amount(current, card.key),

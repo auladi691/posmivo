@@ -114,3 +114,24 @@ describe('pengaturan preset diskon', () => {
     ).toBe(false);
   });
 });
+
+describe('pengaturan unggah berkas logo kedai', () => {
+  it('menerima berkas gambar logo terkompresi (WebP/PNG Data URL)', () => {
+    const sampleWebp =
+      'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
+    const settings = settingsSchema.parse({
+      name: 'Kedai uji',
+      logoUrl: sampleWebp,
+    });
+    expect(settings.logoUrl).toBe(sampleWebp);
+  });
+
+  it('menolak berkas logo SVG atau skrip tidak aman', () => {
+    expect(
+      settingsSchema.safeParse({
+        name: 'Kedai uji',
+        logoUrl: 'data:image/svg+xml;base64,PHN2Zz4=',
+      }).success,
+    ).toBe(false);
+  });
+});

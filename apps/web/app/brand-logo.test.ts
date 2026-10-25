@@ -19,14 +19,17 @@ describe('BrandLogo presentation', () => {
   });
 
   it('does not apply screenshot-edge clipping to custom logos', () => {
+    const sampleWebp =
+      'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
     const html = renderToStaticMarkup(
       createElement(BrandLogo, {
-        src: 'https://example.com/logo.png',
+        src: sampleWebp,
         name: 'Kedai',
       }),
     );
     expect(html).not.toContain('class="halmitLogo"');
     expect(html).toContain('alt="Logo Kedai"');
+    expect(html).toContain(sampleWebp);
   });
 
   it.each([undefined, 'javascript:alert(1)'])(

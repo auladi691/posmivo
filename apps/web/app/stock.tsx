@@ -1,34 +1,192 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, date, number, Row, rupiah } from './lib';
 import { CurrencyField, Empty, Field, Modal, Table } from './components';
+import { useFeedback } from './feedback';
+import { compressImageFile, formatFileSize } from './image-upload';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
+function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
+  const [imageUrl, setImageUrl] = useState(initialUrl);
+  const [statusNote, setStatusNote] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [failedUrl, setFailedUrl] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(file: File) {
+    setUploadError('');
+    setUploading(true);
+    try {
+      const result = await compressImageFile(file, 'product');
+      setImageUrl(result.dataUrl);
+      setFailedUrl('');
+      setStatusNote(
+        `Foto baru siap disimpan (${formatFileSize(result.compressedBytes)} · ${result.width}×${result.height} px).`,
+      );
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : 'Gagal memproses foto produk.',
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="field">
+      <span>Foto produk (opsional)</span>
+      <input type="hidden" name="imageUrl" value={imageUrl} />
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleFile(file);
+          e.target.value = '';
+        }}
+      />
+      <div className="qrisUploadContainer">
+        {!imageUrl ? (
+          <div className="qrisUploadEmpty">
+            <button
+              type="button"
+              className="button"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                width="18"
+                height="18"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              {uploading ? 'Memproses foto…' : 'Unggah foto produk'}
+            </button>
+            <p className="footnote">
+              Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan agar
+              cepat dimuat tanpa pecah.
+            </p>
+          </div>
+        ) : failedUrl === imageUrl ? (
+          <div className="qrisSettingsPreview" role="alert">
+            <div className="qrisPreviewContent">
+              <strong>Foto produk tidak dapat dimuat</strong>
+              <p>Berkas gambar mungkin rusak atau tidak didukung.</p>
+              <div className="qrisActionButtons">
+                <button
+                  type="button"
+                  className="button"
+                  disabled={uploading}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  Pilih berkas lain
+                </button>
+                <button
+                  type="button"
+                  className="button qrisDeleteBtn"
+                  disabled={uploading}
+                  onClick={() => {
+                    setImageUrl('');
+                    setFailedUrl('');
+                    setStatusNote('');
+                  }}
+                >
+                  Hapus foto
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="qrisSettingsPreview" aria-live="polite">
+            <img
+              src={imageUrl}
+              alt="Pratinjau foto produk"
+              referrerPolicy="no-referrer"
+              onError={() => setFailedUrl(imageUrl)}
+            />
+            <div className="qrisPreviewContent">
+              <strong>Pratinjau foto produk</strong>
+              <p>
+                {statusNote || 'Foto produk tersimpan untuk katalog kasir.'}
+              </p>
+              <div className="qrisActionButtons">
+                <button
+                  type="button"
+                  className="button"
+                  disabled={uploading}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  {uploading ? 'Memproses…' : 'Ganti foto'}
+                </button>
+                <button
+                  type="button"
+                  className="button qrisDeleteBtn"
+                  disabled={uploading}
+                  onClick={() => {
+                    setImageUrl('');
+                    setFailedUrl('');
+                    setStatusNote('');
+                  }}
+                >
+                  Hapus foto
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {uploadError && (
+        <small className="fieldError" role="alert">
+          {uploadError}
+        </small>
+      )}
+    </div>
+  );
+}
+
 export function Catalog() {
+  const { confirm } = useFeedback();
   const { data, error } = useData('/catalog');
   const { can, has, changed } = useApp();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
-    [search, setSearch] = useState('');
+    [search, setSearch] = useState(''),
+    [categoryFilter, setCategoryFilter] = useState('');
   const done = () => {
     setModal('');
     setSelected(null);
     changed();
   };
   const products =
-    data?.products.filter((p: Row) =>
-      `${p.name} ${p.sku}`.toLowerCase().includes(search.toLowerCase()),
-    ) ?? [];
+    data?.products.filter((p: Row) => {
+      const matchesSearch = `${p.name} ${p.sku}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      if (!matchesSearch) return false;
+      if (categoryFilter === '__none__') return !p.category_id;
+      if (categoryFilter) return p.category_id === categoryFilter;
+      return true;
+    }) ?? [];
   return (
     <>
       <Heading
         title="Menu & resep"
-        description="Atur menu, harga, dan bahan yang dipakai untuk setiap porsi."
+        description="Atur menu, kategori, harga, dan bahan yang dipakai untuk setiap porsi."
       >
         {can('catalog.manage') && (
           <>
             <button onClick={() => setModal('category')}>
-              Tambah kategori
+              Kelola kategori ({data?.categories.length ?? 0})
             </button>
             <button
               className="primary"
@@ -50,16 +208,31 @@ export function Catalog() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <span className="muted">{data?.products.length ?? 0} produk</span>
+        <select
+          aria-label="Filter kategori"
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+        >
+          <option value="">Semua kategori</option>
+          {(data?.categories ?? []).map((c: Row) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+          <option value="__none__">Tanpa kategori</option>
+        </select>
+        <span className="muted">{products.length} produk</span>
       </div>
       <Table
         rows={products}
-        illustration={search ? 'search' : 'welcome'}
+        illustration={search || categoryFilter ? 'search' : 'welcome'}
         loading={!data && !error}
-        empty={search ? 'Menu tidak ditemukan' : 'Belum ada menu'}
+        empty={
+          search || categoryFilter ? 'Menu tidak ditemukan' : 'Belum ada menu'
+        }
         emptyDescription={
-          search
-            ? 'Coba nama atau SKU lain.'
+          search || categoryFilter
+            ? 'Coba kata kunci atau kategori lain.'
             : 'Tambahkan menu pertama untuk mulai mengatur resep.'
         }
         columns={[
@@ -141,6 +314,24 @@ export function Catalog() {
                   >
                     Pilihan ({p.options.length})
                   </button>
+                  <button
+                    aria-label={`Hapus menu ${p.name}`}
+                    onClick={() =>
+                      confirm({
+                        title: `Hapus menu ${p.name}?`,
+                        description:
+                          'Menu yang belum pernah dipakai pada transaksi akan dihapus permanen beserta resep dan pilihannya.',
+                        actionLabel: 'Hapus menu',
+                        successMessage: 'Menu dihapus.',
+                        action: async () => {
+                          await api(`/products/${p.id}`, 'DELETE', {});
+                          changed();
+                        },
+                      })
+                    }
+                  >
+                    Hapus
+                  </button>
                 </div>
               ) : (
                 'Tidak tersedia'
@@ -149,11 +340,12 @@ export function Catalog() {
         ]}
       />
       {modal === 'category' && (
-        <Modal title="Kategori baru" onClose={() => setModal('')}>
-          <Form submit={(d) => api('/categories', 'POST', d)} onDone={done}>
-            <Field label="Nama kategori" name="name" />
-          </Form>
-        </Modal>
+        <CategoriesModal
+          categories={data?.categories ?? []}
+          products={data?.products ?? []}
+          onChanged={changed}
+          onClose={() => setModal('')}
+        />
       )}
       {modal === 'product' && (
         <Modal
@@ -191,12 +383,9 @@ export function Catalog() {
                 min={0}
                 value={selected?.price}
               />
-              <Field
-                label="URL foto produk"
-                name="imageUrl"
-                type="url"
-                required={false}
-                value={selected?.image_url}
+              <ProductImageField
+                key={selected?.id ?? 'new'}
+                initialUrl={selected?.image_url ?? ''}
               />
               <Field
                 label="Kategori"
@@ -231,6 +420,164 @@ export function Catalog() {
         <Options product={selected} onClose={done} />
       )}
     </>
+  );
+}
+function CategoriesModal({
+  categories,
+  products,
+  onChanged,
+  onClose,
+}: {
+  categories: Row[];
+  products: Row[];
+  onChanged: () => void;
+  onClose: () => void;
+}) {
+  const { confirm, notify } = useFeedback();
+  const [editingId, setEditingId] = useState('');
+  const [editingName, setEditingName] = useState('');
+  const [savingId, setSavingId] = useState('');
+  const [error, setError] = useState('');
+  const [formKey, setFormKey] = useState(0);
+
+  async function saveCategory(id: string) {
+    const trimmed = editingName.trim();
+    if (!trimmed) {
+      setError('Nama kategori wajib diisi.');
+      return;
+    }
+    setError('');
+    setSavingId(id);
+    try {
+      await api(`/categories/${id}`, 'PUT', { name: trimmed });
+      setEditingId('');
+      setEditingName('');
+      onChanged();
+      notify('Kategori diperbarui.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSavingId('');
+    }
+  }
+
+  return (
+    <Modal title="Kelola kategori menu" onClose={onClose}>
+      <p className="muted">
+        Tambah kategori baru, ubah nama kategori, atau hapus kategori yang tidak
+        lagi digunakan. Menghapus kategori tidak menghapus menu di dalamnya.
+      </p>
+      <ErrorLine error={error} />
+      {categories.length === 0 ? (
+        <p className="muted">Belum ada kategori menu.</p>
+      ) : (
+        <div className="categoryList">
+          {categories.map((c) => {
+            const count = products.filter((p) => p.category_id === c.id).length;
+            const isEditing = editingId === c.id;
+            return (
+              <div className="alertItem" key={c.id}>
+                {isEditing ? (
+                  <>
+                    <input
+                      aria-label={`Nama baru untuk kategori ${c.name}`}
+                      value={editingName}
+                      maxLength={160}
+                      disabled={savingId === c.id}
+                      onChange={(e) => setEditingName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void saveCategory(c.id);
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setEditingId('');
+                          setError('');
+                        }
+                      }}
+                    />
+                    <div className="rowActions">
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={savingId === c.id}
+                        onClick={() => void saveCategory(c.id)}
+                      >
+                        {savingId === c.id ? 'Menyimpan…' : 'Simpan'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingId === c.id}
+                        onClick={() => {
+                          setEditingId('');
+                          setError('');
+                        }}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      <strong>{c.name}</strong>
+                      <small className="cellSub">{count} menu</small>
+                    </span>
+                    <div className="rowActions">
+                      <button
+                        type="button"
+                        aria-label={`Edit kategori ${c.name}`}
+                        onClick={() => {
+                          setEditingId(c.id);
+                          setEditingName(c.name);
+                          setError('');
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Hapus kategori ${c.name}`}
+                        onClick={() =>
+                          confirm({
+                            title: `Hapus kategori ${c.name}?`,
+                            description:
+                              count > 0
+                                ? `Terdapat ${count} menu pada kategori ini. Menu tersebut tidak akan terhapus dan akan berpindah menjadi Tanpa kategori.`
+                                : 'Kategori ini belum memiliki menu dan akan dihapus dari daftar.',
+                            actionLabel: 'Hapus kategori',
+                            successMessage: 'Kategori dihapus.',
+                            action: async () => {
+                              await api(`/categories/${c.id}`, 'DELETE', {});
+                              onChanged();
+                            },
+                          })
+                        }
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <Form
+        key={formKey}
+        label="Tambah kategori"
+        successMessage="Kategori ditambahkan."
+        submit={(d) => api('/categories', 'POST', d)}
+        onDone={() => {
+          setFormKey((k) => k + 1);
+          onChanged();
+        }}
+      >
+        <Field label="Tambah kategori baru" name="name" />
+      </Form>
+    </Modal>
   );
 }
 function RecipeEditor({

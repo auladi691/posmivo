@@ -206,6 +206,28 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         })
       ).statusCode,
     ).toBe(409);
+    const tempCat = await call('POST', '/categories', { name: 'Seasonal' });
+    expect(tempCat.statusCode, tempCat.body).toBe(200);
+    const renamedCat = await call('PUT', `/categories/${tempCat.json().id}`, {
+      name: 'Seasonal Menu',
+    });
+    expect(renamedCat.statusCode, renamedCat.body).toBe(200);
+    expect(renamedCat.json().name).toBe('Seasonal Menu');
+    const tempProd = await call('POST', '/products', {
+      name: 'Menu Sementara',
+      price: 15000,
+      categoryId: tempCat.json().id,
+    });
+    expect(tempProd.statusCode, tempProd.body).toBe(200);
+    const delCat = await call('DELETE', `/categories/${tempCat.json().id}`, {});
+    expect(delCat.statusCode, delCat.body).toBe(200);
+    const delProd = await call('DELETE', `/products/${tempProd.json().id}`, {});
+    expect(delProd.statusCode, delProd.body).toBe(200);
+    expect(
+      (await call('GET', '/catalog'))
+        .json()
+        .products.map((p: { id: string }) => p.id),
+    ).not.toContain(tempProd.json().id);
     expect(
       (
         await call('POST', '/sales/quote', {

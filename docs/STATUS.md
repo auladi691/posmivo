@@ -1,30 +1,26 @@
 # Status implementasi
 
-Tanggal pemeriksaan: 6 Oktober 2026 (Asia/Jakarta).
+Tanggal pemeriksaan: 25 Oktober 2026 (Asia/Jakarta).
 
-## Selesai dan diverifikasi
+## Siap digunakan
 
-| Area                              | Status                                                                        |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| Monorepo dan dependency           | Selesai; install/build memakai pnpm workspace + Turbo                         |
-| PostgreSQL schema/migration       | Selesai; migration 0000–0002 diterapkan pada database lokal                   |
-| Auth, session, RBAC, feature flag | Selesai dan diuji tanpa login ulang setelah flag berubah                      |
-| Tenant/outlet isolation           | Selesai dan diuji dengan outlet serta organisasi berbeda                      |
-| Catalog, recipe version, modifier | Selesai; recipe lama tetap tersimpan                                          |
-| Inventory ledger                  | Selesai; movement immutable, saldo dihitung dari ledger                       |
-| Kasir web                         | Selesai untuk cash/static QRIS, modifier, discount berizin, order dan receipt |
-| Kasir Android                     | Source flow selesai; export Metro berhasil                                    |
-| Shift dan rekonsiliasi kas        | Selesai                                                                       |
-| Reports/CSV/XLSX/dashboard        | Selesai dan diuji                                                             |
-| Pending payment/idempotency       | Selesai; retry memakai key dan body yang sama                                 |
-| Quality gate                      | 13 integration tests lulus, typecheck lulus, build web/API/native lulus       |
+| Area                  | Status                                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth dan akses        | Email/kata sandi serta PIN enam digit, RBAC, outlet/tenant isolation, sesi dan audit tersedia.                                                                         |
+| Kasir tablet          | Menu, keranjang scroll mandiri, meja/tamu/pelanggan, catatan item/order, diskon nominal/persen/preset, pembayaran Tunai/QRIS/EDC/campuran, tagihan dan struk tersedia. |
+| Pesanan               | Nama pelanggan eksplisit, detail meja/tipe pesanan, serta alur Antrean–Disiapkan–Siap diambil–Diserahkan dengan pembatasan peran tersedia.                             |
+| Menu dan persediaan   | CRUD produk/kategori, resep/modifier, SKU otomatis, ledger stok, stok sebelum/sesudah, penerimaan/pemakaian/penyesuaian tersedia.                                      |
+| Shift dan kas         | Satu shift aktif bersama per outlet, kas masuk/keluar, rekonsiliasi, histori detail, produk, tender dan sumber dana tersedia.                                          |
+| Ringkasan dan laporan | KPI/grafik, custom date, pembanding periode, laporan bertab, serta CSV/XLSX tersedia.                                                                                  |
+| Aset                  | Logo, produk dan QRIS memakai unggah berkas dengan validasi, resize proporsional dan kompresi WebP.                                                                    |
+| Printer               | Antrean dan pemetaan dua tujuan sudah tersedia pada source; validasi fisik menunggu APK native serta perangkat printer.                                                |
 
-## Batas yang sengaja belum diklaim selesai
+## Belum diklaim selesai
 
-1. Dynamic QRIS belum dapat dipasang tanpa credential merchant/provider.
-2. Printer fisik belum dapat diverifikasi tanpa Android device/printer target; web memakai print dialog/PDF, Android memakai Expo Print/Sharing.
-3. Refund lintas shift, partial/split payment, dan offline conflict resolution belum diaktifkan.
-4. Full offline-first membutuhkan sync worker, conflict policy, reconciliation UI, dan pengujian multi-device.
-5. Production deployment membutuhkan HTTPS, secret manager, backup, observability, rate-limit tuning, dan migrasi CI/CD.
+1. Split bill per item/orang.
+2. Diskon otomatis berdasarkan kategori menu.
+3. QRIS dinamis sesuai nominal melalui provider resmi.
+4. Uji akhir APK native dan dua printer fisik.
+5. Full offline-first multi-device dan kebijakan conflict resolution.
 
-Batas ini bukan placeholder tersembunyi: endpoint menolak operasi yang belum memiliki aturan aman, dan UI menyampaikan alasannya kepada operator.
+Detail audit terbaru: [audit operasional 10 poin](ten-point-operations-audit-2026-10-25.md).

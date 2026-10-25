@@ -649,7 +649,9 @@ export function Table({
           {rows.map((r, i) => (
             <tr key={r.id ?? i}>
               {columns.map((c) => (
-                <td key={c.label}>{c.render(r)}</td>
+                <td key={c.label} data-label={c.label}>
+                  {c.render(r)}
+                </td>
               ))}
             </tr>
           ))}
