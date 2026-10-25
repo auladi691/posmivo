@@ -57,6 +57,9 @@ export async function enqueueAutomaticPrintJobs(
   options: Parameters<typeof buildAutomaticPrintJobs>[0],
 ) {
   const jobs = buildAutomaticPrintJobs(options);
+  if (!jobs.length) return 0;
+  const [table] = await tx`select to_regclass('public.print_jobs') as name`;
+  if (!table?.name) return 0;
   for (const job of jobs)
     await tx`
       insert into print_jobs (
@@ -239,6 +242,18 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
 
   app.get('/print-agent/status', async (req) => {
     permission(req, 'settings.manage');
+    const [tables] = await app.sql`
+      select
+        to_regclass('public.print_agents') as agents_table,
+        to_regclass('public.print_jobs') as jobs_table
+    `;
+    if (!tables?.agents_table || !tables?.jobs_table) {
+      return {
+        agents: [],
+        queue: { pending: 0, failed: 0, printed_today: 0 },
+        failedJobs: [],
+      };
+    }
     const agents = await app.sql`
       select a.*,d.name as device_name,
         case when a.last_seen_at > now() - interval '45 seconds'

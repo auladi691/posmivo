@@ -94,25 +94,43 @@ let splitBillSchemaEnsured = false;
 
 export async function ensureSplitBillColumns(sql: Sql) {
   if (splitBillSchemaEnsured) return;
+  splitBillSchemaEnsured = true;
   try {
-    const [column] = await sql`
-      select exists (
-        select 1
-        from information_schema.columns
-        where table_schema = current_schema()
-          and table_name = 'payments'
-          and column_name = 'split_mode'
-      ) as available
+    const [cols] = await sql`
+      select
+        exists (
+          select 1
+          from information_schema.columns
+          where table_schema = current_schema()
+            and table_name = 'payments'
+            and column_name = 'split_mode'
+        ) as has_split_mode,
+        exists (
+          select 1
+          from information_schema.columns
+          where table_schema = current_schema()
+            and table_name = 'order_items'
+            and column_name = 'paid_quantity'
+        ) as has_paid_qty,
+        exists (
+          select 1
+          from information_schema.columns
+          where table_schema = current_schema()
+            and table_name = 'order_items'
+            and column_name = 'note'
+        ) as has_note
     `;
-    if (column?.available) {
-      splitBillSchemaEnsured = true;
-      return;
+    if (!cols?.has_note) {
+      await sql`alter table order_items add column if not exists note text default '' not null`;
     }
-    await sql`alter table order_items add column if not exists paid_quantity integer default 0 not null`;
-    await sql`alter table payments add column if not exists split_mode text default 'full' not null`;
-    await sql`alter table payments add column if not exists split_note text default '' not null`;
-    await sql`alter table payments add column if not exists split_items jsonb default '[]'::jsonb not null`;
-    splitBillSchemaEnsured = true;
+    if (!cols?.has_paid_qty) {
+      await sql`alter table order_items add column if not exists paid_quantity numeric(12, 3) default '0' not null`;
+    }
+    if (!cols?.has_split_mode) {
+      await sql`alter table payments add column if not exists split_mode text default 'full' not null`;
+      await sql`alter table payments add column if not exists split_note text default '' not null`;
+      await sql`alter table payments add column if not exists split_items jsonb default '[]'::jsonb not null`;
+    }
   } catch {
     // Fallback to information_schema checks inside transactions if DDL is restricted.
   }

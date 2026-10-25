@@ -463,27 +463,39 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.get('/table-orders', async (req) => {
     permission(req, 'sales.create');
     await ensureSplitBillColumns(app.sql);
-    const hasPaidQty = await orderItemPaidQuantityAvailable(app.sql);
-    const itemsSelect = hasPaidQty
-      ? `coalesce((select json_agg(json_build_object('id',oi.id,'product_id',oi.product_id,'product_name_snapshot',oi.product_name_snapshot,'note',oi.note,'quantity',oi.quantity,'paid_quantity',oi.paid_quantity,'unit_price',oi.unit_price,'line_total',oi.line_total,'modifiers',oi.modifiers) order by oi.id) from order_items oi where oi.order_id=o.id),'[]')`
-      : `coalesce((select json_agg(json_build_object('id',oi.id,'product_id',oi.product_id,'product_name_snapshot',oi.product_name_snapshot,'note',oi.note,'quantity',oi.quantity,'paid_quantity',0,'unit_price',oi.unit_price,'line_total',oi.line_total,'modifiers',oi.modifiers) order by oi.id) from order_items oi where oi.order_id=o.id),'[]')`;
-    const rows = await app.sql.unsafe(
-      `select o.*,
+    const rows = await app.sql`
+      select o.*,
         count(oi.id)::int as item_lines,
         coalesce(sum(oi.quantity),0) as item_count,
         coalesce((select sum(p.amount) from payments p where p.order_id=o.id and p.status='paid'),0) as paid_total,
         (select count(*)::int from payments p where p.order_id=o.id and p.status='paid') as payment_count,
-        ${itemsSelect} as items,
-        coalesce((select json_agg(p order by p.paid_at,p.created_at,p.id) from payments p where p.order_id=o.id and p.status='paid'),'[]') as payments
+        coalesce(
+          (
+            select json_agg(
+              jsonb_build_object('note', '', 'paid_quantity', 0) || to_jsonb(oi)
+              order by oi.id
+            )
+            from order_items oi
+            where oi.order_id=o.id
+          ),
+          '[]'::json
+        ) as items,
+        coalesce(
+          (
+            select json_agg(to_jsonb(p) order by p.paid_at, p.id)
+            from payments p
+            where p.order_id=o.id and p.status='paid'
+          ),
+          '[]'::json
+        ) as payments
       from orders o
       left join order_items oi on oi.order_id=o.id
-      where o.organization_id=$1
-        and o.outlet_id=$2
+      where o.organization_id=${req.user.organizationId}
+        and o.outlet_id=${req.user.outletId}
         and o.status='open'
       group by o.id
-      order by o.created_at`,
-      [req.user.organizationId, req.user.outletId],
-    );
+      order by o.created_at
+    `;
     return {
       orders: rows.map((row) => ({
         ...row,
@@ -503,6 +515,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       ...rawBody,
       orderType: rawBody.orderType === 'takeaway' ? 'takeaway' : 'dine_in',
     });
+    await ensureSplitBillColumns(app.sql);
     return mutate(app.sql, req, async (tx) => {
       permission(req, 'sales.create');
       const [device] =
