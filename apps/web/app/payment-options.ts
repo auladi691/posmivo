@@ -11,3 +11,20 @@ export const paymentLabels: Record<string, string> = {
   edc: 'EDC',
   mixed: 'Gabungan',
 };
+
+export function paymentSourceLabel(method: string, provider = '') {
+  if (method === 'cash') return 'Kas tunai';
+  if (method === 'qris_static')
+    return provider
+      ? /^qris\b/i.test(provider)
+        ? provider
+        : `QRIS ${provider}`
+      : 'QRIS';
+  if (method === 'edc')
+    return provider
+      ? /^edc\b/i.test(provider)
+        ? provider
+        : `EDC ${provider}`
+      : 'Mesin EDC';
+  return provider || paymentLabels[method] || method;
+}

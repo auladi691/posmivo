@@ -495,6 +495,83 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await app.sql`select s.*,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.outlet_id=${req.user.outletId} and s.organization_id=${req.user.organizationId} order by s.opened_at desc limit 100`,
     };
   });
+  app.get('/shifts/:id', async (req) => {
+    permission(req, 'sales.create');
+    const shiftId = routeId(req);
+    const [shift] =
+      await app.sql`select s.*,u.display_name,o.name as outlet_name from shifts s join users u on u.id=s.user_id join outlets o on o.id=s.outlet_id where s.id=${shiftId} and s.outlet_id=${req.user.outletId} and s.organization_id=${req.user.organizationId}`;
+    if (!shift) fail(404, 'Shift tidak ditemukan.');
+
+    const [orderSummary] = await app.sql`
+      select
+        count(*) filter (where status='paid')::int as paid_orders,
+        count(*) filter (where status='refunded')::int as refunded_orders,
+        count(*) filter (where status='voided')::int as voided_orders,
+        coalesce(sum(grand_total) filter (where status='paid'),0) as paid_total,
+        coalesce(sum(grand_total) filter (where status='refunded'),0) as refunded_total
+      from orders where shift_id=${shiftId}`;
+    const [itemSummary] = await app.sql`
+      select
+        coalesce(sum(oi.quantity) filter (where o.status='paid'),0) as sold_quantity,
+        coalesce(sum(oi.quantity) filter (where o.status='refunded'),0) as refunded_quantity
+      from order_items oi join orders o on o.id=oi.order_id where o.shift_id=${shiftId}`;
+    const payments = await app.sql`
+      select p.method,p.provider_name,
+        count(*) filter (where p.status='paid')::int as count,
+        coalesce(sum(p.amount) filter (where p.status='paid'),0) as total,
+        count(*) filter (where p.status='refunded')::int as refunded_count,
+        coalesce(sum(p.amount) filter (where p.status='refunded'),0) as refunded_total
+      from payments p join orders o on o.id=p.order_id
+      where o.shift_id=${shiftId}
+      group by p.method,p.provider_name
+      order by p.method,p.provider_name nulls first`;
+    const cashMovements =
+      await app.sql`select cm.*,u.display_name from cash_movements cm join users u on u.id=cm.actor_user_id where cm.shift_id=${shiftId} order by cm.created_at`;
+    const products = await app.sql`
+      select oi.product_name_snapshot as name,
+        coalesce(sum(oi.quantity) filter (where o.status='paid'),0) as sold_quantity,
+        coalesce(sum(oi.quantity) filter (where o.status='refunded'),0) as refunded_quantity,
+        coalesce(sum(oi.line_total) filter (where o.status='paid'),0) as total
+      from order_items oi join orders o on o.id=oi.order_id
+      where o.shift_id=${shiftId}
+      group by oi.product_name_snapshot
+      order by sold_quantity desc,oi.product_name_snapshot`;
+
+    const cash = payments.find((payment) => payment.method === 'cash');
+    const movementTotal = cashMovements.reduce(
+      (total, movement) => total + Number(movement.amount),
+      0,
+    );
+    const cashPaid = Number(cash?.total ?? 0);
+    const cashRefunds = Number(cash?.refunded_total ?? 0);
+    const cashSales = cashPaid + cashRefunds;
+    const expectedCash = shift.closed_at
+      ? Number(shift.expected_cash)
+      : Number(shift.opening_cash) + cashSales - cashRefunds + movementTotal;
+    const actualCash = shift.closed_at ? Number(shift.closing_cash) : null;
+
+    return {
+      shift,
+      summary: {
+        paidOrders: Number(orderSummary?.paid_orders ?? 0),
+        refundedOrders: Number(orderSummary?.refunded_orders ?? 0),
+        voidedOrders: Number(orderSummary?.voided_orders ?? 0),
+        paidTotal: Number(orderSummary?.paid_total ?? 0),
+        refundedTotal: Number(orderSummary?.refunded_total ?? 0),
+        soldQuantity: Number(itemSummary?.sold_quantity ?? 0),
+        refundedQuantity: Number(itemSummary?.refunded_quantity ?? 0),
+        cashSales,
+        cashRefunds,
+        movementTotal,
+        expectedCash,
+        actualCash,
+        variance: actualCash === null ? null : actualCash - expectedCash,
+      },
+      payments,
+      cashMovements,
+      products,
+    };
+  });
   app.post('/shifts', async (req) => {
     permission(req, 'sales.create');
     feature(req, 'shifts');

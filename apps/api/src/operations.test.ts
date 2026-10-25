@@ -966,6 +966,27 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       expect(
         report.rows.filter((r: { id: string }) => r.id === transactionId),
       ).toHaveLength(1);
+      const reportRow = report.rows.find(
+        (r: { id: string }) => r.id === transactionId,
+      );
+      expect(reportRow.payment_sources).toContain(
+        method === 'edc' ? 'EDC uji' : 'QRIS uji',
+      );
+      expect(
+        report.payments.find(
+          (p: { method: string; providerName: string }) =>
+            p.method === method &&
+            p.providerName === (method === 'edc' ? 'EDC uji' : 'QRIS uji'),
+        ).total,
+      ).toBe(15000);
+      const shiftDetail = (await call('GET', `/shifts/${shift}`)).json();
+      expect(
+        shiftDetail.payments.some(
+          (p: { method: string; provider_name: string }) =>
+            p.method === method &&
+            p.provider_name === (method === 'edc' ? 'EDC uji' : 'QRIS uji'),
+        ),
+      ).toBe(true);
       const cashTotal = (data: typeof report) =>
         data.payments.find((p: { method: string }) => p.method === 'cash')
           .total;
@@ -1144,6 +1165,13 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(r.statusCode, r.body).toBe(200);
     expect(Number(r.json().expected_cash)).toBe(155000);
+    const detail = await call('GET', `/shifts/${shift}`);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json().summary).toMatchObject({
+      expectedCash: 155000,
+      actualCash: 155000,
+      variance: 0,
+    });
     const audit = await call('GET', '/audit');
     expect(
       audit

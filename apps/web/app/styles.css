@@ -1795,6 +1795,7 @@ dialog[open]::backdrop {
 }
 .orderDetailsTrigger {
   min-height: 44px;
+  min-width: 44px;
   padding: 4px 0;
   border: 0;
   background: transparent;
@@ -2469,6 +2470,173 @@ dialog[open]::backdrop {
   font-weight: 600;
   gap: 8px;
 }
+.reportControlPanel {
+  align-items: end;
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(190px, 1fr) repeat(3, minmax(150px, auto));
+  margin-bottom: 22px;
+  padding: 18px;
+}
+.reportControlPanel > div {
+  align-self: center;
+  display: grid;
+  gap: 4px;
+}
+.reportControlPanel small,
+.reportSection .muted {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.reportControlPanel label {
+  align-items: stretch;
+  display: grid;
+  gap: 7px;
+}
+.reportControlPanel input,
+.reportControlPanel select {
+  min-width: 0;
+  width: 100%;
+}
+.reportReconciliation {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: -8px 0 24px;
+  padding: 6px 0;
+}
+.reportReconciliation > div {
+  display: grid;
+  gap: 5px;
+  padding: 14px 18px;
+}
+.reportReconciliation > div + div {
+  border-left: 1px solid var(--line);
+}
+.reportReconciliation span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.reportReconciliation strong {
+  font-variant-numeric: tabular-nums;
+}
+.reportGrid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+}
+.reportSection {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  padding: 22px;
+}
+.reportSection .tableWrap {
+  box-shadow: none;
+}
+.reportSection.spaced {
+  margin-top: 24px;
+}
+
+.shiftTabs {
+  margin-bottom: 20px;
+  width: max-content;
+}
+.shiftCurrentPanel,
+.shiftHistoryPanel {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 22px;
+}
+.shiftCurrentPanel .metrics {
+  margin-bottom: 0;
+}
+.shiftDetailModal {
+  max-height: min(92dvh, 920px);
+  width: min(1040px, calc(100vw - 28px));
+}
+.shiftPrintHeading {
+  align-items: flex-start;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.shiftPrintHeading h2,
+.shiftDetailSection h3 {
+  margin: 0;
+}
+.shiftPrintHeading .muted {
+  margin: 5px 0 0;
+}
+.shiftSummaryGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+.shiftDetailGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shiftDetailSection {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  padding: 18px;
+}
+.shiftDetailSection.spaced {
+  margin-top: 16px;
+}
+.valueList {
+  margin: 10px 0 0;
+}
+.valueList > div {
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+.valueList dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.valueList dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  margin: 0;
+  text-align: right;
+}
+.valueList .valueTotal {
+  color: var(--ink);
+  font-weight: 700;
+}
+.valueList .valueVariance {
+  color: var(--coral-text);
+  font-weight: 700;
+}
+.shiftNote {
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-small);
+  margin: 16px 0 0;
+  padding: 12px 14px;
+}
 
 .authShell {
   background: var(--canvas);
@@ -2928,6 +3096,15 @@ dialog[open]::backdrop {
   .dashboardGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .reportControlPanel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reportControlPanel > div {
+    grid-column: 1 / -1;
+  }
+  .reportGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .productGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2994,6 +3171,31 @@ dialog[open]::backdrop {
   .dashboardMetrics {
     gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reportControlPanel,
+  .reportReconciliation,
+  .shiftSummaryGrid,
+  .shiftDetailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reportControlPanel > div {
+    grid-column: auto;
+  }
+  .reportReconciliation > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .reportSection,
+  .shiftCurrentPanel,
+  .shiftHistoryPanel {
+    padding: 16px;
+  }
+  .shiftTabs {
+    width: 100%;
+  }
+  .shiftPrintHeading {
+    align-items: stretch;
+    flex-direction: column;
   }
   .dashboardBrief {
     grid-template-columns: minmax(0, 1fr);
@@ -3245,6 +3447,41 @@ dialog[open]::backdrop {
   }
   tr {
     break-inside: avoid;
+  }
+  body.printShiftDetail * {
+    visibility: hidden !important;
+  }
+  body.printShiftDetail dialog.shiftDetailModal {
+    background: #fff;
+    border: 0;
+    box-shadow: none;
+    display: block;
+    inset: 0;
+    margin: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    position: absolute;
+    width: 100%;
+  }
+  body.printShiftDetail .shiftPrintArea,
+  body.printShiftDetail .shiftPrintArea * {
+    visibility: visible !important;
+  }
+  body.printShiftDetail .shiftPrintArea {
+    color: #000;
+    inset: 0;
+    position: absolute;
+    width: 100%;
+  }
+  body.printShiftDetail .shiftDetailSection,
+  body.printShiftDetail .summaryCard,
+  body.printShiftDetail .tableWrap {
+    background: #fff;
+    box-shadow: none;
+  }
+  body.printShiftDetail .printActions {
+    display: none !important;
   }
   @page {
     margin: 12mm;
@@ -3594,6 +3831,9 @@ tbody tr:hover {
   }
   .cartLine {
     grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .cartLineNoImage {
+    grid-template-columns: minmax(0, 1fr);
   }
   .cartThumbnail {
     width: 48px;

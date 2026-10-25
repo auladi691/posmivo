@@ -462,3 +462,31 @@ Versi demo produksi sudah online dan alur login owner, Ringkasan, data menu, fot
 User meminta style lebih dekat referensi. Dashboard dipindahkan ke CSS Module agar tidak tertimpa style `.metrics` global. Kartu lebih ringkas dengan unit di kanan dan growth sejajar; grafik kurva tanpa overshoot, ringkasan grafik, produk terlaris berdasarkan paid orders, dan toggle grafik. Login memakai ilustrasi kopi SVG ringan di panel kiri, form putih kanan; ponsel memakai intro compact.
 
 Build web, typecheck seluruh workspace, 18 tes API dan 8 tes web lulus. Lokal: login owner berhasil, toggle Space bekerja, periode/metrik berfungsi. Tidak ada horizontal overflow pada viewport 390 dan 834. Tampilan desktop telah diperiksa; tablet fisik belum diuji. Warna identitas tersimpan tetap dipakai, bukan diubah menjadi biru secara diam-diam. Preview: `docs/dashboard-redesign-preview.png` dan `docs/login-redesign-preview.png`.
+
+# 25 Oktober 2026: riwayat shift dan laporan sumber dana
+
+Permintaan terbaru adalah membuat riwayat shift setara kebutuhan operasional Moka, mencatat sumber dana aktual (contoh: QRIS BCA), serta membuat halaman laporan lebih jelas. Implementasi saat ini hanya berada di branch lokal dan belum didorong atau dideploy.
+
+Perubahan yang telah dibuat:
+
+- Halaman Shift & kas dipisah menjadi tab `Shift saat ini` dan `Riwayat shift`.
+- Setiap shift dapat dibuka menjadi rekap lengkap berisi petugas, outlet, waktu, jumlah transaksi, produk terjual/refund, kas awal, pembayaran tunai, refund tunai, kas masuk/keluar, kas seharusnya, kas aktual, dan selisih.
+- Rekap shift memisahkan pembayaran berdasarkan kanal dan sumber dana. Label akun yang pendek seperti `BCA` atau `BRI` ditampilkan sebagai `QRIS BCA`/`QRIS BRI`; EDC mengikuti pola yang sama. Nilai tetap berasal dari akun pembayaran yang dipilih saat transaksi, bukan ditebak dari metode pembayaran.
+- Rekap shift menyediakan `Cetak rekap` dan format cetak khusus tanpa navigasi atau dialog aplikasi.
+- Laporan penjualan mempunyai panel periode/filter yang jelas, tiga KPI utama, strip rekonsiliasi, tabel menu terjual, tabel sumber pembayaran per akun, waste, dan detail transaksi yang menampilkan sumber dana.
+- CSV/XLSX sekarang menyertakan kolom `payment_sources`.
+- API baru `GET /shifts/:id` tetap dibatasi organisasi dan outlet aktif.
+- Tidak ada migrasi database: `payments.provider_name` yang sudah tersedia menjadi sumber label akun pembayaran.
+
+Verifikasi lokal:
+
+- `git diff --check`, lint seluruh workspace, 116 tes yang tersedia, dan build seluruh workspace lulus. Sebanyak 29 tes integrasi PostgreSQL tetap dilewati karena `TEST_DATABASE_URL` tidak tersedia pada sesi ini.
+- Browser lokal tidak mencatat error/warning console.
+- Shift saat ini, riwayat shift, detail rekap aktif/tertutup, dan sumber pembayaran diperiksa pada desktop serta viewport iPad 834 × 1194. Dialog tetap dapat digulir dan tidak melebar keluar layar.
+- Data demo memperlihatkan pemisahan Kas tunai, QRIS, QRIS BRI, dan QRIS utama. Ini membuktikan pembacaan label akun yang sudah tersimpan; tidak ada transaksi baru dibuat saat verifikasi.
+
+Pekerjaan yang belum dilakukan:
+
+- Belum commit, push, atau deploy ke live.
+- Tes integrasi database baru untuk sumber dana dan rekap shift sudah ditambahkan, tetapi baru akan benar-benar berjalan ketika database test terpisah tersedia.
+- Printer fisik dan hasil kertas rekap shift belum diuji; print preview browser siap untuk pengujian perangkat.

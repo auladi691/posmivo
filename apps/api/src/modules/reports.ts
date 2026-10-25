@@ -21,8 +21,31 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       fail(400, 'Maksimum rentang laporan adalah 366 hari.');
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
-    const rows =
-      await app.sql`select o.id,o.order_number,o.created_at,o.status,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,(select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.created_at>=${f.from}::date at time zone ${outlet!.timezone} and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} and exists(select 1 from payments p where p.order_id=o.id and (${f.method ?? null}::text is null or p.method=${f.method ?? null})) and (${f.cashierId ?? null}::uuid is null or o.cashier_user_id=${f.cashierId ?? null}) order by o.created_at desc`;
+    const rows = await app.sql`
+      select o.id,o.order_number,o.created_at,o.status,o.subtotal,o.discount_total,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
+        (select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
+        (select string_agg(source,', ' order by source) from (
+          select distinct case
+            when p.method='cash' then 'Tunai'
+            when p.method='qris_static' then case
+              when nullif(p.provider_name,'') is null then 'QRIS'
+              when lower(p.provider_name) like 'qris%' then p.provider_name
+              else 'QRIS ' || p.provider_name end
+            when p.method='edc' then case
+              when nullif(p.provider_name,'') is null then 'EDC'
+              when lower(p.provider_name) like 'edc%' then p.provider_name
+              else 'EDC ' || p.provider_name end
+            else p.method
+          end as source
+          from payments p where p.order_id=o.id
+        ) payment_sources) as payment_sources
+      from orders o join users u on u.id=o.cashier_user_id
+      where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}
+        and o.created_at>=${f.from}::date at time zone ${outlet!.timezone}
+        and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone}
+        and exists(select 1 from payments p where p.order_id=o.id and (${f.method ?? null}::text is null or p.method=${f.method ?? null}))
+        and (${f.cashierId ?? null}::uuid is null or o.cashier_user_id=${f.cashierId ?? null})
+      order by o.created_at desc`;
     const paid = rows.filter((r) => r.status === 'paid');
     const sum = (key: string) => paid.reduce((s, r) => s + Number(r[key]), 0);
     const totals = {
@@ -43,17 +66,28 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const products = salesIds.length
       ? await app.sql`select product_name_snapshot as name,sum(quantity) as quantity,sum(line_total) as total from order_items where order_id in ${app.sql(salesIds)} group by product_name_snapshot order by total desc`
       : [];
-    const allocations = salesIds.length
-      ? await app.sql`select method,count(*) as count,sum(amount) as total from payments where order_id in ${app.sql(salesIds)} and status='paid' group by method`
+    const orderIds = rows.map((r) => r.id);
+    const allocations = orderIds.length
+      ? await app.sql`
+          select method,provider_name,
+            count(*) filter (where status='paid')::int as count,
+            coalesce(sum(amount) filter (where status='paid'),0) as total,
+            count(*) filter (where status='refunded')::int as refunded_count,
+            coalesce(sum(amount) filter (where status='refunded'),0) as refunded_total
+          from payments
+          where order_id in ${app.sql(orderIds)}
+            and (${f.method ?? null}::text is null or method=${f.method ?? null})
+          group by method,provider_name
+          order by method,provider_name nulls first`
       : [];
-    const payments = ['cash', 'qris_static', 'edc'].map((method) => {
-      const allocation = allocations.find((p) => p.method === method);
-      return {
-        method,
-        count: Number(allocation?.count ?? 0),
-        total: Number(allocation?.total ?? 0),
-      };
-    });
+    const payments = allocations.map((allocation) => ({
+      method: allocation.method,
+      providerName: allocation.provider_name,
+      count: Number(allocation.count ?? 0),
+      total: Number(allocation.total ?? 0),
+      refundedCount: Number(allocation.refunded_count ?? 0),
+      refundedTotal: Number(allocation.refunded_total ?? 0),
+    }));
     const waste =
       await app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`;
     if (f.format === 'json')
@@ -71,6 +105,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       'status',
       'display_name',
       'method',
+      'payment_sources',
       'subtotal',
       'discount_total',
       'tax_total',

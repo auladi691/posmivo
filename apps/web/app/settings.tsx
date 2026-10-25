@@ -10,6 +10,7 @@ import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';
+import { paymentSourceLabel } from './payment-options';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
@@ -67,6 +68,17 @@ const entityLabels: Record<string, string> = {
   order: 'Pesanan',
 };
 
+const paymentSource = (row: Row) =>
+  paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
+
+const reportDate = (value: string) =>
+  new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`));
+
 export function Reports() {
   const [from, setFrom] = useState(today()),
     [to, setTo] = useState(today()),
@@ -77,7 +89,7 @@ export function Reports() {
     <>
       <Heading
         title="Laporan penjualan"
-        description="Lihat hasil penjualan outlet ini pada periode yang Anda pilih."
+        description={`${reportDate(from)} sampai ${reportDate(to)} · Ringkasan penerimaan, menu, pembayaran, dan transaksi.`}
       >
         <a className="button" href={`/api/reports?${query}&format=csv`}>
           Unduh CSV
@@ -89,9 +101,13 @@ export function Reports() {
           Cetak / PDF
         </button>
       </Heading>
-      <div className="toolbar reportFilters">
+      <section className="reportControlPanel reportFilters">
+        <div>
+          <strong>Periode & filter</strong>
+          <small>Semua angka mengikuti waktu outlet.</small>
+        </div>
         <label>
-          Dari{' '}
+          Dari
           <input
             aria-label="Dari tanggal"
             type="date"
@@ -100,7 +116,7 @@ export function Reports() {
           />
         </label>
         <label>
-          Sampai{' '}
+          Sampai
           <input
             aria-label="Sampai tanggal"
             type="date"
@@ -108,32 +124,35 @@ export function Reports() {
             onChange={(e) => setTo(e.target.value)}
           />
         </label>
-        <select
-          aria-label="Filter metode pembayaran"
-          value={method}
-          onChange={(e) => setMethod(e.target.value)}
-        >
-          <option value="">Semua pembayaran</option>
-          <option value="cash">Tunai</option>
-          <option value="qris_static">QRIS</option>
-          <option value="edc">EDC</option>
-        </select>
-      </div>
+        <label>
+          Pembayaran
+          <select
+            aria-label="Filter metode pembayaran"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+          >
+            <option value="">Semua pembayaran</option>
+            <option value="cash">Tunai</option>
+            <option value="qris_static">QRIS</option>
+            <option value="edc">EDC</option>
+          </select>
+        </label>
+      </section>
       <ErrorLine error={error} />
       {data && (
         <>
           <div className="metrics">
             <SummaryCard
-              title="Penerimaan"
+              title="Total penerimaan"
               icon="revenue"
               value={rupiah(data.totals.revenue)}
               detail={`${data.totals.orders} pesanan dibayar`}
             />
             <SummaryCard
-              title="Penjualan tanpa pajak & layanan"
+              title="Penjualan bersih"
               icon="net"
               value={rupiah(data.totals.net)}
-              detail={`Diskon ${rupiah(data.totals.discount)}`}
+              detail="Sebelum pajak dan layanan"
             />
             <SummaryCard
               title="Laba kotor resep"
@@ -142,20 +161,38 @@ export function Reports() {
               detail={`Biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
-          <p className="footnote">
-            Biaya bahan memakai biaya satuan saat transaksi, belum termasuk gaji
-            dan biaya operasional lainnya. Transaksi yang dibatalkan atau
-            dikembalikan, sebesar {rupiah(data.totals.reversed)}, tidak dihitung
-            dalam penjualan. Zona waktu: {data.timezone}.
-          </p>
-          <div className="dashboardGrid">
-            <section>
-              <h2>Menu terjual</h2>
+          <section className="reportReconciliation" aria-label="Rincian nilai">
+            <div>
+              <span>Penjualan kotor</span>
+              <strong>{rupiah(data.totals.gross)}</strong>
+            </div>
+            <div>
+              <span>Diskon</span>
+              <strong>− {rupiah(data.totals.discount)}</strong>
+            </div>
+            <div>
+              <span>Pajak & layanan</span>
+              <strong>{rupiah(data.totals.tax + data.totals.service)}</strong>
+            </div>
+            <div>
+              <span>Dibatalkan / refund</span>
+              <strong>{rupiah(data.totals.reversed)}</strong>
+            </div>
+          </section>
+          <div className="reportGrid">
+            <section className="reportSection">
+              <div className="sectionTitle">
+                <div>
+                  <h2>Menu terjual</h2>
+                  <p className="muted">Urut berdasarkan nilai penjualan.</p>
+                </div>
+              </div>
               <Table
                 rows={data.products}
+                empty="Belum ada menu terjual"
                 columns={[
                   { label: 'Menu', render: (r) => r.name },
-                  { label: 'Jumlah', render: (r) => r.quantity },
+                  { label: 'Jumlah', render: (r) => Number(r.quantity) },
                   {
                     label: 'Penjualan sebelum diskon',
                     render: (r) => rupiah(r.total),
@@ -163,46 +200,82 @@ export function Reports() {
                 ]}
               />
             </section>
-            <section className="paymentBreakdown">
-              <h2>Metode pembayaran</h2>
+            <section className="reportSection paymentBreakdown">
+              <div className="sectionTitle">
+                <div>
+                  <h2>Sumber pembayaran</h2>
+                  <p className="muted">
+                    Dana dipisahkan per akun, misalnya QRIS BCA.
+                  </p>
+                </div>
+              </div>
               <Table
                 rows={data.payments}
+                empty="Belum ada pembayaran"
                 columns={[
-                  { label: 'Metode', render: (r) => badge(r.method) },
+                  { label: 'Kanal', render: (r) => badge(r.method) },
+                  { label: 'Sumber dana', render: paymentSource },
                   { label: 'Transaksi', render: (r) => r.count },
-                  { label: 'Total', render: (r) => rupiah(r.total) },
+                  { label: 'Penerimaan', render: (r) => rupiah(r.total) },
+                  {
+                    label: 'Refund',
+                    render: (r) => rupiah(r.refundedTotal),
+                  },
                 ]}
               />
             </section>
           </div>
-          <h2 className="spaced">Bahan terbuang</h2>
-          <Table
-            rows={data.waste}
-            empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
-            columns={[
-              { label: 'Bahan', render: (r) => r.name },
-              {
-                label: 'Jumlah',
-                render: (r) => `${r.quantity} ${r.base_unit}`,
-              },
-              {
-                label: 'Estimasi biaya saat ini',
-                render: (r) => rupiah(r.estimated_cost),
-              },
-            ]}
-          />
-          <h2 className="spaced">Detail transaksi</h2>
-          <Table
-            rows={data.rows}
-            columns={[
-              { label: 'Nomor', render: (r) => r.order_number },
-              { label: 'Waktu', render: (r) => date(r.created_at) },
-              { label: 'Kasir', render: (r) => r.display_name },
-              { label: 'Status', render: (r) => badge(r.status) },
-              { label: 'Metode', render: (r) => badge(r.method) },
-              { label: 'Total', render: (r) => rupiah(r.grand_total) },
-            ]}
-          />
+          <section className="reportSection spaced">
+            <div className="sectionTitle">
+              <div>
+                <h2>Bahan terbuang</h2>
+                <p className="muted">Dampak waste pada periode laporan.</p>
+              </div>
+            </div>
+            <Table
+              rows={data.waste}
+              empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
+              columns={[
+                { label: 'Bahan', render: (r) => r.name },
+                {
+                  label: 'Jumlah',
+                  render: (r) => `${r.quantity} ${r.base_unit}`,
+                },
+                {
+                  label: 'Estimasi biaya saat ini',
+                  render: (r) => rupiah(r.estimated_cost),
+                },
+              ]}
+            />
+          </section>
+          <section className="reportSection spaced">
+            <div className="sectionTitle">
+              <div>
+                <h2>Detail transaksi</h2>
+                <p className="muted">
+                  Sumber dana ditampilkan sesuai akun pembayaran yang dipilih.
+                </p>
+              </div>
+            </div>
+            <Table
+              rows={data.rows}
+              columns={[
+                { label: 'Nomor', render: (r) => r.order_number },
+                { label: 'Waktu', render: (r) => date(r.created_at) },
+                { label: 'Kasir', render: (r) => r.display_name },
+                { label: 'Status', render: (r) => badge(r.status) },
+                {
+                  label: 'Sumber dana',
+                  render: (r) => r.payment_sources || 'Belum tercatat',
+                },
+                { label: 'Total', render: (r) => rupiah(r.grand_total) },
+              ]}
+            />
+          </section>
+          <p className="footnote">
+            Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk
+            gaji atau biaya operasional lain. Zona waktu: {data.timezone}.
+          </p>
         </>
       )}
     </>
@@ -1163,7 +1236,7 @@ export function Settings() {
                   )}
                 </div>
                 <PaymentAccountEditor
-                  key={JSON.stringify(data.settings.paymentAccounts ?? [])}
+                  key={`payment-accounts-${JSON.stringify(data.settings.paymentAccounts ?? [])}`}
                   initial={data.settings.paymentAccounts ?? []}
                   primaryLabel={data.settings.qrisLabel}
                 />
@@ -1185,7 +1258,7 @@ export function Settings() {
                   </p>
                 </fieldset>
                 <DiscountPresetEditor
-                  key={JSON.stringify(data.settings.discountPresets)}
+                  key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
                   value={data.settings.discountPresets}
                 />
                 <Field
