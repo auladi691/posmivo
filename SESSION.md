@@ -1,5 +1,48 @@
 # Catatan sesi POS
 
+## UPDATE: Audit sinkronisasi InstaBox, GitHub, APK, dan dual printer — 27 Oktober 2026
+
+- Source production dibangun ulang di InstaBox; API dan web berjalan melalui PM2 dalam mode production. Health check publik kembali `200` setelah konfigurasi proses dibersihkan dari environment lama.
+- Database production mencatat 18/18 migrasi dengan SHA-256 identik terhadap repository. `0017_secure_ledger_function` mengunci `search_path` ledger ke `pg_catalog, public`.
+- Secret production dirotasi dan hanya disimpan dalam `.env` server yang tidak dilacak Git. Lookup PIN diperbarui secara transaksional dan sesi lama dicabut. Tidak ada nilai password, PIN, token, atau secret yang ditulis ke dokumentasi.
+- Opsi cetak otomatis pelanggan dan staf diaktifkan pada setting outlet. APK dapat mengambil antrean pelanggan ke Bluetooth 58 mm dan tiket staf ke LAN 80 mm selama pengguna berizin sudah login, kedua profil telah dikonfigurasi, dan aplikasi berjalan foreground/kiosk.
+- APK `/Users/definiteuxd/Downloads/Halmit-POS-0.2.0-web.apk` dibangun ulang dengan sertifikat rilis Halmit, bukan debug, dan lolos APK Signature Scheme v2. SHA-256: `ed0cc6992fe0e4029e33add3f58d612d9a2b6ae59dc4ee2b3510e4bdfee0978b`.
+- Emulator tablet membuktikan production web termuat dan modal dua profil tersedia. UAT printer fisik belum selesai: Bluetooth pelanggan harus dipasangkan, IP LAN staf harus diisi, lalu tes halaman serta transaksi harus menghasilkan kertas pada kedua printer di lokasi.
+
+## UPDATE: Migrasi Sukses ke InstaBox Cloud Machine & Verifikasi Penuh Tablet, 26 Oktober 2026
+
+- **Konteks:** Akun Vercel terkena pause limit (Fast Origin Transfer melebihi 10 GB kuota Hobby) sehingga Vercel mengunci deployment dan environment variables.
+- **Tindakan:**
+  1. Terhubung dengan akun InstaBox tanpa mencatat identitas akun di repository dan membuat mesin cloud khusus: **`halmit-pos`** (4 vCPU, 8 GB RAM, 20 GB Disk, Ubuntu/Debian).
+  2. Memasang PostgreSQL 17 di mesin cloud dan memulihkan seluruh data operasional (7 pengguna/role, 50 menu lengkap dengan foto, 14 pesanan, 5 PIN aktif).
+  3. Mengunggah seluruh kode, `pnpm install`, dan build produksi untuk `@pos/contracts`, `@pos/database`, `@pos/api`, dan `@pos/web`.
+  4. Menjalankan Fastify API (:4000) dan Next.js Web (:3000) di bawah kontrol PM2 (`halmit-api` & `halmit-web`).
+  5. Memperbaiki proxy origin check di `apps/web/app/api/[...path]/route.ts` agar mendukung header reverse proxy (`x-forwarded-host`, `x-forwarded-proto`, `WEB_ORIGIN`).
+  6. Mempublikasikan port 3000 ke domain publik HTTPS resmi: **`https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech`**.
+  7. Memperbarui `apps/pos` agar mengarah ke URL InstaBox, mengekspor bundle baru, dan menandatangani release APK (`~/Downloads/Halmit-POS-0.2.0-web.apk`, 94 MB).
+  8. Memasang APK di emulator tablet Android 10,1", menguji login PIN kasir tanpa mencatat nilainya, dan memverifikasi layar kasir dengan 50 menu aktif serta indikator status "Online".
+
+## UPDATE: Rilis APK Web Shell & Uji Sukses ESC/POS Printer pada Emulator Tablet Android, 26 Oktober 2026
+
+- **Masalah Pengguna:**
+  1. APK sebelumnya tidak identik dengan versi web produksi (`https://coffee-shop-pos-demo.vercel.app` / API).
+  2. Pengguna meminta tampilan APK 100% identik dengan web dan dapat menjalankan tes printer.
+  3. Emulator lama terasa berat, sering macet, dan ukurannya bukan tablet melainkan ponsel portrait.
+- **Solusi & Hasil:**
+  1. **Arsitektur WebView Shell Native (`apps/pos`)**: Menggantikan layar mobile lama dengan WebView Android native yang memuat langsung antarmuka web produksi secara 1:1, sambil mempertahankan jembatan native bridge (`expo-pos-printer`) untuk koneksi hardware langsung (Bluetooth & LAN ESC/POS).
+  2. **Emulator Tablet Baru (`Halmit_POS_Tablet_API_35`)**: Dikonfigurasi dengan Android 35, layar tablet 10,1 inci landscape (1920x1200, 240 dpi), 4 vCPU, 3072 MB RAM, dan akselerasi grafis Metal host GPU macOS. Booting < 10 detik, responsif dan lancar 60 FPS.
+  3. **Signed Release APK**: Dipaketkan menjadi `~/Downloads/Halmit-POS-0.2.0-web.apk` (94 MB, package `com.coffeeshop.pos`, v0.2.0).
+  4. **Tombol Cepat "🖨️ Tes Printer"**: Ditambahkan floating button native di pojok layar tablet untuk membuka pengaturan dan uji cetak kapan saja, bahkan sebelum login.
+  5. **Verifikasi Tes Cetak ESC/POS**: Menjalankan server fake LAN ESC/POS di port 9100, menekan "Tes tiket staf" di emulator tablet (`10.0.2.2:9100`), dan menerima 161 byte perintah ESC/POS (INIT, align center, bold, big text, timestamp, auto-cut). Aplikasi tablet menampilkan status sukses: `TM-T82X · Tiket staf berhasil mencetak halaman tes.`
+
+## ROADMAP TERSIMPAN: Persiapan go-live, 26 Oktober 2026
+
+- Keputusan hosting terbaru: seluruh proses demo APK tetap memakai Vercel dan Supabase yang aktif. VPS baru dipersiapkan setelah klien menyetujui produk untuk operasional.
+- Roadmap setelah rilis `main` diselaraskan di `docs/NEXT_PLAN.md` dengan urutan: UAT operasional pada tablet target, uji koneksi putus dan beberapa tablet, persiapan go-live dan reset database satu kali, finalisasi printer/perangkat, ketahanan operasional, APK Android native, lalu QRIS dinamis.
+- Reset database bukan pekerjaan pengembangan saat ini. Reset hanya dijalankan sekali setelah UAT data demo lulus, seluruh konfigurasi final selesai, backup telah diuji, dan pemilik memberi persetujuan eksplisit untuk mulai operasional nyata.
+- Reset mempertahankan akun/PIN/role, identitas outlet, pengaturan, katalog, resep, bahan, dan perangkat. Reset mengosongkan data uji transaksi, pembayaran, shift/kas, mutasi/batch stok, antrean cetak, serta audit log sesuai prosedur yang disetujui.
+- Setelah reset, tim mengisi stok fisik dan kas awal lalu memulai operasional. Koreksi setelah go-live dilakukan melalui void, refund, koreksi kas, dan penyesuaian stok yang tercatat. Database tidak di-reset ulang.
+
 ## UPDATE LOKAL: Antrean pesanan offline aman, 26 Oktober 2026
 
 - Menambahkan antrean lokal per pengguna dan outlet untuk **pesanan/tagihan belum dibayar** yang dibuat ketika tablet offline atau koneksi terputus sebelum server membalas.
@@ -659,3 +702,30 @@ Pekerjaan yang belum dilakukan:
 - Belum commit, push, atau deploy ke live.
 - Tes integrasi database baru untuk sumber dana dan rekap shift sudah ditambahkan, tetapi baru akan benar-benar berjalan ketika database test terpisah tersedia.
 - Printer fisik dan hasil kertas rekap shift belum diuji; print preview browser siap untuk pengujian perangkat.
+
+# 26 Oktober 2026: APK Android demo Halmit POS
+
+APK demo Android kini dibuat secara lokal untuk presentasi klien, tanpa mengubah
+deployment web/API produksi. Paket menggunakan API production langsung
+`https://coffee-shop-pos-api.vercel.app`, sehingga tidak membutuhkan alamat API
+manual pada tablet.
+
+- Layar masuk native menggunakan keypad PIN enam angka. API secara otomatis
+  menyiapkan identitas tablet, menyimpannya di Android Secure Store, lalu
+  menentukan pengguna serta perannya dari PIN.
+- Nama aplikasi Android diubah menjadi **Halmit POS**. Paket `com.coffeeshop.pos`
+  tetap dipertahankan agar pembaruan berikutnya memasang di aplikasi yang sama.
+- Modul printer native berhasil dikompilasi untuk Bluetooth dan LAN. Artefak rilis
+  ditandatangani dengan keystore lokal yang tidak dilacak Git.
+- APK tersedia di
+  `/Users/definiteuxd/Downloads/Halmit-POS-0.1.0-demo.apk`.
+- Build rilis, typecheck mobile, test mobile, dan pemeriksaan `git diff --check`
+  lulus. APK telah diverifikasi memakai Android `apksigner` (APK Signature Scheme
+  v2) dan Android SDK memeriksa `minSdk 24`, `targetSdk 36`.
+
+Batas pengujian yang masih ada: belum ada tablet terhubung melalui ADB dan belum
+ada printer fisik yang dipasangkan, sehingga pemasangan perangkat nyata, login PIN
+dengan akun operasional, Bluetooth RPP02N, dan LAN Epson TM-T82X tetap perlu diuji
+di tablet target. Tidak ada PIN, token terminal, kata sandi keystore, atau secret
+yang dicatat dalam dokumen ini. Perubahan native ini hanya disiapkan secara lokal;
+tidak akan di-push atau di-deploy ke Vercel tanpa perintah pemilik.

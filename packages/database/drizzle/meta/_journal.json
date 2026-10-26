@@ -120,6 +120,13 @@
       "when": 1793000000000,
       "tag": "0016_waiter_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793050000000,
+      "tag": "0017_secure_ledger_function",
+      "breakpoints": true
     }
   ]
 }

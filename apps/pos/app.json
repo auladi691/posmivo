@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Coffee Shop POS",
+    "name": "Halmit POS",
     "slug": "coffee-shop-pos",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "landscape",
     "scheme": "coffeeshoppos",
     "userInterfaceStyle": "light",

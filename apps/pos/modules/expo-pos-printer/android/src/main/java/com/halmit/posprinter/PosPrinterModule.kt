@@ -23,7 +23,7 @@ class PosPrinterModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ExpoPosPrinter")
 
-    AsyncFunction("getBondedDevices") Coroutine {
+    AsyncFunction("getBondedDevices").Coroutine<List<Map<String, String>>> {
       withContext(Dispatchers.IO) { bondedDevices() }
     }
 

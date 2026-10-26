@@ -7,7 +7,16 @@ async function proxy(
   const { path } = await params;
   if (request.method !== 'GET') {
     const origin = request.headers.get('origin');
-    if (origin && origin !== request.nextUrl.origin)
+    const forwardedHost = request.headers.get('x-forwarded-host');
+    const host = forwardedHost ?? request.headers.get('host');
+    const proto = request.headers.get('x-forwarded-proto') ?? 'https';
+    const forwardedOrigin = host ? `${proto}://${host}` : undefined;
+    if (
+      origin &&
+      origin !== request.nextUrl.origin &&
+      origin !== forwardedOrigin &&
+      origin !== process.env.WEB_ORIGIN
+    )
       return NextResponse.json(
         { message: 'Origin tidak diizinkan.' },
         { status: 403 },

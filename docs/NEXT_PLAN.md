@@ -1,21 +1,31 @@
 # Rencana pekerjaan berikutnya
 
-Pembaruan terakhir: 26 Oktober 2026, Asia/Jakarta.
+Pembaruan terakhir: 27 Oktober 2026, Asia/Jakarta.
 
-## Sedang diverifikasi secara lokal
+## Checkpoint rilis terakhir
 
-- [x] Peran Pelayan dengan izin pembuatan pesanan terpisah dari pembayaran.
-- [x] Pusat notifikasi berbasis peran dengan status sudah dibaca dan peringatan kondisi outlet.
-- [x] Verifikasi migrasi, API, tampilan tablet, dan alur end-to-end sebelum commit/push.
+- [x] Peran Pelayan, pusat notifikasi, dan antrean pesanan offline aman telah masuk ke `main`.
+- [x] Web, API, PostgreSQL, dan APK production telah dipindahkan serta diverifikasi pada InstaBox.
+- [x] Typecheck, test, build, dan pemeriksaan diff lulus sebelum rilis.
 
-Dokumen ini menjadi urutan kerja setelah rilis `a1d172c` (yang telah merilis **Split Bill**, **Diskon Otomatis per Kategori**, **Perapihan UI/UX Tablet**, **Audit Copywriting DNA**, dan **Polish Login & Keypad PIN** ke live). Pekerjaan APK native dan printer fisik tetap berada di tahap terakhir sesuai keputusan pemilik.
+Dokumen ini mencatat urutan setelah migrasi InstaBox dan rilis APK tablet. APK sudah tersedia; pengujian dua printer fisik tetap menjadi quality gate sebelum operasional.
+
+## Keputusan hosting production dan demo APK
+
+Web, API, dan PostgreSQL production sekarang berjalan pada mesin InstaBox `halmit-pos`. Vercel dan Supabase tidak lagi menjadi backend production. URL aktif adalah `https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech` dan APK memuat URL yang sama.
+
+Kode production berada di `/data/home/pos`, dikelola PM2, sedangkan secret hanya berada pada `.env` server yang tidak dilacak Git. PostgreSQL 17 berjalan lokal pada mesin yang sama. Detail verifikasi berada di `MIGRATION_INSTABOX_VERIFICATION.md`.
+
+Sebelum operasional, lakukan UAT tablet/printer, uji backup-restore, lalu reset data demo satu kali setelah persetujuan eksplisit pemilik. Snapshot/backup InstaBox dan PostgreSQL menjadi jalur pemulihan; jangan mengandalkan deployment lama sebagai sumber data.
 
 ## Status saat ini (Sudah Selesai & Live)
 
-- Local, GitHub `main`, web production (`https://coffee-shop-pos-demo.vercel.app/`), dan API production (`https://coffee-shop-pos-api.vercel.app/`) telah merilis fitur:
+- Local, GitHub `main`, dan production InstaBox telah merilis fitur:
   - **Split Bill (Bagi Tagihan)**: Per item, bagi rata (per orang), dan per nominal.
   - **Diskon Otomatis per Kategori**: Cakupan semua/kategori tertentu, otomatis/manual, batas potongan maksimum, dan periode aktif.
   - **UI/UX Tablet & Login PIN**: Foto login baru, tombol keypad PIN 100% bulat dengan animasi tekan melingkar halus, serta perapihan layout Kasir, Pengaturan, Menu/Persediaan, dan Laporan.
+  - **Pelayan dan notifikasi**: Akses Pelayan terbatas pada Pesanan baru dan Pesanan; notifikasi memakai konteks yang mudah dibaca per peran.
+  - **Antrean offline**: Pesanan belum dibayar dapat disimpan per pengguna dan outlet ketika koneksi putus. Pembayaran, refund, kas, dan stok tetap menunggu server.
 
 ---
 
@@ -67,11 +77,40 @@ Ruang lingkup yang telah disepakati (mencakup semua pemicu & semua kanal):
 
 ---
 
-## Prioritas Lanjutan Lainnya
+## Prioritas pekerjaan berikutnya
 
-### 3. Persiapan Go-Live Database Reset (Reset Transaksi Uji Coba)
+### 1. UAT operasional pada tablet target
 
-Saat pemilik memberi perintah untuk mulai penggunaan _real_ (_Go-Live Reset_):
+Uji alur nyata memakai data demo yang ada sebelum database dibersihkan. Cakupan minimum:
+
+- Masuk dengan seluruh peran: Pemilik, Manajer, Kasir, Staf, dan Pelayan.
+- Pesanan meja dan bawa pulang, pelanggan, catatan, diskon, split bill, Tunai, QRIS manual, dan EDC manual.
+- Status pesanan dari dibuat sampai diserahkan, termasuk pembatasan aksi per peran.
+- Shift bersama per outlet, kas masuk/keluar, penutupan shift, rekap sumber dana, laporan, dan struk.
+- Mode portrait dan landscape pada tablet target, termasuk target sentuh, keranjang dengan banyak item, serta notifikasi.
+
+Catatan hasil UAT harus memisahkan temuan yang menghambat operasional dari perbaikan kosmetik. Jangan melakukan reset sebelum seluruh temuan penghambat selesai.
+
+### 2. Uji koneksi putus dan beberapa tablet
+
+Antrean offline sudah tersedia di production untuk pesanan belum dibayar. Tahap ini membuktikan perilakunya pada perangkat dan jaringan sebenarnya:
+
+- Putuskan lalu pulihkan koneksi ketika Pelayan atau Kasir membuat pesanan belum dibayar.
+- Pastikan replay memakai idempotensi, tidak menggandakan pesanan, dan tidak menghapus antrean sebelum server menerima data.
+- Uji konflik dua tablet pada meja yang sama dan prosedur Kasir untuk meninjau, mencoba ulang, atau menghapus antrean secara sadar.
+- Pembayaran, refund, kas, dan stok harus tetap ditahan ketika offline.
+
+### 3. Persiapan go-live dan reset database satu kali
+
+Reset hanya dilakukan setelah UAT pada data demo lulus, konfigurasi final selesai, dan pemilik memberi persetujuan eksplisit untuk memulai operasional nyata. Jalankan sekali, tepat sebelum hari pertama penggunaan.
+
+Urutan wajib:
+
+1. Finalisasi konfigurasi outlet, meja, menu, kategori, resep, bahan, stok awal, pajak, akun QRIS/EDC, diskon, user/PIN, serta profil printer.
+2. Buat backup dan verifikasi bahwa backup dapat dipulihkan. Catat waktu, pelaksana, serta versi aplikasi yang dipakai.
+3. Jalankan reset transaksi uji coba sesuai daftar di bawah.
+4. Masukkan stok fisik awal dan kas awal. Periksa saldo serta konfigurasi tanpa membuat transaksi penjualan baru.
+5. Mulai operasional. Setelahnya, jangan reset database lagi. Gunakan void, refund, koreksi kas, dan penyesuaian stok yang tercatat.
 
 - **Data yang WAJIB Dipertahankan**:
   - Seluruh akun pengguna, kata sandi, peran (_Owner, Manager, Cashier, Staff, Waiter_), dan **PIN 6 digit** (`users`, `memberships`, `roles`, `permissions`, `role_permissions`, `pin_credentials`, `pin_terminals`).
@@ -83,24 +122,36 @@ Saat pemilik memberi perintah untuk mulai penggunaan _real_ (_Go-Live Reset_):
   - Seluruh mutasi stok & batch uji coba (`inventory_movements`, `inventory_batches`) agar saldo stok siap diisi sesuai stok fisik awal kedai.
   - Antrean cetak & log uji coba (`print_jobs`, `audit_logs`).
 
-### 4. UAT Operasional Live Lintas Peran
+### 4. Finalisasi konfigurasi printer dan antrean cetak
 
-Migrasi production telah diaudit dan dilengkapi secara aman pada 26 Oktober 2026. Yang aktif: catatan item, split bill, terminal PIN terpercaya tanpa kadaluarsa, role Pelayan dengan tiga izin dasar, notifikasi, serta antrean cetak pelanggan/staf. Tahap ini tinggal menguji alur nyata lintas peran (`Pemilik`, `Manajer`, `Kasir`, `Staf`, dan `Pelayan`) memakai akun staf sebenarnya dan tablet target.
+Konfigurasi antrean dua tujuan serta APK native sudah tersedia. Kedua opsi cetak otomatis production aktif. Selesaikan pada tablet target:
 
-### 5. Ketahanan Koneksi & Multi-Device (Offline-First Queue)
+1. Pasangkan RPP02N Bluetooth dan simpan profil pelanggan 58 mm.
+2. Isi IP TM-T82X yang dapat dijangkau tablet pada LAN dan simpan profil staf 80 mm.
+3. Pastikan pemetaan struk pelanggan dan tiket staf tidak tertukar, termasuk isi cetak dan aksi reprint.
+4. Uji antrean, retry, printer offline, kertas habis, restart tablet, dan pencegahan cetak ganda.
 
-Tahap awal selesai lokal pada 26 Oktober 2026:
+Aplikasi harus tetap foreground/kiosk agar agen cetak berjalan. Kelulusan baru dicatat setelah kedua printer menghasilkan kertas dari satu transaksi nyata.
 
-- Saat tablet offline, kasir atau pelayan dapat menyimpan **pesanan/tagihan belum dibayar** ke antrean lokal yang dipisahkan per pengguna dan outlet.
-- Pembayaran, refund, kas, dan stok sengaja tidak dapat diantrikan. Ini mencegah transaksi finansial atau stok berubah tanpa hasil server yang pasti.
-- Top bar dan notice kasir menyatakan status antrean: offline, menunggu sinkron, atau perlu ditinjau. Replay memakai kunci idempoten; kegagalan koneksi mempertahankan seluruh antrean, sedangkan konflik atau validasi menunggu tindakan kasir.
+### 5. Ketahanan operasional
 
-Sisa ruang lingkup:
+- Siapkan backup database terjadwal, prosedur pemulihan, dan pemantauan error.
+- Tinjau audit aktivitas, kegagalan sinkronisasi, transaksi void/refund, serta antrean cetak secara berkala.
+- Tetapkan penanggung jawab outlet untuk penutupan shift dan penanganan selisih kas.
 
-- Kebijakan konflik untuk dua tablet pada meja yang sama, shift, stok, dan pembayaran.
-- Rekonsiliasi serta UAT pada tablet target dengan jaringan yang benar-benar diputus dan dipulihkan.
+### 6. APK Android native dan uji printer fisik
 
-### 6. QRIS Dinamis (Provider Resmi)
+APK rilis `Halmit-POS-0.2.0-web.apk` sudah dibuat dengan sertifikat Halmit dan
+terhubung ke production InstaBox. APK memakai WebView agar UI sama dengan web,
+serta native bridge Kotlin untuk printer Bluetooth SPP dan LAN TCP 9100.
+
+Tahap yang masih wajib dilakukan pada tablet target adalah pemasangan APK, login
+seluruh peran, RPP02N Bluetooth 58 mm untuk struk pelanggan, Epson TM-T82X LAN/TCP
+80 mm untuk tiket staf, restart perangkat, reprint, printer offline, retry, cetak
+ganda, dan pergantian kertas. APK native diperlukan untuk mode kiosk/foreground
+dan integrasi printer yang lebih andal.
+
+### 7. QRIS dinamis melalui provider resmi
 
 Prasyarat dari pemilik:
 
@@ -110,20 +161,6 @@ Prasyarat dari pemilik:
 - Keputusan callback, expiry, settlement, refund, dan rekonsiliasi.
 
 QRIS statis/manual tetap tersedia sebagai fallback sampai integrasi dinamis lulus UAT.
-
-### 7. Penyelarasan Aplikasi Android (`apps/pos`), APK Native, dan Uji 2 Printer Fisik (Tahap Terakhir)
-
-Tahap ini dikerjakan paling akhir setelah seluruh fitur web dan API selesai.
-
-Urutan:
-
-1. Siapkan JDK dan Android SDK yang kompatibel.
-2. Selaraskan alur aplikasi Android (`apps/pos`) dan build APK native Halmit.
-3. Pasang APK pada tablet target dan aktifkan mode kiosk/foreground sesuai kebutuhan operasional.
-4. Hubungkan RPP02N Bluetooth 58 mm untuk struk pelanggan.
-5. Hubungkan Epson TM-T82X LAN/TCP 80 mm untuk tiket staf.
-6. Simpan kedua profil printer, jalankan tes cetak, lalu restart aplikasi dan tablet untuk memastikan profil tetap tersedia.
-7. Uji transaksi, reprint, printer offline, retry, duplikasi job, pergantian kertas, dan antrean setelah aplikasi dibuka kembali.
 
 ## Quality gate setiap tahap
 

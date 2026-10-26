@@ -42,7 +42,7 @@ export const defaultPrinterSettings: PrinterSettings = {
     connection: 'lan',
     paperWidth: 80,
     bluetoothAddress: '',
-    host: '',
+    host: '10.0.2.2',
     port: 9100,
     copies: 1,
     categoryIds: [],

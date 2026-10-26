@@ -15,12 +15,14 @@ export async function request(
   method = 'GET',
   body?: unknown,
   key?: string,
+  terminalToken = '',
 ) {
   const response = await fetch(`${base.replace(/\/$/, '')}/v1${path}`, {
     method,
     headers: {
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(terminalToken ? { 'X-Pos-Terminal': terminalToken } : {}),
       ...(method !== 'GET' ? { 'Idempotency-Key': key ?? uuid() } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -36,17 +38,18 @@ export async function request(
 export const saveToken = (token: string) =>
   SecureStore.setItemAsync('pos-token', token);
 export const clearToken = () => SecureStore.deleteItemAsync('pos-token');
+export const saveTerminal = (token: string) =>
+  SecureStore.setItemAsync('pos-terminal', token);
 export async function loadSession() {
   return {
     token: (await SecureStore.getItemAsync('pos-token')) ?? '',
+    terminalToken: (await SecureStore.getItemAsync('pos-terminal')) ?? '',
     base:
-      (await SecureStore.getItemAsync('pos-api')) ??
       process.env.EXPO_PUBLIC_API_URL ??
+      (await SecureStore.getItemAsync('pos-api')) ??
       'http://10.0.2.2:4000',
   };
 }
-export const saveBase = (base: string) =>
-  SecureStore.setItemAsync('pos-api', base);
 export const escape = (value: unknown) =>
   String(value ?? '').replace(
     /[&<>"']/g,
