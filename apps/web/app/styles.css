@@ -569,6 +569,11 @@ strong {
   gap: var(--space-4);
   min-width: 0;
 }
+.topbarIdentity {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
 .navigationToggle {
   background: #fff;
   border: 0;
@@ -594,14 +599,17 @@ strong {
   font-size: var(--text-small);
 }
 .topbarTitle {
-  font-size: 22px;
-  font-weight: 500;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.15;
 }
 .topbarOutlet {
-  border-left: 1px solid #dcdde0;
   color: var(--muted);
-  font-size: 14px;
-  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .separator {
   color: #a3adbd;
@@ -610,7 +618,7 @@ strong {
 .topbarMeta {
   align-items: center;
   display: flex;
-  gap: 16px;
+  gap: 10px;
 }
 .topbarMeta time {
   align-items: center;
@@ -632,11 +640,11 @@ strong {
   border-radius: 999px;
   color: var(--green-text);
   display: inline-flex;
-  font-size: 14px;
-  font-weight: 500;
-  gap: 9px;
-  min-height: 48px;
-  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
 }
 .connection i {
   background: currentColor;
@@ -4300,5 +4308,321 @@ tbody tr:hover {
   .tableWrap,
   .settingsGrid > section {
     border-color: var(--color-text-primary);
+  }
+}
+
+/* Role-aware notification center */
+.notificationCenter {
+  position: relative;
+}
+.notificationTrigger {
+  align-items: center;
+  background: rgb(255 255 255 / 72%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-control);
+  color: var(--primary-deep);
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  min-width: 44px;
+  padding: 10px;
+  position: relative;
+}
+.notificationTrigger svg {
+  height: 20px;
+  width: 20px;
+}
+.notificationBadge {
+  align-items: center;
+  background: var(--coral);
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 750;
+  height: 20px;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 4px;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+}
+.notificationDialog {
+  background: transparent;
+  border: 0;
+  height: min(620px, calc(100dvh - 92px));
+  inset: 0;
+  margin: 76px 20px auto auto;
+  max-height: calc(100dvh - 92px);
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+  width: min(400px, calc(100vw - 28px));
+}
+.notificationDialog::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.notificationPanel {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden;
+  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
+  backdrop-filter: saturate(150%) blur(var(--glass-blur));
+}
+.notificationPanel > header {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 10px 9px 16px;
+}
+.notificationPanel h2 {
+  margin: 0;
+}
+.notificationPanel h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.notificationHeaderActions {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+.notificationIconControl {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+}
+.notificationIconControl:hover {
+  background: var(--color-background-subtle);
+  color: var(--ink);
+}
+.notificationIconControl[aria-pressed='true'] {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+}
+.notificationIconControl:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.notificationIconControl svg {
+  fill: none;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  width: 21px;
+}
+.notificationTools {
+  border-bottom: 1px solid var(--line);
+  display: block;
+  padding: 7px 10px 9px;
+}
+.notificationTabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.notificationTabs::-webkit-scrollbar {
+  display: none;
+}
+.notificationTabs button,
+.notificationPanel > footer button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  min-height: 44px;
+}
+.notificationTabs button {
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.notificationTabs button[aria-pressed='true'] {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+}
+.notificationList {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 8px 10px;
+}
+.notificationList .empty {
+  min-height: 280px;
+}
+.notificationGroup > h3 {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  margin: 0;
+  padding: 9px 10px 5px;
+  text-transform: uppercase;
+}
+.notificationGroup + .notificationGroup {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.notificationItem {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 40px minmax(0, 1fr);
+  min-height: 76px;
+  padding: 10px 8px;
+  text-align: left;
+  white-space: normal;
+  width: 100%;
+}
+.notificationItem + .notificationItem {
+  border-top: 1px solid var(--line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.notificationItem:hover {
+  background: var(--color-background-subtle);
+}
+.notificationItem.read {
+  color: var(--muted);
+}
+.notificationTypeIcon {
+  align-items: center;
+  align-self: start;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--primary-deep);
+  display: inline-flex;
+  height: 36px;
+  justify-content: center;
+  margin-top: 1px;
+  width: 36px;
+}
+.notificationTypeIcon svg {
+  fill: none;
+  height: 19px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+  width: 19px;
+}
+.notificationItem.high .notificationTypeIcon {
+  background: var(--coral-soft);
+  color: var(--coral);
+}
+.notificationTypeIcon[data-kind='order_new'],
+.notificationTypeIcon[data-kind='order_ready'],
+.notificationTypeIcon[data-kind='order_served'],
+.notificationTypeIcon[data-kind^='shift.'] {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+}
+.notificationTypeIcon[data-kind^='payment_'] {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.notificationTypeIcon[data-kind='stock_low'],
+.notificationTypeIcon[data-kind='stock_expiry'] {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.notificationTypeIcon[data-kind='sale_reversal'],
+.notificationTypeIcon[data-kind='print_failed'],
+.notificationTypeIcon[data-kind='print_agent_offline'] {
+  background: var(--coral-soft);
+  color: var(--coral-text);
+}
+.notificationItemContent {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notificationItemTitle {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+.notificationUnreadDot {
+  background: var(--primary);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 6px;
+  width: 6px;
+}
+.notificationItem.high .notificationUnreadDot {
+  background: var(--coral);
+}
+.notificationItem strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.notificationItem small {
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.notificationItem time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.notificationPanel > footer {
+  border-top: 1px solid var(--line);
+  padding: 8px 16px;
+  text-align: center;
+}
+.notificationPanel > footer button {
+  color: var(--primary-deep);
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .notificationDialog {
+    height: min(82dvh, 720px);
+    margin: auto 0 0;
+    max-height: 82dvh;
+    width: 100%;
+  }
+  .notificationPanel {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .notificationPanel,
+  .notificationTrigger {
+    background: var(--color-background-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

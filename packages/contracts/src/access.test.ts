@@ -28,4 +28,15 @@ describe('default access policy', () => {
     expect(roleHasPermission('staff', 'sales.create')).toBe(false);
     expect(roleHasPermission('staff', 'sales.discount')).toBe(false);
   });
+
+  it('lets waiters take and serve orders without payment or management access', () => {
+    expect(roleHasPermission('waiter', 'catalog.read')).toBe(true);
+    expect(roleHasPermission('waiter', 'inventory.read')).toBe(true);
+    expect(roleHasPermission('waiter', 'orders.create')).toBe(true);
+    expect(roleHasPermission('waiter', 'sales.create')).toBe(false);
+    expect(roleHasPermission('waiter', 'sales.discount')).toBe(false);
+    expect(roleHasPermission('waiter', 'inventory.manage')).toBe(false);
+    expect(roleHasPermission('waiter', 'reports.read')).toBe(false);
+    expect(roleHasPermission('waiter', 'settings.manage')).toBe(false);
+  });
 });

@@ -10,7 +10,13 @@ export {
 export const defaultTableCount = 50;
 export const maxTableCount = 100;
 
-export const roles = ['owner', 'manager', 'cashier', 'staff'] as const;
+export const roles = [
+  'owner',
+  'manager',
+  'cashier',
+  'staff',
+  'waiter',
+] as const;
 export type Role = (typeof roles)[number];
 export {
   canAdvanceFulfillment,
@@ -27,6 +33,7 @@ export const permissions = [
   'catalog.manage',
   'inventory.read',
   'inventory.manage',
+  'orders.create',
   'sales.create',
   'sales.discount',
   'sales.void',

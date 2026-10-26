@@ -201,7 +201,7 @@ export function Form({
 }
 const nav = [
   ['dashboard', 'Ringkasan', '01', 'reports.read', 'reports'],
-  ['cashier', 'Kasir', '02', 'sales.create', 'catalog'],
+  ['cashier', 'Kasir', '02', 'orders.create', 'catalog'],
   ['orders', 'Pesanan', '03', 'catalog.read', ''],
   ['shifts', 'Shift & kas', '04', 'sales.create', ''],
   ['catalog', 'Menu & resep', '05', 'catalog.read', 'catalog'],
@@ -211,6 +211,11 @@ const nav = [
   ['settings', 'Pengaturan', '09', 'settings.manage', ''],
   ['audit', 'Jejak aktivitas', '10', 'audit.read', ''],
 ] as const;
+function defaultTabForRole(role: string) {
+  if (role === 'cashier') return 'cashier';
+  if (role === 'waiter' || role === 'staff') return 'orders';
+  return 'dashboard';
+}
 type NavIconName =
   | 'dashboard'
   | 'cashier'
@@ -245,6 +250,432 @@ function NavIcon({ name }: { name: NavIconName }) {
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {paths[name]}
     </svg>
+  );
+}
+
+const notificationCategoryLabels: Record<string, string> = {
+  all: 'Semua',
+  unread: 'Belum dibaca',
+  orders: 'Pesanan',
+  inventory: 'Stok',
+  operations: 'Operasional',
+  device: 'Perangkat',
+};
+
+function NotificationGlyph({
+  category,
+  kind,
+}: {
+  category: string;
+  kind: string;
+}) {
+  let path: ReactNode;
+  if (kind === 'order_new')
+    path = <path d="M7 3.5h10v17H7v-17Zm3 4h4m-4 4h4m-2 3v4m-2-2h4" />;
+  else if (kind === 'order_ready')
+    path = <path d="M4 15.5h16M6 15.5a6 6 0 0 1 12 0M12 7V5m-8 14h16" />;
+  else if (kind === 'order_served')
+    path = (
+      <path d="m7.5 12.5 3 3 6-7M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
+    );
+  else if (kind === 'payment_partial')
+    path = <path d="M4 7h16v10H4V7Zm8 0v10M7 12h2m6 0h2" />;
+  else if (kind === 'payment_paid')
+    path = (
+      <path d="M3.5 7.5h17v10h-17v-10Zm3 3a2 2 0 0 0 0 4m11-4a2 2 0 0 1 0 4M12 10v5m-1.5-4h2.25a1 1 0 0 1 0 2H11.5a1 1 0 0 0 0 2H14" />
+    );
+  else if (kind === 'stock_expiry')
+    path = (
+      <path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 2 5 4 6.5 2-1.5 4-2.5 4-6.5m-8 17c0-4 2-5 4-6.5 2 1.5 4 2.5 4 6.5" />
+    );
+  else if (kind === 'stock_low')
+    path = <path d="M12 3.5 21 20H3L12 3.5Zm0 5v5m0 3.25v.25" />;
+  else if (kind === 'print_agent_offline')
+    path = (
+      <path d="M7 8V4h10v4M6 17H4V9h16v8h-2m-11-4h10v7H7v-7Zm9-2 4 4m0-4-4 4" />
+    );
+  else if (kind === 'print_failed' || category === 'device')
+    path = <path d="M7 8V4h10v4M6 17H4V9h16v8h-2m-11-4h10v7H7v-7Zm10-2h.01" />;
+  else if (kind === 'shift.opened')
+    path = (
+      <path d="M12 4v8l4.5 2.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Zm7-2 4 2-4 2v-4Z" />
+    );
+  else if (kind === 'shift.closed')
+    path = <path d="M12 4v8l4.5 2.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z" />;
+  else if (kind === 'shift.cash_movement')
+    path = <path d="M7 7h10M7 17h10m-7-13L7 7l3 3m4 4 3 3-3 3" />;
+  else if (kind === 'sale_reversal')
+    path = <path d="M8 7H4v-4m.5 4.5A8 8 0 1 1 4 15m8-7v5l3 2" />;
+  else path = <path d="M7 4h10v16H7V4Zm3 4h4m-4 4h4m-4 4h3" />;
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {path}
+    </svg>
+  );
+}
+
+function SoundIcon({ enabled }: { enabled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M5 10v4h3l4 3V7l-4 3H5Z" />
+      {enabled ? (
+        <path d="M15 9.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9" />
+      ) : (
+        <path d="m15 10 5 5m0-5-5 5" />
+      )}
+    </svg>
+  );
+}
+
+function DeviceNotificationIcon({ enabled }: { enabled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Zm2.5 14h3" />
+      {enabled ? (
+        <path d="M10 10a2 2 0 0 1 4 0v2l1 1.5H9l1-1.5v-2Z" />
+      ) : (
+        <path d="m9.5 9.5 5 5m0-5-5 5" />
+      )}
+    </svg>
+  );
+}
+
+function notificationTime(value: string) {
+  const delta = new Date(value).getTime() - Date.now();
+  const minute = Math.round(delta / 60_000);
+  const formatter = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
+  if (Math.abs(minute) < 60) return formatter.format(minute, 'minute');
+  const hour = Math.round(minute / 60);
+  if (Math.abs(hour) < 24) return formatter.format(hour, 'hour');
+  return formatter.format(Math.round(hour / 24), 'day');
+}
+
+function notificationDayLabel(value: string) {
+  const format = (date: Date) =>
+    new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: 'Asia/Jakarta',
+    }).format(date);
+  const current = format(new Date(value));
+  if (current === format(new Date())) return 'Hari ini';
+  if (current === format(new Date(Date.now() - 86_400_000))) return 'Kemarin';
+  return 'Sebelumnya';
+}
+
+function playNotificationTone(kind: 'order' | 'alert' = 'order') {
+  const AudioContextClass =
+    window.AudioContext ??
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioContextClass) return;
+  const context = new AudioContextClass();
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = kind === 'order' ? 'sine' : 'triangle';
+  oscillator.frequency.value = kind === 'order' ? 660 : 440;
+  gain.gain.setValueAtTime(0.0001, context.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.16);
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+  oscillator.start();
+  oscillator.stop(context.currentTime + 0.17);
+  oscillator.addEventListener('ended', () => void context.close());
+}
+
+function NotificationCenter() {
+  const { goTo } = useApp();
+  const { notify } = useFeedback();
+  const { data, error, reload } = useData('/notifications', 10_000);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const knownIds = useRef<Set<string> | null>(null);
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState('all');
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [devicePermission, setDevicePermission] = useState<
+    NotificationPermission | 'unsupported'
+  >('unsupported');
+
+  useEffect(() => {
+    setSoundEnabled(localStorage.getItem('pos-notification-sound') === 'on');
+    setDevicePermission(
+      typeof Notification === 'undefined'
+        ? 'unsupported'
+        : Notification.permission,
+    );
+  }, []);
+  useEffect(() => {
+    const node = dialog.current;
+    if (open && node && !node.open) node.showModal();
+    if (!open && node?.open) node.close();
+  }, [open]);
+  useEffect(() => {
+    if (!data?.notifications) return;
+    const ids = new Set<string>(
+      data.notifications.map((item: Row) => String(item.id)),
+    );
+    if (knownIds.current) {
+      const newItems = data.notifications.filter(
+        (item: Row) => !item.read_at && !knownIds.current?.has(String(item.id)),
+      );
+      const latest = newItems[0];
+      const hasNewHighPriority = newItems.some(
+        (item: Row) => item.priority === 'high',
+      );
+      if (soundEnabled && hasNewHighPriority) {
+        const highPriorityItem = newItems.find(
+          (item: Row) => item.priority === 'high',
+        );
+        playNotificationTone(
+          highPriorityItem?.category === 'orders' ? 'order' : 'alert',
+        );
+      }
+      if (latest) {
+        notify(
+          String(latest.title),
+          latest.priority === 'high' ? 'error' : 'info',
+        );
+        if (
+          devicePermission === 'granted' &&
+          typeof Notification !== 'undefined' &&
+          document.visibilityState !== 'visible'
+        ) {
+          const systemNotification = new Notification(String(latest.title), {
+            body: String(latest.message),
+            tag: String(latest.id),
+          });
+          systemNotification.onclick = () => {
+            window.focus();
+            if (latest.route) goTo(String(latest.route));
+            systemNotification.close();
+          };
+        }
+      }
+    }
+    knownIds.current = ids;
+  }, [data?.notifications, devicePermission, goTo, notify, soundEnabled]);
+
+  const items: Row[] = (data?.notifications ?? []).filter((item: Row) => {
+    if (category === 'all') return true;
+    if (category === 'unread') return !item.read_at;
+    return item.category === category;
+  });
+  const unreadCount = Number(data?.unreadCount ?? 0);
+  const availableCategories = ['all', 'unread'].concat(
+    ['orders', 'inventory', 'operations', 'device'].filter((key) =>
+      (data?.notifications ?? []).some((item: Row) => item.category === key),
+    ),
+  );
+  const groupedItems = items.reduce<Array<{ label: string; items: Row[] }>>(
+    (groups, item) => {
+      const label = notificationDayLabel(String(item.created_at));
+      const current = groups.find((group) => group.label === label);
+      if (current) current.items.push(item);
+      else groups.push({ label, items: [item] });
+      return groups;
+    },
+    [],
+  );
+
+  async function markRead(item: Row) {
+    if (!item.read_at) await api(`/notifications/${item.id}/read`, 'POST', {});
+    if (item.route) goTo(String(item.route));
+    setOpen(false);
+    await reload();
+  }
+
+  return (
+    <div className="notificationCenter">
+      <button
+        type="button"
+        className="notificationTrigger"
+        aria-label={
+          unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : 'Notifikasi'
+        }
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3V9Zm4 11h4" />
+        </svg>
+        {unreadCount > 0 && (
+          <span className="notificationBadge" aria-hidden="true">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+      <dialog
+        ref={dialog}
+        className="notificationDialog"
+        aria-labelledby="notification-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setOpen(false);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setOpen(false);
+        }}
+      >
+        <section className="notificationPanel">
+          <header>
+            <h2 id="notification-title">Notifikasi</h2>
+            <div className="notificationHeaderActions">
+              <button
+                type="button"
+                className="notificationIconControl"
+                aria-label={
+                  soundEnabled
+                    ? 'Matikan suara notifikasi'
+                    : 'Aktifkan suara notifikasi'
+                }
+                aria-pressed={soundEnabled}
+                title={soundEnabled ? 'Suara aktif' : 'Suara mati'}
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  localStorage.setItem(
+                    'pos-notification-sound',
+                    next ? 'on' : 'off',
+                  );
+                  if (next) playNotificationTone('order');
+                }}
+              >
+                <SoundIcon enabled={soundEnabled} />
+              </button>
+              {devicePermission !== 'unsupported' && (
+                <button
+                  type="button"
+                  className="notificationIconControl"
+                  aria-label={
+                    devicePermission === 'granted'
+                      ? 'Notifikasi perangkat aktif'
+                      : devicePermission === 'denied'
+                        ? 'Notifikasi perangkat diblokir'
+                        : 'Aktifkan notifikasi perangkat'
+                  }
+                  aria-pressed={devicePermission === 'granted'}
+                  title={
+                    devicePermission === 'granted'
+                      ? 'Perangkat aktif'
+                      : devicePermission === 'denied'
+                        ? 'Diblokir oleh browser'
+                        : 'Aktifkan di perangkat'
+                  }
+                  disabled={devicePermission === 'denied'}
+                  onClick={async () => {
+                    if (typeof Notification === 'undefined') return;
+                    const permission = await Notification.requestPermission();
+                    setDevicePermission(permission);
+                    notify(
+                      permission === 'granted'
+                        ? 'Notifikasi perangkat aktif.'
+                        : 'Notifikasi perangkat belum diizinkan.',
+                      permission === 'granted' ? 'success' : 'info',
+                    );
+                  }}
+                >
+                  <DeviceNotificationIcon
+                    enabled={devicePermission === 'granted'}
+                  />
+                </button>
+              )}
+              <button
+                type="button"
+                className="notificationIconControl"
+                aria-label="Tutup notifikasi"
+                title="Tutup"
+                onClick={() => setOpen(false)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m7 7 10 10M17 7 7 17" />
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div className="notificationTools">
+            <div className="notificationTabs" aria-label="Filter notifikasi">
+              {availableCategories.map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={category === key}
+                  onClick={() => setCategory(key)}
+                >
+                  {notificationCategoryLabels[key]}
+                </button>
+              ))}
+            </div>
+          </div>
+          {error && <Notice>{error}</Notice>}
+          <div className="notificationList" aria-live="polite">
+            {!data && !error && (
+              <p className="loadingState" role="status">
+                Memuat notifikasi…
+              </p>
+            )}
+            {data && items.length === 0 && (
+              <Empty title="Belum ada notifikasi" illustration="orders">
+                Aktivitas baru akan muncul di sini.
+              </Empty>
+            )}
+            {groupedItems.map((group) => (
+              <section className="notificationGroup" key={group.label}>
+                <h3>{group.label}</h3>
+                {group.items.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className={`notificationItem ${item.read_at ? 'read' : 'unread'} ${item.priority === 'high' ? 'high' : ''}`}
+                    onClick={() => void markRead(item)}
+                  >
+                    <span
+                      className="notificationTypeIcon"
+                      data-kind={String(item.kind)}
+                      aria-hidden="true"
+                    >
+                      <NotificationGlyph
+                        category={String(item.category)}
+                        kind={String(item.kind)}
+                      />
+                    </span>
+                    <span className="notificationItemContent">
+                      <span className="notificationItemTitle">
+                        <strong>{item.title}</strong>
+                        {!item.read_at && (
+                          <span
+                            className="notificationUnreadDot"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </span>
+                      <small>{item.message}</small>
+                      <time dateTime={item.created_at}>
+                        {notificationTime(item.created_at)}
+                      </time>
+                    </span>
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
+          {unreadCount > 0 && (
+            <footer>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api('/notifications/read-all', 'POST', {});
+                  await reload();
+                }}
+              >
+                Tandai semua dibaca
+              </button>
+            </footer>
+          )}
+        </section>
+      </dialog>
+    </div>
   );
 }
 export default function Home() {
@@ -430,7 +861,7 @@ export default function Home() {
           const context = await api('/auth/me');
           dataCache.clear();
           pendingRequests.clear();
-          setTab(context.user.role === 'cashier' ? 'cashier' : 'dashboard');
+          setTab(defaultTabForRole(context.user.role));
           await refresh();
           announceAuthChange();
           notify(
@@ -526,7 +957,11 @@ export default function Home() {
                   <span className="navIcon">
                     <NavIcon name={n[0]} />
                   </span>
-                  <span>{n[1]}</span>
+                  <span>
+                    {me.user.role === 'waiter' && n[0] === 'cashier'
+                      ? 'Pesanan baru'
+                      : n[1]}
+                  </span>
                 </button>
               ))}
             </nav>
@@ -564,26 +999,31 @@ export default function Home() {
                 </svg>
                 <span>Menu</span>
               </button>
-              <span className="topbarTitle">{active?.[1]}</span>
-              <span className="topbarOutlet">
-                {me.outlets.find((o: Row) => o.id === me.user.outletId)?.name}
+              <span className="topbarIdentity">
+                <span className="topbarTitle">{active?.[1]}</span>
+                <small className="topbarOutlet">
+                  {me.outlets.find((o: Row) => o.id === me.user.outletId)?.name}
+                </small>
               </span>
             </div>
             <div className="topbarMeta">
-              <time dateTime={new Date().toISOString()}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 5h14v15H5V5Zm0 5h14M8 3v4m8-4v4M8 14h2m4 0h2" />
-                </svg>
-                {new Intl.DateTimeFormat('id-ID', {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                  timeZone: 'Asia/Jakarta',
-                }).format(new Date())}
-              </time>
-              <span className={`connection ${online ? '' : 'offline'}`}>
+              <NotificationCenter />
+              <span
+                className={`connection ${online ? '' : 'offline'}`}
+                role="status"
+                aria-label={
+                  online
+                    ? 'Aplikasi terhubung'
+                    : 'Tidak terhubung. Pembayaran ditahan.'
+                }
+                title={
+                  online
+                    ? 'Aplikasi terhubung'
+                    : 'Tidak terhubung. Pembayaran ditahan.'
+                }
+              >
                 <i />
-                {online ? 'Terhubung' : 'Tidak terhubung. Pembayaran ditahan.'}
+                {online ? 'Online' : 'Offline'}
               </span>
             </div>
           </header>

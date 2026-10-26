@@ -372,6 +372,46 @@ export const auditLogs = pgTable(
   ],
 );
 
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    outletId: uuid('outlet_id').references(() => outlets.id, {
+      onDelete: 'cascade',
+    }),
+    recipientUserId: uuid('recipient_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: text('category').notNull(),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    message: text('message').default('').notNull(),
+    route: text('route').default('').notNull(),
+    priority: text('priority').default('normal').notNull(),
+    dedupeKey: text('dedupe_key').notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('notifications_recipient_dedupe_unique').on(
+      table.recipientUserId,
+      table.dedupeKey,
+    ),
+    index('notifications_recipient_created_idx').on(
+      table.recipientUserId,
+      table.createdAt,
+    ),
+    index('notifications_outlet_category_idx').on(
+      table.outletId,
+      table.category,
+    ),
+  ],
+).enableRLS();
+
 export const categories = pgTable(
   'categories',
   {

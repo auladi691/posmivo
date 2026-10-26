@@ -1,5 +1,20 @@
 # Catatan sesi POS
 
+## UPDATE LOKAL: Pelayan dan Pusat Notifikasi, 26 Oktober 2026
+
+- Menambahkan peran `waiter` / **Pelayan** dengan izin aman yang terpisah dari pembayaran.
+- Menambahkan izin `orders.create` agar pembuatan pesanan tidak otomatis memberi akses kasir, shift, dan pembayaran.
+- Pelayan dapat membuat/tambah pesanan dan mengonfirmasi `ready → served`; tidak dapat menyiapkan, membayar, memberi diskon, membatalkan/refund, atau mengelola data.
+- Menambahkan pusat notifikasi per pengguna/outlet dengan kategori Pesanan, Stok, Operasional, dan Perangkat.
+- Pusat notifikasi menyediakan badge belum dibaca, filter termasuk **Belum dibaca**, tanda sudah dibaca, toast untuk notifikasi baru, suara prioritas tinggi yang bersifat opt-in, dan notifikasi sistem browser saat tab berada di latar belakang.
+- Panel notifikasi tablet disederhanakan menjadi judul, kontrol ikon suara/perangkat/tutup, filter ringkas, serta daftar dengan ikon semantik per jenis kejadian; seluruh kontrol utama mempertahankan target sentuh minimal 44 px dan label aksesibilitas.
+- Notifikasi pesanan tidak lagi menampilkan nomor internal seperti `K-...`; konteks memakai meja, nama pelanggan, atau jenis layanan. Daftar dikelompokkan menjadi Hari ini, Kemarin, dan Sebelumnya, sedangkan header aplikasi dipadatkan menjadi menu, judul/outlet, lonceng, dan status Online/Offline.
+- Notifikasi pembayaran untuk Pemilik/Manajer menyertakan pembayaran lunas/sebagian, metode, dan sisa tagihan. Peringatan stok serta perangkat selesai otomatis setelah kondisi pulih.
+- Verifikasi lokal lulus: migrasi `0016`, typecheck, lint, seluruh unit test aktif, production build, uji role Pelayan pada tampilan tablet, serta pemeriksaan API bahwa Pelayan dapat melihat detail pesanan tetapi ditolak (`403`) ketika meminta struk.
+- Akun Pelayan QA sementara dan seluruh sesi/notifikasinya telah dihapus setelah pengujian; tidak ada kredensial uji yang ditinggalkan.
+- Pemetaan lengkap akses dan notifikasi dicatat di `docs/ROLE_ACCESS_AND_NOTIFICATIONS.md`.
+- Status: perubahan masih lokal, belum di-commit, belum di-push, dan belum di-deploy live.
+
 ## CHECKPOINT TERBARU: Tablet UI/UX, Copywriting DNA, Split Bill, Diskon Otomatis per Kategori, & Polish Login, 26 Oktober 2026
 
 Checkpoint ini merilis paket perapihan UI/UX tablet, audit Copywriting DNA, fitur **Split Bill (Bagi Tagihan)**, **Diskon Otomatis per Kategori**, serta pembaruan foto & animasi keypad PIN di halaman login ke branch kerja `codex/apple-liquid-glass-redesign` dan `main`.
@@ -30,6 +45,27 @@ Checkpoint ini merilis paket perapihan UI/UX tablet, audit Copywriting DNA, fitu
 - `pnpm test`: seluruh unit test dan 66 test `@pos/api` (termasuk 22 test integrasi `operations.test.ts` dan 8 test `pin.test.ts` pada PostgreSQL lokal) lulus.
 - `pnpm db:migrate`: lulus (`0015_split_bill.sql`).
 - `pnpm build` & `git diff --check`: lulus tanpa error.
+
+### Status sumber saat sesi disimpan
+
+- Commit aplikasi terbaru: `a1d172c` (`fix(api): make table-orders and print queue queries schema-resilient on production`).
+- `HEAD`, `origin/main`, dan `origin/codex/apple-liquid-glass-redesign` berada pada commit yang sama.
+- Tidak ada perubahan source aplikasi yang tertunda. Perubahan lokal hanya pembaruan dokumentasi pada `docs/NEXT_PLAN.md` dan checkpoint sesi ini.
+- Rencana terbaru disimpan di [Rencana pekerjaan berikutnya](docs/NEXT_PLAN.md). Dokumentasi ini belum di-commit atau di-push agar tidak memicu deployment baru tanpa perintah pemilik.
+
+### Pekerjaan yang belum selesai
+
+Urutan aktual setelah split bill, diskon kategori, dan hotfix production selesai:
+
+1. Menambahkan role `waiter` atau Pelayan, izin baca yang terbatas, tujuan login ke Pesanan, dan hak mengonfirmasi pesanan dari Siap diambil menjadi Diserahkan.
+2. Membuat pusat notifikasi terpadu untuk pesanan, stok, operasional, serta printer/perangkat; termasuk badge belum dibaca, panel notifikasi, toast, suara opsional, dan notifikasi sistem perangkat.
+3. Menyiapkan prosedur go-live reset untuk menghapus transaksi uji tanpa menghapus akun, PIN, katalog, resep, bahan, pengaturan outlet, dan identitas kedai.
+4. Memverifikasi migration production `0014_automatic_print_queue.sql` dan `0015_split_bill.sql`, lalu menjalankan UAT lintas peran pada database production.
+5. Menambah ketahanan koneksi serta rekonsiliasi multi-device. Aturan operasi yang boleh dilakukan ketika offline harus disepakati sebelum implementasi penuh.
+6. Mengintegrasikan QRIS dinamis setelah provider resmi, akun merchant, kredensial sandbox, callback, expiry, settlement, dan refund tersedia. QRIS statis/manual tetap menjadi fallback.
+7. Pada tahap terakhir, menyelaraskan aplikasi Android, membangun APK native, lalu menguji RPP02N Bluetooth 58 mm dan Epson TM-T82X LAN 80 mm pada tablet serta printer fisik.
+
+Prioritas implementasi berikutnya adalah nomor 1. Pusat notifikasi pada nomor 2 bergantung pada role Pelayan agar penerima notifikasi pesanan dapat dipetakan dengan benar.
 
 ## CHECKPOINT SEBELUMNYA: local, GitHub, web, dan API sinkron, 25 Oktober 2026
 

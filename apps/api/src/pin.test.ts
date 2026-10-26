@@ -86,6 +86,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       'manager',
       'cashier',
       'staff',
+      'waiter',
     ].entries()) {
       if (role !== 'owner') {
         const r = await request('POST', '/team', {
@@ -119,12 +120,12 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
     }
   }, 30000);
 
-  it('detects all four roles by PIN without names and preserves role permissions', async () => {
+  it('detects every role by PIN without names and preserves role permissions', async () => {
     const terminal = await automaticTerminal();
     const [storedTerminal] =
       await db.client`select expires_at::text as expires_at from pin_terminals where id=${terminal.terminal.id}`;
     expect(storedTerminal!.expires_at).toBe('infinity');
-    for (const role of ['owner', 'manager', 'cashier', 'staff']) {
+    for (const role of ['owner', 'manager', 'cashier', 'staff', 'waiter']) {
       const r = await request(
         'POST',
         '/auth/pin',
@@ -139,7 +140,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       expect(me.user.role).toBe(role);
       expect(me.user.sub).toBe(members[role]!.userId);
       expect(me.user.outletId).toBe(outletId);
-      if (role === 'cashier' || role === 'staff')
+      if (role === 'cashier' || role === 'staff' || role === 'waiter')
         expect(
           (await request('GET', '/settings', undefined, r.json().accessToken))
             .statusCode,

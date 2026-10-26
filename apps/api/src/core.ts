@@ -22,6 +22,10 @@ export function permission(request: FastifyRequest, key: string) {
   if (!request.user.permissions.includes(key as never))
     fail(403, 'Anda tidak memiliki izin untuk tindakan ini.');
 }
+export function permissionAny(request: FastifyRequest, keys: string[]) {
+  if (!keys.some((key) => request.user.permissions.includes(key as never)))
+    fail(403, 'Anda tidak memiliki izin untuk tindakan ini.');
+}
 export function feature(request: FastifyRequest, key: string) {
   if (!request.user.features.includes(key))
     fail(403, `Fitur ${key} sedang dinonaktifkan.`);

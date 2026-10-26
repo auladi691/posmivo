@@ -545,10 +545,12 @@ export function Team() {
               name="role"
               label="Peran"
               value={selected?.role ?? 'cashier'}
-              options={['owner', 'manager', 'cashier', 'staff'].map((r) => ({
-                value: r,
-                label: roleLabels[r] ?? r,
-              }))}
+              options={['owner', 'manager', 'cashier', 'staff', 'waiter'].map(
+                (r) => ({
+                  value: r,
+                  label: roleLabels[r] ?? r,
+                }),
+              )}
             />
             {modal === 'edit' && (
               <Field

@@ -55,6 +55,7 @@ export function Cashier() {
     reload: reloadTables,
   } = useData('/table-orders', 10000);
   const { me, has, can, changed } = useApp();
+  const isWaiter = me.user.role === 'waiter';
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
   const draftStorage = `pos-draft-${me.user.sub}-${me.user.outletId}`;
@@ -74,7 +75,9 @@ export function Cashier() {
     [discountPresetId, setDiscountPresetId] = useState(''),
     [manualDiscountOverride, setManualDiscountOverride] = useState(false),
     [fixedDiscountError, setFixedDiscountError] = useState(''),
-    [orderType, setOrderType] = useState('takeaway'),
+    [orderType, setOrderType] = useState(
+      me.user.role === 'waiter' ? 'dine_in' : 'takeaway',
+    ),
     [tableNumber, setTableNumber] = useState(''),
     [guestCount, setGuestCount] = useState(1),
     [customerName, setCustomerName] = useState(''),
@@ -375,9 +378,9 @@ export function Cashier() {
       setBusy(false);
     }
   }
-  async function addToTable() {
+  async function saveOpenOrder() {
     if (!cart.length || busy || discountError) return;
-    if (!tableNumber.trim()) {
+    if (orderType === 'dine_in' && !tableNumber.trim()) {
       setMessage('Isi nomor meja untuk menyimpan tagihan.');
       return;
     }
@@ -389,7 +392,7 @@ export function Cashier() {
         items,
         discount,
         ...discountSnapshot,
-        orderType: 'dine_in',
+        orderType,
         tableNumber,
         guestCount,
         customerName,
@@ -402,8 +405,8 @@ export function Cashier() {
       setNote('');
       notify(
         printSettings.staffAutoPrint
-          ? `Pesanan masuk ke Meja ${order.table_number}; tiket staf masuk antrean printer.`
-          : `Pesanan masuk ke tagihan Meja ${order.table_number}. Belum ada pembayaran yang dicatat.`,
+          ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan; tiket staf masuk antrean printer.`
+          : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum ada pembayaran yang dicatat.`,
       );
       changed();
     } catch (e) {
@@ -616,7 +619,9 @@ export function Cashier() {
   }
   return (
     <>
-      <h1 className="srOnly">Kasir: pesanan baru</h1>
+      <h1 className="srOnly">
+        {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
+      </h1>
       <ErrorLine error={error || message} />
       <ErrorLine error={tableError} />
       {receipt && (
@@ -1098,8 +1103,8 @@ export function Cashier() {
                 onClick={() =>
                   pending
                     ? setCheckout(true)
-                    : orderType === 'dine_in'
-                      ? void addToTable()
+                    : isWaiter || orderType === 'dine_in'
+                      ? void saveOpenOrder()
                       : void prepare()
                 }
               >
@@ -1107,9 +1112,11 @@ export function Cashier() {
                   ? 'Lanjutkan pembayaran tertunda'
                   : busy
                     ? 'Menghitung…'
-                    : orderType === 'dine_in'
-                      ? 'Simpan ke tagihan meja'
-                      : 'Periksa & bayar'}
+                    : isWaiter
+                      ? 'Kirim pesanan'
+                      : orderType === 'dine_in'
+                        ? 'Simpan ke tagihan meja'
+                        : 'Periksa & bayar'}
               </button>
             </div>
           )}
@@ -1204,7 +1211,7 @@ export function Cashier() {
                         Tambah pesanan
                       </button>
                     )}
-                    {has('receipts') && (
+                    {has('receipts') && can('sales.create') && (
                       <select
                         className="printSelect"
                         aria-label={`Pilih dokumen untuk ${
@@ -1230,14 +1237,16 @@ export function Cashier() {
                         <option value="staff">Tiket staf</option>
                       </select>
                     )}
-                    <button
-                      className="primary"
-                      disabled={busy || !!pending}
-                      onClick={() => payTable(order)}
-                    >
-                      {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
-                    </button>
-                    {paidAmt === 0 && (
+                    {can('sales.create') && (
+                      <button
+                        className="primary"
+                        disabled={busy || !!pending}
+                        onClick={() => payTable(order)}
+                      >
+                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                      </button>
+                    )}
+                    {can('sales.create') && paidAmt === 0 && (
                       <button
                         disabled={busy || !!pending}
                         onClick={() =>
@@ -1499,8 +1508,9 @@ export function Orders() {
         ))}
       </div>
       <p className="footnote orderWorkflowHint">
-        Staf mengonfirmasi pesanan disiapkan dan siap diambil. Kasir
-        menyelesaikan penyerahan. Pemilik dan manajer dapat membantu keduanya.
+        {me.user.role === 'waiter'
+          ? 'Staf menyiapkan pesanan. Konfirmasikan Selesai setelah pesanan diterima pelanggan.'
+          : 'Staf mengonfirmasi pesanan disiapkan dan siap diambil. Kasir atau pelayan menyelesaikan penyerahan. Pemilik dan manajer dapat membantu keduanya.'}
       </p>
       <Table
         loading={!data && !error}
@@ -1558,7 +1568,7 @@ export function Orders() {
             render: (o) => (
               <div className="rowActions">
                 <button onClick={() => void openDetail(o)}>Detail</button>
-                {has('receipts') && (
+                {has('receipts') && can('sales.create') && (
                   <a
                     className="button"
                     target="_blank"

@@ -15,6 +15,8 @@ describe('order fulfillment role boundaries', () => {
     expect(canAdvanceFulfillment('cashier', 'queued')).toBe(false);
     expect(canAdvanceFulfillment('cashier', 'ready')).toBe(true);
     expect(canAdvanceFulfillment('staff', 'ready')).toBe(false);
+    expect(canAdvanceFulfillment('waiter', 'ready')).toBe(true);
+    expect(canAdvanceFulfillment('waiter', 'queued')).toBe(false);
   });
 
   it('keeps supervisors able to handle the full ordered workflow', () => {

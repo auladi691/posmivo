@@ -12,6 +12,7 @@ import { healthRoutes } from './modules/health/routes.js';
 import { reportRoutes } from './modules/reports.js';
 import { salesRoutes } from './modules/sales.js';
 import { printingRoutes } from './modules/printing.js';
+import { notificationRoutes } from './modules/notifications.js';
 import { databasePlugin } from './plugins/database.js';
 import { securityPlugin } from './plugins/security.js';
 import type {} from './types/fastify.js';
@@ -72,6 +73,7 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
   await app.register(catalogRoutes, { prefix: '/v1' });
   await app.register(salesRoutes, { prefix: '/v1' });
   await app.register(printingRoutes, { prefix: '/v1' });
+  await app.register(notificationRoutes, { prefix: '/v1' });
   await app.register(adminRoutes, { prefix: '/v1' });
   await app.register(reportRoutes, { prefix: '/v1' });
   return app;

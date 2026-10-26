@@ -17,6 +17,6 @@ export function canAdvanceFulfillment(
 ): boolean {
   if (current === 'served') return false;
   if (current === 'ready')
-    return ['owner', 'manager', 'cashier'].includes(role);
+    return ['owner', 'manager', 'cashier', 'waiter'].includes(role);
   return ['owner', 'manager', 'staff'].includes(role);
 }

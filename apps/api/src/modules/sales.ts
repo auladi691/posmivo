@@ -23,6 +23,7 @@ import {
   money,
   mutate,
   permission,
+  permissionAny,
   routeId,
   selectAutomaticDiscountPreset,
   settingsSchema,
@@ -83,7 +84,7 @@ async function quote(
   req: FastifyRequest,
   data: z.infer<typeof cartSchema>,
 ) {
-  permission(req, 'sales.create');
+  permissionAny(req, ['sales.create', 'orders.create']);
   feature(req, 'catalog');
   const [org] =
     await sql`select name,settings from organizations where id=${req.user.organizationId}`;
@@ -438,7 +439,7 @@ async function consumeStock(
 export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
   app.post('/devices', async (req) => {
-    permission(req, 'sales.create');
+    permissionAny(req, ['sales.create', 'orders.create']);
     const d = z
       .object({
         id,
@@ -461,7 +462,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     });
   });
   app.get('/table-orders', async (req) => {
-    permission(req, 'sales.create');
+    permissionAny(req, ['sales.create', 'orders.create']);
     await ensureSplitBillColumns(app.sql);
     const rows = await app.sql`
       select o.*,
@@ -517,7 +518,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     });
     await ensureSplitBillColumns(app.sql);
     return mutate(app.sql, req, async (tx) => {
-      permission(req, 'sales.create');
+      permissionAny(req, ['sales.create', 'orders.create']);
       const [device] =
         await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
       if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
@@ -1014,8 +1015,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   for (const path of ['/sales/:id', '/sales/:id/receipt'])
     app.get(path, async (req) => {
-      if (path.endsWith('/receipt')) feature(req, 'receipts');
-      permission(req, 'catalog.read');
+      if (path.endsWith('/receipt')) {
+        feature(req, 'receipts');
+        permissionAny(req, ['sales.create', 'reports.read']);
+      } else permission(req, 'catalog.read');
       const [order] =
         await app.sql`select o.*,u.display_name,ot.name as outlet_name from orders o join users u on u.id=o.cashier_user_id join outlets ot on ot.id=o.outlet_id where o.id=${routeId(req)} and o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}`;
       if (!order) fail(404, 'Pesanan tidak ditemukan.');
@@ -1056,7 +1059,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         fail(
           403,
           current === 'ready'
-            ? 'Hanya kasir, manajer, atau pemilik yang dapat menyelesaikan penyerahan pesanan.'
+            ? 'Hanya pelayan, kasir, manajer, atau pemilik yang dapat menyelesaikan penyerahan pesanan.'
             : 'Hanya staf produksi, manajer, atau pemilik yang dapat menyiapkan dan mengonfirmasi pesanan siap diambil.',
         );
       await tx`update orders set fulfillment=${d.status},updated_at=now() where id=${o.id}`;

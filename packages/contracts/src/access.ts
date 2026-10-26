@@ -10,6 +10,7 @@ export const defaultRolePermissions: Record<Role, readonly Permission[]> = {
     'catalog.manage',
     'inventory.read',
     'inventory.manage',
+    'orders.create',
     'sales.create',
     'sales.discount',
     'sales.void',
@@ -24,14 +25,22 @@ export const defaultRolePermissions: Record<Role, readonly Permission[]> = {
     'catalog.manage',
     'inventory.read',
     'inventory.manage',
+    'orders.create',
     'sales.create',
     'sales.discount',
     'sales.void',
     'sales.refund',
     'reports.read',
   ],
-  cashier: ['catalog.read', 'inventory.read', 'sales.create', 'sales.discount'],
+  cashier: [
+    'catalog.read',
+    'inventory.read',
+    'orders.create',
+    'sales.create',
+    'sales.discount',
+  ],
   staff: ['catalog.read', 'inventory.read'],
+  waiter: ['catalog.read', 'inventory.read', 'orders.create'],
 };
 
 export function roleHasPermission(role: Role, permission: Permission): boolean {

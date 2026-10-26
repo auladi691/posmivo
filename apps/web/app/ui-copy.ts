@@ -3,6 +3,7 @@ export const roleLabels: Record<string, string> = {
   manager: 'Manajer',
   cashier: 'Kasir',
   staff: 'Staf',
+  waiter: 'Pelayan',
 };
 export const permissionLabels: Record<string, string> = {
   'organization.manage': 'Kelola kedai',
@@ -13,6 +14,7 @@ export const permissionLabels: Record<string, string> = {
   'catalog.manage': 'Kelola menu dan resep',
   'inventory.read': 'Lihat stok dan riwayat bahan',
   'inventory.manage': 'Kelola persediaan',
+  'orders.create': 'Buat dan tambah pesanan meja',
   'sales.create': 'Catat pesanan dan pembayaran',
   'sales.discount': 'Berikan diskon',
   'sales.void': 'Batalkan transaksi',
