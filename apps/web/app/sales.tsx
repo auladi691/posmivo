@@ -25,6 +25,13 @@ import { restoreDiscountDraft } from './cashier-draft';
 import { PaymentForm } from './payment-form';
 import { paymentLabels, paymentSourceLabel } from './payment-options';
 import { buildPrintUrl, type PrintTarget } from './print-flow';
+import {
+  offlineQueueKey,
+  queueOpenOrder,
+  readOfflineOrders,
+  removeOfflineOrder,
+  retryOfflineOrder,
+} from './offline-queue';
 
 function CategoryIcon({ name = '' }: { name?: string }) {
   const label = name.toLowerCase();
@@ -54,11 +61,22 @@ export function Cashier() {
     error: tableError,
     reload: reloadTables,
   } = useData('/table-orders', 10000);
-  const { me, has, can, changed } = useApp();
+  const {
+    me,
+    has,
+    can,
+    changed,
+    online,
+    offlineQueue,
+    refreshOfflineQueue,
+    syncOfflineQueue,
+  } = useApp();
   const isWaiter = me.user.role === 'waiter';
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
   const draftStorage = `pos-draft-${me.user.sub}-${me.user.outletId}`;
+  const offlineKey = offlineQueueKey(me.user.sub, me.user.outletId);
+  const queuedOrders = readOfflineOrders(offlineKey);
   const [cart, setCart] = useState<Row[]>([]),
     [ready, setReady] = useState(false),
     [category, setCategory] = useState(''),
@@ -337,18 +355,46 @@ export function Cashier() {
     setReceipt(null);
   }
   async function registerDevice() {
-    const deviceStorage = `pos-device-${me.user.outletId}`;
-    let deviceId = localStorage.getItem(deviceStorage);
-    if (!deviceId) {
-      deviceId = crypto.randomUUID();
-      localStorage.setItem(deviceStorage, deviceId);
-    }
+    const deviceId = localDeviceId();
     await api('/devices', 'POST', {
       id: deviceId,
       name: 'Kasir web',
       platform: 'web',
     });
     return deviceId;
+  }
+  function localDeviceId() {
+    const deviceStorage = `pos-device-${me.user.outletId}`;
+    let deviceId = localStorage.getItem(deviceStorage);
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      localStorage.setItem(deviceStorage, deviceId);
+    }
+    return deviceId;
+  }
+  function clearOpenOrderDraft() {
+    setCart([]);
+    resetDiscount();
+    setCustomerName('');
+    setNote('');
+  }
+  function retryQueuedOrder(id: string) {
+    retryOfflineOrder(offlineKey, id);
+    refreshOfflineQueue();
+    void syncOfflineQueue();
+  }
+  function discardQueuedOrder(id: string) {
+    confirm({
+      title: 'Hapus pesanan lokal?',
+      description:
+        'Pesanan ini belum terkirim ke server dan tidak dapat dipulihkan setelah dihapus.',
+      actionLabel: 'Hapus pesanan',
+      successMessage: 'Pesanan lokal dihapus.',
+      action: async () => {
+        removeOfflineOrder(offlineKey, id);
+        refreshOfflineQueue();
+      },
+    });
   }
   async function prepare() {
     if (!cart.length || busy || discountError) return;
@@ -387,8 +433,7 @@ export function Cashier() {
     setBusy(true);
     setMessage('');
     try {
-      const deviceId = await registerDevice();
-      const order = await api('/table-orders', 'POST', {
+      const orderBody = {
         items,
         discount,
         ...discountSnapshot,
@@ -397,12 +442,21 @@ export function Cashier() {
         guestCount,
         customerName,
         note,
-        deviceId,
-      });
-      setCart([]);
-      resetDiscount();
-      setCustomerName('');
-      setNote('');
+        deviceId: localDeviceId(),
+      };
+      if (!navigator.onLine) {
+        queueOpenOrder(offlineKey, orderBody);
+        refreshOfflineQueue();
+        clearOpenOrderDraft();
+        notify(
+          'Pesanan disimpan di tablet dan akan dikirim saat koneksi kembali. Pembayaran tetap ditahan.',
+          'info',
+        );
+        return;
+      }
+      await registerDevice();
+      const order = await api('/table-orders', 'POST', orderBody);
+      clearOpenOrderDraft();
       notify(
         printSettings.staffAutoPrint
           ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan; tiket staf masuk antrean printer.`
@@ -410,7 +464,25 @@ export function Cashier() {
       );
       changed();
     } catch (e) {
-      setMessage((e as Error).message);
+      if (!(e as Row).status) {
+        queueOpenOrder(offlineKey, {
+          items,
+          discount,
+          ...discountSnapshot,
+          orderType,
+          tableNumber,
+          guestCount,
+          customerName,
+          note,
+          deviceId: localDeviceId(),
+        });
+        refreshOfflineQueue();
+        clearOpenOrderDraft();
+        notify(
+          'Pesanan disimpan di tablet dan akan dikirim saat koneksi kembali. Pembayaran tetap ditahan.',
+          'info',
+        );
+      } else setMessage((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -624,6 +696,81 @@ export function Cashier() {
       </h1>
       <ErrorLine error={error || message} />
       <ErrorLine error={tableError} />
+      {offlineQueue.total > 0 && (
+        <Notice
+          tone={offlineQueue.conflict || offlineQueue.failed ? 'error' : 'info'}
+        >
+          <strong>
+            {offlineQueue.conflict || offlineQueue.failed
+              ? 'Ada pesanan yang perlu ditinjau sebelum dikirim.'
+              : `${offlineQueue.pending} pesanan disimpan di tablet.`}
+          </strong>
+          <p>
+            {offlineQueue.conflict
+              ? 'Nomor meja atau kondisi pesanan berubah di perangkat lain. Periksa kembali sebelum mengirim ulang.'
+              : offlineQueue.failed
+                ? 'Data pesanan perlu diperiksa sebelum dikirim ulang.'
+                : 'Pesanan akan dikirim otomatis saat koneksi kembali. Pembayaran tetap ditahan.'}
+          </p>
+          <div className="offlineQueueItems">
+            {queuedOrders.map((item) => {
+              const body = item.body as {
+                items?: unknown[];
+                orderType?: string;
+                tableNumber?: string;
+              };
+              const destination =
+                body.orderType === 'dine_in'
+                  ? `Meja ${body.tableNumber || 'belum dipilih'}`
+                  : 'Bawa pulang';
+              const itemCount = body.items?.length ?? 0;
+              const needsReview = item.syncStatus !== 'pending';
+              return (
+                <div className="offlineQueueItem" key={item.id}>
+                  <div>
+                    <strong>{destination}</strong>
+                    <p>
+                      {itemCount} menu · {date(item.createdAt)}
+                    </p>
+                    {needsReview && <p>{item.lastError}</p>}
+                  </div>
+                  <div className="offlineQueueActions">
+                    {online && item.syncStatus === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => void syncOfflineQueue()}
+                      >
+                        Kirim
+                      </button>
+                    )}
+                    {online && needsReview && (
+                      <button
+                        type="button"
+                        onClick={() => retryQueuedOrder(item.id)}
+                      >
+                        Coba lagi
+                      </button>
+                    )}
+                    {needsReview && (
+                      <button
+                        type="button"
+                        onClick={() => discardQueuedOrder(item.id)}
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {online && offlineQueue.pending > 1 && (
+            <button type="button" onClick={() => void syncOfflineQueue()}>
+              Kirim semua pesanan menunggu
+            </button>
+          )}
+        </Notice>
+      )}
       {receipt && (
         <div className="success" role="status">
           <StatusIcon tone="success" />

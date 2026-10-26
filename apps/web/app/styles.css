@@ -218,6 +218,33 @@ strong {
   background: var(--primary-soft);
   color: var(--ink);
 }
+.offlineQueueItems {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.offlineQueueItem {
+  align-items: center;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+.offlineQueueItem p {
+  font-size: var(--text-caption);
+  margin: 2px 0 0;
+}
+.offlineQueueActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.offlineQueueActions button,
+.notice > div > button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
 .toastRegion {
   position: fixed;
   z-index: 100;
@@ -653,6 +680,14 @@ strong {
   width: 7px;
 }
 .connection.offline {
+  background: var(--coral-soft);
+  color: var(--coral-text);
+}
+.connection.pending {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.connection.attention {
   background: var(--coral-soft);
   color: var(--coral-text);
 }
@@ -3421,6 +3456,16 @@ dialog[open]::backdrop {
   }
 }
 @media (max-width: 520px) {
+  .offlineQueueItem {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .offlineQueueActions {
+    width: 100%;
+  }
+  .offlineQueueActions button {
+    flex: 1;
+  }
   .toastRegion {
     bottom: max(16px, env(safe-area-inset-bottom));
     width: calc(100vw - 24px);

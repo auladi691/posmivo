@@ -153,6 +153,7 @@ Permukaan data tetap tenang dengan border tipis dan shadow satu tingkat yang ham
 - Sukses rutin: snackbar ringkas di bawah tengah, hilang setelah 6 detik. Hover/focus menghentikan timer sementara. Tombol tutup tetap tersedia.
 - Snackbar pada ponsel berada di atas ringkasan keranjang ketika bar tersebut muncul, dengan safe-area inset. Jangan menutupi aksi bayar atau pesanan terakhir.
 - Error isian: pesan inline. Error halaman/section: notice persisten pada konteks terkait. Jangan mengganti kegagalan mengambil data dengan klaim bahwa data kosong.
+- Saat tablet offline, hanya pembuatan pesanan atau tagihan **belum dibayar** yang dapat disimpan secara lokal. Pembayaran, refund, kas, dan stok tetap ditahan sampai koneksi kembali. Status top bar menjelaskan apakah perangkat offline, sedang mengirim pesanan yang tersimpan, atau membutuhkan tinjauan. Konflik tidak dikirim ulang diam-diam; kasir meninjaunya lebih dulu.
 - Konfirmasi tindakan berisiko: judul, konsekuensi, Batal, dan label tindakan spesifik. Saat proses berjalan, aksi ganda ditahan.
 - Pembayaran: hasil berhasil tetap memiliki nomor pesanan dan akses struk. Hasil belum pasti meminta pemeriksaan daftar pesanan sebelum menerima pembayaran lagi. Idempotency dan aturan backend tetap berlaku.
 

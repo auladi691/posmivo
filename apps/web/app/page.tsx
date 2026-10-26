@@ -17,6 +17,13 @@ import {
   setReauthenticationHandler,
   announceAuthChange,
 } from './lib';
+import {
+  offlineQueueKey,
+  offlineQueueSummary,
+  readOfflineOrders,
+  syncOfflineOrders,
+  type OfflineQueueSummary,
+} from './offline-queue';
 import { PinLogin } from './pin-login';
 import { brandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
@@ -86,6 +93,10 @@ type Context = {
   goTo: (tab: string) => void;
   can: (key: string) => boolean;
   has: (key: string) => boolean;
+  online: boolean;
+  offlineQueue: OfflineQueueSummary;
+  refreshOfflineQueue: () => void;
+  syncOfflineQueue: () => Promise<void>;
 };
 export const AppContext = createContext<Context>(null!);
 export const useApp = () => useContext(AppContext);
@@ -692,6 +703,12 @@ export default function Home() {
     [tab, setTab] = useState('dashboard'),
     [version, setVersion] = useState(0),
     [online, setOnline] = useState(true),
+    [offlineQueue, setOfflineQueue] = useState<OfflineQueueSummary>({
+      pending: 0,
+      failed: 0,
+      conflict: 0,
+      total: 0,
+    }),
     [mobileMenu, setMobileMenu] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [reauthOpen, setReauthOpen] = useState(false);
@@ -722,6 +739,46 @@ export default function Home() {
       });
     }
   }, []);
+  const refreshOfflineQueue = useCallback(() => {
+    if (!me) return;
+    setOfflineQueue(
+      offlineQueueSummary(
+        readOfflineOrders(offlineQueueKey(me.user.sub, me.user.outletId)),
+      ),
+    );
+  }, [me]);
+  const syncOfflineQueue = useCallback(async () => {
+    if (!me || !navigator.onLine) return;
+    const key = offlineQueueKey(me.user.sub, me.user.outletId);
+    const queued = readOfflineOrders(key);
+    if (!queued.some((item) => item.syncStatus === 'pending')) {
+      refreshOfflineQueue();
+      return;
+    }
+    const result = await syncOfflineOrders(key, async (item) => {
+      const deviceId = String(item.body.deviceId ?? '');
+      await api('/devices', 'POST', {
+        id: deviceId,
+        name: 'Kasir web',
+        platform: 'web',
+      });
+      await api('/table-orders', 'POST', item.body, item.idempotencyKey);
+    });
+    setOfflineQueue(result.summary);
+    if (result.synced) {
+      dataCache.clear();
+      setVersion((value) => value + 1);
+      notify(
+        `${result.synced} pesanan yang tersimpan di tablet telah dikirim.`,
+      );
+    }
+  }, [me, notify, refreshOfflineQueue]);
+  useEffect(() => {
+    refreshOfflineQueue();
+  }, [refreshOfflineQueue]);
+  useEffect(() => {
+    if (online && offlineQueue.pending) void syncOfflineQueue();
+  }, [online, offlineQueue.pending, syncOfflineQueue]);
   const signOut = useCallback(async () => {
     if (lockSending.current) return;
     lockSending.current = true;
@@ -845,7 +902,12 @@ export default function Home() {
   }, [Boolean(me)]);
   const can = (key: string) => !!me?.user.permissions.includes(key),
     has = (key: string) => !!me?.user.features.includes(key);
-  const accessible = nav.filter((n) => can(n[3]) && (!n[4] || has(n[4])));
+  const accessible = nav.filter(
+    (n) =>
+      can(n[3]) &&
+      (!n[4] || has(n[4])) &&
+      (me?.user.role !== 'waiter' || n[0] === 'cashier' || n[0] === 'orders'),
+  );
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
   if (!me)
     return (
@@ -884,6 +946,10 @@ export default function Home() {
     },
     can,
     has,
+    online,
+    offlineQueue,
+    refreshOfflineQueue,
+    syncOfflineQueue,
   };
   return (
     <AppContext.Provider value={context}>
@@ -1000,7 +1066,11 @@ export default function Home() {
                 <span>Menu</span>
               </button>
               <span className="topbarIdentity">
-                <span className="topbarTitle">{active?.[1]}</span>
+                <span className="topbarTitle">
+                  {me.user.role === 'waiter' && active?.[0] === 'cashier'
+                    ? 'Pesanan baru'
+                    : active?.[1]}
+                </span>
                 <small className="topbarOutlet">
                   {me.outlets.find((o: Row) => o.id === me.user.outletId)?.name}
                 </small>
@@ -1009,21 +1079,43 @@ export default function Home() {
             <div className="topbarMeta">
               <NotificationCenter />
               <span
-                className={`connection ${online ? '' : 'offline'}`}
+                className={`connection ${
+                  !online
+                    ? 'offline'
+                    : offlineQueue.conflict || offlineQueue.failed
+                      ? 'attention'
+                      : offlineQueue.pending
+                        ? 'pending'
+                        : ''
+                }`}
                 role="status"
                 aria-label={
-                  online
-                    ? 'Aplikasi terhubung'
-                    : 'Tidak terhubung. Pembayaran ditahan.'
+                  !online
+                    ? 'Tidak terhubung. Pembayaran ditahan.'
+                    : offlineQueue.conflict || offlineQueue.failed
+                      ? `${offlineQueue.total} pesanan perlu ditinjau sebelum dikirim.`
+                      : offlineQueue.pending
+                        ? `${offlineQueue.pending} pesanan menunggu sinkronisasi.`
+                        : 'Aplikasi terhubung'
                 }
                 title={
-                  online
-                    ? 'Aplikasi terhubung'
-                    : 'Tidak terhubung. Pembayaran ditahan.'
+                  !online
+                    ? 'Tidak terhubung. Pembayaran ditahan.'
+                    : offlineQueue.conflict || offlineQueue.failed
+                      ? `${offlineQueue.total} pesanan perlu ditinjau.`
+                      : offlineQueue.pending
+                        ? `${offlineQueue.pending} pesanan menunggu sinkronisasi.`
+                        : 'Aplikasi terhubung'
                 }
               >
                 <i />
-                {online ? 'Online' : 'Offline'}
+                {!online
+                  ? 'Offline'
+                  : offlineQueue.conflict || offlineQueue.failed
+                    ? 'Perlu tinjau'
+                    : offlineQueue.pending
+                      ? `${offlineQueue.pending} menunggu`
+                      : 'Online'}
               </span>
             </div>
           </header>

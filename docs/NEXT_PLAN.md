@@ -19,9 +19,9 @@ Dokumen ini menjadi urutan kerja setelah rilis `a1d172c` (yang telah merilis **S
 
 ---
 
-## Prioritas 1–2 (Selesai lokal — Menunggu commit/push)
+## Prioritas 1–2 (Selesai dan aktif di production)
 
-### 1. Penambahan Role Baru: Waiter / Pelayan (`waiter`) — Selesai lokal
+### 1. Penambahan Role Baru: Waiter / Pelayan (`waiter`) — Aktif
 
 Ruang lingkup yang telah disepakati:
 
@@ -34,8 +34,9 @@ Ruang lingkup yang telah disepakati:
   - **Siap diambil → Diserahkan**: Dikerjakan oleh **Waiter (`waiter`)** (untuk pengantaran ke meja pelanggan) dan **Kasir (`cashier`)** (untuk penyerahan pesanan bawa pulang di kasir), serta **Manajer (`manager`)** dan **Pemilik (`owner`)**.
 - **Akun Pelayan**:
   - Pemilik dapat membuat akun Pelayan dari **Tim & akses**, lalu memasang PIN 6 digit dengan alur yang sama seperti peran lain. Akun QA sementara tidak dipertahankan setelah pengujian.
+  - Role dan tiga izin dasarnya sudah dibuat di database production pada 26 Oktober 2026. Tidak ada akun Pelayan contoh yang dibuat otomatis; buat akun staf sebenarnya dari **Tim & akses → Tambah anggota → Pelayan**.
 
-### 2. Fitur Pusat Notifikasi Terpadu (Unified Notification Center) — Selesai lokal
+### 2. Fitur Pusat Notifikasi Terpadu (Unified Notification Center) — Aktif
 
 Ruang lingkup yang telah disepakati (mencakup semua pemicu & semua kanal):
 
@@ -82,18 +83,22 @@ Saat pemilik memberi perintah untuk mulai penggunaan _real_ (_Go-Live Reset_):
   - Seluruh mutasi stok & batch uji coba (`inventory_movements`, `inventory_batches`) agar saldo stok siap diisi sesuai stok fisik awal kedai.
   - Antrean cetak & log uji coba (`print_jobs`, `audit_logs`).
 
-### 4. UAT Operasional Live & Migrasi Eksplisit Supabase (`0014` & `0015`)
+### 4. UAT Operasional Live Lintas Peran
 
-Tujuan tahap ini adalah menjalankan SQL migrasi `0014_automatic_print_queue.sql` dan `0015_split_bill.sql` di Supabase SQL Editor production serta menguji seluruh alur lintas role (`Pemilik`, `Manajer`, `Kasir`, `Staf`, dan `Waiter`).
+Migrasi production telah diaudit dan dilengkapi secara aman pada 26 Oktober 2026. Yang aktif: catatan item, split bill, terminal PIN terpercaya tanpa kadaluarsa, role Pelayan dengan tiga izin dasar, notifikasi, serta antrean cetak pelanggan/staf. Tahap ini tinggal menguji alur nyata lintas peran (`Pemilik`, `Manajer`, `Kasir`, `Staf`, dan `Pelayan`) memakai akun staf sebenarnya dan tablet target.
 
 ### 5. Ketahanan Koneksi & Multi-Device (Offline-First Queue)
 
-Ruang lingkup:
+Tahap awal selesai lokal pada 26 Oktober 2026:
 
-- Queue lokal untuk aksi aman ketika koneksi terputus.
-- Status sinkronisasi yang terlihat oleh kasir.
-- Kebijakan konflik untuk pesanan meja, shift, stok, dan pembayaran.
-- Rekonsiliasi ketika dua tablet bekerja pada outlet yang sama.
+- Saat tablet offline, kasir atau pelayan dapat menyimpan **pesanan/tagihan belum dibayar** ke antrean lokal yang dipisahkan per pengguna dan outlet.
+- Pembayaran, refund, kas, dan stok sengaja tidak dapat diantrikan. Ini mencegah transaksi finansial atau stok berubah tanpa hasil server yang pasti.
+- Top bar dan notice kasir menyatakan status antrean: offline, menunggu sinkron, atau perlu ditinjau. Replay memakai kunci idempoten; kegagalan koneksi mempertahankan seluruh antrean, sedangkan konflik atau validasi menunggu tindakan kasir.
+
+Sisa ruang lingkup:
+
+- Kebijakan konflik untuk dua tablet pada meja yang sama, shift, stok, dan pembayaran.
+- Rekonsiliasi serta UAT pada tablet target dengan jaringan yang benar-benar diputus dan dipulihkan.
 
 ### 6. QRIS Dinamis (Provider Resmi)
 

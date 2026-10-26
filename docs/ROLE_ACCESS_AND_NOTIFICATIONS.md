@@ -20,7 +20,7 @@ Dokumen ini menjadi acuan akses UI, pemeriksaan izin API, dan notifikasi operasi
 | Void / refund                                  | Ya      | Ya                   | Tidak secara default | Tidak               | Tidak         |
 | Tim, peran, pengaturan, audit                  | Ya      | Terbatas sesuai izin | Tidak                | Tidak               | Tidak         |
 
-Pelayan memakai izin `orders.create`, `catalog.read`, dan `inventory.read`. Izin `orders.create` sengaja dipisahkan dari `sales.create`, sehingga Pelayan dapat mengirim pesanan tanpa memperoleh akses pembayaran dan shift.
+Pelayan memakai izin `orders.create`, `catalog.read`, dan `inventory.read`. Izin `orders.create` sengaja dipisahkan dari `sales.create`, sehingga Pelayan dapat mengirim pesanan tanpa memperoleh akses pembayaran dan shift. Navigasi Pelayan hanya menampilkan **Pesanan baru** dan **Pesanan**; izin baca katalog dipakai untuk memilih menu, sedangkan data stok tidak menjadi halaman kerja terpisah untuk Pelayan.
 
 ## Notifikasi per peran
 

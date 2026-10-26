@@ -1,5 +1,37 @@
 # Catatan sesi POS
 
+## UPDATE LOKAL: Antrean pesanan offline aman, 26 Oktober 2026
+
+- Menambahkan antrean lokal per pengguna dan outlet untuk **pesanan/tagihan belum dibayar** yang dibuat ketika tablet offline atau koneksi terputus sebelum server membalas.
+- Setiap item menggunakan kunci idempoten tetap dan device ID yang sama. Saat koneksi kembali, perangkat didaftarkan lalu pesanan dikirim ulang satu per satu tanpa menghapus item sebelum server menerimanya.
+- Status terlihat di top bar dan halaman Kasir: **Offline**, jumlah pesanan yang menunggu, atau **Perlu tinjau**. Kasir dapat memilih kirim ulang secara eksplisit saat online. Setiap konflik menampilkan tujuan, waktu, jumlah menu, alasan, serta aksi kirim ulang atau hapus yang memerlukan konfirmasi.
+- Konflik server (`409`) dan kegagalan validasi permanen disimpan untuk ditinjau; gangguan koneksi menahan seluruh item antrean agar tidak ada pesanan berikutnya yang hilang.
+- Pembayaran, refund, kas, dan stok tidak pernah diantrikan. Pembayaran tetap ditahan sampai server dapat dijangkau.
+- Verifikasi lokal lulus: 5 test antrean offline termasuk idempotensi, koneksi putus, konflik, dan validasi; seluruh 74 test web; typecheck web; production build web; dan `git diff --check`.
+- Belum di-commit, belum di-push, dan belum di-deploy. UAT nyata pada tablet target serta UI pembetulan detail konflik masih menjadi tahap lanjutan.
+
+## UAT LOKAL: Alur pesanan lintas peran, 26 Oktober 2026
+
+- UAT transaksi demo satu item bernilai kecil untuk makan di tempat di Meja 1 berhasil melalui alur lengkap: **Pelayan membuat pesanan → Kasir mencatat pembayaran tunai → Staf menandai Disiapkan lalu Siap diambil → Pelayan menandai Selesai**.
+- Status dan pembatasan peran bekerja sesuai desain: sebelum pembayaran, Staf tidak mendapatkan aksi produksi; setelah pembayaran, Staf dapat menjalankan `Menunggu → Disiapkan → Siap diambil`; hanya Pelayan dapat menyelesaikan penyerahan dalam uji ini.
+- Pembayaran menghasilkan konfirmasi, tautan struk pelanggan, dan tiket staf. Tagihan meja tidak lagi tampil sebagai menunggu pembayaran setelah lunas.
+- Sesi setiap peran ditutup kembali setelah pemeriksaan. UAT ini memang membuat satu transaksi demo; tidak mengubah pengaturan, katalog, stok secara manual, PIN, atau izin pengguna.
+- Belum diuji pada tahap ini: pengantrean offline dengan koneksi benar-benar diputus/dipulihkan, QRIS/EDC/split bill/diskon, printer fisik, dan perangkat tablet target.
+
+## UAT LOKAL: Pembatasan navigasi Pelayan, 26 Oktober 2026
+
+- Uji PIN lokal mengonfirmasi Pelayan masuk langsung ke halaman Pesanan dan tidak memiliki akses pembayaran, shift, laporan, tim, pengaturan, atau audit.
+- Navigasi Pelayan sempat menampilkan halaman baca **Menu & resep** dan **Persediaan** akibat izin pendukung katalog/stok. Navigasi kini dibatasi pada **Pesanan baru** dan **Pesanan** agar area kerja tetap fokus, sementara izin katalog tetap dipakai untuk memilih menu di kasir.
+- Tidak ada transaksi atau perubahan data operasional dibuat selama UAT ini. Perubahan masih lokal dan belum di-push atau di-deploy.
+
+## UAT LOKAL: Navigasi per peran, 26 Oktober 2026
+
+- Audit read-only pada tablet lokal mengonfirmasi menu **Kasir** hanya memuat Kasir, Pesanan, Shift & kas, Menu & resep, dan Persediaan.
+- Menu **Staf** hanya memuat Pesanan, Menu & resep, dan Persediaan. Halaman Pesanan menjelaskan batas kerja Staf: mengonfirmasi pesanan disiapkan/siap diambil, bukan pembayaran atau penyerahan.
+- Menu **Manajer** memuat Ringkasan, Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, dan Laporan; tidak menampilkan pengelolaan tim, pengaturan, atau audit.
+- Pelayan telah diverifikasi sebelumnya hanya melihat Pesanan baru dan Pesanan. Tidak ada pesanan, pembayaran, perubahan stok, maupun perubahan pengaturan dibuat sepanjang audit.
+- Audit **Pemilik** selesai setelah PIN lokal yang benar diberikan. Menu menampilkan Ringkasan, Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, dan Jejak aktivitas, sesuai kewenangan administrasi Pemilik.
+
 ## UPDATE LOKAL: Pelayan dan Pusat Notifikasi, 26 Oktober 2026
 
 - Menambahkan peran `waiter` / **Pelayan** dengan izin aman yang terpisah dari pembayaran.
