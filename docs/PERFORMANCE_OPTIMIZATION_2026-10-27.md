@@ -19,7 +19,7 @@ Tanggal verifikasi: 27 Oktober 2026 (Asia/Jakarta).
 6. Data halaman terakhir disimpan terbatas di `sessionStorage` per pengguna, outlet, dan endpoint. Batas satu entri 750 KB, maksimum umur 30 menit, dan seluruh cache dibersihkan saat keluar atau konteks akun berubah.
 7. Pemeriksaan sesi berkala dikurangi dari setiap 15 detik menjadi paling sering setiap lima menit, dengan pemeriksaan saat tab kembali aktif setelah minimal satu menit.
 8. Duplikasi request `/auth/me` setelah login PIN dihapus.
-9. WebView Android memakai cache perangkat dengan mode `LOAD_DEFAULT`. Service worker web memberi manfaat pada APK lama setelah web production diperbarui; properti native eksplisit berlaku pada build APK berikutnya.
+9. APK v0.2.1 sudah memakai `cacheEnabled`; mode default WebView adalah `LOAD_DEFAULT`. Service worker web memberi manfaat pada APK terpasang setelah web production diperbarui tanpa mengharuskan instal ulang.
 
 ## Verifikasi
 

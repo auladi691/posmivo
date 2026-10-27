@@ -231,7 +231,6 @@ export default function HalmitWebApp() {
         ref={web}
         style={{ flex: 1, display: loadError ? 'none' : 'flex' }}
         source={{ uri: WEB_URL }}
-        cacheMode="LOAD_DEFAULT"
         originWhitelist={[
           'https://*',
           'http://*',

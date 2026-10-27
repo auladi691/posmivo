@@ -7,7 +7,7 @@
 - Foto login dikurangi dari 370.008 menjadi 70.958 byte dan logo dari 203.811 menjadi 84.720 byte. Rasio serta identitas visual dipertahankan.
 - Navigasi tablet kini melakukan preload berdasarkan akses/peran dan mulai preload saat sentuhan. Data terakhir dapat langsung ditampilkan dari cache sesi terbatas sambil tetap diperbarui sesuai interval halaman.
 - Polling autentikasi dikurangi, polling halaman berhenti ketika tab tersembunyi, dan satu request `/auth/me` yang duplikat setelah login dihapus.
-- WebView Android menggunakan cache perangkat `LOAD_DEFAULT`. Build APK lama tetap mendapat service worker dari web production; perubahan properti native eksplisit masuk pada APK berikutnya.
+- APK v0.2.1 sudah mengaktifkan cache WebView dengan mode bawaan `LOAD_DEFAULT`. APK terpasang mendapat service worker dari web production tanpa memerlukan instal ulang.
 - Verifikasi lulus: typecheck web/APK, 77 tes web, 19 tes APK, build production Next.js, format file yang diubah, dan diff check. Detail: `docs/PERFORMANCE_OPTIMIZATION_2026-10-27.md`.
 - Batas infrastruktur tetap dicatat: mesin saat ini berada pada paket InstaBox free dengan auto-suspend 30 menit dan batas runtime 480 menit. Cold load setelah mesin tidur tidak dapat dihilangkan dari kode aplikasi.
 
