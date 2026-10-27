@@ -5,7 +5,6 @@ import {
   Linking,
   Modal,
   Pressable,
-  ScrollView,
   Text,
   ToastAndroid,
   View,
@@ -26,6 +25,7 @@ import {
   type PrinterTarget,
 } from '../lib/printer';
 import {
+  currentUser,
   initialAgentStatus,
   printDocument,
   readyTargets,
@@ -34,6 +34,7 @@ import {
   type AgentStatus,
   type Row,
 } from '../lib/print-agent';
+import { canManagePrinterSettings } from '../lib/printer-access';
 import {
   injectedAfterLoad,
   injectedBeforeLoad,
@@ -91,19 +92,30 @@ export default function HalmitWebApp() {
     );
 
   const openSettings = useCallback(async () => {
-    const outletId = agentStatus.outletId || 'default';
-    setNotice('');
-    setSettings(await loadPrinterSettings(outletId));
-    setSettingsOpen(true);
-    if (agentStatus.outletId) {
+    try {
+      const me = await currentUser();
+      if (!canManagePrinterSettings(me)) {
+        toast(
+          'Pengaturan printer hanya dapat dibuka oleh Pemilik atau Manager.',
+        );
+        return;
+      }
+      const outletId = String(me!.user.outletId);
+      setNotice('');
+      setSettings(await loadPrinterSettings(outletId));
+      setSettingsOpen(true);
       webApi('/catalog')
         .then((catalog) => setCategories(catalog.categories ?? []))
         .catch(() => setCategories([]));
+      pairedBluetoothPrinters()
+        .then(setPaired)
+        .catch(() => undefined);
+    } catch {
+      toast(
+        'Pengaturan printer belum dapat dibuka. Periksa koneksi lalu coba lagi.',
+      );
     }
-    pairedBluetoothPrinters()
-      .then(setPaired)
-      .catch(() => undefined);
-  }, [agentStatus.outletId]);
+  }, []);
 
   async function withBusy(action: () => Promise<void>) {
     if (busy) return;
@@ -279,35 +291,8 @@ export default function HalmitWebApp() {
         overScrollMode="never"
         pullToRefreshEnabled={false}
         mixedContentMode="never"
-        applicationNameForUserAgent="HalmitPOS/0.2.0"
+        applicationNameForUserAgent="HalmitPOS/0.2.1"
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Pengaturan dan tes printer"
-        onPress={() => void openSettings()}
-        style={{
-          position: 'absolute',
-          bottom: 24,
-          right: 24,
-          backgroundColor: '#28583f',
-          paddingVertical: 10,
-          paddingHorizontal: 16,
-          borderRadius: 24,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.25,
-          shadowRadius: 4,
-          elevation: 6,
-          zIndex: 99,
-        }}
-      >
-        <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '700' }}>
-          🖨️ Tes Printer
-        </Text>
-      </Pressable>
       <Modal
         visible={settingsOpen}
         animationType="slide"
@@ -316,15 +301,12 @@ export default function HalmitWebApp() {
       >
         <View style={s.overlay}>
           <View
-            style={[
-              s.dialog,
-              { maxHeight: '94%', width: '100%', maxWidth: 720 },
-            ]}
+            style={[s.dialog, { height: '92%', width: '100%', maxWidth: 900 }]}
           >
-            <View style={s.between}>
+            <View style={s.printerDialogHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={s.subtitle}>Printer tablet ini</Text>
-                <Text style={s.small}>
+                <Text style={s.printerDialogTitle}>Printer tablet ini</Text>
+                <Text style={s.printerDialogSubtitle}>
                   {agentStatus.online
                     ? `Layanan cetak aktif · ${agentStatus.targets
                         .map((target) =>
@@ -342,34 +324,37 @@ export default function HalmitWebApp() {
                 accessibilityRole="button"
                 accessibilityLabel="Tutup pengaturan printer"
                 onPress={() => setSettingsOpen(false)}
-                style={s.button}
+                style={({ pressed }) => [
+                  s.printerCloseButton,
+                  pressed && s.pressed,
+                ]}
               >
                 <Text style={s.buttonText}>Tutup</Text>
               </Pressable>
             </View>
             {!!(notice || agentStatus.message) && (
               <Text
-                style={
+                accessibilityRole="alert"
+                style={[
                   notice.includes('berhasil') || notice.includes('tersimpan')
                     ? s.success
-                    : s.error
-                }
+                    : s.error,
+                  s.printerNotice,
+                ]}
               >
                 {notice || agentStatus.message}
               </Text>
             )}
-            <ScrollView keyboardShouldPersistTaps="handled">
-              <PrinterSettingsPanel
-                value={settings}
-                paired={paired}
-                categories={categories}
-                busy={busy}
-                onChange={setSettings}
-                onFindBluetooth={() => void findBluetooth()}
-                onSave={() => void saveSettings()}
-                onTest={(target) => void testPrinter(target)}
-              />
-            </ScrollView>
+            <PrinterSettingsPanel
+              value={settings}
+              paired={paired}
+              categories={categories}
+              busy={busy}
+              onChange={setSettings}
+              onFindBluetooth={() => void findBluetooth()}
+              onSave={() => void saveSettings()}
+              onTest={(target) => void testPrinter(target)}
+            />
           </View>
         </View>
       </Modal>

@@ -8,7 +8,7 @@ export const WEB_URL = (
   'https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech'
 ).replace(/\/$/, '');
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.2.1';
 
 export type BridgeMessage =
   | { type: 'openPrinterSettings' }

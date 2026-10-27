@@ -5,6 +5,7 @@ Aplikasi tablet kasir Android untuk Halmit Coffee POS. Menggunakan arsitektur **
 ---
 
 ## 📖 Dokumentasi Lengkap
+
 Dokumentasi teknis menyeluruh mencakup arsitektur, diagram alur, modul Kotlin, dan konfigurasi build dapat dibaca pada:
 👉 **[Dokumentasi Source Code APK (`docs/APK_SOURCE_CODE_DOCUMENTATION.md`)](../../docs/APK_SOURCE_CODE_DOCUMENTATION.md)**
 
@@ -13,6 +14,7 @@ Dokumentasi teknis menyeluruh mencakup arsitektur, diagram alur, modul Kotlin, d
 ## 🚀 Quick Start
 
 ### 1. Menjalankan Mode Pengembangan
+
 ```bash
 # Jalankan bundler Expo
 pnpm --filter @pos/mobile dev
@@ -22,11 +24,13 @@ pnpm --filter @pos/mobile android
 ```
 
 ### 2. Menjalankan Unit Test
+
 ```bash
 pnpm --filter @pos/mobile test
 ```
 
 ### 3. Build Signed Release APK
+
 ```bash
 # Export static bundle
 pnpm --filter @pos/mobile run build
@@ -34,13 +38,18 @@ pnpm --filter @pos/mobile run build
 # Compile release APK
 cd android && ./gradlew assembleRelease
 ```
+
 Berkas APK rilis tersimpan di `android/app/build/outputs/apk/release/app-release.apk`.
 
 ---
 
 ## 📂 Struktur Utama
-* `app/index.tsx`: Main screen WebView container & floating printer test button.
-* `lib/web-bridge.ts`: Komunikasi postMessage dua arah antara Web dan Android.
-* `lib/escpos.ts`: Binary formatter perintah thermal ESC/POS (cut paper, cash drawer, bold).
-* `modules/expo-pos-printer/`: Custom native module Kotlin untuk socket raw TCP Port 9100 (LAN) dan Bluetooth SPP.
-* `android/`: Proyek Gradle Android native.
+
+- `app/index.tsx`: Main screen WebView container, background print agent, dan panel pengaturan printer native.
+- `lib/web-bridge.ts`: Komunikasi postMessage dua arah antara Web dan Android.
+- `lib/escpos.ts`: Binary formatter perintah thermal ESC/POS (cut paper, cash drawer, bold).
+- `modules/expo-pos-printer/`: Custom native module Kotlin untuk socket raw TCP Port 9100 (LAN) dan Bluetooth SPP.
+
+Pengaturan printer dibuka dari **Pengaturan > Penghubung printer Android > Atur printer tablet ini** dan hanya tersedia untuk Pemilik atau Manager. Popup memakai tab terpisah untuk struk pelanggan dan tiket staf, sehingga perangkat, koneksi, ukuran kertas, kategori, dan tes cetak dapat diatur tanpa menampilkan dua form panjang sekaligus. Tablet kasir tetap menjalankan agen cetak saat digunakan oleh Pemilik, Manager, atau Kasir. Setelah pesanan disimpan, tiket staf masuk ke printer dapur/bar; setelah pembayaran berhasil, struk pelanggan masuk ke printer kasir. Tombol printer mengambang tidak digunakan pada area transaksi.
+
+- `android/`: Proyek Gradle Android native.

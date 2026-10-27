@@ -638,7 +638,9 @@ function PrintSettingsEditor({ settings }: { settings: Row }) {
       <label className="toggleRow">
         <span>
           Struk pelanggan setelah pembayaran
-          <small>Membuka dialog cetak struk saat pembayaran berhasil.</small>
+          <small>
+            Mengirim struk ke printer kasir setelah pembayaran berhasil.
+          </small>
         </span>
         <span className="toggleState">
           <span aria-hidden="true">

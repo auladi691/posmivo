@@ -1,13 +1,26 @@
-import { StyleSheet, Text, TextInput, Pressable, View } from 'react-native';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 export function Input({
   label,
   ...props
 }: ComponentProps<typeof TextInput> & { label: string }) {
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={{ marginVertical: 12 }}>
+    <View style={s.inputGroup}>
       <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} style={s.input} {...props} />
+      <TextInput
+        accessibilityLabel={label}
+        style={[s.input, focused && s.inputFocused]}
+        {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          props.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          props.onBlur?.(event);
+        }}
+      />
     </View>
   );
 }
@@ -15,19 +28,28 @@ export function Button({
   title,
   primary = false,
   disabled = false,
+  accessibilityLabel,
   onPress,
 }: {
   title: string;
   primary?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[s.button, primary && s.primary, disabled && { opacity: 0.4 }]}
+      style={({ pressed }) => [
+        s.button,
+        primary && s.primary,
+        pressed && !disabled && s.pressed,
+        disabled && s.disabled,
+      ]}
     >
       <Text style={[s.buttonText, primary && { color: '#fff' }]}>{title}</Text>
     </Pressable>
@@ -189,27 +211,36 @@ export const s = StyleSheet.create({
   button: {
     backgroundColor: '#fffefa',
     borderWidth: 1,
-    borderColor: '#d9d2bf',
-    borderRadius: 5,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    minHeight: 46,
+    borderColor: '#cfd4ce',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  primary: { backgroundColor: '#9d3f25', borderColor: '#9d3f25' },
-  buttonText: { fontSize: 13, fontWeight: '600', color: '#373125' },
+  primary: { backgroundColor: '#294b38', borderColor: '#294b38' },
+  buttonText: { fontSize: 14, fontWeight: '600', color: '#273029' },
+  pressed: { opacity: 0.72 },
+  disabled: { opacity: 0.42 },
+  inputGroup: { marginTop: 16 },
   input: {
     borderWidth: 1,
-    borderColor: '#d9d2bf',
+    borderColor: '#cfd4ce',
     backgroundColor: '#fffefa',
-    padding: 13,
-    borderRadius: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
     fontSize: 16,
     minHeight: 48,
     color: '#27261e',
   },
-  label: { fontSize: 12, color: '#766e5c', marginBottom: 7 },
+  inputFocused: { borderColor: '#294b38', borderWidth: 2 },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#4d554e',
+    marginBottom: 8,
+  },
   error: {
     color: '#8e3922',
     backgroundColor: '#f4e0d5',
@@ -238,9 +269,9 @@ export const s = StyleSheet.create({
     width: '100%',
     maxWidth: 560,
     maxHeight: '90%',
-    padding: 24,
-    backgroundColor: '#f6f4ed',
-    borderRadius: 8,
+    backgroundColor: '#f7f8f5',
+    borderRadius: 22,
+    overflow: 'hidden',
   },
   option: {
     flexDirection: 'row',
@@ -257,20 +288,147 @@ export const s = StyleSheet.create({
     gap: 16,
     flexWrap: 'wrap',
   },
-  printerCard: {
+  printerDialogHeader: {
+    minHeight: 88,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e1e4df',
+    backgroundColor: '#fffefa',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  printerDialogTitle: {
+    color: '#202521',
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  printerDialogSubtitle: {
+    color: '#69716a',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 3,
+  },
+  printerCloseButton: {
+    minHeight: 44,
+    minWidth: 72,
+    borderWidth: 1,
+    borderColor: '#d7dbd5',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  printerNotice: {
+    marginHorizontal: 24,
+    marginTop: 16,
+    marginBottom: 0,
+    borderRadius: 12,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  printerPanel: { flex: 1, minHeight: 0 },
+  printerTabs: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 14,
+    backgroundColor: '#f7f8f5',
+  },
+  printerTab: {
+    flex: 1,
+    minHeight: 72,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: '#fffefa',
     borderWidth: 1,
-    borderColor: '#ddd9cd',
+    borderColor: '#dfe3dd',
+    borderRadius: 14,
+    justifyContent: 'center',
+  },
+  printerTabActive: { borderColor: '#294b38', backgroundColor: '#eef3ef' },
+  printerTabTopline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  printerTabTitle: { color: '#3f4740', fontSize: 15, fontWeight: '600' },
+  printerTabTitleActive: { color: '#294b38' },
+  printerTabMeta: { color: '#646c65', fontSize: 12, marginTop: 5 },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#c98b37',
+  },
+  statusDotReady: { backgroundColor: '#2f7652' },
+  printerScroll: { flex: 1 },
+  printerScrollContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+    gap: 14,
+  },
+  printerSectionHeader: {
+    backgroundColor: '#fffefa',
+    borderWidth: 1,
+    borderColor: '#e0e3de',
     borderRadius: 16,
     padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 18,
+  },
+  printerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+    flexWrap: 'wrap',
+  },
+  printerSectionTitle: {
+    color: '#202521',
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  printerDescription: {
+    color: '#69716a',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 5,
+  },
+  statusBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    backgroundColor: '#f4eadb',
+  },
+  statusBadgeReady: { backgroundColor: '#e4efe7' },
+  statusBadgeText: { color: '#8b5b20', fontSize: 11, fontWeight: '700' },
+  statusBadgeTextReady: { color: '#2d6a49' },
+  printerSection: {
+    backgroundColor: '#fffefa',
+    borderWidth: 1,
+    borderColor: '#e0e3de',
+    borderRadius: 16,
+    padding: 18,
+  },
+  printerSectionLabel: {
+    color: '#202521',
+    fontSize: 15,
+    fontWeight: '700',
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: '#edeae2',
+    backgroundColor: '#eef0ec',
     borderRadius: 12,
     padding: 4,
     gap: 4,
+    marginTop: 14,
   },
   segment: {
     flex: 1,
@@ -279,18 +437,187 @@ export const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentActive: { backgroundColor: '#28583f' },
-  printerChoice: {
+  segmentActive: {
+    backgroundColor: '#fffefa',
     borderWidth: 1,
-    borderColor: '#d9d2bf',
+    borderColor: '#ccd3cc',
+  },
+  segmentText: { color: '#646c65', fontSize: 14, fontWeight: '600' },
+  segmentTextActive: { color: '#294b38' },
+  printerFieldGroup: { marginTop: 18 },
+  printerFieldHeading: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  fieldHelp: { color: '#646c65', fontSize: 12, lineHeight: 18 },
+  emptyPrinterState: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#dfe3dd',
+    borderStyle: 'dashed',
     borderRadius: 12,
-    padding: 14,
+    padding: 16,
     gap: 4,
   },
-  printerChoiceActive: {
-    borderColor: '#28583f',
-    backgroundColor: '#edf3ed',
+  emptyPrinterTitle: {
+    color: '#303731',
+    fontSize: 14,
+    fontWeight: '600',
   },
+  printerChoices: { gap: 8, marginTop: 12 },
+  printerChoice: {
+    minHeight: 58,
+    borderWidth: 1,
+    borderColor: '#dfe3dd',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  printerChoiceActive: {
+    borderColor: '#294b38',
+    backgroundColor: '#eef3ef',
+  },
+  printerChoiceTitle: {
+    color: '#303731',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  radioMark: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#abb2ab',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioMarkActive: { borderColor: '#294b38' },
+  radioMarkInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#294b38',
+  },
+  printerLanRow: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-end',
+  },
+  printerOutputRow: {
+    flexDirection: 'row',
+    gap: 20,
+    alignItems: 'flex-end',
+    marginTop: 18,
+  },
+  compactOptions: { flexDirection: 'row', gap: 8 },
+  compactOption: {
+    minWidth: 86,
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: '#cfd4ce',
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  compactOptionActive: {
+    borderColor: '#294b38',
+    backgroundColor: '#eef3ef',
+  },
+  compactOptionText: {
+    color: '#5c645d',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  compactOptionTextActive: { color: '#294b38' },
+  copyControlWrap: { width: 180 },
+  copyControl: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: '#cfd4ce',
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  copyButton: {
+    width: 48,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copyButtonText: { color: '#294b38', fontSize: 21, fontWeight: '600' },
+  copyValue: { color: '#202521', fontSize: 16, fontWeight: '700' },
+  categoryOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  categoryOption: {
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: '#d6dbd5',
+    borderRadius: 10,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  categoryOptionActive: {
+    borderColor: '#294b38',
+    backgroundColor: '#eef3ef',
+  },
+  categoryOptionText: {
+    color: '#5c645d',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  categoryOptionTextActive: { color: '#294b38' },
+  connectionGuide: {
+    backgroundColor: '#f0f3ef',
+    borderRadius: 16,
+    padding: 18,
+    gap: 12,
+  },
+  guideStep: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  guideNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#dce7df',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guideNumberText: { color: '#294b38', fontSize: 12, fontWeight: '700' },
+  guideText: { flex: 1, color: '#515952', fontSize: 13, lineHeight: 19 },
+  testRow: {
+    backgroundColor: '#fffefa',
+    borderWidth: 1,
+    borderColor: '#e0e3de',
+    borderRadius: 16,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 18,
+  },
+  printerFooter: {
+    minHeight: 76,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#e1e4df',
+    backgroundColor: '#fffefa',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  printerFooterNote: { color: '#646c65', fontSize: 12, flex: 1 },
   noteBox: {
     backgroundColor: '#edf3ed',
     borderRadius: 14,

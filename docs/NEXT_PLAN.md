@@ -141,7 +141,7 @@ Aplikasi harus tetap foreground/kiosk agar agen cetak berjalan. Kelulusan baru d
 
 ### 6. APK Android native dan uji printer fisik
 
-APK rilis `Halmit-POS-0.2.0-web.apk` sudah dibuat dengan sertifikat Halmit dan
+APK rilis `Halmit-POS-0.2.1-web.apk` sudah dibuat dengan sertifikat Halmit dan
 terhubung ke production InstaBox. APK memakai WebView agar UI sama dengan web,
 serta native bridge Kotlin untuk printer Bluetooth SPP dan LAN TCP 9100.
 

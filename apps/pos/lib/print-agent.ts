@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
+import { printerAgentMessage } from './agent-error';
 import { APP_VERSION, WEB_URL } from './web-bridge';
 import {
   buildEscPosDocument,
@@ -263,7 +264,7 @@ export function startPrintAgent(onStatus: (status: AgentStatus) => void) {
       const failure = error as Row;
       if (failure.status === 401) me = null;
       if (failure.status === 403) deviceId = '';
-      publish({ online: false, message: failure.message ?? String(error) });
+      publish({ online: false, message: printerAgentMessage(error) });
       heartbeatAt = 0;
     }
     if (stopped) return;

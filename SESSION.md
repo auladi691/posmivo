@@ -1,5 +1,15 @@
 # Catatan sesi POS
 
+## UPDATE: Pengaturan printer dipindahkan dan APK v0.2.1, 27 Oktober 2026
+
+- Tombol melayang tes printer dihapus dari seluruh area transaksi. Pengaturan dan tes printer kini dibuka dari **Pengaturan > Penghubung printer Android > Atur printer tablet ini** di dalam APK.
+- Hanya Pemilik atau Manager yang memiliki izin `settings.manage` dapat mengubah profil perangkat. Pemilik, Manager, dan Kasir tetap dapat menjalankan agen cetak otomatis setelah login; Staff dan Pelayan tidak dapat mengubah perangkat printer.
+- Printer pelanggan menggunakan Bluetooth SPP 58 mm untuk struk setelah pembayaran berhasil. Printer staf menggunakan LAN TCP 9100 80 mm untuk tiket produksi setelah pesanan tersimpan. Kedua target memakai antrean dan kunci idempoten terpisah agar kegagalan salah satu printer tidak membatalkan transaksi atau menggandakan hasil printer lain.
+- IP printer staf tidak lagi memiliki nilai emulator sebagai bawaan. Pemilik/Manager wajib menyimpan IP statis printer yang benar pada tablet outlet.
+- Popup pengaturan printer dirapikan khusus tablet: dua tab tujuan cetak, satu form aktif pada satu waktu, status konfigurasi yang terbaca, panduan koneksi kontekstual, area uji cetak, serta aksi simpan yang tetap terlihat saat menggulir.
+- APK signed terbaru: `/Users/definiteuxd/Downloads/Halmit-POS-0.2.1-web.apk`, version code 3, version name 0.2.1, SHA-256 `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`. APK Signature Scheme v2 lulus dan paket memakai logo Halmit sebagai ikon launcher.
+- Verifikasi otomatis lulus: 19 tes APK, 75 tes web, 42 tes API dengan 30 tes integrasi database dilewati karena database uji tidak dikonfigurasi, typecheck APK/web, build workspace, dan `git diff --check`. UAT hasil kertas pada kedua printer fisik masih wajib dilakukan di lokasi.
+
 ## UPDATE: Audit sinkronisasi InstaBox, GitHub, APK, dan dual printer — 27 Oktober 2026
 
 - Source production dibangun ulang di InstaBox; API dan web berjalan melalui PM2 dalam mode production. Health check publik kembali `200` setelah konfigurasi proses dibersihkan dari environment lama.
