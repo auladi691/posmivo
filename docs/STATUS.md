@@ -2,6 +2,14 @@
 
 Tanggal pemeriksaan: 27 Oktober 2026 (Asia/Jakarta).
 
+## Optimasi performa — 27 Oktober 2026
+
+- Shell web/APK menyimpan bundle ber-hash dan aset lokal pada perangkat tanpa menyimpan respons API atau transaksi.
+- Foto login dan logo telah dikompresi; navigasi tablet melakukan preload modul yang dapat diakses pengguna.
+- Data halaman menggunakan cache sesi terbatas dan polling autentikasi tidak lagi berjalan setiap 15 detik.
+- Typecheck web/APK, 77 tes web, 19 tes APK, dan build production web lulus.
+- Cold load setelah mesin tidur masih mengikuti batas paket InstaBox free (auto-suspend 30 menit, maksimum runtime 480 menit). Detail: [optimasi performa web dan APK](PERFORMANCE_OPTIMIZATION_2026-10-27.md).
+
 ## Siap digunakan
 
 | Area                  | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |

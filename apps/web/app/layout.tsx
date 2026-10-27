@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { FeedbackProvider } from './feedback';
+import { ServiceWorkerRegistration } from './service-worker-registration';
 import './styles.css';
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({
     <html lang="id">
       <body>
         <FeedbackProvider>{children}</FeedbackProvider>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

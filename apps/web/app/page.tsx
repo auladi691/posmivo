@@ -76,7 +76,59 @@ const Team = dynamic(() => import('./settings').then((mod) => mod.Team), {
 
 const dataCache = new Map<string, { data: Row; updatedAt: number }>();
 const pendingRequests = new Map<string, Promise<Row>>();
-const dataCacheTtl = 30_000;
+const lastPersistedAt = new Map<string, number>();
+const dataCacheTtl = 60_000;
+const sessionCacheMaxAge = 30 * 60_000;
+const sessionCachePrefix = 'halmit:data:v1:';
+
+function readCachedData(cacheKey: string) {
+  const memory = dataCache.get(cacheKey);
+  if (memory) return memory;
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const raw = sessionStorage.getItem(`${sessionCachePrefix}${cacheKey}`);
+    if (!raw) return undefined;
+    const cached = JSON.parse(raw) as { data: Row; updatedAt: number };
+    if (
+      !cached?.updatedAt ||
+      Date.now() - cached.updatedAt > sessionCacheMaxAge
+    ) {
+      sessionStorage.removeItem(`${sessionCachePrefix}${cacheKey}`);
+      return undefined;
+    }
+    dataCache.set(cacheKey, cached);
+    return cached;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCachedData(cacheKey: string, data: Row) {
+  const cached = { data, updatedAt: Date.now() };
+  dataCache.set(cacheKey, cached);
+  if (typeof window === 'undefined') return;
+  if (cached.updatedAt - (lastPersistedAt.get(cacheKey) ?? 0) < 30_000) return;
+  try {
+    const serialized = JSON.stringify(cached);
+    if (serialized.length <= 750_000) {
+      sessionStorage.setItem(`${sessionCachePrefix}${cacheKey}`, serialized);
+      lastPersistedAt.set(cacheKey, cached.updatedAt);
+    }
+  } catch {}
+}
+
+function clearDataCache() {
+  dataCache.clear();
+  pendingRequests.clear();
+  lastPersistedAt.clear();
+  if (typeof window === 'undefined') return;
+  try {
+    for (let index = sessionStorage.length - 1; index >= 0; index--) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith(sessionCachePrefix)) sessionStorage.removeItem(key);
+    }
+  } catch {}
+}
 
 function preloadTab(tab: string) {
   if (['cashier', 'orders', 'shifts'].includes(tab)) void import('./sales');
@@ -104,7 +156,7 @@ export function useData(path: string, interval = 0) {
   const { version, me } = useApp();
   const cacheKey = `${me.user.sub}:${me.user.outletId}:${path}`;
   const [data, setData] = useState<Row | null>(
-      () => dataCache.get(cacheKey)?.data ?? null,
+      () => readCachedData(cacheKey)?.data ?? null,
     ),
     [error, setError] = useState('');
   const reload = useCallback(async () => {
@@ -115,7 +167,7 @@ export function useData(path: string, interval = 0) {
     }
     try {
       const next = await request;
-      dataCache.set(cacheKey, { data: next, updatedAt: Date.now() });
+      writeCachedData(cacheKey, next);
       setData(next);
       setError('');
       return true;
@@ -128,7 +180,7 @@ export function useData(path: string, interval = 0) {
     }
   }, [cacheKey, path]);
   useEffect(() => {
-    const cached = dataCache.get(cacheKey);
+    const cached = readCachedData(cacheKey);
     setData(cached?.data ?? null);
     if (!cached || Date.now() - cached.updatedAt >= dataCacheTtl) void reload();
     const timer = interval
@@ -728,7 +780,7 @@ export default function Home() {
     const generation = authGeneration.current;
     const context = await api('/auth/me');
     if (generation !== authGeneration.current) return;
-    dataCache.clear();
+    clearDataCache();
     setMe(context);
     if (context.organization) {
       setBrand({
@@ -766,7 +818,7 @@ export default function Home() {
     });
     setOfflineQueue(result.summary);
     if (result.synced) {
-      dataCache.clear();
+      clearDataCache();
       setVersion((value) => value + 1);
       notify(
         `${result.synced} pesanan yang tersimpan di tablet telah dikirim.`,
@@ -791,8 +843,7 @@ export default function Home() {
     setReauthOpen(false);
     setMobileMenu(false);
     setMe(null);
-    dataCache.clear();
-    pendingRequests.clear();
+    clearDataCache();
     try {
       await api('/auth/logout', 'POST', {});
       setError('');
@@ -829,8 +880,7 @@ export default function Home() {
       );
       reauthResolve.current = null;
       setReauthOpen(false);
-      dataCache.clear();
-      pendingRequests.clear();
+      clearDataCache();
       setMobileMenu(false);
       setMe(null);
       void api('/auth/me')
@@ -875,30 +925,49 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (!me) return;
-    const timer = setInterval(() => {
+    let checking = false;
+    let lastCheckedAt = Date.now();
+    const checkSession = async (minimumAge = 5 * 60_000) => {
+      if (
+        checking ||
+        document.visibilityState !== 'visible' ||
+        Date.now() - lastCheckedAt < minimumAge
+      )
+        return;
+      checking = true;
+      lastCheckedAt = Date.now();
       const generation = authGeneration.current;
-      api('/auth/me')
-        .then((context) => {
-          if (generation !== authGeneration.current) return;
-          setMe(context);
-          if (context.organization) {
-            setBrand({
-              name: context.organization.name,
-              logoUrl: context.organization.settings?.logoUrl,
-              accentColor: context.organization.settings?.accentColor,
-              mapsUrl: context.organization.settings?.mapsUrl,
-            });
-          }
-        })
-        .catch((e) => {
-          if (generation !== authGeneration.current) return;
-          if (e.status === 401) {
-            setMe(null);
-            setError('Sesi Anda berakhir. Silakan masuk kembali.');
-          }
-        });
-    }, 15000);
-    return () => clearInterval(timer);
+      try {
+        const context = await api('/auth/me');
+        if (generation !== authGeneration.current) return;
+        setMe(context);
+        if (context.organization) {
+          setBrand({
+            name: context.organization.name,
+            logoUrl: context.organization.settings?.logoUrl,
+            accentColor: context.organization.settings?.accentColor,
+            mapsUrl: context.organization.settings?.mapsUrl,
+          });
+        }
+      } catch (e) {
+        if (generation !== authGeneration.current) return;
+        if ((e as Error & { status?: number }).status === 401) {
+          setMe(null);
+          setError('Sesi Anda berakhir. Silakan masuk kembali.');
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    const resume = () => void checkSession(60_000);
+    const timer = window.setInterval(() => void checkSession(), 60_000);
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [Boolean(me)]);
   const can = (key: string) => !!me?.user.permissions.includes(key),
     has = (key: string) => !!me?.user.features.includes(key);
@@ -909,6 +978,53 @@ export default function Home() {
       (me?.user.role !== 'waiter' || n[0] === 'cashier' || n[0] === 'orders'),
   );
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
+  const preloadPlan = accessible
+    .map((item) => item[0])
+    .filter((item) => item !== active?.[0])
+    .filter((item) =>
+      [
+        'cashier',
+        'orders',
+        'shifts',
+        'catalog',
+        'inventory',
+        'reports',
+        'team',
+        'settings',
+        'audit',
+      ].includes(item),
+    )
+    .filter(
+      (item, index, items) =>
+        items.findIndex((candidate) => {
+          if (['cashier', 'orders', 'shifts'].includes(item))
+            return ['cashier', 'orders', 'shifts'].includes(candidate);
+          if (['catalog', 'inventory'].includes(item))
+            return ['catalog', 'inventory'].includes(candidate);
+          return ['reports', 'team', 'settings', 'audit'].includes(candidate);
+        }) === index,
+    )
+    .slice(0, 3)
+    .join('|');
+  useEffect(() => {
+    if (!me || !preloadPlan) return;
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (connection?.saveData || connection?.effectiveType === 'slow-2g') return;
+
+    const timers = preloadPlan.split('|').map((nextTab, index) =>
+      window.setTimeout(
+        () => {
+          if (document.visibilityState === 'visible') preloadTab(nextTab);
+        },
+        1800 + index * 2400,
+      ),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [Boolean(me), preloadPlan]);
   if (!me)
     return (
       <PinLogin
@@ -921,10 +1037,17 @@ export default function Home() {
           setInitialized(true);
           setError('');
           const context = await api('/auth/me');
-          dataCache.clear();
-          pendingRequests.clear();
+          clearDataCache();
           setTab(defaultTabForRole(context.user.role));
-          await refresh();
+          setMe(context);
+          if (context.organization) {
+            setBrand({
+              name: context.organization.name,
+              logoUrl: context.organization.settings?.logoUrl,
+              accentColor: context.organization.settings?.accentColor,
+              mapsUrl: context.organization.settings?.mapsUrl,
+            });
+          }
           announceAuthChange();
           notify(
             `Masuk sebagai ${context.user.displayName} · ${roleLabels[context.user.role] ?? context.user.role}.`,
@@ -937,7 +1060,7 @@ export default function Home() {
     refresh,
     version,
     changed: () => {
-      dataCache.clear();
+      clearDataCache();
       setVersion((v) => v + 1);
     },
     goTo: (nextTab: string) => {
@@ -1013,6 +1136,7 @@ export default function Home() {
                   className={`navItem ${active?.[0] === n[0] ? 'active' : ''}`}
                   aria-current={active?.[0] === n[0] ? 'page' : undefined}
                   onPointerEnter={() => preloadTab(n[0])}
+                  onPointerDown={() => preloadTab(n[0])}
                   onFocus={() => preloadTab(n[0])}
                   onClick={() => {
                     setTab(n[0]);

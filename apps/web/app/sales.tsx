@@ -1030,6 +1030,8 @@ export function Cashier() {
                       className="cartThumbnail"
                       src={c.product.image_url}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                     />
                   )}
                   <div className="cartLineInfo">
