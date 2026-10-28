@@ -1,6 +1,6 @@
 # Rilis printer Halmit — 29 Oktober 2026
 
-Status: implementasi dan pemeriksaan lokal selesai; rilis server sedang disiapkan. Hasil kertas pada RPP02N dan TM-T82X belum diuji karena perangkat fisik tidak tersambung ke Mac.
+Status: kode `b49fd64` sudah di-push ke `main` dan di-deploy ke VPS SumoPod. API, web, HTTPS serta seluruh 11 aset CSS/JavaScript halaman awal sudah diverifikasi. Pemetaan kategori live sudah tersimpan melalui akun Pemilik: empat kategori minuman ke Bar, Main Cours dan Snack ke Dapur; ketiga cetak otomatis aktif. Hasil kertas pada RPP02N dan TM-T82X belum diuji karena perangkat fisik tidak tersambung ke Mac.
 
 ## Perilaku yang dipertahankan
 
@@ -55,9 +55,24 @@ Referensi: [Android NSD](https://developer.android.com/develop/connectivity/wifi
 
 1. Pasang APK baru sebagai pembaruan, tanpa uninstall agar profil tablet tetap tersimpan. Halaman web dapat mengikuti server; driver dan pencarian LAN memerlukan pembaruan APK.
 2. Tinjau antrean historis sebelum menghubungkan printer. Jangan mengirim ulang seluruh riwayat otomatis.
-3. Isi kategori Bar/Dapur di Pengaturan produksi dan simpan dengan hak Pemilik/Manager. Aktifkan tiga auto-print setelah profil perangkat dan kertas benar.
+3. Pemetaan kategori live dan tiga auto-print sudah diaktifkan melalui akun Pemilik. Pada tablet, pilih alamat Bluetooth Pelanggan/Bar yang sama serta printer LAN Dapur, simpan profil dan uji kertas sebelum operasional.
 4. Cetak pelanggan pendek/panjang (termasuk 50 item), Bar saja, Dapur saja, dan campuran. Pastikan akhir struk berada di kertas yang sama, harga tidak hilang, dan area lain tidak menerima menu salah.
 5. Matikan Bluetooth sebelum kirim; putus jaringan di tengah pengiriman; tutup/buka APK setelah data terkirim sebelum konfirmasi. Periksa hasil belum pasti dan konfirmasi ulang tanpa cetak otomatis ganda.
 6. Pastikan printer tidak lagi digunakan Moka secara bersamaan ketika menguji Halmit. Jadikan hasil cetak nyata dan model perangkat sebagai dasar kalibrasi.
 
 Tidak memuat password, PIN, token akses atau private key. QRIS dinamis dan migrasi format rekap shift tetap di luar cakupan.
+
+## Rilis server dan pemulihan
+
+- Backup konsisten PostgreSQL, source, environment dan konfigurasi proses dibuat sebelum migrasi. Salinan backup juga disimpan di Mac di luar repository dengan izin terbatas. Environment live tidak berubah; jumlah pesanan, pembayaran, item, menu dan pengguna sebelum/sesudah rilis sama.
+- Migrasi 0018 dan 0019 berhasil diterapkan. Kedua proses PM2 online; health internal API, proxy web dan HTTPS mengembalikan 200. Endpoint cetak tanpa sesi mengembalikan 401.
+- Enam belas pekerjaan cetak historis berusia lebih dari satu jam ditahan sebagai `failed` untuk tinjauan manual, tidak dihapus. Lima belas belum pernah dikirim; satu berstatus belum pasti. Tujuh kegagalan historis lain juga ditandai belum pasti. Backup status awal tersedia sehingga operator dapat meninjau dan mengulang tujuan tertentu dengan sengaja.
+- Nginx kini menyajikan static chunks dari `/var/www/halmit-next-static/`. Aset build sebelumnya dipertahankan agar tab lama tetap dapat memuat chunk-nya. Hanya aset publik yang dibuat dapat dibaca Nginx; file environment tetap privat.
+- Untuk deployment berikutnya: backup dulu; ekstrak/build source dengan umask 022; gunakan dist baru; salin static assets baru ke direktori Nginx tanpa menghapus hash lama; terapkan migrasi; restart PM2 dengan NEXT_DIST_DIR build tersebut; simpan proses; uji root, health, CSS/JS dan gambar melalui HTTPS. Health API saja tidak cukup membuktikan frontend siap.
+- APK rilis berada di `~/Downloads/Halmit-POS-0.2.3.apk`. SHA-256: `b5a93cc87dc3e43136b411bed532757d195dde0c6f7f7ef155bda8b0d4723f1c`. Sertifikat release sama dengan APK sebelumnya. Driver native ini memerlukan pemasangan APK baru; perubahan web tidak otomatis memperbarui driver pada tablet.
+
+### Perlindungan tiket gabungan lama
+
+Setelah mode Bar/Dapur aktif, API tidak lagi memberikan pekerjaan `staff` gabungan lama kepada tablet. Tombol coba ulang lama diganti petunjuk membuka Pesanan dan memilih Bar atau Dapur; endpoint retry juga menolak pengiriman gabungan lama. Ini mencegah riwayat sebelum pemisahan mengirim makanan dan minuman bersama ke Dapur. Struk pelanggan historis tetap dapat dicetak ulang dengan pemeriksaan hasil sebelumnya. Regresi PostgreSQL memeriksa kedua jalur claim dan retry ini.
+
+Pemetaan live: Ice/Hot Coffee, Ice/Hot Non-Coffee, Cold Drink, Tea → Bar; Main Cours, Snack → Dapur. Bukti tampilan: `docs/printer-routing-live-2026-10-29.png`. Kategori baru kelak tetap perlu dipilih pada pemetaan; tidak ditebak dari nama kategori.

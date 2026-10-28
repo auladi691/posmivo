@@ -1677,6 +1677,21 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         )
       ).json(),
     ).toMatchObject({ status: 'printed', delivery_state: 'sent' });
+    const legacyId = randomUUID();
+    await db.client`insert into print_jobs (id,organization_id,outlet_id,order_id,target,kind,payload,status,idempotency_key)
+      select ${legacyId},organization_id,outlet_id,id,'staff','ticket','{}'::jsonb,'queued',${`legacy-test:${legacyId}`} from orders where id=${orderId}`;
+    expect(
+      (
+        await call('POST', '/print-jobs/claim', {
+          deviceId: agent,
+          targets: ['staff'],
+        })
+      ).json().job,
+    ).toBeNull();
+    await db.client`update print_jobs set status='failed' where id=${legacyId}`;
+    const legacyRetry = await call('POST', `/print-jobs/${legacyId}/retry`, {});
+    expect(legacyRetry.statusCode, legacyRetry.body).toBe(409);
+    expect(legacyRetry.json().message).toContain('Buka Pesanan');
     await db.client`update orders set shift_id=null where id=${orderId}`;
     expect(
       (

@@ -347,7 +347,11 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       })
       .parse(req.body);
     const acceptsCustomer = data.targets.includes('customer');
-    const acceptsStaff = data.targets.includes('staff');
+    const [organization] =
+      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
+    const acceptsStaff =
+      data.targets.includes('staff') &&
+      organization?.settings?.productionPrintMode !== 'stations';
     const acceptsBar = data.targets.includes('bar');
     const acceptsKitchen = data.targets.includes('kitchen');
     const [device] = await app.sql`
@@ -538,9 +542,19 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body ?? {});
     return mutate(app.sql, req, async (tx) => {
       const [existing] =
-        await tx`select delivery_state from print_jobs where id=${routeId(req)}
+        await tx`select delivery_state,target from print_jobs where id=${routeId(req)}
         and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='failed' for update`;
       if (!existing) fail(404, 'Tugas cetak gagal tidak ditemukan.');
+      const [organization] =
+        await tx`select settings from organizations where id=${req.user.organizationId}`;
+      if (
+        existing.target === 'staff' &&
+        organization?.settings?.productionPrintMode === 'stations'
+      )
+        fail(
+          409,
+          'Tiket staf lama tidak dikirim lagi setelah bar/dapur dipisahkan. Buka Pesanan dan pilih Tiket bar atau Tiket dapur.',
+        );
       requireReprintConfirmation(
         existing.delivery_state,
         data.confirmDuplicate,

@@ -934,24 +934,28 @@ function PrinterAgentStatus({ stations }: { stations: boolean }) {
                   'Tiket produksi'}
                 <small>{job.last_error}</small>
               </span>
-              <button
-                type="button"
-                disabled={!!busy}
-                onClick={() => {
-                  if (job.delivery_state === 'unknown')
-                    confirm({
-                      title: 'Periksa kertas pada printer',
-                      description:
-                        'Data mungkin sudah terkirim sebagian atau seluruhnya. Cetak ulang hanya jika hasilnya belum lengkap agar struk tidak berganda.',
-                      actionLabel: 'Sudah diperiksa, cetak ulang',
-                      successMessage: 'Permintaan cetak ulang masuk antrean.',
-                      action: () => retryJob(job.id, true),
-                    });
-                  else void retryJob(job.id);
-                }}
-              >
-                {busy === job.id ? 'Mengirim…' : 'Coba lagi'}
-              </button>
+              {stations && job.target === 'staff' ? (
+                <small>Cetak ulang dari Pesanan → Bar / Dapur</small>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => {
+                    if (job.delivery_state === 'unknown')
+                      confirm({
+                        title: 'Periksa kertas pada printer',
+                        description:
+                          'Data mungkin sudah terkirim sebagian atau seluruhnya. Cetak ulang hanya jika hasilnya belum lengkap agar struk tidak berganda.',
+                        actionLabel: 'Sudah diperiksa, cetak ulang',
+                        successMessage: 'Permintaan cetak ulang masuk antrean.',
+                        action: () => retryJob(job.id, true),
+                      });
+                    else void retryJob(job.id);
+                  }}
+                >
+                  {busy === job.id ? 'Mengirim…' : 'Coba lagi'}
+                </button>
+              )}
             </div>
           ))}
         </div>
