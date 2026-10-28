@@ -12,6 +12,7 @@ export const APP_VERSION = '0.2.1';
 
 export type BridgeMessage =
   | { type: 'openPrinterSettings' }
+  | { type: 'backResult'; requestId: number; handled: boolean }
   | {
       type: 'printReceipt';
       orderId: string;
@@ -31,6 +32,16 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
   if (!value || typeof value !== 'object') return null;
   if (value.type === 'openPrinterSettings')
     return { type: 'openPrinterSettings' };
+  if (
+    value.type === 'backResult' &&
+    Number.isSafeInteger(value.requestId) &&
+    typeof value.handled === 'boolean'
+  )
+    return {
+      type: 'backResult',
+      requestId: value.requestId as number,
+      handled: value.handled,
+    };
   const html = typeof value.html === 'string' ? value.html : '';
   if (value.type === 'printHtml' && html) return { type: 'printHtml', html };
   if (
@@ -75,6 +86,19 @@ export const injectedBeforeLoad = `
   function html() {
     return '<!doctype html>' + document.documentElement.outerHTML;
   }
+  window.__halmitHandleBack = function (requestId) {
+    var dialogs = document.querySelectorAll('dialog[open]');
+    var dialog = dialogs[dialogs.length - 1];
+    var handled = false;
+    if (dialog) {
+      var cancel = new Event('cancel', { cancelable: true });
+      if (dialog.dispatchEvent(cancel)) dialog.close();
+      handled = true;
+    } else {
+      handled = !window.dispatchEvent(new Event('halmit:back', { cancelable: true }));
+    }
+    post({ type: 'backResult', requestId: requestId, handled: handled });
+  };
   window.__halmitPrintDone = function () {
     window.dispatchEvent(new Event('afterprint'));
   };

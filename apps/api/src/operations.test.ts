@@ -874,6 +874,60 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(tabs.statusCode, tabs.body).toBe(200);
     expect(tabs.json().orders).toHaveLength(1);
     expect(Number(tabs.json().orders[0].item_count)).toBe(2);
+    const loginRole = async (role: 'staff' | 'waiter') => {
+      const credentials = {
+        email: `before-payment-${role}@example.test`,
+        password: 'testing-pass-2026',
+      };
+      const member = await call('POST', '/team', {
+        ...credentials,
+        displayName: `Production ${role}`,
+        role,
+        outletId: outlet,
+      });
+      expect(member.statusCode, member.body).toBe(200);
+      const login = await call('POST', '/auth/login', credentials, '');
+      expect(login.statusCode, login.body).toBe(200);
+      return login.json().accessToken;
+    };
+    const productionStaff = await loginRole('staff');
+    const waiter = await loginRole('waiter');
+    const fulfillmentUrl = `/sales/${first.json().id}/fulfillment`;
+    expect(
+      (await call('POST', fulfillmentUrl, { status: 'preparing' }, waiter))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          'POST',
+          fulfillmentUrl,
+          { status: 'preparing' },
+          productionStaff,
+        )
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await call('POST', fulfillmentUrl, { status: 'ready' }, productionStaff))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await call(
+          'POST',
+          fulfillmentUrl,
+          { status: 'served' },
+          productionStaff,
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await call('POST', fulfillmentUrl, { status: 'served' }, waiter))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      Number((await call('GET', '/inventory')).json().ingredients[0].balance),
+    ).toBe(100);
     const paid = await call('POST', `/table-orders/${first.json().id}/pay`, {
       deviceId: device,
       method: 'cash',
@@ -882,6 +936,9 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(paid.statusCode, paid.body).toBe(200);
     expect(paid.json().change).toBe(10000);
+    expect(
+      (await call('GET', `/sales/${first.json().id}`)).json().order.fulfillment,
+    ).toBe('served');
     expect(
       (await call('GET', `/sales/${first.json().id}/receipt`))
         .json()
@@ -1169,6 +1226,24 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(status.statusCode, status.body).toBe(200);
     expect(status.json().queue.pending).toBe(0);
     expect(status.json().queue.printed_today).toBeGreaterThanOrEqual(2);
+    // Several failed jobs for a destination must stay one actionable warning.
+    await db.client`update print_jobs set status='failed' where order_id=${transactionId}`;
+    for (let retry = 0; retry < 2; retry++) {
+      const notices = (await call('GET', '/notifications')).json()
+        .notifications;
+      expect(
+        notices.filter(
+          (notice: { kind: string }) => notice.kind === 'print_failed',
+        ),
+      ).toHaveLength(2);
+    }
+    await db.client`update print_jobs set status='printed' where order_id=${transactionId}`;
+    const resolved = (await call('GET', '/notifications')).json().notifications;
+    expect(
+      resolved.filter(
+        (notice: { kind: string }) => notice.kind === 'print_failed',
+      ),
+    ).toHaveLength(0);
     await db.client`update orders set shift_id=null where id=${transactionId}`;
     await call('PUT', '/settings', current);
   });
@@ -1290,6 +1365,15 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       (await call('POST', `/table-orders/${splitOrderId}/cancel`, {}))
         .statusCode,
     ).toBe(409);
+
+    // A shift cannot be finalized while its payment total is still changing.
+    const prematureClose = await call('POST', `/shifts/${shift}/close`, {
+      closingCash: 0,
+    });
+    expect(prematureClose.statusCode, prematureClose.body).toBe(409);
+    const [stillOpen] =
+      await db.client`select closed_at from shifts where id=${shift}`;
+    expect(stillOpen!.closed_at).toBeNull();
 
     // Split payment #2: Pay remaining 18.800 by nominal
     const splitKey2 = randomUUID();

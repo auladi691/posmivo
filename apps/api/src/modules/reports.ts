@@ -23,7 +23,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
     const rows = await app.sql`
       select o.id,o.order_number,o.created_at,o.status,o.customer_name,o.order_type,o.table_number,o.subtotal,o.discount_total,o.discount_label,o.discount_type,o.discount_value,o.tax_total,o.service_total,o.grand_total,o.cost_total,u.display_name,
-        (select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
+        (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
         (select string_agg(source,', ' order by source) from (
           select distinct case
             when p.method='cash' then 'Tunai'

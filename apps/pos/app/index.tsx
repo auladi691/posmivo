@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   BackHandler,
   Linking,
   Modal,
@@ -8,6 +9,7 @@ import {
   Text,
   ToastAndroid,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -48,6 +50,7 @@ const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
 
 export default function HalmitWebApp() {
+  const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
   const canGoBack = useRef(false);
   const agent = useRef<ReturnType<typeof startPrintAgent> | null>(null);
@@ -62,6 +65,38 @@ export default function HalmitWebApp() {
   const [categories, setCategories] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const backRequest = useRef<{
+    id: number;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const exitPromptOpen = useRef(false);
+
+  const finishBack = useCallback(() => {
+    if (canGoBack.current) {
+      web.current?.goBack();
+      return;
+    }
+    if (exitPromptOpen.current) return;
+    exitPromptOpen.current = true;
+    const dismissed = () => {
+      exitPromptOpen.current = false;
+    };
+    Alert.alert(
+      'Keluar dari aplikasi?',
+      'Cetak otomatis berjalan selama Halmit terbuka. Draft pesanan tetap disimpan di tablet.',
+      [
+        { text: 'Batal', style: 'cancel', onPress: dismissed },
+        {
+          text: 'Keluar',
+          onPress: () => {
+            dismissed();
+            BackHandler.exitApp();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: dismissed },
+    );
+  }, []);
 
   useEffect(() => {
     agent.current = startPrintAgent(setAgentStatus);
@@ -76,15 +111,25 @@ export default function HalmitWebApp() {
           setSettingsOpen(false);
           return true;
         }
-        if (canGoBack.current) {
-          web.current?.goBack();
-          return true;
-        }
-        return false;
+        if (backRequest.current) return true;
+        const id = Date.now();
+        const timer = setTimeout(() => {
+          backRequest.current = null;
+          finishBack();
+        }, 1500);
+        backRequest.current = { id, timer };
+        web.current?.injectJavaScript(
+          `window.__halmitHandleBack && window.__halmitHandleBack(${id}); true;`,
+        );
+        return true;
       },
     );
-    return () => subscription.remove();
-  }, [settingsOpen]);
+    return () => {
+      subscription.remove();
+      if (backRequest.current) clearTimeout(backRequest.current.timer);
+      backRequest.current = null;
+    };
+  }, [settingsOpen, finishBack]);
 
   const finishWebPrint = () =>
     web.current?.injectJavaScript(
@@ -171,6 +216,14 @@ export default function HalmitWebApp() {
   async function onMessage(raw: string) {
     const message = parseBridgeMessage(raw);
     if (!message) return;
+    if (message.type === 'backResult') {
+      const pendingBack = backRequest.current;
+      if (!pendingBack || pendingBack.id !== message.requestId) return;
+      clearTimeout(pendingBack.timer);
+      backRequest.current = null;
+      if (!message.handled) finishBack();
+      return;
+    }
     if (message.type === 'openPrinterSettings') {
       await openSettings();
       return;
@@ -287,7 +340,7 @@ export default function HalmitWebApp() {
         mediaPlaybackRequiresUserAction={false}
         setBuiltInZoomControls={false}
         setDisplayZoomControls={false}
-        textZoom={100}
+        textZoom={Math.round(fontScale * 100)}
         overScrollMode="never"
         pullToRefreshEnabled={false}
         mixedContentMode="never"

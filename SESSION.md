@@ -1,5 +1,35 @@
 # Catatan sesi POS
 
+## Rilis diminta, 28 Oktober 2026
+
+Pemilik meminta commit/push dan update live sekarang. Pengecekan terbaru: 81 tes web, 21 tes mobile, 72 tes API termasuk 30 integrasi PostgreSQL terpisah, serta typecheck lima paket lulus. Informasi shift di topbar sudah dihapus sesuai keputusan terbaru. Perubahan native Back/font scale masuk source GitHub, tetapi membutuhkan APK release baru untuk terpasang pada tablet; APK QA bukan paket client. Build/deployment web dan API sedang dijalankan; jangan menganggap catatan checkpoint historis sebagai status rilis terbaru. Pengujian dua printer fisik dan regresi GUI penuh tetap belum lulus.
+
+## Penyesuaian setelah checkpoint, 28 Oktober 2026
+
+Pemilik meminta informasi buka shift di topbar dihilangkan dahulu. Komponen shortcut beserta polling dan CSS khususnya sudah dihapus secara lokal. Akses halaman Shift & kas tetap tersedia. Ini menggantikan usulan shortcut topbar dalam checkpoint/audit sebelumnya; belum di-push/deploy.
+
+## CHECKPOINT TERBARU: perbaikan tablet sedang berlangsung, 28 Oktober 2026
+
+Pemilik sudah mengizinkan seluruh perbaikan audit, kemudian meminta save session. **Perubahan masih lokal, belum commit/push/deploy dan belum lulus verifikasi akhir.** Catatan terbaru ini menggantikan instruksi historis di bawah yang menyebut perbaikan belum diminta.
+
+Detail progres per area, file/lingkungan uji, hasil tes, kendala, serta urutan resume tersimpan di [checkpoint perbaikan tablet](docs/SESSION_TABLET_FIXES_2026-10-28.md). Ringkasan: draft persisten, Back Android, panel notifikasi, produksi dine-in sebelum lunas, dialog pembayaran, akses shift topbar, laporan, dan struk sudah direvisi. Tes web 81, mobile 21, API 72 lulus; 30 tes integrasi database benar-benar berjalan. APK QA debug berhasil dibangun dan dipasang berdampingan, tetapi bootstrap lokal masih berhenti pada Menyiapkan akses; pemeriksaan GUI terbaru belum selesai. Lanjutkan diagnosis QA, UAT visual, typecheck/build/format/diff akhir sebelum rilis.
+
+## UPDATE: Audit operasional dan UI tablet — 28 Oktober 2026
+
+Permintaan aktif: uji APK melalui emulator Android Studio dengan seluruh peran, pembayaran, shift, laporan, struk, notifikasi, keranjang panjang dan audit UI/UX. Tidak ada perubahan kode aplikasi, commit, push atau deployment dalam audit ini.
+
+- Laporan utama: `docs/UAT_TABLET_AUDIT_2026-10-28.md`; screenshot dan XML berada di `docs/uat-tablet-2026-10-27/`. Tanggal folder mengikuti awal pengambilan bukti, bukan tanggal laporan.
+- Lima peran berhasil login. Pelayan membuat pesanan meja, Kasir membayar bertahap (tunai, EDC BCA, lalu QRIS/tunai), Staf menyiapkan/menandai siap, Pelayan menyelesaikan penyerahan.
+- Satu pesanan simulasi `M-400EA15F2481`, pelanggan `UAT Tablet 27Okt`, Meja 25, total Rp62.800. Rincian tunai Rp39.250, EDC Rp15.700, QRIS Rp7.850; tidak ada perpindahan dana nyata. Jangan menghitungnya sebagai penjualan operasional. Data ini dipertahankan dengan audit trail, bukan diam-diam dihapus.
+- Keranjang delapan item serta diskon nominal/preset diperiksa sebagai draft. Setelah emulator pulih, takeaway terpisah `S-016A2BBC7336` untuk pelanggan `UAT-28` dilunasi: Americano Rp31.400 dikurangi diskon 10% Rp3.140, total Rp28.260, bagi rata/tunai Rp14.130 lalu pelunasan Rp14.130. Total dua transaksi simulasi audit Rp91.060; total tunai Rp67.510, EDC Rp15.700, QRIS Rp7.850. Status takeaway masih antre produksi. Empat job cetak UAT menunggu, masing-masing satu staf/pelanggan per pesanan, attempts 0; tinjau sebelum menghubungkan printer nyata. Struk pelanggan dan tiket staf diperiksa; kertas belum diuji.
+- `operations.test.ts` 22 tes dan `pin.test.ts` 8 tes lulus memakai PostgreSQL sementara. JUnit disimpan bersama bukti; tidak ada secret/PIN dicatat.
+- P1: pulihkan draft setelah recreation/relaunch, tangani Back untuk dialog HTML, perbaiki panel notifikasi yang meluber, putuskan produksi pesanan meja sebelum pelunasan. P2: dialog bayar/footer tetap, chip shift topbar, format jumlah item, ringkas kategori/banner sukses, peran dalam tabel pesanan, label sumber dana dan pembesaran teks.
+- Shift production lama tidak ditutup dan pesanan Meja 1 tidak diubah. Buka/kas/tutup shift diuji di database uji; GUI penutupan shift baru masih harus diuji pada data/outlet yang sesuai.
+- Gangguan emulator di akhir disertai ruang disk Mac sekitar 687 MB. APK signed dicadangkan ke Downloads dengan hash identik, lalu `gradlew :app:clean --offline` membersihkan hasil build yang dapat dibuat ulang; source/keystore/database tidak diubah. Ruang kosong sekitar 2,7 GiB. Emulator berhasil boot kembali dengan renderer host; ini bukan bukti aplikasi crash. Toggle suara berhasil diverifikasi secara visual dan dikembalikan ke bisu; suara terdengar/background notification belum diberi status lulus.
+- Rencana hosting terbaru: tetap InstaBox selama UAT/demo; pembelian SumoPod Tencent Jakarta 2 vCPU/8 GB/80 GB dilakukan di akhir setelah client setuju. QRIS dinamis tetap ditunda. Rencana lengkap diperbarui di `docs/NEXT_PLAN.md`.
+
+Lanjutkan dari gate laporan audit, bukan mengulangi migrasi atau membuat APK dari nol. Perbaikan aplikasi belum diminta secara khusus setelah audit; sampaikan hasil dan rekomendasi terlebih dahulu.
+
 ## UPDATE: Optimasi kecepatan web dan APK, 27 Oktober 2026
 
 - Audit membuktikan origin Next/API di mesin merespons sekitar 1–4 ms; hambatan terbesar berada pada tunnel publik InstaBox yang menambah sekitar 1–4,8 detik dan mengganti cache aset menjadi `no-store`.

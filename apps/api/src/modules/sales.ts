@@ -546,7 +546,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
             ? q.discountType
             : 'mixed';
         const discountValue = Number(existing.discount_value) + q.discountValue;
-        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},updated_at=now() where id=${orderId}`;
+        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},fulfillment='queued',updated_at=now() where id=${orderId}`;
       } else
         await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
       const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
@@ -805,7 +805,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'sales.create');
     return {
       shifts:
-        await app.sql`select s.*,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.outlet_id=${req.user.outletId} and s.organization_id=${req.user.organizationId} order by s.opened_at desc limit 100`,
+        await app.sql`select s.*,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements,(select count(*)::int from orders o where o.shift_id=s.id and o.status='open') as pending_tabs from shifts s join users u on u.id=s.user_id where s.outlet_id=${req.user.outletId} and s.organization_id=${req.user.organizationId} order by s.opened_at desc limit 100`,
     };
   });
   app.get('/shifts/:id', async (req) => {
@@ -934,6 +934,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [s] =
         await tx`select * from shifts where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and closed_at is null`;
       if (!s) fail(404, 'Shift aktif tidak ditemukan.');
+      const [pending] =
+        await tx`select count(*)::int as count from orders where shift_id=${s.id} and status='open'`;
+      if (Number(pending?.count) > 0)
+        fail(
+          409,
+          `Masih ada ${pending!.count} tagihan dengan pembayaran sebagian pada shift ini. Lunasi tagihan sebelum menutup shift.`,
+        );
       const [cash] =
         await tx`select coalesce(sum(p.amount),0) as total from payments p join orders o on o.id=p.order_id where o.shift_id=${s.id} and p.method='cash' and p.status='paid'`;
       const [movements] =
@@ -1009,8 +1016,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.get('/sales', async (req) => {
     permission(req, 'catalog.read');
     return {
-      orders:
-        await app.sql`select o.*,u.display_name,(select case when count(*)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
+      orders: await app.sql`select o.*,u.display_name,
+          (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
+          coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note','')) order by oi.id) from order_items oi where oi.order_id=o.id),'[]'::jsonb) as items
+          from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
     };
   });
   for (const path of ['/sales/:id', '/sales/:id/receipt'])
@@ -1050,7 +1059,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [o] =
-        await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid'`;
+        await tx`select * from orders where id=${routeId(req)} and outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and (status='paid' or (status='open' and order_type='dine_in')) for update`;
       if (!o) fail(404, 'Pesanan aktif tidak ditemukan.');
       const current = o.fulfillment as FulfillmentStatus;
       if (current === 'served' || nextFulfillmentStatus[current] !== d.status)

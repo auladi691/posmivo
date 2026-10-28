@@ -76,12 +76,14 @@ const paymentSource = (row: Row) =>
   paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
 
 const reportDate = (value: string) =>
-  new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value}T00:00:00Z`));
+  !Number.isFinite(Date.parse(value))
+    ? 'Pilih tanggal'
+    : new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(`${value}T00:00:00Z`));
 
 export function Reports() {
   const [from, setFrom] = useState(today()),
@@ -90,20 +92,32 @@ export function Reports() {
     [view, setView] = useState<'summary' | 'transactions' | 'inventory'>(
       'summary',
     );
+  const [applied, setApplied] = useState({
+    from: today(),
+    to: today(),
+    method: '',
+  });
+  const [filterError, setFilterError] = useState('');
   const chooseRecentDays = (days: number) => {
     const end = new Date(`${today()}T00:00:00Z`);
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - days + 1);
     setFrom(start.toISOString().slice(0, 10));
     setTo(end.toISOString().slice(0, 10));
+    setApplied({
+      from: start.toISOString().slice(0, 10),
+      to: end.toISOString().slice(0, 10),
+      method,
+    });
+    setFilterError('');
   };
-  const query = `from=${from}&to=${to}${method ? `&method=${method}` : ''}`;
+  const query = `from=${applied.from}&to=${applied.to}${applied.method ? `&method=${applied.method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
   return (
     <>
       <Heading
         title="Laporan penjualan"
-        description={`${reportDate(from)} sampai ${reportDate(to)} · Ringkasan penerimaan, menu, pembayaran, dan transaksi.`}
+        description={`${reportDate(applied.from)} sampai ${reportDate(applied.to)} · Berdasarkan tanggal pesanan yang sudah lunas.`}
       >
         <a className="button" href={`/api/reports?${query}&format=csv`}>
           Unduh CSV
@@ -115,23 +129,31 @@ export function Reports() {
           Cetak / PDF
         </button>
       </Heading>
-      <section className="reportControlPanel reportFilters">
-        <div className="reportControlHeader">
-          <div className="reportControlIntro">
-            <strong>Periode & filter</strong>
-            <small>Semua angka mengikuti waktu outlet.</small>
-          </div>
-          <div className="reportPresets" aria-label="Pilihan periode cepat">
-            <button type="button" onClick={() => chooseRecentDays(1)}>
-              Hari ini
-            </button>
-            <button type="button" onClick={() => chooseRecentDays(7)}>
-              7 hari
-            </button>
-            <button type="button" onClick={() => chooseRecentDays(30)}>
-              30 hari
-            </button>
-          </div>
+      <form
+        className="reportControlPanel reportFilters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+          if (!Number.isFinite(days) || days < 0 || days > 366) {
+            setFilterError(
+              'Pilih tanggal akhir setelah tanggal awal, dengan rentang maksimal 366 hari.',
+            );
+            return;
+          }
+          setApplied({ from, to, method });
+          setFilterError('');
+        }}
+      >
+        <div className="reportPresets" aria-label="Pilihan periode cepat">
+          <button type="button" onClick={() => chooseRecentDays(1)}>
+            Hari ini
+          </button>
+          <button type="button" onClick={() => chooseRecentDays(7)}>
+            7 hari
+          </button>
+          <button type="button" onClick={() => chooseRecentDays(30)}>
+            30 hari
+          </button>
         </div>
         <div className="reportControlFields">
           <label>
@@ -139,6 +161,7 @@ export function Reports() {
             <input
               aria-label="Dari tanggal"
               type="date"
+              required
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
@@ -148,12 +171,13 @@ export function Reports() {
             <input
               aria-label="Sampai tanggal"
               type="date"
+              required
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />
           </label>
           <label>
-            <span>Pembayaran</span>
+            <span>Metode pada tagihan</span>
             <select
               aria-label="Filter metode pembayaran"
               value={method}
@@ -165,23 +189,32 @@ export function Reports() {
               <option value="edc">EDC</option>
             </select>
           </label>
+          <button type="submit" className="primary">
+            Terapkan
+          </button>
         </div>
-      </section>
-      <ErrorLine error={error} />
+      </form>
+      <ErrorLine error={filterError || error} />
+      {applied.method && (
+        <p className="footnote">
+          Nilai penjualan mencakup seluruh tagihan yang memakai metode ini.
+          Sumber dana di bawah hanya menunjukkan porsi metode terpilih.
+        </p>
+      )}
       {data && (
         <>
           <div className="metrics">
             <SummaryCard
-              title="Total penerimaan"
+              title="Penjualan lunas"
               icon="revenue"
               value={rupiah(data.totals.revenue)}
-              detail={`${data.totals.orders} pesanan dibayar`}
+              detail={`${data.totals.orders} pesanan · termasuk pajak & layanan`}
             />
             <SummaryCard
               title="Penjualan bersih"
               icon="net"
               value={rupiah(data.totals.net)}
-              detail="Sebelum pajak dan layanan"
+              detail="Sesudah diskon, sebelum pajak & layanan"
             />
             <SummaryCard
               title="Laba kotor resep"
@@ -240,6 +273,30 @@ export function Reports() {
                 </div>
               </section>
               <div className="reportGrid">
+                <section className="reportSection paymentBreakdown">
+                  <div className="sectionTitle">
+                    <div>
+                      <h2>Sumber pembayaran</h2>
+                      <p className="muted">
+                        Porsi pembayaran per akun untuk tagihan lunas; bukan
+                        saldo uang di laci.
+                      </p>
+                    </div>
+                  </div>
+                  <Table
+                    rows={data.payments}
+                    empty="Belum ada pembayaran"
+                    columns={[
+                      { label: 'Sumber dana', render: paymentSource },
+                      { label: 'Pembayaran', render: (r) => r.count },
+                      { label: 'Diterima', render: (r) => rupiah(r.total) },
+                      {
+                        label: 'Refund',
+                        render: (r) => rupiah(r.refundedTotal),
+                      },
+                    ]}
+                  />
+                </section>
                 <section className="reportSection">
                   <div className="sectionTitle">
                     <div>
@@ -256,30 +313,6 @@ export function Reports() {
                       {
                         label: 'Penjualan sebelum diskon',
                         render: (r) => rupiah(r.total),
-                      },
-                    ]}
-                  />
-                </section>
-                <section className="reportSection paymentBreakdown">
-                  <div className="sectionTitle">
-                    <div>
-                      <h2>Sumber pembayaran</h2>
-                      <p className="muted">
-                        Dana dipisahkan per akun, misalnya QRIS BCA.
-                      </p>
-                    </div>
-                  </div>
-                  <Table
-                    rows={data.payments}
-                    empty="Belum ada pembayaran"
-                    columns={[
-                      { label: 'Kanal', render: (r) => badge(r.method) },
-                      { label: 'Sumber dana', render: paymentSource },
-                      { label: 'Transaksi', render: (r) => r.count },
-                      { label: 'Penerimaan', render: (r) => rupiah(r.total) },
-                      {
-                        label: 'Refund',
-                        render: (r) => rupiah(r.refundedTotal),
                       },
                     ]}
                   />

@@ -5,12 +5,13 @@ import {
   nextFulfillmentStatus,
   type FulfillmentStatus,
 } from '@pos/contracts';
-import { api, date, Row, rupiah } from './lib';
+import { api, date, number, Row, rupiah } from './lib';
 import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
-import { Notice, StatusIcon, useFeedback } from './feedback';
+import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
+import { shiftOpenedOnEarlierDay } from './shift-status';
 import {
   calculateDiscount,
   DiscountControl,
@@ -21,7 +22,12 @@ import {
   validateDiscount,
 } from './discount-control';
 import { defaultTableCount } from '@pos/contracts';
-import { restoreDiscountDraft } from './cashier-draft';
+import {
+  cashierDraftKey,
+  readCashierDraft,
+  restoreDiscountDraft,
+  saveCashierDraft,
+} from './cashier-draft';
 import { PaymentForm } from './payment-form';
 import { paymentLabels, paymentSourceLabel } from './payment-options';
 import { buildPrintUrl, type PrintTarget } from './print-flow';
@@ -74,7 +80,7 @@ export function Cashier() {
   const isWaiter = me.user.role === 'waiter';
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
-  const draftStorage = `pos-draft-${me.user.sub}-${me.user.outletId}`;
+  const draftStorage = cashierDraftKey(me.user.sub, me.user.outletId);
   const offlineKey = offlineQueueKey(me.user.sub, me.user.outletId);
   const queuedOrders = readOfflineOrders(offlineKey);
   const [cart, setCart] = useState<Row[]>([]),
@@ -101,12 +107,11 @@ export function Cashier() {
     [customerName, setCustomerName] = useState(''),
     [note, setNote] = useState(''),
     [message, setMessage] = useState(''),
-    [receipt, setReceipt] = useState<Row | null>(null),
     [pending, setPending] = useState<Row | null>(null),
     [tablePayment, setTablePayment] = useState<Row | null>(null),
     [payError, setPayError] = useState(''),
-    [autoPrintNotice, setAutoPrintNotice] = useState(''),
     [busy, setBusy] = useState(false);
+  const [draftError, setDraftError] = useState('');
   const paying = useRef(false);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
@@ -145,10 +150,21 @@ export function Cashier() {
   }, [data?.categories.length]);
   useEffect(() => {
     try {
-      const c = JSON.parse(sessionStorage.getItem(storage) ?? '[]');
-      setCart(c);
-      const draft = JSON.parse(sessionStorage.getItem(draftStorage) ?? 'null');
+      let draft = readCashierDraft(localStorage, draftStorage);
+      if (!draft) {
+        const legacyCart = JSON.parse(sessionStorage.getItem(storage) ?? '[]');
+        const legacyDraft = JSON.parse(
+          sessionStorage.getItem(draftStorage) ?? 'null',
+        );
+        draft = readCashierDraft(
+          {
+            getItem: () => JSON.stringify({ ...legacyDraft, cart: legacyCart }),
+          },
+          draftStorage,
+        );
+      }
       if (draft) {
+        setCart(draft.cart);
         const restoredDiscount = restoreDiscountDraft(draft);
         setDiscountType(restoredDiscount.discountType);
         setFixedDiscount(restoredDiscount.fixedDiscount);
@@ -158,36 +174,53 @@ export function Cashier() {
         setGuestCount(draft.guestCount ?? 1);
         setCustomerName(draft.customerName ?? '');
         setDiscountPresetId(draft.discountPresetId ?? '');
+        setManualDiscountOverride(Boolean(draft.manualDiscountOverride));
         setNote(draft.note ?? '');
       }
-      const p = JSON.parse(sessionStorage.getItem(pendingStorage) ?? 'null');
+      const p = JSON.parse(
+        localStorage.getItem(pendingStorage) ??
+          sessionStorage.getItem(pendingStorage) ??
+          'null',
+      );
       if (p) {
+        localStorage.setItem(pendingStorage, JSON.stringify(p));
         setPending(p);
         setCheckout(true);
       }
-    } catch {}
+      sessionStorage.removeItem(storage);
+      sessionStorage.removeItem(draftStorage);
+      sessionStorage.removeItem(pendingStorage);
+    } catch {
+      setDraftError(
+        'Draft belum dapat dipulihkan. Periksa pesanan sebelum membuat pembayaran baru.',
+      );
+    }
     setReady(true);
   }, [storage, pendingStorage, draftStorage]);
   useEffect(() => {
-    if (ready) sessionStorage.setItem(storage, JSON.stringify(cart));
-  }, [cart, ready, storage]);
-  useEffect(() => {
-    if (ready)
-      sessionStorage.setItem(
-        draftStorage,
-        JSON.stringify({
-          discountType,
-          fixedDiscount,
-          percentInput,
-          orderType,
-          tableNumber,
-          guestCount,
-          customerName,
-          discountPresetId,
-          note,
-        }),
+    if (!ready) return;
+    try {
+      saveCashierDraft(localStorage, draftStorage, {
+        cart,
+        discountType,
+        fixedDiscount,
+        percentInput,
+        orderType,
+        tableNumber,
+        guestCount,
+        customerName,
+        discountPresetId,
+        manualDiscountOverride,
+        note,
+      });
+      setDraftError('');
+    } catch {
+      setDraftError(
+        'Penyimpanan tablet penuh atau tidak tersedia. Jangan tutup aplikasi sebelum pesanan disimpan.',
       );
+    }
   }, [
+    cart,
     discountType,
     fixedDiscount,
     percentInput,
@@ -196,6 +229,7 @@ export function Cashier() {
     guestCount,
     customerName,
     discountPresetId,
+    manualDiscountOverride,
     note,
     ready,
     draftStorage,
@@ -352,7 +386,6 @@ export function Cashier() {
           ];
     });
     setOptionProduct(null);
-    setReceipt(null);
   }
   async function registerDevice() {
     const deviceId = localDeviceId();
@@ -375,6 +408,8 @@ export function Cashier() {
   function clearOpenOrderDraft() {
     setCart([]);
     resetDiscount();
+    setTableNumber('');
+    setGuestCount(1);
     setCustomerName('');
     setNote('');
   }
@@ -399,7 +434,7 @@ export function Cashier() {
   async function prepare() {
     if (!cart.length || busy || discountError) return;
     if (orderType === 'dine_in' && !tableNumber.trim()) {
-      setMessage('Isi nomor meja untuk pesanan makan di sini.');
+      setMessage('Pilih meja untuk pesanan makan di sini.');
       return;
     }
     setBusy(true);
@@ -427,7 +462,7 @@ export function Cashier() {
   async function saveOpenOrder() {
     if (!cart.length || busy || discountError) return;
     if (orderType === 'dine_in' && !tableNumber.trim()) {
-      setMessage('Isi nomor meja untuk menyimpan tagihan.');
+      setMessage('Pilih meja sebelum menyimpan tagihan.');
       return;
     }
     setBusy(true);
@@ -499,12 +534,20 @@ export function Cashier() {
     setPayError('');
     setCheckout(true);
   }
+  function paymentFeedback(result: Row) {
+    notify(
+      `${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
+      'success',
+      has('receipts')
+        ? { label: 'Lihat struk', href: buildPrintUrl(result.id, 'customer') }
+        : undefined,
+    );
+  }
   async function pay(d: Row) {
     if (paying.current) return;
     paying.current = true;
     setBusy(true);
     setPayError('');
-    setAutoPrintNotice('');
     try {
       if (!navigator.onLine)
         throw new Error(
@@ -553,9 +596,7 @@ export function Cashier() {
           changed();
           return;
         }
-        if (printSettings.customerAutoPrint)
-          setAutoPrintNotice('Struk pelanggan masuk antrean printer.');
-        setReceipt(result);
+        paymentFeedback(result);
         setTablePayment(null);
         setQuote(null);
         setCheckout(false);
@@ -612,10 +653,7 @@ export function Cashier() {
           ...(d.splitNote ? { splitNote: d.splitNote } : {}),
           ...(mappedSplitItems?.length ? { splitItems: mappedSplitItems } : {}),
         });
-        setCart([]);
-        resetDiscount();
-        setCustomerName('');
-        setNote('');
+        clearOpenOrderDraft();
         const refreshed = await api('/table-orders');
         reloadTables();
         const updatedOrder = refreshed?.orders?.find(
@@ -658,31 +696,22 @@ export function Cashier() {
             expectedTotal: quote!.grandTotal,
           },
         };
-        sessionStorage.setItem(pendingStorage, JSON.stringify(current));
+        localStorage.setItem(pendingStorage, JSON.stringify(current));
         setPending(current);
       }
       const result = await api('/sales', 'POST', current.body, current.key);
-      const queued: string[] = [];
-      if (printSettings.customerAutoPrint) queued.push('struk pelanggan');
-      if (printSettings.staffAutoPrint) queued.push('tiket staf');
-      if (queued.length)
-        setAutoPrintNotice(`${queued.join(' dan ')} masuk antrean printer.`);
-      setReceipt(result);
-      setCart([]);
-      resetDiscount();
-      setTableNumber('');
-      setCustomerName('');
-      setNote('');
+      paymentFeedback(result);
+      clearOpenOrderDraft();
       setQuote(null);
       setCheckout(false);
       setPending(null);
-      sessionStorage.removeItem(pendingStorage);
+      localStorage.removeItem(pendingStorage);
       changed();
     } catch (e) {
       setPayError((e as Error).message);
       if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
         setPending(null);
-        sessionStorage.removeItem(pendingStorage);
+        localStorage.removeItem(pendingStorage);
       }
     } finally {
       paying.current = false;
@@ -695,6 +724,7 @@ export function Cashier() {
         {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
       </h1>
       <ErrorLine error={error || message} />
+      <ErrorLine error={draftError} />
       <ErrorLine error={tableError} />
       {offlineQueue.total > 0 && (
         <Notice
@@ -771,88 +801,40 @@ export function Cashier() {
           )}
         </Notice>
       )}
-      {receipt && (
-        <div className="success" role="status">
-          <StatusIcon tone="success" />
-          <div>
-            <strong>{receipt.orderNumber} · Pembayaran tercatat</strong>
-            <p>Kembalian {rupiah(receipt.change)}</p>
-            {autoPrintNotice && <p>{autoPrintNotice}</p>}
-          </div>
-          {has('receipts') && (
-            <div className="rowActions printFallbackActions">
-              <a
-                className="button primary"
-                href={buildPrintUrl(receipt.id, 'customer')}
-                target="_blank"
-              >
-                Cetak struk
-              </a>
-              <a
-                className="button"
-                href={buildPrintUrl(receipt.id, 'staff')}
-                target="_blank"
-              >
-                Cetak tiket staf
-              </a>
-            </div>
-          )}
-        </div>
-      )}
       <div className="posLayout">
         <section className="catalogPane" aria-label="Katalog kasir">
-          <div className="categoryToolbar">
-            <span>Kategori menu</span>
-            <div>
-              <button
-                type="button"
-                aria-label="Kategori sebelumnya"
-                disabled={categoryEdges.start}
-                onClick={() => categoryList.current?.scrollBy({ left: -240 })}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label="Kategori berikutnya"
-                disabled={categoryEdges.end}
-                onClick={() => categoryList.current?.scrollBy({ left: 240 })}
-              >
-                ›
-              </button>
+          <div className="categoryNavigation">
+            <div className="categoryToolbar">
+              <div>
+                <button
+                  type="button"
+                  aria-label="Kategori sebelumnya"
+                  disabled={categoryEdges.start}
+                  onClick={() => categoryList.current?.scrollBy({ left: -240 })}
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  aria-label="Kategori berikutnya"
+                  disabled={categoryEdges.end}
+                  onClick={() => categoryList.current?.scrollBy({ left: 240 })}
+                >
+                  ›
+                </button>
+              </div>
             </div>
-          </div>
-          <div
-            ref={categoryList}
-            className="categoryTiles"
-            aria-label="Kategori menu"
-          >
-            <button
-              className={!category ? 'selected' : ''}
-              aria-pressed={!category}
-              onClick={(event) => {
-                setCategory('');
-                event.currentTarget.scrollIntoView({
-                  block: 'nearest',
-                  inline: 'nearest',
-                });
-              }}
+            <div
+              ref={categoryList}
+              className="categoryTiles"
+              role="group"
+              aria-label="Kategori menu"
             >
-              <span className="categoryIcon">
-                <CategoryIcon />
-              </span>
-              <span>Semua menu</span>
-              <small>
-                {data ? `${activeProducts.length} menu` : 'Memuat…'}
-              </small>
-            </button>
-            {data?.categories.map((c: Row) => (
               <button
-                key={c.id}
-                className={category === c.id ? 'selected' : ''}
-                aria-pressed={category === c.id}
+                className={!category ? 'selected' : ''}
+                aria-pressed={!category}
                 onClick={(event) => {
-                  setCategory(c.id);
+                  setCategory('');
                   event.currentTarget.scrollIntoView({
                     block: 'nearest',
                     inline: 'nearest',
@@ -860,19 +842,41 @@ export function Cashier() {
                 }}
               >
                 <span className="categoryIcon">
-                  <CategoryIcon name={c.name} />
+                  <CategoryIcon />
                 </span>
-                <span>{c.name}</span>
+                <span>Semua menu</span>
                 <small>
-                  {
-                    activeProducts.filter(
-                      (product) => product.category_id === c.id,
-                    ).length
-                  }{' '}
-                  menu
+                  {data ? `${activeProducts.length} menu` : 'Memuat…'}
                 </small>
               </button>
-            ))}
+              {data?.categories.map((c: Row) => (
+                <button
+                  key={c.id}
+                  className={category === c.id ? 'selected' : ''}
+                  aria-pressed={category === c.id}
+                  onClick={(event) => {
+                    setCategory(c.id);
+                    event.currentTarget.scrollIntoView({
+                      block: 'nearest',
+                      inline: 'nearest',
+                    });
+                  }}
+                >
+                  <span className="categoryIcon">
+                    <CategoryIcon name={c.name} />
+                  </span>
+                  <span>{c.name}</span>
+                  <small>
+                    {
+                      activeProducts.filter(
+                        (product) => product.category_id === c.id,
+                      ).length
+                    }{' '}
+                    menu
+                  </small>
+                </button>
+              ))}
+            </div>
           </div>
           <div className="catalogSearch">
             <input
@@ -1331,7 +1335,7 @@ export function Cashier() {
                       {order.order_type === 'dine_in'
                         ? `${order.guest_count} tamu · `
                         : 'Bawa pulang · '}
-                      {order.item_count} item ·{' '}
+                      {number(order.item_count)} item ·{' '}
                       {paidAmt > 0
                         ? `dibayar sebagian (${rupiah(paidAmt)})`
                         : 'belum dibayar'}
@@ -1498,9 +1502,12 @@ export function Cashier() {
             pending
               ? 'Pembayaran belum terkonfirmasi'
               : tablePayment
-                ? `Bayar Meja ${tablePayment.table_number}`
+                ? tablePayment.table_number
+                  ? `Bayar Meja ${tablePayment.table_number}`
+                  : 'Bayar pesanan bawa pulang'
                 : 'Terima pembayaran'
           }
+          className={pending ? 'paymentDialog pendingDialog' : 'paymentDialog'}
           onClose={() => {
             if (!busy) {
               setCheckout(false);
@@ -1537,29 +1544,83 @@ export function Cashier() {
             </>
           ) : (
             quote && (
-              <>
-                <div className="receiptTotals">
-                  <div>
-                    <span>Subtotal</span>
-                    <span>{rupiah(quote.subtotal)}</span>
+              <div className="checkoutLayout">
+                <aside
+                  className="checkoutSummary"
+                  aria-label="Ringkasan tagihan"
+                >
+                  <h3>
+                    {(tablePayment?.order_type ?? orderType) === 'dine_in'
+                      ? `Meja ${tablePayment?.table_number ?? tableNumber}`
+                      : 'Bawa pulang'}
+                  </h3>
+                  {(tablePayment?.customer_name || customerName) && (
+                    <p className="muted">
+                      {tablePayment?.customer_name || customerName}
+                    </p>
+                  )}
+                  <ul className="checkoutItems">
+                    {(tablePayment?.items ?? cart).map((item: Row) => (
+                      <li key={item.id ?? item.key}>
+                        <span>
+                          {number(item.quantity)} ×{' '}
+                          {item.product_name_snapshot ?? item.product.name}
+                        </span>
+                        {item.note && <small>{item.note}</small>}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="receiptTotals">
+                    {Number(quote.discountTotal) +
+                      Number(quote.serviceTotal) +
+                      Number(quote.taxTotal) >
+                      0 && (
+                      <div>
+                        <span>Subtotal</span>
+                        <span>{rupiah(quote.subtotal)}</span>
+                      </div>
+                    )}
+                    {Number(quote.discountTotal) > 0 && (
+                      <div>
+                        <span>Diskon</span>
+                        <span>− {rupiah(quote.discountTotal)}</span>
+                      </div>
+                    )}
+                    {Number(quote.serviceTotal) > 0 && (
+                      <div>
+                        <span>Layanan</span>
+                        <span>{rupiah(quote.serviceTotal)}</span>
+                      </div>
+                    )}
+                    {Number(quote.taxTotal) > 0 && (
+                      <div>
+                        <span>Pajak</span>
+                        <span>{rupiah(quote.taxTotal)}</span>
+                      </div>
+                    )}
+                    <div className="grandTotal">
+                      <span>Total tagihan</span>
+                      <strong>{rupiah(quote.grandTotal)}</strong>
+                    </div>
+                    {Number(tablePayment?.paid_total) > 0 && (
+                      <>
+                        <div>
+                          <span>Sudah dibayar</span>
+                          <span>{rupiah(tablePayment!.paid_total)}</span>
+                        </div>
+                        <div>
+                          <span>Sisa tagihan</span>
+                          <strong>
+                            {rupiah(
+                              Number(quote.grandTotal) -
+                                Number(tablePayment!.paid_total),
+                            )}
+                          </strong>
+                        </div>
+                      </>
+                    )}
                   </div>
-                  <div>
-                    <span>Diskon</span>
-                    <span>− {rupiah(quote.discountTotal)}</span>
-                  </div>
-                  <div>
-                    <span>Layanan</span>
-                    <span>{rupiah(quote.serviceTotal)}</span>
-                  </div>
-                  <div>
-                    <span>Pajak</span>
-                    <span>{rupiah(quote.taxTotal)}</span>
-                  </div>
-                  <div className="grandTotal">
-                    <span>Total pembayaran</span>
-                    <strong>{rupiah(quote.grandTotal)}</strong>
-                  </div>
-                </div>
+                </aside>
                 <PaymentForm
                   key={
                     tablePayment
@@ -1606,7 +1667,7 @@ export function Cashier() {
                   pay={pay}
                   busy={busy}
                 />
-              </>
+              </div>
             )
           )}
         </Modal>
@@ -1615,14 +1676,85 @@ export function Cashier() {
   );
 }
 export function Orders() {
+  const { notify } = useFeedback();
   const { data, error } = useData('/sales', 10000);
   const { can, has, changed, me } = useApp();
+  const operational = ['staff', 'waiter'].includes(me.user.role);
   const [selected, setSelected] = useState<Row | null>(null),
     [detail, setDetail] = useState<Row | null>(null),
     [detailData, setDetailData] = useState<Row | null>(null),
     [detailError, setDetailError] = useState(''),
     [message, setMessage] = useState(''),
-    [filter, setFilter] = useState('all');
+    [filter, setFilter] = useState(operational ? 'active' : 'all'),
+    [updating, setUpdating] = useState('');
+  const activeOrder = (order: Row) =>
+    order.status === 'paid' ||
+    (order.status === 'open' && order.order_type === 'dine_in');
+  const visibleOrders: Row[] = (data?.orders ?? []).filter(
+    (order: Row) =>
+      filter === 'all' ||
+      (activeOrder(order) &&
+        (filter === 'active'
+          ? order.fulfillment !== 'served'
+          : order.fulfillment === filter)),
+  );
+  const actions = (o: Row) => (
+    <div className="rowActions">
+      <button onClick={() => void openDetail(o)}>Detail</button>
+      {has('receipts') && can('sales.create') && (
+        <a className="button" target="_blank" href={`/receipt/${o.id}`}>
+          Struk
+        </a>
+      )}
+      {activeOrder(o) &&
+        o.fulfillment !== 'served' &&
+        canAdvanceFulfillment(
+          me.user.role,
+          o.fulfillment as FulfillmentStatus,
+        ) && (
+          <button
+            className="primary"
+            disabled={updating === o.id}
+            onClick={async () => {
+              if (updating === o.id) return;
+              setUpdating(o.id);
+              setMessage('');
+              try {
+                await api(`/sales/${o.id}/fulfillment`, 'POST', {
+                  status:
+                    nextFulfillmentStatus[
+                      o.fulfillment as Exclude<FulfillmentStatus, 'served'>
+                    ],
+                });
+                changed();
+                notify(
+                  `${o.table_number ? `Meja ${o.table_number}` : o.customer_name || 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan' : o.fulfillment === 'preparing' ? 'siap disajikan' : 'sudah diserahkan'}.`,
+                );
+              } catch (e) {
+                setMessage((e as Error).message);
+              } finally {
+                setUpdating('');
+              }
+            }}
+          >
+            {updating === o.id
+              ? 'Memperbarui…'
+              : (
+                  {
+                    queued: 'Siapkan',
+                    preparing: 'Tandai siap',
+                    ready: 'Selesai',
+                  } as Row
+                )[o.fulfillment]}
+          </button>
+        )}
+      {o.status === 'paid' && (can('sales.void') || can('sales.refund')) && (
+        <button onClick={() => setSelected(o)}>
+          Batalkan / kembalikan uang
+        </button>
+      )}
+    </div>
+  );
   async function openDetail(order: Row) {
     setDetail(order);
     setDetailData(null);
@@ -1637,11 +1769,16 @@ export function Orders() {
     <>
       <Heading
         title="Pesanan"
-        description="Lihat detail pesanan, status pembayaran, dan bahan yang digunakan."
+        description={
+          operational
+            ? 'Pantau pesanan dan konfirmasikan setiap tahap pelayanan.'
+            : 'Pantau pesanan, pembayaran, dan penyerahan ke pelanggan.'
+        }
       />
       <ErrorLine error={error || message} />
       <div className="tabs">
         {[
+          ...(operational ? [['active', 'Berjalan']] : []),
           ['all', 'Semua'],
           ['queued', 'Menunggu'],
           ['preparing', 'Disiapkan'],
@@ -1659,119 +1796,106 @@ export function Orders() {
       <p className="footnote orderWorkflowHint">
         {me.user.role === 'waiter'
           ? 'Staf menyiapkan pesanan. Konfirmasikan Selesai setelah pesanan diterima pelanggan.'
-          : 'Staf mengonfirmasi pesanan disiapkan dan siap diambil. Kasir atau pelayan menyelesaikan penyerahan. Pemilik dan manajer dapat membantu keduanya.'}
+          : 'Staf menyiapkan pesanan dan menandai siap. Kasir atau pelayan mengonfirmasi penyerahan. Pesanan meja dapat diproses sebelum pembayaran.'}
       </p>
-      <Table
-        loading={!data && !error}
-        illustration={filter === 'all' ? 'orders' : 'search'}
-        rows={
-          data?.orders.filter(
-            (o: Row) =>
-              filter === 'all' ||
-              (o.status === 'paid' && o.fulfillment === filter),
-          ) ?? []
-        }
-        empty={
-          filter === 'all'
-            ? 'Belum ada pesanan'
-            : 'Tidak ada pesanan dengan status ini'
-        }
-        emptyDescription={
-          filter === 'all'
-            ? 'Pesanan muncul setelah transaksi di kasir.'
-            : 'Pilih Semua untuk melihat pesanan lainnya.'
-        }
-        columns={[
-          {
-            label: 'Pesanan',
-            render: (o) => (
-              <>
-                <strong>{o.order_number}</strong>
-                <small className="cellSub">
-                  {date(o.created_at)} ·{' '}
-                  {o.order_type === 'dine_in'
-                    ? `Makan di sini · Meja ${o.table_number}`
-                    : 'Bawa pulang'}
-                </small>
-                {o.note && <small className="cellSub">{o.note}</small>}
-              </>
-            ),
-          },
-          {
-            label: 'Atas nama',
-            render: (o) => o.customer_name || 'Tanpa nama',
-          },
-          { label: 'Kasir', render: (o) => o.display_name },
-          {
-            label: 'Pembayaran',
-            render: (o) => (
-              <>
-                {badge(o.status)} {badge(o.method)}
-              </>
-            ),
-          },
-          { label: 'Total', render: (o) => rupiah(o.grand_total) },
-          { label: 'Produksi', render: (o) => badge(o.fulfillment) },
-          {
-            label: 'Tindakan',
-            render: (o) => (
-              <div className="rowActions">
-                <button onClick={() => void openDetail(o)}>Detail</button>
-                {has('receipts') && can('sales.create') && (
-                  <a
-                    className="button"
-                    target="_blank"
-                    href={`/receipt/${o.id}`}
-                  >
-                    Struk
-                  </a>
-                )}
-                {o.status === 'paid' &&
-                  o.fulfillment !== 'served' &&
-                  canAdvanceFulfillment(
-                    me.user.role,
-                    o.fulfillment as FulfillmentStatus,
-                  ) && (
-                    <button
-                      onClick={async () => {
-                        try {
-                          await api(`/sales/${o.id}/fulfillment`, 'POST', {
-                            status:
-                              nextFulfillmentStatus[
-                                o.fulfillment as Exclude<
-                                  FulfillmentStatus,
-                                  'served'
-                                >
-                              ],
-                          });
-                          changed();
-                        } catch (e) {
-                          setMessage((e as Error).message);
-                        }
-                      }}
-                    >
-                      {
-                        (
-                          {
-                            queued: 'Siapkan',
-                            preparing: 'Tandai siap',
-                            ready: 'Selesai',
-                          } as Row
-                        )[o.fulfillment]
-                      }
-                    </button>
-                  )}
-                {o.status === 'paid' &&
-                  (can('sales.void') || can('sales.refund')) && (
-                    <button onClick={() => setSelected(o)}>
-                      Batalkan / kembalikan uang
-                    </button>
-                  )}
-              </div>
-            ),
-          },
-        ]}
-      />
+      {operational ? (
+        !data && !error ? (
+          <p role="status">Memuat pesanan…</p>
+        ) : !visibleOrders.length ? (
+          <Empty title="Tidak ada pesanan pada tahap ini" illustration="orders">
+            Pesanan yang masuk akan tampil di sini.
+          </Empty>
+        ) : (
+          <section className="orderQueue" aria-label="Antrean pesanan">
+            {visibleOrders.map((order) => (
+              <article className="orderQueueCard" key={order.id}>
+                <header>
+                  <div>
+                    <h2>
+                      {order.table_number
+                        ? `Meja ${order.table_number}`
+                        : order.customer_name || 'Bawa pulang'}
+                    </h2>
+                    <p>
+                      {order.table_number
+                        ? order.customer_name || 'Tanpa nama'
+                        : 'Bawa pulang'}{' '}
+                      · {date(order.created_at)}
+                    </p>
+                  </div>
+                  {badge(order.fulfillment)}
+                </header>
+                <ul>
+                  {(order.items ?? []).map((item: Row, index: number) => (
+                    <li key={index}>
+                      <strong>
+                        {number(item.quantity)} × {item.name}
+                      </strong>
+                      {item.note && <span>{item.note}</span>}
+                    </li>
+                  ))}
+                </ul>
+                {order.note && <p className="orderQueueNote">{order.note}</p>}
+                <footer>
+                  <small>
+                    {order.status === 'open' ? 'Belum lunas' : 'Sudah dibayar'}{' '}
+                    · Petugas: {order.display_name}
+                  </small>
+                  {actions(order)}
+                </footer>
+              </article>
+            ))}
+          </section>
+        )
+      ) : (
+        <Table
+          loading={!data && !error}
+          illustration={filter === 'all' ? 'orders' : 'search'}
+          rows={visibleOrders}
+          empty={
+            filter === 'all'
+              ? 'Belum ada pesanan'
+              : 'Tidak ada pesanan dengan status ini'
+          }
+          emptyDescription={
+            filter === 'all'
+              ? 'Pesanan muncul setelah transaksi di kasir.'
+              : 'Pilih Semua untuk melihat pesanan lainnya.'
+          }
+          columns={[
+            {
+              label: 'Pesanan',
+              render: (o) => (
+                <>
+                  <strong>
+                    {o.table_number ? `Meja ${o.table_number}` : 'Bawa pulang'}{' '}
+                    · {o.customer_name || 'Tanpa nama'}
+                  </strong>
+                  <small className="cellSub">
+                    {date(o.created_at)} · {o.order_number}
+                  </small>
+                  {o.note && <small className="cellSub">{o.note}</small>}
+                </>
+              ),
+            },
+            { label: 'Petugas', render: (o) => o.display_name },
+            {
+              label: 'Pembayaran',
+              render: (o) => (
+                <>
+                  {badge(o.status)} {badge(o.method)}
+                </>
+              ),
+            },
+            { label: 'Total', render: (o) => rupiah(o.grand_total) },
+            { label: 'Produksi', render: (o) => badge(o.fulfillment) },
+            {
+              label: 'Tindakan',
+              render: actions,
+            },
+          ]}
+        />
+      )}
       {detail && (
         <Modal
           title={`Detail ${detail.order_number}`}
@@ -2160,6 +2284,7 @@ export function Shifts() {
   const { data, error } = useData('/shifts', 10000);
   const { has, changed } = useApp();
   const [modal, setModal] = useState('');
+  const [modalShift, setModalShift] = useState<Row | null>(null);
   const [view, setView] = useState<'current' | 'history'>('current');
   const [selectedShiftId, setSelectedShiftId] = useState('');
   const active = data?.shifts.find((s: Row) => !s.closed_at);
@@ -2176,8 +2301,21 @@ export function Shifts() {
       >
         {active ? (
           <>
-            <button onClick={() => setModal('cash')}>Kas masuk / keluar</button>
-            <button className="primary" onClick={() => setModal('close')}>
+            <button
+              onClick={() => {
+                setModalShift(active);
+                setModal('cash');
+              }}
+            >
+              Kas masuk / keluar
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                setModalShift(active);
+                setModal('close');
+              }}
+            >
               Tutup shift
             </button>
           </>
@@ -2190,6 +2328,14 @@ export function Shifts() {
         )}
       </Heading>
       <ErrorLine error={error} />
+      {active && shiftOpenedOnEarlierDay(active.opened_at) && (
+        <div className="shiftAgeNotice">
+          <Notice tone="info">
+            Shift dibuka {date(active.opened_at)} dan belum ditutup. Periksa
+            kas, lalu tutup jika pelayanan shift ini sudah selesai.
+          </Notice>
+        </div>
+      )}
       <div
         className="tabs shiftTabs"
         role="tablist"
@@ -2325,7 +2471,7 @@ export function Shifts() {
               api(
                 modal === 'open'
                   ? '/shifts'
-                  : `/shifts/${active.id}/${modal === 'close' ? 'close' : 'cash'}`,
+                  : `/shifts/${modalShift!.id}/${modal === 'close' ? 'close' : 'cash'}`,
                 'POST',
                 Object.fromEntries(
                   Object.entries(d).map(([k, v]) => [
@@ -2361,12 +2507,18 @@ export function Shifts() {
               </>
             ) : (
               <>
+                {Number(modalShift?.pending_tabs) > 0 && (
+                  <Notice tone="info">
+                    Ada {modalShift!.pending_tabs} tagihan dengan pembayaran
+                    sebagian. Lunasi di Kasir sebelum menutup shift.
+                  </Notice>
+                )}
                 <p className="muted">
                   Hitung uang di laci. Saldo seharusnya{' '}
                   {rupiah(
-                    Number(active.opening_cash) +
-                      Number(active.cash_sales) +
-                      Number(active.cash_movements),
+                    Number(modalShift!.opening_cash) +
+                      Number(modalShift!.cash_sales) +
+                      Number(modalShift!.cash_movements),
                   )}
                   .
                 </p>

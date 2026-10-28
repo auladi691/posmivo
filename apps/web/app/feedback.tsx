@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { keepDialogFocus } from './dialog-focus';
 
 type Tone = 'success' | 'error' | 'info';
+type ToastAction = { label: string; href: string };
 type Confirmation = {
   title: string;
   description: string;
@@ -22,7 +23,7 @@ type Confirmation = {
   action: () => Promise<unknown>;
 };
 type Feedback = {
-  notify: (message: string, tone?: Tone) => void;
+  notify: (message: string, tone?: Tone, action?: ToastAction) => void;
   confirm: (options: Confirmation) => void;
 };
 const FeedbackContext = createContext<Feedback | null>(null);
@@ -70,20 +71,24 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     id: number;
     message: string;
     tone: Tone;
+    action?: ToastAction;
   } | null>(null);
   const [paused, setPaused] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const sequence = useRef(0);
-  const notify = useCallback((message: string, tone: Tone = 'success') => {
-    setToast({ id: ++sequence.current, message, tone });
-  }, []);
+  const notify = useCallback(
+    (message: string, tone: Tone = 'success', action?: ToastAction) => {
+      setToast({ id: ++sequence.current, message, tone, action });
+    },
+    [],
+  );
   const confirm = useCallback(
     (options: Confirmation) => setConfirmation((current) => current ?? options),
     [],
   );
   const value = useMemo(() => ({ notify, confirm }), [notify, confirm]);
   useEffect(() => {
-    if (!toast || paused || toast.tone !== 'success') return;
+    if (!toast || paused || toast.tone === 'error') return;
     const timer = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(timer);
   }, [toast, paused]);
@@ -104,6 +109,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           >
             <StatusIcon tone={toast.tone} />
             <p>{toast.message}</p>
+            {toast.action && (
+              <a
+                className="toastAction"
+                href={toast.action.href}
+                target="_blank"
+                rel="noopener"
+              >
+                {toast.action.label}
+              </a>
+            )}
             <button
               type="button"
               className="iconButton"

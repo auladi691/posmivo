@@ -112,8 +112,8 @@ export function DineInPicker({
         <Modal title="Pilih meja" onClose={() => setOpen(null)}>
           <div className="tablePicker">
             <p className="pickerHint">
-              Sentuh nomor meja. Pilihan dengan tagihan aktif akan menambahkan
-              pesanan ke tagihan yang sama.
+              Pilih nomor meja untuk pesanan ini. Pesanan pada meja yang sama
+              digabung dalam satu tagihan.
             </p>
             {tableError ? (
               <div role="status" className="pickerHint">
@@ -135,28 +135,17 @@ export function DineInPicker({
               aria-label="Pilihan nomor meja"
             >
               {tableNumbers.map((number) => {
-                const order = activeTables?.find(
-                  (table) => table.table_number === number,
-                );
                 return (
                   <button
                     type="button"
                     key={number}
-                    className={`tableChoice ${order ? 'hasTableOrder' : ''}`}
-                    aria-label={
-                      order
-                        ? `Meja ${number}, tagihan aktif, ${order.guest_count} tamu`
-                        : `Meja ${number}`
-                    }
+                    className="tableChoice"
+                    aria-label={`Meja ${number}`}
                     aria-pressed={tableNumber === number}
                     disabled={!activeTables || !!tableError}
                     onClick={() => chooseTable(number)}
                   >
-                    <small>Meja</small>
                     <strong>{number}</strong>
-                    {order && !tableError && (
-                      <small>Tagihan aktif · {order.guest_count} tamu</small>
-                    )}
                   </button>
                 );
               })}

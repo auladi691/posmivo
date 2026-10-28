@@ -60,6 +60,7 @@ export default function Receipt({
   if (!data) return <p role="status">Memuat struk…</p>;
   const { order: o, items, payments } = data;
   const s = o.receipt_settings;
+  const outletName = o.outlet_name !== s.name ? o.outlet_name : '';
   const visibleItems =
     ticket && ticketItemIds.length
       ? items.filter((item: Row) => ticketItemIds.includes(item.id))
@@ -79,10 +80,10 @@ export default function Receipt({
       <article className="receipt">
         {!ticket && s.logoUrl && <img src={s.logoUrl} alt="Logo kedai" />}
         <h1>{s.name}</h1>
-        {!ticket && (o.outlet_name || s.address) && (
+        {!ticket && (outletName || s.address) && (
           <p>
-            {o.outlet_name}
-            {o.outlet_name && s.address && <br />}
+            {outletName}
+            {outletName && s.address && <br />}
             {s.address}
           </p>
         )}
@@ -101,7 +102,7 @@ export default function Receipt({
           {ticket && (
             <>
               <br />
-              Kasir: {o.display_name}
+              Petugas: {o.display_name}
             </>
           )}
           {o.customer_name && (

@@ -647,7 +647,7 @@ strong {
   display: flex;
   gap: 10px;
 }
-.topbarMeta time {
+.topbarMeta > time {
   align-items: center;
   background: #fff;
   border-radius: 999px;
@@ -658,7 +658,7 @@ strong {
   min-height: 48px;
   padding: 10px 20px;
 }
-.topbarMeta time svg {
+.topbarMeta > time svg {
   color: var(--primary-deep);
 }
 .connection {
@@ -1365,6 +1365,38 @@ dialog[open]::backdrop {
   font-size: 21px;
   margin: 0;
 }
+.modalDialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.modalDialog .modalHeader {
+  flex: none;
+  margin: 0;
+  padding: 16px 24px;
+}
+.modalDialog .modalHeader h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modalDialog .modalHeader button {
+  flex: none;
+}
+.modalBody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+}
+.modalBody > form > .formFooter,
+.modalBody .pickerActions {
+  position: sticky;
+  bottom: -20px;
+  background: var(--color-background-surface);
+  padding-block: 12px;
+  z-index: 1;
+}
 .iconButton {
   background: #f7f7f7;
   border: 0;
@@ -1430,26 +1462,27 @@ dialog[open]::backdrop {
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
-  padding: 2px 2px 12px;
+  padding: 2px;
+  min-width: 0;
+  flex: 1;
   scrollbar-width: thin;
 }
 .categoryTiles button {
-  align-items: flex-start;
+  align-items: center;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
-  flex: 1 0 152px;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  flex: 0 0 auto;
+  display: flex;
   font-size: 14px;
   font-weight: 400;
   gap: var(--space-2);
   justify-content: flex-start;
-  min-height: 76px;
-  padding: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   text-align: left;
-  white-space: normal;
+  white-space: nowrap;
 }
 .categoryTiles button.selected {
   background: var(--primary-soft);
@@ -1464,25 +1497,32 @@ dialog[open]::backdrop {
   display: grid;
   grid-row: span 2;
   align-self: center;
-  height: 32px;
+  height: 24px;
   place-items: center;
-  width: 32px;
+  width: 24px;
 }
 .categoryTiles .selected .categoryIcon {
   background: var(--primary);
   color: #fff;
 }
 .categoryTiles small {
-  color: var(--muted);
-  font-size: 13px;
-  grid-column: 2;
+  display: none;
+}
+.categoryNavigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
 }
 .categoryToolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 0;
+  order: 1;
+  flex: none;
   color: var(--muted);
   font-size: 13px;
 }
@@ -1491,8 +1531,8 @@ dialog[open]::backdrop {
   gap: 6px;
 }
 .categoryToolbar button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
   font-size: 22px;
   border-radius: 50%;
@@ -1926,21 +1966,21 @@ dialog[open]::backdrop {
   margin: 0;
 }
 .tableChoiceGrid.numberedTables {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
 }
 @media (min-width: 600px) {
   .tableChoiceGrid.numberedTables {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(48px, 1fr));
   }
 }
 .numberedTables .tableChoice {
-  min-height: 80px;
-  padding: 12px 8px;
+  min-height: 48px;
+  padding: 8px;
   align-items: center;
   text-align: center;
 }
 .numberedTables .tableChoice strong {
-  font-size: var(--text-title);
+  font-size: var(--text-body);
   font-weight: 600;
 }
 .hasTableOrder {
@@ -2543,7 +2583,9 @@ dialog[open]::backdrop {
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  display: grid;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
   margin-bottom: 22px;
@@ -2578,7 +2620,8 @@ dialog[open]::backdrop {
   align-items: end;
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  flex: 1 1 540px;
 }
 .reportViewTabs {
   margin: 4px 0 20px;
@@ -2632,7 +2675,7 @@ dialog[open]::backdrop {
 .reportGrid {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .reportSection {
   background: var(--color-background-surface);
@@ -3109,11 +3152,6 @@ dialog[open]::backdrop {
   .posLayout {
     grid-template-columns: minmax(0, 1fr) 330px;
   }
-  .categoryTiles button {
-    flex-basis: 152px;
-    font-size: 14px;
-    min-height: 76px;
-  }
   .product > strong,
   .productMeta > span {
     font-size: var(--text-body);
@@ -3124,14 +3162,6 @@ dialog[open]::backdrop {
   }
 }
 @media (min-width: 761px) and (max-width: 1200px) {
-  .categoryTiles button {
-    min-height: 52px;
-    flex: 0 0 auto;
-    max-width: 200px;
-    align-items: center;
-    padding: 8px 12px;
-    grid-template-columns: 24px minmax(0, 1fr);
-  }
   .categoryTiles small {
     display: none;
   }
@@ -3234,7 +3264,7 @@ dialog[open]::backdrop {
   .topbarTitle {
     font-size: 20px;
   }
-  .topbarMeta time {
+  .topbarMeta > time {
     display: none;
   }
   .connection {
@@ -3326,11 +3356,6 @@ dialog[open]::backdrop {
   .catalogPane {
     max-height: 65dvh;
     min-height: 320px;
-  }
-  .categoryTiles button {
-    flex: 0 0 152px;
-    min-height: 76px;
-    padding: 10px;
   }
   .categoryIcon {
     height: 32px;
@@ -3594,15 +3619,200 @@ dialog[open]::backdrop {
   }
 }
 .paymentFields {
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.paymentFields > .primary:last-child {
+.paymentDialog {
+  width: min(1024px, calc(100vw - 32px));
+  height: min(90dvh, 860px);
+}
+.paymentDialog .modalBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.pendingDialog .modalBody {
+  display: block;
+  overflow: auto;
+  padding: 20px 24px;
+}
+.checkoutLayout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.5fr);
+  min-height: 0;
+  min-width: 0;
+}
+.checkoutSummary {
+  background: var(--color-background-subtle);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  padding: 20px;
+}
+.checkoutSummary h3 {
+  font-size: var(--text-title);
+  margin: 0 0 8px;
+}
+.checkoutItems {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  display: grid;
+  gap: 12px;
+}
+.checkoutItems small {
+  display: block;
+  color: var(--muted);
   margin-top: 4px;
+}
+.checkoutSummary .receiptTotals {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.paymentForm {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.paymentFormBody {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+.paymentFormFooter {
+  background: var(--color-background-surface);
+  border-top: 1px solid var(--line);
+  flex: none;
+  padding: 12px 20px 16px;
+}
+.paymentDue {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.paymentDue span {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.paymentDue strong {
+  font-size: var(--text-title);
+  font-variant-numeric: tabular-nums;
+}
+.paymentReference > summary,
+.splitPaymentHistory > summary {
+  cursor: pointer;
+  min-height: 48px;
+  align-content: center;
+}
+.paymentDialog .qris {
+  max-height: 280px;
+  max-width: min(100%, 220px);
+  object-fit: contain;
+}
+.toastAction {
+  align-content: center;
+  color: inherit;
+  flex: none;
+  font-weight: 600;
+  min-height: 48px;
+  padding-inline: 8px;
+}
+.orderQueue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.orderQueueCard {
+  background: var(--color-background-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+  padding: 20px;
+}
+.orderQueueCard > header {
+  align-items: start;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.orderQueueCard h2 {
+  font-size: var(--text-title);
+  margin: 0;
+}
+.orderQueueCard header p,
+.orderQueueCard footer small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  margin: 6px 0 0;
+}
+.orderQueueCard ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+.orderQueueCard li span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.orderQueueNote {
+  border-left: 3px solid var(--primary-border);
+  padding-left: 12px;
+  white-space: pre-wrap;
+}
+.orderQueueCard footer {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.orderQueueCard p,
+.orderQueueCard li {
+  overflow-wrap: anywhere;
+}
+.shiftAgeNotice {
+  margin-bottom: 16px;
+}
+@media (max-width: 800px) {
+  .checkoutLayout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .checkoutSummary {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 160px;
+    padding: 12px 20px;
+  }
+  .checkoutItems {
+    display: none;
+  }
+}
+@media print {
+  .modalDialog[open],
+  .modalBody {
+    overflow: visible;
+    max-height: none;
+    height: auto;
+  }
 }
 .paymentAccountRow {
   display: grid;
@@ -3683,7 +3893,7 @@ h2 {
   backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .navigationToggle,
-.topbarMeta time,
+.topbarMeta > time,
 .connection {
   border: 1px solid var(--glass-border);
   background: rgb(255 255 255 / 72%);
@@ -3692,7 +3902,7 @@ h2 {
 .navigationToggle {
   border-radius: var(--radius-full);
 }
-.topbarMeta time,
+.topbarMeta > time,
 .connection {
   border-radius: var(--radius-full);
 }
@@ -4418,6 +4628,7 @@ tbody tr:hover {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-float);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100%;
   overflow: hidden;
@@ -4430,6 +4641,10 @@ tbody tr:hover {
   display: flex;
   justify-content: space-between;
   padding: 10px 10px 9px 16px;
+  min-width: 0;
+}
+.notificationPanel > * {
+  min-width: 0;
 }
 .notificationPanel h2 {
   margin: 0;
@@ -4442,6 +4657,7 @@ tbody tr:hover {
   align-items: center;
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 .notificationIconControl {
   align-items: center;
@@ -4450,10 +4666,10 @@ tbody tr:hover {
   border-radius: 50%;
   color: var(--muted);
   display: inline-flex;
-  height: 44px;
+  height: 48px;
   justify-content: center;
   padding: 0;
-  width: 44px;
+  width: 48px;
 }
 .notificationIconControl:hover {
   background: var(--color-background-subtle);
@@ -4480,6 +4696,7 @@ tbody tr:hover {
   border-bottom: 1px solid var(--line);
   display: block;
   padding: 7px 10px 9px;
+  overflow: hidden;
 }
 .notificationTabs {
   display: flex;
@@ -4487,6 +4704,8 @@ tbody tr:hover {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: none;
+  min-width: 0;
+  max-width: 100%;
 }
 .notificationTabs::-webkit-scrollbar {
   display: none;
@@ -4579,10 +4798,6 @@ tbody tr:hover {
   stroke-width: 1.65;
   width: 19px;
 }
-.notificationItem.high .notificationTypeIcon {
-  background: var(--coral-soft);
-  color: var(--coral);
-}
 .notificationTypeIcon[data-kind='order_new'],
 .notificationTypeIcon[data-kind='order_ready'],
 .notificationTypeIcon[data-kind='order_served'],
@@ -4624,9 +4839,6 @@ tbody tr:hover {
   height: 6px;
   width: 6px;
 }
-.notificationItem.high .notificationUnreadDot {
-  background: var(--coral);
-}
 .notificationItem strong {
   font-size: 14px;
   line-height: 1.3;
@@ -4638,7 +4850,8 @@ tbody tr:hover {
 }
 .notificationItem time {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
+  line-height: 1.4;
 }
 .notificationPanel > footer {
   border-top: 1px solid var(--line);

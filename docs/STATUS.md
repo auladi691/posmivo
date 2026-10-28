@@ -1,6 +1,20 @@
 # Status implementasi
 
-Tanggal pemeriksaan: 27 Oktober 2026 (Asia/Jakarta).
+## Checkpoint perbaikan lokal, 28 Oktober 2026
+
+Perbaikan temuan audit sudah diizinkan dan sedang dikerjakan. Draft persisten, Back Android, notifikasi, produksi dine-in sebelum lunas, dialog pembayaran, shortcut shift, laporan dan struk sudah direvisi di working tree. **Belum commit, push, atau deploy; belum selesai regresi GUI.** Tes web 81, mobile 21, API 72 lulus. Build APK QA debug berhasil; bootstrap QA lokal masih perlu dituntaskan sebelum uji native. Typecheck serta build web harus diulang setelah perubahan terakhir. [Progres dan langkah resume lengkap](SESSION_TABLET_FIXES_2026-10-28.md).
+
+## UAT emulator tablet — 28 Oktober 2026
+
+- Audit dengan APK v0.2.1 pada Android 35 landscape, sekitar 1280 × 800 dp dan pemeriksaan tambahan 1024 × 768 dp. [Laporan lengkap dan bukti](UAT_TABLET_AUDIT_2026-10-28.md).
+- Login lima peran, pesanan Meja 25, catatan, split per item/nominal, EDC BCA manual, pelunasan campuran QRIS/tunai, alur Staf → Pelayan dan tampilan struk berhasil diuji. Transaksi simulasi Rp62.800 ditandai UAT pada data demo; bukan omzet nyata.
+- Keranjang delapan item, diskon nominal/preset diuji sebagai preview. Transaksi takeaway terpisah Rp28.260 dengan diskon 10% dan bagi rata berhasil dilunasi; total dua transaksi simulasi audit Rp91.060. Kedua pesanan menghasilkan masing-masing satu antrean staf dan satu pelanggan, belum dicetak fisik.
+- 30/30 tes integrasi PostgreSQL sekarang benar-benar lulus, termasuk shift/rekonsiliasi dan antrean dua printer; tidak dilewati seperti catatan rilis lama.
+- Masih ada penghambat operasional: draft hilang ketika Activity dibuat ulang, Back Android keluar saat dialog HTML terbuka, notifikasi Pemilik/Manajer terpotong, dan produksi pesanan meja terkunci sebelum lunas. Temuan ini belum diperbaiki/deploy oleh audit.
+- Dua printer fisik, beberapa tablet bersamaan, notifikasi background dan sebagian UAT GUI masih belum lulus. Jangan mengartikan daftar fitur terimplementasi sebagai seluruh UAT sudah selesai.
+- Hosting tetap InstaBox. VPS berbayar baru dibeli di akhir setelah pengujian dan persetujuan client, sesuai keputusan terbaru pemilik.
+
+Tanggal pemeriksaan terbaru: 28 Oktober 2026 (Asia/Jakarta).
 
 ## Optimasi performa — 27 Oktober 2026
 
@@ -10,7 +24,7 @@ Tanggal pemeriksaan: 27 Oktober 2026 (Asia/Jakarta).
 - Typecheck web/APK, 77 tes web, 19 tes APK, dan build production web lulus.
 - Cold load setelah mesin tidur masih mengikuti batas paket InstaBox free (auto-suspend 30 menit, maksimum runtime 480 menit). Detail: [optimasi performa web dan APK](PERFORMANCE_OPTIMIZATION_2026-10-27.md).
 
-## Siap digunakan
+## Fitur terimplementasi
 
 | Area                  | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

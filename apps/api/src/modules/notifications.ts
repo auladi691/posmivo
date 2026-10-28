@@ -324,12 +324,12 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
   const maySeeStaff = ['owner', 'manager', 'staff'].includes(req.user.role);
   if (!maySeeCustomer && !maySeeStaff) return;
   const failed = await sql`
-    select id,target,last_error,updated_at from print_jobs
+    select target,count(*)::int as count,max(updated_at) as updated_at from print_jobs
     where organization_id=${req.user.organizationId}
       and outlet_id=${req.user.outletId}
       and status='failed'
       and updated_at>=now()-interval '24 hours'
-    order by updated_at desc limit 30
+    group by target
   `;
   const failedKeys = new Set<string>();
   for (const job of failed) {
@@ -338,7 +338,7 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
       (job.target === 'staff' && !maySeeStaff)
     )
       continue;
-    const key = `print-failed:${job.id}`;
+    const key = `print-failed:${job.target}`;
     failedKeys.add(key);
     await upsertNotification(sql, req, {
       category: 'device',
@@ -347,7 +347,7 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
         job.target === 'customer'
           ? 'Struk pelanggan gagal dicetak'
           : 'Tiket staf gagal dicetak',
-      message: String(job.last_error || 'Periksa koneksi dan kertas printer.'),
+      message: `${job.count} ${job.target === 'customer' ? 'struk pelanggan' : 'tiket staf'} belum tercetak. Periksa koneksi dan kertas printer, lalu coba cetak ulang.`,
       route: supervisors.includes(req.user.role) ? 'settings' : 'orders',
       priority: 'high',
       dedupeKey: key,
@@ -358,23 +358,21 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
 
   if (!supervisors.includes(req.user.role)) return;
   const agents = await sql`
-    select device_id,last_seen_at,last_error from print_agents
-    where organization_id=${req.user.organizationId}
-      and outlet_id=${req.user.outletId}
-      and (status<>'ready' or last_seen_at is null or last_seen_at<now()-interval '2 minutes')
+    select count(*)::int as count from print_agents pa join devices d on d.id=pa.device_id
+    where pa.organization_id=${req.user.organizationId}
+      and pa.outlet_id=${req.user.outletId} and d.revoked_at is null
+      and (pa.status<>'ready' or pa.last_seen_at is null or pa.last_seen_at<now()-interval '2 minutes')
   `;
   const agentKeys = new Set<string>();
-  for (const agent of agents) {
-    const key = `print-agent-offline:${agent.device_id}`;
+  if (Number(agents[0]?.count) > 0) {
+    const key = 'print-agent-offline';
     agentKeys.add(key);
     await upsertNotification(sql, req, {
       category: 'device',
       kind: 'print_agent_offline',
-      title: 'Layanan printer tidak terhubung',
-      message: String(
-        agent.last_error ||
-          'Buka aplikasi Halmit pada tablet printer dan periksa koneksinya.',
-      ),
+      title: 'Tablet printer belum siap',
+      message:
+        'Buka Halmit pada tablet yang dipakai mencetak. Pastikan akun masih masuk dan kedua koneksi printer sudah diatur.',
       route: 'settings',
       priority: 'high',
       dedupeKey: key,

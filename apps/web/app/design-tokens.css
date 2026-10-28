@@ -15,7 +15,7 @@
   --color-background-muted: #e8ebe7;
   --color-text-primary: #1f2420;
   --color-text-secondary: #616862;
-  --color-text-tertiary: #7b827c;
+  --color-text-tertiary: #636d65;
   --color-border-subtle: #dfe3de;
   --color-border-control: #858d86;
   --color-success-foreground: #126652;
@@ -39,7 +39,7 @@
   --text-title: 1.25rem;
   --text-heading: clamp(1.625rem, 2.2vw, 2.125rem);
   --control-height: 48px;
-  --control-compact-height: 44px;
+  --control-compact-height: 48px;
   --icon-stroke: 1.75;
   --radius-xs: 8px;
   --radius-sm: 12px;

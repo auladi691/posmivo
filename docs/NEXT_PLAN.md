@@ -1,6 +1,20 @@
 # Rencana pekerjaan berikutnya
 
-Pembaruan terakhir: 27 Oktober 2026, Asia/Jakarta.
+Pembaruan terakhir: 28 Oktober 2026, Asia/Jakarta.
+
+## Titik lanjut setelah save session
+
+Implementasi perbaikan audit sedang berlangsung secara lokal dan belum dirilis. Baca [checkpoint perbaikan tablet](SESSION_TABLET_FIXES_2026-10-28.md) terlebih dahulu. Langkah terdekat: selesaikan bootstrap APK QA lokal yang masih Menyiapkan akses, periksa seluruh revisi pada emulator tablet, ulang typecheck/build/format/diff, lalu lengkapi laporan resolusi. Tes web 81, mobile 21, API 72 sudah lulus; ini belum menggantikan UAT GUI atau printer fisik. Jangan mengulang audit awal sebagai pekerjaan kosong atau menganggap live sudah memuat revisi ini.
+
+## Urutan yang berlaku setelah audit tablet
+
+1. Perbaiki penghambat UAT: pemulihan draft, tombol Back Android, panel notifikasi, serta keputusan produksi pesanan meja sebelum lunas. Lanjutkan penyederhanaan pembayaran dan akses shift di topbar. Bukti dan kriteria lulus: [audit tablet](UAT_TABLET_AUDIT_2026-10-28.md).
+2. Uji ulang APK, shift baru pada data uji, filter laporan, suara/notifikasi, koneksi putus dan dua tablet; lakukan regresi seluruh mode split bill yang sudah lulus, lalu lanjutkan dua printer fisik di kedai.
+3. Verifikasi backup-restore, finalisasi APK dan demonstrasikan kepada client. Jangan reset data demo sebelum pengujian selesai.
+4. Setelah seluruh pengujian selesai dan client menyetujui, baru beli VPS SumoPod Tencent Jakarta yang dipilih: 2 vCPU, RAM 8 GB, disk 80 GB. Harga pada konfigurasi yang diberikan pemilik Rp150.000/bulan; cek ulang saat pembelian. Pembelian dan migrasi tidak dilakukan sekarang. Selama itu production tetap InstaBox, bukan Vercel/Supabase.
+5. Sesudah VPS tersedia, migrasikan dengan backup dan audit paritas, ubah tujuan APK bila perlu, lalu smoke test. Reset data demo satu kali hanya setelah persetujuan eksplisit pemilik sebelum operasional nyata.
+
+APK sudah dibuat; pembuatan dari nol bukan pekerjaan tersisa. UAT emulator sudah membuktikan login lima peran, pesanan meja lintas peran, split item/nominal, EDC manual, QRIS campuran, serta struk. Sebanyak 30 tes integrasi PostgreSQL lulus. Kelulusan penuh tablet/printer tetap menunggu gate pada audit tersebut. QRIS dinamis tetap ditunda.
 
 ## Checkpoint rilis terakhir
 
@@ -77,9 +91,9 @@ Ruang lingkup yang telah disepakati (mencakup semua pemicu & semua kanal):
 
 ---
 
-## Prioritas pekerjaan berikutnya
+## Rincian pekerjaan dan gate operasional
 
-### 1. UAT operasional pada tablet target
+### UAT operasional pada tablet target
 
 Uji alur nyata memakai data demo yang ada sebelum database dibersihkan. Cakupan minimum:
 
@@ -87,11 +101,11 @@ Uji alur nyata memakai data demo yang ada sebelum database dibersihkan. Cakupan 
 - Pesanan meja dan bawa pulang, pelanggan, catatan, diskon, split bill, Tunai, QRIS manual, dan EDC manual.
 - Status pesanan dari dibuat sampai diserahkan, termasuk pembatasan aksi per peran.
 - Shift bersama per outlet, kas masuk/keluar, penutupan shift, rekap sumber dana, laporan, dan struk.
-- Mode portrait dan landscape pada tablet target, termasuk target sentuh, keranjang dengan banyak item, serta notifikasi.
+- Landscape pada tablet target, termasuk target sentuh, keranjang dengan banyak item, serta notifikasi. APK saat ini mengunci landscape; jangan menandai portrait lulus.
 
 Catatan hasil UAT harus memisahkan temuan yang menghambat operasional dari perbaikan kosmetik. Jangan melakukan reset sebelum seluruh temuan penghambat selesai.
 
-### 2. Uji koneksi putus dan beberapa tablet
+### Uji koneksi putus dan beberapa tablet
 
 Antrean offline sudah tersedia di production untuk pesanan belum dibayar. Tahap ini membuktikan perilakunya pada perangkat dan jaringan sebenarnya:
 
@@ -100,7 +114,7 @@ Antrean offline sudah tersedia di production untuk pesanan belum dibayar. Tahap 
 - Uji konflik dua tablet pada meja yang sama dan prosedur Kasir untuk meninjau, mencoba ulang, atau menghapus antrean secara sadar.
 - Pembayaran, refund, kas, dan stok harus tetap ditahan ketika offline.
 
-### 3. Persiapan go-live dan reset database satu kali
+### Persiapan go-live dan reset database satu kali
 
 Reset hanya dilakukan setelah UAT pada data demo lulus, konfigurasi final selesai, dan pemilik memberi persetujuan eksplisit untuk memulai operasional nyata. Jalankan sekali, tepat sebelum hari pertama penggunaan.
 
@@ -122,7 +136,7 @@ Urutan wajib:
   - Seluruh mutasi stok & batch uji coba (`inventory_movements`, `inventory_batches`) agar saldo stok siap diisi sesuai stok fisik awal kedai.
   - Antrean cetak & log uji coba (`print_jobs`, `audit_logs`).
 
-### 4. Finalisasi konfigurasi printer dan antrean cetak
+### Finalisasi konfigurasi printer dan antrean cetak
 
 Konfigurasi antrean dua tujuan serta APK native sudah tersedia. Kedua opsi cetak otomatis production aktif. Selesaikan pada tablet target:
 
@@ -133,13 +147,13 @@ Konfigurasi antrean dua tujuan serta APK native sudah tersedia. Kedua opsi cetak
 
 Aplikasi harus tetap foreground/kiosk agar agen cetak berjalan. Kelulusan baru dicatat setelah kedua printer menghasilkan kertas dari satu transaksi nyata.
 
-### 5. Ketahanan operasional
+### Ketahanan operasional
 
 - Siapkan backup database terjadwal, prosedur pemulihan, dan pemantauan error.
 - Tinjau audit aktivitas, kegagalan sinkronisasi, transaksi void/refund, serta antrean cetak secara berkala.
 - Tetapkan penanggung jawab outlet untuk penutupan shift dan penanganan selisih kas.
 
-### 6. APK Android native dan uji printer fisik
+### APK Android native dan uji printer fisik
 
 APK rilis `Halmit-POS-0.2.1-web.apk` sudah dibuat dengan sertifikat Halmit dan
 terhubung ke production InstaBox. APK memakai WebView agar UI sama dengan web,

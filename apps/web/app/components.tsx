@@ -569,7 +569,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={className}
+      className={`modalDialog ${className}`}
       aria-labelledby={titleId}
       onKeyDown={keepDialogFocus}
       onCancel={(e) => {
@@ -588,7 +588,7 @@ export function Modal({
           ×
         </button>
       </div>
-      {children}
+      <div className="modalBody">{children}</div>
     </dialog>
   );
 }

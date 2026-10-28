@@ -27,6 +27,7 @@ import {
 import { PinLogin } from './pin-login';
 import { brandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
+import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
 import { Notice, useFeedback } from './feedback';
 import {
@@ -80,6 +81,7 @@ const lastPersistedAt = new Map<string, number>();
 const dataCacheTtl = 60_000;
 const sessionCacheMaxAge = 30 * 60_000;
 const sessionCachePrefix = 'halmit:data:v1:';
+let dataCacheGeneration = 0;
 
 function readCachedData(cacheKey: string) {
   const memory = dataCache.get(cacheKey);
@@ -118,6 +120,7 @@ function writeCachedData(cacheKey: string, data: Row) {
 }
 
 function clearDataCache() {
+  dataCacheGeneration++;
   dataCache.clear();
   pendingRequests.clear();
   lastPersistedAt.clear();
@@ -155,11 +158,15 @@ export const useApp = () => useContext(AppContext);
 export function useData(path: string, interval = 0) {
   const { version, me } = useApp();
   const cacheKey = `${me.user.sub}:${me.user.outletId}:${path}`;
+  const activeKey = useRef(cacheKey);
+  activeKey.current = cacheKey;
+  const lastDataKey = useRef(cacheKey);
   const [data, setData] = useState<Row | null>(
       () => readCachedData(cacheKey)?.data ?? null,
     ),
     [error, setError] = useState('');
   const reload = useCallback(async () => {
+    const generation = dataCacheGeneration;
     let request = pendingRequests.get(cacheKey);
     if (!request) {
       request = api(path);
@@ -167,12 +174,15 @@ export function useData(path: string, interval = 0) {
     }
     try {
       const next = await request;
+      if (generation !== dataCacheGeneration) return false;
       writeCachedData(cacheKey, next);
-      setData(next);
-      setError('');
+      if (activeKey.current === cacheKey) {
+        setData(next);
+        setError('');
+      }
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      if (activeKey.current === cacheKey) setError((e as Error).message);
       return false;
     } finally {
       if (pendingRequests.get(cacheKey) === request)
@@ -181,7 +191,9 @@ export function useData(path: string, interval = 0) {
   }, [cacheKey, path]);
   useEffect(() => {
     const cached = readCachedData(cacheKey);
-    setData(cached?.data ?? null);
+    if (cached) setData(cached.data);
+    else if (lastDataKey.current !== cacheKey) setData(null);
+    lastDataKey.current = cacheKey;
     if (!cached || Date.now() - cached.updatedAt >= dataCacheTtl) void reload();
     const timer = interval
       ? setInterval(() => {
@@ -498,7 +510,11 @@ function NotificationCenter() {
       if (latest) {
         notify(
           String(latest.title),
-          latest.priority === 'high' ? 'error' : 'info',
+          latest.kind === 'order_ready'
+            ? 'success'
+            : latest.priority === 'high' && latest.category !== 'orders'
+              ? 'error'
+              : 'info',
         );
         if (
           devicePermission === 'granted' &&
@@ -742,7 +758,7 @@ function NotificationCenter() {
   );
 }
 export default function Home() {
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const [me, setMe] = useState<Row | null>(null),
     [initialized, setInitialized] = useState<boolean | null>(null),
     [brand, setBrand] = useState<{
@@ -771,6 +787,33 @@ export default function Home() {
   const lockSending = useRef(false);
   const authGeneration = useRef(0);
   const navigationDialog = useRef<HTMLDialogElement>(null);
+  const tabHistory = useRef<string[]>([]);
+  const currentTab = useRef(tab);
+  currentTab.current = tab;
+  const navigateTo = useCallback((nextTab: string) => {
+    if (currentTab.current !== nextTab)
+      tabHistory.current = [...tabHistory.current, currentTab.current].slice(
+        -20,
+      );
+    currentTab.current = nextTab;
+    setTab(nextTab);
+    setError('');
+  }, []);
+  useEffect(() => {
+    tabHistory.current = [];
+  }, [me?.user.sub, me?.user.outletId]);
+  useEffect(() => {
+    const back = (event: Event) => {
+      const previous = tabHistory.current.pop();
+      if (!previous) return;
+      event.preventDefault();
+      currentTab.current = previous;
+      setTab(previous);
+      setError('');
+    };
+    window.addEventListener('halmit:back', back);
+    return () => window.removeEventListener('halmit:back', back);
+  }, []);
   useEffect(() => {
     const dialog = navigationDialog.current;
     if (mobileMenu && dialog && !dialog.open) dialog.showModal();
@@ -842,6 +885,10 @@ export default function Home() {
     reauthResolve.current = null;
     setReauthOpen(false);
     setMobileMenu(false);
+    try {
+      if (me)
+        localStorage.removeItem(cashierDraftKey(me.user.sub, me.user.outletId));
+    } catch {}
     setMe(null);
     clearDataCache();
     try {
@@ -854,7 +901,27 @@ export default function Home() {
       lockSending.current = false;
       setSigningOut(false);
     }
-  }, []);
+  }, [me]);
+  const requestSignOut = () => {
+    const draft =
+      me &&
+      readCashierDraft(
+        localStorage,
+        cashierDraftKey(me.user.sub, me.user.outletId),
+      );
+    if (!draft) {
+      void signOut();
+      return;
+    }
+    confirm({
+      title: 'Keluar dan hapus draft?',
+      description:
+        'Pesanan yang belum dikirim akan dihapus. Pembayaran yang belum terkonfirmasi tetap disimpan untuk diperiksa saat akun ini masuk kembali.',
+      actionLabel: 'Keluar',
+      successMessage: 'Anda telah keluar.',
+      action: signOut,
+    });
+  };
   useEffect(() => {
     if (!me) {
       setReauthenticationHandler(undefined);
@@ -1063,10 +1130,7 @@ export default function Home() {
       clearDataCache();
       setVersion((v) => v + 1);
     },
-    goTo: (nextTab: string) => {
-      setTab(nextTab);
-      setError('');
-    },
+    goTo: navigateTo,
     can,
     has,
     online,
@@ -1139,8 +1203,7 @@ export default function Home() {
                   onPointerDown={() => preloadTab(n[0])}
                   onFocus={() => preloadTab(n[0])}
                   onClick={() => {
-                    setTab(n[0]);
-                    setError('');
+                    navigateTo(n[0]);
                     setMobileMenu(false);
                   }}
                 >
@@ -1166,7 +1229,7 @@ export default function Home() {
               <button
                 className="logout"
                 aria-label="Keluar"
-                onClick={() => void signOut()}
+                onClick={requestSignOut}
               >
                 ↗
               </button>

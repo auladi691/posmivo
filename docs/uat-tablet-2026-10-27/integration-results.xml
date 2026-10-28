@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="30" failures="0" errors="0" time="5.564892125">
+    <testsuite name="src/operations.test.ts" timestamp="2026-10-27T23:05:22.708Z" hostname="Definites-MacBook-Air.local" tests="22" failures="0" errors="0" skipped="0" time="2.760749875">
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; bootstraps once and stores revocable authenticated scope" time="0.170446291">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; creates ingredients, products, immutable recipes and initial stock" time="0.14974725">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; validates negative prices and duplicate recipe ingredients" time="0.120001">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; requires active shift and rejects underpaid cash without touching stock" time="0.06072625">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; validates per-item notes and keeps old clients compatible" time="0.005485042">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; commits payment, COGS and consumption exactly once under concurrent retries" time="0.087166709">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; blocks sales that can only use expired perishable batches" time="0.085930583">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; rejects overselling and price changes without partial writes" time="0.034406708">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; enforces role access and changes feature flags without re-login" time="0.174413958">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; persists settings, exposes branding to the session, and rejects invalid or unauthorized updates" time="0.077734">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; renames only a tenant-owned outlet with owner permission and retains its code" time="0.015991333">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; rejects unavailable integrations, foreign feature scopes, and disabling an open shift" time="0.015007375">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; revokes existing sessions when access is removed" time="0.00776975">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; allows an owner to remove a former member while retaining its audit trail" time="0.011820541">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; isolates outlet data and denies foreign product references" time="0.026262375">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; produces CSV and XLSX with verified totals" time="0.156907208">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; restores stock only once on a full refund" time="0.020700791">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; keeps one unpaid tab per table, supports additions, and consumes stock only when paid" time="0.087286583">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; records mixed tenders atomically without doubling reports and reverses every allocation" time="0.272957625">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; queues, claims and completes two printer destinations without duplicate jobs" time="0.061051084">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; supports automatic category discounts and split bill partial payments without double counting stock or shift cash" time="0.084387792">
+        </testcase>
+        <testcase classname="src/operations.test.ts" name="live PostgreSQL operations &gt; closes cash shift with reconciliation and records audit" time="0.028685958">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/pin.test.ts" timestamp="2026-10-27T23:05:22.711Z" hostname="Definites-MacBook-Air.local" tests="8" failures="0" errors="0" skipped="0" time="2.80414225">
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; detects every role by PIN without names and preserves role permissions" time="0.302156666">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; automatically prepares access without owner activation and rejects malformed PINs" time="0.11106575">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; locks after five wrong attempts across concurrent requests and server restarts" time="0.137034125">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; requires password confirmation for sensitive changes and expires that confirmation" time="0.267647084">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; revokes active PIN sessions when a tablet is revoked or expires" time="0.111693084">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; rejects disabled users and revokes PIN sessions on PIN reset/removal" time="0.106959417">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; does not refresh password proof by switching outlets and keeps password-login admin compatibility" time="0.054753333">
+        </testcase>
+        <testcase classname="src/pin.test.ts" name="PIN login with automatic outlet access &gt; binds PIN sessions to the activated outlet" time="0.063331875">
+        </testcase>
+    </testsuite>
+</testsuites>
