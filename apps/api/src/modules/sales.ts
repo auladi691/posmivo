@@ -4,6 +4,7 @@ import type { Sql } from '@pos/database';
 import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,
+  availablePrintTargets,
   type FulfillmentStatus,
 } from '@pos/contracts';
 import { z } from 'zod';
@@ -464,6 +465,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.get('/table-orders', async (req) => {
     permissionAny(req, ['sales.create', 'orders.create']);
     await ensureSplitBillColumns(app.sql);
+    const [routing] =
+      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
     const rows = await app.sql`
       select o.*,
         count(oi.id)::int as item_lines,
@@ -473,10 +476,11 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         coalesce(
           (
             select json_agg(
-              jsonb_build_object('note', '', 'paid_quantity', 0) || to_jsonb(oi)
+              jsonb_build_object('note', '', 'paid_quantity', 0) || to_jsonb(oi) || jsonb_build_object('category_id',p.category_id)
               order by oi.id
             )
             from order_items oi
+            join products p on p.id=oi.product_id
             where oi.order_id=o.id
           ),
           '[]'::json
@@ -500,6 +504,12 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     return {
       orders: rows.map((row) => ({
         ...row,
+        printTargets: availablePrintTargets(
+          (row.items as { category_id: string | null }[]).map(
+            (item) => item.category_id,
+          ),
+          routing?.settings ?? {},
+        ),
         remaining_total: Math.max(
           0,
           Number(row.grand_total) - Number(row.paid_total ?? 0),
@@ -1015,11 +1025,23 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   app.get('/sales', async (req) => {
     permission(req, 'catalog.read');
-    return {
-      orders: await app.sql`select o.*,u.display_name,
+    const [routing] =
+      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
+    const orders = await app.sql`select o.*,u.display_name,
           (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
-          coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note','')) order by oi.id) from order_items oi where oi.order_id=o.id),'[]'::jsonb) as items
-          from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`,
+          coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note',''),'category_id',p.category_id) order by oi.id) from order_items oi join products p on p.id=oi.product_id where oi.order_id=o.id),'[]'::jsonb) as items
+          from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`;
+    return {
+      printMode: routing?.settings?.productionPrintMode ?? 'combined',
+      orders: orders.map((order) => ({
+        ...order,
+        printTargets: availablePrintTargets(
+          (order.items as { category_id: string | null }[]).map(
+            (item) => item.category_id,
+          ),
+          routing?.settings ?? {},
+        ),
+      })),
     };
   });
   for (const path of ['/sales/:id', '/sales/:id/receipt'])
@@ -1031,6 +1053,11 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [order] =
         await app.sql`select o.*,u.display_name,ot.name as outlet_name from orders o join users u on u.id=o.cashier_user_id join outlets ot on ot.id=o.outlet_id where o.id=${routeId(req)} and o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}`;
       if (!order) fail(404, 'Pesanan tidak ditemukan.');
+      const [printRouting] = await app.sql`select
+        coalesce(settings->>'productionPrintMode','combined') as "productionPrintMode",
+        coalesce(settings->'barCategoryIds','[]'::jsonb) as "barCategoryIds",
+        coalesce(settings->'kitchenCategoryIds','[]'::jsonb) as "kitchenCategoryIds"
+        from organizations where id=${req.user.organizationId}`;
       const mayReadInventory = req.user.permissions.includes('inventory.read');
       const materialStatus = !mayReadInventory
         ? 'hidden'
@@ -1044,6 +1071,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
           : await app.sql`select i.id as ingredient_id,i.name,i.base_unit,abs(sum(im.quantity)) as quantity from inventory_movements im join ingredients i on i.id=im.ingredient_id where im.reference_type='order' and im.reference_id=${order.id} and im.type='sale' group by i.id,i.name,i.base_unit order by i.name`;
       return {
         order,
+        printRouting,
         items:
           await app.sql`select oi.*,p.category_id,c.name as category_name from order_items oi join products p on p.id=oi.product_id left join categories c on c.id=p.category_id where oi.order_id=${order.id} order by oi.id`,
         payments:

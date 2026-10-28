@@ -13,6 +13,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  varchar,
 } from 'drizzle-orm/pg-core';
 
 const timestamps = {
@@ -214,6 +215,9 @@ export const printJobs = pgTable(
     kind: text('kind').notNull(),
     payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
     status: text('status').default('queued').notNull(),
+    deliveryState: varchar('delivery_state', { length: 16 })
+      .default('not_sent')
+      .notNull(),
     attempts: integer('attempts').default(0).notNull(),
     maxAttempts: integer('max_attempts').default(5).notNull(),
     idempotencyKey: text('idempotency_key').notNull(),

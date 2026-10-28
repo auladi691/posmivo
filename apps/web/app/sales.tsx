@@ -30,7 +30,8 @@ import {
 } from './cashier-draft';
 import { PaymentForm } from './payment-form';
 import { paymentLabels, paymentSourceLabel } from './payment-options';
-import { buildPrintUrl, type PrintTarget } from './print-flow';
+import { buildPrintUrl } from './print-flow';
+import { DirectPrintControl } from './direct-print';
 import {
   offlineQueueKey,
   queueOpenOrder,
@@ -493,9 +494,11 @@ export function Cashier() {
       const order = await api('/table-orders', 'POST', orderBody);
       clearOpenOrderDraft();
       notify(
-        printSettings.staffAutoPrint
-          ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan; tiket staf masuk antrean printer.`
-          : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum ada pembayaran yang dicatat.`,
+        printSettings.productionPrintMode === 'stations'
+          ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket bar dan dapur mengikuti kategori menu yang diatur.`
+          : printSettings.staffAutoPrint
+            ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan; tiket staf masuk antrean printer.`
+            : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum ada pembayaran yang dicatat.`,
       );
       changed();
     } catch (e) {
@@ -1365,30 +1368,15 @@ export function Cashier() {
                       </button>
                     )}
                     {has('receipts') && can('sales.create') && (
-                      <select
-                        className="printSelect"
-                        aria-label={`Pilih dokumen untuk ${
+                      <DirectPrintControl
+                        orderId={order.id}
+                        targets={order.printTargets ?? ['customer']}
+                        label={`Pilih dokumen untuk ${
                           order.table_number
                             ? `Meja ${order.table_number}`
                             : order.order_number
                         }`}
-                        defaultValue=""
-                        onChange={(event) => {
-                          const target = event.target.value as PrintTarget;
-                          if (target)
-                            window.open(
-                              buildPrintUrl(order.id, target),
-                              '_blank',
-                            );
-                          event.target.value = '';
-                        }}
-                      >
-                        <option value="" disabled>
-                          Cetak
-                        </option>
-                        <option value="customer">Tagihan pelanggan</option>
-                        <option value="staff">Tiket staf</option>
-                      </select>
+                      />
                     )}
                     {can('sales.create') && (
                       <button
@@ -1702,9 +1690,11 @@ export function Orders() {
     <div className="rowActions">
       <button onClick={() => void openDetail(o)}>Detail</button>
       {has('receipts') && can('sales.create') && (
-        <a className="button" target="_blank" href={`/receipt/${o.id}`}>
-          Struk
-        </a>
+        <DirectPrintControl
+          orderId={o.id}
+          targets={o.printTargets ?? ['customer']}
+          label={`Cetak pesanan ${o.table_number ? `Meja ${o.table_number}` : o.order_number}`}
+        />
       )}
       {activeOrder(o) &&
         o.fulfillment !== 'served' &&

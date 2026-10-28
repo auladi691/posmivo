@@ -8,6 +8,16 @@ import {
 const orderId = '0b6f9a52-3f7e-4f8f-9d55-2a4c4d0f1b10';
 
 describe('jembatan web ke Android', () => {
+  it.each(['bar', 'kitchen'])(
+    'preserves the %s destination in manual print commands',
+    (target) => {
+      expect(
+        parseBridgeMessage(
+          JSON.stringify({ type: 'printReceipt', orderId, target }),
+        ),
+      ).toMatchObject({ type: 'printReceipt', orderId, target });
+    },
+  );
   it('lets the topmost web dialog handle Back before app navigation', () => {
     const postMessage = vi.fn();
     const appNavigation = vi.fn(() => true);

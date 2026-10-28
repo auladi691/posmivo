@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import type { BondedPrinter } from 'expo-pos-printer';
+import type { BondedPrinter, LanPrinter } from 'expo-pos-printer';
 import type { Row } from './api';
 import { Button, Input, s } from './ui';
+import { printerStations } from '@pos/contracts';
 import {
   printerState,
   type PrinterConnection,
@@ -25,18 +26,31 @@ const labels: Record<
     detail: 'Dikirim ke area kerja setelah pesanan tersimpan',
     short: 'Staf',
   },
+  bar: {
+    title: 'Tiket bar',
+    detail:
+      'Hanya kategori minuman yang dipilih. Boleh memakai printer Bluetooth yang sama dengan pelanggan.',
+    short: 'Bar',
+  },
+  kitchen: {
+    title: 'Tiket dapur',
+    detail: 'Hanya kategori makanan dan snack yang dipilih di pengaturan kedai',
+    short: 'Dapur',
+  },
 };
 
 function targetStatus(profile: PrinterProfile) {
   if (!profile.enabled) return { label: 'Nonaktif', ready: false };
   if (printerState(profile).configured)
-    return { label: 'Siap digunakan', ready: true };
+    return { label: 'Profil tersimpan', ready: true };
   return { label: 'Perlu diatur', ready: false };
 }
 
 export function PrinterSettingsPanel({
   value,
   paired,
+  lanPrinters,
+  onFindLan,
   categories,
   busy,
   onChange,
@@ -46,6 +60,8 @@ export function PrinterSettingsPanel({
 }: {
   value: PrinterSettings;
   paired: BondedPrinter[];
+  lanPrinters: LanPrinter[];
+  onFindLan: () => void;
   categories: Row[];
   busy: boolean;
   onChange: (value: PrinterSettings) => void;
@@ -54,6 +70,8 @@ export function PrinterSettingsPanel({
   onTest: (target: PrinterTarget) => void;
 }) {
   const [target, setTarget] = useState<PrinterTarget>('customer');
+  const [manualIp, setManualIp] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
   const profile = value[target];
   const status = targetStatus(profile);
   const update = (patch: Partial<PrinterProfile>) =>
@@ -62,7 +80,7 @@ export function PrinterSettingsPanel({
   return (
     <View style={s.printerPanel}>
       <View style={s.printerTabs}>
-        {(['customer', 'staff'] as PrinterTarget[]).map((item) => {
+        {printerStations.map((item) => {
           const itemStatus = targetStatus(value[item]);
           const selected = item === target;
           return (
@@ -135,7 +153,7 @@ export function PrinterSettingsPanel({
             {(
               [
                 ['bluetooth', 'Bluetooth'],
-                ['lan', 'Jaringan LAN'],
+                ['lan', 'LAN / Wi-Fi'],
               ] as [PrinterConnection, string][]
             ).map(([connection, label]) => {
               const active = profile.connection === connection;
@@ -165,7 +183,9 @@ export function PrinterSettingsPanel({
                 <View style={{ flex: 1 }}>
                   <Text style={s.label}>Printer yang dipasangkan</Text>
                   <Text style={s.fieldHelp}>
-                    Daftar perangkat dari pengaturan Bluetooth Android.
+                    Daftar perangkat dari pengaturan Bluetooth Android. Pilih
+                    perangkat yang sama pada Pelanggan dan Bar jika keduanya
+                    memakai satu printer; dokumen dicetak bergantian.
                   </Text>
                 </View>
                 <Button
@@ -225,26 +245,90 @@ export function PrinterSettingsPanel({
               )}
             </View>
           ) : (
-            <View style={s.printerLanRow}>
-              <View style={{ flex: 1, minWidth: 220 }}>
-                <Input
-                  label="Alamat IP printer"
-                  value={profile.host}
-                  onChangeText={(host) => update({ host })}
-                  keyboardType="numbers-and-punctuation"
-                  placeholder="192.168.1.50"
-                  autoCapitalize="none"
+            <View style={s.printerFieldGroup}>
+              <View style={s.printerFieldHeading}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.label}>Printer di jaringan tablet</Text>
+                  <Text style={s.fieldHelp}>
+                    Hubungkan ke Wi-Fi yang sama. Pencarian tidak mencetak apa
+                    pun.
+                  </Text>
+                </View>
+                <Button
+                  title="Cari printer LAN"
+                  disabled={busy}
+                  onPress={onFindLan}
                 />
               </View>
-              <View style={{ width: 120 }}>
-                <Input
-                  label="Port"
-                  value={String(profile.port)}
-                  onChangeText={(port) => update({ port: Number(port) || 0 })}
-                  keyboardType="number-pad"
-                  maxLength={5}
-                />
-              </View>
+              {profile.host ? (
+                <Text style={s.fieldHelp}>
+                  Dipilih: {profile.host}:{profile.port}
+                </Text>
+              ) : null}
+              {lanPrinters.map((device) => {
+                const checked =
+                  profile.host === device.host && profile.port === device.port;
+                return (
+                  <Pressable
+                    key={`${device.host}:${device.port}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    onPress={() =>
+                      update({ host: device.host, port: device.port })
+                    }
+                    style={({ pressed }) => [
+                      s.printerChoice,
+                      checked && s.printerChoiceActive,
+                      pressed && s.pressed,
+                    ]}
+                  >
+                    <View style={[s.radioMark, checked && s.radioMarkActive]}>
+                      {checked ? <View style={s.radioMarkInner} /> : null}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.printerChoiceTitle}>{device.name}</Text>
+                      <Text style={s.fieldHelp}>
+                        {device.host}:{device.port} ·{' '}
+                        {device.source === 'mdns'
+                          ? 'Nama dari perangkat'
+                          : 'Port cetak terbuka'}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+              <Text style={s.fieldHelp}>
+                Lakukan tes cetak untuk memastikan perangkat yang dipilih benar.
+              </Text>
+              <Button
+                title={manualIp ? 'Tutup input IP' : 'Isi IP manual'}
+                onPress={() => setManualIp(!manualIp)}
+              />
+              {manualIp ? (
+                <View style={s.printerLanRow}>
+                  <View style={{ flex: 1, minWidth: 220 }}>
+                    <Input
+                      label="Alamat IP printer"
+                      value={profile.host}
+                      onChangeText={(host) => update({ host })}
+                      keyboardType="numbers-and-punctuation"
+                      placeholder="192.168.1.50"
+                      autoCapitalize="none"
+                    />
+                  </View>
+                  <View style={{ width: 120 }}>
+                    <Input
+                      label="Port"
+                      value={String(profile.port)}
+                      onChangeText={(port) =>
+                        update({ port: Number(port) || 0 })
+                      }
+                      keyboardType="number-pad"
+                      maxLength={5}
+                    />
+                  </View>
+                </View>
+              ) : null}
             </View>
           )}
         </View>
@@ -269,7 +353,11 @@ export function PrinterSettingsPanel({
                       accessibilityRole="radio"
                       accessibilityState={{ checked: active }}
                       onPress={() =>
-                        update({ paperWidth: paperWidth as 58 | 80 })
+                        update({
+                          paperWidth: paperWidth as 58 | 80,
+                          charactersPerLine: paperWidth === 80 ? 42 : 30,
+                          feedLines: paperWidth === 80 ? 3 : 7,
+                        })
                       }
                       style={({ pressed }) => [
                         s.compactOption,
@@ -319,6 +407,61 @@ export function PrinterSettingsPanel({
           </View>
         </View>
 
+        <View style={s.printerSection}>
+          <Button
+            title={
+              advanced ? 'Tutup penyesuaian kertas' : 'Sesuaikan hasil cetak'
+            }
+            onPress={() => setAdvanced(!advanced)}
+          />
+          {advanced ? (
+            <View style={s.printerFieldGroup}>
+              <Text style={s.fieldHelp}>
+                Ubah hanya jika teks melewati tepi atau bagian akhir struk
+                terlalu dekat dengan sobekan. Uji pada printer sebelum
+                digunakan.
+              </Text>
+              <View style={s.printerLanRow}>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label={`Karakter per baris (24–${profile.paperWidth === 80 ? 48 : 32})`}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    value={String(
+                      profile.charactersPerLine ??
+                        (profile.paperWidth === 80 ? 42 : 30),
+                    )}
+                    onChangeText={(text) =>
+                      update({ charactersPerLine: Number(text) })
+                    }
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="Jarak akhir (3–10 baris)"
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    value={String(
+                      profile.feedLines ?? (profile.paperWidth === 80 ? 3 : 7),
+                    )}
+                    onChangeText={(text) => update({ feedLines: Number(text) })}
+                  />
+                </View>
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        {target !== 'customer' ? (
+          <View style={s.printerSection}>
+            <Text style={s.printerSectionLabel}>Kategori menu</Text>
+            <Text style={s.fieldHelp}>
+              Pilih kategori bar dan dapur di Pengaturan kedai → Cetak tiga
+              tujuan. Tiket mengikuti kategori yang tersimpan di server,
+              termasuk pesanan dari tablet lain.
+            </Text>
+          </View>
+        ) : null}
         {target === 'staff' && categories.length > 0 ? (
           <View style={s.printerSection}>
             <Text style={s.printerSectionLabel}>Menu yang dicetak</Text>
@@ -377,8 +520,8 @@ export function PrinterSettingsPanel({
               ]
             : [
                 'Hubungkan TM-T82X dan tablet ke router yang sama.',
-                'Cari alamat IP printer dan tetapkan agar tidak berubah.',
-                'Masukkan IP dan port 9100, simpan, lalu lakukan tes cetak.',
+                'Pilih Cari printer LAN, lalu pilih perangkat yang ditemukan.',
+                'Simpan dan tes cetak. Jika tidak ditemukan, isi IP manual.',
               ]
           ).map((step, index) => (
             <View key={step} style={s.guideStep}>
@@ -394,7 +537,7 @@ export function PrinterSettingsPanel({
           <View style={{ flex: 1 }}>
             <Text style={s.printerSectionLabel}>Tes sebelum digunakan</Text>
             <Text style={s.fieldHelp}>
-              Mencetak satu lembar contoh ke printer ini.
+              Mengirim satu contoh, lalu periksa hasilnya pada kertas.
             </Text>
           </View>
           <Button
@@ -411,7 +554,7 @@ export function PrinterSettingsPanel({
         </Text>
         <Button
           primary
-          title={busy ? 'Menyimpan…' : 'Simpan perubahan'}
+          title={busy ? 'Tunggu…' : 'Simpan perubahan'}
           disabled={busy}
           onPress={onSave}
         />

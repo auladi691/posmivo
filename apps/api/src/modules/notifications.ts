@@ -335,7 +335,7 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
   for (const job of failed) {
     if (
       (job.target === 'customer' && !maySeeCustomer) ||
-      (job.target === 'staff' && !maySeeStaff)
+      (job.target !== 'customer' && !maySeeStaff)
     )
       continue;
     const key = `print-failed:${job.target}`;
@@ -345,9 +345,13 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
       kind: 'print_failed',
       title:
         job.target === 'customer'
-          ? 'Struk pelanggan gagal dicetak'
-          : 'Tiket staf gagal dicetak',
-      message: `${job.count} ${job.target === 'customer' ? 'struk pelanggan' : 'tiket staf'} belum tercetak. Periksa koneksi dan kertas printer, lalu coba cetak ulang.`,
+          ? 'Periksa cetak struk pelanggan'
+          : job.target === 'bar'
+            ? 'Periksa cetak tiket bar'
+            : job.target === 'kitchen'
+              ? 'Periksa cetak tiket dapur'
+              : 'Periksa cetak tiket staf',
+      message: `${job.count} ${job.target === 'customer' ? 'struk pelanggan' : job.target === 'bar' ? 'tiket bar' : job.target === 'kitchen' ? 'tiket dapur' : 'tiket staf'} perlu diperiksa. Lihat hasil kertas sebelum mencetak ulang agar tidak menggandakan struk.`,
       route: supervisors.includes(req.user.role) ? 'settings' : 'orders',
       priority: 'high',
       dedupeKey: key,

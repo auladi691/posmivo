@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
 import {
+  printerStations,
+  printTargetLabels,
+  type PrintTarget,
+} from '@pos/contracts';
+import { printerConnectionKey, serializePrinterWrite } from './printer-queue';
+import {
   getBondedDevices,
   isDirectPrinterAvailable,
   printBluetooth,
@@ -9,7 +15,7 @@ import {
 } from 'expo-pos-printer';
 export { buildEscPosDocument } from './escpos';
 
-export type PrinterTarget = 'customer' | 'staff';
+export type PrinterTarget = PrintTarget;
 export type PrinterConnection = 'bluetooth' | 'lan' | 'system';
 export type PrinterProfile = {
   enabled: boolean;
@@ -21,8 +27,32 @@ export type PrinterProfile = {
   port: number;
   copies: number;
   categoryIds: string[];
+  charactersPerLine?: number;
+  feedLines?: number;
 };
 export type PrinterSettings = Record<PrinterTarget, PrinterProfile>;
+
+export function validatePrinterSettings(settings: PrinterSettings) {
+  const paperWidths = new Map<string, number>();
+  for (const target of printerStations) {
+    const profile = settings[target];
+    if (!profile.enabled) continue;
+    const label = printTargetLabels[target];
+    if (profile.connection === 'bluetooth' && !profile.bluetoothAddress.trim())
+      throw new Error(`Pilih printer Bluetooth untuk ${label}.`);
+    if (profile.connection === 'lan' && !profile.host.trim())
+      throw new Error(`Isi alamat IP printer untuk ${label}.`);
+    const connection = printerConnectionKey(profile);
+    if (
+      paperWidths.has(connection) &&
+      paperWidths.get(connection) !== profile.paperWidth
+    )
+      throw new Error(
+        'Tujuan yang memakai printer yang sama harus menggunakan lebar kertas yang sama.',
+      );
+    paperWidths.set(connection, profile.paperWidth);
+  }
+}
 
 export const defaultPrinterSettings: PrinterSettings = {
   customer: {
@@ -47,6 +77,28 @@ export const defaultPrinterSettings: PrinterSettings = {
     copies: 1,
     categoryIds: [],
   },
+  bar: {
+    enabled: true,
+    name: 'Printer bar',
+    connection: 'bluetooth',
+    paperWidth: 58,
+    bluetoothAddress: '',
+    host: '',
+    port: 9100,
+    copies: 1,
+    categoryIds: [],
+  },
+  kitchen: {
+    enabled: true,
+    name: 'Printer dapur',
+    connection: 'lan',
+    paperWidth: 80,
+    bluetoothAddress: '',
+    host: '',
+    port: 9100,
+    copies: 1,
+    categoryIds: [],
+  },
 };
 
 const storageKey = (outletId: string) => `printer-settings-${outletId}`;
@@ -56,6 +108,12 @@ function validProfile(
   fallback: PrinterProfile,
 ): PrinterProfile {
   const profile = (value ?? {}) as Partial<PrinterProfile>;
+  const paperWidth =
+    profile.paperWidth === 80
+      ? 80
+      : profile.paperWidth === 58
+        ? 58
+        : fallback.paperWidth;
   return {
     enabled:
       typeof profile.enabled === 'boolean' ? profile.enabled : fallback.enabled,
@@ -65,14 +123,30 @@ function validProfile(
     )
       ? (profile.connection as PrinterConnection)
       : fallback.connection,
-    paperWidth: profile.paperWidth === 80 ? 80 : 58,
+    paperWidth,
     bluetoothAddress: String(profile.bluetoothAddress ?? ''),
     host: String(profile.host ?? ''),
     port:
       Number.isInteger(Number(profile.port)) && Number(profile.port) > 0
         ? Math.min(65535, Number(profile.port))
         : fallback.port,
-    copies: Math.max(1, Math.min(3, Number(profile.copies) || 1)),
+    copies: Math.max(1, Math.min(3, Math.floor(Number(profile.copies) || 1))),
+    charactersPerLine: Math.max(
+      24,
+      Math.min(
+        paperWidth === 80 ? 48 : 32,
+        Math.floor(
+          Number(profile.charactersPerLine) || (paperWidth === 80 ? 42 : 30),
+        ),
+      ),
+    ),
+    feedLines: Math.max(
+      3,
+      Math.min(
+        10,
+        Math.floor(Number(profile.feedLines) || (paperWidth === 80 ? 3 : 7)),
+      ),
+    ),
     categoryIds: Array.isArray(profile.categoryIds)
       ? profile.categoryIds.filter(
           (entry): entry is string => typeof entry === 'string',
@@ -89,6 +163,11 @@ export async function loadPrinterSettings(outletId: string) {
     return {
       customer: validProfile(value.customer, defaultPrinterSettings.customer),
       staff: validProfile(value.staff, defaultPrinterSettings.staff),
+      bar: validProfile(value.bar, defaultPrinterSettings.bar),
+      kitchen: validProfile(
+        value.kitchen ?? value.staff,
+        defaultPrinterSettings.kitchen,
+      ),
     };
   } catch {
     return defaultPrinterSettings;
@@ -101,7 +180,9 @@ export async function savePrinterSettings(
 ) {
   const normalized: PrinterSettings = {
     customer: validProfile(settings.customer, defaultPrinterSettings.customer),
-    staff: validProfile(settings.staff, defaultPrinterSettings.staff),
+    staff: validProfile(settings.kitchen, defaultPrinterSettings.staff),
+    bar: validProfile(settings.bar, defaultPrinterSettings.bar),
+    kitchen: validProfile(settings.kitchen, defaultPrinterSettings.kitchen),
   };
   await AsyncStorage.setItem(storageKey(outletId), JSON.stringify(normalized));
   return normalized;
@@ -156,12 +237,37 @@ export async function printDirect(profile: PrinterProfile, bytes: number[]) {
   if (profile.connection === 'lan') {
     if (!profile.host.trim())
       throw new Error('Alamat IP printer LAN belum diisi.');
-    return printLan(profile.host.trim(), profile.port, bytes);
+    return sendSafely(() =>
+      serializePrinterWrite(printerConnectionKey(profile), () =>
+        printLan(profile.host.trim(), profile.port, bytes),
+      ),
+    );
   }
   if (profile.connection === 'bluetooth') {
-    if (!profile.bluetoothAddress)
+    if (!profile.bluetoothAddress.trim())
       throw new Error('Pilih printer Bluetooth yang sudah dipasangkan.');
-    return printBluetooth(profile.bluetoothAddress, bytes);
+    return sendSafely(() =>
+      serializePrinterWrite(printerConnectionKey(profile), () =>
+        printBluetooth(profile.bluetoothAddress.trim().toUpperCase(), bytes),
+      ),
+    );
   }
   throw new Error('Gunakan dialog cetak sistem untuk profil ini.');
+}
+
+async function sendSafely(send: () => Promise<boolean>) {
+  try {
+    return await send();
+  } catch (cause) {
+    const error =
+      cause instanceof Error
+        ? cause
+        : new Error('Pengiriman printer terputus.');
+    throw Object.assign(error, {
+      deliveryState:
+        (cause as { code?: string })?.code === 'ERR_PRINT_NOT_SENT'
+          ? 'not_sent'
+          : 'unknown',
+    });
+  }
 }

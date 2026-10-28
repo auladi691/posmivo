@@ -91,6 +91,11 @@ export const settingsSchema = z.object({
     .default('Terima kasih. Sampai jumpa kembali.'),
   customerAutoPrint: z.boolean().default(false),
   staffAutoPrint: z.boolean().default(false),
+  productionPrintMode: z.enum(['combined', 'stations']).default('combined'),
+  barAutoPrint: z.boolean().default(false),
+  kitchenAutoPrint: z.boolean().default(false),
+  barCategoryIds: z.array(z.string().uuid()).max(100).default([]),
+  kitchenCategoryIds: z.array(z.string().uuid()).max(100).default([]),
   staffTicketTitle: z
     .string()
     .trim()

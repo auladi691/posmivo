@@ -7,18 +7,34 @@ export type BondedPrinter = {
 };
 
 type NativePrinterModule = {
+  discoverLanPrinters?(): Promise<LanPrinter[]>;
   getBondedDevices(): Promise<BondedPrinter[]>;
   printLan(host: string, port: number, bytes: number[]): Promise<boolean>;
   printBluetooth(address: string, bytes: number[]): Promise<boolean>;
 };
 
-const native = requireOptionalNativeModule<NativePrinterModule>('ExpoPosPrinter');
+export type LanPrinter = {
+  name: string;
+  host: string;
+  port: number;
+  source: 'mdns' | 'scan';
+};
+export async function discoverLanPrinters() {
+  if (!native?.discoverLanPrinters)
+    throw new Error('Pasang APK Halmit terbaru untuk mencari printer LAN.');
+  return native.discoverLanPrinters();
+}
+
+const native =
+  requireOptionalNativeModule<NativePrinterModule>('ExpoPosPrinter');
 
 export const isDirectPrinterAvailable = () => Boolean(native);
 
 export async function getBondedDevices() {
   if (!native)
-    throw new Error('Gunakan build Android Halmit untuk menghubungkan printer.');
+    throw new Error(
+      'Gunakan build Android Halmit untuk menghubungkan printer.',
+    );
   return native.getBondedDevices();
 }
 

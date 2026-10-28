@@ -3,6 +3,8 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import { printerAgentMessage } from './agent-error';
 import { APP_VERSION, WEB_URL } from './web-bridge';
+import { recoverDelivery, runDelivery } from './print-delivery';
+import { printTargets, printerStations } from '@pos/contracts';
 import {
   buildEscPosDocument,
   directPrintingAvailable,
@@ -21,14 +23,21 @@ export type Row = Record<string, any>;
  * user created by logging in on the web UI is reused here without exposing
  * or duplicating the token.
  */
-export async function webApi(path: string, method = 'GET', body?: unknown) {
+export async function webApi(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  requestKey?: string,
+) {
   const response = await fetch(`${WEB_URL}/api${path}`, {
     method,
     credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(method !== 'GET' ? { 'Idempotency-Key': Crypto.randomUUID() } : {}),
+      ...(method !== 'GET'
+        ? { 'Idempotency-Key': requestKey ?? Crypto.randomUUID() }
+        : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(20000),
@@ -37,6 +46,7 @@ export async function webApi(path: string, method = 'GET', body?: unknown) {
   if (!response.ok)
     throw Object.assign(new Error(data.message ?? 'Permintaan gagal.'), {
       status: response.status,
+      code: data.code,
     });
   return data;
 }
@@ -74,8 +84,8 @@ export async function registerDevice(outletId: string) {
 
 export function readyTargets(settings: PrinterSettings) {
   if (!directPrintingAvailable()) return [] as PrinterTarget[];
-  return (['customer', 'staff'] as const).filter((target) => {
-    const profile = settings[target];
+  return printTargets.filter((target) => {
+    const profile = settings[target === 'staff' ? 'kitchen' : target];
     return (
       profile.enabled &&
       profile.connection !== 'system' &&
@@ -90,26 +100,45 @@ export async function printDocument(
   target: PrinterTarget,
   job: Row,
 ) {
-  const profile = settings[target];
+  const profile = settings[target === 'staff' ? 'kitchen' : target];
   let receipt: Row | undefined =
     job.kind === 'test'
       ? undefined
       : await webApi(`/sales/${job.order_id}/receipt`);
-  if (receipt && target === 'staff') {
+  if (receipt && target !== 'customer') {
     const payload = (job.payload ?? {}) as Row;
-    if (!Array.isArray(payload.itemIds) || !payload.itemIds.length)
+    if (!Array.isArray(payload.itemIds) || !payload.itemIds.length) {
+      const categories = new Set<string>(
+        (receipt.printRouting ?? receipt.order?.receipt_settings)?.[
+          `${target}CategoryIds`
+        ] ?? [],
+      );
+      const itemIds = receipt.items
+        .filter(
+          (item: Row) => target === 'staff' || categories.has(item.category_id),
+        )
+        .map((item: Row) => item.id);
+      if (!itemIds.length)
+        throw new Error(
+          'Tidak ada menu untuk tujuan cetak ini. Periksa kategori bar/dapur.',
+        );
       job = {
         ...job,
         payload: {
           ...payload,
-          itemIds: receipt.items.map((item: Row) => item.id),
+          itemIds,
           title:
             payload.title ??
-            receipt.order?.receipt_settings?.staffTicketTitle ??
-            'TIKET STAF',
+            (target === 'staff'
+              ? (receipt.order?.receipt_settings?.staffTicketTitle ??
+                'TIKET STAF')
+              : target === 'bar'
+                ? 'TIKET BAR'
+                : 'TIKET DAPUR'),
         },
       };
-    if (profile.categoryIds.length) {
+    }
+    if (target === 'staff' && profile.categoryIds.length) {
       const allowed = new Set(profile.categoryIds);
       receipt = {
         ...receipt,
@@ -117,17 +146,32 @@ export async function printDocument(
           allowed.has(item.category_id),
         ),
       };
-      if (!receipt.items.length) return false;
+      if (!receipt.items.length)
+        throw new Error(
+          'Tidak ada menu yang sesuai dengan kategori tiket staf.',
+        );
     }
   }
   const bytes = buildEscPosDocument({
     target,
     paperWidth: profile.paperWidth,
+    charactersPerLine: profile.charactersPerLine,
+    feedLines: profile.feedLines,
     job,
     receipt,
   });
-  for (let copy = 0; copy < profile.copies; copy += 1)
-    await printDirect(profile, bytes);
+  let completedCopies = 0;
+  try {
+    for (let copy = 0; copy < profile.copies; copy += 1) {
+      await printDirect(profile, bytes);
+      completedCopies++;
+    }
+  } catch (cause) {
+    const error =
+      cause instanceof Error ? cause : new Error('Pengiriman cetak gagal.');
+    if (completedCopies) Object.assign(error, { deliveryState: 'unknown' });
+    throw error;
+  }
   return true;
 }
 
@@ -204,21 +248,26 @@ export function startPrintAgent(onStatus: (status: AgentStatus) => void) {
       heartbeatAt = 0;
     }
     if (Date.now() - heartbeatAt > 15000) {
-      await webApi('/print-agent/heartbeat', 'POST', {
+      const heartbeat = await webApi('/print-agent/heartbeat', 'POST', {
         deviceId,
         appVersion: APP_VERSION,
-        status:
-          targets.length === 2
-            ? 'ready'
-            : targets.length
-              ? 'degraded'
-              : 'offline',
+        status: printerStations.every((target) => targets.includes(target))
+          ? 'ready'
+          : targets.length
+            ? 'degraded'
+            : 'offline',
         lastError: status.message.slice(0, 500),
         printers: {
           customer: printerState(settings.customer),
-          staff: printerState(settings.staff),
+          staff: printerState(settings.kitchen),
+          bar: printerState(settings.bar),
+          kitchen: printerState(settings.kitchen),
         },
       });
+      if (heartbeat.deliveryProtocol !== 2)
+        throw new Error(
+          'Perbarui layanan cetak server sebelum memakai APK ini.',
+        );
       heartbeatAt = Date.now();
     }
     publish({
@@ -228,6 +277,18 @@ export function startPrintAgent(onStatus: (status: AgentStatus) => void) {
       online: targets.length > 0,
       targets,
     });
+    const recovery = await recoverDelivery(outletId, deviceId, webApi);
+    if (recovery) {
+      publish({
+        message:
+          recovery === 'sent'
+            ? ''
+            : 'Hasil cetak belum pasti. Periksa kertas di printer.',
+        ...(recovery === 'sent'
+          ? { lastPrintedAt: new Date().toISOString() }
+          : {}),
+      });
+    }
     if (!targets.length) return 5000;
     const claimed = await webApi('/print-jobs/claim', 'POST', {
       deviceId,
@@ -235,23 +296,22 @@ export function startPrintAgent(onStatus: (status: AgentStatus) => void) {
     });
     const job = claimed.job as Row | null;
     if (!job) return 3000;
-    try {
-      await printDocument(settings, job.target, job);
-      await webApi(`/print-jobs/${job.id}/complete`, 'POST', { deviceId });
-      publish({ message: '', lastPrintedAt: new Date().toISOString() });
-    } catch (error) {
-      const message = (error as Error).message;
-      publish({ message });
-      try {
-        await webApi(`/print-jobs/${job.id}/fail`, 'POST', {
-          deviceId,
-          error: message.slice(0, 500),
-        });
-      } catch {
-        // The server reclaims a processing job after the claim timeout.
-      }
-      heartbeatAt = 0;
-    }
+    const result = await runDelivery(
+      outletId,
+      deviceId,
+      job.id,
+      () => printDocument(settings, job.target, job),
+      webApi,
+    );
+    publish({
+      message:
+        result === 'sent'
+          ? ''
+          : result === 'unknown'
+            ? 'Pengiriman terputus. Periksa kertas sebelum mencetak ulang.'
+            : 'Printer belum menerima data. Periksa koneksinya.',
+      ...(result === 'sent' ? { lastPrintedAt: new Date().toISOString() } : {}),
+    });
     return 500;
   };
 

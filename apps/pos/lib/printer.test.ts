@@ -2,6 +2,127 @@ import { describe, expect, it } from 'vitest';
 import { buildEscPosDocument } from './escpos';
 
 describe('dokumen ESC/POS', () => {
+  it('preserves long menu names and full amounts instead of truncating the left or right column', () => {
+    const bytes = buildEscPosDocument({
+      target: 'customer',
+      paperWidth: 58,
+      charactersPerLine: 24,
+      feedLines: 10,
+      job: { kind: 'receipt' },
+      receipt: {
+        order: {
+          order_number: 'K-01',
+          created_at: '2026-10-28T00:00:00Z',
+          receipt_settings: { name: 'HALMIT' },
+          subtotal: 1234567890,
+          grand_total: 1234567890,
+        },
+        items: [
+          {
+            quantity: 1,
+            product_name_snapshot:
+              'Signature Caramel Coffee Extra Large With Oat Milk',
+            line_total: 1234567890,
+          },
+        ],
+        payments: [],
+      },
+    });
+    const text = String.fromCharCode(...bytes);
+    expect(text.replace(/\s+/g, ' ')).toContain(
+      '1x Signature Caramel Coffee Extra Large With Oat Milk',
+    );
+    expect(text).toContain('Rp 1.234.567.890');
+    expect(bytes.slice(-10)).toEqual(Array(10).fill(10));
+    expect(bytes).not.toContain(12);
+  });
+  it.each([58, 80] as const)(
+    'keeps a long customer receipt continuous on %s mm paper',
+    (paperWidth) => {
+      const bytes = buildEscPosDocument({
+        target: 'customer',
+        paperWidth,
+        job: { kind: 'receipt', payload: {} },
+        receipt: {
+          order: {
+            order_number: 'LONG-01',
+            created_at: '2026-10-28T00:00:00Z',
+            order_type: 'takeaway',
+            subtotal: 500000,
+            grand_total: 500000,
+            receipt_settings: { name: 'HALMIT', receiptFooter: 'AKHIR STRUK' },
+          },
+          items: Array.from({ length: 50 }, (_, index) => ({
+            id: `item-${index}`,
+            quantity: 1,
+            product_name_snapshot: `Menu ${index + 1}`,
+            line_total: 10000,
+          })),
+          payments: [{ method: 'cash', amount: 500000, tendered: 500000 }],
+        },
+      });
+      const positions = (command: number[]) =>
+        bytes.flatMap((_, index) =>
+          command.every((byte, offset) => bytes[index + offset] === byte)
+            ? [index]
+            : [],
+        );
+      expect(positions([27, 64])).toEqual([0]);
+      expect(positions([29, 86])).toEqual(
+        paperWidth === 80 ? [bytes.length - 4] : [],
+      );
+      expect(bytes).not.toContain(12);
+      const text = String.fromCharCode(...bytes);
+      for (let index = 1; index <= 50; index++)
+        expect(text).toContain(`1x Menu ${index}`);
+      expect(text).toContain('AKHIR STRUK');
+    },
+  );
+  it.each(['bar', 'kitchen'] as const)(
+    'prints only assigned %s items without payment amounts',
+    (target) => {
+      const output = buildEscPosDocument({
+        target,
+        paperWidth: target === 'bar' ? 58 : 80,
+        job: { kind: 'ticket', payload: { itemIds: ['assigned'] } },
+        receipt: {
+          order: {
+            order_number: 'M-01',
+            created_at: '2026-10-28T00:00:00Z',
+            order_type: 'dine_in',
+            table_number: '5',
+            guest_count: 2,
+            customer_name: 'UAT',
+            grand_total: 60000,
+            receipt_settings: {},
+          },
+          items: [
+            {
+              id: 'assigned',
+              product_name_snapshot: 'Assigned menu',
+              quantity: 1,
+              note: 'No sugar',
+              line_total: 30000,
+            },
+            {
+              id: 'other',
+              product_name_snapshot: 'Other station',
+              quantity: 1,
+              line_total: 30000,
+            },
+          ],
+        },
+      });
+      const text = String.fromCharCode(...output);
+      expect(text).toContain(target === 'bar' ? 'TIKET BAR' : 'TIKET DAPUR');
+      expect(text).toContain('Assigned menu');
+      expect(text).toContain('No sugar');
+      expect(text).toContain('MEJA 5');
+      expect(text).not.toContain('Other station');
+      expect(text).not.toContain('Rp');
+      expect(text).not.toContain('TOTAL');
+    },
+  );
   it('membuat tiket staf hanya untuk item yang ditugaskan', () => {
     const bytes = buildEscPosDocument({
       target: 'staff',

@@ -3,6 +3,12 @@ import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
 import { paymentSourceLabel } from '../../payment-options';
+import { printTargetLabels, type PrintTarget } from '@pos/contracts';
+import { useDirectPrint } from '../../direct-print';
+import {
+  receiptItemsForTarget,
+  receiptPrintTargets,
+} from '../../receipt-items';
 export default function Receipt({
   params,
 }: {
@@ -16,9 +22,15 @@ export default function Receipt({
     [queryReady, setQueryReady] = useState(false),
     [ticketItemIds, setTicketItemIds] = useState<string[]>([]);
   const printStarted = useRef(false);
+  const directPrint = useDirectPrint();
+  const [productionTarget, setProductionTarget] = useState<
+    'staff' | 'bar' | 'kitchen'
+  >('staff');
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    setTicket(query.get('view') === 'staff');
+    const target = query.get('view');
+    setTicket(['staff', 'bar', 'kitchen'].includes(target ?? ''));
+    if (target === 'bar' || target === 'kitchen') setProductionTarget(target);
     setAutoPrint(query.get('autoprint') === '1');
     setTicketItemIds((query.get('items') ?? '').split(',').filter(Boolean));
     setQueryReady(true);
@@ -28,28 +40,50 @@ export default function Receipt({
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id]);
+  const routing = data?.printRouting ?? data?.order.receipt_settings ?? {};
+  const productionTargets = receiptPrintTargets(
+    data?.items ?? [],
+    routing,
+    ticketItemIds,
+  ).filter((target) => target !== 'customer');
+  const effectiveProductionTarget = productionTargets.includes(productionTarget)
+    ? productionTarget
+    : productionTargets[0];
+  const printTarget: PrintTarget =
+    ticket && effectiveProductionTarget
+      ? effectiveProductionTarget
+      : 'customer';
   useEffect(() => {
     if (!data || !queryReady || !autoPrint || printStarted.current) return;
     printStarted.current = true;
-    const printWhenReady = async () => {
-      await document.fonts?.ready;
-      await Promise.all(
-        Array.from(document.images).map(
-          (image) =>
-            image.complete ||
-            new Promise<void>((resolve) => {
-              image.addEventListener('load', () => resolve(), { once: true });
-              image.addEventListener('error', () => resolve(), { once: true });
-            }),
-        ),
-      );
-      window.addEventListener('afterprint', () => window.close(), {
-        once: true,
-      });
-      requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
-    };
-    void printWhenReady();
-  }, [autoPrint, data, queryReady]);
+    const target = printTarget;
+    if (ticket && target === 'customer') return;
+    if (ticket && productionTarget !== 'staff' && target !== productionTarget)
+      return;
+    const scopedItems = receiptItemsForTarget(
+      data.items,
+      target,
+      routing,
+      ticketItemIds,
+    );
+    if (target !== 'customer' && !scopedItems.length) return;
+    void directPrint.send(
+      id,
+      target,
+      target === 'customer' ? [] : scopedItems.map((item) => item.id),
+    );
+  }, [
+    autoPrint,
+    data,
+    queryReady,
+    ticket,
+    productionTarget,
+    printTarget,
+    routing,
+    ticketItemIds,
+    id,
+    directPrint.send,
+  ]);
   if (error)
     return (
       <main className="receiptPage">
@@ -61,26 +95,71 @@ export default function Receipt({
   const { order: o, items, payments } = data;
   const s = o.receipt_settings;
   const outletName = o.outlet_name !== s.name ? o.outlet_name : '';
-  const visibleItems =
-    ticket && ticketItemIds.length
-      ? items.filter((item: Row) => ticketItemIds.includes(item.id))
-      : items;
+  const isProductionTicket = printTarget !== 'customer';
+  const visibleItems = receiptItemsForTarget(
+    items,
+    printTarget,
+    routing,
+    ticketItemIds,
+  );
   return (
     <main
       className="receiptPage"
       style={brandTheme(s?.accentColor) as React.CSSProperties}
     >
       <div className="printActions">
-        <button onClick={() => window.print()}>Cetak / simpan PDF</button>
-        <button onClick={() => setTicket(!ticket)}>
-          {ticket ? 'Struk pelanggan' : 'Tiket staf'}
+        <button
+          disabled={
+            directPrint.busy || (isProductionTicket && !visibleItems.length)
+          }
+          onClick={() =>
+            void directPrint.send(
+              id,
+              printTarget,
+              isProductionTicket ? visibleItems.map((item) => item.id) : [],
+            )
+          }
+        >
+          {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
         </button>
+        {productionTargets.length > 0 && (
+          <button
+            onClick={() => {
+              if (!ticket && effectiveProductionTarget)
+                setProductionTarget(effectiveProductionTarget);
+              setTicket(!ticket);
+            }}
+          >
+            {isProductionTicket
+              ? 'Struk pelanggan'
+              : productionTargets.length > 1
+                ? 'Tiket bar / dapur'
+                : printTargetLabels[productionTargets[0]!]}
+          </button>
+        )}
+        {isProductionTicket && routing.productionPrintMode === 'stations' && (
+          <select
+            aria-label="Tujuan tiket produksi"
+            value={effectiveProductionTarget}
+            onChange={(event) =>
+              setProductionTarget(event.target.value as 'bar' | 'kitchen')
+            }
+          >
+            {productionTargets.map((target) => (
+              <option key={target} value={target}>
+                {printTargetLabels[target]}
+              </option>
+            ))}
+          </select>
+        )}
         <a href="/">Kembali ke kedai</a>
       </div>
-      <article className="receipt">
-        {!ticket && s.logoUrl && <img src={s.logoUrl} alt="Logo kedai" />}
+      <article className="receipt" data-print-target={printTarget}>
+        {!isProductionTicket && s.logoUrl && (
+          <img src={s.logoUrl} alt="Logo kedai" />
+        )}
         <h1>{s.name}</h1>
-        {!ticket && (outletName || s.address) && (
+        {!isProductionTicket && (outletName || s.address) && (
           <p>
             {outletName}
             {outletName && s.address && <br />}
@@ -89,8 +168,10 @@ export default function Receipt({
         )}
         <hr />
         <h2>
-          {ticket
-            ? s.staffTicketTitle || 'TIKET DAPUR / BARISTA'
+          {isProductionTicket
+            ? printTarget === 'staff'
+              ? s.staffTicketTitle || 'TIKET DAPUR / BARISTA'
+              : printTargetLabels[printTarget].toUpperCase()
             : o.status === 'paid'
               ? 'STRUK PEMBAYARAN'
               : 'TAGIHAN SEMENTARA'}
@@ -99,7 +180,7 @@ export default function Receipt({
           {o.order_number}
           <br />
           {date(o.created_at)}
-          {ticket && (
+          {isProductionTicket && (
             <>
               <br />
               Petugas: {o.display_name}
@@ -117,7 +198,7 @@ export default function Receipt({
             <>
               <br />
               Meja: {o.table_number}
-              {ticket && (
+              {isProductionTicket && (
                 <>
                   <br />
                   Tamu: {o.guest_count}
@@ -127,6 +208,9 @@ export default function Receipt({
           )}
         </p>
         <hr />
+        {isProductionTicket && !visibleItems.length && (
+          <p role="status">Tidak ada menu untuk tiket ini.</p>
+        )}
         {visibleItems.map((i: Row) => (
           <div className="receiptItem" key={i.id}>
             <div>
@@ -138,7 +222,7 @@ export default function Receipt({
               )}
               {i.note && <small>Catatan: {i.note}</small>}
             </div>
-            {!ticket && <span>{rupiah(i.line_total)}</span>}
+            {!isProductionTicket && <span>{rupiah(i.line_total)}</span>}
           </div>
         ))}
         {o.note && (
@@ -146,7 +230,7 @@ export default function Receipt({
             <strong>Catatan:</strong> {o.note}
           </p>
         )}
-        {!ticket && (
+        {!isProductionTicket && (
           <>
             <hr />
             <div className="receiptTotals">

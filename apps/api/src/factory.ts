@@ -62,7 +62,16 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
     const message =
       error instanceof Error ? error.message : 'Terjadi kesalahan internal.';
     return reply.code(statusCode).send({
-      code: statusCode < 500 ? 'REQUEST_FAILED' : 'INTERNAL_ERROR',
+      code:
+        statusCode === 409 &&
+        typeof error === 'object' &&
+        error !== null &&
+        'publicCode' in error &&
+        error.publicCode === 'PRINT_RESULT_UNCERTAIN'
+          ? 'PRINT_RESULT_UNCERTAIN'
+          : statusCode < 500
+            ? 'REQUEST_FAILED'
+            : 'INTERNAL_ERROR',
       message: statusCode < 500 ? message : 'Terjadi kesalahan internal.',
     });
   });

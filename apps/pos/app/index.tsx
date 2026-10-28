@@ -15,14 +15,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Print from 'expo-print';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
-import type { BondedPrinter } from 'expo-pos-printer';
+import {
+  discoverLanPrinters,
+  type BondedPrinter,
+  type LanPrinter,
+} from 'expo-pos-printer';
 import { Button, s } from '../lib/ui';
 import { PrinterSettingsPanel } from '../lib/printer-settings';
+import { printTargetLabels } from '@pos/contracts';
 import {
   defaultPrinterSettings,
   loadPrinterSettings,
   pairedBluetoothPrinters,
   savePrinterSettings,
+  validatePrinterSettings,
   type PrinterSettings,
   type PrinterTarget,
 } from '../lib/printer';
@@ -42,6 +48,7 @@ import {
   injectedBeforeLoad,
   parseBridgeMessage,
   WEB_URL,
+  APP_VERSION,
   withBaseHref,
 } from '../lib/web-bridge';
 
@@ -61,6 +68,7 @@ export default function HalmitWebApp() {
   const [settings, setSettings] = useState<PrinterSettings>(
     defaultPrinterSettings,
   );
+  const [lanPrinters, setLanPrinters] = useState<LanPrinter[]>([]);
   const [paired, setPaired] = useState<BondedPrinter[]>([]);
   const [categories, setCategories] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -178,19 +186,20 @@ export default function HalmitWebApp() {
   const findBluetooth = () =>
     withBusy(async () => setPaired(await pairedBluetoothPrinters()));
 
+  const findLan = () =>
+    withBusy(async () => {
+      const devices = await discoverLanPrinters();
+      setLanPrinters(devices);
+      setNotice(
+        devices.length
+          ? `${devices.length} perangkat ditemukan. Pilih lalu lakukan tes cetak.`
+          : 'Belum ditemukan. Pastikan tablet dan printer pada jaringan yang sama, atau isi IP manual.',
+      );
+    });
+
   const saveSettings = () =>
     withBusy(async () => {
-      const { customer, staff } = settings;
-      for (const [label, profile] of [
-        ['struk pelanggan', customer],
-        ['tiket staf', staff],
-      ] as const) {
-        if (!profile.enabled) continue;
-        if (profile.connection === 'bluetooth' && !profile.bluetoothAddress)
-          throw new Error(`Pilih printer Bluetooth untuk ${label}.`);
-        if (profile.connection === 'lan' && !profile.host.trim())
-          throw new Error(`Isi alamat IP printer untuk ${label}.`);
-      }
+      validatePrinterSettings(settings);
       const outletId = agentStatus.outletId || 'default';
       setSettings(await savePrinterSettings(outletId, settings));
       agent.current?.refresh();
@@ -206,7 +215,7 @@ export default function HalmitWebApp() {
           createdAt: new Date().toISOString(),
         },
       });
-      setNotice(`${settings[target].name} berhasil mencetak halaman tes.`);
+      setNotice('Data tes terkirim. Periksa hasil kertas pada printer.');
     });
 
   async function systemPrint(html: string) {
@@ -233,20 +242,36 @@ export default function HalmitWebApp() {
         await systemPrint(message.html);
         return;
       }
-      const outletId = agentStatus.outletId;
-      const current = outletId
-        ? await loadPrinterSettings(outletId)
-        : defaultPrinterSettings;
-      if (readyTargets(current).includes(message.target)) {
-        await printDocument(current, message.target, {
-          kind: message.target === 'staff' ? 'ticket' : 'receipt',
-          order_id: message.orderId,
-          payload: { itemIds: message.itemIds },
-        });
-        toast(
-          `${message.target === 'staff' ? 'Tiket staf' : 'Struk'} dikirim ke ${current[message.target].name}.`,
+      const body = { target: message.target, itemIds: message.itemIds ?? [] };
+      try {
+        await webApi(
+          `/sales/${encodeURIComponent(message.orderId)}/print`,
+          'POST',
+          body,
         );
-      } else await systemPrint(message.html);
+        toast(`${printTargetLabels[message.target]} masuk antrean cetak.`);
+      } catch (cause) {
+        if ((cause as Row).code !== 'PRINT_RESULT_UNCERTAIN') throw cause;
+        Alert.alert(
+          'Periksa hasil cetak sebelumnya',
+          'Sebagian atau seluruh struk mungkin sudah keluar. Cetak ulang hanya jika hasil kertas belum lengkap.',
+          [
+            { text: 'Batal', style: 'cancel' },
+            {
+              text: 'Cetak ulang',
+              onPress: () => {
+                void webApi(
+                  `/sales/${encodeURIComponent(message.orderId)}/print`,
+                  'POST',
+                  { ...body, confirmDuplicate: true },
+                )
+                  .then(() => toast('Permintaan cetak ulang masuk antrean.'))
+                  .catch((error) => toast((error as Error).message));
+              },
+            },
+          ],
+        );
+      }
     } catch (error) {
       toast(`Gagal mencetak: ${(error as Error).message}`);
     } finally {
@@ -344,7 +369,7 @@ export default function HalmitWebApp() {
         overScrollMode="never"
         pullToRefreshEnabled={false}
         mixedContentMode="never"
-        applicationNameForUserAgent="HalmitPOS/0.2.1"
+        applicationNameForUserAgent={`HalmitPOS/${APP_VERSION}`}
       />
       <Modal
         visible={settingsOpen}
@@ -362,11 +387,8 @@ export default function HalmitWebApp() {
                 <Text style={s.printerDialogSubtitle}>
                   {agentStatus.online
                     ? `Layanan cetak aktif · ${agentStatus.targets
-                        .map((target) =>
-                          target === 'customer'
-                            ? 'struk pelanggan'
-                            : 'tiket staf',
-                        )
+                        .filter((target) => target !== 'staff')
+                        .map((target) => printTargetLabels[target])
                         .join(' & ')}`
                     : agentStatus.canPrint
                       ? 'Layanan cetak menunggu printer dikonfigurasi.'
@@ -401,6 +423,8 @@ export default function HalmitWebApp() {
             <PrinterSettingsPanel
               value={settings}
               paired={paired}
+              lanPrinters={lanPrinters}
+              onFindLan={() => void findLan()}
               categories={categories}
               busy={busy}
               onChange={setSettings}

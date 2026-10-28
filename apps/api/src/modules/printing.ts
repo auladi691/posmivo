@@ -2,20 +2,40 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
+import { printTargets, type PrintTarget } from '@pos/contracts';
 import { audit, fail, id, mutate, permission, routeId } from '../core.js';
 
 export type AutomaticPrintSettings = {
   customerAutoPrint: boolean;
   staffAutoPrint: boolean;
   staffTicketTitle: string;
+  productionPrintMode?: 'combined' | 'stations';
+  barAutoPrint?: boolean;
+  kitchenAutoPrint?: boolean;
+  barCategoryIds?: string[];
+  kitchenCategoryIds?: string[];
 };
 
 export type PrintJobSpec = {
-  target: 'customer' | 'staff';
+  target: PrintTarget;
   kind: 'receipt' | 'ticket';
   idempotencyKey: string;
   payload: Record<string, unknown>;
 };
+
+export async function requireStationPrintSchema(sql: Sql) {
+  const [constraint] = await sql`select pg_get_constraintdef(oid) as definition
+    from pg_constraint where conrelid=to_regclass('public.print_jobs')
+    and conname='print_jobs_target_check'`;
+  if (
+    !constraint?.definition?.includes("'bar'") ||
+    !constraint.definition.includes("'kitchen'")
+  )
+    fail(
+      409,
+      'Pembaruan tiga printer belum terpasang pada database. Terapkan migrasi printer sebelum mengaktifkan mode ini.',
+    );
+}
 
 export function buildAutomaticPrintJobs(options: {
   orderId: string;
@@ -23,6 +43,7 @@ export function buildAutomaticPrintJobs(options: {
   settings: AutomaticPrintSettings;
   customer?: boolean;
   staffItemIds?: string[];
+  productionItems?: { id: string; categoryId: string }[];
 }): PrintJobSpec[] {
   const jobs: PrintJobSpec[] = [];
   const itemIds = [...new Set(options.staffItemIds ?? [])].sort();
@@ -36,7 +57,36 @@ export function buildAutomaticPrintJobs(options: {
         orderNumber: options.orderNumber,
       },
     });
-  if (itemIds.length && options.settings.staffAutoPrint)
+  if (options.settings.productionPrintMode === 'stations') {
+    for (const target of ['bar', 'kitchen'] as const) {
+      if (!options.settings[`${target}AutoPrint`]) continue;
+      const categories = new Set(
+        options.settings[`${target}CategoryIds`] ?? [],
+      );
+      const routed = [
+        ...new Set(
+          (options.productionItems ?? [])
+            .filter(
+              (item) =>
+                itemIds.includes(item.id) && categories.has(item.categoryId),
+            )
+            .map((item) => item.id),
+        ),
+      ].sort();
+      if (!routed.length) continue;
+      jobs.push({
+        target,
+        kind: 'ticket',
+        idempotencyKey: `${target}:${options.orderId}:${routed.join(',')}`,
+        payload: {
+          orderId: options.orderId,
+          orderNumber: options.orderNumber,
+          itemIds: routed,
+          title: target === 'bar' ? 'TIKET BAR' : 'TIKET DAPUR',
+        },
+      });
+    }
+  } else if (itemIds.length && options.settings.staffAutoPrint)
     jobs.push({
       target: 'staff',
       kind: 'ticket',
@@ -56,7 +106,17 @@ export async function enqueueAutomaticPrintJobs(
   req: FastifyRequest,
   options: Parameters<typeof buildAutomaticPrintJobs>[0],
 ) {
-  const jobs = buildAutomaticPrintJobs(options);
+  let productionItems: { id: string; categoryId: string }[] = [];
+  if (
+    options.settings.productionPrintMode === 'stations' &&
+    options.staffItemIds?.length
+  ) {
+    productionItems =
+      (await tx`select oi.id,p.category_id as "categoryId" from order_items oi
+      join products p on p.id=oi.product_id where oi.order_id=${options.orderId}
+      and oi.id in ${tx(options.staffItemIds)}`) as typeof productionItems;
+  }
+  const jobs = buildAutomaticPrintJobs({ ...options, productionItems });
   if (!jobs.length) return 0;
   const [table] = await tx`select to_regclass('public.print_jobs') as name`;
   if (!table?.name) return 0;
@@ -88,12 +148,155 @@ const agentSchema = z.object({
   lastError: z.string().trim().max(500).default(''),
   printers: z.object({
     customer: printerState,
-    staff: printerState,
+    staff: printerState.optional(),
+    bar: printerState.optional(),
+    kitchen: printerState.optional(),
   }),
 });
 
 export const printingRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
+  const requireReprintConfirmation = (state: unknown, confirmed: boolean) => {
+    if (state === 'unknown' && !confirmed)
+      throw Object.assign(
+        new Error(
+          'Hasil cetak sebelumnya belum pasti. Periksa kertas sebelum mencetak ulang agar tidak menggandakan struk.',
+        ),
+        { statusCode: 409, publicCode: 'PRINT_RESULT_UNCERTAIN' },
+      );
+  };
+  app.get('/print-jobs/:id', async (req) => {
+    permission(req, 'sales.create');
+    const [job] =
+      await app.sql`select id,status,delivery_state from print_jobs where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}`;
+    if (!job) fail(404, 'Tugas cetak tidak ditemukan.');
+    return job;
+  });
+
+  app.post('/sales/:id/print', async (req) => {
+    permission(req, 'sales.create');
+    const data = z
+      .object({
+        target: z.enum(printTargets),
+        itemIds: z.array(id).max(200).default([]),
+        confirmDuplicate: z.boolean().default(false),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [order] =
+        await tx`select id,order_number from orders where id=${routeId(req)}
+        and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}`;
+      if (!order) fail(404, 'Pesanan tidak ditemukan.');
+      if (data.target === 'bar' || data.target === 'kitchen')
+        await requireStationPrintSchema(tx);
+      const [organization] =
+        await tx`select settings from organizations where id=${req.user.organizationId}`;
+      const settings = (organization?.settings ?? {}) as AutomaticPrintSettings;
+      const stationMode = settings.productionPrintMode === 'stations';
+      if ((data.target === 'bar' || data.target === 'kitchen') && !stationMode)
+        fail(
+          409,
+          'Aktifkan pemisahan bar dan dapur pada pengaturan printer terlebih dahulu.',
+        );
+      if (data.target === 'staff' && stationMode)
+        fail(400, 'Pilih tiket bar atau tiket dapur untuk pesanan ini.');
+      if (data.target === 'customer' && data.itemIds.length)
+        fail(400, 'Struk pelanggan mencakup seluruh pesanan.');
+      let itemIds: string[] = [];
+      if (data.target !== 'customer') {
+        const items = await tx`select oi.id,p.category_id from order_items oi
+          join products p on p.id=oi.product_id where oi.order_id=${order.id}`;
+        const categories = new Set(
+          data.target === 'staff'
+            ? []
+            : (settings[`${data.target}CategoryIds`] ?? []),
+        );
+        const eligible = items.filter(
+          (item) =>
+            data.target === 'staff' ||
+            categories.has(item.category_id as string),
+        );
+        const selected = new Set(data.itemIds);
+        itemIds = eligible
+          .filter((item) => !selected.size || selected.has(item.id as string))
+          .map((item) => item.id as string)
+          .sort();
+        if (selected.size && itemIds.length !== selected.size)
+          fail(
+            400,
+            'Item cetak harus berasal dari pesanan dan kategori tujuan yang dipilih.',
+          );
+        if (!itemIds.length)
+          fail(409, 'Tidak ada menu pada kategori tujuan cetak ini.');
+      }
+      const [agent] =
+        await tx`select a.device_id from print_agents a join devices d on d.id=a.device_id
+        where a.organization_id=${req.user.organizationId} and a.outlet_id=${req.user.outletId}
+        and d.revoked_at is null and a.last_seen_at > now()-interval '45 seconds'
+        and coalesce((a.printer_summary->${data.target}->>'configured')::boolean,false)
+        and a.printer_summary->${data.target}->>'connection' in ('bluetooth','lan') limit 1`;
+      if (!agent)
+        fail(
+          409,
+          req.user.permissions.includes('settings.manage')
+            ? 'Printer belum siap. Buka Halmit Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
+            : 'Printer belum siap. Pastikan Halmit Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
+        );
+      const [existing] =
+        await tx`select id,status,delivery_state from print_jobs
+        where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
+        and order_id=${order.id} and target=${data.target} and kind in ('receipt','ticket')
+        and status in ('queued','processing','failed')
+        and (${data.target === 'customer'} or coalesce(payload->'itemIds','[]'::jsonb)=${tx.json(itemIds)} or delivery_state='unknown')
+        order by case when delivery_state='unknown' then 0 when status='processing' then 1 when status='queued' then 2 else 3 end,created_at,id
+        limit 1 for update`;
+      if (existing) {
+        requireReprintConfirmation(
+          existing.delivery_state,
+          data.confirmDuplicate,
+        );
+        if (existing.status === 'failed')
+          await tx`update print_jobs set status='queued',delivery_state='not_sent',attempts=0,
+          available_at=now(),last_error='',claimed_by_device_id=null,claimed_at=null,updated_at=now() where id=${existing.id}`;
+        await audit(tx, req, 'printer.manual_requested', 'order', order.id, {
+          target: data.target,
+          jobId: existing.id,
+          reused: true,
+        });
+        return {
+          jobId: existing.id,
+          status: existing.status === 'processing' ? 'processing' : 'queued',
+          target: data.target,
+          reused: true,
+        };
+      }
+      const jobId = randomUUID();
+      const payload = {
+        orderId: order.id,
+        orderNumber: order.order_number,
+        ...(data.target === 'customer'
+          ? {}
+          : {
+              itemIds,
+              title:
+                data.target === 'bar'
+                  ? 'TIKET BAR'
+                  : data.target === 'kitchen'
+                    ? 'TIKET DAPUR'
+                    : (settings.staffTicketTitle ?? 'TIKET STAF'),
+            }),
+      };
+      await tx`insert into print_jobs (id,organization_id,outlet_id,order_id,target,kind,payload,idempotency_key)
+        values (${jobId},${req.user.organizationId},${req.user.outletId},${order.id},${data.target},
+        ${data.target === 'customer' ? 'receipt' : 'ticket'},${tx.json(payload)},${`manual:${String(req.headers['idempotency-key'])}`})`;
+      await audit(tx, req, 'printer.manual_requested', 'order', order.id, {
+        target: data.target,
+        jobId,
+        reused: false,
+      });
+      return { jobId, status: 'queued', target: data.target, reused: false };
+    });
+  });
 
   app.post('/print-agent/heartbeat', async (req) => {
     permission(req, 'sales.create');
@@ -128,7 +331,11 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       `;
       await tx`update devices set last_seen_at=now(),updated_at=now() where id=${data.deviceId}`;
     });
-    return { ok: true, serverTime: new Date().toISOString() };
+    return {
+      ok: true,
+      deliveryProtocol: 2,
+      serverTime: new Date().toISOString(),
+    };
   });
 
   app.post('/print-jobs/claim', async (req) => {
@@ -136,14 +343,13 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     const data = z
       .object({
         deviceId: id,
-        targets: z
-          .array(z.enum(['customer', 'staff']))
-          .min(1)
-          .max(2),
+        targets: z.array(z.enum(printTargets)).min(1).max(4),
       })
       .parse(req.body);
     const acceptsCustomer = data.targets.includes('customer');
     const acceptsStaff = data.targets.includes('staff');
+    const acceptsBar = data.targets.includes('bar');
+    const acceptsKitchen = data.targets.includes('kitchen');
     const [device] = await app.sql`
       select d.id from devices d join print_agents a on a.device_id=d.id
       where d.id=${data.deviceId}
@@ -156,6 +362,10 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     if (!device) fail(403, 'Layanan cetak tablet belum aktif.');
     return app.sql.begin(async (transaction) => {
       const tx = transaction as unknown as Sql;
+      await tx`update print_jobs set status='failed',delivery_state='unknown',
+        last_error='Tablet terputus saat mencetak. Periksa hasil kertas sebelum mencetak ulang.',updated_at=now()
+        where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
+        and status='processing' and claimed_at < now()-interval '2 minutes'`;
       const [job] = await tx`
         with candidate as (
           select id from print_jobs
@@ -165,10 +375,11 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
             and (
               (target='customer' and ${acceptsCustomer})
               or (target='staff' and ${acceptsStaff})
+              or (target='bar' and ${acceptsBar})
+              or (target='kitchen' and ${acceptsKitchen})
             )
             and (
               status='queued'
-              or (status='processing' and claimed_at < now() - interval '2 minutes')
             )
             and attempts < max_attempts
           order by created_at,id
@@ -177,6 +388,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         )
         update print_jobs j set
           status='processing',
+          delivery_state='sending',
           claimed_by_device_id=${data.deviceId},
           claimed_at=now(),
           attempts=j.attempts+1,
@@ -196,12 +408,12 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       const [job] = await tx`
         update print_jobs set
-          status='printed',completed_at=now(),last_error='',updated_at=now()
+          status='printed',delivery_state='sent',completed_at=now(),last_error='',updated_at=now()
         where id=${routeId(req)}
           and organization_id=${req.user.organizationId}
           and outlet_id=${req.user.outletId}
           and claimed_by_device_id=${data.deviceId}
-          and status='processing'
+          and (status='processing' or (status='failed' and delivery_state='unknown'))
         returning *
       `;
       if (!job)
@@ -213,12 +425,17 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
   app.post('/print-jobs/:id/fail', async (req) => {
     permission(req, 'sales.create');
     const data = z
-      .object({ deviceId: id, error: z.string().trim().min(1).max(500) })
+      .object({
+        deviceId: id,
+        error: z.string().trim().min(1).max(500),
+        deliveryState: z.enum(['not_sent', 'unknown']).default('unknown'),
+      })
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [job] = await tx`
         update print_jobs set
-          status=case when attempts >= max_attempts then 'failed' else 'queued' end,
+          status=case when ${data.deliveryState === 'unknown'} or attempts >= max_attempts then 'failed' else 'queued' end,
+          delivery_state=${data.deliveryState},
           available_at=case
             when attempts >= max_attempts then available_at
             else now() + make_interval(secs => least(60, attempts * 5))
@@ -274,7 +491,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         and outlet_id=${req.user.outletId}
     `;
     const failedJobs = await app.sql`
-      select id,target,kind,last_error,attempts,created_at
+      select id,target,kind,last_error,attempts,created_at,delivery_state
       from print_jobs
       where organization_id=${req.user.organizationId}
         and outlet_id=${req.user.outletId}
@@ -291,10 +508,10 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
 
   app.post('/print-jobs/test', async (req) => {
     permission(req, 'settings.manage');
-    const data = z
-      .object({ target: z.enum(['customer', 'staff']) })
-      .parse(req.body);
+    const data = z.object({ target: z.enum(printTargets) }).parse(req.body);
     return mutate(app.sql, req, async (tx) => {
+      if (data.target === 'bar' || data.target === 'kitchen')
+        await requireStationPrintSchema(tx);
       const jobId = randomUUID();
       await tx`
         insert into print_jobs (
@@ -316,10 +533,21 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
 
   app.post('/print-jobs/:id/retry', async (req) => {
     permission(req, 'settings.manage');
+    const data = z
+      .object({ confirmDuplicate: z.boolean().default(false) })
+      .parse(req.body ?? {});
     return mutate(app.sql, req, async (tx) => {
+      const [existing] =
+        await tx`select delivery_state from print_jobs where id=${routeId(req)}
+        and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='failed' for update`;
+      if (!existing) fail(404, 'Tugas cetak gagal tidak ditemukan.');
+      requireReprintConfirmation(
+        existing.delivery_state,
+        data.confirmDuplicate,
+      );
       const [job] = await tx`
         update print_jobs set
-          status='queued',attempts=0,available_at=now(),last_error='',
+          status='queued',delivery_state='not_sent',attempts=0,available_at=now(),last_error='',
           claimed_by_device_id=null,claimed_at=null,updated_at=now()
         where id=${routeId(req)}
           and organization_id=${req.user.organizationId}

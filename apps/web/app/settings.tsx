@@ -3,7 +3,13 @@ import { useRef, useState } from 'react';
 import { api, date, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
-import { halmitBrand, maxTableCount } from '@pos/contracts';
+import {
+  halmitBrand,
+  maxTableCount,
+  printerStations,
+  printTargetLabels,
+  type PrintTarget,
+} from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
@@ -648,96 +654,194 @@ const featureLabels: Row = {
   offline_sales: 'Transaksi tanpa internet (belum tersedia)',
 };
 
-function PrintSettingsEditor({ settings }: { settings: Row }) {
+function PrintSettingsEditor({
+  settings,
+  categories,
+}: {
+  settings: Row;
+  categories: Row[];
+}) {
+  const [stations, setStations] = useState(
+    settings.productionPrintMode === 'stations',
+  );
   const [customerAutoPrint, setCustomerAutoPrint] = useState(
     Boolean(settings.customerAutoPrint),
   );
-  const [staffAutoPrint, setStaffAutoPrint] = useState(
-    Boolean(settings.staffAutoPrint),
+  const [barAutoPrint, setBarAutoPrint] = useState(
+    Boolean(settings.barAutoPrint),
   );
+  const [kitchenAutoPrint, setKitchenAutoPrint] = useState(
+    Boolean(settings.kitchenAutoPrint),
+  );
+  const [barCategories, setBarCategories] = useState<string[]>(
+    settings.barCategoryIds ?? [],
+  );
+  const [kitchenCategories, setKitchenCategories] = useState<string[]>(
+    settings.kitchenCategoryIds ?? [],
+  );
+  function assign(categoryId: string, target: string) {
+    setBarCategories((ids) => [
+      ...ids.filter((id) => id !== categoryId),
+      ...(target === 'bar' ? [categoryId] : []),
+    ]);
+    setKitchenCategories((ids) => [
+      ...ids.filter((id) => id !== categoryId),
+      ...(target === 'kitchen' ? [categoryId] : []),
+    ]);
+  }
   return (
     <fieldset className="printSettingsFields">
-      <legend>Cetak dua tujuan</legend>
+      <legend>Cetak tiga tujuan</legend>
+      <input
+        type="hidden"
+        name="productionPrintMode"
+        value={stations ? 'stations' : 'combined'}
+      />
+      <input
+        type="hidden"
+        name="staffAutoPrint"
+        value={String(Boolean(settings.staffAutoPrint))}
+      />
+      <input
+        type="hidden"
+        name="staffTicketTitle"
+        value={settings.staffTicketTitle}
+      />
       <input
         type="hidden"
         name="customerAutoPrint"
         value={String(customerAutoPrint)}
       />
+      <input type="hidden" name="barAutoPrint" value={String(barAutoPrint)} />
       <input
         type="hidden"
-        name="staffAutoPrint"
-        value={String(staffAutoPrint)}
+        name="kitchenAutoPrint"
+        value={String(kitchenAutoPrint)}
+      />
+      <input
+        type="hidden"
+        name="barCategoryIds"
+        value={JSON.stringify(barCategories)}
+      />
+      <input
+        type="hidden"
+        name="kitchenCategoryIds"
+        value={JSON.stringify(kitchenCategories)}
       />
       <label className="toggleRow">
         <span>
-          Struk pelanggan setelah pembayaran
+          Pisahkan tiket bar dan dapur
           <small>
-            Mengirim struk ke printer kasir setelah pembayaran berhasil.
+            Aktifkan setelah tablet memakai APK dengan tiga profil printer.
+            Pengaturan dua printer lama tetap dipakai selama opsi ini nonaktif.
           </small>
         </span>
-        <span className="toggleState">
-          <span aria-hidden="true">
-            {customerAutoPrint ? 'Otomatis' : 'Manual'}
+        <Switch
+          label="Pisahkan tiket bar dan dapur"
+          checked={stations}
+          onChange={setStations}
+        />
+      </label>
+      {(
+        [
+          [
+            'Struk pelanggan',
+            'Bluetooth kasir · seluruh menu, harga dan pembayaran setelah lunas.',
+            customerAutoPrint,
+            setCustomerAutoPrint,
+          ],
+          [
+            'Tiket bar',
+            'Bluetooth bar · kategori minuman saat pesanan tersimpan.',
+            barAutoPrint,
+            setBarAutoPrint,
+          ],
+          [
+            'Tiket dapur',
+            'LAN / Wi-Fi dapur · kategori makanan dan snack saat pesanan tersimpan.',
+            kitchenAutoPrint,
+            setKitchenAutoPrint,
+          ],
+        ] as const
+      ).map(([label, detail, checked, change], index) => (
+        <label className="toggleRow" key={label}>
+          <span>
+            {label}
+            <small>{detail}</small>
           </span>
           <Switch
-            label="Cetak otomatis struk pelanggan"
-            checked={customerAutoPrint}
-            onChange={setCustomerAutoPrint}
+            label={`Cetak otomatis ${label.toLowerCase()}`}
+            checked={checked}
+            disabled={index > 0 && !stations}
+            onChange={change}
           />
-        </span>
-      </label>
-      <label className="toggleRow">
-        <span>
-          Tiket staf saat pesanan disimpan
-          <small>
-            Hanya item baru yang dikirim ke dapur atau barista yang dicetak.
-          </small>
-        </span>
-        <span className="toggleState">
-          <span aria-hidden="true">
-            {staffAutoPrint ? 'Otomatis' : 'Manual'}
-          </span>
-          <Switch
-            label="Cetak otomatis tiket staf"
-            checked={staffAutoPrint}
-            onChange={setStaffAutoPrint}
-          />
-        </span>
-      </label>
-      <Field
-        label="Judul tiket staf"
-        name="staffTicketTitle"
-        value={settings.staffTicketTitle}
-        maxLength={60}
-      />
+        </label>
+      ))}
+      {stations && (
+        <>
+          <h3>Kategori untuk tiket produksi</h3>
+          <p className="footnote">
+            Satu kategori hanya dikirim ke satu area. Kategori yang tidak
+            dipilih tidak dicetak pada tiket produksi. Struk pelanggan tetap
+            memuat seluruh menu.
+          </p>
+          {categories.length ? (
+            <div className="printerCategoryRouting">
+              {categories.map((category) => (
+                <label className="printerCategoryRow" key={category.id}>
+                  <span>{category.name}</span>
+                  <select
+                    aria-label={`Printer kategori ${category.name}`}
+                    value={
+                      barCategories.includes(category.id)
+                        ? 'bar'
+                        : kitchenCategories.includes(category.id)
+                          ? 'kitchen'
+                          : ''
+                    }
+                    onChange={(event) =>
+                      assign(category.id, event.target.value)
+                    }
+                  >
+                    <option value="">Tidak dicetak</option>
+                    <option value="bar">Bar</option>
+                    <option value="kitchen">Dapur</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p role="status">
+              Daftar kategori belum tersedia. Muat ulang halaman atau tambahkan
+              kategori di Menu & resep.
+            </p>
+          )}
+        </>
+      )}
       <p className="footnote">
-        Mode otomatis mengirim tugas ke aplikasi Halmit Android pada tablet.
-        Transaksi tetap tersimpan jika printer terputus; tugas dicoba ulang
-        tanpa membuat transaksi baru.
+        Item baru masuk ke antrean bar/dapur sesuai kategori. Printer yang belum
+        menerima data dicoba ulang; hasil yang belum pasti perlu diperiksa.
+        Tujuan lain tetap diproses.
       </p>
-      <PrinterAgentStatus />
+      <PrinterAgentStatus stations={stations} />
     </fieldset>
   );
 }
 
-function PrinterAgentStatus() {
+function PrinterAgentStatus({ stations }: { stations: boolean }) {
   const { data, error, reload } = useData('/print-agent/status', 5000);
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const [busy, setBusy] = useState('');
   const [actionError, setActionError] = useState('');
   const agent = data?.agents?.[0] as Row | undefined;
   const summary = (agent?.printer_summary ?? {}) as Row;
-  async function queueTest(target: 'customer' | 'staff') {
+  async function queueTest(target: PrintTarget) {
     if (busy) return;
     setBusy(target);
     setActionError('');
     try {
       await api('/print-jobs/test', 'POST', { target });
-      notify(
-        target === 'customer'
-          ? 'Tes struk pelanggan masuk antrean.'
-          : 'Tes tiket staf masuk antrean.',
-      );
+      notify(`Tes ${printTargetLabels[target].toLowerCase()} masuk antrean.`);
       await reload();
     } catch (cause) {
       setActionError((cause as Error).message);
@@ -745,16 +849,17 @@ function PrinterAgentStatus() {
       setBusy('');
     }
   }
-  async function retryJob(jobId: string) {
+  async function retryJob(jobId: string, confirmDuplicate = false) {
     if (busy) return;
     setBusy(jobId);
     setActionError('');
     try {
-      await api(`/print-jobs/${jobId}/retry`, 'POST', {});
+      await api(`/print-jobs/${jobId}/retry`, 'POST', { confirmDuplicate });
       notify('Tugas cetak dikirim ulang.');
       await reload();
     } catch (cause) {
       setActionError((cause as Error).message);
+      if (confirmDuplicate) throw cause;
     } finally {
       setBusy('');
     }
@@ -780,46 +885,43 @@ function PrinterAgentStatus() {
           }`}
         >
           {agent?.live_status === 'ready'
-            ? 'Siap'
+            ? 'Tablet aktif'
             : agent?.live_status === 'degraded'
-              ? 'Sebagian siap'
+              ? 'Profil belum lengkap'
               : 'Offline'}
         </span>
       </div>
       <ErrorLine error={actionError || error} />
       <div className="printerDestinationGrid">
-        {(
-          [
-            ['customer', 'Struk pelanggan'],
-            ['staff', 'Tiket staf'],
-          ] as const
-        ).map(([target, label]) => {
-          const printer = (summary[target] ?? {}) as Row;
-          return (
-            <article key={target} className="printerDestination">
-              <span>
-                <strong>{label}</strong>
-                <small>
-                  {printer.configured
-                    ? `${printer.name} · ${String(printer.connection).toUpperCase()} · ${printer.paperWidth ?? '-'} mm`
-                    : 'Belum dikonfigurasi pada tablet'}
-                </small>
-              </span>
-              <button
-                type="button"
-                disabled={!agent || !printer.configured || !!busy}
-                onClick={() => void queueTest(target)}
-              >
-                {busy === target ? 'Mengirim…' : 'Tes cetak'}
-              </button>
-            </article>
-          );
-        })}
+        {(stations ? printerStations : (['customer', 'staff'] as const))
+          .map((target) => [target, printTargetLabels[target]] as const)
+          .map(([target, label]) => {
+            const printer = (summary[target] ?? {}) as Row;
+            return (
+              <article key={target} className="printerDestination">
+                <span>
+                  <strong>{label}</strong>
+                  <small>
+                    {printer.configured
+                      ? `${printer.name} · ${String(printer.connection).toUpperCase()} · ${printer.paperWidth ?? '-'} mm`
+                      : 'Belum dikonfigurasi pada tablet'}
+                  </small>
+                </span>
+                <button
+                  type="button"
+                  disabled={!agent || !printer.configured || !!busy}
+                  onClick={() => void queueTest(target)}
+                >
+                  {busy === target ? 'Mengirim…' : 'Tes cetak'}
+                </button>
+              </article>
+            );
+          })}
       </div>
       {data?.queue && (
         <p className="footnote">
-          Antrean {data.queue.pending} · gagal {data.queue.failed} · selesai 24
-          jam terakhir {data.queue.printed_today}
+          Antrean {data.queue.pending} · perlu diperiksa {data.queue.failed} ·
+          data terkirim 24 jam terakhir {data.queue.printed_today}
         </p>
       )}
       {!!data?.failedJobs?.length && (
@@ -828,13 +930,25 @@ function PrinterAgentStatus() {
           {data.failedJobs.map((job: Row) => (
             <div key={job.id}>
               <span>
-                {job.target === 'customer' ? 'Struk pelanggan' : 'Tiket staf'}
+                {printTargetLabels[job.target as PrintTarget] ??
+                  'Tiket produksi'}
                 <small>{job.last_error}</small>
               </span>
               <button
                 type="button"
                 disabled={!!busy}
-                onClick={() => void retryJob(job.id)}
+                onClick={() => {
+                  if (job.delivery_state === 'unknown')
+                    confirm({
+                      title: 'Periksa kertas pada printer',
+                      description:
+                        'Data mungkin sudah terkirim sebagian atau seluruhnya. Cetak ulang hanya jika hasilnya belum lengkap agar struk tidak berganda.',
+                      actionLabel: 'Sudah diperiksa, cetak ulang',
+                      successMessage: 'Permintaan cetak ulang masuk antrean.',
+                      action: () => retryJob(job.id, true),
+                    });
+                  else void retryJob(job.id);
+                }}
               >
                 {busy === job.id ? 'Mengirim…' : 'Coba lagi'}
               </button>
@@ -1266,6 +1380,15 @@ export function Settings() {
                     servicePercent: Number(d.servicePercent),
                     customerAutoPrint: d.customerAutoPrint === 'true',
                     staffAutoPrint: d.staffAutoPrint === 'true',
+                    productionPrintMode: d.productionPrintMode,
+                    barAutoPrint: d.barAutoPrint === 'true',
+                    kitchenAutoPrint: d.kitchenAutoPrint === 'true',
+                    barCategoryIds: JSON.parse(
+                      String(d.barCategoryIds || '[]'),
+                    ),
+                    kitchenCategoryIds: JSON.parse(
+                      String(d.kitchenCategoryIds || '[]'),
+                    ),
                     allowNegativeStock: d.allowNegativeStock === 'true',
                     tableCount: Number(d.tableCount),
                     discountPresets: JSON.parse(
@@ -1423,8 +1546,17 @@ export function Settings() {
                   maxLength={300}
                 />
                 <PrintSettingsEditor
-                  key={`${data.settings.customerAutoPrint}-${data.settings.staffAutoPrint}-${data.settings.staffTicketTitle}`}
+                  key={JSON.stringify([
+                    data.settings.customerAutoPrint,
+                    data.settings.staffAutoPrint,
+                    data.settings.productionPrintMode,
+                    data.settings.barAutoPrint,
+                    data.settings.kitchenAutoPrint,
+                    data.settings.barCategoryIds,
+                    data.settings.kitchenCategoryIds,
+                  ])}
                   settings={data.settings}
+                  categories={catalog.data?.categories ?? []}
                 />
                 <div className="formGrid">
                   <Field

@@ -1,5 +1,6 @@
 export type EscPosRow = Record<string, any>;
-export type EscPosTarget = 'customer' | 'staff';
+import { printTargetLabels, type PrintTarget } from '@pos/contracts';
+export type EscPosTarget = PrintTarget;
 
 const clean = (value: unknown) =>
   String(value ?? '')
@@ -37,7 +38,7 @@ function pair(left: unknown, right: unknown, width: number) {
     b = clean(right);
   if (a.length + b.length + 1 <= width)
     return `${a}${' '.repeat(width - a.length - b.length)}${b}`;
-  return `${a.slice(0, width)}\n${b.padStart(width).slice(-width)}`;
+  return [...wrap(a, width), ...wrap(b, width).map((line) => line.padStart(width))].join('\n');
 }
 
 function money(value: unknown) {
@@ -56,10 +57,18 @@ function textBytes(text: string) {
 export function buildEscPosDocument(options: {
   target: EscPosTarget;
   paperWidth: 58 | 80;
+  charactersPerLine?: number;
+  feedLines?: number;
   job: EscPosRow;
   receipt?: EscPosRow;
 }) {
-  const width = options.paperWidth === 80 ? 42 : 32;
+  const maximum = options.paperWidth === 80 ? 48 : 32;
+  const width = Number.isInteger(options.charactersPerLine)
+    ? Math.max(24, Math.min(maximum, options.charactersPerLine!))
+    : options.paperWidth === 80 ? 42 : 30;
+  const feedLines = Number.isInteger(options.feedLines)
+    ? Math.max(3, Math.min(10, options.feedLines!))
+    : options.paperWidth === 80 ? 3 : 7;
   const bytes: number[] = [27, 64, 27, 97, 0];
   const add = (text = '') => bytes.push(...textBytes(`${text}\n`));
   const align = (value: 0 | 1 | 2) => bytes.push(27, 97, value);
@@ -74,7 +83,15 @@ export function buildEscPosDocument(options: {
     large(true);
     add('HALMIT POS');
     large(false);
-    add(options.target === 'customer' ? 'PRINTER PELANGGAN' : 'PRINTER STAF');
+    add(
+      options.target === 'customer'
+        ? 'PRINTER PELANGGAN'
+        : options.target === 'bar'
+          ? 'PRINTER BAR'
+          : options.target === 'kitchen'
+            ? 'PRINTER DAPUR'
+            : 'PRINTER STAF',
+    );
     bold(false);
     divider();
     add(payload.message ?? 'Tes printer berhasil');
@@ -93,15 +110,16 @@ export function buildEscPosDocument(options: {
     align(1);
     bold(true);
     large(true);
-    add(
-      options.target === 'staff'
-        ? (payload.title ?? 'TIKET STAF')
+    wrap(
+      options.target !== 'customer'
+        ? (payload.title ?? printTargetLabels[options.target].toUpperCase())
         : settings.name,
-    );
+      Math.floor(width / 2),
+    ).forEach(add);
     large(false);
     bold(false);
     if (options.target === 'customer') {
-      add(order.outlet_name);
+      if (order.outlet_name && order.outlet_name !== settings.name) wrap(order.outlet_name, width).forEach(add);
       if (settings.address) wrap(settings.address, width).forEach(add);
     }
     divider();
@@ -114,12 +132,12 @@ export function buildEscPosDocument(options: {
       add(`MEJA ${order.table_number} / ${order.guest_count} TAMU`);
       bold(false);
     } else add('BAWA PULANG');
-    if (order.customer_name) add(`Pelanggan: ${order.customer_name}`);
+    if (order.customer_name) wrap(`Pelanggan: ${order.customer_name}`, width).forEach(add);
     align(0);
     divider();
     for (const item of items) {
       const label = `${Number(item.quantity)}x ${item.product_name_snapshot}`;
-      if (options.target === 'staff') {
+      if (options.target !== 'customer') {
         bold(true);
         wrap(label, width).forEach(add);
         bold(false);
@@ -192,7 +210,7 @@ export function buildEscPosDocument(options: {
       wrap(settings.receiptFooter ?? 'Terima kasih.', width).forEach(add);
     }
   }
-  bytes.push(10, 10, 10);
+  bytes.push(...Array<number>(feedLines).fill(10));
   if (options.paperWidth === 80) bytes.push(29, 86, 66, 0);
   return bytes;
 }

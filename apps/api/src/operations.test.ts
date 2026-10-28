@@ -1247,6 +1247,755 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     await db.client`update orders set shift_id=null where id=${transactionId}`;
     await call('PUT', '/settings', current);
   });
+  it('routes and independently retries customer, bar and kitchen jobs', async () => {
+    expect(
+      (
+        await call('POST', '/team', {
+          displayName: 'Print Cashier',
+          email: 'print-cashier@example.test',
+          password: 'testing-pass-2026',
+          role: 'cashier',
+          outletId: outlet,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const printCashier = (
+      await call(
+        'POST',
+        '/auth/login',
+        {
+          email: 'print-cashier@example.test',
+          password: 'testing-pass-2026',
+        },
+        '',
+      )
+    ).json().accessToken;
+    // This scenario consumes real recipe stock; provision its own test supply.
+    expect(
+      (
+        await call('POST', '/inventory/movements', {
+          ingredientId: ingredient,
+          type: 'receiving',
+          quantity: 100,
+          reason: 'Three printer test supply',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const current = (await call('GET', '/settings')).json().settings;
+    const drinks = (
+      await call('POST', '/categories', { name: 'Station drinks' })
+    ).json().id;
+    const food = (
+      await call('POST', '/categories', { name: 'Station food' })
+    ).json().id;
+    const [before] =
+      await db.client`select category_id from products where id=${product}`;
+    await db.client`update products set category_id=${drinks} where id=${product}`;
+    const meal = (
+      await call('POST', '/products', {
+        name: 'Station meal',
+        price: 15000,
+        categoryId: food,
+      })
+    ).json().id;
+    expect(
+      (
+        await call('PUT', `/products/${meal}/recipe`, {
+          items: [{ ingredientId: ingredient, quantity: 1 }],
+        })
+      ).statusCode,
+    ).toBe(200);
+    const config = {
+      ...current,
+      productionPrintMode: 'stations',
+      customerAutoPrint: true,
+      barAutoPrint: true,
+      kitchenAutoPrint: true,
+      barCategoryIds: [drinks],
+      kitchenCategoryIds: [food],
+    };
+    expect(
+      (
+        await call('PUT', '/settings', {
+          ...config,
+          kitchenCategoryIds: [drinks],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('PUT', '/settings', {
+          ...config,
+          kitchenCategoryIds: [randomUUID()],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (await call('PUT', '/settings', { ...config, kitchenCategoryIds: [] }))
+        .statusCode,
+    ).toBe(400);
+    const configured = await call('PUT', '/settings', config);
+    expect(configured.statusCode, configured.body).toBe(200);
+    const orderId = randomUUID(),
+      key = randomUUID();
+    const body = {
+      items: [
+        { productId: product, quantity: 1 },
+        { productId: meal, quantity: 1 },
+      ],
+      transactionId: orderId,
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      method: 'cash',
+      tendered: 35000,
+      expectedTotal: 35000,
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const sale = await call('POST', '/sales', body, owner, key);
+      expect(sale.statusCode, sale.body).toBe(200);
+    }
+    const jobs =
+      await db.client`select * from print_jobs where order_id=${orderId} order by target`;
+    expect(jobs.map((job) => job.target)).toEqual([
+      'bar',
+      'customer',
+      'kitchen',
+    ]);
+    const mixedSale = (await call('GET', '/sales'))
+      .json()
+      .orders.find((order: { id: string }) => order.id === orderId);
+    expect(mixedSale.printTargets).toEqual(['customer', 'bar', 'kitchen']);
+    const lines =
+      await db.client`select id,product_id from order_items where order_id=${orderId}`;
+    expect((jobs[0]!.payload as { itemIds: string[] }).itemIds).toEqual([
+      lines.find((line) => line.product_id === product)!.id,
+    ]);
+    expect((jobs[2]!.payload as { itemIds: string[] }).itemIds).toEqual([
+      lines.find((line) => line.product_id === meal)!.id,
+    ]);
+    expect(
+      (
+        await call(
+          'POST',
+          `/sales/${orderId}/print`,
+          { target: 'customer' },
+          '',
+        )
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await call('POST', `/sales/${randomUUID()}/print`, {
+          target: 'customer',
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await call('POST', `/sales/${orderId}/print`, {
+          target: 'bar',
+          itemIds: [lines.find((line) => line.product_id === meal)!.id],
+        })
+      ).statusCode,
+    ).toBe(400);
+    await db.client`update print_agents set last_seen_at=now()-interval '1 minute'`;
+    const disconnected = await call('POST', `/sales/${orderId}/print`, {
+      target: 'customer',
+    });
+    expect(disconnected.statusCode, disconnected.body).toBe(409);
+    expect(disconnected.json().message).toContain('melalui Pengaturan');
+    const cashierDisconnected = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      {
+        target: 'customer',
+      },
+      printCashier,
+    );
+    expect(cashierDisconnected.statusCode, cashierDisconnected.body).toBe(409);
+    expect(cashierDisconnected.json().message).toContain(
+      'Minta Pemilik atau Manager',
+    );
+    expect(cashierDisconnected.json().message).not.toContain(
+      'masuk sebagai kasir',
+    );
+    const agent = randomUUID();
+    await call('POST', '/devices', {
+      id: agent,
+      name: 'Three station tablet',
+      platform: 'android',
+    });
+    const printer = {
+      configured: true,
+      name: 'Printer',
+      connection: 'bluetooth',
+      status: 'ready',
+      paperWidth: '58',
+    };
+    const heartbeat = await call('POST', '/print-agent/heartbeat', {
+      deviceId: agent,
+      status: 'ready',
+      printers: {
+        customer: printer,
+        bar: printer,
+        kitchen: { ...printer, connection: 'lan', paperWidth: '80' },
+      },
+    });
+    expect(heartbeat.statusCode, heartbeat.body).toBe(200);
+    const pending = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      { target: 'bar' },
+      printCashier,
+    );
+    expect(pending.statusCode, pending.body).toBe(200);
+    expect(pending.json()).toMatchObject({ jobId: jobs[0]!.id, reused: true });
+    for (const target of ['customer', 'bar', 'kitchen']) {
+      const claim = await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: [target],
+      });
+      expect(claim.statusCode, claim.body).toBe(200);
+      expect(claim.json().job.target).toBe(target);
+      if (target === 'bar') {
+        const printing = await call(
+          'POST',
+          `/sales/${orderId}/print`,
+          { target },
+          printCashier,
+        );
+        expect(printing.json()).toMatchObject({
+          jobId: claim.json().job.id,
+          status: 'processing',
+          reused: true,
+        });
+      }
+      if (target === 'kitchen') {
+        await db.client`update print_jobs set max_attempts=1 where id=${claim.json().job.id}`;
+        const failed = await call(
+          'POST',
+          `/print-jobs/${claim.json().job.id}/fail`,
+          {
+            deviceId: agent,
+            error: 'Printer unreachable',
+            deliveryState: 'not_sent',
+          },
+        );
+        expect(failed.statusCode, failed.body).toBe(200);
+        expect(failed.json().status).toBe('failed');
+      } else
+        expect(
+          (
+            await call('POST', `/print-jobs/${claim.json().job.id}/complete`, {
+              deviceId: agent,
+            })
+          ).statusCode,
+        ).toBe(200);
+    }
+    const [counts] =
+      await db.client`select count(*) filter(where status='printed')::int as printed, count(*) filter(where status='failed')::int as failed from print_jobs where order_id=${orderId}`;
+    expect(counts).toMatchObject({ printed: 2, failed: 1 });
+    const retryKey = randomUUID();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const manualRetry = await call(
+        'POST',
+        `/sales/${orderId}/print`,
+        { target: 'kitchen' },
+        printCashier,
+        retryKey,
+      );
+      expect(manualRetry.statusCode, manualRetry.body).toBe(200);
+      expect(manualRetry.json()).toMatchObject({
+        jobId: jobs[2]!.id,
+        status: 'queued',
+        reused: true,
+      });
+    }
+    const retry = (
+      await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: ['kitchen'],
+      })
+    ).json().job;
+    expect(retry.id).toBe(jobs[2]!.id);
+    expect(
+      (
+        await call('POST', `/print-jobs/${retry.id}/complete`, {
+          deviceId: agent,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const reprintKey = randomUUID();
+    const reprint = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      { target: 'customer' },
+      printCashier,
+      reprintKey,
+    );
+    expect(reprint.statusCode, reprint.body).toBe(200);
+    expect(reprint.json().reused).toBe(false);
+    const repeated = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      { target: 'customer' },
+      printCashier,
+      reprintKey,
+    );
+    expect(repeated.json().jobId).toBe(reprint.json().jobId);
+    const pendingAgain = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      { target: 'customer' },
+      printCashier,
+    );
+    expect(pendingAgain.json()).toMatchObject({
+      jobId: reprint.json().jobId,
+      reused: true,
+    });
+    const [jobCount] =
+      await db.client`select count(*)::int as count from print_jobs where order_id=${orderId}`;
+    expect(jobCount!.count).toBe(4);
+    const [paymentCount] =
+      await db.client`select count(*)::int as count from payments where order_id=${orderId}`;
+    expect(paymentCount!.count).toBe(1);
+    const reprintClaim = (
+      await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: ['customer'],
+      })
+    ).json().job;
+    expect(reprintClaim.id).toBe(reprint.json().jobId);
+    expect(
+      (
+        await call('POST', `/print-jobs/${reprintClaim.id}/complete`, {
+          deviceId: agent,
+        })
+      ).statusCode,
+    ).toBe(200);
+    // A lost tablet lease is uncertain, never silently reassigned to print again.
+    const leased = (
+      await call('POST', `/sales/${orderId}/print`, { target: 'bar' })
+    ).json();
+    const leasedClaim = (
+      await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: ['bar'],
+      })
+    ).json().job;
+    expect(leasedClaim.id).toBe(leased.jobId);
+    await db.client`update print_jobs set claimed_at=now()-interval '3 minutes' where id=${leased.jobId}`;
+    expect(
+      (
+        await call('POST', '/print-jobs/claim', {
+          deviceId: agent,
+          targets: ['bar'],
+        })
+      ).json().job,
+    ).toBeNull();
+    expect(
+      (await call('GET', `/print-jobs/${leased.jobId}`)).json(),
+    ).toMatchObject({ status: 'failed', delivery_state: 'unknown' });
+    for (const [path, body] of [
+      [`/sales/${orderId}/print`, { target: 'bar' }],
+      [`/print-jobs/${leased.jobId}/retry`, {}],
+    ] as const) {
+      const blocked = await call('POST', path, body);
+      expect(blocked.statusCode, blocked.body).toBe(409);
+      expect(blocked.json().code).toBe('PRINT_RESULT_UNCERTAIN');
+    }
+    // A durable tablet acknowledgement may arrive after the lease expired.
+    expect(
+      (
+        await call('POST', `/print-jobs/${leased.jobId}/complete`, {
+          deviceId: agent,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const uncertain = (
+      await call('POST', `/sales/${orderId}/print`, { target: 'bar' })
+    ).json();
+    expect(
+      (
+        await call('POST', '/print-jobs/claim', {
+          deviceId: agent,
+          targets: ['bar'],
+        })
+      ).json().job.id,
+    ).toBe(uncertain.jobId);
+    expect(
+      (
+        await call('POST', `/print-jobs/${uncertain.jobId}/fail`, {
+          deviceId: agent,
+          error: 'Partial Bluetooth write',
+          deliveryState: 'unknown',
+        })
+      ).json().status,
+    ).toBe('failed');
+    expect(
+      (
+        await call('POST', '/print-jobs/claim', {
+          deviceId: agent,
+          targets: ['bar'],
+        })
+      ).json().job,
+    ).toBeNull();
+    const approved = await call(
+      'POST',
+      `/sales/${orderId}/print`,
+      { target: 'bar', confirmDuplicate: true },
+      printCashier,
+    );
+    expect(approved.statusCode, approved.body).toBe(200);
+    expect(approved.json().jobId).toBe(uncertain.jobId);
+    const finalClaim = (
+      await call('POST', '/print-jobs/claim', {
+        deviceId: agent,
+        targets: ['bar'],
+      })
+    ).json().job;
+    const ackKey = randomUUID();
+    for (let index = 0; index < 2; index++)
+      expect(
+        (
+          await call(
+            'POST',
+            `/print-jobs/${finalClaim.id}/complete`,
+            { deviceId: agent },
+            printCashier,
+            ackKey,
+          )
+        ).statusCode,
+      ).toBe(200);
+    expect(
+      (
+        await call(
+          'GET',
+          `/print-jobs/${finalClaim.id}`,
+          undefined,
+          printCashier,
+        )
+      ).json(),
+    ).toMatchObject({ status: 'printed', delivery_state: 'sent' });
+    await db.client`update orders set shift_id=null where id=${orderId}`;
+    expect(
+      (
+        await call('PUT', '/settings', {
+          ...config,
+          customerAutoPrint: false,
+          barAutoPrint: false,
+          kitchenAutoPrint: false,
+        })
+      ).statusCode,
+    ).toBe(200);
+    for (const [products, expected] of [
+      [[product], ['customer', 'bar']],
+      [[meal], ['customer', 'kitchen']],
+      [
+        [product, meal],
+        ['customer', 'bar', 'kitchen'],
+      ],
+    ] as const) {
+      for (const orderType of ['dine_in', 'takeaway']) {
+        const tab = await call('POST', '/table-orders', {
+          items: products.map((productId) => ({ productId, quantity: 1 })),
+          deviceId: device,
+          tableNumber: '45',
+          orderType,
+        });
+        expect(tab.statusCode, tab.body).toBe(200);
+        const active = (await call('GET', '/table-orders'))
+          .json()
+          .orders.find((order: { id: string }) => order.id === tab.json().id);
+        expect(active.printTargets).toEqual(expected);
+        const listed = (await call('GET', '/sales'))
+          .json()
+          .orders.find((order: { id: string }) => order.id === tab.json().id);
+        expect(listed.printTargets).toEqual(expected);
+        if (products.length === 1) {
+          const emptyTarget = expected.some((target) => target === 'bar')
+            ? 'kitchen'
+            : 'bar';
+          expect(
+            (
+              await call('POST', `/sales/${tab.json().id}/print`, {
+                target: emptyTarget,
+              })
+            ).statusCode,
+          ).toBe(409);
+        }
+        expect(
+          (await call('POST', `/table-orders/${tab.json().id}/cancel`, {}))
+            .statusCode,
+        ).toBe(200);
+      }
+    }
+    await db.client`update products set category_id=${before!.category_id} where id=${product}`;
+    await call('PUT', '/settings', current);
+  });
+  it('automatically prints every order type by category and keeps manual printing idempotent', async () => {
+    const original = (await call('GET', '/settings')).json().settings;
+    const orderIds: string[] = [];
+    const supply = (
+      await call('POST', '/ingredients', {
+        name: 'ZZ Automatic print fixture',
+        baseUnit: 'g',
+        unitCost: 1,
+        initialQuantity: 100,
+      })
+    ).json().id;
+    const drinkCategory = (
+      await call('POST', '/categories', { name: 'Auto print drinks' })
+    ).json().id;
+    const foodCategory = (
+      await call('POST', '/categories', { name: 'Auto print food' })
+    ).json().id;
+    const drink = (
+      await call('POST', '/products', {
+        name: 'Auto drink',
+        price: 1000,
+        categoryId: drinkCategory,
+      })
+    ).json().id;
+    const food = (
+      await call('POST', '/products', {
+        name: 'Auto food',
+        price: 2000,
+        categoryId: foodCategory,
+      })
+    ).json().id;
+    for (const productId of [drink, food]) {
+      expect(
+        (
+          await call('PUT', `/products/${productId}/recipe`, {
+            items: [{ ingredientId: supply, quantity: 1 }],
+          })
+        ).statusCode,
+      ).toBe(200);
+    }
+    const agent = randomUUID();
+    expect(
+      (
+        await call('POST', '/devices', {
+          id: agent,
+          name: 'Automatic print fixture tablet',
+          platform: 'android',
+        })
+      ).statusCode,
+    ).toBe(200);
+    const profile = {
+      configured: true,
+      name: 'Fixture',
+      connection: 'bluetooth',
+      status: 'ready',
+      paperWidth: '58',
+    };
+    expect(
+      (
+        await call('POST', '/print-agent/heartbeat', {
+          deviceId: agent,
+          status: 'ready',
+          printers: {
+            customer: profile,
+            bar: profile,
+            kitchen: { ...profile, connection: 'lan', paperWidth: '80' },
+          },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const jobsFor = async (orderId: string) =>
+      db.client`select target,payload from print_jobs where order_id=${orderId} order by target`;
+    async function expectJobs(orderId: string, targets: readonly string[]) {
+      const jobs = await jobsFor(orderId);
+      expect(jobs.map((job) => job.target)).toEqual([...targets].sort());
+      const lines =
+        await db.client`select id,product_id from order_items where order_id=${orderId}`;
+      for (const job of jobs) {
+        if (job.target === 'customer')
+          expect(job.payload.itemIds).toBeUndefined();
+        else
+          expect(job.payload.itemIds).toEqual(
+            lines
+              .filter(
+                (line) =>
+                  line.product_id === (job.target === 'bar' ? drink : food),
+              )
+              .map((line) => line.id)
+              .sort(),
+          );
+      }
+    }
+    try {
+      expect(
+        (
+          await call('PUT', '/settings', {
+            ...original,
+            productionPrintMode: 'stations',
+            customerAutoPrint: true,
+            barAutoPrint: true,
+            kitchenAutoPrint: true,
+            barCategoryIds: [drinkCategory],
+            kitchenCategoryIds: [foodCategory],
+          })
+        ).statusCode,
+      ).toBe(200);
+      for (const orderType of ['dine_in', 'takeaway']) {
+        for (const products of [[drink], [food], [drink, food]]) {
+          const total = products.reduce(
+            (sum, id) => sum + (id === drink ? 1000 : 2000),
+            0,
+          );
+          const production = products.map((id) =>
+            id === drink ? 'bar' : 'kitchen',
+          );
+          const items = products.map((productId) => ({
+            productId,
+            quantity: 1,
+          }));
+          const transactionId = randomUUID();
+          orderIds.push(transactionId);
+          const directKey = randomUUID();
+          const direct = {
+            items,
+            orderType,
+            tableNumber: '47',
+            transactionId,
+            deviceId: device,
+            createdAt: new Date().toISOString(),
+            method: 'cash',
+            tendered: total,
+            expectedTotal: total,
+          };
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const result = await call(
+              'POST',
+              '/sales',
+              direct,
+              owner,
+              directKey,
+            );
+            expect(result.statusCode, result.body).toBe(200);
+          }
+          await expectJobs(transactionId, ['customer', ...production]);
+
+          const savedKey = randomUUID();
+          const savedBody = {
+            items,
+            orderType,
+            tableNumber: '48',
+            deviceId: device,
+          };
+          const saved = await call(
+            'POST',
+            '/table-orders',
+            savedBody,
+            owner,
+            savedKey,
+          );
+          expect(saved.statusCode, saved.body).toBe(200);
+          const savedId = saved.json().id as string;
+          orderIds.push(savedId);
+          expect(
+            (
+              await call('POST', '/table-orders', savedBody, owner, savedKey)
+            ).json().id,
+          ).toBe(savedId);
+          await expectJobs(savedId, production);
+          const partial = {
+            deviceId: device,
+            method: 'cash',
+            tendered: total / 2,
+            expectedTotal: total,
+            splitMode: 'amount',
+            splitAmount: total / 2,
+          };
+          const partialKey = randomUUID();
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const paid = await call(
+              'POST',
+              `/table-orders/${savedId}/pay`,
+              partial,
+              owner,
+              partialKey,
+            );
+            expect(paid.statusCode, paid.body).toBe(200);
+            expect(paid.json().status).toBe('open');
+          }
+          await expectJobs(savedId, production);
+          const finalKey = randomUUID();
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const paid = await call(
+              'POST',
+              `/table-orders/${savedId}/pay`,
+              {
+                deviceId: device,
+                method: 'cash',
+                tendered: total / 2,
+                expectedTotal: total,
+              },
+              owner,
+              finalKey,
+            );
+            expect(paid.statusCode, paid.body).toBe(200);
+            expect(paid.json().status).toBe('paid');
+          }
+          await expectJobs(savedId, ['customer', ...production]);
+          for (const orderId of [transactionId, savedId]) {
+            for (const target of ['customer', ...production]) {
+              const manual = await call('POST', `/sales/${orderId}/print`, {
+                target,
+              });
+              expect(manual.statusCode, manual.body).toBe(200);
+              expect(manual.json().reused).toBe(true);
+            }
+            await expectJobs(orderId, ['customer', ...production]);
+          }
+        }
+      }
+      const initial = await call('POST', '/table-orders', {
+        deviceId: device,
+        tableNumber: '49',
+        items: [{ productId: drink, quantity: 1 }],
+      });
+      expect(initial.statusCode, initial.body).toBe(200);
+      const roundOrderId = initial.json().id;
+      orderIds.push(roundOrderId);
+      await expectJobs(roundOrderId, ['bar']);
+      const additionKey = randomUUID();
+      const addition = {
+        deviceId: device,
+        tableNumber: '49',
+        items: [{ productId: food, quantity: 1 }],
+      };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const added = await call(
+          'POST',
+          '/table-orders',
+          addition,
+          owner,
+          additionKey,
+        );
+        expect(added.statusCode, added.body).toBe(200);
+        expect(added.json().id).toBe(roundOrderId);
+      }
+      await expectJobs(roundOrderId, ['bar', 'kitchen']);
+      expect(
+        (
+          await call('POST', `/table-orders/${roundOrderId}/pay`, {
+            deviceId: device,
+            method: 'cash',
+            tendered: 3000,
+            expectedTotal: 3000,
+          })
+        ).statusCode,
+      ).toBe(200);
+      await expectJobs(roundOrderId, ['customer', 'bar', 'kitchen']);
+    } finally {
+      if (orderIds.length)
+        await db.client`update orders set shift_id=null where id in ${db.client(orderIds)}`;
+      await call('PUT', '/settings', original);
+    }
+  });
   it('supports automatic category discounts and split bill partial payments without double counting stock or shift cash', async () => {
     const currentSettings = (await call('GET', '/settings')).json().settings;
     const catRes = await call('POST', '/categories', { name: 'Kopi Spesial' });

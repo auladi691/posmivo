@@ -1,4 +1,5 @@
-export type PrintTarget = 'customer' | 'staff';
+import type { PrintTarget } from '@pos/contracts';
+export type { PrintTarget } from '@pos/contracts';
 
 export type ReservedPrintWindow = {
   target: PrintTarget;
@@ -40,7 +41,7 @@ export function deliverPrintWindows(
     }
     reserved.popup.location.href = buildPrintUrl(orderId, reserved.target, {
       auto: true,
-      itemIds: reserved.target === 'staff' ? itemIds : [],
+      itemIds: reserved.target !== 'customer' ? itemIds : [],
     });
   }
   return blocked;

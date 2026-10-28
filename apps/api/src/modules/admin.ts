@@ -3,6 +3,7 @@ import { z } from 'zod';
 import argon2 from 'argon2';
 import { featureKeys, permissions, roles } from '@pos/contracts';
 import { requirePassword } from './auth/session.js';
+import { requireStationPrintSchema } from './printing.js';
 import {
   audit,
   fail,
@@ -34,6 +35,32 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'settings.manage');
     const d = settingsSchema.parse(req.body);
     return mutate(app.sql, req, async (tx) => {
+      if (d.productionPrintMode === 'stations') {
+        await requireStationPrintSchema(tx);
+        if (
+          d.barCategoryIds.some((categoryId) =>
+            d.kitchenCategoryIds.includes(categoryId),
+          )
+        )
+          fail(400, 'Satu kategori hanya boleh dipilih untuk bar atau dapur.');
+        if (
+          (d.barAutoPrint && !d.barCategoryIds.length) ||
+          (d.kitchenAutoPrint && !d.kitchenCategoryIds.length)
+        )
+          fail(
+            400,
+            'Pilih kategori untuk setiap printer produksi yang diaktifkan.',
+          );
+        const categoryIds = [
+          ...new Set([...d.barCategoryIds, ...d.kitchenCategoryIds]),
+        ];
+        if (categoryIds.length) {
+          const categories =
+            await tx`select id from categories where organization_id=${req.user.organizationId} and id in ${tx(categoryIds)}`;
+          if (categories.length !== categoryIds.length)
+            fail(400, 'Kategori printer tidak ditemukan pada kedai ini.');
+        }
+      }
       if (
         !d.qrisImageUrl &&
         !d.paymentAccounts.some((a) => a.method === 'qris_static') &&

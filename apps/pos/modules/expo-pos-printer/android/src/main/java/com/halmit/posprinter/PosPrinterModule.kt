@@ -7,11 +7,15 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.BufferedOutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -26,20 +30,32 @@ class PosPrinterModule : Module() {
     AsyncFunction("getBondedDevices").Coroutine<List<Map<String, String>>> {
       withContext(Dispatchers.IO) { bondedDevices() }
     }
+    AsyncFunction("discoverLanPrinters").Coroutine<List<Map<String, Any>>> {
+      LanPrinterDiscovery(context).discover()
+    }
 
     AsyncFunction("printLan") Coroutine { host: String, port: Int, bytes: List<Int> ->
       withContext(Dispatchers.IO) {
         require(host.isNotBlank()) { "Alamat IP printer belum diisi." }
         require(port in 1..65535) { "Port printer tidak valid." }
         val socket = Socket()
+        var writing = false
         try {
-          socket.connect(InetSocketAddress(host, port), 5000)
-          socket.soTimeout = 5000
-          socket.tcpNoDelay = true
-          BufferedOutputStream(socket.getOutputStream()).use { output ->
-            output.write(bytes.toByteArray())
-            output.flush()
+          coroutineScope {
+            val watchdog = launch { delay(20000); runCatching { socket.close() } }
+            try {
+              socket.connect(InetSocketAddress(host, port), 5000)
+              socket.soTimeout = 5000
+              socket.tcpNoDelay = true
+              val output = socket.getOutputStream()
+              writing = true
+              output.write(bytes.toByteArray())
+              output.flush()
+              delay(200)
+            } finally { watchdog.cancel() }
           }
+        } catch (error: Exception) {
+          throw deliveryError(writing, error)
         } finally {
           runCatching { socket.close() }
         }
@@ -51,17 +67,33 @@ class PosPrinterModule : Module() {
       withContext(Dispatchers.IO) {
         ensureBluetoothPermission()
         val adapter = BluetoothAdapter.getDefaultAdapter()
-          ?: error("Bluetooth tidak tersedia pada tablet ini.")
-        require(adapter.isEnabled) { "Aktifkan Bluetooth pada tablet." }
+          ?: notSent("Bluetooth tidak tersedia pada tablet ini.")
+        if (!adapter.isEnabled) notSent("Aktifkan Bluetooth pada tablet.")
         val device = adapter.bondedDevices.firstOrNull { it.address == address }
-          ?: error("Printer Bluetooth belum dipasangkan di Pengaturan Android.")
+          ?: notSent("Printer Bluetooth belum dipasangkan di Pengaturan Android.")
         val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+        var writing = false
         try {
-          socket.connect()
-          BufferedOutputStream(socket.outputStream).use { output ->
-            output.write(bytes.toByteArray())
-            output.flush()
+          coroutineScope {
+            val watchdog = launch { delay(20000); runCatching { socket.close() } }
+            try {
+              socket.connect()
+              val output = socket.outputStream
+              val data = bytes.toByteArray()
+              var offset = 0
+              while (offset < data.size) {
+                val size = minOf(256, data.size - offset)
+                writing = true
+                output.write(data, offset, size)
+                output.flush()
+                offset += size
+                if (offset < data.size) delay(30)
+              }
+              delay(350)
+            } finally { watchdog.cancel() }
           }
+        } catch (error: Exception) {
+          throw deliveryError(writing, error)
         } finally {
           runCatching { socket.close() }
         }
@@ -73,11 +105,19 @@ class PosPrinterModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private fun deliveryError(writing: Boolean, error: Exception) = CodedException(
+    if (writing) "ERR_PRINT_DELIVERY_UNKNOWN" else "ERR_PRINT_NOT_SENT",
+    if (writing) "Pengiriman terputus. Periksa hasil kertas sebelum mencetak ulang." else "Printer belum menerima data. Periksa koneksi printer.",
+    error
+  )
+
+  private fun notSent(message: String): Nothing = throw CodedException("ERR_PRINT_NOT_SENT", message, null)
+
   private fun ensureBluetoothPermission() {
     if (
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
       context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-    ) error("Izin perangkat sekitar diperlukan untuk memakai printer Bluetooth.")
+    ) notSent("Izin perangkat sekitar diperlukan untuk memakai printer Bluetooth.")
   }
 
   private fun bondedDevices(): List<Map<String, String>> {

@@ -1,5 +1,13 @@
 import { z } from 'zod';
 export {
+  printTargets,
+  printerStations,
+  printTargetLabels,
+  availablePrintTargets,
+  type PrintRoutingSettings,
+  type PrintTarget,
+} from './printing.js';
+export {
   halmitBrand,
   isBrandLogoUrl,
   isImageDataUrl,

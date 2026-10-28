@@ -1,14 +1,14 @@
+import { printTargets, type PrintTarget } from '@pos/contracts';
 // Bridge between the production web app (rendered 1:1 inside a WebView) and
 // the native Android layer. The web UI is never re-implemented natively; the
 // native side only provides what a browser tab cannot: direct Bluetooth/LAN
 // ESC/POS printing and the per-tablet printer configuration.
 
 export const WEB_URL = (
-  process.env.EXPO_PUBLIC_WEB_URL ??
-  'https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech'
+  process.env.EXPO_PUBLIC_WEB_URL ?? 'https://pos.43.173.41.177.sslip.io'
 ).replace(/\/$/, '');
 
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.2.3';
 
 export type BridgeMessage =
   | { type: 'openPrinterSettings' }
@@ -16,7 +16,7 @@ export type BridgeMessage =
   | {
       type: 'printReceipt';
       orderId: string;
-      target: 'customer' | 'staff';
+      target: PrintTarget;
       itemIds: string[];
       html: string;
     }
@@ -52,7 +52,9 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
     return {
       type: 'printReceipt',
       orderId: value.orderId,
-      target: value.target === 'staff' ? 'staff' : 'customer',
+      target: printTargets.includes(value.target as PrintTarget)
+        ? (value.target as PrintTarget)
+        : 'customer',
       itemIds: Array.isArray(value.itemIds)
         ? value.itemIds.filter(
             (entry): entry is string => typeof entry === 'string',
@@ -107,14 +109,14 @@ export const injectedBeforeLoad = `
     var match = location.pathname.match(/^\\/receipt\\/([^/?#]+)/);
     if (match) {
       var query = new URLSearchParams(location.search);
-      var staff = query.get('view') === 'staff';
-      var toggle = Array.prototype.slice.call(document.querySelectorAll('.printActions button'));
-      if (toggle.some(function (b) { return b.textContent.trim() === 'Struk pelanggan'; })) staff = true;
-      if (toggle.some(function (b) { return b.textContent.trim() === 'Tiket staf'; })) staff = false;
+      var requested = query.get('view');
+      var activeTarget = document.querySelector('[data-print-target]');
+      var target = activeTarget ? activeTarget.getAttribute('data-print-target') : requested;
+      if (['customer', 'bar', 'kitchen', 'staff'].indexOf(target) < 0) target = 'customer';
       post({
         type: 'printReceipt',
         orderId: decodeURIComponent(match[1]),
-        target: staff ? 'staff' : 'customer',
+        target: target,
         itemIds: (query.get('items') || '').split(',').filter(Boolean),
         html: html()
       });
