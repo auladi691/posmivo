@@ -2,6 +2,8 @@
 
 Pembaruan terakhir: 28 Oktober 2026, Asia/Jakarta.
 
+Pembaruan rilis: kode web/API `2073230` sudah di GitHub `main` dan live InstaBox. Informasi shift topbar sudah dihapus sesuai instruksi terbaru. Tahap berikutnya adalah regresi GUI tablet dan build APK release dengan perubahan native Back/font scale, lalu UAT dua printer fisik. Catatan checkpoint lokal di bawah tetap disimpan sebagai riwayat.
+
 ## Titik lanjut setelah save session
 
 Implementasi perbaikan audit sedang berlangsung secara lokal dan belum dirilis. Baca [checkpoint perbaikan tablet](SESSION_TABLET_FIXES_2026-10-28.md) terlebih dahulu. Langkah terdekat: selesaikan bootstrap APK QA lokal yang masih Menyiapkan akses, periksa seluruh revisi pada emulator tablet, ulang typecheck/build/format/diff, lalu lengkapi laporan resolusi. Tes web 81, mobile 21, API 72 sudah lulus; ini belum menggantikan UAT GUI atau printer fisik. Jangan mengulang audit awal sebagai pekerjaan kosong atau menganggap live sudah memuat revisi ini.

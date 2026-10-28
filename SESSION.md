@@ -1,5 +1,9 @@
 # Catatan sesi POS
 
+## Update live selesai, 28 Oktober 2026
+
+Kode aplikasi commit `2073230` sudah di-push ke GitHub `main` dan dibangun di InstaBox. API serta web dimuat ulang melalui PM2; pemeriksaan internal `/v1/health`, halaman utama, dan `/api/health` merespons 200. Build web menggunakan direktori `.next-release-2073230`; sumber/dist sebelumnya dicadangkan pada server sebelum pergantian. Tidak ada migrasi schema atau reset data. Informasi shift di topbar sudah dihapus. Tes web 81, mobile 21, API 72 termasuk 30 integrasi PostgreSQL, serta typecheck workspace lulus. Perbaikan native tersedia di source tetapi APK release pengguna belum dibangun ulang. UAT GUI penuh dan hasil dua printer fisik tetap belum diklaim lulus. Catatan checkpoint di bawah tetap merupakan riwayat sebelum rilis.
+
 ## Rilis diminta, 28 Oktober 2026
 
 Pemilik meminta commit/push dan update live sekarang. Pengecekan terbaru: 81 tes web, 21 tes mobile, 72 tes API termasuk 30 integrasi PostgreSQL terpisah, serta typecheck lima paket lulus. Informasi shift di topbar sudah dihapus sesuai keputusan terbaru. Perubahan native Back/font scale masuk source GitHub, tetapi membutuhkan APK release baru untuk terpasang pada tablet; APK QA bukan paket client. Build/deployment web dan API sedang dijalankan; jangan menganggap catatan checkpoint historis sebagai status rilis terbaru. Pengujian dua printer fisik dan regresi GUI penuh tetap belum lulus.

@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Rilis web/API, 28 Oktober 2026
+
+Perbaikan tablet pada kode `2073230` sudah masuk GitHub `main` dan deployment InstaBox. Build produksi berhasil, API/web online di PM2 dan tiga health check internal merespons 200. Informasi shift tidak lagi muncul di topbar. Tidak ada reset data/migrasi schema. Tes terbaru: 81 web, 21 mobile, 72 API termasuk 30 integrasi database; typecheck workspace lulus. Perubahan native Back/font scale memerlukan APK release baru, bukan hanya refresh web. UAT GUI menyeluruh dan dua printer fisik masih tersisa. Status lokal pada checkpoint di bawah adalah catatan historis.
+
 ## Checkpoint perbaikan lokal, 28 Oktober 2026
 
 Perbaikan temuan audit sudah diizinkan dan sedang dikerjakan. Draft persisten, Back Android, notifikasi, produksi dine-in sebelum lunas, dialog pembayaran, shortcut shift, laporan dan struk sudah direvisi di working tree. **Belum commit, push, atau deploy; belum selesai regresi GUI.** Tes web 81, mobile 21, API 72 lulus. Build APK QA debug berhasil; bootstrap QA lokal masih perlu dituntaskan sebelum uji native. Typecheck serta build web harus diulang setelah perubahan terakhir. [Progres dan langkah resume lengkap](SESSION_TABLET_FIXES_2026-10-28.md).
