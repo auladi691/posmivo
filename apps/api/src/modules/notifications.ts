@@ -3,6 +3,7 @@ import type { Sql } from '@pos/database';
 import type { Role } from '@pos/contracts';
 import { z } from 'zod';
 import { fail, mutate, routeId } from '../core.js';
+import { historicalPrintIssue } from '../print-issues.js';
 
 type NotificationCategory = 'orders' | 'inventory' | 'operations' | 'device';
 
@@ -324,12 +325,11 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
   const maySeeStaff = ['owner', 'manager', 'staff'].includes(req.user.role);
   if (!maySeeCustomer && !maySeeStaff) return;
   const failed = await sql`
-    select target,count(*)::int as count,max(updated_at) as updated_at from print_jobs
-    where organization_id=${req.user.organizationId}
-      and outlet_id=${req.user.outletId}
-      and status='failed'
-      and updated_at>=now()-interval '24 hours'
-    group by target
+    select j.target,count(*)::int as count,max(j.updated_at) as updated_at from print_jobs j
+    where j.organization_id=${req.user.organizationId} and j.outlet_id=${req.user.outletId}
+      and j.status='failed' and not ${historicalPrintIssue(sql)}
+      and j.updated_at>=now()-interval '24 hours'
+    group by j.target
   `;
   const failedKeys = new Set<string>();
   for (const job of failed) {

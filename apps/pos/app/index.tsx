@@ -65,12 +65,19 @@ export default function HalmitWebApp() {
     useState<AgentStatus>(initialAgentStatus);
   const [loadError, setLoadError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOutletId, setSettingsOutletId] = useState('');
   const [settings, setSettings] = useState<PrinterSettings>(
     defaultPrinterSettings,
   );
   const [lanPrinters, setLanPrinters] = useState<LanPrinter[]>([]);
   const [paired, setPaired] = useState<BondedPrinter[]>([]);
-  const [categories, setCategories] = useState<Row[]>([]);
+  const [savedSettings, setSavedSettings] = useState<PrinterSettings>(
+    defaultPrinterSettings,
+  );
+  const [busyAction, setBusyAction] = useState('');
+  const [noticeTone, setNoticeTone] = useState<'success' | 'error' | 'info'>(
+    'info',
+  );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const backRequest = useRef<{
@@ -154,12 +161,12 @@ export default function HalmitWebApp() {
         return;
       }
       const outletId = String(me!.user.outletId);
+      setSettingsOutletId(outletId);
       setNotice('');
-      setSettings(await loadPrinterSettings(outletId));
+      const stored = await loadPrinterSettings(outletId);
+      setSettings(stored);
+      setSavedSettings(stored);
       setSettingsOpen(true);
-      webApi('/catalog')
-        .then((catalog) => setCategories(catalog.categories ?? []))
-        .catch(() => setCategories([]));
       pairedBluetoothPrinters()
         .then(setPaired)
         .catch(() => undefined);
@@ -170,21 +177,28 @@ export default function HalmitWebApp() {
     }
   }, []);
 
-  async function withBusy(action: () => Promise<void>) {
+  async function withBusy(action: () => Promise<void>, actionName: string) {
     if (busy) return;
     setBusy(true);
+    setBusyAction(actionName);
+    setNoticeTone('info');
     setNotice('');
     try {
       await action();
     } catch (error) {
+      setNoticeTone('error');
       setNotice((error as Error).message);
     } finally {
       setBusy(false);
+      setBusyAction('');
     }
   }
 
   const findBluetooth = () =>
-    withBusy(async () => setPaired(await pairedBluetoothPrinters()));
+    withBusy(
+      async () => setPaired(await pairedBluetoothPrinters()),
+      'bluetooth',
+    );
 
   const findLan = () =>
     withBusy(async () => {
@@ -195,19 +209,27 @@ export default function HalmitWebApp() {
           ? `${devices.length} perangkat ditemukan. Pilih lalu lakukan tes cetak.`
           : 'Belum ditemukan. Pastikan tablet dan printer pada jaringan yang sama, atau isi IP manual.',
       );
-    });
+    }, 'lan');
 
   const saveSettings = () =>
     withBusy(async () => {
       validatePrinterSettings(settings);
-      const outletId = agentStatus.outletId || 'default';
-      setSettings(await savePrinterSettings(outletId, settings));
+      const outletId = settingsOutletId;
+      if (!outletId)
+        throw new Error(
+          'Buka ulang pengaturan printer untuk outlet yang aktif.',
+        );
+      const stored = await savePrinterSettings(outletId, settings);
+      setSettings(stored);
+      setSavedSettings(stored);
+      setNoticeTone('success');
       agent.current?.refresh();
       setNotice('Pengaturan printer tersimpan di tablet ini.');
-    });
+    }, 'save');
 
   const testPrinter = (target: PrinterTarget) =>
     withBusy(async () => {
+      validatePrinterSettings(settings);
       await printDocument(settings, target, {
         kind: 'test',
         payload: {
@@ -216,7 +238,7 @@ export default function HalmitWebApp() {
         },
       });
       setNotice('Data tes terkirim. Periksa hasil kertas pada printer.');
-    });
+    }, 'test');
 
   async function systemPrint(html: string) {
     await Print.printAsync({ html: withBaseHref(html) });
@@ -379,20 +401,13 @@ export default function HalmitWebApp() {
       >
         <View style={s.overlay}>
           <View
-            style={[s.dialog, { height: '92%', width: '100%', maxWidth: 900 }]}
+            style={[s.dialog, { height: '92%', width: '100%', maxWidth: 1080 }]}
           >
             <View style={s.printerDialogHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={s.printerDialogTitle}>Printer tablet ini</Text>
+                <Text style={s.printerDialogTitle}>Printer tablet</Text>
                 <Text style={s.printerDialogSubtitle}>
-                  {agentStatus.online
-                    ? `Layanan cetak aktif · ${agentStatus.targets
-                        .filter((target) => target !== 'staff')
-                        .map((target) => printTargetLabels[target])
-                        .join(' & ')}`
-                    : agentStatus.canPrint
-                      ? 'Layanan cetak menunggu printer dikonfigurasi.'
-                      : 'Layanan cetak belum aktif untuk pengguna ini.'}
+                  Atur tujuan cetak untuk tablet ini.
                 </Text>
               </View>
               <Pressable
@@ -411,8 +426,12 @@ export default function HalmitWebApp() {
               <Text
                 accessibilityRole="alert"
                 style={[
-                  notice.includes('berhasil') || notice.includes('tersimpan')
-                    ? s.success
+                  notice
+                    ? noticeTone === 'success'
+                      ? s.success
+                      : noticeTone === 'error'
+                        ? s.error
+                        : s.printerInfo
                     : s.error,
                   s.printerNotice,
                 ]}
@@ -425,7 +444,8 @@ export default function HalmitWebApp() {
               paired={paired}
               lanPrinters={lanPrinters}
               onFindLan={() => void findLan()}
-              categories={categories}
+              busyAction={busyAction}
+              dirty={JSON.stringify(settings) !== JSON.stringify(savedSettings)}
               busy={busy}
               onChange={setSettings}
               onFindBluetooth={() => void findBluetooth()}

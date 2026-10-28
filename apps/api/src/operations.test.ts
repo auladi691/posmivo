@@ -1247,6 +1247,127 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     await db.client`update orders set shift_id=null where id=${transactionId}`;
     await call('PUT', '/settings', current);
   });
+  it('separates active printer issues from old history and records review without printing', async () => {
+    await call('POST', '/team', {
+      displayName: 'Issue cashier',
+      email: 'issue-cashier@example.test',
+      password: 'testing-pass-2026',
+      role: 'cashier',
+      outletId: outlet,
+    });
+    const issueCashier = (
+      await call(
+        'POST',
+        '/auth/login',
+        { email: 'issue-cashier@example.test', password: 'testing-pass-2026' },
+        '',
+      )
+    ).json().accessToken;
+
+    const baseline = (await call('GET', '/print-agent/status')).json().queue;
+    const created: string[] = [];
+    for (let index = 0; index < 12; index++) {
+      const job = randomUUID();
+      created.push(job);
+      await db.client`insert into print_jobs (id,organization_id,outlet_id,target,kind,payload,status,delivery_state,last_error,idempotency_key)
+        select ${job},organization_id,outlet_id,'customer','test','{}'::jsonb,'failed',${index === 0 ? 'unknown' : 'not_sent'},${index >= 10 ? 'Antrean sebelum pembaruan ditahan. Periksa kertas.' : 'Printer disconnected'},${`issue-test:${job}`} from orders where id=${sale}`;
+    }
+    const status = (await call('GET', '/print-agent/status')).json();
+    expect(status.queue.failed).toBe(baseline.failed + 10);
+    expect(status.queue.history).toBe(baseline.history + 2);
+    expect(status.failedJobs).toHaveLength(3);
+    const first = await call(
+      'GET',
+      '/print-jobs/issues?scope=active&page=1&limit=8',
+    );
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().jobs).toHaveLength(8);
+    expect(first.json().hasMore).toBe(true);
+    const second = (
+      await call('GET', '/print-jobs/issues?scope=active&page=2&limit=8')
+    ).json();
+    expect(second.jobs.length).toBeGreaterThanOrEqual(2);
+    const overlap = second.jobs.filter((job: { id: string }) =>
+      first.json().jobs.some((other: { id: string }) => other.id === job.id),
+    );
+    expect(overlap).toHaveLength(0);
+    expect(
+      (await call('GET', '/print-jobs/issues?scope=active&limit=100'))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call(
+          'GET',
+          '/print-jobs/issues?scope=history',
+          undefined,
+          issueCashier,
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          'POST',
+          `/print-jobs/${created[0]!}/review`,
+          {},
+          issueCashier,
+        )
+      ).statusCode,
+    ).toBe(403);
+    for (let attempt = 0; attempt < 2; attempt++)
+      expect(
+        (await call('POST', `/print-jobs/${created[0]!}/review`, {}))
+          .statusCode,
+      ).toBe(200);
+    const [reviewed] =
+      await db.client`select status,delivery_state,payload from print_jobs where id=${created[0]!}`;
+    expect(reviewed).toMatchObject({
+      status: 'failed',
+      delivery_state: 'unknown',
+      payload: { reviewedAt: expect.any(String) },
+    });
+    const [auditCount] =
+      await db.client`select count(*)::int as total from audit_logs where entity_id=${created[0]!} and action='printer.reviewed'`;
+    expect(auditCount?.total).toBe(1);
+    const after = (await call('GET', '/print-agent/status')).json().queue;
+    expect(after.failed).toBe(baseline.failed + 9);
+    expect(after.history).toBe(baseline.history + 3);
+    const history = (
+      await call('GET', '/print-jobs/issues?scope=history&limit=10')
+    ).json();
+    expect(
+      history.jobs.some((job: { id: string }) => job.id === created[0]),
+    ).toBe(true);
+    expect(
+      (await call('POST', `/print-jobs/${created[0]!}/retry`, {})).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await call('POST', `/print-jobs/${created[0]!}/retry`, {
+          confirmDuplicate: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const [retryState] =
+      await db.client`select payload,delivery_state,status from print_jobs where id=${created[0]!}`;
+    expect(retryState).toMatchObject({
+      status: 'queued',
+      delivery_state: 'not_sent',
+    });
+    expect(retryState?.payload?.reviewedAt).toBeUndefined();
+    // Clear only this test's jobs so later print-claim scenarios remain independent.
+    await db.client`update print_jobs set status='printed',delivery_state='sent' where id in ${db.client(created)}`;
+    await db.client`update print_jobs set status='failed' where id in ${db.client(created.slice(10))}`;
+    const historyNotices = (await call('GET', '/notifications')).json()
+      .notifications;
+    expect(
+      historyNotices.filter(
+        (notice: { kind: string }) => notice.kind === 'print_failed',
+      ),
+    ).toHaveLength(0);
+    await db.client`update print_jobs set status='printed' where id in ${db.client(created.slice(10))}`;
+  });
   it('routes and independently retries customer, bar and kitchen jobs', async () => {
     expect(
       (

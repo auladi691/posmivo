@@ -38,10 +38,19 @@ export function validatePrinterSettings(settings: PrinterSettings) {
     const profile = settings[target];
     if (!profile.enabled) continue;
     const label = printTargetLabels[target];
-    if (profile.connection === 'bluetooth' && !profile.bluetoothAddress.trim())
-      throw new Error(`Pilih printer Bluetooth untuk ${label}.`);
-    if (profile.connection === 'lan' && !profile.host.trim())
-      throw new Error(`Isi alamat IP printer untuk ${label}.`);
+    if (
+      (profile.connection === 'bluetooth' &&
+        !profile.bluetoothAddress.trim()) ||
+      (profile.connection === 'lan' && !profile.host.trim())
+    )
+      continue;
+    if (
+      profile.connection === 'lan' &&
+      (!Number.isInteger(profile.port) ||
+        profile.port < 1 ||
+        profile.port > 65535)
+    )
+      throw new Error(`Port printer ${label} harus 1 sampai 65535.`);
     const connection = printerConnectionKey(profile);
     if (
       paperWidths.has(connection) &&
@@ -57,7 +66,7 @@ export function validatePrinterSettings(settings: PrinterSettings) {
 export const defaultPrinterSettings: PrinterSettings = {
   customer: {
     enabled: true,
-    name: 'RPP02N · Struk pelanggan',
+    name: 'Printer pelanggan',
     connection: 'bluetooth',
     paperWidth: 58,
     bluetoothAddress: '',
@@ -68,9 +77,9 @@ export const defaultPrinterSettings: PrinterSettings = {
   },
   staff: {
     enabled: true,
-    name: 'TM-T82X · Tiket staf',
+    name: 'Printer staf',
     connection: 'lan',
-    paperWidth: 80,
+    paperWidth: 58,
     bluetoothAddress: '',
     host: '',
     port: 9100,
@@ -92,7 +101,7 @@ export const defaultPrinterSettings: PrinterSettings = {
     enabled: true,
     name: 'Printer dapur',
     connection: 'lan',
-    paperWidth: 80,
+    paperWidth: 58,
     bluetoothAddress: '',
     host: '',
     port: 9100,
@@ -158,20 +167,38 @@ function validProfile(
 export async function loadPrinterSettings(outletId: string) {
   const stored = await AsyncStorage.getItem(storageKey(outletId));
   if (!stored) return defaultPrinterSettings;
+  let value: Partial<PrinterSettings> & { paperDefaultsVersion?: number };
   try {
-    const value = JSON.parse(stored) as Partial<PrinterSettings>;
-    return {
-      customer: validProfile(value.customer, defaultPrinterSettings.customer),
-      staff: validProfile(value.staff, defaultPrinterSettings.staff),
-      bar: validProfile(value.bar, defaultPrinterSettings.bar),
-      kitchen: validProfile(
-        value.kitchen ?? value.staff,
-        defaultPrinterSettings.kitchen,
-      ),
-    };
+    value = JSON.parse(stored);
   } catch {
     return defaultPrinterSettings;
   }
+  if (!value || typeof value !== 'object') return defaultPrinterSettings;
+  const profiles: PrinterSettings = {
+    customer: validProfile(value.customer, defaultPrinterSettings.customer),
+    staff: validProfile(value.staff, defaultPrinterSettings.staff),
+    bar: validProfile(value.bar, defaultPrinterSettings.bar),
+    kitchen: validProfile(
+      value.kitchen ?? value.staff,
+      defaultPrinterSettings.kitchen,
+    ),
+  };
+  // The owner requested 58mm on all destinations. Apply once, preserving the
+  // saved device addresses; later explicit choices (including 80mm) stay intact.
+  if (value.paperDefaultsVersion !== 2) {
+    for (const target of ['customer', 'bar', 'kitchen', 'staff'] as const)
+      profiles[target] = {
+        ...profiles[target],
+        paperWidth: 58,
+        charactersPerLine: 30,
+        feedLines: 7,
+      };
+    await AsyncStorage.setItem(
+      storageKey(outletId),
+      JSON.stringify({ ...profiles, paperDefaultsVersion: 2 }),
+    );
+  }
+  return profiles;
 }
 
 export async function savePrinterSettings(
@@ -184,7 +211,10 @@ export async function savePrinterSettings(
     bar: validProfile(settings.bar, defaultPrinterSettings.bar),
     kitchen: validProfile(settings.kitchen, defaultPrinterSettings.kitchen),
   };
-  await AsyncStorage.setItem(storageKey(outletId), JSON.stringify(normalized));
+  await AsyncStorage.setItem(
+    storageKey(outletId),
+    JSON.stringify({ ...normalized, paperDefaultsVersion: 2 }),
+  );
   return normalized;
 }
 

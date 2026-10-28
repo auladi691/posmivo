@@ -1,5 +1,11 @@
 # Catatan sesi POS
 
+## Popup printer, default 58 mm, dan riwayat ringkas — 29 Oktober 2026
+
+Lihat [laporan UI printer](docs/PRINTER_UI_2026-10-29.md). Native popup diringkas menjadi tab pendek, dua panel koneksi/kertas pada tablet, footer Tes/Simpan yang menetap, dan pengaturan lanjutan untuk label/kalibrasi. Semua profil lama dimigrasikan sekali ke 58 mm tanpa kehilangan alamat printer; pilihan 80 mm berikutnya tetap dapat disimpan. Label printer hanya nama di Halmit, bukan parameter pencarian. Pengaturan parsial diperbolehkan; profil kosong tidak dianggap siap. Penyimpanan menggunakan outlet yang diverifikasi ketika popup dibuka.
+
+Web/API kini memisahkan catatan aktif dan riwayat lama, dengan ringkasan depan dan dialog rincian 8 per halaman. Catatan dapat ditandai diperiksa tanpa mencetak atau mengubah pembayaran. Riwayat tidak menjadi notifikasi gangguan baru. Pengujian terbaru: 79 API (33 integrasi PostgreSQL), 101 web, 51 mobile dan 38 contracts = 269 lulus, typecheck lima paket serta build API/web/APK lulus. Popup APK 0.2.4/code 6 sudah dibuka dan diverifikasi pada emulator oleh pemilik, bukti gambar tersimpan. Rilis web/live sedang disiapkan; kertas fisik belum diuji. Tidak memuat kredensial dan tidak mengubah rekap shift.
+
 ## Printer: format, antrean aman, dan pencarian LAN — 29 Oktober 2026
 
 Implementasi terbaru dijelaskan lengkap pada [laporan printer](docs/PRINTER_RELIABILITY_2026-10-29.md). Tiga tujuan, filter kategori, otomatis semua tipe pesanan dan manual langsung disatukan. Ditambah pembungkusan nama/nominal tanpa pemangkasan, parameter kertas 58/80 mm, pengiriman Bluetooth bertahap, pencarian LAN Android NSD + probe jaringan lokal terbatas, delivery_state, penyimpanan konfirmasi tablet, serta pemeriksaan kertas sebelum mengulang hasil yang belum pasti. Rekap shift dan alur uang tetap as-is.

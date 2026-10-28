@@ -4914,3 +4914,229 @@ tbody tr:hover {
 .directPrintControl .printSelect {
   min-height: 48px;
 }
+
+/* Printer health is a summary; job-level actions belong in the status dialog. */
+.printerIssueOverview {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.printerQueueStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.printerQueueStats div {
+  display: grid;
+  gap: 4px;
+}
+.printerQueueStats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.printerQueueStats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.printerAttention {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+}
+.printerAttention > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.printerAttention .statusIcon {
+  width: 21px;
+  color: var(--primary-deep);
+}
+.printerAttention.hasIssues .statusIcon {
+  color: var(--danger, #b32f35);
+}
+.printerAttention strong {
+  font-size: 14px;
+}
+.printerHistoryLink {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+.printerIssuesDialog {
+  width: min(800px, calc(100vw - 40px));
+}
+.printerIssueTabs {
+  display: flex;
+  gap: 6px;
+  background: var(--color-background-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+.printerIssueTabs button {
+  flex: 1;
+  border: 0;
+  min-height: 44px;
+  background: transparent;
+  color: var(--muted);
+}
+.printerIssueTabs button.selected {
+  background: var(--white);
+  color: var(--primary-deep);
+  box-shadow: var(--shadow-card);
+}
+.printerIssueDescription {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-block: 16px;
+}
+.printerIssueList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.printerIssueList > li {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.printerIssueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.printerIssueIdentity {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.printerIssueIdentity strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.printerIssueIdentity small,
+.printerIssueActions small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.printerIssueState {
+  font-size: 12px;
+  color: var(--muted);
+}
+.printerIssueState.uncertain {
+  color: #956326;
+}
+.printerIssueActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  max-width: 290px;
+  flex-shrink: 0;
+}
+.printerIssueActions button {
+  min-height: 44px;
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.printerErrorDetail {
+  padding-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.printerErrorDetail summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.printerErrorDetail p {
+  margin-block: 4px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.printerRetryCheck {
+  margin-top: 14px;
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+.printerRetryCheck p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.printerRetryCheck > div {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.printerIssuePagination {
+  position: sticky;
+  bottom: -20px;
+  background: var(--color-background-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+}
+.printerIssuePagination > div {
+  display: flex;
+  gap: 8px;
+}
+.printerIssuePagination button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.printerIssueEmpty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 32px 16px;
+}
+.printerIssueEmpty p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  .printerIssuesDialog {
+    width: calc(100vw - 20px);
+  }
+  .printerIssueRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .printerIssueActions {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .printerIssueTabs button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .printerIssuePagination {
+    flex-wrap: wrap;
+  }
+  .printerQueueStats dt {
+    font-size: 11px;
+  }
+}

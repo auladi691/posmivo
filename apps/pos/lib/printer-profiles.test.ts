@@ -116,14 +116,17 @@ describe('three printer profiles', () => {
     );
     const value = await loadPrinterSettings('outlet-a');
     expect(value.kitchen.host).toBe('192.168.1.60');
-    expect(value.kitchen.paperWidth).toBe(80);
+    expect(value.kitchen.paperWidth).toBe(58);
     expect(value.bar.connection).toBe('bluetooth');
     expect(value.bar.bluetoothAddress).toBe('');
     expect(storage.getItem).toHaveBeenCalledWith('printer-settings-outlet-a');
   });
-  it('normalizes calibration and whole copy counts without changing an old 80mm profile', async () => {
+  it('keeps an explicit 80mm choice after the one-time 58mm defaults migration', async () => {
     storage.getItem.mockResolvedValue(
-      JSON.stringify({ kitchen: { host: '192.168.1.60', copies: 1.5 } }),
+      JSON.stringify({
+        paperDefaultsVersion: 2,
+        kitchen: { host: '192.168.1.60', paperWidth: 80, copies: 1.5 },
+      }),
     );
     const value = await loadPrinterSettings('calibration');
     expect(value.kitchen.paperWidth).toBe(80);
@@ -136,6 +139,48 @@ describe('three printer profiles', () => {
     });
     expect(saved.customer.charactersPerLine).toBe(32);
     expect(saved.customer.feedLines).toBe(10);
+  });
+  it('defaults every destination to 58mm and migrates paper only while keeping device addresses', async () => {
+    for (const profile of Object.values(defaultPrinterSettings))
+      expect(profile.paperWidth).toBe(58);
+    const old = sharedSettings();
+    old.kitchen.paperWidth = 80;
+    storage.getItem.mockResolvedValue(JSON.stringify(old));
+    const value = await loadPrinterSettings('migration');
+    expect(
+      Object.values(value).every(
+        (profile) =>
+          profile.paperWidth === 58 &&
+          profile.charactersPerLine === 30 &&
+          profile.feedLines === 7,
+      ),
+    ).toBe(true);
+    expect(value.customer.bluetoothAddress).toBe(old.customer.bluetoothAddress);
+    expect(value.kitchen.host).toBe(old.kitchen.host);
+    const encoded = storage.setItem.mock.calls[0]![1];
+    expect(JSON.parse(encoded).paperDefaultsVersion).toBe(2);
+    storage.getItem.mockResolvedValue(encoded);
+    storage.setItem.mockClear();
+    await loadPrinterSettings('migration');
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+  it('allows one destination to be saved while the others are not yet selected', () => {
+    const value = {
+      ...defaultPrinterSettings,
+      customer: {
+        ...defaultPrinterSettings.customer,
+        bluetoothAddress: 'AA:BB:CC:DD:EE:01',
+      },
+    };
+    expect(() => validatePrinterSettings(value)).not.toThrow();
+  });
+  it('uses the address rather than the editable label to connect', async () => {
+    const profile = { ...sharedSettings().customer, name: 'Kasir depan' };
+    await printDirect(profile, [1, 2]);
+    expect(printBluetooth).toHaveBeenCalledWith(
+      profile.bluetoothAddress,
+      [1, 2],
+    );
   });
   it('persists the two Bluetooth endpoints and independent LAN endpoint per outlet', async () => {
     const value = {

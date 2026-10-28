@@ -4,6 +4,7 @@ import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import { printTargets, type PrintTarget } from '@pos/contracts';
 import { audit, fail, id, mutate, permission, routeId } from '../core.js';
+import { historicalPrintIssue } from '../print-issues.js';
 
 export type AutomaticPrintSettings = {
   customerAutoPrint: boolean;
@@ -256,7 +257,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
           data.confirmDuplicate,
         );
         if (existing.status === 'failed')
-          await tx`update print_jobs set status='queued',delivery_state='not_sent',attempts=0,
+          await tx`update print_jobs set status='queued',delivery_state='not_sent',payload=payload-'reviewedAt',attempts=0,
           available_at=now(),last_error='',claimed_by_device_id=null,claimed_at=null,updated_at=now() where id=${existing.id}`;
         await audit(tx, req, 'printer.manual_requested', 'order', order.id, {
           target: data.target,
@@ -471,7 +472,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     if (!tables?.agents_table || !tables?.jobs_table) {
       return {
         agents: [],
-        queue: { pending: 0, failed: 0, printed_today: 0 },
+        queue: { pending: 0, failed: 0, history: 0, printed_today: 0 },
         failedJobs: [],
       };
     }
@@ -487,27 +488,69 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     `;
     const [counts] = await app.sql`
       select
-        count(*) filter (where status in ('queued','processing'))::int as pending,
-        count(*) filter (where status='failed')::int as failed,
-        count(*) filter (where status='printed' and completed_at > now()-interval '24 hours')::int as printed_today
-      from print_jobs
-      where organization_id=${req.user.organizationId}
-        and outlet_id=${req.user.outletId}
+        count(*) filter (where j.status in ('queued','processing'))::int as pending,
+        count(*) filter (where j.status='failed' and not ${historicalPrintIssue(app.sql)})::int as failed,
+        count(*) filter (where j.status='failed' and ${historicalPrintIssue(app.sql)})::int as history,
+        count(*) filter (where j.status='printed' and j.completed_at > now()-interval '24 hours')::int as printed_today
+      from print_jobs j where j.organization_id=${req.user.organizationId} and j.outlet_id=${req.user.outletId}
     `;
     const failedJobs = await app.sql`
-      select id,target,kind,last_error,attempts,created_at,delivery_state
-      from print_jobs
-      where organization_id=${req.user.organizationId}
-        and outlet_id=${req.user.outletId}
-        and status='failed'
-      order by updated_at desc
-      limit 10
+      select j.id,j.target,j.kind,j.last_error,j.attempts,j.created_at,j.delivery_state
+      from print_jobs j where j.organization_id=${req.user.organizationId} and j.outlet_id=${req.user.outletId}
+        and j.status='failed' and not ${historicalPrintIssue(app.sql)}
+      order by j.updated_at desc,j.id limit 3
     `;
     return {
       agents,
-      queue: counts ?? { pending: 0, failed: 0, printed_today: 0 },
+      queue: counts ?? { pending: 0, failed: 0, history: 0, printed_today: 0 },
       failedJobs,
     };
+  });
+
+  app.get('/print-jobs/issues', async (req) => {
+    permission(req, 'settings.manage');
+    const query = z
+      .object({
+        scope: z.enum(['active', 'history']).default('active'),
+        page: z.coerce.number().int().min(1).max(100000).default(1),
+        limit: z.coerce.number().int().min(1).max(10).default(8),
+      })
+      .parse(req.query);
+    const history = query.scope === 'history';
+    const [count] =
+      await app.sql`select count(*)::int as total from print_jobs j
+      where j.organization_id=${req.user.organizationId} and j.outlet_id=${req.user.outletId}
+      and j.status='failed' and ${historicalPrintIssue(app.sql)}=${history}`;
+    const jobs =
+      await app.sql`select j.id,j.order_id,j.target,j.kind,j.last_error,j.delivery_state,j.created_at,
+      j.payload->>'reviewedAt' as reviewed_at,o.order_type,o.table_number,o.customer_name,
+      ${historicalPrintIssue(app.sql)} as historical
+      from print_jobs j left join orders o on o.id=j.order_id
+      where j.organization_id=${req.user.organizationId} and j.outlet_id=${req.user.outletId}
+      and j.status='failed' and ${historicalPrintIssue(app.sql)}=${history}
+      order by j.updated_at desc,j.id limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
+    const total = Number(count?.total ?? 0);
+    return {
+      jobs,
+      total,
+      page: query.page,
+      limit: query.limit,
+      hasMore: query.page * query.limit < total,
+    };
+  });
+
+  app.post('/print-jobs/:id/review', async (req) => {
+    permission(req, 'settings.manage');
+    return mutate(app.sql, req, async (tx) => {
+      const [job] =
+        await tx`select id,payload from print_jobs where id=${routeId(req)}
+        and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='failed' for update`;
+      if (!job) fail(404, 'Catatan cetak tidak ditemukan atau sudah diproses.');
+      if (job.payload?.reviewedAt) return { ok: true };
+      await tx`update print_jobs set payload=payload || ${tx.json({ reviewedAt: new Date().toISOString() })},updated_at=now() where id=${job.id}`;
+      await audit(tx, req, 'printer.reviewed', 'print_job', job.id);
+      return { ok: true };
+    });
   });
 
   app.post('/print-jobs/test', async (req) => {
@@ -561,7 +604,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       );
       const [job] = await tx`
         update print_jobs set
-          status='queued',delivery_state='not_sent',attempts=0,available_at=now(),last_error='',
+          status='queued',delivery_state='not_sent',payload=payload-'reviewedAt',attempts=0,available_at=now(),last_error='',
           claimed_by_device_id=null,claimed_at=null,updated_at=now()
         where id=${routeId(req)}
           and organization_id=${req.user.organizationId}

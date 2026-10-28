@@ -18,9 +18,15 @@ import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';
 import { paymentSourceLabel } from './payment-options';
 import { compressImageFile, formatFileSize } from './image-upload';
+import {
+  PrinterIssueSummary,
+  PrinterIssueDialog,
+  type IssueScope,
+} from './printer-issues';
 
 const auditLabels: Record<string, string> = {
   'settings.updated': 'Pengaturan kedai diubah',
+  'printer.reviewed': 'Catatan cetak diperiksa',
   'feature.updated': 'Fitur diubah',
   'member.created': 'Anggota tim ditambahkan',
   'member.updated': 'Akses tim diubah',
@@ -830,8 +836,9 @@ function PrintSettingsEditor({
 
 function PrinterAgentStatus({ stations }: { stations: boolean }) {
   const { data, error, reload } = useData('/print-agent/status', 5000);
-  const { notify, confirm } = useFeedback();
+  const { notify } = useFeedback();
   const [busy, setBusy] = useState('');
+  const [issueScope, setIssueScope] = useState<IssueScope | null>(null);
   const [actionError, setActionError] = useState('');
   const agent = data?.agents?.[0] as Row | undefined;
   const summary = (agent?.printer_summary ?? {}) as Row;
@@ -849,23 +856,8 @@ function PrinterAgentStatus({ stations }: { stations: boolean }) {
       setBusy('');
     }
   }
-  async function retryJob(jobId: string, confirmDuplicate = false) {
-    if (busy) return;
-    setBusy(jobId);
-    setActionError('');
-    try {
-      await api(`/print-jobs/${jobId}/retry`, 'POST', { confirmDuplicate });
-      notify('Tugas cetak dikirim ulang.');
-      await reload();
-    } catch (cause) {
-      setActionError((cause as Error).message);
-      if (confirmDuplicate) throw cause;
-    } finally {
-      setBusy('');
-    }
-  }
   return (
-    <div className="printerBridge" aria-live="polite">
+    <div className="printerBridge">
       <div className="printerBridgeHeading">
         <span>
           <strong>Penghubung printer Android</strong>
@@ -919,46 +911,17 @@ function PrinterAgentStatus({ stations }: { stations: boolean }) {
           })}
       </div>
       {data?.queue && (
-        <p className="footnote">
-          Antrean {data.queue.pending} · perlu diperiksa {data.queue.failed} ·
-          data terkirim 24 jam terakhir {data.queue.printed_today}
-        </p>
+        <PrinterIssueSummary queue={data.queue} onOpen={setIssueScope} />
       )}
-      {!!data?.failedJobs?.length && (
-        <div className="failedPrintJobs">
-          <strong>Perlu diperiksa</strong>
-          {data.failedJobs.map((job: Row) => (
-            <div key={job.id}>
-              <span>
-                {printTargetLabels[job.target as PrintTarget] ??
-                  'Tiket produksi'}
-                <small>{job.last_error}</small>
-              </span>
-              {stations && job.target === 'staff' ? (
-                <small>Cetak ulang dari Pesanan → Bar / Dapur</small>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  onClick={() => {
-                    if (job.delivery_state === 'unknown')
-                      confirm({
-                        title: 'Periksa kertas pada printer',
-                        description:
-                          'Data mungkin sudah terkirim sebagian atau seluruhnya. Cetak ulang hanya jika hasilnya belum lengkap agar struk tidak berganda.',
-                        actionLabel: 'Sudah diperiksa, cetak ulang',
-                        successMessage: 'Permintaan cetak ulang masuk antrean.',
-                        action: () => retryJob(job.id, true),
-                      });
-                    else void retryJob(job.id);
-                  }}
-                >
-                  {busy === job.id ? 'Mengirim…' : 'Coba lagi'}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
+      {issueScope && (
+        <PrinterIssueDialog
+          scope={issueScope}
+          queue={data?.queue ?? {}}
+          stations={stations}
+          onScopeChange={setIssueScope}
+          onChanged={reload}
+          onClose={() => setIssueScope(null)}
+        />
       )}
     </div>
   );
