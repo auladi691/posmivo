@@ -5,7 +5,7 @@ import type { Sql } from '@pos/database';
 export function historicalPrintIssue(sql: Sql) {
   return sql`(
     j.payload ? 'reviewedAt'
-    or j.last_error like 'Antrean sebelum pembaruan ditahan.%'
+    or coalesce(j.payload->>'historicalHold','')='printer-release-20261029'
     or (j.target='staff' and exists (
       select 1 from organizations org where org.id=j.organization_id
       and org.settings->>'productionPrintMode'='stations'

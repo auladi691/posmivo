@@ -15,7 +15,7 @@
 - Simpan memakai outlet yang terverifikasi ketika popup dibuka, bukan fallback outlet “default”. Pengambilan katalog yang tidak diperlukan saat membuka popup telah dihapus.
 - Tombol Simpan aktif jika ada perubahan. Pencarian tidak mengirim kertas. Setelah Tes cetak, periksa hasil fisik; data terkirim bukan bukti kertas sudah keluar.
 - Label “Perlu ditangani” bukan status kesiapan perangkat. Offline/konfigurasi perangkat tetap ditampilkan terpisah.
-- Rekap shift dan arus pesanan/pembayaran tidak diubah. Tidak ada migrasi schema tambahan; review menggunakan metadata pekerjaan dan audit log yang sudah tersedia.
+- Rekap shift dan arus pesanan/pembayaran tidak diubah. Tidak ada perubahan schema tabel; migrasi data 0020 memberi penanda server pada antrean historis yang memang ditahan sebelum cutover. Pesan kegagalan dari perangkat tidak dapat menyembunyikan catatan baru sebagai riwayat. Review menggunakan metadata pekerjaan dan audit log yang sudah tersedia.
 
 ## Pemeriksaan
 

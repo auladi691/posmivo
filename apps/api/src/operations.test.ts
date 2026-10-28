@@ -1270,7 +1270,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       const job = randomUUID();
       created.push(job);
       await db.client`insert into print_jobs (id,organization_id,outlet_id,target,kind,payload,status,delivery_state,last_error,idempotency_key)
-        select ${job},organization_id,outlet_id,'customer','test','{}'::jsonb,'failed',${index === 0 ? 'unknown' : 'not_sent'},${index >= 10 ? 'Antrean sebelum pembaruan ditahan. Periksa kertas.' : 'Printer disconnected'},${`issue-test:${job}`} from orders where id=${sale}`;
+        select ${job},organization_id,outlet_id,'customer','test',${db.client.json(index >= 10 ? { historicalHold: 'printer-release-20261029' } : {})},'failed',${index === 0 ? 'unknown' : 'not_sent'},${index >= 10 ? 'Antrean sebelum pembaruan ditahan. Periksa kertas.' : 'Printer disconnected'},${`issue-test:${job}`} from orders where id=${sale}`;
     }
     const status = (await call('GET', '/print-agent/status')).json();
     expect(status.queue.failed).toBe(baseline.failed + 10);
@@ -1356,9 +1356,15 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       delivery_state: 'not_sent',
     });
     expect(retryState?.payload?.reviewedAt).toBeUndefined();
+    expect(
+      (await call('POST', `/print-jobs/${created[10]!}/retry`, {})).statusCode,
+    ).toBe(200);
+    const [heldRetry] =
+      await db.client`select payload from print_jobs where id=${created[10]!}`;
+    expect(heldRetry?.payload?.historicalHold).toBeUndefined();
     // Clear only this test's jobs so later print-claim scenarios remain independent.
     await db.client`update print_jobs set status='printed',delivery_state='sent' where id in ${db.client(created)}`;
-    await db.client`update print_jobs set status='failed' where id in ${db.client(created.slice(10))}`;
+    await db.client`update print_jobs set status='failed' where id in ${db.client(created.slice(11))}`;
     const historyNotices = (await call('GET', '/notifications')).json()
       .notifications;
     expect(
@@ -1366,6 +1372,11 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         (notice: { kind: string }) => notice.kind === 'print_failed',
       ),
     ).toHaveLength(0);
+    // A device-supplied error string cannot hide a fresh failure as release history.
+    await db.client`update print_jobs set status='failed',last_error='Antrean sebelum pembaruan ditahan. Periksa kertas.' where id=${created[10]!}`;
+    expect((await call('GET', '/print-agent/status')).json().queue.failed).toBe(
+      baseline.failed + 1,
+    );
     await db.client`update print_jobs set status='printed' where id in ${db.client(created.slice(10))}`;
   });
   it('routes and independently retries customer, bar and kitchen jobs', async () => {

@@ -257,7 +257,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
           data.confirmDuplicate,
         );
         if (existing.status === 'failed')
-          await tx`update print_jobs set status='queued',delivery_state='not_sent',payload=payload-'reviewedAt',attempts=0,
+          await tx`update print_jobs set status='queued',delivery_state='not_sent',payload=payload-'reviewedAt'-'historicalHold',attempts=0,
           available_at=now(),last_error='',claimed_by_device_id=null,claimed_at=null,updated_at=now() where id=${existing.id}`;
         await audit(tx, req, 'printer.manual_requested', 'order', order.id, {
           target: data.target,
@@ -604,7 +604,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       );
       const [job] = await tx`
         update print_jobs set
-          status='queued',delivery_state='not_sent',payload=payload-'reviewedAt',attempts=0,available_at=now(),last_error='',
+          status='queued',delivery_state='not_sent',payload=payload-'reviewedAt'-'historicalHold',attempts=0,available_at=now(),last_error='',
           claimed_by_device_id=null,claimed_at=null,updated_at=now()
         where id=${routeId(req)}
           and organization_id=${req.user.organizationId}
