@@ -5140,3 +5140,23 @@ tbody tr:hover {
     font-size: 11px;
   }
 }
+.printerIssueActions .textButton {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  padding-inline: 8px;
+}
+.printerIssueActions .textButton:hover:not(:disabled) {
+  color: var(--primary-deep);
+  background: var(--color-background-subtle);
+}
+.printerHistoryLink .textButton {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--primary-deep);
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

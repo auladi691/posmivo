@@ -28,3 +28,11 @@
 - Cetak fisik RPP02N/TM-T82X masih memerlukan perangkat asli. Ukuran kertas yang benar-benar dipasang di printer harus cocok dengan profil.
 
 Prinsip desain: hierarki konten dan pengelompokan fungsional, kontrol sentuh minimal 44 dp, satu scroll utama, serta disclosure untuk pengaturan jarang dipakai. Referensi Apple Design diterapkan sebagai prinsip lintas platform Android, bukan meniru konvensi iOS: `layout.md`, `typography.md`, `sheets.md`, `settings.md`, `scroll-views.md`, dan `buttons.md` pada skill Apple Design.
+
+## Rilis live
+
+API/web telah dirilis ke SumoPod dari `main`. Migrasi data 0020 memberi penanda pada 16 catatan antrean sebelum pembaruan. Status live terverifikasi: **0 perlu ditangani**, **23 catatan riwayat**, **0 antrean aktif**, dan 4 data terkirim dalam 24 jam. Semua catatan tetap tersimpan; tidak ada pekerjaan yang dicetak ulang atau ditandai sudah diperiksa untuk pengujian GUI. Pengujian GUI memakai baca riwayat dan pagination saja.
+
+Jumlah pesanan, pembayaran dan item sebelum/sesudah rilis sama; environment tidak berubah. Backup baru tersedia di server sebelum penerapan. Health HTTPS dan seluruh 11 aset CSS/JavaScript halaman awal lulus. APK final 0.2.4 sudah dipasang sebagai pembaruan di emulator tanpa menghapus data.
+
+APK: `~/Downloads/Halmit-POS-0.2.4.apk`, SHA-256 `ff498201ebdc5c8bf1072aab562c61b48b908a431827ae4aa6009c745e4b0dc5`. Pemasangan pada tablet fisik tetap dilakukan oleh pemilik ketika perangkat tersedia.
