@@ -97,4 +97,8 @@ Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu da
 
 ## Rilis
 
-Kode siap rilis setelah pemeriksaan akhir. Deployment dan pengelompokan produksi akan diverifikasi dengan backup privat, health/aset HTTPS, paritas source, jumlah data inti dan saldo bahan. Tidak ada migrasi skema maupun reset database dalam perubahan ini.
+Kode aplikasi `f3ab51d2` sudah di-push ke main dan dirilis ke SumoPod. Health, root HTML, 11 aset build dan template Excel melalui HTTPS merespons 200. Template produksi identik dengan workbook Git. Kedua proses PM2 online, environment identik dengan backup dan paritas hash seluruh file source Git/server lulus.
+
+Pengelompokan produksi disimpan melalui UI Pemilik dalam dua operasi audit: 25 Bar dan 37 Dapur. Sisa belum diatur 0. Hash seluruh 261 baris ledger, 62 detail bahan selain area/updated_at, 50 resep dan 314 baris recipe_items identik sebelum/sesudah. Jumlah inti sebelum/sesudah deployment tetap 29 pesanan, 33 pembayaran, 59 item dan 62 bahan. Backup database/source/environment/proses disimpan privat di server sebelum deployment; tidak ada migrasi skema atau reset.
+
+UI produksi diverifikasi pada landscape/portrait. Riwayat menampilkan 261 entri dalam 14 halaman dan pindah halaman berhasil. Header tabel tetap terlihat setelah daftar digulir sampai akhir; tidak ada overflow horizontal tablet atau error konsol pada pemeriksaan akhir. Bukti visual disimpan di direktori output sesi `inventory-redesign-20261029` (di luar Git). APK tetap 0.2.5 karena tidak ada perubahan native.

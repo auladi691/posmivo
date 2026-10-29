@@ -2,7 +2,7 @@
 
 ## Persediaan tablet dan area bahan — 29 Oktober 2026
 
-Sembilan temuan audit telah diimplementasikan dan diuji. Hanya Bar/Dapur, pengelompokan berdasar resep aktif: 25 Bar/37 Dapur. Stok masuk dipisah dari ubah master, tabel/rincian tablet dirapikan, riwayat mendukung server pagination dan tanggal khusus, Excel diperbarui. Deployment/verifikasi produksi sedang disiapkan. [Rincian](INVENTORY_REDESIGN_2026-10-29.md).
+Sembilan temuan audit telah diimplementasikan dan diuji. Hanya Bar/Dapur, pengelompokan berdasar resep aktif: 25 Bar/37 Dapur. Stok masuk dipisah dari ubah master, tabel/rincian tablet dirapikan, riwayat mendukung server pagination dan tanggal khusus, Excel diperbarui. Sudah push main dan live (kode f3ab51d2); area produksi 25 Bar/37 Dapur, 0 belum diatur. Ledger, detail bahan dan resep tidak berubah; health, 11 aset, template, environment dan paritas source lulus. APK tetap 0.2.5 (web/API saja). [Rincian](INVENTORY_REDESIGN_2026-10-29.md).
 
 ## Pembaruan operasional 11 poin — 29 Oktober 2026
 
