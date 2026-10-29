@@ -2556,4 +2556,151 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       db.client`update inventory_movements set quantity=999`,
     ).rejects.toThrow('Ledger is append-only');
   });
+  it('records a dated receipt separately from material master and rejects invalid movement dates', async () => {
+    const created = await call('POST', '/ingredients', {
+      name: 'ZZ Receipt UI',
+      baseUnit: 'g',
+      unitCost: 1.5,
+      preparationArea: 'kitchen',
+    });
+    expect(created.statusCode, created.body).toBe(200);
+    const material = created.json();
+    const received = await call('POST', '/inventory/movements', {
+      ingredientId: material.id,
+      type: 'receiving',
+      quantity: 7.5,
+      receivedDate: '2020-01-02',
+      reason: 'Delivery vendor',
+    });
+    expect(received.statusCode, received.body).toBe(200);
+    expect(received.json()).toMatchObject({
+      received_on: '2020-01-02T00:00:00.000Z',
+      quantity: '7.5000',
+    });
+    const stock = (await call('GET', '/inventory?view=stock'))
+      .json()
+      .ingredients.find((i: any) => i.id === material.id);
+    expect(stock).toMatchObject({
+      name: material.name,
+      unit_cost: '1.5000',
+      preparation_area: 'kitchen',
+    });
+    expect(Number(stock.balance)).toBe(7.5);
+    for (const bad of [
+      { quantity: 0 },
+      { receivedDate: '2099-01-01' },
+      { type: 'adjustment', receivedDate: '2020-01-02' },
+    ]) {
+      const response = await call('POST', '/inventory/movements', {
+        ingredientId: material.id,
+        type: 'receiving',
+        quantity: 1,
+        reason: 'Invalid delivery',
+        ...bad,
+      });
+      expect(response.statusCode, response.body).toBe(400);
+    }
+  });
+  it('paginates and searches the full ledger without changing before/after balances or tenant scope', async () => {
+    const material = (
+      await call('POST', '/ingredients', {
+        name: 'ZZ Full Ledger',
+        baseUnit: 'g',
+        unitCost: 1,
+        preparationArea: 'kitchen',
+      })
+    ).json();
+    const me = (await call('GET', '/auth/me')).json();
+    await db.client`insert into inventory_movements (organization_id,outlet_id,ingredient_id,type,quantity,reason,actor_user_id,occurred_at,received_on)
+      select ${me.user.organizationId},${outlet},${material.id},'receiving',1,
+        case when n=0 then 'Bukti lama % khusus' else 'Pengiriman historis' end,${me.user.sub},
+        '2020-01-01T00:00:00Z'::timestamptz+n*interval '1 second','2020-01-01'::date
+      from generate_series(0,224) n`;
+    const query =
+      '/inventory?view=history&from=2020-01-01&to=2020-01-01&search=ZZ%20Full%20Ledger&pageSize=20&page=12&area=kitchen';
+    const last = await call('GET', query);
+    expect(last.statusCode, last.body).toBe(200);
+    expect(last.json().pagination).toMatchObject({
+      total: 225,
+      totalPages: 12,
+      page: 12,
+    });
+    expect(last.json().movements).toHaveLength(5);
+    expect(Number(last.json().movements[0].balance_after)).toBe(5);
+    expect(Number(last.json().movements[4].balance_before)).toBe(0);
+    const found = await call(
+      'GET',
+      '/inventory?view=history&search=' +
+        encodeURIComponent('Bukti lama %') +
+        '&area=kitchen',
+    );
+    expect(found.statusCode, found.body).toBe(200);
+    expect(found.json().pagination.total).toBe(1);
+    expect(found.json().movements[0].ingredient_id).toBe(material.id);
+    expect(
+      (await call('GET', query.replace('area=kitchen', 'area=bar'))).json()
+        .movements,
+    ).toEqual([]);
+    expect(
+      (await call('GET', '/inventory?view=history&page=0')).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call(
+          'GET',
+          '/inventory?view=history&from=2026-03-01&to=2026-01-01',
+        )
+      ).statusCode,
+    ).toBe(400);
+    await call('POST', '/team', {
+      displayName: 'Inventory read only',
+      email: 'inventory-reader@example.test',
+      password: 'testing-pass-2026',
+      role: 'cashier',
+      outletId: outlet,
+    });
+    const reader = (
+      await call(
+        'POST',
+        '/auth/login',
+        {
+          email: 'inventory-reader@example.test',
+          password: 'testing-pass-2026',
+        },
+        '',
+      )
+    ).json().accessToken;
+    const forbidden = await call(
+      'POST',
+      '/inventory/areas',
+      { ingredientIds: [material.id], preparationArea: 'bar' },
+      reader,
+    );
+    expect(forbidden.statusCode).toBe(403);
+    const invalid = await call('POST', '/inventory/areas', {
+      ingredientIds: [material.id, randomUUID()],
+      preparationArea: 'bar',
+    });
+    expect(invalid.statusCode, invalid.body).toBe(404);
+    const updated = await call('POST', '/inventory/areas', {
+      ingredientIds: [material.id, material.id],
+      preparationArea: 'bar',
+    });
+    expect(updated.statusCode, updated.body).toBe(200);
+    expect(updated.json().updated).toBe(1);
+    expect(
+      (
+        await call('POST', '/inventory/areas', {
+          ingredientIds: [material.id],
+          preparationArea: 'both',
+        })
+      ).statusCode,
+    ).toBe(400);
+    const [ledger] =
+      await db.client`select sum(quantity) as total from inventory_movements where ingredient_id=${material.id}`;
+    expect(Number(ledger!.total)).toBe(225);
+    const [audit] =
+      await db.client`select metadata from audit_logs where action='inventory.areas_updated' order by created_at desc limit 1`;
+    expect(audit!.metadata.ingredients[0].preparation_area).toBe('kitchen');
+  });
 });

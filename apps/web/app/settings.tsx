@@ -51,6 +51,8 @@ const auditLabels: Record<string, string> = {
   'modifier.archived': 'Pilihan menu diarsipkan',
   'ingredient.created': 'Bahan ditambahkan',
   'ingredient.updated': 'Bahan diubah',
+  'inventory.areas_updated': 'Area bahan diperbarui',
+  'inventory.areas_reviewed': 'Pengelompokan bahan diperiksa',
   'inventory.receiving': 'Penerimaan bahan dicatat',
   'inventory.waste': 'Bahan terbuang dicatat',
   'inventory.adjustment': 'Stok dikoreksi',

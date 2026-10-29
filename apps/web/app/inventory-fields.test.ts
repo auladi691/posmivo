@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { matchesPreparationArea, stockDate } from './inventory-fields';
 import { paymentGroups } from './payment-receipts';
 describe('inventory area and payment display', () => {
-  it('shows shared ingredients in either area without guessing unassigned materials', () => {
-    expect(matchesPreparationArea('both', 'bar')).toBe(true);
-    expect(matchesPreparationArea('both', 'kitchen')).toBe(true);
+  it('keeps only Bar and Kitchen and flags legacy grouping for review', () => {
+    expect(matchesPreparationArea('both', 'bar')).toBe(false);
+    expect(matchesPreparationArea('both', 'unassigned')).toBe(true);
     expect(matchesPreparationArea('bar', 'kitchen')).toBe(false);
     expect(matchesPreparationArea(undefined, 'bar')).toBe(false);
     expect(matchesPreparationArea(undefined, 'unassigned')).toBe(true);

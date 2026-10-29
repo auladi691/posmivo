@@ -50,7 +50,7 @@ const Catalog = dynamic(() => import('./stock').then((mod) => mod.Catalog), {
   loading: PageLoading,
 });
 const Inventory = dynamic(
-  () => import('./stock').then((mod) => mod.Inventory),
+  () => import('./inventory').then((mod) => mod.Inventory),
   { loading: PageLoading },
 );
 const Cashier = dynamic(() => import('./sales').then((mod) => mod.Cashier), {
@@ -136,7 +136,8 @@ function clearDataCache() {
 
 function preloadTab(tab: string) {
   if (['cashier', 'orders', 'shifts'].includes(tab)) void import('./sales');
-  if (['catalog', 'inventory'].includes(tab)) void import('./stock');
+  if (tab === 'catalog') void import('./stock');
+  if (tab === 'inventory') void import('./inventory');
   if (['reports', 'team', 'settings', 'audit'].includes(tab))
     void import('./settings');
 }

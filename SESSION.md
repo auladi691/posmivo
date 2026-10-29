@@ -1,5 +1,9 @@
 # Catatan sesi POS
 
+## Persediaan tablet dan area bahan — 29 Oktober 2026
+
+Perbaikan sembilan temuan audit dan penataan bahan sedang disiapkan untuk rilis. Hanya Bar/Dapur, tanpa Bersama. Pemeriksaan resep aktif menghasilkan 25 bahan Bar dan 37 Dapur; lokal sudah diatur tanpa mengubah saldo/resep. Stok masuk terpisah, rincian ringkas, filter kondisi dan riwayat berpaginasi/tanggal telah selesai. 85 tes API dan 108 web lulus; lima typecheck serta build API/web lulus. Rincian dan daftar 62 bahan: [catatan implementasi](docs/INVENTORY_REDESIGN_2026-10-29.md). Produksi menunggu deployment dan verifikasi akhir.
+
 ## Rilis operasional 11 poin — 29 Oktober 2026
 
 Implementasi dan batas perilaku ada di [catatan rilis](docs/RELEASE_11_POINTS_2026-10-29.md). Mencakup struk per pembayaran split bill, area Bar/Dapur dan tanggal penerimaan bahan, template Excel 10 kolom, diskon tagihan meja sebelum pembayaran pertama, jenis pesanan awal kosong, laporan menu/bahan yang dipisahkan, penghapusan Salin ID, penjelasan riwayat, preload/cache navigasi dan penonaktifan sementara notifikasi. Data lama area bahan tetap Belum diatur agar tidak salah diklasifikasi.

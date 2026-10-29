@@ -1,0 +1,514 @@
+{
+  "reviewedOn": "2026-10-29",
+  "rule": "Hanya Bar dan Dapur; area adalah penanggung jawab bahan, bukan pembatas resep atau saldo stok.",
+  "ingredients": [
+    {
+      "name": "Air Mineral",
+      "area": "bar",
+      "reason": "Dikelola Bar: enam menu minuman aktif dan satu menu dapur (Mie Godog Halmit). Resep dapur tetap memakai stok bahan yang sama; tidak dibuat kategori gabungan.",
+      "recipeCategories": ["Cold Drink", "Ice/Hot Coffee", "Main Cours", "Tea"],
+      "menuExamples": ["Americano", "Lemon Tea", "Lychee Freeze"]
+    },
+    {
+      "name": "Air Soda",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink.",
+      "recipeCategories": ["Cold Drink"],
+      "menuExamples": ["Blue Lemonade", "Lychee Freeze", "Mojito Lychee"]
+    },
+    {
+      "name": "Bawang Merah",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Goreng Seafood", "Nasi Goreng Special"]
+    },
+    {
+      "name": "Bawang Putih",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours, Snack.",
+      "recipeCategories": ["Main Cours", "Snack"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Mie Godog Halmit"
+      ]
+    },
+    {
+      "name": "Beras Premium",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Nasi Ayam Bakar Bumbu Rujak",
+        "Nasi Ayam Bakar Manis",
+        "Nasi Ayam Cabe Ijo"
+      ]
+    },
+    {
+      "name": "Biji Kopi Arabica",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Americano", "Butterscoth Sea Salt", "Caramel Machiato"]
+    },
+    {
+      "name": "Bubuk Cokelat",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Non-Coffee"],
+      "menuExamples": ["Chocolate"]
+    },
+    {
+      "name": "Bubuk Malted Cheese",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["French Fries Malted Cheese"]
+    },
+    {
+      "name": "Bubuk Matcha",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Non-Coffee"],
+      "menuExamples": ["Matcha"]
+    },
+    {
+      "name": "Bubuk Red Velvet",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Non-Coffee"],
+      "menuExamples": ["Red Velvet"]
+    },
+    {
+      "name": "Bubuk Taro",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Non-Coffee"],
+      "menuExamples": ["Taro Milk"]
+    },
+    {
+      "name": "Bumbu Ayam Serbaguna",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Ayam Serundeng"]
+    },
+    {
+      "name": "Bumbu Rujak",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Ayam Bakar Bumbu Rujak"]
+    },
+    {
+      "name": "Bumbu Sambal Matah",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Nasi Ayam Sambal Matah",
+        "Nasi Beef Sambal Matah",
+        "Nasi Dori Sambal Matah"
+      ]
+    },
+    {
+      "name": "Cabai Hijau",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Ayam Cabe Ijo"]
+    },
+    {
+      "name": "Cabai Merah",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours, Snack.",
+      "recipeCategories": ["Main Cours", "Snack"],
+      "menuExamples": [
+        "Nasi Ayam Geprek",
+        "Nasi Cumi Cabe Garam",
+        "Nasi Daun Jeruk Ayam Geprek"
+      ]
+    },
+    {
+      "name": "Cheese Roll Beku",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Cheese Roll", "Flater Mix"]
+    },
+    {
+      "name": "Cumi Bersih",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Seafood",
+        "Nasi Cumi Cabe Garam",
+        "Nasi Cumi Saos Padang"
+      ]
+    },
+    {
+      "name": "Daging Ayam Fillet",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Mie Godog Halmit",
+        "Nasi Ayam Bakar Bumbu Rujak"
+      ]
+    },
+    {
+      "name": "Daging Sapi Iris",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Beef Sambal Matah", "Nasi Beef Teriyaki"]
+    },
+    {
+      "name": "Daun Jeruk",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Nasi Daun Jeruk Ayam Bakar",
+        "Nasi Daun Jeruk Ayam Geprek"
+      ]
+    },
+    {
+      "name": "Dimsum Beku",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Dimsum Goreng/Kukus", "Flater Mix"]
+    },
+    {
+      "name": "Es Batu",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Ice/Hot Coffee, Ice/Hot Non-Coffee, Tea.",
+      "recipeCategories": [
+        "Cold Drink",
+        "Ice/Hot Coffee",
+        "Ice/Hot Non-Coffee",
+        "Tea"
+      ],
+      "menuExamples": ["Americano", "Blueberry Milk", "Blue Lemonade"]
+    },
+    {
+      "name": "Fillet Dori",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Dori Sambal Matah"]
+    },
+    {
+      "name": "Gelas Plastik 16 oz",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Ice/Hot Coffee, Ice/Hot Non-Coffee, Tea.",
+      "recipeCategories": [
+        "Cold Drink",
+        "Ice/Hot Coffee",
+        "Ice/Hot Non-Coffee",
+        "Tea"
+      ],
+      "menuExamples": ["Americano", "Blueberry Milk", "Blue Lemonade"]
+    },
+    {
+      "name": "Gula Aren Cair",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee, Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee", "Ice/Hot Non-Coffee"],
+      "menuExamples": ["Ice Coffee Halmit", "Susu Aren"]
+    },
+    {
+      "name": "Gyoza Beku",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Flater Mix", "Gyoza Goreng/Kukus"]
+    },
+    {
+      "name": "Kecap Manis",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Nasi Ayam Bakar Bumbu Rujak"
+      ]
+    },
+    {
+      "name": "Keju Parut",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Pisang Bakar Keju Coklat"]
+    },
+    {
+      "name": "Kelapa Serundeng",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Ayam Serundeng"]
+    },
+    {
+      "name": "Kemasan Snack",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Cheese Roll", "Dimsum Goreng/Kukus", "Flater Mix"]
+    },
+    {
+      "name": "Kentang Goreng Beku",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": [
+        "Flater Mix",
+        "French Fries",
+        "French Fries Malted Cheese"
+      ]
+    },
+    {
+      "name": "Kotak Makan",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Mie Godog Halmit"
+      ]
+    },
+    {
+      "name": "Kwetiau Basah",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Kwetiaw Goreng Ayam", "Kwetiaw Goreng Seafood"]
+    },
+    {
+      "name": "Meses Cokelat",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Pisang Bakar Keju Coklat"]
+    },
+    {
+      "name": "Mie Telur",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Mie Godog Halmit"]
+    },
+    {
+      "name": "Minuman Yoghurt",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink.",
+      "recipeCategories": ["Cold Drink"],
+      "menuExamples": ["Yoghurt Blueberry", "Yoghurt Strawberry"]
+    },
+    {
+      "name": "Minyak Goreng",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours, Snack.",
+      "recipeCategories": ["Main Cours", "Snack"],
+      "menuExamples": ["Cheese Roll", "Dimsum Goreng/Kukus", "Flater Mix"]
+    },
+    {
+      "name": "Perasan Lemon",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Tea.",
+      "recipeCategories": ["Cold Drink", "Tea"],
+      "menuExamples": ["Lemon Tea", "Mojito Lychee", "Mojito Orgin"]
+    },
+    {
+      "name": "Pisang Raja",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Pisang Bakar Keju Coklat"]
+    },
+    {
+      "name": "Roti Tawar",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Pisang Bakar Keju Coklat"]
+    },
+    {
+      "name": "Saus Cocol",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Cheese Roll", "Dimsum Goreng/Kukus", "Flater Mix"]
+    },
+    {
+      "name": "Saus Padang",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Cumi Saos Padang", "Nasi Udang Saos Padang"]
+    },
+    {
+      "name": "Saus Teriyaki",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": ["Nasi Ayam Teriyaki", "Nasi Beef Teriyaki"]
+    },
+    {
+      "name": "Sayuran Campur",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Mie Godog Halmit"
+      ]
+    },
+    {
+      "name": "Sea Salt Powder",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Butterscoth Sea Salt"]
+    },
+    {
+      "name": "Sedotan",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Ice/Hot Coffee, Ice/Hot Non-Coffee, Tea.",
+      "recipeCategories": [
+        "Cold Drink",
+        "Ice/Hot Coffee",
+        "Ice/Hot Non-Coffee",
+        "Tea"
+      ],
+      "menuExamples": ["Americano", "Blueberry Milk", "Blue Lemonade"]
+    },
+    {
+      "name": "Sendok Garpu Kayu",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Mie Godog Halmit"
+      ]
+    },
+    {
+      "name": "Sirup Blueberry",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Cold Drink", "Ice/Hot Non-Coffee"],
+      "menuExamples": ["Blueberry Milk", "Blue Lemonade", "Yoghurt Blueberry"]
+    },
+    {
+      "name": "Sirup Butterscotch",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Butterscoth Sea Salt"]
+    },
+    {
+      "name": "Sirup Caramel",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Caramel Machiato"]
+    },
+    {
+      "name": "Sirup Lemon",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Tea.",
+      "recipeCategories": ["Cold Drink", "Tea"],
+      "menuExamples": ["Blue Lemonade", "Lemon Tea", "Mojito Orgin"]
+    },
+    {
+      "name": "Sirup Lychee",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Tea.",
+      "recipeCategories": ["Cold Drink", "Tea"],
+      "menuExamples": ["Lychee Freeze", "Lychee Tea", "Mojito Lychee"]
+    },
+    {
+      "name": "Sirup Mint",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Mint Latte Vanilla"]
+    },
+    {
+      "name": "Sirup Strawberry",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Cold Drink, Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Cold Drink", "Ice/Hot Non-Coffee"],
+      "menuExamples": ["Strawberry Milk", "Yoghurt Strawberry"]
+    },
+    {
+      "name": "Sirup Vanilla",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee"],
+      "menuExamples": ["Mint Latte Vanilla"]
+    },
+    {
+      "name": "Susu Kental Manis",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Non-Coffee"],
+      "menuExamples": ["Blueberry Milk", "Chocolate", "Matcha"]
+    },
+    {
+      "name": "Susu UHT Full Cream",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee, Ice/Hot Non-Coffee.",
+      "recipeCategories": ["Ice/Hot Coffee", "Ice/Hot Non-Coffee"],
+      "menuExamples": [
+        "Blueberry Milk",
+        "Butterscoth Sea Salt",
+        "Caramel Machiato"
+      ]
+    },
+    {
+      "name": "Tahu Putih",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Snack.",
+      "recipeCategories": ["Snack"],
+      "menuExamples": ["Tahu Cabe Garam"]
+    },
+    {
+      "name": "Teh Celup",
+      "area": "bar",
+      "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Tea.",
+      "recipeCategories": ["Tea"],
+      "menuExamples": ["Lemon Tea", "Lychee Tea"]
+    },
+    {
+      "name": "Telur Ayam",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Ayam",
+        "Kwetiaw Goreng Seafood",
+        "Mie Godog Halmit"
+      ]
+    },
+    {
+      "name": "Udang Kupas",
+      "area": "kitchen",
+      "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
+      "recipeCategories": ["Main Cours"],
+      "menuExamples": [
+        "Kwetiaw Goreng Seafood",
+        "Nasi Goreng Seafood",
+        "Nasi Udang Cabe Garam"
+      ]
+    }
+  ]
+}

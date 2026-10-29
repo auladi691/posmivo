@@ -5215,3 +5215,312 @@ tbody tr:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Inventory keeps operational actions and stock visible on tablet. */
+.inventoryPage .pageHeading {
+  margin-bottom: 16px;
+}
+.inventoryPage .pageHeading .headingActions {
+  gap: 8px;
+}
+.inventoryTabs {
+  margin-bottom: 14px;
+}
+.inventoryToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.inventoryToolbar > input {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+.inventoryToolbar select {
+  min-width: 155px;
+}
+.inventoryFilter {
+  display: flex;
+}
+.inventorySetup,
+.inventorySelection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+}
+.inventorySetup > span,
+.inventorySelection > strong {
+  flex: 1;
+}
+.inventorySetup button,
+.inventorySelection button {
+  min-height: 44px;
+}
+.inventoryTableFrame {
+  overflow: auto;
+  max-height: calc(100dvh - 340px);
+  min-height: 120px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overscroll-behavior: contain;
+}
+.inventoryTable {
+  min-width: 0;
+  width: 100%;
+  table-layout: fixed;
+}
+.inventoryTable th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-background-subtle);
+  white-space: normal;
+}
+.inventoryTable th,
+.inventoryTable td {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.inventoryTable td strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+.inventoryTable .inventoryNumeric {
+  text-align: right;
+  width: 150px;
+  font-variant-numeric: tabular-nums;
+}
+.inventoryTable .inventoryPick {
+  width: 56px;
+  padding: 6px;
+}
+.inventoryCheckbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.inventoryPick input {
+  display: block;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.inventoryTable .inventoryAction {
+  width: 98px;
+  text-align: center;
+}
+.inventoryAction button {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.inventoryTableFrame:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.inventoryStatus {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+}
+.inventoryStatus.low,
+.inventoryStatus.empty {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.inventoryStatus.archived {
+  background: var(--color-background-subtle);
+  color: var(--muted);
+}
+.inventoryWarning {
+  color: var(--coral-text);
+}
+small.inventoryWarning {
+  display: block;
+  margin-top: 5px;
+}
+.inventoryCount {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.inventoryDetails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 4px 0 24px;
+}
+.inventoryDetails dt {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.inventoryDetails dd {
+  margin: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.inventoryDialogActions {
+  position: sticky;
+  bottom: -24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--white);
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+.inventoryFormHeading {
+  margin: 4px 0 12px;
+  font-size: 16px;
+}
+.inventoryOptional {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin: 12px 0;
+}
+.inventoryOptional summary,
+.inventoryPeriod summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.inventoryOptional > .formGrid {
+  margin-top: 8px;
+}
+.inventoryPeriod {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  color: var(--muted);
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+.inventoryPeriod details {
+  min-width: 230px;
+}
+.inventoryPeriod details[open] {
+  flex: 1;
+}
+.inventoryPeriod > span {
+  padding-top: 12px;
+  text-align: right;
+}
+.inventoryPeriodOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.inventoryHistory .inventoryTable th:first-child {
+  width: 130px;
+}
+.inventoryHistory .inventoryTable th:nth-child(3) {
+  width: 130px;
+}
+.inventoryHistory .inventoryTable .inventoryNumeric {
+  width: 125px;
+}
+.inventoryPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.inventoryPagination > div,
+.inventoryEmptyActions {
+  display: flex;
+  gap: 8px;
+}
+.inventoryEmptyActions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  .inventoryPage .pageHeading {
+    gap: 12px;
+  }
+  .inventoryToolbar select {
+    min-width: 140px;
+  }
+  .inventoryToolbar > input {
+    flex-basis: 210px;
+  }
+  .inventoryTable th,
+  .inventoryTable td {
+    padding: 10px;
+  }
+  .inventoryTable .inventoryNumeric {
+    width: 124px;
+  }
+  .inventoryTable .inventoryAction {
+    width: 92px;
+  }
+  .inventoryHistory .inventoryTable th:first-child {
+    width: 105px;
+  }
+  .inventoryHistory .inventoryTable th:nth-child(3) {
+    width: 108px;
+  }
+  .inventoryHistory .inventoryTable .inventoryNumeric {
+    width: 105px;
+  }
+}
+@media (max-width: 600px) {
+  .inventoryToolbar > input {
+    flex-basis: 100%;
+  }
+  .inventoryToolbar > .inventoryFilter,
+  .inventoryToolbar > select {
+    flex: 1;
+  }
+  .inventoryFilter select {
+    width: 100%;
+  }
+  .inventoryTable {
+    min-width: 580px;
+  }
+  .inventoryTableFrame {
+    max-height: 60dvh;
+  }
+  .inventoryDetails {
+    grid-template-columns: 1fr;
+  }
+  .inventoryPeriod {
+    display: block;
+  }
+  .inventoryPeriod > span {
+    display: none;
+  }
+}
+
+.inventoryHistory .inventoryTableFrame {
+  max-height: calc(100dvh - 440px);
+}
+.inventoryHistory .inventoryTable td:first-child {
+  font-size: 13px;
+  white-space: nowrap;
+}
