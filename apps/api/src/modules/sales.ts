@@ -475,7 +475,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     const [routing] =
       await app.sql`select settings from organizations where id=${req.user.organizationId}`;
     const rows = await app.sql`
-      select o.*,
+      select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
+        o.order_type,o.table_number,o.guest_count,o.customer_name,o.note,
+        o.subtotal,o.discount_total,o.discount_label,o.discount_type,o.discount_value,
+        o.tax_total,o.service_total,o.grand_total,
         count(oi.id)::int as item_lines,
         coalesce(sum(oi.quantity),0) as item_count,
         coalesce((select sum(p.amount) from payments p where p.order_id=o.id and p.status='paid'),0) as paid_total,
@@ -1127,7 +1130,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'catalog.read');
     const [routing] =
       await app.sql`select settings from organizations where id=${req.user.organizationId}`;
-    const orders = await app.sql`select o.*,u.display_name,
+    // Lists refresh frequently. Receipt snapshots (including embedded images)
+    // belong only to the receipt endpoint, never to the operational feed.
+    const orders = await app.sql`select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
+          o.order_type,o.table_number,o.guest_count,o.customer_name,o.note,o.grand_total,u.display_name,
           (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
           coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note',''),'category_id',p.category_id) order by oi.id) from order_items oi join products p on p.id=oi.product_id where oi.order_id=o.id),'[]'::jsonb) as items
           from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`;

@@ -52,14 +52,22 @@ describe('top bar tablet', () => {
         />,
       ),
     );
-    expect(container.textContent).toContain('Aldi Cashier');
-    expect(container.textContent).toContain('Kasir');
+    expect(container.querySelector('.accountIdentity')?.textContent).toBe(
+      'Aldi',
+    );
+    expect(
+      container.querySelector('.accountControl')?.getAttribute('aria-label'),
+    ).toBe('Akun aktif: Aldi Cashier, Kasir');
     await act(async () =>
       (container.querySelector('.accountControl') as HTMLButtonElement).click(),
     );
     expect(container.querySelector('dialog')?.textContent).toContain(
       'Halmit Signature',
     );
+    expect(container.querySelector('dialog')?.textContent).toContain(
+      'Aldi Cashier',
+    );
+    expect(container.querySelector('dialog')?.textContent).toContain('Kasir');
     expect(logout).not.toHaveBeenCalled();
     await act(async () =>
       (

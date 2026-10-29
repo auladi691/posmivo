@@ -1,5 +1,9 @@
 # Catatan sesi POS
 
+## Top bar ringkas dan payload Pesanan — 29 Oktober 2026 malam
+
+Keluhan loading ditelusuri ke respons /api/sales sekitar 19,9 MB setiap 10 detik: snapshot pengaturan/aset struk ikut seluruh daftar. Proyeksi SQL daftar Pesanan/tagihan meja diringkas tanpa mengubah snapshot cetak. Akun top bar menjadi avatar dan nama depan satu baris; detail lengkap tetap pada dialog. 87 API + 121 web, typecheck dan build lulus. [Diagnosis, validasi dan status rilis](docs/RELEASE_COMPACT_HEADER_PERFORMANCE_2026-10-29.md). Tidak perlu update APK.
+
 ## Perbaikan Ringkasan dan top bar — 29 Oktober 2026
 
 Enam rekomendasi selesai di lokal, dimulai identitas akun/outlet serta koneksi server. Ringkasan portrait memprioritaskan kondisi kedai, nama metrik diperjelas tanpa mengubah basis akuntansi, periode tersimpan per akun/outlet selama sesi, tanggal kontekstual dan aktivitas maksimal enam dengan konteks meja/pelanggan. Stok siap pakai konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck, build API/web lulus; ukuran 768×1024, 960×600 dan 1024×768 tidak overflow. Gangguan/pemulihan API diuji hanya di lokal. APK tetap 0.2.5; web/API saja, driver printer dan data bisnis tidak diubah. [Rincian dan status rilis](docs/RELEASE_SUMMARY_TOPBAR_2026-10-29.md). Sudah push main dan live dari kode feece7c2. Health/readiness, 11 aset, environment dan paritas source lulus. Data sebelum/sesudah tetap 30 pesanan/34 pembayaran/63 item/62 bahan/261 ledger/50 resep/314 item resep. Pemilik live memverifikasi portrait, landscape, periode dan Persediaan. Pelayan live tetap dilewati dan Staf produksi tidak diaktifkan.

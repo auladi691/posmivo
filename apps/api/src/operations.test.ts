@@ -342,6 +342,30 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         .statusCode,
     ).toBe(409);
   });
+  it('keeps large receipt assets out of the polling feed without changing printable receipts', async () => {
+    const [before] =
+      await db.client`select receipt_settings from orders where id=${sale}`;
+    const image = `data:image/png;base64,${'A'.repeat(1_000_000)}`;
+    try {
+      await db.client`update orders set receipt_settings=${db.client.json({ ...before!.receipt_settings, logoUrl: image })} where id=${sale}`;
+      const response = await call('GET', '/sales');
+      expect(response.statusCode).toBe(200);
+      expect(Buffer.byteLength(response.body)).toBeLessThan(20_000);
+      const listed = response
+        .json()
+        .orders.find((order: { id: string }) => order.id === sale);
+      expect(listed).not.toHaveProperty('receipt_settings');
+      expect(listed).toMatchObject({
+        customer_name: 'Rina',
+        table_number: '12',
+      });
+      expect(listed.items[0].note).toBe('Tanpa gula');
+      const receipt = await call('GET', `/sales/${sale}/receipt`);
+      expect(receipt.json().order.receipt_settings.logoUrl).toBe(image);
+    } finally {
+      await db.client`update orders set receipt_settings=${db.client.json(before!.receipt_settings)} where id=${sale}`;
+    }
+  });
   it('blocks sales that can only use expired perishable batches', async () => {
     expect(
       (
