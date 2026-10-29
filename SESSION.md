@@ -2,7 +2,7 @@
 
 ## Top bar ringkas dan payload Pesanan — 29 Oktober 2026 malam
 
-Keluhan loading ditelusuri ke respons /api/sales sekitar 19,9 MB setiap 10 detik: snapshot pengaturan/aset struk ikut seluruh daftar. Proyeksi SQL daftar Pesanan/tagihan meja diringkas tanpa mengubah snapshot cetak. Akun top bar menjadi avatar dan nama depan satu baris; detail lengkap tetap pada dialog. 87 API + 121 web, typecheck dan build lulus. [Diagnosis, validasi dan status rilis](docs/RELEASE_COMPACT_HEADER_PERFORMANCE_2026-10-29.md). Tidak perlu update APK.
+Keluhan loading ditelusuri ke respons /api/sales sekitar 19,9 MB setiap 10 detik: snapshot pengaturan/aset struk ikut seluruh daftar. Proyeksi SQL daftar Pesanan/tagihan meja diringkas tanpa mengubah snapshot cetak. Akun top bar menampilkan avatar, nama depan dan level peran (misal Aldi Owner) satu baris; detail lengkap tetap pada dialog. 87 API + 121 web, typecheck dan build lulus. [Diagnosis, validasi dan status rilis](docs/RELEASE_COMPACT_HEADER_PERFORMANCE_2026-10-29.md). Tidak perlu update APK.
 
 ## Perbaikan Ringkasan dan top bar — 29 Oktober 2026
 

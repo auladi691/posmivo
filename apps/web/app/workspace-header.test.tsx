@@ -53,7 +53,7 @@ describe('top bar tablet', () => {
       ),
     );
     expect(container.querySelector('.accountIdentity')?.textContent).toBe(
-      'Aldi',
+      'Aldi Kasir',
     );
     expect(
       container.querySelector('.accountControl')?.getAttribute('aria-label'),

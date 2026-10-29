@@ -45,7 +45,8 @@ export function AccountControl({
           {initials}
         </span>
         <span className="accountIdentity">
-          <strong>{name.trim().split(/\s+/)[0] || name}</strong>
+          <strong>{name.trim().split(/\s+/)[0] || name}</strong>{' '}
+          <small>{role}</small>
         </span>
       </button>
       {open && (

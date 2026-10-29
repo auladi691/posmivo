@@ -8,7 +8,7 @@ Log Nginx produksi menunjukkan GET /api/sales sekitar 19.899.000 byte setiap 10 
 
 - Proyeksi SQL eksplisit untuk daftar Pesanan dan tagihan meja: tidak lagi mengambil receipt_settings dengan SELECT o.*. Identitas pesanan, status, item, catatan, nilai pembayaran dan tujuan cetak tetap tersedia.
 - Snapshot struk tetap disimpan dan dibaca endpoint detail/cetak. Tidak ada perubahan ledger, nilai transaksi, resep, driver, atau pengaturan printer.
-- Akun pada top bar menampilkan avatar 28 px dan nama depan satu baris, target sentuh minimum 44 px. Tujuannya mengurangi dominasi identitas akun terhadap area kerja. Nama lengkap, peran dan outlet tetap ada pada dialog dan label aksesibilitas. Warna/font mengikuti sistem Halmit, tanpa dekorasi baru.
+- Akun pada top bar menampilkan avatar 28 px, nama depan dan level/peran (misal `Aldi Owner`) satu baris dengan target sentuh minimum 44 px. Pada mobile (<600px), label peran disembunyikan agar tidak overflow. Nama lengkap, peran dan outlet tetap ada pada dialog dan label aksesibilitas. Warna/font mengikuti sistem Halmit, tanpa dekorasi baru.
 - Polling tetap 10 detik agar status pesanan tetap mutakhir; masalah diselesaikan dengan mengurangi data, bukan memperlambat pembaruan.
 
 ## Validasi sebelum rilis

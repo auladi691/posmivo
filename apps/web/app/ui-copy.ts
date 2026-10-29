@@ -1,5 +1,5 @@
 export const roleLabels: Record<string, string> = {
-  owner: 'Pemilik',
+  owner: 'Owner',
   manager: 'Manajer',
   cashier: 'Kasir',
   staff: 'Staf',
