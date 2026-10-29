@@ -2,7 +2,7 @@
 
 ## Ringkasan dan top bar tablet — 29 Oktober 2026
 
-Enam rekomendasi telah diimplementasikan: akun/role/outlet terlihat, koneksi server akurat, kondisi kedai lebih awal pada portrait, makna metrik jelas, periode tersimpan, dan aktivitas terbaru ringkas. Stok siap pakai juga konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck dan build API/web lulus; pemeriksaan tablet serta gangguan/pemulihan API lokal selesai. Menyiapkan push main dan rilis SumoPod. APK tetap 0.2.5 tanpa instal ulang. [Rincian](RELEASE_SUMMARY_TOPBAR_2026-10-29.md).
+Enam rekomendasi telah diimplementasikan: akun/role/outlet terlihat, koneksi server akurat, kondisi kedai lebih awal pada portrait, makna metrik jelas, periode tersimpan, dan aktivitas terbaru ringkas. Stok siap pakai juga konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck dan build API/web lulus; pemeriksaan tablet serta gangguan/pemulihan API lokal selesai. Sudah push main dan live dari kode feece7c2; health/readiness, 11 aset, environment, data inti dan paritas source lulus. Pemilik live memverifikasi Ringkasan/Persediaan, periode tersimpan serta portrait/landscape. APK tetap 0.2.5 tanpa instal ulang. [Rincian](RELEASE_SUMMARY_TOPBAR_2026-10-29.md).
 
 ## Persediaan tablet dan area bahan — 29 Oktober 2026
 

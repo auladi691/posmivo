@@ -1,6 +1,6 @@
 # Ringkasan dan top bar tablet — 29 Oktober 2026
 
-Tindak lanjut [audit Ringkasan dan top bar](AUDIT_RINGKASAN_TOPBAR_2026-10-29.md). Urutan pekerjaan: identitas akun/outlet dan koneksi server terlebih dahulu, lalu empat perbaikan Ringkasan. Implementasi dan pemeriksaan lokal selesai; verifikasi produksi dicatat setelah deployment.
+Tindak lanjut [audit Ringkasan dan top bar](AUDIT_RINGKASAN_TOPBAR_2026-10-29.md). Urutan pekerjaan: identitas akun/outlet dan koneksi server terlebih dahulu, lalu empat perbaikan Ringkasan. Implementasi, pengujian, push main dan rilis produksi selesai.
 
 ## Enam rekomendasi yang diterapkan
 
@@ -33,4 +33,9 @@ Tambahan lanjutan di luar enam rekomendasi ini: penghitung beban kerja Staf/Pela
 
 ## Status rilis
 
-Menunggu commit, push main dan deployment SumoPod. Tidak ada migrasi schema baru atau reset database pada rilis ini.
+- Kode aplikasi `feece7c2` sudah di-push ke GitHub main dan dirilis di SumoPod: `https://pos.43.173.41.177.sslip.io/`.
+- Backup privat server sebelum rilis: `/home/ubuntu/backups/operations-feece7c2`. Environment tidak berubah; PM2 menjalankan build produksi baru.
+- HTTPS `/api/health`, `/api/ready`, HTML dan 11 aset web merespons 200. Tidak ada error console pada tab uji live. Seluruh source yang dilacak cocok dengan commit rilis setelah file hasil generate build dinormalisasi.
+- Sebelum/sesudah deployment: 30 pesanan, 34 pembayaran, 63 item pesanan, 62 bahan, 261 pergerakan persediaan, 50 resep dan 314 item resep. Tidak ada migrasi schema baru atau reset database.
+- Sesi Pemilik pulih di tab live tanpa mengubah akun. Ringkasan produksi diuji 768×1024 dan 1024×768 tanpa overflow; periode 30 hari tetap tersimpan setelah membuka Laporan. Persediaan selesai dimuat tanpa error, memakai query stok yang sama. Bukti tambahan `live-owner-summary*.png` tersimpan di folder bukti percakapan.
+- Pengujian role produksi yang sudah dilaksanakan pada audit awal tetap berlaku untuk cakupan navigasinya; tidak mengklaim pengujian baru semua role atau hardware pada rilis ini.
