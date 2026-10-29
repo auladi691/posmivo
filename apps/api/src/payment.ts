@@ -160,10 +160,28 @@ export async function savePayments(
   const splitMode = splitMeta?.splitMode ?? 'full';
   const splitNote = splitMeta?.splitNote ?? '';
   const splitItems = splitMeta?.splitItems ?? [];
+  const [order] =
+    await tx`select subtotal,discount_total,discount_label,tax_total,service_total,grand_total from orders where id=${orderId}`;
+  const items =
+    await tx`select id,product_name_snapshot,quantity,line_total,unit_price,modifiers,note from order_items where order_id=${orderId} order by id`;
+  const [previous] =
+    await tx`select coalesce(sum(amount),0) as total from payments where order_id=${orderId} and status='paid'`;
+  const paidAmount = parts.reduce((sum, part) => sum + part.amount, 0);
+  const snapshot = {
+    groupId: randomUUID(),
+    order,
+    items: [...items],
+    totalAtPayment: Number(order!.grand_total),
+    paidBefore: Number(previous!.total),
+    remainingAfter: Math.max(
+      0,
+      Number(order!.grand_total) - Number(previous!.total) - paidAmount,
+    ),
+  };
   for (const [index, part] of parts.entries()) {
     const key = `${String(req.headers['idempotency-key'])}:${index}`;
     if (hasSplitColumns) {
-      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,split_mode,split_note,split_items,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${splitMode},${splitNote},${tx.json(splitItems as never)},${key},now())`;
+      await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,split_mode,split_note,split_items,receipt_snapshot,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${splitMode},${splitNote},${tx.json(splitItems as never)},${tx.json(snapshot)},${key},now())`;
     } else {
       await tx`insert into payments (id,order_id,method,status,amount,tendered,external_reference,provider_name,idempotency_key,paid_at) values (${randomUUID()},${orderId},${part.method},'paid',${part.amount},${part.tendered},${part.reference},${part.providerName},${key},now())`;
     }

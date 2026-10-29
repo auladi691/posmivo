@@ -33,7 +33,7 @@ export function readCashierDraft(
       ? {
           ...draft,
           cart,
-          orderType: draft.orderType === 'dine_in' ? 'dine_in' : 'takeaway',
+          orderType: ['dine_in', 'takeaway'].includes(draft.orderType) ? draft.orderType : '',
           guestCount: Math.max(
             1,
             Math.min(99, Math.floor(Number(draft.guestCount) || 1)),

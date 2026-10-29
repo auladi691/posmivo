@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { api, date, Row, rupiah, today } from './lib';
+import { api, date, number, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme } from './brand-theme';
 import {
@@ -60,6 +60,7 @@ const auditLabels: Record<string, string> = {
   'table_order.opened': 'Tagihan meja dibuka',
   'table_order.paid': 'Tagihan meja dibayar',
   'table_order.cancelled': 'Tagihan meja dibatalkan',
+  'table_order.discount_updated': 'Diskon tagihan diubah',
   'shift.opened': 'Shift dibuka',
   'shift.closed': 'Shift ditutup',
   'shift.cash_movement': 'Kas masuk atau keluar dicatat',
@@ -101,9 +102,9 @@ export function Reports() {
   const [from, setFrom] = useState(today()),
     [to, setTo] = useState(today()),
     [method, setMethod] = useState(''),
-    [view, setView] = useState<'summary' | 'transactions' | 'inventory'>(
-      'summary',
-    );
+    [view, setView] = useState<
+      'summary' | 'products' | 'transactions' | 'inventory'
+    >('summary');
   const [applied, setApplied] = useState({
     from: today(),
     to: today(),
@@ -229,10 +230,10 @@ export function Reports() {
               detail="Sesudah diskon, sebelum pajak & layanan"
             />
             <SummaryCard
-              title="Laba kotor resep"
+              title="Laba kotor penjualan"
               icon="profit"
               value={rupiah(data.totals.grossProfit)}
-              detail={`Biaya bahan ${rupiah(data.totals.cogs)}`}
+              detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}, sebelum biaya operasional`}
             />
           </div>
           <div
@@ -242,8 +243,9 @@ export function Reports() {
           >
             {[
               ['summary', 'Ringkasan'],
+              ['products', 'Menu terjual'],
+              ['inventory', 'Bahan baku'],
               ['transactions', 'Transaksi'],
-              ['inventory', 'Bahan terbuang'],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -252,7 +254,10 @@ export function Reports() {
                 aria-selected={view === key}
                 className={view === key ? 'selected' : ''}
                 onClick={() =>
-                  setView(key as 'summary' | 'transactions' | 'inventory')
+                  setView(
+                    key as
+                      'summary' | 'products' | 'transactions' | 'inventory',
+                  )
                 }
               >
                 {label}
@@ -290,8 +295,8 @@ export function Reports() {
                     <div>
                       <h2>Sumber pembayaran</h2>
                       <p className="muted">
-                        Porsi pembayaran per akun untuk tagihan lunas; bukan
-                        saldo uang di laci.
+                        Uang yang diterima dari tagihan lunas, dipisahkan
+                        menurut tunai, akun QRIS, dan EDC.
                       </p>
                     </div>
                   </div>
@@ -309,53 +314,123 @@ export function Reports() {
                     ]}
                   />
                 </section>
+              </div>
+            </>
+          )}
+          {view === 'products' && (
+            <section className="reportSection reportProducts">
+              <div className="sectionTitle">
+                <div>
+                  <h2>Menu terjual</h2>
+                  <p className="muted">
+                    Menu dari tagihan lunas. Buka rincian bahan untuk melihat
+                    jumlah sesuai resep yang dipakai pesanan.
+                  </p>
+                </div>
+              </div>
+              <Table
+                rows={data.products}
+                empty="Belum ada menu terjual"
+                columns={[
+                  { label: 'Menu', render: (r) => r.name },
+                  { label: 'Jumlah', render: (r) => Number(r.quantity) },
+                  {
+                    label: 'Penjualan sebelum diskon',
+                    render: (r) => rupiah(r.total),
+                  },
+                  ...(data.materialAccess
+                    ? [
+                        {
+                          label: 'Bahan sesuai resep',
+                          render: (r: Row) => {
+                            const materials = (
+                              data.productMaterials ?? []
+                            ).filter((m: Row) => m.menu === r.name);
+                            return materials.length ? (
+                              <details className="reportMaterialDetails">
+                                <summary>
+                                  Lihat {materials.length} bahan
+                                </summary>
+                                <ul>
+                                  {materials.map((m: Row) => (
+                                    <li key={m.ingredient_id}>
+                                      <span>{m.name}</span>
+                                      <strong>
+                                        {number(m.quantity)} {m.base_unit}
+                                      </strong>
+                                    </li>
+                                  ))}
+                                </ul>
+                                {materials.some((m: Row) => m.estimated) && (
+                                  <p className="footnote">
+                                    Tambahan menu pada transaksi lama memakai
+                                    perkiraan dari pengaturan saat ini.
+                                    Pengurangan stok yang tercatat ada di Bahan
+                                    baku.
+                                  </p>
+                                )}
+                              </details>
+                            ) : (
+                              'Resep tidak tercatat'
+                            );
+                          },
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </section>
+          )}
+          {view === 'inventory' && (
+            <div className="reportMaterialSections">
+              {data.materialAccess && (
                 <section className="reportSection">
-                  <div className="sectionTitle">
-                    <div>
-                      <h2>Menu terjual</h2>
-                      <p className="muted">Urut berdasarkan nilai penjualan.</p>
-                    </div>
-                  </div>
+                  <h2>Bahan terpakai untuk penjualan</h2>
+                  <p className="muted">
+                    Jumlah yang benar-benar mengurangi stok untuk tagihan lunas
+                    dalam periode ini. Tagihan yang belum lunas belum mengurangi
+                    stok.
+                  </p>
                   <Table
-                    rows={data.products}
-                    empty="Belum ada menu terjual"
+                    rows={data.usage ?? []}
+                    empty="Belum ada pemakaian bahan dari tagihan lunas"
                     columns={[
-                      { label: 'Menu', render: (r) => r.name },
-                      { label: 'Jumlah', render: (r) => Number(r.quantity) },
+                      { label: 'Bahan', render: (r) => r.name },
                       {
-                        label: 'Penjualan sebelum diskon',
-                        render: (r) => rupiah(r.total),
+                        label: 'Jumlah terpakai',
+                        render: (r) => `${number(r.quantity)} ${r.base_unit}`,
                       },
                     ]}
                   />
                 </section>
-              </div>
-            </>
-          )}
-          {view === 'inventory' && (
-            <section className="reportSection spaced">
-              <div className="sectionTitle">
-                <div>
-                  <h2>Bahan terbuang</h2>
-                  <p className="muted">Dampak waste pada periode laporan.</p>
+              )}
+              <section className="reportSection spaced">
+                <div className="sectionTitle">
+                  <div>
+                    <h2>Bahan terbuang</h2>
+                    <p className="muted">
+                      Bahan yang dicatat rusak, kedaluwarsa, atau terbuang
+                      selama periode ini.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <Table
-                rows={data.waste}
-                empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
-                columns={[
-                  { label: 'Bahan', render: (r) => r.name },
-                  {
-                    label: 'Jumlah',
-                    render: (r) => `${r.quantity} ${r.base_unit}`,
-                  },
-                  {
-                    label: 'Estimasi biaya saat ini',
-                    render: (r) => rupiah(r.estimated_cost),
-                  },
-                ]}
-              />
-            </section>
+                <Table
+                  rows={data.waste}
+                  empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
+                  columns={[
+                    { label: 'Bahan', render: (r) => r.name },
+                    {
+                      label: 'Jumlah',
+                      render: (r) => `${number(r.quantity)} ${r.base_unit}`,
+                    },
+                    {
+                      label: 'Estimasi biaya saat ini',
+                      render: (r) => rupiah(r.estimated_cost),
+                    },
+                  ]}
+                />
+              </section>
+            </div>
           )}
           {view === 'transactions' && (
             <section className="reportSection spaced">

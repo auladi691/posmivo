@@ -9,10 +9,11 @@ export type ReservedPrintWindow = {
 export function buildPrintUrl(
   orderId: string,
   target: PrintTarget,
-  options: { auto?: boolean; itemIds?: string[] } = {},
+  options: { auto?: boolean; itemIds?: string[]; paymentId?: string } = {},
 ) {
   const query = new URLSearchParams({ view: target });
   if (options.auto) query.set('autoprint', '1');
+  if (options.paymentId) query.set('paymentId', options.paymentId);
   if (options.itemIds?.length) query.set('items', options.itemIds.join(','));
   return `/receipt/${encodeURIComponent(orderId)}?${query.toString()}`;
 }

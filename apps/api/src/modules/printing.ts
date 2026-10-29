@@ -38,11 +38,19 @@ export async function requireStationPrintSchema(sql: Sql) {
     );
 }
 
+export function supportsPaymentReceipts(version: string) {
+  const parsed = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!parsed) return false;
+  const [major, minor, patch] = parsed.slice(1).map(Number);
+  return major! > 0 || minor! > 2 || (minor === 2 && patch! >= 5);
+}
+
 export function buildAutomaticPrintJobs(options: {
   orderId: string;
   orderNumber: string;
   settings: AutomaticPrintSettings;
   customer?: boolean;
+  paymentId?: string;
   staffItemIds?: string[];
   productionItems?: { id: string; categoryId: string }[];
 }): PrintJobSpec[] {
@@ -52,10 +60,11 @@ export function buildAutomaticPrintJobs(options: {
     jobs.push({
       target: 'customer',
       kind: 'receipt',
-      idempotencyKey: `customer:${options.orderId}:paid`,
+      idempotencyKey: `customer:${options.orderId}:${options.paymentId ?? 'paid'}`,
       payload: {
         orderId: options.orderId,
         orderNumber: options.orderNumber,
+        ...(options.paymentId ? { paymentId: options.paymentId } : {}),
       },
     });
   if (options.settings.productionPrintMode === 'stations') {
@@ -181,6 +190,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         target: z.enum(printTargets),
         itemIds: z.array(id).max(200).default([]),
         confirmDuplicate: z.boolean().default(false),
+        paymentId: id.optional(),
       })
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
@@ -188,6 +198,13 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id,order_number from orders where id=${routeId(req)}
         and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}`;
       if (!order) fail(404, 'Pesanan tidak ditemukan.');
+      if (data.paymentId) {
+        if (data.target !== 'customer')
+          fail(400, 'Pilih struk pelanggan untuk pembayaran.');
+        const [payment] =
+          await tx`select id from payments where id=${data.paymentId} and order_id=${order.id}`;
+        if (!payment) fail(404, 'Pembayaran tidak ditemukan pada pesanan ini.');
+      }
       if (data.target === 'bar' || data.target === 'kitchen')
         await requireStationPrintSchema(tx);
       const [organization] =
@@ -230,23 +247,31 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         if (!itemIds.length)
           fail(409, 'Tidak ada menu pada kategori tujuan cetak ini.');
       }
-      const [agent] =
-        await tx`select a.device_id from print_agents a join devices d on d.id=a.device_id
+      const agents =
+        await tx`select a.device_id,a.app_version from print_agents a join devices d on d.id=a.device_id
         where a.organization_id=${req.user.organizationId} and a.outlet_id=${req.user.outletId}
         and d.revoked_at is null and a.last_seen_at > now()-interval '45 seconds'
         and coalesce((a.printer_summary->${data.target}->>'configured')::boolean,false)
-        and a.printer_summary->${data.target}->>'connection' in ('bluetooth','lan') limit 1`;
+        and a.printer_summary->${data.target}->>'connection' in ('bluetooth','lan')`;
+      const agent = agents.find(
+        (agent) =>
+          !data.paymentId ||
+          supportsPaymentReceipts(agent.app_version as string),
+      );
       if (!agent)
         fail(
           409,
-          req.user.permissions.includes('settings.manage')
-            ? 'Printer belum siap. Buka Halmit Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
-            : 'Printer belum siap. Pastikan Halmit Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
+          data.paymentId
+            ? 'Perbarui tablet printer ke Halmit APK 0.2.5 atau lebih baru untuk mencetak struk per pembayaran.'
+            : req.user.permissions.includes('settings.manage')
+              ? 'Printer belum siap. Buka Halmit Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
+              : 'Printer belum siap. Pastikan Halmit Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
         );
       const [existing] =
         await tx`select id,status,delivery_state from print_jobs
         where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
         and order_id=${order.id} and target=${data.target} and kind in ('receipt','ticket')
+        and coalesce(payload->>'paymentId','')=${data.paymentId ?? ''}
         and status in ('queued','processing','failed')
         and (${data.target === 'customer'} or coalesce(payload->'itemIds','[]'::jsonb)=${tx.json(itemIds)} or delivery_state='unknown')
         order by case when delivery_state='unknown' then 0 when status='processing' then 1 when status='queued' then 2 else 3 end,created_at,id
@@ -275,6 +300,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       const payload = {
         orderId: order.id,
         orderNumber: order.order_number,
+        ...(data.paymentId ? { paymentId: data.paymentId } : {}),
         ...(data.target === 'customer'
           ? {}
           : {
@@ -356,7 +382,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     const acceptsBar = data.targets.includes('bar');
     const acceptsKitchen = data.targets.includes('kitchen');
     const [device] = await app.sql`
-      select d.id from devices d join print_agents a on a.device_id=d.id
+      select d.id,a.app_version from devices d join print_agents a on a.device_id=d.id
       where d.id=${data.deviceId}
         and d.organization_id=${req.user.organizationId}
         and d.outlet_id=${req.user.outletId}
@@ -377,6 +403,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
           where organization_id=${req.user.organizationId}
             and outlet_id=${req.user.outletId}
             and available_at <= now()
+            and (payload->>'paymentId' is null or ${supportsPaymentReceipts(String(device.app_version))})
             and (
               (target='customer' and ${acceptsCustomer})
               or (target='staff' and ${acceptsStaff})

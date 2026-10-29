@@ -67,6 +67,30 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const products = salesIds.length
       ? await app.sql`select product_name_snapshot as name,sum(quantity) as quantity,sum(line_total) as total from order_items where order_id in ${app.sql(salesIds)} group by product_name_snapshot order by total desc`
       : [];
+    const materialAccess =
+      req.user.permissions.includes('inventory.read') &&
+      req.user.features.includes('inventory');
+    const [usage, productMaterials] =
+      materialAccess && salesIds.length
+        ? await Promise.all([
+            app.sql`select i.id as ingredient_id,i.name,i.base_unit,i.preparation_area,-sum(m.quantity) as quantity
+        from inventory_movements m join ingredients i on i.id=m.ingredient_id
+        where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='sale' and m.reference_type='order' and m.reference_id in ${app.sql(salesIds)}
+        group by i.id order by i.name`,
+            app.sql`select menu,ingredient_id,name,base_unit,sum(quantity) as quantity,bool_or(estimated) as estimated from (
+        select oi.product_name_snapshot as menu,i.id as ingredient_id,i.name,i.base_unit,ri.quantity/r.yield_quantity*oi.quantity as quantity,false as estimated
+        from order_items oi join recipes r on r.id=oi.recipe_id join recipe_items ri on ri.recipe_id=r.id join ingredients i on i.id=ri.ingredient_id
+        where oi.order_id in ${app.sql(salesIds)} and r.yield_quantity>0
+        union all
+        select oi.product_name_snapshot as menu,i.id as ingredient_id,i.name,i.base_unit,
+          coalesce((modifier->>'ingredientQuantity')::numeric,po.quantity)*oi.quantity as quantity,not(modifier ? 'ingredientQuantity') as estimated
+        from order_items oi cross join lateral jsonb_array_elements(oi.modifiers) modifier
+        left join product_options po on po.id=(modifier->>'id')::uuid
+        join ingredients i on i.id=coalesce((modifier->>'ingredientId')::uuid,po.ingredient_id)
+        where oi.order_id in ${app.sql(salesIds)}
+      ) materials group by menu,ingredient_id,name,base_unit order by menu,name`,
+          ])
+        : [[], []];
     const orderIds = rows.map((r) => r.id);
     const allocations = orderIds.length
       ? await app.sql`
@@ -99,6 +123,9 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         waste,
         rows,
         timezone: outlet!.timezone,
+        usage,
+        productMaterials,
+        materialAccess,
       };
     const columns = [
       'order_number',
@@ -118,25 +145,172 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       'cost_total',
     ];
     const filename = `laporan-${f.from}-${f.to}.${f.format}`;
+    const labels: Record<string, string> = {
+      order_number: 'Nomor pesanan',
+      created_at: 'Waktu pesanan',
+      status: 'Status',
+      customer_name: 'Nama pelanggan',
+      order_type: 'Jenis pesanan',
+      table_number: 'Meja',
+      display_name: 'Kasir',
+      method: 'Metode pembayaran',
+      payment_sources: 'Sumber pembayaran',
+      subtotal: 'Penjualan sebelum diskon (Rp)',
+      discount_total: 'Diskon (Rp)',
+      tax_total: 'Pajak (Rp)',
+      service_total: 'Layanan (Rp)',
+      grand_total: 'Total tagihan (Rp)',
+      cost_total: 'Biaya bahan saat transaksi (Rp)',
+    };
+    const exportValue = (row: Record<string, any>, key: string) =>
+      key === 'status'
+        ? ({ paid: 'Lunas', refunded: 'Dikembalikan', voided: 'Dibatalkan' }[
+            String(row[key])
+          ] ?? row[key])
+        : key === 'order_type'
+          ? row[key] === 'dine_in'
+            ? 'Makan di sini'
+            : 'Bawa pulang'
+          : key === 'method'
+            ? ({
+                cash: 'Tunai',
+                qris_static: 'QRIS',
+                edc: 'EDC',
+                mixed: 'Campuran',
+              }[String(row[key])] ?? row[key])
+            : columns.indexOf(key) >= 9
+              ? Number(row[key])
+              : row[key];
     reply.header('Content-Disposition', `attachment; filename="${filename}"`);
     if (f.format === 'csv') {
       reply.type('text/csv; charset=utf-8');
       return (
         '\ufeff' +
         [
-          columns.map(csvCell).join(','),
-          ...rows.map((r) => columns.map((c) => csvCell(r[c])).join(',')),
+          columns.map((c) => csvCell(labels[c])).join(','),
+          ...rows.map((r) =>
+            columns
+              .map((c) =>
+                csvCell(
+                  c === 'created_at'
+                    ? new Date(r[c]).toLocaleString('id-ID', {
+                        timeZone: outlet!.timezone,
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })
+                    : exportValue(r, c),
+                ),
+              )
+              .join(','),
+          ),
         ].join('\r\n')
       );
     }
     const workbook = new ExcelJS.Workbook();
+    const summary = workbook.addWorksheet('Ringkasan');
+    summary.columns = [
+      { header: `Periode ${f.from} sampai ${f.to}`, key: 'label', width: 42 },
+      { header: 'Nilai', key: 'value', width: 24 },
+    ];
+    summary.addRows([
+      { label: 'Total tagihan lunas (Rp)', value: totals.revenue },
+      { label: 'Jumlah tagihan lunas', value: totals.orders },
+      { label: 'Penjualan sebelum diskon (Rp)', value: totals.gross },
+      { label: 'Diskon (Rp)', value: totals.discount },
+      { label: 'Penjualan setelah diskon (Rp)', value: totals.net },
+      { label: 'Biaya bahan saat transaksi (Rp)', value: totals.cogs },
+      {
+        label: 'Laba kotor sebelum biaya operasional (Rp)',
+        value: totals.grossProfit,
+      },
+    ]);
+    summary.getRow(1).font = { bold: true };
+    summary.getColumn('value').numFmt = '#,##0';
     const sheet = workbook.addWorksheet('Transaksi');
-    sheet.columns = columns.map((key) => ({ header: key, key, width: 24 }));
+    sheet.columns = columns.map((key) => ({
+      header: labels[key],
+      key,
+      width: 28,
+    }));
     sheet.addRows(
-      rows.map((r) => Object.fromEntries(columns.map((c) => [c, r[c]]))),
+      rows.map((r) =>
+        Object.fromEntries(
+          columns.map((c) => [
+            c,
+            c === 'created_at'
+              ? new Date(
+                  new Intl.DateTimeFormat('sv-SE', {
+                    timeZone: outlet!.timezone,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hourCycle: 'h23',
+                  })
+                    .format(new Date(r[c]))
+                    .replace(' ', 'T') + 'Z',
+                )
+              : exportValue(r, c),
+          ]),
+        ),
+      ),
     );
     sheet.getRow(1).font = { bold: true };
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
+    sheet.getColumn('created_at').numFmt = 'dd/mm/yyyy hh:mm';
+    for (const key of columns.slice(9)) sheet.getColumn(key).numFmt = '#,##0';
+    const addSheet = (
+      name: string,
+      headers: { header: string; key: string; width: number }[],
+      data: Record<string, unknown>[],
+    ) => {
+      const tab = workbook.addWorksheet(name);
+      tab.columns = headers;
+      tab.addRows(
+        data.map((row) =>
+          Object.fromEntries(
+            Object.entries(row).map(([key, value]) => [
+              key,
+              ['quantity', 'total'].includes(key) ? Number(value) : value,
+            ]),
+          ),
+        ),
+      );
+      tab.getRow(1).font = { bold: true };
+      tab.views = [{ state: 'frozen', ySplit: 1 }];
+    };
+    addSheet(
+      'Menu terjual',
+      [
+        { header: 'Menu', key: 'name', width: 30 },
+        { header: 'Jumlah terjual', key: 'quantity', width: 20 },
+        { header: 'Penjualan sebelum diskon (Rp)', key: 'total', width: 30 },
+      ],
+      products,
+    );
+    if (materialAccess) {
+      addSheet(
+        'Pemakaian stok',
+        [
+          { header: 'Bahan', key: 'name', width: 30 },
+          { header: 'Satuan', key: 'base_unit', width: 15 },
+          { header: 'Jumlah terpakai', key: 'quantity', width: 20 },
+        ],
+        usage,
+      );
+      addSheet(
+        'Bahan per menu',
+        [
+          { header: 'Menu', key: 'menu', width: 30 },
+          { header: 'Bahan', key: 'name', width: 30 },
+          { header: 'Satuan', key: 'base_unit', width: 15 },
+          { header: 'Jumlah sesuai resep', key: 'quantity', width: 25 },
+        ],
+        productMaterials,
+      );
+    }
     reply.type(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );

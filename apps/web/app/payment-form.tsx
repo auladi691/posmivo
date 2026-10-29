@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { CurrencyField, Field } from './components';
 import { Notice } from './feedback';
+import { PaymentReceiptActions } from './direct-print';
+import { paymentGroups } from './payment-receipts';
 import { type Row, rupiah } from './lib';
 import {
   type PaymentAccount,
@@ -28,6 +30,7 @@ export type ExistingOrderPayment = {
   split_mode?: string;
   split_note?: string;
   paid_at?: string;
+  idempotency_key?: string;
 };
 
 export function computeSplitItemAmount(
@@ -94,6 +97,7 @@ export function PaymentForm({
   allowSplit = false,
   splitItems = [],
   existingPayments = [],
+  orderId,
   qrisLabel = 'QRIS utama',
   qrisUrl,
   accounts = [],
@@ -107,6 +111,7 @@ export function PaymentForm({
   allowSplit?: boolean;
   splitItems?: SplitBillItemOption[];
   existingPayments?: ExistingOrderPayment[];
+  orderId?: string;
   qrisLabel?: string;
   qrisUrl: string;
   accounts?: PaymentAccount[];
@@ -317,19 +322,34 @@ export function PaymentForm({
                     Riwayat pembayaran sebagian ({existingPayments.length})
                   </summary>
                   <ul>
-                    {existingPayments.map((payment, idx) => (
-                      <li key={payment.id || idx}>
-                        <span>
-                          Pembayaran #{idx + 1} ·{' '}
-                          {paymentSourceLabel(
-                            payment.method,
-                            payment.provider_name,
+                    {paymentGroups(existingPayments).map((group, idx) => {
+                      const payment = group[0]!;
+                      return (
+                        <li key={payment.id || idx}>
+                          <span>
+                            Pembayaran #{idx + 1} ·{' '}
+                            {paymentSourceLabel(
+                              group.length > 1 ? 'mixed' : payment.method,
+                              group.length > 1 ? '' : payment.provider_name,
+                            )}
+                            {payment.split_note
+                              ? ` (${payment.split_note})`
+                              : ''}
+                          </span>
+                          <strong>
+                            {rupiah(
+                              group.reduce((s, p) => s + Number(p.amount), 0),
+                            )}
+                          </strong>
+                          {orderId && (
+                            <PaymentReceiptActions
+                              orderId={orderId}
+                              paymentId={payment.id}
+                            />
                           )}
-                          {payment.split_note ? ` (${payment.split_note})` : ''}
-                        </span>
-                        <strong>{rupiah(payment.amount)}</strong>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </details>
               )}

@@ -2695,7 +2695,62 @@ dialog[open]::backdrop {
 .reportGrid {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+.reportMaterialSections {
+  display: grid;
+  gap: var(--space-5);
+}
+.reportMaterialDetails {
+  min-width: 200px;
+}
+.reportMaterialDetails summary {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--primary-deep);
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+}
+.reportMaterialDetails ul {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.reportMaterialDetails li {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+}
+.reportMaterialDetails strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.inventoryAreaFilter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.inventoryAreaFilter select {
+  min-width: 180px;
+}
+.paymentReceiptActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.paymentReceiptActions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.orderTypeHint {
+  color: var(--color-content-secondary);
+  font-size: var(--text-caption);
+  margin: 6px 0 10px;
 }
 .reportSection {
   background: var(--color-background-surface);

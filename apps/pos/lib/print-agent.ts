@@ -104,7 +104,9 @@ export async function printDocument(
   let receipt: Row | undefined =
     job.kind === 'test'
       ? undefined
-      : await webApi(`/sales/${job.order_id}/receipt`);
+      : await webApi(
+          `/sales/${job.order_id}/receipt${target === 'customer' && job.payload?.paymentId ? `?paymentId=${encodeURIComponent(job.payload.paymentId)}` : ''}`,
+        );
   if (receipt && target !== 'customer') {
     const payload = (job.payload ?? {}) as Row;
     if (!Array.isArray(payload.itemIds) || !payload.itemIds.length) {

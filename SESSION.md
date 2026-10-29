@@ -1,5 +1,11 @@
 # Catatan sesi POS
 
+## Rilis operasional 11 poin — 29 Oktober 2026
+
+Implementasi dan batas perilaku ada di [catatan rilis](docs/RELEASE_11_POINTS_2026-10-29.md). Mencakup struk per pembayaran split bill, area Bar/Dapur dan tanggal penerimaan bahan, template Excel 10 kolom, diskon tagihan meja sebelum pembayaran pertama, jenis pesanan awal kosong, laporan menu/bahan yang dipisahkan, penghapusan Salin ID, penjelasan riwayat, preload/cache navigasi dan penonaktifan sementara notifikasi. Data lama area bahan tetap Belum diatur agar tidak salah diklasifikasi.
+
+277 tes lulus (83 API, 104 web, 52 mobile, 38 contracts), lima typecheck dan build produksi API/web serta APK signed 0.2.5/code 7 selesai. Migrasi 0021 sudah diuji pada database lokal dan database pengujian terpisah. Backup lokal disimpan privat. Deploy live, backup produksi, verifikasi aset/data dan pemasangan pembaruan emulator dilanjutkan pada tahap rilis. Jangan menganggap kertas printer fisik sudah teruji.
+
 ## Popup printer, default 58 mm, dan riwayat ringkas — 29 Oktober 2026
 
 Lihat [laporan UI printer](docs/PRINTER_UI_2026-10-29.md). Native popup diringkas menjadi tab pendek, dua panel koneksi/kertas pada tablet, footer Tes/Simpan yang menetap, dan pengaturan lanjutan untuk label/kalibrasi. Semua profil lama dimigrasikan sekali ke 58 mm tanpa kehilangan alamat printer; pilihan 80 mm berikutnya tetap dapat disimpan. Label printer hanya nama di Halmit, bukan parameter pencarian. Pengaturan parsial diperbolehkan; profil kosong tidak dianggap siap. Penyimpanan menggunakan outlet yang diverifikasi ketika popup dibuka.

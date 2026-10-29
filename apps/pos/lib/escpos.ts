@@ -38,7 +38,10 @@ function pair(left: unknown, right: unknown, width: number) {
     b = clean(right);
   if (a.length + b.length + 1 <= width)
     return `${a}${' '.repeat(width - a.length - b.length)}${b}`;
-  return [...wrap(a, width), ...wrap(b, width).map((line) => line.padStart(width))].join('\n');
+  return [
+    ...wrap(a, width),
+    ...wrap(b, width).map((line) => line.padStart(width)),
+  ].join('\n');
 }
 
 function money(value: unknown) {
@@ -65,10 +68,14 @@ export function buildEscPosDocument(options: {
   const maximum = options.paperWidth === 80 ? 48 : 32;
   const width = Number.isInteger(options.charactersPerLine)
     ? Math.max(24, Math.min(maximum, options.charactersPerLine!))
-    : options.paperWidth === 80 ? 42 : 30;
+    : options.paperWidth === 80
+      ? 42
+      : 30;
   const feedLines = Number.isInteger(options.feedLines)
     ? Math.max(3, Math.min(10, options.feedLines!))
-    : options.paperWidth === 80 ? 3 : 7;
+    : options.paperWidth === 80
+      ? 3
+      : 7;
   const bytes: number[] = [27, 64, 27, 97, 0];
   const add = (text = '') => bytes.push(...textBytes(`${text}\n`));
   const align = (value: 0 | 1 | 2) => bytes.push(27, 97, value);
@@ -119,20 +126,28 @@ export function buildEscPosDocument(options: {
     large(false);
     bold(false);
     if (options.target === 'customer') {
-      if (order.outlet_name && order.outlet_name !== settings.name) wrap(order.outlet_name, width).forEach(add);
+      if (order.outlet_name && order.outlet_name !== settings.name)
+        wrap(order.outlet_name, width).forEach(add);
       if (settings.address) wrap(settings.address, width).forEach(add);
     }
     divider();
     bold(true);
     add(order.order_number);
     bold(false);
-    add(new Date(order.created_at).toLocaleString('id-ID'));
+    if (options.target === 'customer' && receipt.paymentReceipt)
+      add('BUKTI PEMBAYARAN');
+    add(
+      new Date(
+        receipt.paymentReceipt?.paidAt ?? order.created_at,
+      ).toLocaleString('id-ID'),
+    );
     if (order.order_type === 'dine_in') {
       bold(true);
       add(`MEJA ${order.table_number} / ${order.guest_count} TAMU`);
       bold(false);
     } else add('BAWA PULANG');
-    if (order.customer_name) wrap(`Pelanggan: ${order.customer_name}`, width).forEach(add);
+    if (order.customer_name)
+      wrap(`Pelanggan: ${order.customer_name}`, width).forEach(add);
     align(0);
     divider();
     for (const item of items) {
@@ -152,7 +167,12 @@ export function buildEscPosDocument(options: {
         bold(false);
       }
     }
-    if (!items.length) add('Tidak ada item untuk tiket ini.');
+    if (!items.length)
+      add(
+        receipt.paymentReceipt
+          ? receipt.paymentReceipt.note || 'Pembayaran sebagian tagihan'
+          : 'Tidak ada item untuk tiket ini.',
+      );
     if (order.note) {
       divider();
       bold(true);
@@ -161,22 +181,41 @@ export function buildEscPosDocument(options: {
     }
     if (options.target === 'customer') {
       divider();
-      add(pair('Subtotal', money(order.subtotal), width));
-      if (Number(order.discount_total))
+      if (receipt.paymentReceipt) {
+        const payment = receipt.paymentReceipt;
         add(
           pair(
-            order.discount_label ? `Diskon ${order.discount_label}` : 'Diskon',
-            `-${money(order.discount_total)}`,
+            'Total tagihan saat bayar',
+            money(payment.totalAtPayment),
             width,
           ),
         );
-      if (Number(order.service_total))
-        add(pair('Layanan', money(order.service_total), width));
-      if (Number(order.tax_total))
-        add(pair('Pajak', money(order.tax_total), width));
-      bold(true);
-      add(pair('TOTAL', money(order.grand_total), width));
-      bold(false);
+        if (Number(payment.paidBefore))
+          add(pair('Dibayar sebelumnya', money(payment.paidBefore), width));
+        bold(true);
+        add(pair('PEMBAYARAN INI', money(payment.paidAmount), width));
+        bold(false);
+        add(pair('Sisa saat pembayaran', money(payment.remainingAfter), width));
+      } else {
+        add(pair('Subtotal', money(order.subtotal), width));
+        if (Number(order.discount_total))
+          add(
+            pair(
+              order.discount_label
+                ? `Diskon ${order.discount_label}`
+                : 'Diskon',
+              `-${money(order.discount_total)}`,
+              width,
+            ),
+          );
+        if (Number(order.service_total))
+          add(pair('Layanan', money(order.service_total), width));
+        if (Number(order.tax_total))
+          add(pair('Pajak', money(order.tax_total), width));
+        bold(true);
+        add(pair('TOTAL', money(order.grand_total), width));
+        bold(false);
+      }
       const payments = (receipt.payments ?? []) as EscPosRow[];
       for (const payment of payments)
         add(

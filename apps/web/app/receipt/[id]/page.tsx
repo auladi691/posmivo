@@ -20,7 +20,8 @@ export default function Receipt({
     [ticket, setTicket] = useState(false),
     [autoPrint, setAutoPrint] = useState(false),
     [queryReady, setQueryReady] = useState(false),
-    [ticketItemIds, setTicketItemIds] = useState<string[]>([]);
+    [ticketItemIds, setTicketItemIds] = useState<string[]>([]),
+    [paymentId, setPaymentId] = useState('');
   const printStarted = useRef(false);
   const directPrint = useDirectPrint();
   const [productionTarget, setProductionTarget] = useState<
@@ -32,14 +33,18 @@ export default function Receipt({
     setTicket(['staff', 'bar', 'kitchen'].includes(target ?? ''));
     if (target === 'bar' || target === 'kitchen') setProductionTarget(target);
     setAutoPrint(query.get('autoprint') === '1');
+    setPaymentId(query.get('paymentId') ?? '');
     setTicketItemIds((query.get('items') ?? '').split(',').filter(Boolean));
     setQueryReady(true);
   }, []);
   useEffect(() => {
-    api(`/sales/${id}/receipt`)
+    if (!queryReady) return;
+    api(
+      `/sales/${id}/receipt${paymentId ? `?paymentId=${encodeURIComponent(paymentId)}` : ''}`,
+    )
       .then(setData)
       .catch((e) => setError(e.message));
-  }, [id]);
+  }, [id, queryReady, paymentId]);
   const routing = data?.printRouting ?? data?.order.receipt_settings ?? {};
   const productionTargets = receiptPrintTargets(
     data?.items ?? [],
@@ -71,6 +76,7 @@ export default function Receipt({
       id,
       target,
       target === 'customer' ? [] : scopedItems.map((item) => item.id),
+      target === 'customer' ? paymentId || undefined : undefined,
     );
   }, [
     autoPrint,
@@ -83,6 +89,7 @@ export default function Receipt({
     ticketItemIds,
     id,
     directPrint.send,
+    paymentId,
   ]);
   if (error)
     return (
@@ -117,12 +124,13 @@ export default function Receipt({
               id,
               printTarget,
               isProductionTicket ? visibleItems.map((item) => item.id) : [],
+              !isProductionTicket ? paymentId || undefined : undefined,
             )
           }
         >
           {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
         </button>
-        {productionTargets.length > 0 && (
+        {!paymentId && productionTargets.length > 0 && (
           <button
             onClick={() => {
               if (!ticket && effectiveProductionTarget)
@@ -233,21 +241,48 @@ export default function Receipt({
         {!isProductionTicket && (
           <>
             <hr />
+            {data.paymentReceipt && (
+              <p>
+                <strong>Bukti pembayaran</strong>
+                <br />
+                {date(data.paymentReceipt.paidAt)}
+                <br />
+                {data.paymentReceipt.note || 'Pembayaran tagihan'}
+              </p>
+            )}
             <div className="receiptTotals">
-              {(
-                [
-                  ['Subtotal', o.subtotal, true],
-                  [
-                    o.discount_label
-                      ? `Diskon · ${o.discount_label}`
-                      : 'Diskon',
-                    -Number(o.discount_total),
-                    false,
-                  ],
-                  ['Layanan', o.service_total, false],
-                  ['Pajak', o.tax_total, false],
-                  ['TOTAL', o.grand_total, true],
-                ] as [string, unknown, boolean][]
+              {(data.paymentReceipt
+                ? [
+                    [
+                      'Total tagihan saat bayar',
+                      data.paymentReceipt.totalAtPayment,
+                      true,
+                    ],
+                    [
+                      'Dibayar sebelumnya',
+                      data.paymentReceipt.paidBefore,
+                      false,
+                    ],
+                    ['PEMBAYARAN INI', data.paymentReceipt.paidAmount, true],
+                    [
+                      'Sisa saat pembayaran',
+                      data.paymentReceipt.remainingAfter,
+                      true,
+                    ],
+                  ]
+                : ([
+                    ['Subtotal', o.subtotal, true],
+                    [
+                      o.discount_label
+                        ? `Diskon · ${o.discount_label}`
+                        : 'Diskon',
+                      -Number(o.discount_total),
+                      false,
+                    ],
+                    ['Layanan', o.service_total, false],
+                    ['Pajak', o.tax_total, false],
+                    ['TOTAL', o.grand_total, true],
+                  ] as [string, unknown, boolean][])
               )
                 .filter(([, value, always]) => always || Number(value) !== 0)
                 .map(([label, value]) => (
@@ -265,40 +300,43 @@ export default function Receipt({
                   <span>{rupiah(p.tendered)}</span>
                 </div>
               ))}
-              {o.status === 'open' && payments.length > 0 && (
-                <>
-                  <div>
-                    <span>Sudah dibayar</span>
-                    <strong>
-                      {rupiah(
-                        payments
-                          .filter((p: Row) => p.status === 'paid')
-                          .reduce(
-                            (sum: number, p: Row) => sum + Number(p.amount),
+              {!data.paymentReceipt &&
+                o.status === 'open' &&
+                payments.length > 0 && (
+                  <>
+                    <div>
+                      <span>Sudah dibayar</span>
+                      <strong>
+                        {rupiah(
+                          payments
+                            .filter((p: Row) => p.status === 'paid')
+                            .reduce(
+                              (sum: number, p: Row) => sum + Number(p.amount),
+                              0,
+                            ),
+                        )}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Sisa tagihan</span>
+                      <strong>
+                        {rupiah(
+                          Math.max(
                             0,
+                            Number(o.grand_total) -
+                              payments
+                                .filter((p: Row) => p.status === 'paid')
+                                .reduce(
+                                  (sum: number, p: Row) =>
+                                    sum + Number(p.amount),
+                                  0,
+                                ),
                           ),
-                      )}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Sisa tagihan</span>
-                    <strong>
-                      {rupiah(
-                        Math.max(
-                          0,
-                          Number(o.grand_total) -
-                            payments
-                              .filter((p: Row) => p.status === 'paid')
-                              .reduce(
-                                (sum: number, p: Row) => sum + Number(p.amount),
-                                0,
-                              ),
-                        ),
-                      )}
-                    </strong>
-                  </div>
-                </>
-              )}
+                        )}
+                      </strong>
+                    </div>
+                  </>
+                )}
               {payments.length > 0 && (
                 <div>
                   <span>Kembalian</span>

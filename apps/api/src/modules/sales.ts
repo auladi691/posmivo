@@ -15,6 +15,7 @@ import {
   savePayments,
 } from '../payment.js';
 import { enqueueAutomaticPrintJobs } from './printing.js';
+import { scopePaymentReceipt } from '../payment-receipt.js';
 import {
   audit,
   evaluateDiscountPreset,
@@ -133,6 +134,12 @@ async function quote(
         id: option.id,
         name: option.name,
         price: Number(option.price),
+        ...(option.ingredient_id
+          ? {
+              ingredientId: option.ingredient_id,
+              ingredientQuantity: Number(option.quantity),
+            }
+          : {}),
       });
       if (option.ingredient_id) {
         feature(req, 'inventory');
@@ -487,7 +494,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         ) as items,
         coalesce(
           (
-            select json_agg(to_jsonb(p) order by p.paid_at, p.id)
+            select json_agg(to_jsonb(p)-'receipt_snapshot' order by p.paid_at, p.id)
             from payments p
             where p.order_id=o.id and p.status='paid'
           ),
@@ -737,6 +744,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         splitNote,
         splitItems: resolvedSplitItems,
       });
+      const [receiptPayment] =
+        await tx`select id from payments where order_id=${order.id} and idempotency_key=${`${String(req.headers['idempotency-key'])}:0`}`;
       const remainingAfter = remainingBefore - amountToPay;
 
       if (remainingAfter === 0) {
@@ -752,12 +761,6 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
           settings.allowNegativeStock,
           order.id,
         );
-        await enqueueAutomaticPrintJobs(tx, req, {
-          orderId: order.id,
-          orderNumber: order.order_number,
-          settings,
-          customer: true,
-        });
         await audit(tx, req, 'table_order.paid', 'order', order.id, {
           tableNumber: order.table_number,
           total: order.grand_total,
@@ -778,8 +781,16 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
           method: d.method,
         });
       }
+      await enqueueAutomaticPrintJobs(tx, req, {
+        orderId: order.id,
+        orderNumber: order.order_number,
+        settings,
+        customer: true,
+        paymentId: receiptPayment!.id,
+      });
       return {
         id: order.id,
+        paymentId: receiptPayment!.id,
         orderNumber: order.order_number,
         status: remainingAfter === 0 ? 'paid' : 'open',
         total: Number(order.grand_total),
@@ -788,6 +799,95 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         remainingTotal: remainingAfter,
         change,
       };
+    });
+  });
+  app.post('/table-orders/:id/discount', async (req) => {
+    permission(req, 'sales.create');
+    permission(req, 'sales.discount');
+    const data = z
+      .object({
+        type: z.enum(['fixed', 'percent']),
+        value: z.number().min(0).max(100_000_000),
+        presetId: id.optional(),
+        expectedTotal: money,
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [order] =
+        await tx`select * from orders where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' for update`;
+      if (!order) fail(404, 'Tagihan aktif tidak ditemukan.');
+      if (Number(order.grand_total) !== data.expectedTotal)
+        fail(409, 'Tagihan berubah. Muat ulang sebelum mengubah diskon.');
+      const [paid] =
+        await tx`select count(*)::int as count from payments where order_id=${order.id} and status='paid'`;
+      if (Number(paid!.count))
+        fail(
+          409,
+          'Diskon harus diatur sebelum pembayaran pertama agar bukti pembayaran tetap sesuai.',
+        );
+      const [organization] =
+        await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const settings = settingsSchema.parse({
+        name: organization!.name,
+        ...organization!.settings,
+      });
+      const subtotal = Number(order.subtotal);
+      let discount =
+        data.type === 'percent'
+          ? Math.round((subtotal * data.value) / 100)
+          : data.value;
+      let label =
+        data.type === 'percent' && data.value ? `Diskon ${data.value}%` : '';
+      let type = data.type,
+        value = data.value;
+      if (data.type === 'fixed' && !Number.isInteger(data.value))
+        fail(400, 'Diskon rupiah harus berupa bilangan bulat.');
+      if (data.type === 'percent' && data.value > 100)
+        fail(400, 'Diskon persen maksimal 100%.');
+      if (data.presetId) {
+        const preset = settings.discountPresets.find(
+          (item) => item.id === data.presetId,
+        );
+        if (!preset)
+          fail(409, 'Pilihan diskon sudah berubah. Muat ulang kasir.');
+        const lines =
+          await tx`select oi.line_total as "lineTotal",p.category_id as "categoryId" from order_items oi join products p on p.id=oi.product_id where oi.order_id=${order.id}`;
+        const [clock] =
+          await tx`select to_char(now() at time zone timezone,'YYYY-MM-DD') as today from outlets where id=${req.user.outletId}`;
+        const evaluated = evaluateDiscountPreset(
+          preset,
+          lines.map((line) => ({
+            categoryId: line.categoryId as string | null,
+            lineTotal: Number(line.lineTotal),
+          })),
+          String(clock!.today),
+        );
+        if (!evaluated.applicable)
+          fail(
+            409,
+            'Diskon tidak berlaku untuk menu atau tanggal pesanan ini.',
+          );
+        discount = evaluated.discountTotal;
+        label = preset.label;
+        type = preset.type;
+        value = preset.value;
+      }
+      if (discount > subtotal) fail(400, 'Diskon melebihi subtotal tagihan.');
+      const original = settingsSchema.parse({
+        name: organization!.name,
+        ...order.receipt_settings,
+      });
+      const net = subtotal - discount;
+      const service = Math.round((net * original.servicePercent) / 100);
+      const tax = Math.round(((net + service) * original.taxPercent) / 100);
+      const [updated] =
+        await tx`update orders set discount_total=${discount},discount_label=${label},discount_type=${discount ? type : ''},discount_value=${value},service_total=${service},tax_total=${tax},grand_total=${net + service + tax},updated_at=now() where id=${order.id} returning *`;
+      await audit(tx, req, 'table_order.discount_updated', 'order', order.id, {
+        before: order.discount_total,
+        discount,
+        total: updated!.grand_total,
+      });
+      return updated;
     });
   });
   app.post('/table-orders/:id/cancel', async (req) => {
@@ -1069,7 +1169,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         : order.status === 'open'
           ? await plannedMaterials(app.sql, order.id)
           : await app.sql`select i.id as ingredient_id,i.name,i.base_unit,abs(sum(im.quantity)) as quantity from inventory_movements im join ingredients i on i.id=im.ingredient_id where im.reference_type='order' and im.reference_id=${order.id} and im.type='sale' group by i.id,i.name,i.base_unit order by i.name`;
-      return {
+      const receipt = {
         order,
         printRouting,
         items:
@@ -1078,6 +1178,16 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
           await app.sql`select * from payments where order_id=${order.id} order by paid_at,created_at,id`,
         materials,
         materialStatus,
+      };
+      const selection = z.object({ paymentId: id.optional() }).parse(req.query);
+      const scoped = selection.paymentId
+        ? scopePaymentReceipt(receipt, selection.paymentId)
+        : receipt;
+      return {
+        ...scoped,
+        payments: scoped.payments.map(
+          ({ receipt_snapshot, ...payment }: Record<string, any>) => payment,
+        ),
       };
     });
   app.post('/sales/:id/fulfillment', async (req) => {

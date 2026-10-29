@@ -59,8 +59,8 @@ export function Field({
   value?: any;
   options?: { value: string; label: string }[];
   required?: boolean;
-  min?: number;
-  max?: number;
+  min?: number | string;
+  max?: number | string;
   minLength?: number;
   maxLength?: number;
   pattern?: string;

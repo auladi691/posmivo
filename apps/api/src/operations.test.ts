@@ -775,7 +775,8 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(r.json().totals.revenue).toBe(65000);
     const csv = await call('GET', query + '&format=csv');
     expect(csv.statusCode).toBe(200);
-    expect(csv.body).toContain('order_number');
+    expect(csv.body).toContain('Nomor pesanan');
+    expect(csv.body).toContain('Lunas');
     const xlsx = await call('GET', query + '&format=xlsx');
     expect(xlsx.statusCode, xlsx.body).toBe(200);
     expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
@@ -1942,6 +1943,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         await call('POST', '/print-agent/heartbeat', {
           deviceId: agent,
           status: 'ready',
+          appVersion: '0.2.5',
           printers: {
             customer: profile,
             bar: profile,
@@ -2068,7 +2070,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
             expect(paid.statusCode, paid.body).toBe(200);
             expect(paid.json().status).toBe('open');
           }
-          await expectJobs(savedId, production);
+          await expectJobs(savedId, ['customer', ...production]);
           const finalKey = randomUUID();
           for (let attempt = 0; attempt < 2; attempt++) {
             const paid = await call(
@@ -2086,16 +2088,28 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
             expect(paid.statusCode, paid.body).toBe(200);
             expect(paid.json().status).toBe('paid');
           }
-          await expectJobs(savedId, ['customer', ...production]);
+          await expectJobs(savedId, ['customer', 'customer', ...production]);
           for (const orderId of [transactionId, savedId]) {
             for (const target of ['customer', ...production]) {
               const manual = await call('POST', `/sales/${orderId}/print`, {
                 target,
+                ...(orderId === savedId && target === 'customer'
+                  ? {
+                      paymentId: (await jobsFor(savedId)).find(
+                        (job) => job.target === 'customer',
+                      )!.payload.paymentId,
+                    }
+                  : {}),
               });
               expect(manual.statusCode, manual.body).toBe(200);
               expect(manual.json().reused).toBe(true);
             }
-            await expectJobs(orderId, ['customer', ...production]);
+            await expectJobs(orderId, [
+              ...(orderId === savedId
+                ? ['customer', 'customer']
+                : ['customer']),
+              ...production,
+            ]);
           }
         }
       }
@@ -2317,6 +2331,195 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       quantity: 28,
       reason: 'Restore after split bill test',
     });
+  });
+  it('tracks preparation areas and receipt dates, edits table discounts and prints each payment separately', async () => {
+    const settings = (await call('GET', '/settings')).json().settings;
+    await call('PUT', '/settings', {
+      ...settings,
+      customerAutoPrint: true,
+      taxPercent: 0,
+      servicePercent: 0,
+    });
+    let orderId = '';
+    try {
+      const created = await call('POST', '/ingredients', {
+        name: 'ZZ Bawang Audit',
+        baseUnit: 'g',
+        unitCost: 30,
+        initialQuantity: 100,
+        receivedDate: '2020-01-02',
+        preparationArea: 'kitchen',
+      });
+      expect(created.statusCode, created.body).toBe(200);
+      const ingredientId = created.json().id;
+      const stock = (await call('GET', '/inventory?view=stock')).json();
+      expect(stock.movements).toEqual([]);
+      expect(
+        stock.ingredients.find((i: any) => i.id === ingredientId),
+      ).toMatchObject({
+        preparation_area: 'kitchen',
+        last_received_on: '2020-01-02T00:00:00.000Z',
+      });
+      const history = (await call('GET', '/inventory?view=history')).json();
+      expect(history.ingredients).toEqual([]);
+      expect(
+        history.movements.find((m: any) => m.ingredient_id === ingredientId),
+      ).toMatchObject({
+        entry_date: '2020-01-02T00:00:00.000Z',
+        preparation_area: 'kitchen',
+      });
+      expect(
+        (
+          await call('POST', '/ingredients', {
+            name: 'Future',
+            baseUnit: 'g',
+            unitCost: 1,
+            initialQuantity: 1,
+            receivedDate: '2099-01-01',
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await call('POST', '/ingredients', {
+            name: 'Invalid area',
+            baseUnit: 'g',
+            unitCost: 1,
+            preparationArea: 'other',
+          })
+        ).statusCode,
+      ).toBe(400);
+      const menu = (
+        await call('POST', '/products', { name: 'ZZ Menu Audit', price: 20000 })
+      ).json();
+      await call('PUT', `/products/${menu.id}/recipe`, {
+        items: [{ ingredientId, quantity: 10 }],
+      });
+      const opened = await call('POST', '/table-orders', {
+        deviceId: device,
+        orderType: 'dine_in',
+        tableNumber: '49',
+        items: [{ productId: menu.id, quantity: 2, optionIds: [] }],
+      });
+      expect(opened.statusCode, opened.body).toBe(200);
+      orderId = opened.json().id;
+      const changed = await call('POST', `/table-orders/${orderId}/discount`, {
+        type: 'percent',
+        value: 10,
+        expectedTotal: 40000,
+      });
+      expect(changed.statusCode, changed.body).toBe(200);
+      expect(Number(changed.json().grand_total)).toBe(36000);
+      expect(
+        (
+          await call('POST', `/table-orders/${orderId}/discount`, {
+            type: 'fixed',
+            value: 1,
+            expectedTotal: 40000,
+          })
+        ).statusCode,
+      ).toBe(409);
+      const key = randomUUID();
+      const body = {
+        deviceId: device,
+        method: 'cash',
+        tendered: 10000,
+        expectedTotal: 36000,
+        splitMode: 'amount',
+        splitAmount: 10000,
+      };
+      const first = await call(
+        'POST',
+        `/table-orders/${orderId}/pay`,
+        body,
+        owner,
+        key,
+      );
+      expect(first.statusCode, first.body).toBe(200);
+      expect(
+        (
+          await call('POST', `/table-orders/${orderId}/pay`, body, owner, key)
+        ).json(),
+      ).toEqual(first.json());
+      expect(
+        (
+          await call('POST', `/table-orders/${orderId}/discount`, {
+            type: 'fixed',
+            value: 0,
+            expectedTotal: 36000,
+          })
+        ).statusCode,
+      ).toBe(409);
+      const second = await call('POST', `/table-orders/${orderId}/pay`, {
+        deviceId: device,
+        method: 'cash',
+        tendered: 26000,
+        expectedTotal: 36000,
+      });
+      expect(second.statusCode, second.body).toBe(200);
+      const receipt = (
+        await call(
+          'GET',
+          `/sales/${orderId}/receipt?paymentId=${first.json().paymentId}`,
+        )
+      ).json();
+      expect(receipt.paymentReceipt).toMatchObject({
+        paidAmount: 10000,
+        paidBefore: 0,
+        remainingAfter: 26000,
+        totalAtPayment: 36000,
+      });
+      expect(receipt.payments).toHaveLength(1);
+      expect(receipt.items).toEqual([]);
+      const last = (
+        await call(
+          'GET',
+          `/sales/${orderId}/receipt?paymentId=${second.json().paymentId}`,
+        )
+      ).json();
+      expect(last.paymentReceipt).toMatchObject({
+        paidAmount: 26000,
+        paidBefore: 10000,
+        remainingAfter: 0,
+      });
+      expect(
+        (
+          await call(
+            'GET',
+            `/sales/${orderId}/receipt?paymentId=${randomUUID()}`,
+          )
+        ).statusCode,
+      ).toBe(404);
+      const jobs =
+        await db.client`select payload from print_jobs where order_id=${orderId} and target='customer'`;
+      expect(jobs).toHaveLength(2);
+      expect(new Set(jobs.map((j) => j.payload.paymentId)).size).toBe(2);
+      const report = (
+        await call('GET', '/reports?from=2000-01-01&to=2000-01-02')
+      ).json();
+      expect(report.usage).toEqual([]);
+      const [clock] =
+        await db.client`select to_char(now() at time zone 'Asia/Jakarta','YYYY-MM-DD') as today`;
+      const current = (
+        await call('GET', `/reports?from=${clock!.today}&to=${clock!.today}`)
+      ).json();
+      expect(
+        Number(
+          current.usage.find((i: any) => i.ingredient_id === ingredientId)
+            .quantity,
+        ),
+      ).toBe(20);
+      expect(
+        Number(
+          current.productMaterials.find((i: any) => i.menu === 'ZZ Menu Audit')
+            .quantity,
+        ),
+      ).toBe(20);
+    } finally {
+      if (orderId)
+        await db.client`update orders set shift_id=null where id=${orderId}`;
+      await call('PUT', '/settings', settings);
+    }
   });
   it('closes cash shift with reconciliation and records audit', async () => {
     expect(

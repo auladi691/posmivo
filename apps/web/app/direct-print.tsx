@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { printTargetLabels, type PrintTarget } from '@pos/contracts';
 import { api } from './lib';
 import { useFeedback } from './feedback';
+import { buildPrintUrl } from './print-flow';
 
 export function useDirectPrint() {
   const { notify, confirm } = useFeedback();
@@ -11,19 +12,24 @@ export function useDirectPrint() {
   const sending = useRef(false);
   const requests = useRef(new Map<string, string>());
   const send = useCallback(
-    async (orderId: string, target: PrintTarget, itemIds: string[] = []) => {
+    async (
+      orderId: string,
+      target: PrintTarget,
+      itemIds: string[] = [],
+      paymentId?: string,
+    ) => {
       if (sending.current) return;
       sending.current = true;
       setBusy(true);
       try {
         const items = target === 'customer' ? [] : [...new Set(itemIds)].sort();
-        const scope = JSON.stringify([orderId, target, items]);
+        const scope = JSON.stringify([orderId, target, items, paymentId ?? '']);
         const key = requests.current.get(scope) ?? crypto.randomUUID();
         requests.current.set(scope, key);
         const result = await api(
           `/sales/${encodeURIComponent(orderId)}/print`,
           'POST',
-          { target, itemIds: items },
+          { target, itemIds: items, ...(paymentId ? { paymentId } : {}) },
           key,
         );
         requests.current.delete(scope);
@@ -39,7 +45,9 @@ export function useDirectPrint() {
         if ((cause as { code?: string }).code === 'PRINT_RESULT_UNCERTAIN') {
           const items =
             target === 'customer' ? [] : [...new Set(itemIds)].sort();
-          requests.current.delete(JSON.stringify([orderId, target, items]));
+          requests.current.delete(
+            JSON.stringify([orderId, target, items, paymentId ?? '']),
+          );
           const retryKey = crypto.randomUUID();
           confirm({
             title: 'Periksa hasil cetak sebelumnya',
@@ -51,7 +59,12 @@ export function useDirectPrint() {
               api(
                 `/sales/${encodeURIComponent(orderId)}/print`,
                 'POST',
-                { target, itemIds: items, confirmDuplicate: true },
+                {
+                  target,
+                  itemIds: items,
+                  ...(paymentId ? { paymentId } : {}),
+                  confirmDuplicate: true,
+                },
                 retryKey,
               ),
           });
@@ -71,6 +84,35 @@ export function useDirectPrint() {
     [notify, confirm],
   );
   return { send, busy };
+}
+
+export function PaymentReceiptActions({
+  orderId,
+  paymentId,
+}: {
+  orderId: string;
+  paymentId: string;
+}) {
+  const { send, busy } = useDirectPrint();
+  return (
+    <span className="paymentReceiptActions">
+      <a
+        className="textButton"
+        target="_blank"
+        rel="noreferrer"
+        href={buildPrintUrl(orderId, 'customer', { paymentId })}
+      >
+        Lihat struk
+      </a>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void send(orderId, 'customer', [], paymentId)}
+      >
+        {busy ? 'Mengirim…' : 'Cetak struk'}
+      </button>
+    </span>
+  );
 }
 
 export function DirectPrintControl({

@@ -148,6 +148,13 @@
       "when": 1793230001000,
       "tag": "0020_print_issue_history",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793230002000,
+      "tag": "0021_operational_inventory_receipts",
+      "breakpoints": true
     }
   ]
 }

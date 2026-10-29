@@ -16,6 +16,7 @@ import {
   rupiah,
   setReauthenticationHandler,
   announceAuthChange,
+  today,
 } from './lib';
 import {
   offlineQueueKey,
@@ -138,6 +139,40 @@ function preloadTab(tab: string) {
   if (['catalog', 'inventory'].includes(tab)) void import('./stock');
   if (['reports', 'team', 'settings', 'audit'].includes(tab))
     void import('./settings');
+}
+
+function warmPageData(tab: string, me: Row) {
+  const paths: Record<string, string[]> = {
+    dashboard: ['/dashboard?days=7'],
+    cashier: ['/catalog?sellable=true', '/table-orders'],
+    orders: ['/sales'],
+    shifts: ['/shifts'],
+    catalog: ['/catalog'],
+    inventory: ['/inventory?view=stock'],
+    reports: [`/reports?from=${today()}&to=${today()}`],
+    team: ['/team'],
+    settings: ['/settings'],
+    audit: ['/audit'],
+  };
+  for (const path of paths[tab] ?? []) {
+    const key = `${me.user.sub}:${me.user.outletId}:${path}`;
+    if (
+      pendingRequests.has(key) ||
+      Date.now() - (readCachedData(key)?.updatedAt ?? 0) < dataCacheTtl
+    )
+      continue;
+    const generation = dataCacheGeneration;
+    const request = api(path);
+    pendingRequests.set(key, request);
+    void request
+      .then((data) => {
+        if (generation === dataCacheGeneration) writeCachedData(key, data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (pendingRequests.get(key) === request) pendingRequests.delete(key);
+      });
+  }
 }
 
 type Context = {
@@ -790,15 +825,20 @@ export default function Home() {
   const tabHistory = useRef<string[]>([]);
   const currentTab = useRef(tab);
   currentTab.current = tab;
-  const navigateTo = useCallback((nextTab: string) => {
-    if (currentTab.current !== nextTab)
-      tabHistory.current = [...tabHistory.current, currentTab.current].slice(
-        -20,
-      );
-    currentTab.current = nextTab;
-    setTab(nextTab);
-    setError('');
-  }, []);
+  const navigateTo = useCallback(
+    (nextTab: string) => {
+      preloadTab(nextTab);
+      if (me) warmPageData(nextTab, me);
+      if (currentTab.current !== nextTab)
+        tabHistory.current = [...tabHistory.current, currentTab.current].slice(
+          -20,
+        );
+      currentTab.current = nextTab;
+      setTab(nextTab);
+      setError('');
+    },
+    [me],
+  );
   useEffect(() => {
     tabHistory.current = [];
   }, [me?.user.sub, me?.user.outletId]);
@@ -1127,7 +1167,17 @@ export default function Home() {
     refresh,
     version,
     changed: () => {
-      clearDataCache();
+      dataCacheGeneration++;
+      pendingRequests.clear();
+      lastPersistedAt.clear();
+      for (const cached of dataCache.values()) cached.updatedAt = 0;
+      try {
+        for (let index = sessionStorage.length - 1; index >= 0; index--) {
+          const key = sessionStorage.key(index);
+          if (key?.startsWith(sessionCachePrefix))
+            sessionStorage.removeItem(key);
+        }
+      } catch {}
       setVersion((v) => v + 1);
     },
     goTo: navigateTo,
@@ -1199,9 +1249,18 @@ export default function Home() {
                   key={n[0]}
                   className={`navItem ${active?.[0] === n[0] ? 'active' : ''}`}
                   aria-current={active?.[0] === n[0] ? 'page' : undefined}
-                  onPointerEnter={() => preloadTab(n[0])}
-                  onPointerDown={() => preloadTab(n[0])}
-                  onFocus={() => preloadTab(n[0])}
+                  onPointerEnter={() => {
+                    preloadTab(n[0]);
+                    warmPageData(n[0], me);
+                  }}
+                  onPointerDown={() => {
+                    preloadTab(n[0]);
+                    warmPageData(n[0], me);
+                  }}
+                  onFocus={() => {
+                    preloadTab(n[0]);
+                    warmPageData(n[0], me);
+                  }}
                   onClick={() => {
                     navigateTo(n[0]);
                     setMobileMenu(false);
@@ -1264,7 +1323,7 @@ export default function Home() {
               </span>
             </div>
             <div className="topbarMeta">
-              <NotificationCenter />
+              {false && <NotificationCenter />}
               <span
                 className={`connection ${
                   !online

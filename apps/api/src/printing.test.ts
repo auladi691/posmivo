@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAutomaticPrintJobs,
   requireStationPrintSchema,
+  supportsPaymentReceipts,
 } from './modules/printing.js';
 import type { Sql } from '@pos/database';
 
@@ -12,6 +13,13 @@ const settings = {
 };
 
 describe('antrean cetak otomatis', () => {
+  it('only sends payment-specific receipts to compatible APK versions', () => {
+    expect(supportsPaymentReceipts('0.2.4')).toBe(false);
+    expect(supportsPaymentReceipts('test')).toBe(false);
+    expect(supportsPaymentReceipts('0.2.5')).toBe(true);
+    expect(supportsPaymentReceipts('0.3.0')).toBe(true);
+    expect(supportsPaymentReceipts('1.0.0')).toBe(true);
+  });
   it('rejects activation with an actionable conflict when the station migration is missing', async () => {
     const oldDatabase = (async () => [
       { definition: "CHECK (target IN ('customer', 'staff'))" },

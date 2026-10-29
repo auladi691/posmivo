@@ -467,6 +467,7 @@ export const ingredients = pgTable(
       .notNull(),
     reorderPoint: numeric('reorder_point', { precision: 14, scale: 4 }),
     requiresExpiry: boolean('requires_expiry').default(false).notNull(),
+    preparationArea: text('preparation_area').default('unassigned').notNull(),
     active: boolean('active').default(true).notNull(),
     ...timestamps,
   },
@@ -572,6 +573,7 @@ export const inventoryMovements = pgTable(
     reason: text('reason'),
     actorUserId: uuid('actor_user_id').references(() => users.id),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    receivedOn: date('received_on'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -704,6 +706,7 @@ export const payments = pgTable(
     splitMode: text('split_mode').default('full').notNull(),
     splitNote: text('split_note').default('').notNull(),
     splitItems: jsonb('split_items').$type<unknown[]>().default([]).notNull(),
+    receiptSnapshot: jsonb('receipt_snapshot').default({}).notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     ...timestamps,

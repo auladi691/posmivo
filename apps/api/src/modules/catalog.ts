@@ -34,6 +34,8 @@ const ingredientSchema = z.object({
   name,
   sku: name.optional().default(''),
   baseUnit: z.enum(['g', 'ml', 'pcs']),
+  preparationArea: z.enum(['unassigned', 'bar', 'kitchen', 'both']).optional(),
+  receivedDate: z.union([z.literal(''), z.string().date()]).default(''),
   unitCost: amount,
   reorderPoint: amount.default(0),
   initialQuantity: z.coerce
@@ -278,12 +280,26 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
   app.get('/inventory', async (req) => {
     permission(req, 'inventory.read');
     feature(req, 'inventory');
-    const ingredients =
-      await app.sql`select i.*,coalesce(sum(m.quantity),0) as balance,case when i.requires_expiry then coalesce((select sum(b.remaining_quantity) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.expires_at>=current_date),0) else coalesce(sum(m.quantity),0) end as usable_balance,coalesce((select sum(b.remaining_quantity) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.expires_at<current_date),0) as expired_balance,(select min(b.expires_at) from inventory_batches b where b.outlet_id=${req.user.outletId} and b.ingredient_id=i.id and b.remaining_quantity>0 and b.expires_at>=current_date) as next_expiry_at from ingredients i left join inventory_movements m on m.ingredient_id=i.id and m.outlet_id=${req.user.outletId} where i.organization_id=${req.user.organizationId} group by i.id order by i.name`;
-    const movements =
-      await app.sql`select m.*,i.name,i.base_unit,u.display_name,b.lot_code,b.expires_at,o.order_number,o.status as order_status,coalesce(order_items.menu_names,'') as menu_names,(sum(m.quantity) over movement_order)-m.quantity as balance_before,sum(m.quantity) over movement_order as balance_after from inventory_movements m join ingredients i on i.id=m.ingredient_id left join inventory_batches b on b.id=m.batch_id left join users u on u.id=m.actor_user_id left join orders o on m.reference_type='order' and m.reference_id=o.id left join lateral (select string_agg(distinct oi.product_name_snapshot,', ' order by oi.product_name_snapshot) as menu_names from order_items oi where oi.order_id=o.id) order_items on true where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} window movement_order as (partition by m.ingredient_id order by m.occurred_at,m.created_at,m.id) order by m.occurred_at desc,m.created_at desc,m.id desc limit 200`;
-    const expiryAlerts =
-      await app.sql`select b.*,i.name,i.base_unit from inventory_batches b join ingredients i on i.id=b.ingredient_id where b.organization_id=${req.user.organizationId} and b.outlet_id=${req.user.outletId} and b.remaining_quantity>0 and b.expires_at<=current_date+7 order by b.expires_at,b.created_at limit 100`;
+    const { view } = z
+      .object({ view: z.enum(['stock', 'history', 'all']).default('all') })
+      .parse(req.query);
+    const [ingredients, movements, expiryAlerts] = await Promise.all([
+      view === 'history'
+        ? []
+        : app.sql`select i.*,coalesce(m.balance,0) as balance,
+        case when i.requires_expiry then coalesce(b.usable,0) else coalesce(m.balance,0) end as usable_balance,
+        coalesce(b.expired,0) as expired_balance,b.next_expiry_at,m.last_received_on
+        from ingredients i
+        left join (select ingredient_id,sum(quantity) as balance,max(coalesce(received_on,(occurred_at at time zone (select timezone from outlets where id=${req.user.outletId}))::date)) filter(where type='receiving') as last_received_on from inventory_movements where outlet_id=${req.user.outletId} group by ingredient_id) m on m.ingredient_id=i.id
+        left join (select ingredient_id,sum(remaining_quantity) filter(where expires_at>=current_date) as usable,sum(remaining_quantity) filter(where expires_at<current_date) as expired,min(expires_at) filter(where remaining_quantity>0 and expires_at>=current_date) as next_expiry_at from inventory_batches where outlet_id=${req.user.outletId} group by ingredient_id) b on b.ingredient_id=i.id
+        where i.organization_id=${req.user.organizationId} order by i.name`,
+      view === 'stock'
+        ? []
+        : app.sql`select m.*,i.name,i.base_unit,i.preparation_area,u.display_name,b.lot_code,b.expires_at,o.order_number,o.status as order_status,coalesce(order_items.menu_names,'') as menu_names,coalesce(m.received_on,(m.occurred_at at time zone ot.timezone)::date) as entry_date,(sum(m.quantity) over movement_order)-m.quantity as balance_before,sum(m.quantity) over movement_order as balance_after from inventory_movements m join ingredients i on i.id=m.ingredient_id join outlets ot on ot.id=m.outlet_id left join inventory_batches b on b.id=m.batch_id left join users u on u.id=m.actor_user_id left join orders o on m.reference_type='order' and m.reference_id=o.id left join lateral (select string_agg(distinct oi.product_name_snapshot,', ' order by oi.product_name_snapshot) as menu_names from order_items oi where oi.order_id=o.id) order_items on true where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} window movement_order as (partition by m.ingredient_id order by m.occurred_at,m.created_at,m.id) order by m.occurred_at desc,m.created_at desc,m.id desc limit 200`,
+      view === 'history'
+        ? []
+        : app.sql`select b.*,i.name,i.base_unit from inventory_batches b join ingredients i on i.id=b.ingredient_id where b.organization_id=${req.user.organizationId} and b.outlet_id=${req.user.outletId} and b.remaining_quantity>0 and b.expires_at<=current_date+7 order by b.expires_at,b.created_at limit 100`,
+    ]);
     return { ingredients, movements, expiryAlerts };
   });
   for (const edit of [false, true])
@@ -296,6 +312,15 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         const d = ingredientSchema.parse(req.body);
         const org = req.user.organizationId;
         return mutate(app.sql, req, async (tx) => {
+          const [clock] =
+            await tx`select timezone,to_char(now() at time zone timezone,'YYYY-MM-DD') as today from outlets where id=${req.user.outletId}`;
+          const receivedDate = d.receivedDate || String(clock!.today);
+          if (d.receivedDate && !d.initialQuantity)
+            fail(400, 'Isi jumlah stok untuk menyimpan tanggal masuk.');
+          if (receivedDate > String(clock!.today))
+            fail(400, 'Tanggal masuk tidak boleh setelah hari ini.');
+          if (d.expiryDate && d.expiryDate < receivedDate)
+            fail(400, 'Kedaluwarsa tidak boleh sebelum tanggal masuk.');
           if (edit) {
             const [old] =
               await tx`select base_unit from ingredients where id=${routeId(req)} and organization_id=${org}`;
@@ -308,8 +333,8 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
           }
           const sku = d.sku || automaticSku(d.name);
           const [r] = edit
-            ? await tx`update ingredients set name=${d.name},sku=${sku},unit_cost=${d.unitCost},reorder_point=${d.reorderPoint},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
-            : await tx`insert into ingredients (organization_id,name,sku,base_unit,unit_cost,reorder_point) values (${org},${d.name},${sku},${d.baseUnit},${d.unitCost},${d.reorderPoint}) returning *`;
+            ? await tx`update ingredients set name=${d.name},sku=${sku},unit_cost=${d.unitCost},reorder_point=${d.reorderPoint},preparation_area=coalesce(${d.preparationArea ?? null},preparation_area),active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
+            : await tx`insert into ingredients (organization_id,name,sku,base_unit,unit_cost,reorder_point,preparation_area,active) values (${org},${d.name},${sku},${d.baseUnit},${d.unitCost},${d.reorderPoint},${d.preparationArea ?? 'unassigned'},${d.active}) returning *`;
           if (!r) fail(404, 'Bahan tidak ditemukan.');
           if (d.expiryDate && !d.initialQuantity)
             fail(400, 'Isi jumlah stok untuk menyimpan tanggal kedaluwarsa.');
@@ -325,9 +350,9 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
             await tx`update ingredients set requires_expiry=true,updated_at=now() where id=${r.id}`;
           if (d.initialQuantity) {
             const [batch] = tracksExpiry
-              ? await tx`insert into inventory_batches (organization_id,outlet_id,ingredient_id,lot_code,initial_quantity,remaining_quantity,expires_at) values (${org},${req.user.outletId},${r.id},${d.lotCode},${d.initialQuantity},${d.initialQuantity},${d.expiryDate}) returning *`
+              ? await tx`insert into inventory_batches (organization_id,outlet_id,ingredient_id,lot_code,initial_quantity,remaining_quantity,expires_at,received_at) values (${org},${req.user.outletId},${r.id},${d.lotCode},${d.initialQuantity},${d.initialQuantity},${d.expiryDate},${receivedDate}::date::timestamp at time zone ${clock!.timezone}) returning *`
               : [null];
-            await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reason,actor_user_id,occurred_at) values (${org},${req.user.outletId},${r.id},${batch?.id ?? null},'receiving',${d.initialQuantity},${edit ? 'Stok tambahan melalui edit bahan' : 'Stok awal bahan'},${req.user.sub},now())`;
+            await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reason,actor_user_id,occurred_at,received_on) values (${org},${req.user.outletId},${r.id},${batch?.id ?? null},'receiving',${d.initialQuantity},${edit ? 'Stok tambahan melalui edit bahan' : 'Stok awal bahan'},${req.user.sub},now(),${receivedDate})`;
           }
           await audit(
             tx,

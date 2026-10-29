@@ -1,6 +1,11 @@
 'use client';
 import { useRef, useState } from 'react';
-import { api, date, number, Row, rupiah } from './lib';
+import { api, date, number, Row, rupiah, today } from './lib';
+import {
+  matchesPreparationArea,
+  preparationAreas,
+  stockDate,
+} from './inventory-fields';
 import { CurrencyField, Empty, Field, Modal, Table } from './components';
 import { useFeedback } from './feedback';
 import { compressImageFile, formatFileSize } from './image-upload';
@@ -751,7 +756,8 @@ function Options({ product, onClose }: { product: Row; onClose: () => void }) {
   );
 }
 export function Inventory() {
-  const { data, error, reload } = useData('/inventory', 15000);
+  const [view, setView] = useState('stock');
+  const { data, error, reload } = useData(`/inventory?view=${view}`, 15000);
   const { me, can, changed } = useApp();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
@@ -759,7 +765,7 @@ export function Inventory() {
     [movementType, setMovementType] = useState('waste'),
     [historyFilter, setHistoryFilter] = useState('all'),
     [historySearch, setHistorySearch] = useState(''),
-    [view, setView] = useState('stock');
+    [area, setArea] = useState('');
   const done = () => {
     setModal('');
     setSelected(null);
@@ -771,6 +777,13 @@ export function Inventory() {
         title="Persediaan"
         description="Pantau stok yang bisa dipakai dan telusuri penggunaan bahan."
       >
+        <a
+          className="button"
+          href="/templates/Template-Persediaan-Halmit.xlsx"
+          download
+        >
+          Unduh template Excel
+        </a>
         {can('inventory.manage') && (
           <button
             className="primary"
@@ -784,6 +797,19 @@ export function Inventory() {
         )}
       </Heading>
       <ErrorLine error={error} />
+      <div className="inventoryAreaFilter">
+        <label htmlFor="inventory-area">Area bahan</label>
+        <select
+          id="inventory-area"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        >
+          <option value="">Semua area</option>
+          <option value="bar">Bar</option>
+          <option value="kitchen">Dapur</option>
+          <option value="unassigned">Belum diatur</option>
+        </select>
+      </div>
       <div
         className="tabs inventoryNavigation"
         aria-label="Tampilan persediaan"
@@ -843,16 +869,20 @@ export function Inventory() {
             <span className="muted">Stok outlet aktif</span>
           </div>
           <Table
-            illustration={search ? 'search' : 'inventory'}
+            illustration={search || area ? 'search' : 'inventory'}
             rows={
-              data?.ingredients.filter((i: Row) =>
-                i.name.toLowerCase().includes(search.toLowerCase()),
+              data?.ingredients.filter(
+                (i: Row) =>
+                  i.name.toLowerCase().includes(search.toLowerCase()) &&
+                  matchesPreparationArea(i.preparation_area, area),
               ) ?? []
             }
-            empty={search ? 'Bahan tidak ditemukan' : 'Belum ada bahan baku'}
+            empty={
+              search || area ? 'Bahan tidak ditemukan' : 'Belum ada bahan baku'
+            }
             emptyDescription={
-              search
-                ? 'Coba nama bahan lain.'
+              search || area
+                ? 'Coba nama bahan lain atau pilih Semua area. Bahan lama perlu diatur areanya melalui Edit bahan.'
                 : 'Tambahkan bahan untuk mulai mencatat stok.'
             }
             columns={[
@@ -862,7 +892,10 @@ export function Inventory() {
                   <>
                     <strong>{i.name}</strong>
                     <small className="cellSub">
-                      {i.sku} · {i.active ? 'Aktif' : 'Arsip'}
+                      {preparationAreas.find(
+                        (a) => a.value === i.preparation_area,
+                      )?.label ?? 'Belum diatur'}{' '}
+                      · {i.active ? 'Aktif' : 'Arsip'}
                     </small>
                   </>
                 ),
@@ -910,6 +943,10 @@ export function Inventory() {
               },
               { label: 'Biaya / satuan', render: (i) => rupiah(i.unit_cost) },
               {
+                label: 'Masuk terakhir',
+                render: (i) => stockDate(i.last_received_on),
+              },
+              {
                 label: 'Tindakan',
                 render: (i) =>
                   can('inventory.manage') ? (
@@ -921,12 +958,6 @@ export function Inventory() {
                         }}
                       >
                         Edit
-                      </button>
-                      <button
-                        title="Salin ID bahan untuk pilihan tambahan menu"
-                        onClick={() => navigator.clipboard.writeText(i.id)}
-                      >
-                        Salin ID
                       </button>
                     </div>
                   ) : (
@@ -944,8 +975,9 @@ export function Inventory() {
             <span className="muted">Maksimal 200 catatan terbaru</span>
           </div>
           <p className="muted">
-            Pemakaian dicatat per bahan dan batch. Buka rincian untuk melihat
-            isi pesanan, bukan pemakaian bahan per menu.
+            Semua aktivitas mencakup penerimaan, pemakaian, bahan terbuang, dan
+            koreksi stok. Pilih Dipakai untuk pesanan untuk melihat bahan yang
+            berkurang karena penjualan.
           </p>
           <div className="toolbar inventoryHistoryFilters">
             <input
@@ -960,14 +992,14 @@ export function Inventory() {
                 className={historyFilter === 'all' ? 'selected' : ''}
                 onClick={() => setHistoryFilter('all')}
               >
-                Semua perubahan
+                Semua aktivitas
               </button>
               <button
                 aria-pressed={historyFilter === 'sale'}
                 className={historyFilter === 'sale' ? 'selected' : ''}
                 onClick={() => setHistoryFilter('sale')}
               >
-                Pemakaian penjualan
+                Dipakai untuk pesanan
               </button>
             </div>
           </div>
@@ -980,6 +1012,7 @@ export function Inventory() {
                 (movement: Row) =>
                   (historyFilter === 'all' ||
                     movement.type === historyFilter) &&
+                  matchesPreparationArea(movement.preparation_area, area) &&
                   `${movement.name} ${movement.menu_names ?? ''} ${movement.order_number ?? ''} ${movement.display_name ?? ''} ${movement.reason ?? ''}`
                     .toLowerCase()
                     .includes(historySearch.toLowerCase()),
@@ -992,7 +1025,7 @@ export function Inventory() {
             }
             emptyDescription={
               historySearch || historyFilter !== 'all'
-                ? 'Ubah pencarian atau pilih Semua perubahan.'
+                ? 'Ubah pencarian, area bahan, atau pilih Semua aktivitas.'
                 : 'Riwayat muncul setelah penerimaan bahan atau penjualan.'
             }
             columns={[
@@ -1006,6 +1039,11 @@ export function Inventory() {
                 ),
               },
               { label: 'Bahan', render: (r) => r.name },
+              {
+                label: 'Tanggal masuk',
+                render: (r) =>
+                  r.type === 'receiving' ? stockDate(r.entry_date) : '—',
+              },
               {
                 label: 'Jenis',
                 render: (r) =>
@@ -1105,6 +1143,8 @@ export function Inventory() {
                   unitCost: Number(d.unitCost),
                   reorderPoint: Number(d.reorderPoint),
                   initialQuantity: Number(d.initialQuantity || 0),
+                  receivedDate:
+                    Number(d.initialQuantity || 0) > 0 ? d.receivedDate : '',
                   active: d.active === 'true',
                 },
               )
@@ -1113,6 +1153,12 @@ export function Inventory() {
           >
             <div className="formGrid">
               <Field label="Nama bahan" name="name" value={selected?.name} />
+              <Field
+                label="Area bahan"
+                name="preparationArea"
+                value={selected?.preparation_area ?? 'unassigned'}
+                options={preparationAreas}
+              />
               {selected ? (
                 <Field label="SKU unik" name="sku" value={selected.sku} />
               ) : (
@@ -1158,6 +1204,18 @@ export function Inventory() {
                 type="date"
                 required={false}
               />
+              <Field
+                label="Tanggal masuk stok"
+                name="receivedDate"
+                type="date"
+                value={today()}
+                max={today()}
+                required={false}
+              />
+              <p className="formHint">
+                Tanggal masuk adalah tanggal bahan diterima. Dipakai jika stok
+                awal/tambahan lebih dari 0.
+              </p>
               <Field
                 label="Kode batch pemasok (opsional)"
                 name="lotCode"

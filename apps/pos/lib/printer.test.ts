@@ -2,6 +2,37 @@ import { describe, expect, it } from 'vitest';
 import { buildEscPosDocument } from './escpos';
 
 describe('dokumen ESC/POS', () => {
+  it('prints a partial payment with its own amount and remaining balance', () => {
+    const bytes = buildEscPosDocument({
+      target: 'customer',
+      paperWidth: 58,
+      job: { kind: 'receipt' },
+      receipt: {
+        order: {
+          order_number: 'M-01',
+          created_at: '2026-10-29T00:00:00Z',
+          grand_total: 50000,
+          receipt_settings: { name: 'HALMIT' },
+        },
+        items: [],
+        payments: [{ method: 'cash', amount: 20000, tendered: 20000 }],
+        paymentReceipt: {
+          paidAt: '2026-10-29T00:00:00Z',
+          paidAmount: 20000,
+          paidBefore: 0,
+          totalAtPayment: 50000,
+          remainingAfter: 30000,
+          note: 'Bagi nominal',
+        },
+      },
+    });
+    const text = String.fromCharCode(...bytes);
+    expect(text).toContain('BUKTI PEMBAYARAN');
+    expect(text).toContain('PEMBAYARAN INI');
+    expect(text).toContain('Rp 20.000');
+    expect(text).toContain('Rp 30.000');
+    expect(bytes).not.toContain(12);
+  });
   it('preserves long menu names and full amounts instead of truncating the left or right column', () => {
     const bytes = buildEscPosDocument({
       target: 'customer',

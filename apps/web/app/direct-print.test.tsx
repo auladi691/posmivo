@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DirectPrintControl } from './direct-print';
+import { DirectPrintControl, PaymentReceiptActions } from './direct-print';
 import type { PrintTarget } from '@pos/contracts';
 
 const { api, notify, confirm } = vi.hoisted(() => ({
@@ -53,6 +53,24 @@ describe('direct receipt printing', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
   }
+  it('requests the receipt of one payment without including other payments', async () => {
+    api.mockResolvedValue({ status: 'queued' });
+    await act(async () =>
+      root.render(
+        <PaymentReceiptActions orderId="order-1" paymentId="payment-1" />,
+      ),
+    );
+    await act(async () => container.querySelector('button')!.click());
+    expect(api).toHaveBeenCalledWith(
+      '/sales/order-1/print',
+      'POST',
+      { target: 'customer', itemIds: [], paymentId: 'payment-1' },
+      expect.any(String),
+    );
+    expect(container.querySelector('a')!.getAttribute('href')).toContain(
+      'paymentId=payment-1',
+    );
+  });
   it('queues the chosen station without opening a page or browser print dialog', async () => {
     api.mockResolvedValue({ status: 'queued', reused: false });
     await render();

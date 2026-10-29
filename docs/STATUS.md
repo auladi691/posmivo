@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Pembaruan operasional 11 poin — 29 Oktober 2026
+
+Rincian: [RELEASE_11_POINTS_2026-10-29.md](RELEASE_11_POINTS_2026-10-29.md). Implementasi 11 permintaan selesai dengan 277 tes, lima typecheck, build API/web, dan APK 0.2.5/code 7. Rilis memakai migrasi tambahan 0021; tidak mereset transaksi atau ledger lama. Bukti pembayaran split memerlukan APK minimal 0.2.5; agen lama tidak dapat mengambil job per pembayaran. Pemeriksaan akhir live/APK dicatat setelah deploy. Hasil kertas tetap menunggu printer fisik.
+
 ## Rilis web/API, 28 Oktober 2026
 
 Perbaikan tablet pada kode `2073230` sudah masuk GitHub `main` dan deployment InstaBox. Build produksi berhasil, API/web online di PM2 dan tiga health check internal merespons 200. Informasi shift tidak lagi muncul di topbar. Tidak ada reset data/migrasi schema. Tes terbaru: 81 web, 21 mobile, 72 API termasuk 30 integrasi database; typecheck workspace lulus. Perubahan native Back/font scale memerlukan APK release baru, bukan hanya refresh web. UAT GUI menyeluruh dan dua printer fisik masih tersisa. Status lokal pada checkpoint di bawah adalah catatan historis.
