@@ -3,6 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { isProductImageUrl } from '@pos/contracts';
 import { z } from 'zod';
 import { inventoryFilters, inventoryHistory } from '../inventory-history.js';
+import { ingredientStock } from '../inventory-stock.js';
 import {
   audit,
   amount,
@@ -286,13 +287,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     const [ingredients, history, expiryAlerts] = await Promise.all([
       view === 'history'
         ? []
-        : app.sql`select i.*,coalesce(m.balance,0) as balance,
-        case when i.requires_expiry then coalesce(b.usable,0) else coalesce(m.balance,0) end as usable_balance,
-        coalesce(b.expired,0) as expired_balance,b.next_expiry_at,m.last_received_on
-        from ingredients i
-        left join (select ingredient_id,sum(quantity) as balance,max(coalesce(received_on,(occurred_at at time zone (select timezone from outlets where id=${req.user.outletId}))::date)) filter(where type='receiving') as last_received_on from inventory_movements where outlet_id=${req.user.outletId} group by ingredient_id) m on m.ingredient_id=i.id
-        left join (select ingredient_id,sum(remaining_quantity) filter(where expires_at>=current_date) as usable,sum(remaining_quantity) filter(where expires_at<current_date) as expired,min(expires_at) filter(where remaining_quantity>0 and expires_at>=current_date) as next_expiry_at from inventory_batches where outlet_id=${req.user.outletId} group by ingredient_id) b on b.ingredient_id=i.id
-        where i.organization_id=${req.user.organizationId} order by i.name`,
+        : ingredientStock(app.sql, req.user.organizationId, req.user.outletId),
       view === 'stock'
         ? { movements: [], pagination: null }
         : inventoryHistory(
@@ -303,7 +298,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
           ),
       view === 'history'
         ? []
-        : app.sql`select b.*,i.name,i.base_unit from inventory_batches b join ingredients i on i.id=b.ingredient_id where b.organization_id=${req.user.organizationId} and b.outlet_id=${req.user.outletId} and b.remaining_quantity>0 and b.expires_at<=current_date+7 order by b.expires_at,b.created_at limit 100`,
+        : app.sql`select b.*,i.name,i.base_unit from inventory_batches b join ingredients i on i.id=b.ingredient_id join outlets ot on ot.id=b.outlet_id where b.organization_id=${req.user.organizationId} and b.outlet_id=${req.user.outletId} and b.remaining_quantity>0 and b.expires_at<=(now() at time zone ot.timezone)::date+7 order by b.expires_at,b.created_at limit 100`,
     ]);
     return { ingredients, ...history, expiryAlerts };
   });

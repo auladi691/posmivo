@@ -149,6 +149,7 @@
 .contentGrid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  grid-template-areas: 'chart operations' 'orders products';
   gap: var(--space-5);
   margin-top: var(--space-5);
   align-items: start;
@@ -160,6 +161,28 @@
   min-width: 0;
   align-items: start;
   align-content: start;
+}
+.mainColumn {
+  grid-area: chart;
+}
+.operationsSlot {
+  grid-area: operations;
+  min-width: 0;
+}
+.ordersSlot {
+  grid-area: orders;
+  min-width: 0;
+}
+.productsPanel {
+  grid-area: products;
+}
+.updated {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.partialDay {
+  display: block;
+  margin-top: 4px;
 }
 .chartSummary {
   border-top: 1px solid var(--line);
@@ -201,8 +224,8 @@
 }
 .chart {
   width: 100%;
-  height: 270px;
-  margin: 20px 0 8px;
+  height: 230px;
+  margin: 16px 0 4px;
   overflow: visible;
 }
 .chart text {
@@ -333,12 +356,13 @@
   font-size: 13px;
   margin: 12px 4px 0;
 }
-@media (max-width: 1000px) {
+@media (max-width: 900px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .contentGrid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'operations' 'chart' 'orders' 'products';
   }
   .sideColumn {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

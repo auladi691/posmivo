@@ -1,0 +1,128 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountControl, ConnectionStatus } from './workspace-header';
+import {
+  beginServerRequest,
+  finishServerRequest,
+  serverSnapshot,
+} from './server-connection';
+import { api } from './lib';
+let container: HTMLDivElement, root: Root;
+const queue = { pending: 0, failed: 0, conflict: 0, total: 0 };
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-10-29T06:00:00Z'));
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(
+    function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  );
+  vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (
+    this: HTMLDialogElement,
+  ) {
+    this.open = false;
+  });
+  finishServerRequest(beginServerRequest(), true);
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+describe('top bar tablet', () => {
+  it('menunjukkan identitas dan outlet tanpa mengubah izin atau langsung keluar', async () => {
+    const logout = vi.fn();
+    await act(async () =>
+      root.render(
+        <AccountControl
+          name="Aldi Cashier"
+          role="Kasir"
+          outlet="Halmit Signature"
+          onSignOut={logout}
+        />,
+      ),
+    );
+    expect(container.textContent).toContain('Aldi Cashier');
+    expect(container.textContent).toContain('Kasir');
+    await act(async () =>
+      (container.querySelector('.accountControl') as HTMLButtonElement).click(),
+    );
+    expect(container.querySelector('dialog')?.textContent).toContain(
+      'Halmit Signature',
+    );
+    expect(logout).not.toHaveBeenCalled();
+    await act(async () =>
+      (
+        container.querySelector('.accountActions button') as HTMLButtonElement
+      ).click(),
+    );
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('dialog')).toBeNull();
+  });
+  it('menampilkan kegagalan API lalu pulih, sementara 403 tetap dianggap server tersambung', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    await act(async () =>
+      root.render(<ConnectionStatus online queue={queue} />),
+    );
+    fetcher.mockRejectedValueOnce(new TypeError('network'));
+    await act(async () => {
+      await expect(api('/dashboard')).rejects.toThrow('Tidak dapat terhubung');
+    });
+    expect(container.textContent).toContain('Server terputus');
+    fetcher.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Tidak diizinkan' }), {
+        status: 403,
+      }),
+    );
+    await act(async () => {
+      await expect(api('/dashboard')).rejects.toThrow('Tidak diizinkan');
+    });
+    expect(container.textContent).toContain('Terhubung');
+    expect(serverSnapshot().state).toBe('connected');
+    await act(async () =>
+      root.render(<ConnectionStatus online={false} queue={queue} />),
+    );
+    expect(container.textContent).toContain('Offline');
+  });
+  it('tidak menambah health request ketika permintaan operasional masih berhasil', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    await act(async () =>
+      root.render(<ConnectionStatus online queue={queue} />),
+    );
+    for (let i = 0; i < 12; i++) {
+      await act(async () => {
+        finishServerRequest(beginServerRequest(), true);
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('memeriksa kesiapan database saat idle dan memulihkan koneksi setelah gagal', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'ready' })));
+    vi.stubGlobal('fetch', fetcher);
+    await act(async () =>
+      root.render(<ConnectionStatus online queue={queue} />),
+    );
+    await act(async () => {
+      finishServerRequest(beginServerRequest(), false);
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[0]).toBe('/api/ready');
+    expect(container.textContent).toContain('Terhubung');
+  });
+});

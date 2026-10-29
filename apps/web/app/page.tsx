@@ -30,6 +30,15 @@ import { brandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
+import { AccountControl, ConnectionStatus } from './workspace-header';
+import { DashboardOperations } from './dashboard-operations';
+import {
+  dashboardPeriodKey,
+  dashboardPeriodStorage,
+  readDashboardPeriod,
+  saveDashboardPeriod,
+  type DashboardPeriod,
+} from './dashboard-period';
 import { Notice, useFeedback } from './feedback';
 import {
   badge,
@@ -1325,45 +1334,16 @@ export default function Home() {
             </div>
             <div className="topbarMeta">
               {false && <NotificationCenter />}
-              <span
-                className={`connection ${
-                  !online
-                    ? 'offline'
-                    : offlineQueue.conflict || offlineQueue.failed
-                      ? 'attention'
-                      : offlineQueue.pending
-                        ? 'pending'
-                        : ''
-                }`}
-                role="status"
-                aria-label={
-                  !online
-                    ? 'Tidak terhubung. Pembayaran ditahan.'
-                    : offlineQueue.conflict || offlineQueue.failed
-                      ? `${offlineQueue.total} pesanan perlu ditinjau sebelum dikirim.`
-                      : offlineQueue.pending
-                        ? `${offlineQueue.pending} pesanan menunggu sinkronisasi.`
-                        : 'Aplikasi terhubung'
+              <ConnectionStatus online={online} queue={offlineQueue} />
+              <AccountControl
+                name={me.user.displayName}
+                role={roleLabels[me.user.role] ?? me.user.role}
+                outlet={
+                  me.outlets.find((o: Row) => o.id === me.user.outletId)
+                    ?.name ?? 'Outlet aktif'
                 }
-                title={
-                  !online
-                    ? 'Tidak terhubung. Pembayaran ditahan.'
-                    : offlineQueue.conflict || offlineQueue.failed
-                      ? `${offlineQueue.total} pesanan perlu ditinjau.`
-                      : offlineQueue.pending
-                        ? `${offlineQueue.pending} pesanan menunggu sinkronisasi.`
-                        : 'Aplikasi terhubung'
-                }
-              >
-                <i />
-                {!online
-                  ? 'Offline'
-                  : offlineQueue.conflict || offlineQueue.failed
-                    ? 'Perlu tinjau'
-                    : offlineQueue.pending
-                      ? `${offlineQueue.pending} menunggu`
-                      : 'Online'}
-              </span>
+                onSignOut={requestSignOut}
+              />
             </div>
           </header>
           <ErrorLine error={error} />
@@ -1454,11 +1434,16 @@ export function Heading({
   );
 }
 function Dashboard() {
-  const [days, setDays] = useState(7);
-  const [customRange, setCustomRange] = useState<{
-    from: string;
-    to: string;
-  } | null>(null);
+  const { me, can, goTo, has } = useApp();
+  const periodKey = dashboardPeriodKey(me.user.sub, me.user.outletId);
+  const [period, setPeriod] = useState(() =>
+    readDashboardPeriod(dashboardPeriodStorage(), periodKey),
+  );
+  const { days, customRange } = period;
+  const updatePeriod = (next: DashboardPeriod) => {
+    setPeriod(next);
+    saveDashboardPeriod(dashboardPeriodStorage(), periodKey, next);
+  };
   const dashboardQuery = customRange
     ? `from=${customRange.from}&to=${customRange.to}`
     : `days=${days}`;
@@ -1466,10 +1451,8 @@ function Dashboard() {
     `/dashboard?${dashboardQuery}`,
     10000,
   );
-  const { can, goTo, has } = useApp();
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
-  const money = (value: unknown) => Number(value ?? 0);
   return (
     <>
       {!data && (
@@ -1486,11 +1469,19 @@ function Dashboard() {
             products={data.topProducts}
             days={Number(data.periodDays ?? days)}
             customRange={customRange}
+            updatedAt={data.updatedAt}
+            timezone={data.timezone}
             onPeriodChange={(nextDays) => {
-              setCustomRange(null);
-              setDays(nextDays);
+              updatePeriod({
+                days: [1, 7, 30].includes(nextDays)
+                  ? (nextDays as 1 | 7 | 30)
+                  : 7,
+                customRange: null,
+              });
             }}
-            onCustomRangeChange={(from, to) => setCustomRange({ from, to })}
+            onCustomRangeChange={(from, to) =>
+              updatePeriod({ days, customRange: { from, to } })
+            }
             action={
               allowed('sales.create', 'catalog') ? (
                 <button className="primary" onClick={() => goTo('cashier')}>
@@ -1499,101 +1490,17 @@ function Dashboard() {
               ) : undefined
             }
             operations={
-              <aside
-                className="dashboardOperations"
-                aria-label="Kondisi kedai saat ini"
-              >
-                <div className="sectionTitle">
-                  <h2>Kondisi kedai</h2>
-                  <span className="muted">Saat ini</span>
-                </div>
-                <section>
-                  <h3>
-                    {data.openShifts.length
-                      ? `${data.openShifts.length} shift aktif`
-                      : 'Belum ada shift terbuka'}
-                  </h3>
-                  {data.openShifts.length ? (
-                    data.openShifts.map((shift: Row) => (
-                      <div className="briefRow" key={shift.id}>
-                        <span>{shift.display_name}</span>
-                        <strong>
-                          Kas seharusnya{' '}
-                          {rupiah(
-                            money(shift.opening_cash) +
-                              money(shift.cash_sales) +
-                              money(shift.cash_movements),
-                          )}
-                        </strong>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="muted">
-                      Buka shift sebelum menerima pembayaran di kasir.
-                    </p>
-                  )}
-                  {allowed('sales.create') && (
-                    <button onClick={() => goTo('shifts')}>Kelola shift</button>
-                  )}
-                </section>
-                {has('catalog') && (
-                  <section>
-                    <h3>
-                      {data.menuReadiness.ready} dari{' '}
-                      {data.menuReadiness.active} menu memiliki resep aktif
-                    </h3>
-                    {Number(data.menuReadiness.drafts) ? (
-                      <p className="warningText">
-                        {data.menuReadiness.drafts} menu belum memiliki resep
-                        aktif dan tidak tampil di kasir.
-                      </p>
-                    ) : Number(data.menuReadiness.active) === 0 ? (
-                      <p className="muted">
-                        Tambahkan menu dan resep sebelum mulai menjual.
-                      </p>
-                    ) : (
-                      <p className="muted">
-                        Ketersediaan menu tetap mengikuti stok bahan.
-                      </p>
-                    )}
-                    {allowed('catalog.manage', 'catalog') && (
-                      <button onClick={() => goTo('catalog')}>
-                        Periksa menu & resep
-                      </button>
-                    )}
-                  </section>
-                )}
-                {has('inventory') && (
-                  <section>
-                    <h3>
-                      {data.lowStock.length
-                        ? `${data.lowStock.length} bahan perlu diperiksa`
-                        : 'Stok di atas batas minimum'}
-                    </h3>
-                    <p className="muted">
-                      {data.lowStock.length
-                        ? data.lowStock
-                            .slice(0, 3)
-                            .map((item: Row) => item.name)
-                            .join(', ') +
-                          (data.lowStock.length > 3
-                            ? `, dan ${data.lowStock.length - 3} bahan lainnya.`
-                            : '.')
-                        : 'Tidak ada bahan yang mencapai batas pemesanan ulang.'}
-                    </p>
-                    {allowed('inventory.read', 'inventory') && (
-                      <button onClick={() => goTo('inventory')}>
-                        Lihat persediaan
-                      </button>
-                    )}
-                  </section>
-                )}
-              </aside>
+              <DashboardOperations
+                data={data}
+                can={can}
+                has={has}
+                goTo={goTo}
+              />
             }
             orders={
               <section className="dashboardOrders">
                 <div className="sectionTitle">
-                  <h2>Pesanan terbaru</h2>
+                  <h2>Aktivitas terbaru</h2>
                   {allowed('catalog.read') && (
                     <button onClick={() => goTo('orders')}>
                       Lihat pesanan
@@ -1601,23 +1508,27 @@ function Dashboard() {
                   )}
                 </div>
                 <p className="muted">
-                  Aktivitas terbaru outlet, di luar filter periode grafik.
+                  Pesanan terakhir, di luar filter periode grafik.
                 </p>
                 {data.activity.length ? (
                   <Table
-                    rows={data.activity}
+                    rows={data.activity.slice(0, 6)}
                     columns={[
                       {
-                        label: 'Nomor',
+                        label: 'Pesanan',
                         render: (r) => (
                           <a href={`/receipt/${r.id}`} target="_blank">
-                            {r.order_number}
+                            {r.order_type === 'dine_in'
+                              ? r.table_number
+                                ? `Meja ${r.table_number}`
+                                : 'Makan di sini'
+                              : 'Bawa pulang'}
                           </a>
                         ),
                       },
                       { label: 'Waktu', render: (r) => date(r.created_at) },
                       {
-                        label: 'Atas nama',
+                        label: 'Pelanggan',
                         render: (r) => r.customer_name || 'Tanpa nama',
                       },
                       { label: 'Status', render: (r) => badge(r.status) },
@@ -1640,10 +1551,6 @@ function Dashboard() {
               </section>
             }
           />
-          <p className="footnote">
-            Diperbarui {date(data.updatedAt)} · Pembaruan otomatis setiap 10
-            detik
-          </p>
         </>
       ) : (
         !error && <p role="status">Memuat penjualan dan kondisi kedai…</p>

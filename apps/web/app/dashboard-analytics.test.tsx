@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DashboardAnalytics } from './dashboard-analytics';
 const render = (previous: number, current: number, orders = 1) =>
   renderToStaticMarkup(
@@ -40,6 +40,52 @@ describe('ringkasan periode', () => {
   });
   it('menandai penurunan dengan arah yang benar', () => {
     expect(render(100, 50)).toContain('↓ 50%');
+  });
+  it('memberi nama sesuai dasar tagihan, bukan mengubahnya menjadi perhitungan pembayaran', () => {
+    const html = render(100, 150);
+    expect(html).toContain('Penjualan lunas');
+    expect(html).toContain('Tagihan lunas');
+    expect(html).toContain('berdasarkan tanggal pesanan');
+    expect(html).not.toContain('Penerimaan');
+    expect(html).toContain('termasuk pajak dan layanan');
+  });
+  it('hanya menandai hari ini belum lengkap pada periode yang memuat hari ini menurut zona outlet', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-21T18:00:00Z'));
+    try {
+      const trend = [
+        { day: '2026-10-21', orders: 1, revenue: 10 },
+        { day: '2026-10-22', orders: 1, revenue: 10 },
+      ];
+      const renderFor = (timezone: string) =>
+        renderToStaticMarkup(
+          <DashboardAnalytics
+            days={1}
+            timezone={timezone}
+            trend={trend}
+            onPeriodChange={() => {}}
+          />,
+        );
+      expect(renderFor('Asia/Jakarta')).toContain('Hari ini belum lengkap.');
+      expect(renderFor('UTC')).not.toContain('Hari ini belum lengkap.');
+      expect(render(100, 150)).not.toContain('Hari ini masih berjalan.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('menyebut tahun untuk perbandingan lintas tahun', () => {
+    const html = renderToStaticMarkup(
+      <DashboardAnalytics
+        days={1}
+        trend={[
+          { day: '2025-12-31', orders: 1, revenue: 10 },
+          { day: '2026-01-01', orders: 1, revenue: 20 },
+        ]}
+        onPeriodChange={() => {}}
+      />,
+    );
+    expect(html).toContain('31 Des 2025');
+    expect(html).toContain('1 Jan 2026');
   });
 
   it('menampilkan kontrol tanggal khusus yang sudah dipilih', () => {

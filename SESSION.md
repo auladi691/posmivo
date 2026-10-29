@@ -1,5 +1,13 @@
 # Catatan sesi POS
 
+## Perbaikan Ringkasan dan top bar — 29 Oktober 2026
+
+Enam rekomendasi selesai di lokal, dimulai identitas akun/outlet serta koneksi server. Ringkasan portrait memprioritaskan kondisi kedai, nama metrik diperjelas tanpa mengubah basis akuntansi, periode tersimpan per akun/outlet selama sesi, tanggal kontekstual dan aktivitas maksimal enam dengan konteks meja/pelanggan. Stok siap pakai konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck, build API/web lulus; ukuran 768×1024, 960×600 dan 1024×768 tidak overflow. Gangguan/pemulihan API diuji hanya di lokal. APK tetap 0.2.5; web/API saja, driver printer dan data bisnis tidak diubah. [Rincian dan status rilis](docs/RELEASE_SUMMARY_TOPBAR_2026-10-29.md). Menyiapkan push main dan deployment; Pelayan live tetap dilewati dan Staf produksi tidak diaktifkan.
+
+## Audit Ringkasan dan top bar per role — 29 Oktober 2026
+
+Audit selesai sebagai laporan, tanpa mengubah aplikasi atau data bisnis. Pemilik, Manager dan dua akun Kasir diperiksa di live; Staf dan Pelayan diperiksa di lokal dengan kode yang sama. Akun Staf tidak memiliki membership produksi. Pengguna meminta melewati Pelayan live karena role belum dipakai. Total 32 pemeriksaan top bar/menu, Ringkasan live diuji 1024×768, 768×1024 dan 1280×800. Prioritas: hierarki kondisi outlet pada portrait, definisi metrik Penerimaan, konteks akun/outlet top bar, status koneksi server, persistensi periode dan copy tanggal, label pesanan manusiawi, serta konsistensi stok siap pakai. Tidak mengubah font, notifikasi atau menambahkan shift ke top bar. [Audit lengkap dan bukti](docs/AUDIT_RINGKASAN_TOPBAR_2026-10-29.md). Belum menerapkan atau merilis rekomendasi ini.
+
 ## Persediaan tablet dan area bahan — 29 Oktober 2026
 
 Perbaikan sembilan temuan audit dan penataan bahan telah dirilis. Hanya Bar/Dapur, tanpa Bersama. Pemeriksaan resep aktif menghasilkan 25 bahan Bar dan 37 Dapur; lokal sudah diatur tanpa mengubah saldo/resep. Stok masuk terpisah, rincian ringkas, filter kondisi dan riwayat berpaginasi/tanggal telah selesai. 85 tes API dan 108 web lulus; lima typecheck serta build API/web lulus. Rincian dan daftar 62 bahan: [catatan implementasi](docs/INVENTORY_REDESIGN_2026-10-29.md). Live sudah dirilis dari kode f3ab51d2; seluruh 62 bahan produksi dikelompokkan lewat UI Pemilik (25 Bar/37 Dapur, 0 belum diatur). Hash ledger, rincian bahan selain area, dan seluruh resep tetap sama. 29 pesanan/33 pembayaran/59 item/62 bahan tidak berubah. Health, 11 aset, Excel, environment dan paritas source server lulus; PM2 online. Riwayat live 261 catatan/14 halaman diuji, tidak ada overflow horizontal pada tablet. APK tetap 0.2.5 karena tidak ada perubahan native.

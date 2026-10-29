@@ -2703,4 +2703,30 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       await db.client`select metadata from audit_logs where action='inventory.areas_updated' order by created_at desc limit 1`;
     expect(audit!.metadata.ingredients[0].preparation_area).toBe('kitchen');
   });
+  it('uses the same sellable stock in Summary and Inventory without consuming expired batches', async () => {
+    const created = await call('POST', '/ingredients', {
+      name: 'Summary expiry parity',
+      baseUnit: 'ml',
+      unitCost: 5,
+      reorderPoint: 20,
+      initialQuantity: 100,
+      expiryDate: '2099-12-31',
+    });
+    expect(created.statusCode, created.body).toBe(200);
+    const id = created.json().id;
+    await db.client`update inventory_batches set expires_at=(now() at time zone 'Asia/Jakarta')::date-1 where ingredient_id=${id}`;
+    const stock = (await call('GET', '/inventory?view=stock')).json();
+    const ingredient = stock.ingredients.find((i: any) => i.id === id);
+    expect(Number(ingredient.balance)).toBe(100);
+    expect(Number(ingredient.usable_balance)).toBe(0);
+    const response = await call('GET', '/dashboard?days=7');
+    expect(response.statusCode, response.body).toBe(200);
+    const warning = response.json().lowStock.find((i: any) => i.id === id);
+    expect(warning.severity).toBe('empty');
+    expect(Number(warning.balance)).toBe(0);
+    expect(response.json().activity.length).toBeLessThanOrEqual(6);
+    const [ledger] =
+      await db.client`select sum(quantity) as quantity from inventory_movements where ingredient_id=${id}`;
+    expect(Number(ledger!.quantity)).toBe(100);
+  });
 });

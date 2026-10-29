@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Ringkasan dan top bar tablet — 29 Oktober 2026
+
+Enam rekomendasi telah diimplementasikan: akun/role/outlet terlihat, koneksi server akurat, kondisi kedai lebih awal pada portrait, makna metrik jelas, periode tersimpan, dan aktivitas terbaru ringkas. Stok siap pakai juga konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck dan build API/web lulus; pemeriksaan tablet serta gangguan/pemulihan API lokal selesai. Menyiapkan push main dan rilis SumoPod. APK tetap 0.2.5 tanpa instal ulang. [Rincian](RELEASE_SUMMARY_TOPBAR_2026-10-29.md).
+
 ## Persediaan tablet dan area bahan — 29 Oktober 2026
 
 Sembilan temuan audit telah diimplementasikan dan diuji. Hanya Bar/Dapur, pengelompokan berdasar resep aktif: 25 Bar/37 Dapur. Stok masuk dipisah dari ubah master, tabel/rincian tablet dirapikan, riwayat mendukung server pagination dan tanggal khusus, Excel diperbarui. Sudah push main dan live (kode f3ab51d2); area produksi 25 Bar/37 Dapur, 0 belum diatur. Ledger, detail bahan dan resep tidak berubah; health, 11 aset, template, environment dan paritas source lulus. APK tetap 0.2.5 (web/API saja). [Rincian](INVENTORY_REDESIGN_2026-10-29.md).

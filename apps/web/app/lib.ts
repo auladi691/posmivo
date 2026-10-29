@@ -1,4 +1,5 @@
 import { requestFailure, validationDetail } from './ui-copy';
+import { beginServerRequest, finishServerRequest } from './server-connection';
 export type Row = Record<string, any>;
 let reauthenticate: (() => Promise<void>) | undefined;
 let reauthentication: Promise<void> | undefined;
@@ -40,6 +41,7 @@ export async function api(
   key?: string,
   retried = false,
 ): Promise<any> {
+  const connectionRequest = beginServerRequest();
   const requestKey =
     key ?? (method === 'GET' ? undefined : crypto.randomUUID());
   let response: Response;
@@ -54,6 +56,7 @@ export async function api(
       cache: 'no-store',
     });
   } catch {
+    finishServerRequest(connectionRequest, false);
     throw new Error(
       'Tidak dapat terhubung ke sistem. Periksa koneksi internet, lalu coba lagi.',
     );
@@ -62,10 +65,12 @@ export async function api(
   try {
     data = await response.json();
   } catch {
+    finishServerRequest(connectionRequest, false);
     throw Object.assign(new Error(requestFailure(response.status)), {
       status: response.status,
     });
   }
+  finishServerRequest(connectionRequest, response.status < 500);
   if (data.code === 'REAUTH_REQUIRED' && reauthenticate && !retried) {
     if (!reauthentication)
       reauthentication = reauthenticate().finally(() => {

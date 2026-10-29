@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { csvCell, fail, feature, id, permission } from '../core.js';
+import { ingredientStock } from '../inventory-stock.js';
 const filters = z
   .object({
     from: z.string().date(),
@@ -387,7 +388,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     const [previous] =
       await app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${previousFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${previousTo}::date+1)::timestamp at time zone ${outlet!.timezone}`;
     const lowStock = req.user.features.includes('inventory')
-      ? await app.sql`select i.id,i.name,i.base_unit,i.reorder_point,coalesce(sum(m.quantity),0) as balance,case when coalesce(sum(m.quantity),0)<=0 then 'empty' else 'low' end as severity from ingredients i left join inventory_movements m on m.ingredient_id=i.id and m.outlet_id=${req.user.outletId} where i.organization_id=${req.user.organizationId} and i.active group by i.id having coalesce(sum(m.quantity),0)<=i.reorder_point order by severity,i.name`
+      ? await app.sql`with stock as (${ingredientStock(app.sql, req.user.organizationId, req.user.outletId)}) select id,name,base_unit,reorder_point,usable_balance as balance,case when usable_balance<=0 then 'empty' else 'low' end as severity from stock where active and usable_balance<=reorder_point order by severity,name`
       : [];
     const [menuReadiness] = req.user.features.includes('catalog')
       ? await app.sql`select count(*) filter (where p.active)::int as active,count(*) filter (where p.active and not exists(select 1 from recipes r where r.product_id=p.id and r.active))::int as drafts from products p where p.organization_id=${req.user.organizationId}`
@@ -396,7 +397,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       ? await app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
       : [];
     const activity =
-      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 12`;
+      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 6`;
     const topProducts =
       await app.sql`select i.product_id, i.product_name_snapshot as name,
       p.image_url, c.name as category, sum(i.quantity) as quantity

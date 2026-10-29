@@ -7,18 +7,18 @@ import { SummaryCard } from './summary-card';
 import { Illustration } from './ui-illustration';
 
 const metrics = [
-  { key: 'revenue', label: 'Penerimaan' },
+  { key: 'revenue', label: 'Penjualan lunas' },
   {
     key: 'orders',
-    label: 'Pesanan dibayar',
+    label: 'Tagihan lunas',
   },
   {
     key: 'average',
-    label: 'Rata-rata nilai pesanan',
+    label: 'Rata-rata tagihan',
   },
   {
     key: 'profit',
-    label: 'Laba kotor resep',
+    label: 'Laba kotor',
   },
 ] as const;
 const sum = (rows: Row[], key: string) =>
@@ -33,11 +33,12 @@ const number = (value: number) =>
   value.toLocaleString('id-ID', { maximumFractionDigits: 0 });
 const fullValue = (key: string, value: number) =>
   key === 'orders' ? number(value) : rupiah(value);
-const shortDate = (day?: string) =>
+const shortDate = (day?: string, withYear = false) =>
   day
     ? new Date(`${day}T12:00:00Z`).toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'short',
+        ...(withYear ? { year: 'numeric' as const } : {}),
       })
     : '';
 
@@ -51,6 +52,8 @@ export function DashboardAnalytics({
   operations,
   orders,
   action,
+  updatedAt,
+  timezone = 'Asia/Jakarta',
 }: {
   trend?: Row[];
   products?: Row[];
@@ -61,6 +64,8 @@ export function DashboardAnalytics({
   operations?: ReactNode;
   orders?: ReactNode;
   action?: ReactNode;
+  updatedAt?: string;
+  timezone?: string;
 }) {
   const [metric, setMetric] = useState('revenue');
   const [showCustomRange, setShowCustomRange] = useState(Boolean(customRange));
@@ -80,7 +85,10 @@ export function DashboardAnalytics({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!customRange) return;
+    if (!customRange) {
+      setShowCustomRange(false);
+      return;
+    }
     setCustomFrom(customRange.from);
     setCustomTo(customRange.to);
     setShowCustomRange(true);
@@ -89,6 +97,21 @@ export function DashboardAnalytics({
   const plotEnd = chartWidth - 16;
   const current = trend.slice(-days),
     previous = trend.slice(0, days);
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const includesToday = current.some((row) => row.day === today);
+  const showYear = [
+    current[0]?.day,
+    current.at(-1)?.day,
+    previous[0]?.day,
+  ].some((day) => day && day.slice(0, 4) !== today.slice(0, 4));
+  const chartHeight = 230,
+    plotTop = 40,
+    plotBottom = 190;
   const points = current.map((row) => Number(row[metric] || 0));
   const low = Math.min(0, ...points),
     high =
@@ -97,7 +120,7 @@ export function DashboardAnalytics({
         : Math.max(1, ...points);
   const coords = points.map((v, i): [number, number] => [
     plotStart + (i * (plotEnd - plotStart)) / Math.max(1, points.length - 1),
-    220 - ((v - low) / (high - low)) * 170,
+    plotBottom - ((v - low) / (high - low)) * (plotBottom - plotTop),
   ]);
   const line = coords
     .map(([x, y], i) => {
@@ -113,17 +136,32 @@ export function DashboardAnalytics({
         <div className={styles.periodGroup}>
           <h1 className={styles.pageTitle}>Ringkasan kedai</h1>
           <p className={styles.dateRange}>
-            {shortDate(current[0]?.day)} sampai {shortDate(current.at(-1)?.day)}
+            {shortDate(current[0]?.day, showYear)} sampai{' '}
+            {shortDate(current.at(-1)?.day, showYear)}
           </p>
           <p className={styles.comparison}>
-            Dibanding {shortDate(previous[0]?.day)} sampai{' '}
-            {shortDate(previous.at(-1)?.day)}
+            Dibanding {shortDate(previous[0]?.day, showYear)} sampai{' '}
+            {shortDate(previous.at(-1)?.day, showYear)}
+            {updatedAt && (
+              <span className={styles.updated}>
+                {' '}
+                · Diperbarui{' '}
+                <time dateTime={updatedAt}>
+                  {new Date(updatedAt).toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZone: timezone,
+                  })}
+                </time>
+              </span>
+            )}
           </p>
         </div>
         <div className={styles.toolbarActions}>
           <label className={styles.period}>
             <span className="srOnly">Periode</span>
             <select
+              aria-label="Periode"
               value={showCustomRange ? 'custom' : String(days)}
               onChange={(e) => {
                 if (e.target.value === 'custom') {
@@ -209,7 +247,7 @@ export function DashboardAnalytics({
                   {number(now)}
                 </>
               }
-              unit={card.key === 'orders' ? 'pesanan' : undefined}
+              unit={card.key === 'orders' ? 'tagihan' : undefined}
             >
               <div className={styles.cardFooter}>
                 <span
@@ -244,27 +282,38 @@ export function DashboardAnalytics({
         <div className={styles.mainColumn}>
           <section className={styles.chartPanel}>
             <div className={styles.panelTitle}>
-              <h2>Grafik penjualan</h2>
+              <h2>
+                {metric === 'profit'
+                  ? 'Tren laba kotor'
+                  : metric === 'orders'
+                    ? 'Tren tagihan lunas'
+                    : 'Tren penjualan'}
+              </h2>
               <select
                 aria-label="Metrik grafik"
                 value={metric}
                 onChange={(e) => setMetric(e.target.value)}
               >
-                <option value="revenue">Penerimaan</option>
-                <option value="orders">Pesanan dibayar</option>
-                <option value="profit">Laba kotor resep</option>
+                <option value="revenue">Penjualan lunas</option>
+                <option value="orders">Tagihan lunas</option>
+                <option value="profit">Laba kotor</option>
               </select>
             </div>
             <p className={styles.caption}>
               {metric === 'profit'
-                ? 'Sebelum biaya operasional'
-                : 'Hanya pesanan dibayar'}
+                ? 'Setelah diskon dan biaya bahan; sebelum biaya operasional.'
+                : 'Tagihan lunas berdasarkan tanggal pesanan.'}
+              {includesToday && (
+                <span className={styles.partialDay}>
+                  Hari ini belum lengkap.
+                </span>
+              )}
             </p>
             <div ref={chartRef} className={styles.chartViewport}>
               {sum(current, 'orders') > 0 ? (
                 <svg
                   className={styles.chart}
-                  viewBox={`0 0 ${chartWidth} 270`}
+                  viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                   role="img"
                   aria-label="Grafik harian. Angka lengkap tersedia pada rincian grafik."
                 >
@@ -273,11 +322,14 @@ export function DashboardAnalytics({
                       <line
                         x1={plotStart}
                         x2={plotEnd}
-                        y1={50 + i * 85}
-                        y2={50 + i * 85}
+                        y1={plotTop + (i * (plotBottom - plotTop)) / 2}
+                        y2={plotTop + (i * (plotBottom - plotTop)) / 2}
                         className={styles.gridLine}
                       />
-                      <text x={plotStart} y={40 + i * 85}>
+                      <text
+                        x={plotStart}
+                        y={plotTop - 10 + (i * (plotBottom - plotTop)) / 2}
+                      >
                         {metric === 'orders'
                           ? (high - ((high - low) * i) / 2).toLocaleString(
                               'id-ID',
@@ -292,7 +344,7 @@ export function DashboardAnalytics({
                   {coords.length > 0 && (
                     <>
                       <path
-                        d={`${line} L${coords.at(-1)![0]},220 L${plotStart},220 Z`}
+                        d={`${line} L${coords.at(-1)![0]},${plotBottom} L${plotStart},${plotBottom} Z`}
                         fill="var(--primary)"
                         fillOpacity=".08"
                       />
@@ -319,14 +371,14 @@ export function DashboardAnalytics({
                       ))}
                     </>
                   )}
-                  <text x={plotStart} y="255">
+                  <text x={plotStart} y="218">
                     {shortDate(current[0]?.day)}
                   </text>
-                  <text x={plotEnd} y="255" textAnchor="end">
+                  <text x={plotEnd} y="218" textAnchor="end">
                     {shortDate(current.at(-1)?.day)}
                   </text>
                   {current.length > 3 && (
-                    <text x={chartWidth / 2} y="255" textAnchor="middle">
+                    <text x={chartWidth / 2} y="218" textAnchor="middle">
                       {shortDate(
                         current[Math.floor((current.length - 1) / 2)]?.day,
                       )}
@@ -339,7 +391,7 @@ export function DashboardAnalytics({
                   <div>
                     <strong>Belum ada penjualan pada periode ini</strong>
                     <p>
-                      Grafik muncul setelah ada pesanan dibayar. Pilih periode
+                      Grafik muncul setelah ada tagihan lunas. Pilih periode
                       lain untuk melihat penjualan sebelumnya.
                     </p>
                     {days !== 30 && (
@@ -358,15 +410,15 @@ export function DashboardAnalytics({
                   <thead>
                     <tr>
                       <th>Tanggal</th>
-                      <th>Penerimaan</th>
-                      <th>Pesanan</th>
+                      <th>Penjualan lunas</th>
+                      <th>Tagihan lunas</th>
                       <th>Laba kotor</th>
                     </tr>
                   </thead>
                   <tbody>
                     {current.map((row) => (
                       <tr key={row.day}>
-                        <td>{shortDate(row.day)}</td>
+                        <td>{shortDate(row.day, showYear)}</td>
                         <td>{rupiah(row.revenue)}</td>
                         <td>{row.orders}</td>
                         <td>{rupiah(row.profit)}</td>
@@ -377,66 +429,60 @@ export function DashboardAnalytics({
               </div>
             </details>
           </section>
-          {orders}
         </div>
-        <div className={styles.sideColumn}>
-          {operations}
-          <section className={styles.productsPanel}>
-            <div className={styles.panelTitle}>
-              <h2>Menu terlaris</h2>
-            </div>
-            <p className={styles.caption}>
-              Jumlah terjual pada periode terpilih
-            </p>
-            <div className={styles.productHeader}>
-              <span>Menu</span>
-              <span>Terjual</span>
-            </div>
-            {products.length ? (
-              products.map((product, i) => (
-                <div
-                  className={styles.productRow}
-                  key={`${product.product_id}-${i}`}
-                >
-                  <div className={styles.productImage}>
-                    {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.hidden = true;
-                        }}
-                      />
-                    ) : (
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 6h12v9a5 5 0 01-5 5h-2a5 5 0 01-5-5V6z M17 7h2a3 3 0 010 6h-2 M8 2v2 M12 2v2" />
-                      </svg>
-                    )}
-                  </div>
-                  <div className={styles.productName}>
-                    <strong>{product.name}</strong>
-                    {product.category && <small>{product.category}</small>}
-                  </div>
-                  <span>
-                    {number(Number(product.quantity))}
-                    <small> porsi</small>
-                  </span>
+        <div className={styles.operationsSlot}>{operations}</div>
+        <div className={styles.ordersSlot}>{orders}</div>
+        <section className={styles.productsPanel}>
+          <div className={styles.panelTitle}>
+            <h2>Menu terlaris</h2>
+          </div>
+          <p className={styles.caption}>Jumlah terjual pada periode terpilih</p>
+          <div className={styles.productHeader}>
+            <span>Menu</span>
+            <span>Terjual</span>
+          </div>
+          {products.length ? (
+            products.map((product, i) => (
+              <div
+                className={styles.productRow}
+                key={`${product.product_id}-${i}`}
+              >
+                <div className={styles.productImage}>
+                  {product.image_url ? (
+                    <img
+                      src={product.image_url}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.hidden = true;
+                      }}
+                    />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 6h12v9a5 5 0 01-5 5h-2a5 5 0 01-5-5V6z M17 7h2a3 3 0 010 6h-2 M8 2v2 M12 2v2" />
+                    </svg>
+                  )}
                 </div>
-              ))
-            ) : (
-              <p className={styles.empty}>
-                Produk terlaris muncul setelah ada pesanan dibayar pada periode
-                ini.
-              </p>
-            )}
-          </section>
-        </div>
+                <div className={styles.productName}>
+                  <strong>{product.name}</strong>
+                  {product.category && <small>{product.category}</small>}
+                </div>
+                <span>
+                  {number(Number(product.quantity))}
+                  <small> porsi</small>
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className={styles.empty}>
+              Menu terlaris muncul setelah ada tagihan lunas pada periode ini.
+            </p>
+          )}
+        </section>
       </div>
       <p className={styles.note}>
-        Hari ini masih berjalan. Laba kotor belum dikurangi biaya operasional.
-        Pertumbuhan persentase belum terukur jika nilai periode sebelumnya nol
-        atau negatif.
+        Penjualan lunas termasuk pajak dan layanan. Laba kotor belum dikurangi
+        biaya operasional.
       </p>
     </div>
   );
