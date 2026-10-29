@@ -4,7 +4,7 @@
 
 Implementasi dan batas perilaku ada di [catatan rilis](docs/RELEASE_11_POINTS_2026-10-29.md). Mencakup struk per pembayaran split bill, area Bar/Dapur dan tanggal penerimaan bahan, template Excel 10 kolom, diskon tagihan meja sebelum pembayaran pertama, jenis pesanan awal kosong, laporan menu/bahan yang dipisahkan, penghapusan Salin ID, penjelasan riwayat, preload/cache navigasi dan penonaktifan sementara notifikasi. Data lama area bahan tetap Belum diatur agar tidak salah diklasifikasi.
 
-277 tes lulus (83 API, 104 web, 52 mobile, 38 contracts), lima typecheck dan build produksi API/web serta APK signed 0.2.5/code 7 selesai. Migrasi 0021 sudah diuji pada database lokal dan database pengujian terpisah. Backup lokal disimpan privat. Deploy live, backup produksi, verifikasi aset/data dan pemasangan pembaruan emulator dilanjutkan pada tahap rilis. Jangan menganggap kertas printer fisik sudah teruji.
+277 tes lulus (83 API, 104 web, 52 mobile, 38 contracts), lima typecheck dan build produksi API/web serta APK signed 0.2.5/code 7 selesai. Migrasi 0021 sudah diuji pada database lokal dan database pengujian terpisah. Backup lokal disimpan privat. Live SumoPod telah diperbarui, migrasi 0021 aktif dan 29 pesanan/33 pembayaran/59 item/62 bahan tetap sama; backup server privat tersedia. Health, 11 aset, template dan environment lulus pemeriksaan. Browser Pemilik memverifikasi formulir diskon dine-in, stok/riwayat serta laporan bahan tanpa mengubah transaksi. APK 0.2.5/code 7 terpasang di emulator dengan sertifikat release lama dan tanpa menghapus data. Ponsel/tablet pengguna tetap perlu memasang pembaruan APK. Jangan menganggap kertas printer fisik sudah teruji.
 
 ## Popup printer, default 58 mm, dan riwayat ringkas — 29 Oktober 2026
 

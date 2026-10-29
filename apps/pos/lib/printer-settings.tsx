@@ -21,7 +21,7 @@ import {
 const labels = {
   customer: {
     title: 'Pelanggan',
-    detail: 'Struk lengkap setelah pembayaran lunas.',
+    detail: 'Struk setiap pembayaran, termasuk split bill.',
   },
   bar: { title: 'Bar', detail: 'Tiket minuman sesuai kategori menu.' },
   kitchen: {

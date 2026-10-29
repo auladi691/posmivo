@@ -827,7 +827,7 @@ function PrintSettingsEditor({
         [
           [
             'Struk pelanggan',
-            'Bluetooth kasir · seluruh menu, harga dan pembayaran setelah lunas.',
+            'Bluetooth kasir · struk setiap pembayaran, termasuk split bill.',
             customerAutoPrint,
             setCustomerAutoPrint,
           ],
