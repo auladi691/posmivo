@@ -1,5 +1,8 @@
 # Checkpoint lengkap sesi Halmit POS
 
+Pembaruan rilis setelah checkpoint: kode aplikasi `9c05d14f` sudah di main dan live, termasuk Ringkasan baru dan header. 129 tes web, build lokal/VPS, health/readiness, 11 aset serta paritas source lulus. Jumlah data bisnis dan environment tetap. Visual terautentikasi live menunggu login ulang. [Hasil terbaru](SUMMARY_REFERENCE_2026-10-30.md) dan [status aktif](STATUS.md) mengalahkan snapshot versi di bawah.
+
+
 Disimpan 30 Oktober 2026, Asia/Jakarta. Pemeriksaan server sesi ini bersifat baca saja. Dokumentasi diperbarui ke GitHub; tidak melakukan deploy aplikasi, reset database, perubahan akun atau konfigurasi printer.
 
 ## Source dan produksi

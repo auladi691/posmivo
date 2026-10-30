@@ -1,5 +1,9 @@
 # Catatan sesi POS
 
+## Rilis main dan live — 30 Oktober 2026
+
+Perubahan Ringkasan terbaru sudah di-commit/push pada `9c05d14f` dan dirilis ke VPS. Termasuk perubahan nama/peran header yang sebelumnya tertinggal dari main. Build produksi VPS, health/readiness, 11 aset dan paritas source SHA-256 lulus; environment dan hash build API tidak berubah. Backup privat `/home/ubuntu/backups/summary-9c05d14f` tersedia. Sebelum/sesudah tetap 31 pesanan/35 pembayaran/65 item/62 bahan/271 pergerakan stok. Tidak migrasi/reset atau mengubah printer/APK. Tab live dimuat ulang tetapi kembali ke PIN; pengguna diminta login ulang, sehingga pemeriksaan visual terautentikasi live masih pending. APK 0.2.5 cukup refresh. Commit dokumentasi berikutnya hanya mencatat hasil rilis. Direktori penjualan dan flow-screenshots tidak dimasukkan karena di luar perubahan ini. [Rincian](docs/SUMMARY_REFERENCE_2026-10-30.md). Bagian lokal/belum dirilis di bawah merupakan riwayat sebelum rilis ini.
+
 ## Jarak panel Ringkasan — 30 Oktober 2026 pukul 18.05
 
 Judul–deskripsi Tren, Kondisi kedai, Aktivitas dan Menu terlaris kini satu kelompok dengan jarak 4px yang diverifikasi di browser; keterangan Hari ini belum lengkap dihapus. 129 tes dan build produksi web lulus. Lokal saja, belum push/deploy.

@@ -4,7 +4,7 @@ Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 2
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
-Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Halmit, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Halmit yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Status implementasi masih lokal: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
+Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Halmit, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Halmit yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Sudah dirilis dari kode aplikasi 9c05d14f: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
 
 ## Karakter
 

@@ -4,12 +4,13 @@ Pembaruan: 30 Oktober 2026, Asia/Jakarta. Checkpoint utama: [sesi lengkap](SESSI
 
 ## Urutan yang berlaku sekarang
 
-1. Tuntaskan selisih main/live: main sebelum commit dokumentasi adalah `13bb214`, live terverifikasi `e11f76b2`. Perbedaannya tampilan nama/peran akun satu baris dan copy. Optimasi payload sudah live. Lanjutkan rilis header dengan backup dan verifikasi UI tablet, source, health/aset serta waktu pemuatan nyata.
-2. Uji printer fisik memakai APK 0.2.5: pelanggan dan Bar Bluetooth (boleh satu printer bersama, berurutan), Dapur LAN/Wi-Fi. Uji minuman, makanan/snack, campuran, dine-in/takeaway, tambahan meja, setiap pembayaran split, struk panjang 58 mm, auto-print dan manual. Periksa retry, printer mati dan hasil pengiriman tidak pasti dengan melihat kertas sebelum mengulang.
-3. UAT beberapa tablet/jaringan kedai: keranjang panjang, navigasi, draft, login/peran yang dipakai, konflik meja dan pembayaran bersamaan. Offline hanya antrean pesanan belum dibayar; pembayaran/refund/kas/stok tetap membutuhkan server. Pelayan live dilewati sesuai instruksi pengguna dan Staf produksi belum diaktifkan.
-4. Verifikasi restore backup pada database terisolasi. Backup tersedia, tetapi bukti restore penuh masih perlu dicatat. Jangan menimpa produksi untuk latihan.
-5. Finalisasi menu/kategori, resep, bahan Bar/Dapur, stok awal/tanggal penerimaan, pajak/layanan, QRIS/EDC manual, diskon, pengguna, meja, printer dan rutinitas backup/pemantauan.
-6. Reset data demo satu kali menjelang operasional, hanya setelah UAT lulus, backup-restore tervalidasi dan persetujuan eksplisit Pemilik. Susun dahulu daftar data yang dihapus/dipertahankan, lalu isi stok awal yang benar dan cek shift/transaksi/laporan.
+Rilis main/live sudah selesai pada kode aplikasi `9c05d14f`; header dan Ringkasan terbaru ikut dirilis. Login ulang pengguna masih diperlukan untuk pemeriksaan visual terautentikasi live.
+
+1. Uji printer fisik memakai APK 0.2.5: pelanggan dan Bar Bluetooth (boleh satu printer bersama, berurutan), Dapur LAN/Wi-Fi. Uji minuman, makanan/snack, campuran, dine-in/takeaway, tambahan meja, setiap pembayaran split, struk panjang 58 mm, auto-print dan manual. Periksa retry, printer mati dan hasil pengiriman tidak pasti dengan melihat kertas sebelum mengulang.
+2. UAT beberapa tablet/jaringan kedai: keranjang panjang, navigasi, draft, login/peran yang dipakai, konflik meja dan pembayaran bersamaan. Offline hanya antrean pesanan belum dibayar; pembayaran/refund/kas/stok tetap membutuhkan server. Pelayan live dilewati sesuai instruksi pengguna dan Staf produksi belum diaktifkan.
+3. Verifikasi restore backup pada database terisolasi. Backup tersedia, tetapi bukti restore penuh masih perlu dicatat. Jangan menimpa produksi untuk latihan.
+4. Finalisasi menu/kategori, resep, bahan Bar/Dapur, stok awal/tanggal penerimaan, pajak/layanan, QRIS/EDC manual, diskon, pengguna, meja, printer dan rutinitas backup/pemantauan.
+5. Reset data demo satu kali menjelang operasional, hanya setelah UAT lulus, backup-restore tervalidasi dan persetujuan eksplisit Pemilik. Susun dahulu daftar data yang dihapus/dipertahankan, lalu isi stok awal yang benar dan cek shift/transaksi/laporan.
 
 ## Keputusan terbaru yang menggantikan rencana lama
 
@@ -17,7 +18,7 @@ Pembaruan: 30 Oktober 2026, Asia/Jakarta. Checkpoint utama: [sesi lengkap](SESSI
 - APK signed 0.2.5/code 7 tersedia. Web/API cukup dimuat ulang; native printer/bridge/izin atau URL bawaan memerlukan APK baru.
 - Tiga tujuan cetak: pelanggan, Bar, Dapur; semua default 58 mm. Routing mengikuti kategori menu yang dipetakan Pemilik. Area bahan persediaan terpisah dan hanya Bar/Dapur, tanpa Bersama.
 - Notifikasi disembunyikan sementara. Informasi buka/tutup shift tidak ditambahkan ke top bar. QRIS dinamis ditunda. Rekap shift tetap as-is.
-- Impor Excel otomatis belum dibuat; template tersedia. Ringkasan antrean Staf/Pelayan dan pemilihan titik grafik lewat sentuhan masih rekomendasi.
+- Impor Excel otomatis belum dibuat; template tersedia. Ringkasan antrean Staf/Pelayan masih rekomendasi. Pemilihan titik grafik lewat sentuhan/keyboard sudah dibuat dan dirilis.
 - Domain bisnis permanen dapat diputuskan kemudian; HTTPS sementara VPS masih dipakai.
 - Periksa git status dan perubahan sesi lain. Jangan otomatis memasukkan `docs/flow-screenshots/`. Jangan menyimpan password/PIN/token/private key/URL database berkredensial ke dokumentasi.
 - Pisahkan bukti unit/integrasi, emulator, browser responsif dan printer fisik. Build lulus bukan bukti semua perangkat sudah lulus.

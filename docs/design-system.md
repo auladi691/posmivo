@@ -1,6 +1,6 @@
 # Halmit Design System
 
-Status: acuan implementasi UI; penyesuaian Ringkasan 30 Oktober 2026 tersedia di lokal, belum dirilis.
+Status: acuan implementasi UI; penyesuaian Ringkasan 30 Oktober 2026 sudah dirilis pada kode aplikasi 9c05d14f.
 
 Halmit menggunakan Apple Human Interface Guidelines sebagai acuan utama untuk hierarki, adaptivitas, material, aksesibilitas, dan motion. Liquid Glass diterapkan hanya pada lapisan fungsional seperti top bar, drawer, dialog, dropdown, toast, dan bar aksi mengambang. Area data, tabel, formulir, kartu menu, dan panel kasir tetap memakai permukaan solid agar terbaca dalam penggunaan panjang. eBay Evo Playbook dipertahankan sebagai acuan sekunder untuk pola tabel, empty state, dan feedback yang sudah diterapkan sebelumnya.
 

@@ -1,6 +1,6 @@
 # Ringkasan sesuai referensi pemilik — 30 Oktober 2026
 
-Status: selesai di lokal, belum commit/push/deploy. Baseline source `bb4a7ea`; produksi tidak diubah dalam pengerjaan ini. Pengujian browser memakai data dan akun Pemilik lokal.
+Status: sudah commit/push ke main dan dirilis ke VPS dari `9c05d14fb94c8aa2e909311e7879dae62d0a98f7` pada 30 Oktober 2026. Baseline sebelumnya `bb4a7ea`; pengujian interaksi browser memakai akun Pemilik lokal. Pemeriksaan visual terautentikasi live masih menunggu login ulang pengguna.
 
 ## Perubahan
 
@@ -18,7 +18,7 @@ Empat koreksi dari screenshot pemilik: pill aktif mengikuti radius induk dengan 
 
 ## Jarak judul dan deskripsi — pukul 18.05
 
-Judul dan deskripsi dikelompokkan menjadi satu; kontrol di kanan tidak lagi mendorong deskripsi ke bawah. Jarak ke deskripsi 4px pada Tren, Kondisi kedai, Aktivitas dan Menu terlaris, diverifikasi melalui layout browser. Keterangan Hari ini belum lengkap dihapus sesuai permintaan. 129 tes web dan build produksi tetap lulus; belum dirilis. [Bukti](screenshots/summary-reference-2026-10-30/spacing-1024.png).
+Judul dan deskripsi dikelompokkan menjadi satu; kontrol di kanan tidak lagi mendorong deskripsi ke bawah. Jarak ke deskripsi 4px pada Tren, Kondisi kedai, Aktivitas dan Menu terlaris, diverifikasi melalui layout browser. Keterangan Hari ini belum lengkap dihapus sesuai permintaan. 129 tes web dan build produksi tetap lulus; kemudian dirilis pada commit yang tercatat di atas. [Bukti](screenshots/summary-reference-2026-10-30/spacing-1024.png).
 
 ## Pemeriksaan
 
@@ -42,6 +42,13 @@ Judul dan deskripsi dikelompokkan menjadi satu; kontrol di kanan tidak lagi mend
 
 Popup nyata diuji pada 1024×768 dan 960×600; tinggi dialog 540px pada viewport 600px, kontrol tutup 44px tetap terlihat. Escape mengembalikan fokus ke baris asal. Pemeriksaan daftar: lima aktivitas, tiga produk dan satu indikator pulse. Tidak ada overflow pada tiga ukuran tablet.
 
-## Rilis berikutnya
+## Verifikasi rilis live
 
-Tinjau tampilan lokal, lalu commit/push/deploy bila diminta pemilik. Belum ada pembaruan produksi dalam sesi ini. Karena perubahan hanya web, APK WebView 0.2.5 cukup memuat halaman terbaru setelah rilis; pengaturan printer dan driver native tidak berubah. Jangan menggabungkan direktori dokumen penjualan atau flow-screenshots dari sesi lain tanpa meninjaunya terpisah.
+- Kode aplikasi `9c05d14f` sudah berada di GitHub main dan di VPS. Marker `.release-commit` cocok; seluruh source web terlacak cocok berdasarkan SHA-256, kecuali file next-env yang dihasilkan build.
+- Build produksi di VPS lulus. Health/readiness HTTPS serta halaman awal dan 11 aset static mengembalikan respons berhasil.
+- Backup privat tersedia di `/home/ubuntu/backups/summary-9c05d14f`: database dump dengan manifest terbaca, source web, environment dan metadata proses. Jalur pemulihan ke output web sebelumnya disiapkan.
+- Tidak menjalankan migrasi/reset atau me-restart API. Hash seluruh berkas build API dan environment sebelum/sesudah identik.
+- Jumlah sebelum/sesudah tetap 31 pesanan, 35 pembayaran, 65 item pesanan, 62 bahan dan 271 pergerakan stok.
+- Tab live dimuat ulang, tetapi sesi kembali ke layar PIN. Login ulang diminta melalui aplikasi; pemeriksaan popup terautentikasi live belum dinyatakan lulus. Interaksi lokal dan paritas build/source telah diverifikasi.
+- APK WebView 0.2.5 cukup memuat ulang halaman; pengaturan printer dan driver native tidak berubah. Tidak membuat APK baru.
+- `docs/penjualan/` dan `docs/flow-screenshots/` tetap lokal dan tidak dimasukkan ke commit ini karena merupakan dokumen terpisah dari perubahan Ringkasan.
