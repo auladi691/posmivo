@@ -14,11 +14,11 @@ const htmlContent = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Buku Panduan Operasional Kasir - Halmit POS</title>
+  <title>Buku Panduan Operasional & Pelatihan POS - Halmit</title>
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm 14mm 14mm 14mm;
+      margin: 11mm 13mm 12mm 13mm;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -31,8 +31,8 @@ const htmlContent = `<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       color: #1f2420;
       background: #ffffff;
-      font-size: 10.5pt;
-      line-height: 1.45;
+      font-size: 9.5pt;
+      line-height: 1.4;
     }
 
     /* Brand Variables */
@@ -42,7 +42,7 @@ const htmlContent = `<!DOCTYPE html>
       --primary-soft: #edf3ef;
       --primary-border: #b3c2b7;
       --ink: #1f2420;
-      --muted: #59655c;
+      --muted: #526056;
       --line: #e2e7e3;
       --card-bg: #f8faf8;
       --card-border: #d7ded8;
@@ -58,9 +58,12 @@ const htmlContent = `<!DOCTYPE html>
     .page {
       page-break-after: always;
       position: relative;
-      min-height: 260mm;
+      min-height: 265mm;
+      max-height: 268mm;
       display: flex;
       flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
     }
     .page:last-child {
       page-break-after: avoid;
@@ -72,44 +75,44 @@ const htmlContent = `<!DOCTYPE html>
       align-items: center;
       justify-content: space-between;
       border-bottom: 2px solid var(--primary-deep);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
     }
     .brand-wrap {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .brand-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
       border: 1px solid var(--primary-border);
       object-fit: cover;
     }
     .brand-title h1 {
       margin: 0;
-      font-size: 16pt;
+      font-size: 15pt;
       font-weight: 800;
       color: var(--primary-deep);
       letter-spacing: -0.02em;
       line-height: 1.15;
     }
     .brand-title p {
-      margin: 3px 0 0;
-      font-size: 9pt;
+      margin: 2px 0 0;
+      font-size: 8.5pt;
       color: var(--muted);
       font-weight: 500;
     }
     .doc-meta {
       text-align: right;
-      font-size: 8.5pt;
+      font-size: 8pt;
       color: var(--muted);
     }
     .doc-meta strong {
       display: block;
       color: var(--primary-deep);
-      font-size: 10pt;
+      font-size: 9.5pt;
     }
 
     /* Page Running Header for inner pages */
@@ -118,15 +121,15 @@ const htmlContent = `<!DOCTYPE html>
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid var(--line);
-      padding-bottom: 8px;
-      margin-bottom: 16px;
-      font-size: 8.5pt;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      font-size: 8pt;
       color: var(--muted);
     }
     .page-header-mini .logo-mini {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
       vertical-align: middle;
       margin-right: 6px;
     }
@@ -135,11 +138,11 @@ const htmlContent = `<!DOCTYPE html>
     .doc-footer {
       margin-top: auto;
       border-top: 1px solid var(--line);
-      padding-top: 8px;
+      padding-top: 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 8pt;
+      font-size: 7.5pt;
       color: var(--muted);
     }
 
@@ -147,44 +150,28 @@ const htmlContent = `<!DOCTYPE html>
     .flow-banner {
       background: var(--primary-soft);
       border: 1px solid var(--primary-border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-    }
-    .flow-banner-title {
-      font-size: 9.5pt;
-      font-weight: 700;
-      color: var(--primary-deep);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .flow-steps {
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      font-size: 8pt;
+      font-size: 7.5pt;
       font-weight: 600;
+      color: var(--primary-deep);
     }
-    .flow-step-item {
+    .flow-step {
       display: flex;
       align-items: center;
-      gap: 5px;
-      background: #ffffff;
-      padding: 5px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--primary-border);
-      color: var(--primary-deep);
-      white-space: nowrap;
+      gap: 6px;
     }
-    .flow-step-num {
+    .flow-num {
+      width: 18px;
+      height: 18px;
       background: var(--primary-deep);
       color: #ffffff;
-      width: 16px;
-      height: 16px;
       border-radius: 50%;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
       font-size: 7.5pt;
@@ -192,177 +179,217 @@ const htmlContent = `<!DOCTYPE html>
     }
     .flow-arrow {
       color: var(--primary-border);
-      font-weight: 900;
-      font-size: 11pt;
+      font-size: 9pt;
     }
 
     /* Section & Cards */
     .section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12pt;
+      font-size: 11pt;
       font-weight: 700;
       color: var(--primary-deep);
-      margin: 14px 0 8px;
-      padding-bottom: 4px;
-      border-bottom: 1.5px solid var(--primary-deep);
+      margin: 10px 0 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-left: 3.5px solid var(--primary-deep);
+      padding-left: 8px;
+    }
+    .section-title:first-of-type {
+      margin-top: 0;
     }
     .section-badge {
-      background: var(--primary-deep);
-      color: #ffffff;
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 8pt;
+      font-size: 7pt;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      background: var(--primary-soft);
+      color: var(--primary-deep);
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 9px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
     }
     .card-title {
+      font-size: 9pt;
       font-weight: 700;
-      font-size: 10pt;
-      color: var(--primary-deep);
-      margin-bottom: 6px;
+      color: var(--ink);
+      margin-bottom: 5px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
     }
 
-    /* Steps list */
+    /* Two column grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Checklist & Steps */
     ol.steps {
       margin: 0;
-      padding-left: 20px;
+      padding-left: 17px;
+      font-size: 8.5pt;
     }
-    ol.steps > li {
-      margin-bottom: 6px;
-      line-height: 1.4;
+    ol.steps li {
+      margin-bottom: 4px;
+      line-height: 1.35;
     }
-    ol.steps > li:last-child {
+    ol.steps li:last-child {
       margin-bottom: 0;
     }
 
-    /* UI pill / button badge styling */
-    .btn {
-      display: inline-block;
-      padding: 1.5px 7px;
-      border-radius: 14px;
-      font-size: 8pt;
-      font-weight: 600;
-      white-space: nowrap;
-      vertical-align: middle;
+    ul.check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 8.5pt;
     }
-    .btn-primary {
-      background: var(--primary-deep);
-      color: #ffffff;
-      border: 1px solid var(--primary-deep);
+    ul.check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 4px;
+      line-height: 1.3;
     }
-    .btn-secondary {
-      background: #ffffff;
-      color: var(--ink);
-      border: 1px solid #94a398;
+    .check-box {
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--primary-deep);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
-    .btn-danger {
-      background: var(--critical-soft);
-      color: var(--critical);
-      border: 1px solid rgba(185, 28, 28, 0.3);
-    }
+
+    /* UI elements tags */
     .badge-pill {
       display: inline-block;
-      padding: 1px 7px;
-      border-radius: 10px;
       font-size: 7.5pt;
-      font-weight: 700;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: 12px;
+      line-height: 1.2;
     }
     .badge-success {
       background: var(--success-soft);
       color: var(--success);
-      border: 1px solid rgba(21, 128, 61, 0.25);
+      border: 1px solid #bbf7d0;
     }
     .badge-warning {
       background: var(--gold-soft);
       color: var(--gold-accent);
-      border: 1px solid rgba(140, 107, 18, 0.25);
+      border: 1px solid #fef08a;
+    }
+    .badge-critical {
+      background: var(--critical-soft);
+      color: var(--critical);
+      border: 1px solid #fecaca;
+    }
+    .btn {
+      display: inline-block;
+      font-size: 7.5pt;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+    .btn-primary {
+      background: var(--primary-deep);
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--primary-border);
     }
 
-    /* Callout Boxes */
+    /* Alerts and Tips */
     .tip-box {
-      background: var(--gold-soft);
-      border-left: 3.5px solid var(--gold-accent);
-      padding: 7px 12px;
-      border-radius: 0 6px 6px 0;
-      margin: 8px 0;
-      font-size: 8.5pt;
-      color: #5c4305;
-      line-height: 1.35;
+      background: var(--primary-soft);
+      border-left: 3px solid var(--primary-deep);
+      border-radius: 0 5px 5px 0;
+      padding: 5px 8px;
+      font-size: 8pt;
+      color: var(--primary-deep);
+      margin-top: 5px;
+      line-height: 1.3;
     }
-    .tip-box strong {
-      color: #3b2a00;
+    .alert-box {
+      background: var(--critical-soft);
+      border-left: 3px solid var(--critical);
+      border-radius: 0 5px 5px 0;
+      padding: 5px 8px;
+      font-size: 8pt;
+      color: #7f1d1d;
+      margin-top: 5px;
+      line-height: 1.3;
     }
-
     .success-box {
       background: var(--success-soft);
-      border-left: 3.5px solid var(--success);
-      padding: 7px 12px;
-      border-radius: 0 6px 6px 0;
-      margin: 8px 0;
-      font-size: 8.5pt;
+      border-left: 3px solid var(--success);
+      border-radius: 0 5px 5px 0;
+      padding: 5px 8px;
+      font-size: 8pt;
       color: #14532d;
-      line-height: 1.35;
-    }
-
-    .warning-box {
-      background: var(--critical-soft);
-      border-left: 3.5px solid var(--critical);
-      padding: 7px 12px;
-      border-radius: 0 6px 6px 0;
-      margin: 8px 0;
-      font-size: 8.5pt;
-      color: #7f1d1d;
-      line-height: 1.35;
+      margin-top: 5px;
+      line-height: 1.3;
     }
 
     /* Tables */
     table.guide-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 8.5pt;
-      margin: 8px 0;
+      font-size: 8pt;
+      margin-top: 5px;
     }
     table.guide-table th {
-      background: var(--primary-deep);
-      color: #ffffff;
+      background: var(--primary-soft);
+      color: var(--primary-deep);
+      font-weight: 700;
       text-align: left;
-      padding: 6px 10px;
-      font-weight: 600;
-    }
-    table.guide-table th:first-child {
-      border-top-left-radius: 6px;
-    }
-    table.guide-table th:last-child {
-      border-top-right-radius: 6px;
+      padding: 5px 8px;
+      border: 1px solid var(--card-border);
     }
     table.guide-table td {
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--line);
+      padding: 4.5px 8px;
+      border: 1px solid var(--card-border);
       background: #ffffff;
       vertical-align: top;
+      line-height: 1.3;
     }
-    table.guide-table tr:last-child td {
-      border-bottom: 1px solid var(--primary-border);
+    table.guide-table tr:nth-child(even) td {
+      background: #fafbfa;
     }
 
-    /* Grid helpers */
-    .grid-2 {
+    /* Sign block */
+    .sign-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .sign-box {
+      background: #ffffff;
+      border: 1px dashed var(--primary-border);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-size: 7.5pt;
+    }
+    .sign-space {
+      height: 38px;
     }
   </style>
 </head>
@@ -370,64 +397,65 @@ const htmlContent = `<!DOCTYPE html>
 
   <!-- ==================== HALAMAN 1 ==================== -->
   <div class="page">
-    <header class="doc-header">
+    <div class="doc-header">
       <div class="brand-wrap">
-        <img class="brand-logo" src="${logoDataUri}" alt="Logo Halmit">
+        <img class="brand-logo" src="${logoDataUri}" alt="Halmit Logo">
         <div class="brand-title">
-          <h1>HALMIT SIGNATURE</h1>
-          <p>Buku Panduan Operasional Kasir & Staf (Manual Book SOP)</p>
+          <h1>HALMIT SIGNATURE POS</h1>
+          <p>Buku Panduan Operasional Kedai & Standard Operating Procedure (SOP)</p>
         </div>
       </div>
       <div class="doc-meta">
-        <strong>Versi 1.0 · Live Ready</strong>
-        <span>Aplikasi POS & Kitchen Display</span><br>
-        <span>Outlet: Halmit Signature</span>
+        <strong>DOKUMEN PELATIHAN STAF</strong>
+        <span>Versi 2.4 · Outlet Halmit Signature</span>
       </div>
-    </header>
+    </div>
 
-    <!-- Alur Kerja Cepat -->
+    <!-- Workflow Banner -->
     <div class="flow-banner">
-      <div class="flow-banner-title">⚡ Alur Singkat Rutinitas Kasir Harian</div>
-      <div class="flow-steps">
-        <div class="flow-step-item"><span class="flow-step-num">1</span> Buka Kedai & Cek Printer</div>
-        <span class="flow-arrow">›</span>
-        <div class="flow-step-item"><span class="flow-step-num">2</span> Buka Shift (Input Modal)</div>
-        <span class="flow-arrow">›</span>
-        <div class="flow-step-item"><span class="flow-step-num">3</span> Input Pesanan & Open Bill</div>
-        <span class="flow-arrow">›</span>
-        <div class="flow-step-item"><span class="flow-step-num">4</span> Bayar & Cetak Struk</div>
-        <span class="flow-arrow">›</span>
-        <div class="flow-step-item"><span class="flow-step-num">5</span> Tutup Shift & Setoran</div>
-      </div>
+      <div class="flow-step"><div class="flow-num">1</div> Buka Shift & Kas</div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-step"><div class="flow-num">2</div> Transaksi Kasir</div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-step"><div class="flow-num">3</div> Tiket Bar & Dapur</div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-step"><div class="flow-num">4</div> Kontrol Stok & Resep</div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-step"><div class="flow-num">5</div> Tutup Shift & Rekap</div>
     </div>
 
     <!-- TUGAS 1 -->
     <div class="section-title">
       <span class="section-badge">TUGAS 1</span>
-      Persiapan Kedai & Memulai Aplikasi (Opening)
+      Persiapan Fisik & Perangkat (Checklist Buka Kedai)
     </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-title">1.1 Pemeriksaan Perangkat (Hardware)</div>
-        <ol class="steps">
-          <li><strong>Printer Bluetooth Kasir:</strong> Nyalakan printer struk bluetooth meja kasir. Pastikan kertas thermal terpasang rapi dan indikator lampu berwarna hijau/biru.</li>
-          <li><strong>Printer Bluetooth Bar:</strong> Nyalakan printer tiket minuman di area bar.</li>
-          <li><strong>Printer LAN/Wi-Fi Dapur:</strong> Pastikan kabel LAN/Wi-Fi terhubung ke router dan kertas thermal 80mm siap di dapur.</li>
-          <li><strong>Koneksi Internet:</strong> Hubungkan tablet kasir ke Wi-Fi kedai (atau hotspot cadangan).</li>
-        </ol>
-      </div>
-
-      <div class="card">
-        <div class="card-title">1.2 Membuka Aplikasi & Masuk Akun</div>
-        <ol class="steps">
-          <li>Buka browser / aplikasi Halmit POS di tablet kasir.</li>
-          <li>Pilih profil akun Anda (contoh: <em>Kasir</em> atau <em>Manager</em>).</li>
-          <li>Masukkan <strong>PIN Pribadi 6 Digit</strong> pada layar tombol PIN.</li>
-          <li>Periksa status di pojok kanan atas: pastikan muncul indikator <span class="badge-pill badge-success">● Terhubung</span>.</li>
-        </ol>
-        <div class="tip-box">
-          <strong>Tips Keamanan:</strong> Jangan membagikan PIN kepada staf lain. Setiap transaksi, void, dan cetak struk tercatat atas nama pemegang PIN.
+    <div class="card">
+      <div class="card-title">Checklist Wajib Sebelum Membuka Pelayanan (15 Menit Sebelum Buka)</div>
+      <div class="grid-2">
+        <div>
+          <ul class="check-list">
+            <li>
+              <div class="check-box"></div>
+              <div><strong>Printer Struk Bluetooth:</strong> Nyalakan printer kasir, pastikan kertas thermal 58mm/80mm terpasang rapi, dan indikator bluetooth berwarna biru/stabil.</div>
+            </li>
+            <li>
+              <div class="check-box"></div>
+              <div><strong>Uang Modal Kas Awal (Float Cash):</strong> Hitung uang kembalian pecahan kecil (Rp 2.000, Rp 5.000, Rp 10.000, Rp 20.000) dan tata di laci kasir (biasanya Rp 100.000).</div>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <ul class="check-list">
+            <li>
+              <div class="check-box"></div>
+              <div><strong>Koneksi & Tablet POS:</strong> Nyalakan Wi-Fi kedai. Buka browser Chrome pada tablet POS lalu pastikan muncul indikator hijau <span class="badge-pill badge-success">● Terhubung</span> di pojok kanan atas.</div>
+            </li>
+            <li>
+              <div class="check-box"></div>
+              <div><strong>Kesiapan Bar & Dapur:</strong> Pastikan printer tiket Bar dan Dapur menyala dan mesin espresso serta peralatan produksi siap beroperasi.</div>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -435,28 +463,59 @@ const htmlContent = `<!DOCTYPE html>
     <!-- TUGAS 2 -->
     <div class="section-title">
       <span class="section-badge">TUGAS 2</span>
-      Membuka Shift Kasir (Shift Opening)
+      Login Akun Kasir & Membuka Shift Kas
     </div>
 
     <div class="card">
-      <div class="card-title">Langkah Membuka Shift Kasir Baru</div>
-      <p style="margin: 0 0 8px; font-size: 9pt; color: var(--muted);">Wajib dilakukan setiap kali memulai shift pagi atau pergantian jam jaga kasir sebelum melayani transaksi apa pun.</p>
+      <div class="card-title">Langkah Membuka Shift & Menginput Modal Awal</div>
       <ol class="steps">
-        <li>Buka menu samping navigasi (klik ikon menu tiga garis <strong>☰ Menu</strong> di kiri atas), lalu pilih menu <strong>Shift & kas</strong>.</li>
-        <li>Pada layar shift, klik tombol hijau utama <span class="btn btn-primary">Buka shift</span>.</li>
-        <li><strong>Hitung uang fisik di laci kasir (Cash Drawer):</strong> Masukkan total uang modal uang kembalian pada kolom <strong>Kas awal</strong> (contoh standar: <code>Rp 100.000</code>).</li>
-        <li>Jika ada catatan dari kasir shift sebelumnya, tuliskan pada kolom catatan.</li>
-        <li>Klik tombol <span class="btn btn-primary">Konfirmasi buka shift</span>. Sistem kini aktif merekam seluruh mutasi penjualan.</li>
+        <li><strong>Buka Aplikasi:</strong> Akses POS pada layar tablet. Jika layar dalam kondisi terkunci, pilih nama akun petugas Anda (contoh: <em>Kasir</em> atau <em>Aldi</em>).</li>
+        <li><strong>Masukkan 4-Digit PIN:</strong> Ketikkan 4 digit PIN rahasia Anda pada numpad yang tersedia di layar.</li>
+        <li><strong>Verifikasi Outlet:</strong> Pastikan nama outlet di kiri atas bertuliskan <strong>Halmit Signature</strong>.</li>
+        <li><strong>Masuk ke Menu Shift & Kas:</strong> Buka menu samping ➔ klik <strong>Shift & kas</strong>.</li>
+        <li><strong>Buka Shift Baru:</strong> Klik tombol utama <span class="btn btn-primary">Buka shift</span>.</li>
+        <li><strong>Input Modal Kas Awal:</strong> Masukkan jumlah uang tunai fisik yang ada di laci kasir (contoh: <code>100000</code> untuk Rp 100.000) pada kolom modal awal.</li>
+        <li><strong>Konfirmasi Buka Shift:</strong> Tekan <span class="btn btn-primary">Mulai shift</span>. Mulai saat ini seluruh pesanan dan pembayaran akan tercatat atas nama shift Anda.</li>
       </ol>
-      <div class="warning-box">
-        <strong>PENTING:</strong> Jika shift belum dibuka, sistem kasir akan mengunci tombol transaksi untuk mencegah selisih pembukuan kas.
+      <div class="alert-box">
+        <strong>PENTING:</strong> Jika shift belum dibuka, sistem kasir akan mengunci transaksi untuk mencegah selisih pembukuan kas harian kedai.
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Memahami Indikator Status Sistem</div>
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Indikator Layar</th>
+            <th style="width: 35%;">Arti Kondisi</th>
+            <th style="width: 40%;">Tindakan Kasir</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge-pill badge-success">● Terhubung</span></td>
+            <td>Aplikasi tersinkron sempurna dengan cloud server.</td>
+            <td>Operasional berjalan normal. Semua pesanan langsung tersimpan ke server.</td>
+          </tr>
+          <tr>
+            <td><span class="badge-pill badge-warning">● Offline (X antrean)</span></td>
+            <td>Koneksi internet kedai terputus mendadak.</td>
+            <td><strong>Tetap layani pelanggan!</strong> Kasir tetap bisa terima order & cetak struk. Data tersimpan lokal di tablet.</td>
+          </tr>
+          <tr>
+            <td><span class="badge-pill badge-critical">● Sesi Kedaluwarsa</span></td>
+            <td>Sesi login habis atau terkunci otomatis demi keamanan.</td>
+            <td>Cukup masukkan kembali 4-digit PIN Anda untuk melanjutkan tanpa reload halaman.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- Footer Halaman 1 -->
     <div class="doc-footer">
       <span>Halmit Signature POS · Panduan Operasional Kedai</span>
-      <span>Halaman 1 dari 4</span>
+      <span>Halaman 1 dari 6</span>
     </div>
   </div>
 
@@ -465,7 +524,7 @@ const htmlContent = `<!DOCTYPE html>
   <div class="page">
     <div class="page-header-mini">
       <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
-      <span>Tugas 3: Transaksi & Pelayanan Pesanan</span>
+      <span>Tugas 3 & 4: Transaksi & Checkout Kasir</span>
     </div>
 
     <!-- TUGAS 3 -->
@@ -475,32 +534,30 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div class="card-title">3.1 Memilih Jenis Pesanan & Identitas Pelanggan</div>
+      <div class="card-title">3.1 Memilih Jenis Pesanan & Meja</div>
       <div class="grid-2">
-        <div style="background: #ffffff; padding: 10px; border-radius: 6px; border: 1px solid var(--line);">
+        <div style="background: #ffffff; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line);">
           <strong>🍽️ Makan di Sini (Dine-in):</strong>
-          <ul style="margin: 6px 0 0; padding-left: 18px; font-size: 8.5pt;">
+          <ul style="margin: 4px 0 0; padding-left: 16px; font-size: 8pt;">
             <li>Pilih opsi <span class="btn btn-secondary">Makan di sini</span>.</li>
-            <li>Klik <strong>Pelanggan & catatan</strong>.</li>
-            <li>Pilih nomor meja (Meja 1 - Meja 15) dan jumlah tamu.</li>
-            <li>Ketik nama pemesan untuk kemudahan panggilan.</li>
+            <li>Klik <strong>Pelanggan & catatan</strong> ➔ pilih nomor meja (Meja 1 - 15).</li>
+            <li>Ketik nama pelanggan untuk kemudahan panggilan dan struk.</li>
           </ul>
         </div>
-        <div style="background: #ffffff; padding: 10px; border-radius: 6px; border: 1px solid var(--line);">
+        <div style="background: #ffffff; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line);">
           <strong>🛍️ Bawa Pulang (Takeaway):</strong>
-          <ul style="margin: 6px 0 0; padding-left: 18px; font-size: 8.5pt;">
+          <ul style="margin: 4px 0 0; padding-left: 16px; font-size: 8pt;">
             <li>Pilih opsi <span class="btn btn-secondary">Bawa pulang</span>.</li>
-            <li>Klik <strong>Pelanggan & catatan</strong>.</li>
-            <li>Ketikkan nama pemesan agar tertulis jelas pada tiket cup dan struk.</li>
+            <li>Ketikkan nama pemesan agar tercetak jelas pada tiket cup dan struk.</li>
           </ul>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">3.2 Memilih Menu, Catatan Pesanan & Kuantitas</div>
+      <div class="card-title">3.2 Memilih Menu, Catatan Pesanan & Diskon</div>
       <ol class="steps">
-        <li><strong>Navigasi Kategori Cepat:</strong> Klik chip kategori di atas katalog menu:
+        <li><strong>Navigasi Kategori Cepat:</strong> Klik chip filter di atas katalog:
           <span class="btn btn-secondary">Semua menu</span>
           <span class="btn btn-secondary">Ice/Hot Coffee</span>
           <span class="btn btn-secondary">Ice/Hot Non-Coffee</span>
@@ -509,53 +566,12 @@ const htmlContent = `<!DOCTYPE html>
           <span class="btn btn-secondary">Main Course</span>
           <span class="btn btn-secondary">Snack</span>.
         </li>
-        <li><strong>Pencarian Menu:</strong> Ketik nama menu di kolom <em>"Cari menu yang ingin dipesan..."</em> (contoh: ketik <code>Ame</code> untuk langsung menemukan <em>Americano</em>).</li>
-        <li><strong>Tambah ke Keranjang:</strong> Klik foto atau nama menu. Item otomatis bertambah di keranjang sisi kanan.</li>
-        <li><strong>Atur Jumlah (+/-):</strong> Tekan tombol <span class="btn btn-secondary">+</span> atau <span class="btn btn-secondary">-</span> untuk menyesuaikan porsi.</li>
-        <li><strong>Catatan Spesifik Menu:</strong> Klik tombol <span class="btn btn-secondary">Catatan</span> di samping item untuk permintaan khusus (misal: <em>"Less Ice, no sugar"</em>, <em>"Pedas sedang"</em>). Catatan ini akan tercetak di tiket Bar / Dapur.</li>
+        <li><strong>Pencarian Menu:</strong> Ketikkan nama menu di kolom pencarian (contoh: ketik <code>Ame</code> untuk menemukan <em>Americano</em>).</li>
+        <li><strong>Tambah ke Keranjang:</strong> Klik foto atau nama produk. Item otomatis masuk ke daftar belanja sisi kanan.</li>
+        <li><strong>Atur Kuantitas & Catatan:</strong> Tekan tombol <span class="btn btn-secondary">+</span> atau <span class="btn btn-secondary">-</span>. Klik <span class="btn btn-secondary">Catatan</span> untuk permintaan khusus (misal: <em>"Less Ice, less sweet"</em> atau <em>"Sambal dipisah"</em>).</li>
+        <li><strong>Pasang Promo / Diskon:</strong> Klik tombol <span class="btn btn-secondary">Diskon</span> di bawah keranjang. Pilih preset promo yang tersedia atau pilih <em>Diskon manual</em> (Persen % atau Nominal Rp). Nilai potongan langsung memotong subtotal.</li>
+        <li><strong>Simpan Tagihan (Open Bill):</strong> Untuk tamu Dine-in yang bayar nanti, klik <span class="btn btn-secondary">Simpan tagihan</span>. Tiket pesanan otomatis tercetak di Bar & Dapur, dan tagihan tersimpan di tab <strong>Tagihan aktif</strong>.</li>
       </ol>
-    </div>
-
-    <div class="card">
-      <div class="card-title">3.3 Memasang Promo / Diskon (Bila Ada)</div>
-      <ol class="steps">
-        <li>Di bagian bawah keranjang belanja, klik tombol <span class="btn btn-secondary">Diskon</span>.</li>
-        <li>Pilih preset promo yang berlaku (misal: Diskon Member, Promo Jumat Kopi), <strong>ATAU</strong> pilih <em>Diskon manual</em>.</li>
-        <li>Untuk diskon manual: tentukan tipe <strong>Persen (%)</strong> atau <strong>Nominal (Rp)</strong> lalu masukkan nilai diskon.</li>
-        <li>Klik <span class="btn btn-primary">Simpan diskon</span>. Nilai subtotal dan potongan otomatis terhitung di keranjang.</li>
-      </ol>
-    </div>
-
-    <div class="card">
-      <div class="card-title">3.4 Menyimpan Tagihan (Open Bill / Pesan Dulu Bayar Nanti)</div>
-      <p style="margin: 0 0 6px; font-size: 9pt;">Untuk tamu Dine-in yang ingin bersantai dan membayar di akhir:</p>
-      <ol class="steps">
-        <li>Pastikan Nomor Meja sudah dipilih.</li>
-        <li>Klik tombol <span class="btn btn-secondary">Simpan tagihan</span> di pojok kanan bawah.</li>
-        <li><strong>Otomatisasi Tiket Produksi:</strong>
-          <span class="badge-pill badge-success">Tiket Bar</span> langsung terprint di printer bar untuk barista, dan
-          <span class="badge-pill badge-success">Tiket Dapur</span> langsung terprint di dapur untuk chef.
-        </li>
-        <li>Tagihan meja tersimpan aman di tab <span class="btn btn-secondary">Tagihan aktif</span> dan meja ditandai terisi.</li>
-      </ol>
-      <div class="tip-box">
-        <strong>Tambah Pesanan Meja (Add-on):</strong> Jika tamu memesan tambahan, buka tab <strong>Tagihan aktif</strong> ➔ pilih Meja tersebut ➔ klik menu tambahan ➔ simpan. Tiket tambahan akan dicetak dengan keterangan <em>"Tambahan Pesanan"</em>.
-      </div>
-    </div>
-
-    <!-- Footer Halaman 2 -->
-    <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
-      <span>Halaman 2 dari 4</span>
-    </div>
-  </div>
-
-
-  <!-- ==================== HALAMAN 3 ==================== -->
-  <div class="page">
-    <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
-      <span>Tugas 4 & 5: Pembayaran & Pengelolaan Kas</span>
     </div>
 
     <!-- TUGAS 4 -->
@@ -565,14 +581,12 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div class="card-title">4.1 Cara Memproses Pembayaran</div>
-      <p style="margin: 0 0 8px; font-size: 9pt;">Klik tombol besar <span class="btn btn-primary">Periksa & bayar</span> (atau buka meja di <em>Tagihan aktif</em> lalu klik <span class="btn btn-primary">Bayar</span>). Pilih metode pembayaran yang diinginkan pelanggan:</p>
-
+      <div class="card-title">Metode Pembayaran Kasir</div>
       <table class="guide-table">
         <thead>
           <tr>
-            <th style="width: 25%;">Metode Pembayaran</th>
-            <th style="width: 45%;">Langkah Kasir</th>
+            <th style="width: 22%;">Metode</th>
+            <th style="width: 48%;">Langkah Kasir</th>
             <th style="width: 30%;">Verifikasi Keamanan</th>
           </tr>
         </thead>
@@ -580,74 +594,145 @@ const htmlContent = `<!DOCTYPE html>
           <tr>
             <td><strong>💵 Tunai (Cash)</strong></td>
             <td>
-              1. Masukkan nominal uang yang diterima dari pelanggan (bisa klik tombol nominal cepat seperti Rp 50.000, Rp 100.000).<br>
-              2. Sistem otomatis menghitung <strong>Kembalian</strong>.<br>
+              1. Masukkan nominal uang yang diterima (bisa klik shortcut Rp 50.000, Rp 100.000).<br>
+              2. Sistem menghitung <strong>Kembalian otomatis</strong>.<br>
               3. Klik <span class="btn btn-primary">Bayar sekarang</span>.
             </td>
-            <td>Hitung uang di depan pelanggan dan serahkan uang kembalian dengan teliti.</td>
+            <td>Hitung uang di depan pelanggan dan berikan kembalian dengan teliti.</td>
           </tr>
           <tr>
             <td><strong>📱 QRIS (BCA / E-Wallet)</strong></td>
             <td>
               1. Pilih opsi pembayaran <strong>QRIS</strong>.<br>
               2. Tunjukkan gambar QRIS resmi Halmit di layar kasir ke pelanggan.<br>
-              3. Pelanggan memindai lewat BCA Mobile, GoPay, OVO, ShopeePay, Dana, dll.
+              3. Pelanggan scan via BCA Mobile, GoPay, OVO, ShopeePay, Dana.
             </td>
-            <td><strong>WAJIB:</strong> Pastikan notifikasi dana masuk telah diterima di HP kedai sebelum klik <span class="btn btn-primary">Konfirmasi bayar</span>.</td>
+            <td><strong>WAJIB:</strong> Pastikan dana masuk berhasil terverifikasi sebelum konfirmasi pembayaran.</td>
           </tr>
           <tr>
-            <td><strong>💳 Mesin EDC / Kartu</strong></td>
+            <td><strong>💳 EDC / Kartu</strong></td>
             <td>
               1. Pilih opsi <strong>EDC</strong>.<br>
-              2. Masukkan nominal tagihan ke mesin EDC fisik kartu debit/kredit.<br>
-              3. Masukkan nomor referensi/struk EDC bila diperlukan.
+              2. Gesek/tap kartu di mesin EDC fisik dan selesaikan transaksi PIN.<br>
+              3. Masukkan nomor referensi EDC di aplikasi kasir.
             </td>
-            <td>Pastikan mesin EDC mengeluarkan kertas bukti transaksi <em>APPROVED</em>.</td>
+            <td>Pastikan mesin EDC fisik mengeluarkan kertas bukti transaksi <em>APPROVED</em>.</td>
           </tr>
           <tr>
-            <td><strong>👥 Bagi Tagihan (Split Bill)</strong></td>
+            <td><strong>👥 Split Bill (Bagi Tagihan)</strong></td>
             <td>
               Jika pelanggan dalam satu meja ingin membayar terpisah:<br>
               1. Pada popup bayar, pilih tab <strong>Per item</strong>, <strong>Bagi rata</strong>, atau <strong>Per nominal</strong>.<br>
-              2. Bayar bagian pertama ➔ struk parsial keluar ➔ sisa tagihan tetap terbuka hingga lunas.
+              2. Bayar bagian pertama ➔ struk parsial tercetak ➔ sisa tagihan tetap terbuka hingga lunas.
             </td>
-            <td>Cocok untuk rombongan kantor / nongkrong yang bayar mandiri.</td>
+            <td>Sangat praktis untuk rombongan yang membayar masing-masing.</td>
           </tr>
         </tbody>
       </table>
+      <div class="tip-box">
+        <strong>Cetak Struk Pelanggan:</strong> Printer kasir otomatis mencetak struk resmi saat bayar sukses. Jika kertas habis atau perlu reprint, buka menu <strong>Pesanan</strong> ➔ klik <span class="btn btn-secondary">Cetak ▾</span> ➔ <span class="btn btn-secondary">Cetak struk</span>.
+      </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">4.2 Cetak Struk Pelanggan & Reprint</div>
-      <ol class="steps">
-        <li>Begitu pembayaran sukses, printer kasir bluetooth <strong>otomatis mencetak struk resmi</strong> berisi rincian item, diskon, pajak, nomor meja, dan pesan penutup struk.</li>
-        <li>Serahkan struk kertas kepada pelanggan bersama kembalian.</li>
-        <li><strong>Jika Kertas Habis / Perlu Cetak Ulang (Reprint):</strong> Buka menu <strong>Pesanan</strong> ➔ cari nomor pesanan/meja ➔ klik <span class="btn btn-secondary">Cetak ▾</span> ➔ pilih <span class="btn btn-secondary">Cetak struk</span>.</li>
-      </ol>
+    <!-- Footer Halaman 2 -->
+    <div class="doc-footer">
+      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Halaman 2 dari 6</span>
+    </div>
+  </div>
+
+
+  <!-- ==================== HALAMAN 3 ==================== -->
+  <div class="page">
+    <div class="page-header-mini">
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span>Tugas 5, 6 & 7: Tiket Bar/Dapur, Meja & Petty Cash</span>
     </div>
 
     <!-- TUGAS 5 -->
     <div class="section-title">
       <span class="section-badge">TUGAS 5</span>
+      Tiket Produksi Bar & Dapur (Kitchen & Bar Routing)
+    </div>
+
+    <div class="card">
+      <div class="card-title">5.1 Alur Pencetakan Tiket Otomatis</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Sistem Halmit memisahkan tiket pesanan secara cerdas berdasarkan kategori menu yang diatur di Pengaturan:</p>
+      <div class="grid-2">
+        <div style="background: #ffffff; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line);">
+          <strong>☕ Tiket Bar (Printer Bar):</strong>
+          <ul style="margin: 4px 0 0; padding-left: 16px; font-size: 8pt;">
+            <li>Berisi pesanan: <em>Coffee, Non-Coffee, Tea, Cold Drink</em>.</li>
+            <li>Barista langsung meracik minuman tanpa menunggu struk kasir.</li>
+          </ul>
+        </div>
+        <div style="background: #ffffff; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line);">
+          <strong>🍳 Tiket Dapur (Printer Dapur):</strong>
+          <ul style="margin: 4px 0 0; padding-left: 16px; font-size: 8pt;">
+            <li>Berisi pesanan: <em>Main Course, Snack, Toast, Pastry</em>.</li>
+            <li>Chef langsung memasak makanan sesuai catatan pesanan.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">5.2 Pemantauan Status Pesanan di Layar Pesanan</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Masuk ke menu samping <strong>Pesanan</strong> untuk memantau siklus hidup pesanan:</p>
+      <ol class="steps">
+        <li><span class="badge-pill badge-warning">Menunggu</span> : Pesanan baru diterima kasir, tiket sedang diproduksi di bar/dapur.</li>
+        <li><span class="badge-pill badge-warning">Disiapkan</span> : Staf bar/dapur sedang memproses pembuatan item. Klik tombol <span class="btn btn-secondary">Siapkan</span> saat proses dimulai.</li>
+        <li><span class="badge-pill badge-success">Siap diambil</span> : Item telah selesai diracik/dimasak dan siap diantar ke meja atau diserahkan ke pelanggan takeaway.</li>
+      </ol>
+    </div>
+
+    <!-- TUGAS 6 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 6</span>
+      Manajemen Meja: Pindah Meja & Gabung Tagihan
+    </div>
+
+    <div class="card">
+      <div class="card-title">6.1 Pindah Meja (Move Table)</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Jika pelanggan ingin pindah ke meja yang lebih nyaman:</p>
+      <ol class="steps">
+        <li>Buka tab <strong>Tagihan aktif</strong> ➔ klik meja yang ingin dipindahkan.</li>
+        <li>Klik opsi <strong>Pindah meja</strong> ➔ pilih nomor meja tujuan yang masih kosong.</li>
+        <li>Klik <span class="btn btn-primary">Konfirmasi pindah</span>. Seluruh pesanan otomatis berpindah ke nomor meja baru.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-title">6.2 Gabung Tagihan (Merge Bills)</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Jika dua kelompok tamu memutuskan duduk bersama dan membayar dalam 1 tagihan:</p>
+      <ol class="steps">
+        <li>Buka tab <strong>Tagihan aktif</strong> ➔ klik tombol <strong>Gabung tagihan</strong>.</li>
+        <li>Pilih meja asal dan meja tujuan yang akan disatukan.</li>
+        <li>Klik <span class="btn btn-primary">Gabungkan</span>. Item kedua meja disatukan dalam satu tagihan pembayaran.</li>
+      </ol>
+    </div>
+
+    <!-- TUGAS 7 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 7</span>
       Kas Masuk & Kas Keluar Operasional (Petty Cash)
     </div>
 
     <div class="card">
-      <div class="card-title">Mencatat Pengeluaran Kecil Laci Kasir</div>
-      <p style="margin: 0 0 6px; font-size: 9pt;">Gunakan saat ada kebutuhan mendesak operasional kedai yang mengambil uang dari laci kasir (contoh: beli es batu kristal darurat, gas, air mineral galon, atau bayar parkir galon):</p>
+      <div class="card-title">Mencatat Pengeluaran Darurat dari Laci Kasir</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Gunakan saat ada kebutuhan mendesak kedai yang mengambil uang dari laci kasir (contoh: beli es batu kristal darurat, gas elpiji, air galon, parkir):</p>
       <ol class="steps">
-        <li>Masuk ke menu samping <strong>Shift & kas</strong>.</li>
-        <li>Di bagian kanan atas, klik tombol <span class="btn btn-secondary">Kas masuk / keluar</span>.</li>
-        <li>Pilih jenis mutasi: <strong>Kas keluar</strong> (atau <em>Kas masuk</em> jika ada penambahan modal dari owner).</li>
+        <li>Buka menu samping <strong>Shift & kas</strong> ➔ klik tombol <span class="btn btn-secondary">Kas masuk / keluar</span> di kanan atas.</li>
+        <li>Pilih jenis mutasi: <strong>Kas keluar</strong> (atau <em>Kas masuk</em> jika ada suntikan modal dari owner).</li>
         <li>Ketikkan <strong>Nominal uang</strong> dan tuliskan <strong>Alasan pengeluaran</strong> secara jelas (contoh: <em>"Beli 2 kantong es batu kristal"</em>).</li>
-        <li>Klik <span class="btn btn-primary">Simpan mutasi kas</span>. Saldo laci akan terpotong secara otomatis dan tercatat di rekap shift.</li>
+        <li>Klik <span class="btn btn-primary">Simpan mutasi kas</span>. Saldo laci kasir otomatis terpotong dan tercatat di rekap shift.</li>
       </ol>
     </div>
 
     <!-- Footer Halaman 3 -->
     <div class="doc-footer">
       <span>Halmit Signature POS · Panduan Operasional Kedai</span>
-      <span>Halaman 3 dari 4</span>
+      <span>Halaman 3 dari 6</span>
     </div>
   </div>
 
@@ -656,81 +741,292 @@ const htmlContent = `<!DOCTYPE html>
   <div class="page">
     <div class="page-header-mini">
       <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
-      <span>Tugas 6 & 7: Mode Darurat, Tutup Shift & Bantuan</span>
+      <span>Tugas 8 & 9: Manajemen Persediaan & Stok Bahan</span>
     </div>
 
-    <!-- TUGAS 6 -->
+    <!-- TUGAS 8 -->
     <div class="section-title">
-      <span class="section-badge">TUGAS 6</span>
-      Prosedur Darurat: Transaksi Offline (Internet Putus)
+      <span class="section-badge">TUGAS 8</span>
+      Manajemen Persediaan & Cara Input Bahan Baku Baru
     </div>
 
     <div class="card">
-      <div class="card-title">Apa yang Harus Dilakukan Saat Internet Kedai Mati?</div>
-      <div class="success-box">
-        <strong>Aplikasi Halmit POS Dilengkapi Fitur Full Offline Mode:</strong> Operasional kasir TIDAK AKAN BERHENTI meskipun koneksi internet atau Wi-Fi mati mendadak!
-      </div>
-      <ol class="steps">
-        <li>Indikator status di kanan atas akan berubah warna menjadi kuning/merah bertuliskan <strong>"Offline (X antrean)"</strong>.</li>
-        <li><strong>Tetap Layani Pelanggan Normal:</strong> Anda tetap bisa membuat pesanan, simpan tagihan, dan menerima pembayaran tunai.</li>
-        <li>Printer Bluetooth kasir tetap berfungsi mencetak struk langsung dari tablet.</li>
-        <li><strong>PENTING:</strong> <u>JANGAN logout akun</u> dan <u>JANGAN bersihkan riwayat (clear cache) browser</u> selama mode offline.</li>
-        <li><strong>Saat Internet Kembali Nyala:</strong> Sistem secara otomatis mengirim seluruh antrean transaksi lokal ke cloud server (Auto-Sync). Indikator akan kembali hijau <span class="badge-pill badge-success">● Terhubung</span>.</li>
-      </ol>
-    </div>
-
-    <!-- TUGAS 7 -->
-    <div class="section-title">
-      <span class="section-badge">TUGAS 7</span>
-      Tutup Shift Kasir & Rekonsiliasi Kas (Closing Shift)
+      <div class="card-title">8.1 Standar Satuan Dasar Bahan Baku (Inventory Units)</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Setiap bahan baku wajib didaftarkan dengan satuan dasar yang tepat agar perhitungan resep dan stok akurat:</p>
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th style="width: 20%;">Satuan Dasar</th>
+            <th style="width: 45%;">Penggunaan Pada Bahan Baku</th>
+            <th style="width: 35%;">Contoh Bahan di Halmit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>g</code> (Gram)</strong></td>
+            <td>Bahan padat, bubuk minuman, biji kopi, daging, pasta, gula.</td>
+            <td>Biji Kopi House Blend, Bubuk Matcha, Cokelat, Garam Laut, Beras.</td>
+          </tr>
+          <tr>
+            <td><strong><code>ml</code> (Mililiter)</strong></td>
+            <td>Bahan cair, sirup perasa, susu, minyak, sari lemon.</td>
+            <td>Susu Segar (Fresh Milk), Sirup Butterscotch, Sirup Karamel, Air Mineral.</td>
+          </tr>
+          <tr>
+            <td><strong><code>pcs</code> (Buah/Item)</strong></td>
+            <td>Bahan kemasan, cup, sedotan, telur, pastry kemasan.</td>
+            <td>Paper Cup 8oz, Plastic Cup 12oz, Tutup Cup (Lid), Sedotan, Telur Ayam.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <div class="card">
-      <div class="card-title">Langkah Penutupan Shift & Serah Terima</div>
+      <div class="card-title">8.2 Langkah Input Bahan Baku Baru (Tambah Bahan)</div>
       <ol class="steps">
-        <li><strong>Pastikan Semua Tagihan Selesai:</strong> Buka tab <em>Tagihan aktif</em>, pastikan tidak ada meja yang belum dilunasi.</li>
-        <li>Buka menu <strong>Shift & kas</strong>. Periksa rekap sistem:
-          <ul style="margin: 4px 0; padding-left: 18px; font-size: 8.5pt;">
-            <li>Kas awal (modal): Rp 100.000</li>
-            <li>Pembayaran tunai masuk: Rp X.XXX</li>
-            <li>Kas keluar operasional: - Rp X.XXX</li>
-            <li><strong>Total Kas Seharusnya di Laci:</strong> Rp Y.YYY</li>
-          </ul>
+        <li>Buka menu samping ➔ klik <strong>Persediaan</strong>.</li>
+        <li>Di pojok kanan atas tabel, klik tombol <span class="btn btn-secondary">Tambah bahan</span>.</li>
+        <li><strong>Nama bahan:</strong> Ketik nama bahan secara spesifik (contoh: <em>"Biji Kopi House Blend 100% Arabica"</em>).</li>
+        <li><strong>Area pengelola:</strong> Tentukan area yang bertanggung jawab menyimpan/meracik bahan:
+          <span class="btn btn-secondary">Bar</span>, <span class="btn btn-secondary">Kitchen</span>, atau <span class="btn btn-secondary">Penyimpanan</span> (Gudang).
         </li>
-        <li>Klik tombol hijau <span class="btn btn-primary">Tutup shift</span>.</li>
-        <li><strong>Hitung Uang Fisik Nyata:</strong> Buka laci kasir, hitung seluruh lembaran uang tunai dan koin, lalu ketik jumlahnya di kolom <strong>Kas aktual (nyata)</strong>.</li>
-        <li><strong>Periksa Selisih:</strong> Sistem akan menampilkan status selisih kas (Ideal: Rp 0 / Seimbang). Jika ada selisih lebih/kurang, tuliskan penjelasannya pada kolom catatan.</li>
-        <li>Klik tombol <span class="btn btn-primary">Konfirmasi tutup shift</span>.</li>
-        <li>Klik tombol <span class="btn btn-secondary">Cetak rekap</span>. Printer kasir akan mencetak struk laporan shift berisi omzet, rincian pembayaran, dan tanda tangan kasir untuk diserahkan ke Owner/Manager.</li>
+        <li><strong>Satuan dasar:</strong> Pilih <strong>g</strong>, <strong>ml</strong>, atau <strong>pcs</strong>. <span style="color: var(--critical);">*(Perhatian: Satuan dasar tidak dapat diubah setelah disimpan demi integritas riwayat resep)*</span>.</li>
+        <li><strong>Biaya per satuan (Rp):</strong> Masukkan harga modal per satuan dasar. <em>Contoh: Jika susu 1 liter (1.000 ml) berharga Rp 22.000, maka biayanya adalah <code>22</code> per ml.</em></li>
+        <li><strong>Titik pesan ulang:</strong> Batas stok minimum peringatan. Jika stok fisik turun di bawah angka ini, sistem otomatis memberi label kuning <span class="badge-pill badge-warning">Menipis</span>.</li>
+        <li><strong>Stok awal & tanggal:</strong> Masukkan jumlah stok fisik awal yang saat ini ada di kedai, lalu klik <span class="btn btn-primary">Simpan bahan</span>.</li>
       </ol>
     </div>
 
-    <!-- PANDUAN MASALAH UMUM -->
+    <!-- TUGAS 9 -->
     <div class="section-title">
-      <span class="section-badge">BANTUAN</span>
-      Tanya Jawab Cepat & Troubleshooting
+      <span class="section-badge">TUGAS 9</span>
+      Pencatatan Stok Masuk (Restock) & Koreksi Stok Opname
     </div>
 
-    <div class="grid-2">
-      <div class="card" style="margin-bottom: 0;">
-        <strong style="color: var(--primary-deep); font-size: 9pt;">Q: Printer tidak keluar kertas / Bluetooth gagal?</strong>
-        <p style="margin: 4px 0 0; font-size: 8pt; color: var(--muted); line-height: 1.35;">
-          Periksa apakah Bluetooth tablet aktif. Matikan printer 5 detik lalu nyalakan kembali. Pastikan roll kertas thermal tidak macet atau terbalik.
-        </p>
-      </div>
+    <div class="card">
+      <div class="card-title">9.1 Mencatat Pembelian / Penerimaan Barang (Stok Masuk)</div>
+      <ol class="steps">
+        <li>Di menu <strong>Persediaan</strong>, klik tombol utama berwarna hijau <span class="btn btn-primary">Stok masuk</span> (atau klik bahan di tabel ➔ <em>Stok masuk</em>).</li>
+        <li><strong>Pilih bahan:</strong> Cari nama bahan yang baru saja diterima dari supplier.</li>
+        <li><strong>Jumlah masuk:</strong> Masukkan kuantitas sesuai satuan dasar (contoh: terima 5 botol sirup 750ml ➔ masukkan <code>3750</code> ml).</li>
+        <li><strong>Tanggal & Kedaluwarsa:</strong> Tanggal penerimaan terisi hari ini. Buka dropdown <em>Kedaluwarsa & batch</em> bila ingin mencatat tanggal expired dan nomor lot invoice supplier.</li>
+        <li><strong>Catatan penerimaan:</strong> Ketikkan nomor faktur/supplier (contoh: <em>"Faktur Supplier ABC No. 892"</em>).</li>
+        <li>Klik <span class="btn btn-primary">Simpan penerimaan</span>. Saldo stok bahan otomatis bertambah saat itu juga.</li>
+      </ol>
+    </div>
 
-      <div class="card" style="margin-bottom: 0;">
-        <strong style="color: var(--primary-deep); font-size: 9pt;">Q: Bagaimana jika pelanggan salah pesan / batal?</strong>
-        <p style="margin: 4px 0 0; font-size: 8pt; color: var(--muted); line-height: 1.35;">
-          Buka menu <strong>Pesanan</strong> ➔ cari pesanan tersebut ➔ klik <span class="btn btn-danger">Batalkan / kembalikan uang</span>. Masukkan alasan pembatalan untuk audit inventori.
-        </p>
+    <div class="card">
+      <div class="card-title">9.2 Koreksi Stok, Penyesuaian & Stock Opname Fisik</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Klik nama bahan di tabel ➔ klik tombol <span class="btn btn-secondary">Koreksi stok</span>. Pilih jenis koreksi:</p>
+      <div class="grid-3">
+        <div style="background: #ffffff; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line);">
+          <strong>🗑️ Bahan terbuang (Waste):</strong>
+          <p style="margin: 3px 0 0; font-size: 7.5pt; color: var(--muted);">Catat bahan basi, tumpah saat operasional, atau expired agar tidak dihitung hilang.</p>
+        </div>
+        <div style="background: #ffffff; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line);">
+          <strong>📋 Stok opname (Count):</strong>
+          <p style="margin: 3px 0 0; font-size: 7.5pt; color: var(--muted);">Ketik hasil hitung fisik nyata di rak/kulkas. Sistem otomatis menghitung selisih (+/-).</p>
+        </div>
+        <div style="background: #ffffff; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line);">
+          <strong>⚖️ Penyesuaian (+ / −):</strong>
+          <p style="margin: 3px 0 0; font-size: 7.5pt; color: var(--muted);">Koreksi manual saldo stok dengan catatan alasan yang jelas untuk audit.</p>
+        </div>
+      </div>
+      <div class="tip-box">
+        <strong>Auto-Deduct Otomatis:</strong> Anda tidak perlu mengurangi stok manual setelah menjual kopi atau makanan. Setiap kali pesanan lunas di kasir, bahan baku di resep langsung terpotong otomatis dari persediaan!
       </div>
     </div>
 
     <!-- Footer Halaman 4 -->
     <div class="doc-footer">
       <span>Halmit Signature POS · Panduan Operasional Kedai</span>
-      <span>Halaman 4 dari 4</span>
+      <span>Halaman 4 dari 6</span>
+    </div>
+  </div>
+
+
+  <!-- ==================== HALAMAN 5 ==================== -->
+  <div class="page">
+    <div class="page-header-mini">
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span>Tugas 10 & 11: Menu, Kategori, Resep HPP & Varian</span>
+    </div>
+
+    <!-- TUGAS 10 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 10</span>
+      Mengelola Kategori Menu & Menambah Produk Baru
+    </div>
+
+    <div class="card">
+      <div class="card-title">10.1 Cara Menambah & Mengatur Kategori Menu</div>
+      <ol class="steps">
+        <li>Masuk ke menu samping ➔ klik <strong>Menu & resep</strong>.</li>
+        <li>Di bagian atas, klik tombol <span class="btn btn-secondary">Kelola kategori</span>.</li>
+        <li><strong>Tambah Kategori Baru:</strong> Ketikkan nama kategori baru pada kolom input (contoh: <em>"Specialty Tea"</em>, <em>"Artisan Pastry"</em>, <em>"Breakfast Set"</em>) ➔ klik tombol simpan/tambah.</li>
+        <li><strong>Ubah Nama / Hapus Kategori:</strong> Pada daftar kategori di bawahnya, klik <strong>Edit</strong> untuk mengganti nama, atau klik <strong>Hapus</strong> jika kategori tidak dipakai lagi (menghapus kategori tidak menghapus menu di dalamnya).</li>
+        <li>Kategori yang aktif otomatis tampil sebagai <strong>Chip Selector</strong> cepat di halaman kasir dan filter katalog.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-title">10.2 Cara Menambah Menu Baru (Produk Katalog)</div>
+      <ol class="steps">
+        <li>Di halaman <strong>Menu & resep</strong>, klik tombol utama <span class="btn btn-primary">Tambah menu</span> (atau klik nama menu di tabel untuk edit).</li>
+        <li><strong>Nama menu:</strong> Tuliskan nama produk secara menarik (contoh: <em>Butterscotch Sea Salt Latte</em>).</li>
+        <li><strong>Harga (Rp):</strong> Masukkan harga jual resmi yang akan dibayar oleh pelanggan (contoh: <code>35000</code>).</li>
+        <li><strong>Kategori:</strong> Pilih kategori yang sesuai dari dropdown (misal: <em>Ice/Hot Coffee</em>).</li>
+        <li><strong>Status:</strong> Pilih <strong>Aktif</strong> agar langsung bisa dipesan di kasir, atau <em>Arsip</em> jika produk sedang off-season.</li>
+        <li><strong>Foto Produk (Auto-Compress):</strong> Klik area foto ➔ pilih gambar makanan/minuman dari perangkat. Sistem Halmit secara otomatis mengompresi gambar tanpa mengurangi ketajaman, sehingga layar kasir tetap super cepat.</li>
+        <li>Klik <span class="btn btn-primary">Simpan menu</span>. SKU produk dibuat otomatis oleh sistem.</li>
+      </ol>
+    </div>
+
+    <!-- TUGAS 11 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 11</span>
+      Formulasi Resep Bahan Baku (HPP) & Pilihan Varian (Add-on)
+    </div>
+
+    <div class="card">
+      <div class="card-title">11.1 Mengatur Resep Bahan Baku per Porsi (Recipe Formulation)</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Resep menghubungkan menu jual dengan bahan baku persediaan untuk pemotongan stok otomatis dan perhitungan HPP:</p>
+      <ol class="steps">
+        <li>Pada baris menu di tabel, klik tombol <span class="btn btn-secondary">Resep</span>.</li>
+        <li>Pilih bahan baku dari persediaan (contoh: <em>Biji Kopi House Blend</em>) dan masukkan takaran per porsi (contoh: <code>18</code> gram).</li>
+        <li>Klik tombol <em>Tambah bahan resep</em> untuk menambahkan bahan berikutnya:
+          <ul>
+            <li>Fresh Milk: <code>150</code> ml</li>
+            <li>Sirup Butterscotch: <code>20</code> ml</li>
+            <li>Paper Cup 8oz: <code>1</code> pcs</li>
+          </ul>
+        </li>
+        <li><strong>Estimasi HPP (Harga Pokok Penjualan):</strong> Sistem otomatis menghitung total biaya bahan modal per porsi berdasarkan harga beli bahan di inventaris.</li>
+        <li>Klik <span class="btn btn-primary">Simpan resep</span>. Setiap transaksi menu ini lunas, semua bahan di atas otomatis berkurang!</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-title">11.2 Mengatur Pilihan Tambahan & Varian (Options & Modifiers)</div>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Gunakan untuk opsi rasa, ukuran cup, atau topping tambahan:</p>
+      <ol class="steps">
+        <li>Pada baris menu di tabel, klik tombol <span class="btn btn-secondary">Opsi</span>.</li>
+        <li>Masukkan nama pilihan (contoh: <em>"Extra Shot Espresso"</em>, <em>"Ganti Oat Milk"</em>, <em>"Less Sugar"</em>).</li>
+        <li>Tentukan tambahan harga (Rp) (contoh: <code>5000</code> untuk Extra Shot, atau <code>0</code> jika tanpa biaya tambahan).</li>
+        <li><strong>Tautkan Bahan Baku (Opsional):</strong> Bila opsi ini memakai bahan tambahan, pilih bahan dan takarannya (contoh: Extra Shot memakai <code>9</code> gram Biji Kopi). Bahan ini akan ikut terpotong saat pelanggan memilih opsi tersebut di kasir!</li>
+      </ol>
+      <div class="tip-box">
+        <strong>Pengaturan Tiket Produksi:</strong> Agar kategori menu baru dicetak ke printer yang tepat (Bar vs Dapur), masuk ke menu <strong>Pengaturan</strong> ➔ di bagian <em>"Kategori untuk tiket produksi"</em>, centang printer tujuan untuk kategori tersebut.
+      </div>
+    </div>
+
+    <!-- Footer Halaman 5 -->
+    <div class="doc-footer">
+      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Halaman 5 dari 6</span>
+    </div>
+  </div>
+
+
+  <!-- ==================== HALAMAN 6 ==================== -->
+  <div class="page">
+    <div class="page-header-mini">
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span>Tugas 12, 13 & 14: Tutup Shift, Rekonsiliasi & Bantuan</span>
+    </div>
+
+    <!-- TUGAS 12 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 12</span>
+      Prosedur Darurat: Transaksi Tanpa Internet (Offline Mode)
+    </div>
+
+    <div class="card">
+      <div class="card-title">Apa yang Harus Dilakukan Saat Internet Kedai Mati?</div>
+      <div class="success-box">
+        <strong>Aplikasi Halmit POS Dilengkapi Fitur Full Offline Mode:</strong> Operasional kasir TIDAK AKAN BERHENTI meskipun koneksi Wi-Fi kedai mati mendadak!
+      </div>
+      <ol class="steps">
+        <li>Indikator status di kanan atas akan berubah warna menjadi kuning bertuliskan <strong>"Offline (X antrean)"</strong>.</li>
+        <li><strong>Tetap Layani Pelanggan Normal:</strong> Anda tetap bisa membuat pesanan, simpan tagihan, terima tunai, dan cetak struk bluetooth.</li>
+        <li><strong>PENTING:</strong> <u>JANGAN logout akun</u> dan <u>JANGAN bersihkan riwayat (clear cache) browser</u> saat offline.</li>
+        <li><strong>Saat Internet Kembali Nyala:</strong> Sistem secara otomatis mengirim seluruh antrean transaksi lokal ke cloud server (Auto-Sync). Indikator akan kembali hijau <span class="badge-pill badge-success">● Terhubung</span>.</li>
+      </ol>
+    </div>
+
+    <!-- TUGAS 13 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 13</span>
+      Prosedur Tutup Shift Kasir & Rekonsiliasi Kas (Closing SOP)
+    </div>
+
+    <div class="card">
+      <div class="card-title">Langkah Rekonsiliasi Uang Fisik Laci Kasir</div>
+      <ol class="steps">
+        <li><strong>Pastikan Tidak Ada Tagihan Menggantung:</strong> Buka tab <em>Tagihan aktif</em>, pastikan semua meja sudah dibayar atau diselesaikan.</li>
+        <li><strong>Masuk ke Menu Shift & Kas:</strong> Buka menu samping ➔ klik <strong>Shift & kas</strong>.</li>
+        <li><strong>Klik Tutup Shift:</strong> Di kanan atas layar, tekan tombol utama <span class="btn btn-primary">Tutup shift</span>.</li>
+        <li><strong>Hitung Fisik Uang Laci Kasir:</strong> Keluarkan seluruh uang kertas dan koin di laci kasir, lalu hitung totalnya secara teliti.</li>
+        <li><strong>Masukkan Kas Aktual:</strong> Ketikkan total uang fisik hasil hitungan ke kolom <strong>Kas aktual</strong>.</li>
+        <li><strong>Verifikasi Selisih Kas:</strong> Periksa baris <strong>Selisih</strong>:
+          <ul>
+            <li>Jika <strong>Rp 0 (Seimbang)</strong>: Pembukuan kasir Anda sempurna!</li>
+            <li>Jika ada selisih minus/plus: Cek kembali apakah ada nota kas keluar (beli es/galon) yang lupa dicatat.</li>
+          </ul>
+        </li>
+        <li><strong>Cetak Struk Rekap:</strong> Klik <span class="btn btn-secondary">Cetak rekap</span> untuk mencetak bukti serah terima shift sebagai arsip fisik owner/manajer.</li>
+      </ol>
+    </div>
+
+    <!-- TUGAS 14 -->
+    <div class="section-title">
+      <span class="section-badge">TUGAS 14</span>
+      Troubleshooting Kasir & Pembatalan Pesanan (Void)
+    </div>
+
+    <div class="card">
+      <div class="card-title">Solusi Kendala Lapangan & Pembatalan Pesanan</div>
+      <div class="grid-2">
+        <div style="background: #ffffff; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line);">
+          <strong>🖨️ Printer Macet / Kertas Habis:</strong>
+          <p style="margin: 2px 0 0; font-size: 7.5pt; color: var(--muted);">Buka penutup printer, pasang roll kertas baru dengan posisi menghadap ke atas. Di aplikasi buka <em>Pesanan</em> ➔ klik <em>Cetak struk</em>.</p>
+        </div>
+        <div style="background: #ffffff; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line);">
+          <strong>🚫 Pembatalan Pesanan (Void / Batal):</strong>
+          <p style="margin: 2px 0 0; font-size: 7.5pt; color: var(--muted);">Buka detail pesanan ➔ klik <em>Batalkan / kembalikan uang</em> ➔ pilih alasan pembatalan. Hak akses kasir/manajer diatur di Tim & Akses.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lembar Tanda Tangan Pelatihan -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-title" style="margin-bottom: 3px;">Lembar Verifikasi & Persetujuan Pelatihan SOP Kasir</div>
+      <div class="sign-grid">
+        <div class="sign-box">
+          <strong>KASIR / PESERTA</strong>
+          <div class="sign-space"></div>
+          <div>( .................................................. )</div>
+          <span style="color: var(--muted); font-size: 7pt;">Tanda Tangan & Nama Terang</span>
+        </div>
+        <div class="sign-box">
+          <strong>TRAINER / HEAD BAR</strong>
+          <div class="sign-space"></div>
+          <div>( .................................................. )</div>
+          <span style="color: var(--muted); font-size: 7pt;">Tanda Tangan & Nama Terang</span>
+        </div>
+        <div class="sign-box">
+          <strong>OUTLET MANAGER / OWNER</strong>
+          <div class="sign-space"></div>
+          <div>( .................................................. )</div>
+          <span style="color: var(--muted); font-size: 7pt;">Tanggal Disahkan: ___ / ___ / 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Halaman 6 -->
+    <div class="doc-footer">
+      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Halaman 6 dari 6</span>
     </div>
   </div>
 
@@ -738,37 +1034,25 @@ const htmlContent = `<!DOCTYPE html>
 </html>
 `;
 
-// Paths
-const htmlFilePath = path.join(rootDir, 'scripts/manual-book.html');
-const pdfOutputPath = path.join(rootDir, 'MANUAL_BOOK_HALMIT_POS.pdf');
-const webDocsDir = path.join(rootDir, 'apps/web/public/docs');
-const webPdfPath = path.join(webDocsDir, 'MANUAL_BOOK_HALMIT_POS.pdf');
-const artifactDir = '/Users/definiteuxd/.gemini/antigravity/brain/b77c7442-40c3-4537-94bb-b38dc4b69393';
-const artifactPdfPath = path.join(artifactDir, 'MANUAL_BOOK_HALMIT_POS.pdf');
+const htmlPath = path.join(rootDir, 'scripts/manual-book.html');
+const pdfPath = path.join(rootDir, 'MANUAL_BOOK_HALMIT_POS.pdf');
+const publicPdfPath = path.join(rootDir, 'apps/web/public/images/MANUAL_BOOK_HALMIT_POS.pdf');
+const docsPdfPath = path.join(rootDir, 'apps/web/public/docs/MANUAL_BOOK_HALMIT_POS.pdf');
 
-// Ensure directory exists
-if (!fs.existsSync(webDocsDir)) {
-  fs.mkdirSync(webDocsDir, { recursive: true });
+fs.writeFileSync(htmlPath, htmlContent, 'utf-8');
+console.log('HTML manual book written to:', htmlPath);
+
+const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+if (fs.existsSync(chromePath)) {
+  console.log('Generating PDF via Google Chrome headless...');
+  const cmd = `"${chromePath}" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="${pdfPath}" "${htmlPath}"`;
+  execSync(cmd, { stdio: 'inherit' });
+  console.log('PDF successfully generated at:', pdfPath);
+
+  fs.copyFileSync(pdfPath, publicPdfPath);
+  fs.copyFileSync(pdfPath, docsPdfPath);
+  console.log('PDF copied to public web images and docs directories.');
+} else {
+  console.error('Chrome executable not found at:', chromePath);
 }
-
-// Write HTML
-fs.writeFileSync(htmlFilePath, htmlContent, 'utf-8');
-console.log('HTML generated at:', htmlFilePath);
-
-// Generate PDF via Google Chrome Headless
-const chromeBinary = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const chromeCmd = `"${chromeBinary}" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="${pdfOutputPath}" "${htmlFilePath}"`;
-
-console.log('Generating PDF via Chrome...');
-execSync(chromeCmd, { stdio: 'pipe' });
-
-// Copy to web public and artifact dir
-fs.copyFileSync(pdfOutputPath, webPdfPath);
-if (fs.existsSync(artifactDir)) {
-  fs.copyFileSync(pdfOutputPath, artifactPdfPath);
-}
-
-const stats = fs.statSync(pdfOutputPath);
-console.log(`PDF successfully created: ${pdfOutputPath} (${Math.round(stats.size / 1024)} KB)`);
-console.log(`Web public path: ${webPdfPath}`);
-console.log(`Artifact path: ${artifactPdfPath}`);
