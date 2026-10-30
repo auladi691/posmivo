@@ -202,26 +202,49 @@ export function Catalog() {
         )}
       </Heading>
       <ErrorLine error={error} />
-      <div className="toolbar">
+      <div
+        className="tabs categoryChips"
+        role="tablist"
+        aria-label="Filter kategori menu"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={categoryFilter === ''}
+          className={categoryFilter === '' ? 'selected' : ''}
+          onClick={() => setCategoryFilter('')}
+        >
+          Semua kategori
+        </button>
+        {(data?.categories ?? []).map((c: Row) => (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === c.id}
+            className={categoryFilter === c.id ? 'selected' : ''}
+            onClick={() => setCategoryFilter(c.id)}
+          >
+            {c.name}
+          </button>
+        ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={categoryFilter === '__none__'}
+          className={categoryFilter === '__none__' ? 'selected' : ''}
+          onClick={() => setCategoryFilter('__none__')}
+        >
+          Tanpa kategori
+        </button>
+      </div>
+      <div className="toolbar catalogToolbar">
         <input
           aria-label="Cari menu"
           placeholder="Cari nama atau SKU…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <SelectControl
-          aria-label="Filter kategori"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-        >
-          <option value="">Semua kategori</option>
-          {(data?.categories ?? []).map((c: Row) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-          <option value="__none__">Tanpa kategori</option>
-        </SelectControl>
         <span className="muted">{products.length} produk</span>
       </div>
       <Table

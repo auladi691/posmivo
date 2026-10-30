@@ -38,6 +38,7 @@ export const defaultRolePermissions: Record<Role, readonly Permission[]> = {
     'orders.create',
     'sales.create',
     'sales.discount',
+    'sales.void',
   ],
   staff: ['catalog.read', 'inventory.read'],
   waiter: ['catalog.read', 'inventory.read', 'orders.create'],

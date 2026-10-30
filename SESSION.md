@@ -1,5 +1,16 @@
 # Catatan sesi POS
 
+## Penyempurnaan UI, pembatalan pesanan kasir, chip kategori, dan rekap shift inline — 30 Oktober 2026 malam
+
+Menindaklanjuti masukan pengguna:
+1. Label tombol aksi di kartu dan popup tagihan aktif diseragamkan menjadi ringkas: `Bayar` (tidak lagi memakai "Lanjutkan bayar").
+2. Gaya scroll tabel seluruh halaman (Menu & resep, Pesanan, Riwayat shift, Laporan) diselaraskan dengan halaman Persediaan: area atas (heading, filter, pencarian) tetap rapi dan diam di atas, scroll hanya berjalan di dalam tabel dengan header kolom (`th`) yang sticky di atas.
+3. Filter kategori di halaman Menu & resep diubah dari dropdown `<select>` menjadi pemilih chip/kapsul horizontal (`.categoryChips`) yang mudah disentuh dengan satu ketukan.
+4. Rekap Shift & kas aktif kini ditampilkan langsung (*inline*) di halaman tanpa popup modal, memanfaatkan ruang bawah halaman yang sebelumnya kosong secara informatif.
+5. Bentuk input pencarian (`.toolbar input`), chip filter, dan tab diseragamkan menjadi kapsul/pill yang konsisten di seluruh aplikasi.
+6. Akses pembatalan kasir: role `cashier` kini diberikan izin `sales.void` dan tombol pembatalan pesanan belum dibayar ditambahkan di menu Pesanan (`Orders`).
+7. Logo dan QRIS diverifikasi sudah berada di Pengaturan (Informasi kedai & Akun pembayaran), sedangkan foto menu diunggah melalui Menu & resep.
+
 ## Self-hosted gambar menu, kesiapan offline, dan rilis live — 30 Oktober 2026 malam
 
 Menindaklanjuti masukan pengguna terkait gambar produk yang rusak karena ketergantungan CDN eksternal Gojek:

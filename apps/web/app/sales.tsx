@@ -1115,7 +1115,7 @@ export function Cashier() {
                         disabled={busy || !!pending}
                         onClick={() => payTable(order)}
                       >
-                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                        Bayar
                       </button>
                     )}
                   </>
@@ -1224,7 +1224,7 @@ export function Cashier() {
                           payTable(order);
                         }}
                       >
-                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                        Bayar
                       </button>
                     )}
                   </>
@@ -1842,7 +1842,7 @@ export function Cashier() {
   );
 }
 export function Orders() {
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 10000);
   const { can, has, changed, me } = useApp();
   const operational = ['staff', 'waiter'].includes(me.user.role);
@@ -1916,9 +1916,41 @@ export function Orders() {
                 )[o.fulfillment]}
           </button>
         )}
+      {activeOrder(o) &&
+        o.status === 'open' &&
+        Number(o.paid_total ?? 0) === 0 &&
+        can('sales.create') && (
+          <button
+            type="button"
+            className="cancelOrderBtn"
+            disabled={updating === o.id}
+            onClick={() => {
+              confirm({
+                title: `Batalkan pesanan ${
+                  o.table_number ? `Meja ${o.table_number}` : o.order_number
+                }?`,
+                description:
+                  'Pesanan yang belum dibayar ini akan dibatalkan.',
+                actionLabel: 'Batalkan pesanan',
+                successMessage: 'Pesanan dibatalkan.',
+                action: async () => {
+                  setUpdating(o.id);
+                  try {
+                    await api(`/table-orders/${o.id}/cancel`, 'POST', {});
+                    changed();
+                  } finally {
+                    setUpdating('');
+                  }
+                },
+              });
+            }}
+          >
+            Batalkan pesanan
+          </button>
+        )}
       {o.status === 'paid' && (can('sales.void') || can('sales.refund')) && (
-        <button onClick={() => setSelected(o)}>
-          Batalkan / kembalikan uang
+        <button type="button" onClick={() => setSelected(o)}>
+          {can('sales.refund') ? 'Batalkan / kembalikan uang' : 'Batalkan transaksi'}
         </button>
       )}
     </div>
@@ -2258,13 +2290,7 @@ export function Orders() {
 const shiftPaymentSource = (payment: Row) =>
   paymentSourceLabel(payment.method, payment.provider_name || '');
 
-function ShiftDetail({
-  shiftId,
-  onClose,
-}: {
-  shiftId: string;
-  onClose: () => void;
-}) {
+function ShiftReportView({ shiftId }: { shiftId: string }) {
   const { data, error } = useData(`/shifts/${shiftId}`);
   const print = () => {
     const cleanup = () => document.body.classList.remove('printShiftDetail');
@@ -2275,188 +2301,199 @@ function ShiftDetail({
   const summary = data?.summary;
   const shift = data?.shift;
   const variance = Number(summary?.variance ?? 0);
+  if (error) return <ErrorLine error={error} />;
+  if (!data) return <p role="status">Memuat rekap shift…</p>;
+
+  return (
+    <div className="shiftPrintArea">
+      <div className="shiftPrintHeading">
+        <div>
+          <span className="eyebrow">Rekap shift {shift.closed_at ? '' : 'aktif'}</span>
+          <h2>{shift.display_name}</h2>
+          <p className="muted">
+            {shift.outlet_name} · {date(shift.opened_at)}
+            {shift.closed_at
+              ? ` sampai ${date(shift.closed_at)}`
+              : ' · Sedang berjalan'}
+          </p>
+        </div>
+        <button type="button" className="printActions" onClick={print}>
+          Cetak rekap
+        </button>
+      </div>
+
+      <div className="shiftSummaryGrid">
+        <SummaryCard
+          title="Total penerimaan"
+          icon="revenue"
+          value={rupiah(summary.paidTotal)}
+          detail={`${summary.paidOrders} transaksi dibayar`}
+        />
+        <SummaryCard
+          title="Menu terjual"
+          icon="orders"
+          value={`${summary.soldQuantity}`}
+          detail={`${summary.refundedQuantity} item direfund`}
+        />
+        <SummaryCard
+          title="Selisih kas"
+          icon="cash"
+          value={shift.closed_at ? rupiah(variance) : 'Shift aktif'}
+          detail={
+            shift.closed_at
+              ? variance === 0
+                ? 'Kas sesuai'
+                : variance > 0
+                  ? 'Kas lebih'
+                  : 'Kas kurang'
+              : `Kas seharusnya ${rupiah(summary.expectedCash)}`
+          }
+        />
+      </div>
+
+      <div className="shiftDetailGrid">
+        <section className="shiftDetailSection">
+          <h3>Detail shift</h3>
+          <dl className="valueList">
+            <div>
+              <dt>Petugas</dt>
+              <dd>{shift.display_name}</dd>
+            </div>
+            <div>
+              <dt>Outlet</dt>
+              <dd>{shift.outlet_name}</dd>
+            </div>
+            <div>
+              <dt>Mulai</dt>
+              <dd>{date(shift.opened_at)}</dd>
+            </div>
+            <div>
+              <dt>Selesai</dt>
+              <dd>
+                {shift.closed_at ? date(shift.closed_at) : 'Masih aktif'}
+              </dd>
+            </div>
+            <div>
+              <dt>Transaksi refund / batal</dt>
+              <dd>
+                {summary.refundedOrders} / {summary.voidedOrders}
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section className="shiftDetailSection">
+          <h3>Rekonsiliasi tunai</h3>
+          <dl className="valueList">
+            <div>
+              <dt>Kas awal</dt>
+              <dd>{rupiah(shift.opening_cash)}</dd>
+            </div>
+            <div>
+              <dt>Pembayaran tunai</dt>
+              <dd>{rupiah(summary.cashSales)}</dd>
+            </div>
+            <div>
+              <dt>Refund tunai</dt>
+              <dd>{rupiah(summary.cashRefunds)}</dd>
+            </div>
+            <div>
+              <dt>Kas masuk / keluar</dt>
+              <dd>{rupiah(summary.movementTotal)}</dd>
+            </div>
+            <div className="valueTotal">
+              <dt>Kas seharusnya</dt>
+              <dd>{rupiah(summary.expectedCash)}</dd>
+            </div>
+            <div>
+              <dt>Kas aktual</dt>
+              <dd>
+                {summary.actualCash === null
+                  ? 'Belum dihitung'
+                  : rupiah(summary.actualCash)}
+              </dd>
+            </div>
+            <div
+              className={variance === 0 ? 'valueTotal' : 'valueVariance'}
+            >
+              <dt>Selisih</dt>
+              <dd>
+                {summary.variance === null ? '—' : rupiah(summary.variance)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section className="shiftDetailSection spaced">
+        <div className="sectionTitle">
+          <div>
+            <h3>Sumber pembayaran</h3>
+            <p className="muted">
+              Dana dipisahkan per akun tujuan, termasuk QRIS dan EDC.
+            </p>
+          </div>
+        </div>
+        <Table
+          rows={data.payments}
+          empty="Belum ada pembayaran pada shift ini"
+          columns={[
+            { label: 'Kanal', render: (p) => badge(p.method) },
+            { label: 'Sumber dana', render: shiftPaymentSource },
+            { label: 'Transaksi', render: (p) => p.count },
+            { label: 'Penerimaan', render: (p) => rupiah(p.total) },
+            { label: 'Refund', render: (p) => rupiah(p.refunded_total) },
+          ]}
+        />
+      </section>
+
+      <section className="shiftDetailSection spaced">
+        <h3>Produk terjual</h3>
+        <Table
+          rows={data.products}
+          empty="Belum ada produk terjual pada shift ini"
+          columns={[
+            { label: 'Menu', render: (p) => p.name },
+            {
+              label: 'Terjual',
+              render: (p) => Number(p.sold_quantity),
+            },
+            {
+              label: 'Direfund',
+              render: (p) => Number(p.refunded_quantity),
+            },
+            { label: 'Nilai', render: (p) => rupiah(p.total) },
+          ]}
+        />
+      </section>
+
+      <section className="shiftDetailSection spaced">
+        <h3>Kas masuk / keluar</h3>
+        <Table
+          rows={data.cashMovements}
+          empty="Tidak ada kas masuk atau keluar"
+          columns={[
+            { label: 'Waktu', render: (m) => date(m.created_at) },
+            { label: 'Petugas', render: (m) => m.display_name },
+            { label: 'Alasan', render: (m) => m.reason },
+            { label: 'Nominal', render: (m) => rupiah(m.amount) },
+          ]}
+        />
+      </section>
+      {shift.note && <p className="shiftNote">Catatan: {shift.note}</p>}
+    </div>
+  );
+}
+
+function ShiftDetail({
+  shiftId,
+  onClose,
+}: {
+  shiftId: string;
+  onClose: () => void;
+}) {
   return (
     <Modal title="Detail shift" className="shiftDetailModal" onClose={onClose}>
-      <ErrorLine error={error} />
-      {!data && !error && <p role="status">Memuat rekap shift…</p>}
-      {data && (
-        <div className="shiftPrintArea">
-          <div className="shiftPrintHeading">
-            <div>
-              <span className="eyebrow">Rekap shift</span>
-              <h2>{shift.display_name}</h2>
-              <p className="muted">
-                {shift.outlet_name} · {date(shift.opened_at)}
-                {shift.closed_at
-                  ? ` sampai ${date(shift.closed_at)}`
-                  : ' · Aktif'}
-              </p>
-            </div>
-            <button className="printActions" onClick={print}>
-              Cetak rekap
-            </button>
-          </div>
-
-          <div className="shiftSummaryGrid">
-            <SummaryCard
-              title="Total penerimaan"
-              icon="revenue"
-              value={rupiah(summary.paidTotal)}
-              detail={`${summary.paidOrders} transaksi dibayar`}
-            />
-            <SummaryCard
-              title="Menu terjual"
-              icon="orders"
-              value={`${summary.soldQuantity}`}
-              detail={`${summary.refundedQuantity} item direfund`}
-            />
-            <SummaryCard
-              title="Selisih kas"
-              icon="cash"
-              value={shift.closed_at ? rupiah(variance) : 'Shift aktif'}
-              detail={
-                shift.closed_at
-                  ? variance === 0
-                    ? 'Kas sesuai'
-                    : variance > 0
-                      ? 'Kas lebih'
-                      : 'Kas kurang'
-                  : `Kas seharusnya ${rupiah(summary.expectedCash)}`
-              }
-            />
-          </div>
-
-          <div className="shiftDetailGrid">
-            <section className="shiftDetailSection">
-              <h3>Detail shift</h3>
-              <dl className="valueList">
-                <div>
-                  <dt>Petugas</dt>
-                  <dd>{shift.display_name}</dd>
-                </div>
-                <div>
-                  <dt>Outlet</dt>
-                  <dd>{shift.outlet_name}</dd>
-                </div>
-                <div>
-                  <dt>Mulai</dt>
-                  <dd>{date(shift.opened_at)}</dd>
-                </div>
-                <div>
-                  <dt>Selesai</dt>
-                  <dd>
-                    {shift.closed_at ? date(shift.closed_at) : 'Masih aktif'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Transaksi refund / batal</dt>
-                  <dd>
-                    {summary.refundedOrders} / {summary.voidedOrders}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-            <section className="shiftDetailSection">
-              <h3>Rekonsiliasi tunai</h3>
-              <dl className="valueList">
-                <div>
-                  <dt>Kas awal</dt>
-                  <dd>{rupiah(shift.opening_cash)}</dd>
-                </div>
-                <div>
-                  <dt>Pembayaran tunai</dt>
-                  <dd>{rupiah(summary.cashSales)}</dd>
-                </div>
-                <div>
-                  <dt>Refund tunai</dt>
-                  <dd>{rupiah(summary.cashRefunds)}</dd>
-                </div>
-                <div>
-                  <dt>Kas masuk / keluar</dt>
-                  <dd>{rupiah(summary.movementTotal)}</dd>
-                </div>
-                <div className="valueTotal">
-                  <dt>Kas seharusnya</dt>
-                  <dd>{rupiah(summary.expectedCash)}</dd>
-                </div>
-                <div>
-                  <dt>Kas aktual</dt>
-                  <dd>
-                    {summary.actualCash === null
-                      ? 'Belum dihitung'
-                      : rupiah(summary.actualCash)}
-                  </dd>
-                </div>
-                <div
-                  className={variance === 0 ? 'valueTotal' : 'valueVariance'}
-                >
-                  <dt>Selisih</dt>
-                  <dd>
-                    {summary.variance === null ? '—' : rupiah(summary.variance)}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-          </div>
-
-          <section className="shiftDetailSection spaced">
-            <div className="sectionTitle">
-              <div>
-                <h3>Sumber pembayaran</h3>
-                <p className="muted">
-                  Dana dipisahkan per akun tujuan, termasuk QRIS dan EDC.
-                </p>
-              </div>
-            </div>
-            <Table
-              rows={data.payments}
-              empty="Belum ada pembayaran pada shift ini"
-              columns={[
-                { label: 'Kanal', render: (p) => badge(p.method) },
-                { label: 'Sumber dana', render: shiftPaymentSource },
-                { label: 'Transaksi', render: (p) => p.count },
-                { label: 'Penerimaan', render: (p) => rupiah(p.total) },
-                { label: 'Refund', render: (p) => rupiah(p.refunded_total) },
-              ]}
-            />
-          </section>
-
-          <section className="shiftDetailSection spaced">
-            <h3>Produk terjual</h3>
-            <Table
-              rows={data.products}
-              empty="Belum ada produk terjual pada shift ini"
-              columns={[
-                { label: 'Menu', render: (p) => p.name },
-                {
-                  label: 'Terjual',
-                  render: (p) => Number(p.sold_quantity),
-                },
-                {
-                  label: 'Direfund',
-                  render: (p) => Number(p.refunded_quantity),
-                },
-                { label: 'Nilai', render: (p) => rupiah(p.total) },
-              ]}
-            />
-          </section>
-
-          <section className="shiftDetailSection spaced">
-            <h3>Kas masuk / keluar</h3>
-            <Table
-              rows={data.cashMovements}
-              empty="Tidak ada kas masuk atau keluar"
-              columns={[
-                { label: 'Waktu', render: (m) => date(m.created_at) },
-                { label: 'Petugas', render: (m) => m.display_name },
-                { label: 'Alasan', render: (m) => m.reason },
-                { label: 'Nominal', render: (m) => rupiah(m.amount) },
-              ]}
-            />
-          </section>
-          {shift.note && <p className="shiftNote">Catatan: {shift.note}</p>}
-        </div>
-      )}
+      <ShiftReportView shiftId={shiftId} />
     </Modal>
   );
 }
@@ -2542,39 +2579,7 @@ export function Shifts() {
       {view === 'current' ? (
         active ? (
           <section className="shiftCurrentPanel">
-            <div className="sectionTitle">
-              <div>
-                <h2>Shift aktif</h2>
-                <p className="muted">
-                  Dibuka {active.display_name} · {date(active.opened_at)}
-                </p>
-              </div>
-              <button onClick={() => setSelectedShiftId(active.id)}>
-                Lihat rekap sementara
-              </button>
-            </div>
-            <div className="metrics">
-              <SummaryCard
-                title="Kas awal"
-                icon="cash"
-                value={rupiah(active.opening_cash)}
-              />
-              <SummaryCard
-                title="Penjualan tunai"
-                icon="revenue"
-                value={rupiah(active.cash_sales)}
-              />
-              <SummaryCard
-                title="Kas seharusnya"
-                icon="cash"
-                value={rupiah(
-                  Number(active.opening_cash) +
-                    Number(active.cash_sales) +
-                    Number(active.cash_movements),
-                )}
-                detail="Kas awal + penjualan tunai + kas masuk/keluar"
-              />
-            </div>
+            <ShiftReportView shiftId={active.id} />
           </section>
         ) : (
           <Empty

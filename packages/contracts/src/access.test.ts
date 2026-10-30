@@ -13,7 +13,7 @@ describe('default access policy', () => {
   it('allows cashier discounts without granting reversal or management access', () => {
     expect(roleHasPermission('cashier', 'sales.create')).toBe(true);
     expect(roleHasPermission('cashier', 'sales.discount')).toBe(true);
-    expect(roleHasPermission('cashier', 'sales.void')).toBe(false);
+    expect(roleHasPermission('cashier', 'sales.void')).toBe(true);
     expect(roleHasPermission('cashier', 'sales.refund')).toBe(false);
     expect(roleHasPermission('cashier', 'catalog.manage')).toBe(false);
     expect(roleHasPermission('cashier', 'inventory.manage')).toBe(false);
