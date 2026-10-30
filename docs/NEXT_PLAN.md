@@ -1,8 +1,25 @@
 # Rencana pekerjaan berikutnya
 
+## Prioritas setelah reset — 31 Oktober 2026
+
+Reset produksi selesai; data lokal pengembangan tetap terpisah. Gunakan live `https://pos.43.173.41.177.sslip.io/`. Kode aplikasi terbaru `9153ebc`; APK native tidak berubah. Urutan sebelum reset di bawah hanya riwayat.
+
+1. Tutup/buka APK dan login ulang dengan salah satu dari tiga akun yang dipertahankan.
+2. Isi kategori dan menu/foto/harga secara manual.
+3. Isi bahan Bar/Dapur, satuan, harga pokok, resep, stok fisik awal dan tanggal penerimaan.
+4. Atur pajak/diskon serta unggah QRIS/tambah akun EDC bila akan digunakan. Saat ini QRIS nonaktif dan akun nontunai kosong; tunai tetap tersedia.
+5. Petakan kategori baru ke Bar/Dapur dan aktifkan kembali cetak otomatis produksi. Koneksi printer serta cetak otomatis pelanggan dipertahankan.
+6. Periksa koneksi lewat tes printer, lalu buka shift dengan kas awal dan mulai transaksi operasional. Jangan membuat transaksi demo lagi tanpa keputusan pemilik.
+
+Backup server dan Mac telah diverifikasi dan diuji pemulihannya. Rincian hasil/jumlah data: [Reset operasional](RESET_OPERASIONAL_2026-10-31.md#hasil-pelaksanaan).
+
+## Perubahan cakupan reset — 31 Oktober 2026
+
+Pengguna meminta reset katalog beserta foto/harga/kategori, resep, seluruh bahan dan atributnya, pajak, diskon, QRIS/EDC, serta akun selain **Aldi Owner, Aldi Manager, Aldi Cashier**. Pilihan Kasir telah dikonfirmasi: Aldi Cashier dipertahankan, Aldi 2 tidak. Ini menggantikan daftar retensi katalog dan seluruh akun pada rencana 26–30 Oktober di bawah. Identitas/logo outlet, meja, aplikasi dan koneksi printer dipertahankan; pemetaan kategori printer diisi ulang. **Sudah dijalankan di live pada 31 Oktober 2026 pukul 01.42 WIB; jangan diulang.** Cakupan, urutan, pengamanan dan estimasi terbaru: [Reset awal operasional](RESET_OPERASIONAL_2026-10-31.md). Setelah reset perlu memasukkan ulang master data sebelum berjualan.
+
 Pembaruan: 30 Oktober 2026, Asia/Jakarta. Checkpoint utama: [sesi lengkap](SESSION_CHECKPOINT_2026-10-30.md). Bagian rencana lama di bawah disimpan sebagai riwayat dan tidak mengalahkan keputusan terbaru berikut.
 
-## Urutan yang berlaku sekarang
+## Riwayat urutan sebelum reset (30 Oktober 2026)
 
 Rilis main/live sudah selesai pada kode aplikasi `9c05d14f`; header dan Ringkasan terbaru ikut dirilis. Login ulang pengguna masih diperlukan untuk pemeriksaan visual terautentikasi live.
 

@@ -1,3 +1,10 @@
+# Reset produksi selesai — 31 Oktober 2026 pukul 01.42 WIB
+
+Reset dijalankan setelah instruksi eksplisit pengguna. Backup final database/aset/config privat tersimpan di server dan Mac, uji restore penuh dan rehearsal pembersihan lulus. Produksi sekarang menyisakan Aldi Owner, Aldi Manager dan Aldi Cashier; kredensial/PIN tidak berubah. Menu/kategori/resep/bahan/transaksi/shift/antrean kosong, pajak nol, diskon serta QRIS/EDC dibersihkan, satu audit reset baru disimpan. Identitas, 50 meja dan koneksi/perangkat printer dipertahankan; Bar/Dapur auto-print sementara nonaktif sampai kategori baru dipetakan, auto-print pelanggan tetap aktif. Semua sesi lama diakhiri. Kode `9153ebc` main/live menambahkan pembersihan draft/offline/cache sekali pada login sesudah reset, sambil menjaga profil printer. 150 tes web, 88 tes API dengan PostgreSQL terisolasi, build lokal/VPS dan paritas 130 sumber runtime lulus. Health/readiness/halaman HTTPS 200; halaman PIN live tampil. Database lokal tidak direset; APK tidak perlu instal ulang, cukup tutup/buka dan login ulang. Rincian backup dan hitungan di [laporan reset](docs/RESET_OPERASIONAL_2026-10-31.md#hasil-pelaksanaan). Berikutnya pengguna mengisi data operasional manual.
+
+## Riwayat penetapan cakupan reset — 31 Oktober 2026
+Pengguna memperluas reset ke katalog/foto/harga/kategori, resep, bahan dan seluruh atribut, pajak, diskon serta QRIS/EDC. Akun yang dipertahankan hanya Aldi Owner, Aldi Manager dan Aldi Cashier; pilihan Kasir dikonfirmasi setelah pemeriksaan baca saja database live menemukan Aldi Cashier dan Aldi 2. Rencana terperinci ada di [RESET_OPERASIONAL_2026-10-31.md](docs/RESET_OPERASIONAL_2026-10-31.md); NEXT_PLAN diberi penanda yang menggantikan cakupan lama. Pada tahap perencanaan tersebut belum mengubah data produksi; pelaksanaannya telah selesai seperti dicatat di atas. Setelah reset, perlu input ulang data operasional; waktu pengisian master data tidak termasuk estimasi reset.
+
 # Catatan sesi POS
 
 ## Penyempurnaan UI, pembatalan pesanan kasir, chip kategori, dan rekap shift inline — 30 Oktober 2026 malam
