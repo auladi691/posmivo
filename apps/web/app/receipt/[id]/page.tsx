@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from '../../select-control';
 import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
@@ -146,7 +147,7 @@ export default function Receipt({
           </button>
         )}
         {isProductionTicket && routing.productionPrintMode === 'stations' && (
-          <select
+          <SelectControl
             aria-label="Tujuan tiket produksi"
             value={effectiveProductionTarget}
             onChange={(event) =>
@@ -158,7 +159,7 @@ export default function Receipt({
                 {printTargetLabels[target]}
               </option>
             ))}
-          </select>
+          </SelectControl>
         )}
         <a href="/">Kembali ke kedai</a>
       </div>

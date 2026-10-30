@@ -113,6 +113,8 @@ Implementasi dan bukti tablet: [Ringkasan sesuai referensi 30 Oktober](SUMMARY_R
 
 ## Meja dan tamu di kasir
 
+Penyesuaian lokal 30 Oktober: Daftar menu dan Tagihan aktif memakai pemilih tampilan di atas katalog, dengan jumlah tagihan selalu terlihat. Daftar tagihan menggantikan katalog dalam panel kiri; keranjang tetap di kanan dan tidak dibersihkan ketika berpindah. Daftar tagihan bergulir mandiri. Kartu memuat meja/pelanggan, durasi sejak created_at asli, jumlah item, total/sisa dan tindakan. Durasi diperbarui setiap menit tanpa request API tambahan; perubahan item tidak mereset durasi. Tambah menu dan Bayar berada pada baris utama, Diskon/Cetak/Batalkan pada baris kedua, target minimal 44px. Belum dirilis; [rincian dan bukti](OPEN_BILLS_2026-10-30.md).
+
 - Untuk makan di sini, dua pemicu ringkas berada di atas daftar pesanan: meja dan jumlah tamu. Ikon meja/orang membedakan dua konteks, chevron menandai dialog pemilihan. Tinggi kontrol 48px menjaga penggunaan tablet tanpa menaruh dua form besar di footer.
 - Dialog meja sepenuhnya berupa grid pilihan, tanpa input ketik. Nomor 1 sampai jumlah meja berasal dari Pengaturan, dengan nilai awal 50 sesuai keputusan operasional terbaru. Grid memakai lima kolom di tablet/desktop dan tiga kolom di layar kecil. Status tagihan aktif berasal dari API; jangan menyamakannya dengan status meja fisik kosong/terisi.
 - Pemilihan meja aktif mengambil jumlah tamunya ketika berganti meja. Memilih kembali meja yang sama mempertahankan jumlah tamu yang sedang disunting. Backend tetap menerima total tamu, bukan angka tambahan.

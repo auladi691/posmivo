@@ -1,5 +1,19 @@
 # Catatan sesi POS
 
+## Tagihan aktif: grid 3 kolom, preview menu dan popup detail — 30 Oktober 2026 malam
+
+Menindaklanjuti masukan pengguna pada kasir:
+1. Grid kartu tagihan aktif diubah menjadi 3 kolom (`repeat(3, minmax(0, 1fr))`) sehingga ukuran kartu lebih proporsional pada tablet kasir dan tidak terlalu besar.
+2. Preview menu yang dipesan (nama menu dan kuantitas, format `1× Kopi Susu`) ditampilkan langsung di dalam kartu sehingga kasir dapat langsung melihat pesanan meja.
+3. Tombol berdesakan di depan kartu (sebelumnya 5 tombol) disederhanakan menjadi 2 tombol bersih: `[Detail]` dan `[Bayar]`. Tombol `[Detail]` atau mengetuk preview menu membuka Popup Modal Detail Tagihan yang memuat rincian lengkap seluruh item pesanan, rincian biaya (subtotal, diskon, pajak, layanan, total, sisa), serta menampung seluruh tombol aksi operasional: `[Batalkan tagihan]`, `[Ubah diskon]`, `[Cetak ▾]`, `[Tambah menu]`, dan `[Bayar]`.
+4. Kategori menu kasir diubah menjadi filter pill murni tanpa icon. Tampilan lebih rapi, modern, hemat ruang horizontal, dan konsisten untuk semua kategori bawaan maupun kategori baru yang dibuat pengguna.
+
+147 tes web (termasuk 12 tes `open-bills.test.tsx`), typecheck monorepo, dan build produksi Next.js lulus. Server lokal localhost:3000 telah diperbarui.
+
+## Tagihan aktif dan durasi — 30 Oktober 2026
+
+Selesai di lokal, belum commit/push/deploy. Pemilih Daftar menu / Tagihan aktif (jumlah) berada di atas katalog; panel tagihan terpisah menggantikan katalog tanpa menghilangkan keranjang. Durasi berasal dari created_at pertama, diperbarui per menit dan saat kembali foreground, tanpa request tambahan. Kartu menunjukkan total/sisa pembayaran dan seluruh akses tindakan lama. 140 tes web, TypeScript dan build produksi lulus. Browser 1024×768, 960×600, 768×1024 tanpa overflow; keranjang dan tombol Bayar tetap dalam viewport, daftar bergulir mandiri. Bayar/Diskon menuju meja yang benar dibuka lalu ditutup tanpa menyimpan; keranjang uji ditambah/dihapus untuk memeriksa perpindahan tampilan. Tidak membuat transaksi atau mencetak. [Rincian](docs/OPEN_BILLS_2026-10-30.md). Ringkasan live sesudah pengguna login sudah terlihat sebagai Pemilik pada 20.29: lima aktivitas, tiga menu, kontrol segmented dan tanpa keterangan Hari ini belum lengkap. Popup detail live belum diuji karena pengguna kemudian berpindah ke kasir; pengujiannya tersedia di lokal.
+
 ## Rilis main dan live — 30 Oktober 2026
 
 Perubahan Ringkasan terbaru sudah di-commit/push pada `9c05d14f` dan dirilis ke VPS. Termasuk perubahan nama/peran header yang sebelumnya tertinggal dari main. Build produksi VPS, health/readiness, 11 aset dan paritas source SHA-256 lulus; environment dan hash build API tidak berubah. Backup privat `/home/ubuntu/backups/summary-9c05d14f` tersedia. Sebelum/sesudah tetap 31 pesanan/35 pembayaran/65 item/62 bahan/271 pergerakan stok. Tidak migrasi/reset atau mengubah printer/APK. Tab live dimuat ulang tetapi kembali ke PIN; pengguna diminta login ulang, sehingga pemeriksaan visual terautentikasi live masih pending. APK 0.2.5 cukup refresh. Commit dokumentasi berikutnya hanya mencatat hasil rilis. Direktori penjualan dan flow-screenshots tidak dimasukkan karena di luar perubahan ini. [Rincian](docs/SUMMARY_REFERENCE_2026-10-30.md). Bagian lokal/belum dirilis di bawah merupakan riwayat sebelum rilis ini.

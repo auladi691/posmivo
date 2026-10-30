@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'halmit-static-v1';
-const IMAGE_CACHE = 'halmit-images-v1';
+const STATIC_CACHE = 'halmit-static-v2';
+const IMAGE_CACHE = 'halmit-images-v2';
 const MANAGED_CACHES = new Set([STATIC_CACHE, IMAGE_CACHE]);
 
 self.addEventListener('install', () => self.skipWaiting());

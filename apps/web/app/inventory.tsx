@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, date, number, Row, today } from './lib';
 import {
@@ -33,7 +34,7 @@ function AreaFilter({
   return (
     <label className="inventoryFilter">
       <span className="srOnly">Area bahan</span>
-      <select
+      <SelectControl
         aria-label="Area bahan"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -42,7 +43,7 @@ function AreaFilter({
         <option value="bar">Bar</option>
         <option value="kitchen">Dapur</option>
         <option value="unassigned">Belum diatur</option>
-      </select>
+      </SelectControl>
     </label>
   );
 }
@@ -168,7 +169,7 @@ export function Inventory() {
             <AreaFilter value={area} onChange={setArea} />
             <label className="inventoryFilter">
               <span className="srOnly">Kondisi stok</span>
-              <select
+              <SelectControl
                 aria-label="Kondisi stok"
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
@@ -178,7 +179,7 @@ export function Inventory() {
                 <option value="empty">Habis</option>
                 <option value="expired">Kedaluwarsa</option>
                 <option value="archived">Diarsipkan</option>
-              </select>
+              </SelectControl>
             </label>
             {filtered && <button onClick={reset}>Reset filter</button>}
           </div>
@@ -792,7 +793,7 @@ function InventoryHistory({
             setPage(1);
           }}
         />
-        <select
+        <SelectControl
           aria-label="Jenis aktivitas"
           value={type}
           onChange={(e) => {
@@ -806,7 +807,7 @@ function InventoryHistory({
               {label}
             </option>
           ))}
-        </select>
+        </SelectControl>
         {isFiltered && <button onClick={reset}>Reset filter</button>}
       </div>
       <div className="inventoryPeriod">

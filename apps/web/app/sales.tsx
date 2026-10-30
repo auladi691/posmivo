@@ -11,6 +11,8 @@ import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
+import { OpenBills } from './open-bills';
+import billStyles from './open-bills.module.css';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import {
   calculateDiscount,
@@ -40,26 +42,6 @@ import {
   removeOfflineOrder,
   retryOfflineOrder,
 } from './offline-queue';
-
-function CategoryIcon({ name = '' }: { name?: string }) {
-  const label = name.toLowerCase();
-  const path = !name
-    ? 'M4 17h16M6 15a6 6 0 0 1 12 0M12 7V5m-2 0h4M3 20h18'
-    : label.includes('non-coffee') || label.includes('cold')
-      ? 'M7 8h10l-1 13H8L7 8Zm6 0 2-5h4M6 8h12M9 13h6'
-      : label.includes('coffee')
-        ? 'M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V9Zm12 1h2a3 3 0 0 1 0 6h-2M8 3v3m4-3v3'
-        : label.includes('tea')
-          ? 'M4 11h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5Zm13 1h2a2 2 0 0 1 0 4h-2M8 7c5 0 7-2 7-5-4 0-7 1-7 5Z'
-          : label.includes('snack')
-            ? 'M6 10h12l-2 11H8L6 10Zm2 0V4h3v6m2 0V2h3v8M4 10h16'
-            : 'M8 4v5a3 3 0 0 1-6 0V4m3 0v17m12 0V4c-4 3-4 9 0 9M11 6a7 7 0 0 1 0 12';
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  );
-}
 
 function TableDiscount({
   order,
@@ -208,9 +190,11 @@ export function Cashier() {
     [payError, setPayError] = useState(''),
     [busy, setBusy] = useState(false);
   const [draftError, setDraftError] = useState('');
+  const [browseArea, setBrowseArea] = useState<'menu' | 'bills'>('menu');
   const paying = useRef(false);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
+  const menuTab = useRef<HTMLButtonElement>(null);
   const [categoryEdges, setCategoryEdges] = useState({
     start: true,
     end: true,
@@ -931,159 +915,320 @@ export function Cashier() {
           )}
         </Notice>
       )}
-      <div className="posLayout">
-        <section className="catalogPane" aria-label="Katalog kasir">
-          <div className="categoryNavigation">
-            <div className="categoryToolbar">
-              <div>
-                <button
-                  type="button"
-                  aria-label="Kategori sebelumnya"
-                  disabled={categoryEdges.start}
-                  onClick={() => categoryList.current?.scrollBy({ left: -240 })}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  aria-label="Kategori berikutnya"
-                  disabled={categoryEdges.end}
-                  onClick={() => categoryList.current?.scrollBy({ left: 240 })}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
-            <div
-              ref={categoryList}
-              className="categoryTiles"
-              role="group"
-              aria-label="Kategori menu"
+      <div className={`posLayout ${billStyles.workspace}`}>
+        <div className={billStyles.browse}>
+          <div
+            className={billStyles.switcher}
+            role="group"
+            aria-label="Tampilan kasir"
+          >
+            <button
+              type="button"
+              ref={menuTab}
+              aria-pressed={browseArea === 'menu'}
+              onClick={() => setBrowseArea('menu')}
             >
-              <button
-                className={!category ? 'selected' : ''}
-                aria-pressed={!category}
-                onClick={(event) => {
-                  setCategory('');
-                  event.currentTarget.scrollIntoView({
-                    block: 'nearest',
-                    inline: 'nearest',
-                  });
-                }}
+              Daftar menu
+            </button>
+            <button
+              type="button"
+              aria-pressed={browseArea === 'bills'}
+              onClick={() => setBrowseArea('bills')}
+            >
+              Tagihan aktif{' '}
+              <span className={billStyles.count}>
+                {tableData ? tableData.orders.length : '…'}
+              </span>
+            </button>
+          </div>
+          <section
+            className="catalogPane"
+            aria-label="Katalog kasir"
+            hidden={browseArea !== 'menu'}
+          >
+            <div className="categoryNavigation">
+              <div className="categoryToolbar">
+                <div>
+                  <button
+                    type="button"
+                    aria-label="Kategori sebelumnya"
+                    disabled={categoryEdges.start}
+                    onClick={() =>
+                      categoryList.current?.scrollBy({ left: -240 })
+                    }
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Kategori berikutnya"
+                    disabled={categoryEdges.end}
+                    onClick={() =>
+                      categoryList.current?.scrollBy({ left: 240 })
+                    }
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
+              <div
+                ref={categoryList}
+                className="categoryTiles"
+                role="group"
+                aria-label="Kategori menu"
               >
-                <span className="categoryIcon">
-                  <CategoryIcon />
-                </span>
-                <span>Semua menu</span>
-                <small>
-                  {data ? `${activeProducts.length} menu` : 'Memuat…'}
-                </small>
-              </button>
-              {data?.categories.map((c: Row) => (
                 <button
-                  key={c.id}
-                  className={category === c.id ? 'selected' : ''}
-                  aria-pressed={category === c.id}
+                  className={!category ? 'selected' : ''}
+                  aria-pressed={!category}
                   onClick={(event) => {
-                    setCategory(c.id);
+                    setCategory('');
                     event.currentTarget.scrollIntoView({
                       block: 'nearest',
                       inline: 'nearest',
                     });
                   }}
                 >
-                  <span className="categoryIcon">
-                    <CategoryIcon name={c.name} />
+                  <span>Semua menu</span>
+                </button>
+                {data?.categories.map((c: Row) => (
+                  <button
+                    key={c.id}
+                    className={category === c.id ? 'selected' : ''}
+                    aria-pressed={category === c.id}
+                    onClick={(event) => {
+                      setCategory(c.id);
+                      event.currentTarget.scrollIntoView({
+                        block: 'nearest',
+                        inline: 'nearest',
+                      });
+                    }}
+                  >
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="catalogSearch">
+              <input
+                aria-label="Cari produk kasir"
+                placeholder="Cari menu yang ingin dipesan…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+            </div>
+            {!data && !error && (
+              <p className="loadingState" role="status">
+                Memuat menu yang siap dijual…
+              </p>
+            )}
+            <div className="productGrid">
+              {visibleProducts.map((p: Row) => (
+                <button
+                  className="product"
+                  aria-label={`Tambah ${p.name}`}
+                  disabled={!!pending}
+                  key={p.id}
+                  onClick={() =>
+                    p.options.length ? setOptionProduct(p) : add(p)
+                  }
+                >
+                  {p.image_url && (
+                    <img
+                      className="productImage"
+                      src={p.image_url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <strong>{p.name}</strong>
+                  <span className="productMeta">
+                    <small>
+                      {data?.categories.find((c: Row) => c.id === p.category_id)
+                        ?.name ?? 'Menu'}
+                    </small>
+                    <span>{rupiah(p.price)}</span>
                   </span>
-                  <span>{c.name}</span>
-                  <small>
-                    {
-                      activeProducts.filter(
-                        (product) => product.category_id === c.id,
-                      ).length
-                    }{' '}
-                    menu
-                  </small>
                 </button>
               ))}
             </div>
-          </div>
-          <div className="catalogSearch">
-            <input
-              aria-label="Cari produk kasir"
-              placeholder="Cari menu yang ingin dipesan…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-          </div>
-          {!data && !error && (
-            <p className="loadingState" role="status">
-              Memuat menu yang siap dijual…
-            </p>
-          )}
-          <div className="productGrid">
-            {visibleProducts.map((p: Row) => (
-              <button
-                className="product"
-                aria-label={`Tambah ${p.name}`}
-                disabled={!!pending}
-                key={p.id}
-                onClick={() =>
-                  p.options.length ? setOptionProduct(p) : add(p)
+            {data && visibleProducts.length === 0 && (
+              <Empty
+                illustration={activeProducts.length ? 'search' : 'welcome'}
+                action={
+                  activeProducts.length ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('');
+                        setCategory('');
+                      }}
+                    >
+                      Tampilkan semua menu
+                    </button>
+                  ) : undefined
+                }
+                title={
+                  activeProducts.length
+                    ? 'Menu tidak ditemukan'
+                    : 'Belum ada menu siap dijual'
                 }
               >
-                {p.image_url && (
-                  <img
-                    className="productImage"
-                    src={p.image_url}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
-                <strong>{p.name}</strong>
-                <span className="productMeta">
-                  <small>
-                    {data?.categories.find((c: Row) => c.id === p.category_id)
-                      ?.name ?? 'Menu'}
-                  </small>
-                  <span>{rupiah(p.price)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          {data && visibleProducts.length === 0 && (
-            <Empty
-              illustration={activeProducts.length ? 'search' : 'welcome'}
-              action={
-                activeProducts.length ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch('');
-                      setCategory('');
-                    }}
-                  >
-                    Tampilkan semua menu
-                  </button>
-                ) : undefined
-              }
-              title={
-                activeProducts.length
-                  ? 'Menu tidak ditemukan'
-                  : 'Belum ada menu siap dijual'
-              }
-            >
-              {activeProducts.length
-                ? 'Coba kata pencarian atau kategori lain.'
-                : 'Periksa produk dan resep aktif di Menu & resep.'}
-            </Empty>
+                {activeProducts.length
+                  ? 'Coba kata pencarian atau kategori lain.'
+                  : 'Periksa produk dan resep aktif di Menu & resep.'}
+              </Empty>
+            )}
+          </section>
+          {browseArea === 'bills' && (
+            <OpenBills
+              orders={tableData?.orders ?? []}
+              loading={!tableData && !tableError}
+              error={tableError}
+              onBrowse={() => {
+                setBrowseArea('menu');
+                menuTab.current?.focus();
+              }}
+              renderActions={(order, onOpenDetail) => {
+                const paidAmt = Number(order.paid_total ?? 0);
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={billStyles.detailAction}
+                      onClick={onOpenDetail}
+                    >
+                      Detail
+                    </button>
+                    {can('sales.create') && (
+                      <button
+                        type="button"
+                        className={`primary ${billStyles.payAction}`}
+                        disabled={busy || !!pending}
+                        onClick={() => payTable(order)}
+                      >
+                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                      </button>
+                    )}
+                  </>
+                );
+              }}
+              renderDetailActions={(order, onClose) => {
+                const paidAmt = Number(order.paid_total ?? 0);
+                return (
+                  <>
+                    {can('sales.create') && paidAmt === 0 && (
+                      <button
+                        type="button"
+                        className={billStyles.cancelAction}
+                        disabled={busy || !!pending}
+                        onClick={() => {
+                          onClose();
+                          confirm({
+                            title: `Batalkan tagihan ${
+                              order.table_number
+                                ? `Meja ${order.table_number}`
+                                : order.order_number
+                            }?`,
+                            description:
+                              'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
+                            actionLabel: 'Batalkan tagihan',
+                            successMessage: 'Tagihan meja dibatalkan.',
+                            action: async () => {
+                              try {
+                                setBusy(true);
+                                await api(
+                                  `/table-orders/${order.id}/cancel`,
+                                  'POST',
+                                  {},
+                                );
+                                changed();
+                              } finally {
+                                setBusy(false);
+                              }
+                            },
+                          });
+                        }}
+                      >
+                        Batalkan tagihan
+                      </button>
+                    )}
+                    {can('sales.discount') && can('sales.create') && (
+                      <button
+                        type="button"
+                        className={billStyles.discountAction}
+                        disabled={busy || !!pending || paidAmt > 0}
+                        title={
+                          paidAmt > 0
+                            ? 'Diskon diatur sebelum pembayaran pertama'
+                            : 'Atur diskon tagihan'
+                        }
+                        onClick={() => {
+                          onClose();
+                          setDiscountOrder(order);
+                        }}
+                      >
+                        {Number(order.discount_total) > 0
+                          ? 'Ubah diskon'
+                          : 'Diskon'}
+                      </button>
+                    )}
+                    {has('receipts') && can('sales.create') && (
+                      <DirectPrintControl
+                        orderId={order.id}
+                        targets={order.printTargets ?? ['customer']}
+                        label={`Pilih dokumen untuk ${
+                          order.table_number
+                            ? `Meja ${order.table_number}`
+                            : order.order_number
+                        }`}
+                      />
+                    )}
+                    {order.order_type === 'dine_in' && (
+                      <button
+                        type="button"
+                        className={billStyles.addAction}
+                        disabled={busy || !!pending}
+                        onClick={() => {
+                          onClose();
+                          setBrowseArea('menu');
+                          menuTab.current?.focus();
+                          setOrderType('dine_in');
+                          setTableNumber(order.table_number);
+                          setGuestCount(Number(order.guest_count));
+                          setCustomerName(order.customer_name ?? '');
+                          notify(
+                            `Menambah pesanan untuk Meja ${order.table_number}.`,
+                            'info',
+                          );
+                        }}
+                      >
+                        Tambah menu
+                      </button>
+                    )}
+                    {can('sales.create') && (
+                      <button
+                        type="button"
+                        className={`primary ${billStyles.payAction}`}
+                        disabled={busy || !!pending}
+                        onClick={() => {
+                          onClose();
+                          payTable(order);
+                        }}
+                      >
+                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
+                      </button>
+                    )}
+                  </>
+                );
+              }}
+            />
           )}
-        </section>
+        </div>
         <aside
           ref={cartPanel}
           id="cashier-cart"
@@ -1274,13 +1419,7 @@ export function Cashier() {
                     aria-haspopup="dialog"
                     onClick={() => setDiscountOpen(true)}
                   >
-                    {discount
-                      ? `${
-                          selectedDiscountPreset
-                            ? selectedDiscountPreset.label
-                            : 'Diskon'
-                        } · −${rupiah(discount)}`
-                      : 'Diskon'}
+                    Diskon{discount > 0 ? ' · aktif' : ''}
                   </button>
                 )}
               </div>
@@ -1444,135 +1583,6 @@ export function Cashier() {
             </button>
           </div>
         )}
-        <details className="tableTabs">
-          <summary>
-            Tagihan meja aktif{' '}
-            <span>
-              {tableData ? `${tableData.orders.length} meja` : 'Memuat…'}
-            </span>
-          </summary>
-          {!tableData?.orders.length ? (
-            <p className="muted">Belum ada pesanan yang menunggu pembayaran.</p>
-          ) : (
-            tableData.orders.map((order: Row) => {
-              const paidAmt = Number(order.paid_total ?? 0);
-              const remAmt = Math.max(0, Number(order.grand_total) - paidAmt);
-              return (
-                <div className="tableTab" key={order.id}>
-                  <div>
-                    <strong>
-                      {order.order_type === 'dine_in' && order.table_number
-                        ? `Meja ${order.table_number}`
-                        : `Pesanan ${order.order_number}`}
-                    </strong>
-                    <small>
-                      {order.customer_name ? `${order.customer_name} · ` : ''}
-                      {order.order_type === 'dine_in'
-                        ? `${order.guest_count} tamu · `
-                        : 'Bawa pulang · '}
-                      {number(order.item_count)} item ·{' '}
-                      {paidAmt > 0
-                        ? `dibayar sebagian (${rupiah(paidAmt)})`
-                        : 'belum dibayar'}
-                    </small>
-                    <small>
-                      {paidAmt > 0
-                        ? `Sisa tagihan ${rupiah(remAmt)} dari ${rupiah(order.grand_total)}`
-                        : rupiah(order.grand_total)}
-                    </small>
-                  </div>
-                  <div className="rowActions">
-                    {can('sales.discount') && can('sales.create') && (
-                      <button
-                        disabled={busy || !!pending || paidAmt > 0}
-                        title={
-                          paidAmt > 0
-                            ? 'Diskon diatur sebelum pembayaran pertama'
-                            : 'Atur diskon tagihan'
-                        }
-                        onClick={() => setDiscountOrder(order)}
-                      >
-                        {Number(order.discount_total) > 0
-                          ? 'Ubah diskon'
-                          : 'Diskon'}
-                      </button>
-                    )}
-                    {order.order_type === 'dine_in' && (
-                      <button
-                        disabled={busy || !!pending}
-                        onClick={() => {
-                          setOrderType('dine_in');
-                          setTableNumber(order.table_number);
-                          setGuestCount(Number(order.guest_count));
-                          setCustomerName(order.customer_name ?? '');
-                          notify(
-                            `Menambah pesanan untuk Meja ${order.table_number}.`,
-                            'info',
-                          );
-                        }}
-                      >
-                        Tambah pesanan
-                      </button>
-                    )}
-                    {has('receipts') && can('sales.create') && (
-                      <DirectPrintControl
-                        orderId={order.id}
-                        targets={order.printTargets ?? ['customer']}
-                        label={`Pilih dokumen untuk ${
-                          order.table_number
-                            ? `Meja ${order.table_number}`
-                            : order.order_number
-                        }`}
-                      />
-                    )}
-                    {can('sales.create') && (
-                      <button
-                        className="primary"
-                        disabled={busy || !!pending}
-                        onClick={() => payTable(order)}
-                      >
-                        {paidAmt > 0 ? 'Lanjutkan bayar' : 'Bayar'}
-                      </button>
-                    )}
-                    {can('sales.create') && paidAmt === 0 && (
-                      <button
-                        disabled={busy || !!pending}
-                        onClick={() =>
-                          confirm({
-                            title: `Batalkan tagihan ${
-                              order.table_number
-                                ? `Meja ${order.table_number}`
-                                : order.order_number
-                            }?`,
-                            description:
-                              'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
-                            actionLabel: 'Batalkan tagihan',
-                            successMessage: 'Tagihan meja dibatalkan.',
-                            action: async () => {
-                              try {
-                                setBusy(true);
-                                await api(
-                                  `/table-orders/${order.id}/cancel`,
-                                  'POST',
-                                  {},
-                                );
-                                changed();
-                              } finally {
-                                setBusy(false);
-                              }
-                            },
-                          })
-                        }
-                      >
-                        Batalkan
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </details>
       </div>
       {optionProduct && (
         <Modal

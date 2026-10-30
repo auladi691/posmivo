@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { CurrencyField, Empty, Field, Modal, Table } from './components';
@@ -208,7 +209,7 @@ export function Catalog() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
+        <SelectControl
           aria-label="Filter kategori"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
@@ -220,7 +221,7 @@ export function Catalog() {
             </option>
           ))}
           <option value="__none__">Tanpa kategori</option>
-        </select>
+        </SelectControl>
         <span className="muted">{products.length} produk</span>
       </div>
       <Table
@@ -614,7 +615,7 @@ function RecipeEditor({
       >
         {items.map((item, index) => (
           <div className="recipeLine" key={index}>
-            <select
+            <SelectControl
               aria-label={`Bahan ${index + 1}`}
               required
               value={item.ingredientId}
@@ -634,7 +635,7 @@ function RecipeEditor({
                     {i.name} ({i.base_unit})
                   </option>
                 ))}
-            </select>
+            </SelectControl>
             <input
               aria-label={`Jumlah bahan ${index + 1}`}
               type="number"

@@ -1565,39 +1565,29 @@ dialog[open]::backdrop {
   align-items: center;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   box-shadow: var(--shadow-card);
   flex: 0 0 auto;
-  display: flex;
+  display: inline-flex;
   font-size: 14px;
-  font-weight: 400;
-  gap: var(--space-2);
-  justify-content: flex-start;
-  min-height: 48px;
-  padding: 8px 12px;
-  text-align: left;
+  font-weight: 500;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 16px;
+  text-align: center;
   white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.categoryTiles button:hover {
+  background: var(--color-background-subtle, #f8f9fa);
+  border-color: var(--line-strong, #cbd5e1);
 }
 .categoryTiles button.selected {
   background: var(--primary-soft);
   border-color: var(--primary);
   color: var(--primary-deep);
+  font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--primary);
-}
-.categoryIcon {
-  background: #f6f6f6;
-  border-radius: 50%;
-  color: var(--muted);
-  display: grid;
-  grid-row: span 2;
-  align-self: center;
-  height: 24px;
-  place-items: center;
-  width: 24px;
-}
-.categoryTiles .selected .categoryIcon {
-  background: var(--primary);
-  color: #fff;
 }
 .categoryTiles small {
   display: none;
@@ -4257,7 +4247,7 @@ tbody tr:hover {
   border-radius: var(--radius-sm);
 }
 .categoryTiles button {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
 }
 .catalogSearch {
   border-radius: var(--radius-md);
@@ -5705,4 +5695,41 @@ small.inventoryWarning {
     padding-inline: 8px;
     font-size: 11px;
   }
+}
+
+/* Compact cart utilities keep the order list available on tablets. */
+.cartUtilityActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.cartUtilityActions .orderDetailsTrigger {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cartCheckout .discountLine {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.cartCheckout .discountLine .subtotalCaption {
+  min-width: 0;
+  overflow: hidden;
+}
+.cartCheckout .discountLine .subtotalCaption > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.cartCheckout .discountLine strong {
+  flex: none;
+  font-size: 14px;
 }

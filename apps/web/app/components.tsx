@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from './select-control';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
@@ -91,7 +92,7 @@ export function Field({
     >
       <span id={`${errorId}-label`}>{label}</span>
       {options ? (
-        <select
+        <SelectControl
           {...accessibility}
           name={name}
           defaultValue={value ?? ''}
@@ -103,7 +104,7 @@ export function Field({
               {o.label}
             </option>
           ))}
-        </select>
+        </SelectControl>
       ) : type === 'textarea' ? (
         <textarea
           {...accessibility}

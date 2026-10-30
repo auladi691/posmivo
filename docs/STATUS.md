@@ -2,9 +2,11 @@
 
 ## Status aktif — 30 Oktober 2026
 
+**Tambahan lokal:** Tagihan aktif dipisah dari katalog melalui pemilih di atas area menu; durasi sejak tagihan dibuka diperbarui otomatis. 140 tes web dan build lulus, tiga ukuran tablet diperiksa. Belum commit/push/deploy; live tetap kode Ringkasan 9c05d14f. [Rincian](OPEN_BILLS_2026-10-30.md).
+
 Bagian ini dan [checkpoint lengkap](SESSION_CHECKPOINT_2026-10-30.md) mengalahkan status historis di bawah. [Rencana berikutnya](NEXT_PLAN.md) sudah disesuaikan.
 
-**Rilis Ringkasan 30 Oktober:** kode aplikasi `9c05d14f` sudah di main dan live. 129 tes web serta build lokal/VPS lulus; source cocok, health/readiness dan 11 aset berhasil. Koreksi pill aktif, popup lima aktivitas, tiga produk tanpa progres, indikator kondisi dan jarak judul–deskripsi 4px sudah dirilis. Tab produksi meminta login ulang sehingga pemeriksaan visual terautentikasi live masih menunggu pengguna. [Rincian rilis](SUMMARY_REFERENCE_2026-10-30.md).
+**Rilis Ringkasan 30 Oktober:** kode aplikasi `9c05d14f` sudah di main dan live. 129 tes web serta build lokal/VPS lulus; source cocok, health/readiness dan 11 aset berhasil. Koreksi pill aktif, popup lima aktivitas, tiga produk tanpa progres, indikator kondisi dan jarak judul–deskripsi 4px sudah dirilis. Pengguna sudah login; Ringkasan live Pemilik teramati dengan lima aktivitas/tiga menu dan kontrol terbaru. Popup detail live belum diuji; popup lokal sudah diuji. [Rincian rilis](SUMMARY_REFERENCE_2026-10-30.md).
 
 | Area | Kondisi sekarang |
 | --- | --- |
@@ -16,8 +18,8 @@ Bagian ini dan [checkpoint lengkap](SESSION_CHECKPOINT_2026-10-30.md) mengalahka
 | Persediaan | Bar/Dapur saja, 25/37 bahan pada audit terakhir; tanggal penerimaan, riwayat, filter, template Excel tersedia; tanpa Bersama |
 | Notifikasi | Disembunyikan sementara; jangan menganggap deskripsi aktif pada arsip sebagai status saat ini |
 | Database | 22 migrasi, tanpa reset. Saat diperiksa: 31 pesanan, 35 pembayaran, 65 item, 62 bahan |
-| Pengujian | Rilis Ringkasan: 129 web, TypeScript dan build lokal/VPS lulus; health/readiness, source dan 11 aset lulus. API/native tidak diubah. Interaksi lokal tiga ukuran tablet lulus; visual terautentikasi live menunggu login |
-| Tersisa | Login ulang untuk verifikasi visual live, printer fisik, multi-tablet/jaringan, restore backup dan persiapan operasional; reset hanya dengan persetujuan Pemilik |
+| Pengujian | Rilis Ringkasan: 129 web, TypeScript dan build lokal/VPS lulus; health/readiness, source dan 11 aset lulus. API/native tidak diubah. Interaksi lokal tiga ukuran tablet lulus; Ringkasan live Pemilik sudah teramati, popup detail live belum diuji |
+| Tersisa | Popup detail Ringkasan live, printer fisik, multi-tablet/jaringan, restore backup dan persiapan operasional; reset hanya dengan persetujuan Pemilik |
 
 ## Arsip progres sampai 29 Oktober 2026
 

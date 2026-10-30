@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from './select-control';
 
 import { useCallback, useRef, useState } from 'react';
 import { printTargetLabels, type PrintTarget } from '@pos/contracts';
@@ -127,7 +128,7 @@ export function DirectPrintControl({
   const { send, busy } = useDirectPrint();
   return (
     <span className="directPrintControl">
-      <select
+      <SelectControl
         className="printSelect"
         aria-label={label}
         value=""
@@ -146,7 +147,7 @@ export function DirectPrintControl({
               : printTargetLabels[target]}
           </option>
         ))}
-      </select>
+      </SelectControl>
     </span>
   );
 }

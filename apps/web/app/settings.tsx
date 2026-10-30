@@ -1,4 +1,5 @@
 'use client';
+import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
@@ -193,7 +194,7 @@ export function Reports() {
           </label>
           <label>
             <span>Metode pada tagihan</span>
-            <select
+            <SelectControl
               aria-label="Filter metode pembayaran"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
@@ -202,7 +203,7 @@ export function Reports() {
               <option value="cash">Tunai</option>
               <option value="qris_static">QRIS</option>
               <option value="edc">EDC</option>
-            </select>
+            </SelectControl>
           </label>
           <button type="submit" className="primary">
             Terapkan
@@ -873,7 +874,7 @@ function PrintSettingsEditor({
               {categories.map((category) => (
                 <label className="printerCategoryRow" key={category.id}>
                   <span>{category.name}</span>
-                  <select
+                  <SelectControl
                     aria-label={`Printer kategori ${category.name}`}
                     value={
                       barCategories.includes(category.id)
@@ -889,7 +890,7 @@ function PrintSettingsEditor({
                     <option value="">Tidak dicetak</option>
                     <option value="bar">Bar</option>
                     <option value="kitchen">Dapur</option>
-                  </select>
+                  </SelectControl>
                 </label>
               ))}
             </div>
@@ -1108,7 +1109,7 @@ function DiscountPresetEditor({
                   </label>
                   <label>
                     <span>Tipe potongan</span>
-                    <select
+                    <SelectControl
                       value={preset.type}
                       onChange={(event) =>
                         update(preset.id, {
@@ -1118,7 +1119,7 @@ function DiscountPresetEditor({
                     >
                       <option value="percent">Persen (%)</option>
                       <option value="fixed">Nominal (Rp)</option>
-                    </select>
+                    </SelectControl>
                   </label>
                   <label>
                     <span>
@@ -1144,7 +1145,7 @@ function DiscountPresetEditor({
                 <div className="discountPresetOptionsGrid">
                   <label>
                     <span>Cara penerapan</span>
-                    <select
+                    <SelectControl
                       value={preset.autoApply ? 'auto' : 'manual'}
                       onChange={(event) =>
                         update(preset.id, {
@@ -1155,11 +1156,11 @@ function DiscountPresetEditor({
                     >
                       <option value="manual">Manual (dipilih kasir)</option>
                       <option value="auto">Otomatis diterapkan</option>
-                    </select>
+                    </SelectControl>
                   </label>
                   <label>
                     <span>Status</span>
-                    <select
+                    <SelectControl
                       value={preset.active === false ? 'inactive' : 'active'}
                       onChange={(event) =>
                         update(preset.id, {
@@ -1172,7 +1173,7 @@ function DiscountPresetEditor({
                     >
                       <option value="active">Aktif</option>
                       <option value="inactive">Nonaktif</option>
-                    </select>
+                    </SelectControl>
                   </label>
                   <label>
                     <span>Maks. potongan (Rp)</span>
@@ -1828,7 +1829,7 @@ export function Settings() {
               </p>
               <label className="field">
                 <span>Cakupan pengaturan</span>
-                <select
+                <SelectControl
                   value={scope}
                   disabled={!!savingFeature}
                   onChange={(e) => setScope(e.target.value)}
@@ -1839,7 +1840,7 @@ export function Settings() {
                       {o.name}
                     </option>
                   ))}
-                </select>
+                </SelectControl>
               </label>
               {Object.keys(featureLabels).map((key) => {
                 const global = data.flags.find(
