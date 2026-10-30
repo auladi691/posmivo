@@ -5,7 +5,7 @@ import {
   nextFulfillmentStatus,
   type FulfillmentStatus,
 } from '@pos/contracts';
-import { api, date, number, Row, rupiah } from './lib';
+import { api, date, number, resolveProductImage, Row, rupiah } from './lib';
 import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
@@ -20,6 +20,7 @@ import {
   type DiscountPreset,
   type DiscountType,
   evaluateCartDiscountPreset,
+  isPresetActiveOnDate,
   selectAutomaticCartDiscount,
   validateDiscount,
 } from './discount-control';
@@ -46,19 +47,29 @@ import {
 function TableDiscount({
   order,
   presets,
+  categories = [],
   onClose,
   onDone,
 }: {
   order: Row;
   presets: DiscountPreset[];
+  categories?: Row[];
   onClose: () => void;
   onDone: (updated?: Row) => void;
 }) {
-  const [type, setType] = useState<'fixed' | 'percent'>(
-    order.discount_type === 'percent' ? 'percent' : 'fixed',
+  const activePresets = presets.filter(
+    (p) => p.active !== false && isPresetActiveOnDate(p),
   );
-  const [preset, setPreset] = useState('');
+  const initialPreset =
+    activePresets.find((p) => p.label === order.discount_label)?.id ?? '';
+  const [preset, setPreset] = useState(initialPreset);
+  const selectedPreset = activePresets.find((p) => p.id === preset);
+  const [type, setType] = useState<'fixed' | 'percent'>(
+    selectedPreset?.type ??
+      (order.discount_type === 'percent' ? 'percent' : 'fixed'),
+  );
   const savedResult = useRef<Row | null>(null);
+
   return (
     <Modal
       title={
@@ -75,8 +86,10 @@ function TableDiscount({
       <Form
         submit={async (data) => {
           const res = (await api(`/table-orders/${order.id}/discount`, 'POST', {
-            type,
-            value: Number(data.value || 0),
+            type: selectedPreset ? selectedPreset.type : type,
+            value: selectedPreset
+              ? Number(selectedPreset.value)
+              : Number(data.value || 0),
             ...(preset ? { presetId: preset } : {}),
             expectedTotal: Number(order.grand_total),
           })) as Row;
@@ -90,15 +103,57 @@ function TableDiscount({
           label="Pilihan diskon"
           name="preset"
           value={preset}
-          onChange={setPreset}
+          onChange={(val) => {
+            setPreset(val);
+            const found = activePresets.find((p) => p.id === val);
+            if (found) {
+              setType(found.type);
+            }
+          }}
           options={[
             { value: '', label: 'Diskon manual' },
-            ...presets
-              .filter((p) => p.active)
-              .map((p) => ({ value: p.id, label: p.label })),
+            ...activePresets.map((p) => {
+              const categoryNames = p.categoryIds?.length
+                ? p.categoryIds
+                    .map((cid) => categories.find((c) => c.id === cid)?.name)
+                    .filter(Boolean)
+                    .join(', ')
+                : '';
+              const categorySuffix = categoryNames
+                ? ` · Khusus ${categoryNames}`
+                : '';
+              return {
+                value: p.id,
+                label: `${p.label} (${p.type === 'percent' ? `${p.value}%` : rupiah(p.value)})${categorySuffix}`,
+              };
+            }),
           ]}
         />
-        {!preset && (
+        {selectedPreset ? (
+          <div className="tableDiscountPresetInfo">
+            <div className="tableDiscountPresetBadge">
+              <strong>{selectedPreset.label}</strong>
+              <span>
+                {selectedPreset.type === 'percent'
+                  ? `Potongan ${selectedPreset.value}%`
+                  : `Potongan ${rupiah(selectedPreset.value)}`}
+              </span>
+            </div>
+            {selectedPreset.categoryIds?.length ? (
+              <small className="muted">
+                Berlaku khusus menu pada kategori:{' '}
+                {selectedPreset.categoryIds
+                  .map((cid) => categories.find((c) => c.id === cid)?.name)
+                  .filter(Boolean)
+                  .join(', ')}
+              </small>
+            ) : (
+              <small className="muted">
+                Berlaku untuk seluruh menu pada tagihan ini.
+              </small>
+            )}
+          </div>
+        ) : (
           <>
             <Field
               label="Jenis diskon"
@@ -133,8 +188,8 @@ function TableDiscount({
           </>
         )}
         <p className="footnote">
-          Isi 0 untuk menghapus diskon. Atur sebelum pembayaran pertama,
-          termasuk split bill.
+          Pilih diskon preset atau isi 0 pada diskon manual untuk menghapus diskon.
+          Atur sebelum pembayaran pertama dimulai.
         </p>
       </Form>
     </Modal>
@@ -1039,10 +1094,10 @@ export function Cashier() {
                     p.options.length ? setOptionProduct(p) : add(p)
                   }
                 >
-                  {p.image_url && (
+                  {resolveProductImage(p.name, p.image_url) && (
                     <img
                       className="productImage"
-                      src={p.image_url}
+                      src={resolveProductImage(p.name, p.image_url)}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -1313,13 +1368,13 @@ export function Cashier() {
             ) : (
               cart.map((c) => (
                 <div
-                  className={`cartLine${c.product.image_url ? '' : ' cartLineNoImage'}`}
+                  className={`cartLine${resolveProductImage(c.product.name, c.product.image_url) ? '' : ' cartLineNoImage'}`}
                   key={c.key}
                 >
-                  {c.product.image_url && (
+                  {resolveProductImage(c.product.name, c.product.image_url) && (
                     <img
                       className="cartThumbnail"
-                      src={c.product.image_url}
+                      src={resolveProductImage(c.product.name, c.product.image_url)}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -1656,13 +1711,16 @@ export function Cashier() {
         <TableDiscount
           order={discountOrder}
           presets={discountPresets}
+          categories={data?.categories ?? []}
           onClose={() => setDiscountOrder(null)}
           onDone={(updated) => {
             setDiscountOrder(null);
             changed();
             void reloadTables();
-            if (updated && tablePayment?.id === updated.id) {
-              setTablePayment({ ...tablePayment, ...updated });
+            if (updated) {
+              if (tablePayment?.id === updated.id) {
+                setTablePayment({ ...tablePayment, ...updated });
+              }
               setQuote({
                 subtotal: Number(updated.subtotal),
                 discountTotal: Number(updated.discount_total),
@@ -1909,6 +1967,49 @@ export function Orders() {
           ? order.fulfillment !== 'served'
           : order.fulfillment === filter)),
   );
+  async function advanceFulfillment(o: Row) {
+    if (updating === o.id) return;
+    setUpdating(o.id);
+    setMessage('');
+    try {
+      await api(`/sales/${o.id}/fulfillment`, 'POST', {
+        status:
+          nextFulfillmentStatus[
+            o.fulfillment as Exclude<FulfillmentStatus, 'served'>
+          ],
+      });
+      changed();
+      notify(
+        `${o.table_number ? `Meja ${o.table_number}` : o.customer_name || 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan' : o.fulfillment === 'preparing' ? 'siap disajikan' : 'sudah diserahkan'}.`,
+      );
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setUpdating('');
+    }
+  }
+
+  function cancelOpenOrder(o: Row) {
+    confirm({
+      title: `Batalkan pesanan ${
+        o.table_number ? `Meja ${o.table_number}` : o.order_number
+      }?`,
+      description: 'Pesanan yang belum dibayar ini akan dibatalkan.',
+      actionLabel: 'Batalkan pesanan',
+      successMessage: 'Pesanan dibatalkan.',
+      action: async () => {
+        setUpdating(o.id);
+        try {
+          await api(`/table-orders/${o.id}/cancel`, 'POST', {});
+          changed();
+          if (detail?.id === o.id) setDetail(null);
+        } finally {
+          setUpdating('');
+        }
+      },
+    });
+  }
+
   const actions = (o: Row) => (
     <div className="rowActions compactRowActions">
       <button
@@ -1918,13 +2019,6 @@ export function Orders() {
       >
         Detail
       </button>
-      {has('receipts') && can('sales.create') && (
-        <DirectPrintControl
-          orderId={o.id}
-          targets={o.printTargets ?? ['customer']}
-          label={`Cetak pesanan ${o.table_number ? `Meja ${o.table_number}` : o.order_number}`}
-        />
-      )}
       {activeOrder(o) &&
         o.fulfillment !== 'served' &&
         canAdvanceFulfillment(
@@ -1935,27 +2029,7 @@ export function Orders() {
             type="button"
             className="primary actionBtn"
             disabled={updating === o.id}
-            onClick={async () => {
-              if (updating === o.id) return;
-              setUpdating(o.id);
-              setMessage('');
-              try {
-                await api(`/sales/${o.id}/fulfillment`, 'POST', {
-                  status:
-                    nextFulfillmentStatus[
-                      o.fulfillment as Exclude<FulfillmentStatus, 'served'>
-                    ],
-                });
-                changed();
-                notify(
-                  `${o.table_number ? `Meja ${o.table_number}` : o.customer_name || 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan' : o.fulfillment === 'preparing' ? 'siap disajikan' : 'sudah diserahkan'}.`,
-                );
-              } catch (e) {
-                setMessage((e as Error).message);
-              } finally {
-                setUpdating('');
-              }
-            }}
+            onClick={() => void advanceFulfillment(o)}
           >
             {updating === o.id
               ? '…'
@@ -1968,47 +2042,6 @@ export function Orders() {
                 )[o.fulfillment]}
           </button>
         )}
-      {activeOrder(o) &&
-        o.status === 'open' &&
-        Number(o.paid_total ?? 0) === 0 &&
-        can('sales.create') && (
-          <button
-            type="button"
-            className="actionBtn cancelOrderBtn"
-            disabled={updating === o.id}
-            onClick={() => {
-              confirm({
-                title: `Batalkan pesanan ${
-                  o.table_number ? `Meja ${o.table_number}` : o.order_number
-                }?`,
-                description:
-                  'Pesanan yang belum dibayar ini akan dibatalkan.',
-                actionLabel: 'Batalkan pesanan',
-                successMessage: 'Pesanan dibatalkan.',
-                action: async () => {
-                  setUpdating(o.id);
-                  try {
-                    await api(`/table-orders/${o.id}/cancel`, 'POST', {});
-                    changed();
-                  } finally {
-                    setUpdating('');
-                  }
-                },
-              });
-            }}
-          >
-            Batalkan
-          </button>
-        )}
-      {o.status === 'paid' && (can('sales.void') || can('sales.refund')) && (
-        <button
-          type="button"
-          className="actionBtn cancelOrderBtn"
-          onClick={() => setSelected(o)}
-        >
-          Batalkan
-        </button>
-      )}
     </div>
   );
   async function openDetail(order: Row) {
@@ -2286,6 +2319,69 @@ export function Orders() {
                     </div>
                   </>
                 )}
+                <div className="orderDetailModalActions">
+                  {has('receipts') && can('sales.create') && (
+                    <DirectPrintControl
+                      orderId={detail.id}
+                      targets={detail.printTargets ?? ['customer']}
+                      label={`Cetak pesanan ${detail.table_number ? `Meja ${detail.table_number}` : detail.order_number}`}
+                    />
+                  )}
+                  {activeOrder(detail) &&
+                    detail.fulfillment !== 'served' &&
+                    canAdvanceFulfillment(
+                      me.user.role,
+                      detail.fulfillment as FulfillmentStatus,
+                    ) && (
+                      <button
+                        type="button"
+                        className="primary actionBtn"
+                        disabled={updating === detail.id}
+                        onClick={async () => {
+                          await advanceFulfillment(detail);
+                          try {
+                            setDetailData(await api(`/sales/${detail.id}`));
+                          } catch {}
+                        }}
+                      >
+                        {updating === detail.id
+                          ? '…'
+                          : (
+                              {
+                                queued: 'Siapkan pesanan',
+                                preparing: 'Tandai siap disajikan',
+                                ready: 'Konfirmasi selesai diserahkan',
+                              } as Row
+                            )[detail.fulfillment]}
+                      </button>
+                    )}
+                  {activeOrder(detail) &&
+                    detail.status === 'open' &&
+                    Number(detail.paid_total ?? 0) === 0 &&
+                    can('sales.create') && (
+                      <button
+                        type="button"
+                        className="actionBtn cancelOrderBtn"
+                        disabled={updating === detail.id}
+                        onClick={() => cancelOpenOrder(detail)}
+                      >
+                        Batalkan pesanan
+                      </button>
+                    )}
+                  {detail.status === 'paid' &&
+                    (can('sales.void') || can('sales.refund')) && (
+                      <button
+                        type="button"
+                        className="actionBtn cancelOrderBtn"
+                        onClick={() => {
+                          setSelected(detail);
+                          setDetail(null);
+                        }}
+                      >
+                        Batalkan transaksi
+                      </button>
+                    )}
+                </div>
               </div>
             )
           )}

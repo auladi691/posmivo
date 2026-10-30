@@ -1293,6 +1293,9 @@ export function Settings() {
   const { me, refresh, can } = useApp();
   const catalog = useData(can('catalog.read') ? '/catalog' : '');
   const [message, setMessage] = useState(''),
+    [settingsTab, setSettingsTab] = useState<
+      'all' | 'identity' | 'printer' | 'payments' | 'tables' | 'features'
+    >('all'),
     [outletModal, setOutletModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
     [scope, setScope] = useState(''),
@@ -1365,6 +1368,27 @@ export function Settings() {
         description="Atur identitas kedai, pembayaran, dan fitur yang digunakan tim."
       />
       <ErrorLine error={error || message} />
+      {data && (
+        <div className="tabs settingsTabs">
+          {[
+            ['all', 'Semua'],
+            ['identity', 'Identitas kedai'],
+            ['printer', 'Struk & Printer'],
+            ['payments', 'Pembayaran & Pajak'],
+            ['tables', 'Meja & Diskon'],
+            ['features', 'Fitur operasional'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={settingsTab === key ? 'selected' : ''}
+              onClick={() => setSettingsTab(key as any)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
       {error && (
         <button onClick={() => void reload()}>Muat ulang pengaturan</button>
@@ -1372,32 +1396,45 @@ export function Settings() {
       {data && (
         <>
           <div className="settingsGrid">
-            <section>
-              <h2>Identitas & struk</h2>
-              <p className="muted">
-                Nama, logo, dan warna tampil di login, menu samping, dan struk
-                transaksi baru. Struk lama tidak berubah.
-              </p>
+            <section
+              style={{
+                display: settingsTab === 'features' ? 'none' : undefined,
+              }}
+            >
               <div
-                className="brandPreview"
-                style={
-                  brandTheme(
-                    colorDraft ?? data.settings.accentColor,
-                  ) as React.CSSProperties
-                }
+                style={{
+                  display:
+                    settingsTab === 'all' || settingsTab === 'identity'
+                      ? undefined
+                      : 'none',
+                }}
               >
-                <BrandLogo
-                  src={logoDraft ?? data.settings.logoUrl}
-                  name={nameDraft ?? data.settings.name}
-                  color={colorDraft ?? data.settings.accentColor}
-                />
-                <span>
-                  {nameDraft ?? data.settings.name}
-                  <small>
-                    Pratinjau. Simpan pengaturan untuk menerapkan perubahan.
-                  </small>
-                </span>
-                <span className="brandActionPreview">Warna tombol</span>
+                <h2>Identitas & struk</h2>
+                <p className="muted">
+                  Nama, logo, dan warna tampil di login, menu samping, dan struk
+                  transaksi baru. Struk lama tidak berubah.
+                </p>
+                <div
+                  className="brandPreview"
+                  style={
+                    brandTheme(
+                      colorDraft ?? data.settings.accentColor,
+                    ) as React.CSSProperties
+                  }
+                >
+                  <BrandLogo
+                    src={logoDraft ?? data.settings.logoUrl}
+                    name={nameDraft ?? data.settings.name}
+                    color={colorDraft ?? data.settings.accentColor}
+                  />
+                  <span>
+                    {nameDraft ?? data.settings.name}
+                    <small>
+                      Pratinjau. Simpan pengaturan untuk menerapkan perubahan.
+                    </small>
+                  </span>
+                  <span className="brandActionPreview">Warna tombol</span>
+                </div>
               </div>
               <Form
                 successMessage={null}
@@ -1443,7 +1480,15 @@ export function Settings() {
                 }}
                 onDone={done}
               >
-                <div className="settingsGroupCard">
+                <div
+                  className="settingsGroupCard"
+                  style={{
+                    display:
+                      ['all', 'identity'].includes(settingsTab)
+                        ? undefined
+                        : 'none',
+                  }}
+                >
                   <div className="settingsGroupHeader">
                     <h3>Identitas Kedai & Tampilan</h3>
                     <p>Nama, alamat, logo, dan warna identitas kedai Anda.</p>
@@ -1590,7 +1635,15 @@ export function Settings() {
                 </p>
               </div>
 
-              <div className="settingsGroupCard">
+              <div
+                className="settingsGroupCard"
+                style={{
+                  display:
+                    ['all', 'printer'].includes(settingsTab)
+                      ? undefined
+                      : 'none',
+                }}
+              >
                 <div className="settingsGroupHeader">
                   <h3>Struk & Pengaturan Printer</h3>
                   <p>Format pesan penutup dan konfigurasi rute printer kasir serta dapur.</p>
@@ -1617,7 +1670,15 @@ export function Settings() {
                 />
               </div>
 
-              <div className="settingsGroupCard">
+              <div
+                className="settingsGroupCard"
+                style={{
+                  display:
+                    ['all', 'payments'].includes(settingsTab)
+                      ? undefined
+                      : 'none',
+                }}
+              >
                 <div className="settingsGroupHeader">
                   <h3>Pembayaran, Pajak & Rekening</h3>
                   <p>Persentase pajak, biaya layanan, dan rekening penerimaan pembayaran.</p>
@@ -1803,7 +1864,15 @@ export function Settings() {
                 />
               </div>
 
-              <div className="settingsGroupCard">
+              <div
+                className="settingsGroupCard"
+                style={{
+                  display:
+                    ['all', 'tables'].includes(settingsTab)
+                      ? undefined
+                      : 'none',
+                }}
+              >
                 <div className="settingsGroupHeader">
                   <h3>Operasional Meja, Stok & Diskon</h3>
                   <p>Jumlah meja makan di sini, batas saldo stok, dan diskon potongan harga.</p>
@@ -1844,7 +1913,15 @@ export function Settings() {
                 tanpa pecah. Perubahan tidak mengubah struk transaksi lama.
               </p>
             </section>
-            <section className="settingsFeaturesSection">
+            <section
+              className="settingsFeaturesSection"
+              style={{
+                display:
+                  ['all', 'features'].includes(settingsTab)
+                    ? undefined
+                    : 'none',
+              }}
+            >
               <div className="settingsGroupHeader">
                 <h2>Fitur operasional</h2>
                 <p className="muted">
@@ -1868,6 +1945,21 @@ export function Settings() {
               </label>
               {(() => {
                 const renderFeatureRow = (key: string) => {
+                  if (key === 'offline_sales') {
+                    return (
+                      <div className="toggleRow staticFeatureRow" key={key}>
+                        <span>
+                          Pencatatan pesanan & antrean offline
+                          <small>
+                            Otomatis aktif. Pesanan meja, antrean dapur, dan transaksi kasir tetap berjalan saat koneksi terputus dan otomatis tersinkronkan saat terhubung kembali.
+                          </small>
+                        </span>
+                        <span className="toggleState">
+                          <span className="badge paid">Selalu Aktif</span>
+                        </span>
+                      </div>
+                    );
+                  }
                   const global = data.flags.find(
                     (f: Row) => f.key === key && !f.outlet_id,
                   );
@@ -1875,10 +1967,7 @@ export function Settings() {
                     data.flags.find(
                       (f: Row) => f.key === key && f.outlet_id === scope,
                     ) ?? global;
-                  const unavailable = [
-                    'offline_sales',
-                    'payments.qris_dynamic',
-                  ].includes(key);
+                  const unavailable = ['payments.qris_dynamic'].includes(key);
                   const recipeBlocked =
                     key === 'recipes' &&
                     ['catalog', 'inventory'].some((dependency) => {

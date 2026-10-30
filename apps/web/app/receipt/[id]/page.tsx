@@ -235,7 +235,7 @@ export default function Receipt({
           </div>
         ))}
         {o.note && (
-          <p>
+          <p className="receiptOrderNote">
             <strong>Catatan:</strong> {o.note}
           </p>
         )}

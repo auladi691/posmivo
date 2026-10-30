@@ -984,10 +984,7 @@ strong {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   max-width: 100%;
-  max-height: calc(100dvh - 290px);
-  min-height: 120px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-x: auto;
   padding: 0;
 }
 .tableWrap th {
@@ -1343,6 +1340,52 @@ td > button {
   position: static;
   background: transparent;
   padding: 16px 0 0;
+}
+.settingsTabs {
+  margin-bottom: 24px;
+}
+.staticFeatureRow {
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.tableDiscountPresetInfo {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tableDiscountPresetBadge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tableDiscountPresetBadge strong {
+  font-size: 14px;
+  color: var(--color-foreground);
+}
+.tableDiscountPresetBadge span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-deep);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+.orderDetailModalActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 .settingsGroupCard {
   background: #fbfcfc;
@@ -2256,16 +2299,25 @@ dialog[open]::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 8px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.printerCategoryRow > span {
+.printerCategoryRow > span:first-child {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.printerCategoryRow select {
-  flex: 0 0 150px;
-  min-height: 48px;
+.printerCategoryRow [class*='select_root'],
+.printerCategoryRow select,
+.printerCategoryRow [class*='selectControl'] {
+  flex: 0 0 160px;
+  min-width: 140px;
+  max-width: 200px;
 }
 .printerDestination,
 .failedPrintJobs > div {
@@ -3459,6 +3511,13 @@ dialog[open]::backdrop {
   display: block;
   font-size: 10px;
   margin-top: 5px;
+  text-align: left;
+}
+.receiptOrderNote,
+.receipt > p.receiptOrderNote {
+  text-align: left;
+  margin: 10px 0;
+  line-height: 1.5;
 }
 
 @media (max-width: 1200px) {
@@ -4240,8 +4299,11 @@ h2 {
 }
 .workspace {
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 .topbar {
+  flex: none;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -4271,8 +4333,9 @@ h2 {
   letter-spacing: -0.025em;
 }
 .pageContent {
+  flex: 1 1 auto;
   max-width: 1560px;
-  padding: 28px clamp(20px, 2.6vw, 40px) 48px;
+  padding: 24px clamp(16px, 2.5vw, 36px) 32px;
 }
 .pageHeading {
   margin-bottom: 24px;
@@ -5788,8 +5851,7 @@ small.inventoryWarning {
   .inventoryTable {
     min-width: 580px;
   }
-  .inventoryTableFrame,
-  .tableWrap {
+  .inventoryTableFrame {
     max-height: 60dvh;
   }
   .inventoryDetails {

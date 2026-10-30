@@ -91,3 +91,24 @@ export async function api(
     );
   return data;
 }
+
+export function resolveProductImage(
+  name?: string,
+  imageUrl?: string | null,
+): string {
+  if (imageUrl && (imageUrl.startsWith('/images/') || imageUrl.startsWith('data:'))) {
+    return imageUrl;
+  }
+  if (name) {
+    const slug = name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/[\s_]+/g, '-');
+    return `/images/products/${slug}.webp`;
+  }
+  return imageUrl || '';
+}
+
