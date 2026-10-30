@@ -568,14 +568,37 @@ strong {
   width: 34px;
 }
 .logout {
+  align-items: center;
   background: var(--coral-soft);
-  border: 0;
+  border: 1px solid rgba(175, 48, 48, 0.14);
+  border-radius: var(--radius-sm);
   color: var(--coral-text);
-  font-size: 18px;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 38px;
+  height: 38px;
+  justify-content: center;
   margin-left: auto;
-  min-height: 44px;
-  padding: 6px;
-  width: 44px;
+  min-height: 38px;
+  padding: 0;
+  transition: all var(--motion-fast) ease;
+  width: 38px;
+}
+.logout:hover {
+  background: #fce8e8;
+  border-color: rgba(175, 48, 48, 0.28);
+  color: #8c1e1e;
+  transform: translateY(-1px);
+}
+.logout svg {
+  display: block;
+  fill: none;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 18px;
 }
 .workspace {
   background: var(--canvas);
