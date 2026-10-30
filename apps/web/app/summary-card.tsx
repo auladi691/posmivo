@@ -18,6 +18,7 @@ export function SummaryCard({
   unit,
   detail,
   children,
+  className = '',
 }: {
   title: string;
   icon: keyof typeof icons;
@@ -25,9 +26,10 @@ export function SummaryCard({
   unit?: string;
   detail?: ReactNode;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className={styles.card} aria-label={title}>
+    <section className={`${styles.card} ${className}`} aria-label={title}>
       <div className={styles.title}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d={icons[icon]} />

@@ -1,6 +1,6 @@
 # Halmit Design System
 
-Status: acuan implementasi UI, 25 Oktober 2026.
+Status: acuan implementasi UI; penyesuaian Ringkasan 30 Oktober 2026 tersedia di lokal, belum dirilis.
 
 Halmit menggunakan Apple Human Interface Guidelines sebagai acuan utama untuk hierarki, adaptivitas, material, aksesibilitas, dan motion. Liquid Glass diterapkan hanya pada lapisan fungsional seperti top bar, drawer, dialog, dropdown, toast, dan bar aksi mengambang. Area data, tabel, formulir, kartu menu, dan panel kasir tetap memakai permukaan solid agar terbaca dalam penggunaan panjang. eBay Evo Playbook dipertahankan sebagai acuan sekunder untuk pola tabel, empty state, dan feedback yang sudah diterapkan sebelumnya.
 
@@ -91,7 +91,7 @@ Permukaan data tetap tenang dengan border tipis dan shadow satu tingkat yang ham
 - Input memakai label tetap, border kontrol, tinggi 48px, dan font 16px. Placeholder memberi contoh format, bukan menggantikan label. Error terhubung ke isian dan muncul dekat sumber masalah.
 - Input uang memakai petunjuk keypad angka pada tablet/ponsel. Kasir cukup mengetik digit, lalu titik pemisah ribuan ditambahkan otomatis, misalnya `25000` tampil sebagai `25.000`. Nilai yang dikirim tetap `25000`. Biaya per satuan bahan menerima koma desimal sampai empat angka, sesuai presisi penyimpanan. Pergerakan kas memakai pilihan Kas masuk/Kas keluar, sehingga nominal selalu diisi positif dan sistem menentukan tandanya. Pilihan ini menghindari kebutuhan tombol minus pada keypad tablet. Kontrol memakai token input yang sama dan tidak menambahkan panel atau teks bantuan berulang.
 - Switch, dropdown outlet, tab, dan pilihan jenis pesanan mengikuti token yang sama di semua halaman. Tab dan kategori aktif tetap terbaca saat hover/focus terjadi bersamaan.
-- `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Semua kartu ini memakai radius medium 18px pada Ringkasan, Laporan, dan Shift. Jangan menambahkan hover yang menyiratkan kartu bisa diklik.
+- `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Laporan dan Shift memakai radius medium 18px. Ringkasan mengikuti referensi pemilik 30 Oktober dengan radius panel 22px dan ikon berwarna lembut; konten serta komponen dasarnya tetap sama. Jangan menambahkan hover atau menu titik tiga yang menyiratkan aksi yang tidak tersedia.
 - Dropdown native memakai radius small 12px; pemicu outlet boleh memakai radius medium 18px karena berfungsi sebagai kontrol komposit. Keduanya menyisakan ruang chevron 18px dari kanan dan tinggi minimal 48px. Panel dan dialog memakai radius large 22px. Pembulatan mengikuti fungsi, bukan memaksa semua elemen menjadi bentuk yang sama.
 - Stepper jumlah keranjang berupa satu kelompok pill dengan tombol tambah/kurang 44×44px, tanpa dua lingkaran berbingkai terpisah. Thumbnail 56px, nama dan total berada pada satu header; harga satuan hanya muncul jika jumlah lebih dari satu.
 - Setiap baris menu memiliki aksi Catatan. Catatan berlaku untuk semua porsi pada baris itu, maksimal 300 karakter. Tambahan menu yang sama tidak bergabung otomatis ke baris yang sudah memiliki catatan. Catatan seluruh pesanan tetap terpisah untuk instruksi kemasan/pesanan umum. Catatan per item tersimpan, terlihat pada detail, serta struk dan tiket barista.
@@ -102,10 +102,14 @@ Permukaan data tetap tenang dengan border tipis dan shadow satu tingkat yang ham
 
 ## Grid ringkasan kedai
 
-- Filter periode berada langsung di atas KPI tanpa panel tambahan. Tanggal aktif dan pembanding memakai dua baris ringkas di kiri; pilihan periode berada di kanan dan melebar pada ponsel. Keterangan hari berjalan berada di catatan bawah agar kontrol utama tetap ringan.
-- Grafik selalu tersedia; tidak ada switch tampil/sembunyikan. Jika periode belum memiliki penjualan, panel menjelaskan kondisi kosong sesuai data.
-- Desktop memakai kolom utama untuk grafik dan pesanan terbaru, serta kolom pendamping untuk kondisi kedai dan menu terlaris. Kedua kolom mengalir sendiri sehingga tinggi kondisi kedai tidak menambah ruang kosong di bawah grafik. Tablet menumpuk area utama, kemudian dua panel pendamping berdampingan; ponsel menumpuk semua panel dengan urutan DOM yang sama.
-- KPI tetap memakai SummaryCard dengan ikon. Jarak antarpanel 24px, padding dan judul panel seragam. Label grafik mempertahankan ukuran 13px melalui viewBox yang mengikuti lebar aktual, agar tidak mengecil bersama seluruh SVG.
+- Filter periode berada di samping Buka kasir, tanpa panel tambahan. Pilihan Hari ini / 7 hari / 30 hari / Pilih tanggal berbentuk segmented control, dengan target minimal 44px. Tanggal aktif dan pembanding mengalir dalam satu kelompok yang membungkus saat ruang tidak cukup. Rentang khusus memakai dua input tanggal berlabel, maksimum 90 hari.
+- Grafik selalu tersedia; tidak ada switch tampil/sembunyikan. Panel kosong menjelaskan belum adanya penjualan sesuai data. Metrik Penjualan / Tagihan / Laba dipilih langsung melalui segmented control. Ketuk atau keyboard menampilkan tanggal dan nilai asli; rincian harian tetap tersedia sebagai tabel.
+- Desktop dan tablet landscape di atas 900px memakai grafik/aktivitas di kiri dan kondisi kedai/menu terlaris di kanan. Pada 900px ke bawah, urutan visual memprioritaskan kondisi kedai, grafik, aktivitas, lalu menu terlaris. Setiap panel memakai grid area tersendiri. KPI empat kolom berubah menjadi dua kolom pada ukuran ini.
+- KPI tetap memakai SummaryCard. Identitas ikon: penjualan biru, tagihan ungu, rata-rata amber, laba hijau. Warna ini hanya membedakan metrik; status naik/turun tetap hijau/merah dan disertai teks/panah. Grafik memakai biru `--dashboard-chart-color` lokal Ringkasan. Aksi utama tetap hijau Halmit; halaman lain tidak ikut diubah.
+- Jarak judul–deskripsi panel 4px; keduanya dalam satu kelompok agar tinggi kontrol kanan tidak menambah jarak. Keterangan Hari ini belum lengkap tidak ditampilkan. Jarak antarpanel 24px, panel solid, radius 22px dan shadow tipis. Pada tablet landscape sempit, growth dan pembanding ditumpuk seragam. Aktivitas maksimal lima baris dengan ikon jenis pesanan, meja/pelanggan/waktu, status dan total. Setiap aktivitas membuka dialog rincian pesanan, bukan tab struk. Menu terlaris hanya tiga teratas, dengan foto, peringkat, kategori dan jumlah porsi; tanpa progress bar.
+- Kondisi kedai mengikuti data aktual. Shift lama/belum dibuka, stok menipis dan menu belum siap tidak boleh diberi label semua sistem siap. Tiga bagian memakai ikon, judul, tindakan dan deskripsi yang seragam; dot hanya pada label Perlu perhatian, dengan pulse halus yang dinonaktifkan saat reduced motion. Rincian shift tetap di panel, tanpa tombol shift di top bar. Jangan membuat progress stok buatan dari data yang hanya menyatakan ada/tidaknya peringatan.
+
+Implementasi dan bukti tablet: [Ringkasan sesuai referensi 30 Oktober](SUMMARY_REFERENCE_2026-10-30.md).
 
 ## Meja dan tamu di kasir
 

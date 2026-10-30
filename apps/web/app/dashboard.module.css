@@ -1,4 +1,5 @@
 .analytics {
+  --dashboard-chart-color: #007ab8;
   margin-bottom: 24px;
 }
 .toolbar {
@@ -18,6 +19,13 @@
 }
 .periodGroup {
   min-width: 0;
+  flex: 1 1 320px;
+}
+.periodMeta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 .toolbarActions {
   display: flex;
@@ -30,10 +38,80 @@
   padding-inline: 20px;
 }
 .dateRange {
-  margin: 0 0 4px;
+  margin: 0;
   color: var(--ink);
   font-size: var(--text-small);
   font-weight: 600;
+}
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  align-items: stretch;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  min-width: 0;
+}
+.segmented button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: inherit;
+  margin: 0;
+  line-height: 1.25;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--muted);
+}
+.segmented button:active:not(:disabled) {
+  transform: none;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--white);
+  color: var(--primary-deep);
+  box-shadow: var(--shadow-control);
+  font-weight: 600;
+}
+.segmented button:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--ink);
+}
+.metricControl button {
+  padding-inline: 12px;
+}
+.cards .kpiCard {
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 8px rgb(31 36 32 / 4%);
+}
+.cards .kpiCard svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  stroke: var(--metric-color);
+  background: var(--metric-background);
+  border: 1px solid var(--metric-border);
+}
+.revenue {
+  --metric-color: #007ab8;
+  --metric-background: #eef7fc;
+  --metric-border: #c7e6f6;
+}
+.orders {
+  --metric-color: #6551b5;
+  --metric-background: #f4f1ff;
+  --metric-border: #dfd7ff;
+}
+.average {
+  --metric-color: #a35313;
+  --metric-background: #fff6ed;
+  --metric-border: #f3dfc9;
+}
+.profit {
+  --metric-color: #126652;
+  --metric-background: #edf9f5;
+  --metric-border: #c8e7dd;
 }
 .period {
   display: flex;
@@ -180,10 +258,7 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.partialDay {
-  display: block;
-  margin-top: 4px;
-}
+
 .chartSummary {
   border-top: 1px solid var(--line);
   padding-top: 16px;
@@ -196,37 +271,59 @@
   font-weight: 500;
 }
 .chartPanel,
-.productsPanel {
+.productsPanel,
+.activityPanel,
+.operationsPanel {
   min-width: 0;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 2px 8px rgb(31 36 32 / 4%);
+}
+.chartPanel {
+  min-height: 440px;
 }
 .panelTitle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 46px;
+  min-height: 0;
+  align-items: flex-start;
+}
+.panelHeading {
+  min-width: 0;
+  flex: 1;
 }
 .panelTitle h2 {
   font-size: var(--text-title);
   font-weight: 650;
   margin: 0;
   letter-spacing: -0.025em;
+  line-height: 1.35;
 }
 .caption {
   font-size: 13px;
   color: var(--muted);
-  margin: 8px 0 0;
+  line-height: 1.5;
+  margin: 4px 0 0;
+}
+.chartViewport {
+  position: relative;
+  margin: 12px 0 4px;
+  border-radius: var(--radius-sm);
+}
+.chartViewport:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 .chart {
   width: 100%;
-  height: 230px;
-  margin: 16px 0 4px;
-  overflow: visible;
+  height: 280px;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
 }
 .chart text {
   fill: var(--muted);
@@ -235,14 +332,42 @@
 .gridLine {
   stroke: var(--line);
   stroke-width: 1;
+  stroke-dasharray: 3 5;
 }
 .chartLine {
   fill: none;
-  stroke: var(--primary);
-  stroke-width: 1.6;
+  stroke: var(--dashboard-chart-color);
+  stroke-width: 2.2;
 }
 .chartPoint {
-  fill: var(--primary);
+  fill: var(--dashboard-chart-color);
+  stroke: var(--white);
+  stroke-width: 2;
+}
+.chartGuide {
+  stroke: var(--dashboard-chart-color);
+  stroke-opacity: 0.3;
+  stroke-dasharray: 3 5;
+}
+.chartTooltip {
+  position: absolute;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 3px;
+  min-width: 112px;
+  padding: 9px 12px;
+  text-align: center;
+  font-size: 13px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 16px rgb(31 36 32 / 8%);
+  pointer-events: none;
+}
+.chartTooltip span {
+  color: var(--muted);
+  font-size: 12px;
 }
 .chartStats {
   display: grid;
@@ -290,9 +415,10 @@
   border-radius: var(--radius-sm);
 }
 .productRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px 44px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -300,21 +426,26 @@
   border-bottom: 0;
 }
 .productImage {
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   flex: none;
   background: var(--color-background-subtle);
   border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
+  position: relative;
+  overflow: hidden;
 }
 .productImage img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
 .productImage svg {
+  position: absolute;
+  top: 10px;
+  left: 10px;
   width: 24px;
   height: 24px;
   fill: none;
@@ -326,24 +457,38 @@
   min-width: 0;
 }
 .productName strong {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   display: block;
   overflow-wrap: anywhere;
 }
 .productName small {
-  display: inline-block;
-  font-size: var(--text-caption);
+  display: block;
+  font-size: 12px;
   color: var(--muted);
-  margin-top: 5px;
+  margin-top: 2px;
 }
-.productRow > span {
-  font-size: 15px;
+.productQuantity {
+  font-size: 13px;
   white-space: nowrap;
+  background: var(--color-background-subtle);
+  border-radius: var(--radius-full);
+  padding: 3px 7px;
 }
-.productRow > span small {
-  font-size: var(--text-caption);
+.productQuantity small {
+  font-size: 12px;
   color: var(--muted);
+}
+.productRank {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--color-background-subtle);
+  font-variant-numeric: tabular-nums;
 }
 .empty {
   color: var(--muted);
@@ -356,6 +501,317 @@
   font-size: 13px;
   margin: 12px 4px 0;
 }
+.activityList {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.activityRow {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  justify-content: stretch;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 400;
+  box-shadow: var(--shadow-card);
+}
+.activityRow:hover {
+  text-decoration: none;
+  background: var(--primary-soft);
+}
+.activityIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--primary-border);
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.activityIcon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.activityIdentity {
+  min-width: 0;
+}
+.activityIdentity strong,
+.activityAmount strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.activityIdentity small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.activityAmount {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.activityStatus {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+}
+.activityPanel .panelTitle button,
+.conditionRow button {
+  font-size: 13px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--white);
+  box-shadow: var(--shadow-control);
+  color: var(--primary-deep);
+  text-decoration: none;
+  flex: none;
+}
+.operationsPanel {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.operationHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.operationHeading h2 {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+.operationHeading p {
+  color: var(--muted);
+  margin: 4px 0 0;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.conditionStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+}
+.attention {
+  color: var(--color-warning-foreground);
+  background: var(--color-warning-background);
+}
+.liveIndicator {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.liveIndicator::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 1px solid currentColor;
+  animation: conditionPulse 2.4s ease-out infinite;
+}
+@keyframes conditionPulse {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  25% {
+    opacity: 0.4;
+  }
+  75% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liveIndicator::after {
+    animation: none;
+    display: none;
+  }
+}
+.conditionSection {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.conditionSection:last-child {
+  padding-bottom: 0;
+}
+.conditionRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.conditionRow h3 {
+  flex: 1;
+  min-width: 90px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.conditionIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--primary-deep);
+  background: var(--primary-soft);
+  flex: none;
+}
+.conditionIcon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.conditionBody {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.conditionBody p {
+  margin: 0 0 8px;
+}
+.conditionBody p:last-child {
+  margin-bottom: 0;
+}
+.expectedCash {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.expectedCash strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.conditionWarning {
+  color: var(--color-warning-foreground);
+}
+.activityDialog {
+  max-width: 620px;
+}
+.detailContext {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 20px;
+}
+.detailContext > strong {
+  font-size: 18px;
+}
+.detailContext span,
+.detailContext p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.detailItems {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.detailItems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.detailItems li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.detailItems li > span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.detailItems small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.detailTotals {
+  font-size: 14px;
+  margin: 16px 0 24px;
+}
+.detailTotals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+}
+.detailTotals dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.detailTotals > div:last-child {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 12px;
+  font-weight: 600;
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .cardFooter {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+}
+@media (max-width: 1100px) {
+  .toolbarActions {
+    flex-wrap: wrap;
+  }
+  .productName strong {
+    font-size: 13px;
+  }
+}
 @media (max-width: 900px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -363,6 +819,17 @@
   .contentGrid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'operations' 'chart' 'orders' 'products';
+  }
+  .toolbarActions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .productRow {
+    grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+  }
+  .productQuantity {
+    grid-column: auto;
+    margin-top: 0;
   }
   .sideColumn {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -394,6 +861,29 @@
 @media (max-width: 520px) {
   .toolbarActions {
     width: 100%;
+  }
+  .toolbarActions > .segmented {
+    flex: 1 1 100%;
+  }
+  .toolbarActions > .segmented button {
+    flex: 1;
+    padding-inline: 9px;
+  }
+  .activityRow {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 8px;
+  }
+  .activityIcon {
+    width: 28px;
+    height: 28px;
+  }
+  .activityIdentity strong,
+  .activityAmount strong {
+    font-size: 13px;
+  }
+  .activityStatus {
+    padding-inline: 6px;
   }
   .period {
     flex: 1;

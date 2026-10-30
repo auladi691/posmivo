@@ -1,5 +1,13 @@
 # Catatan sesi POS
 
+## Jarak panel Ringkasan — 30 Oktober 2026 pukul 18.05
+
+Judul–deskripsi Tren, Kondisi kedai, Aktivitas dan Menu terlaris kini satu kelompok dengan jarak 4px yang diverifikasi di browser; keterangan Hari ini belum lengkap dihapus. 129 tes dan build produksi web lulus. Lokal saja, belum push/deploy.
+
+## Ringkasan mengikuti referensi terbaru — 30 Oktober 2026
+
+Redesign selesai di lokal dari baseline main `bb4a7ea`. Periode dan metrik memakai segmented control, empat KPI memiliki ikon lembut, grafik biru mendukung ketuk/keyboard dan tooltip, kondisi kedai mengikuti peringatan nyata, aktivitas maksimal lima baris yang membuka popup detail, dan tiga menu terlaris memakai foto/peringkat/jumlah porsi tanpa progress bar. Pemeriksaan browser menggunakan akun Pemilik lokal: preset, tanggal khusus, kondisi kosong, nilai harian, serta tablet 1024×768, 960×600 dan 768×1024; tidak ada overflow horizontal. Seluruh 129 tes web dan build produksi web lulus. Koreksi lanjutan pemilik sudah diterapkan: pill aktif seragam, popup detail dengan error/retry dan pemulihan fokus, tiga menu tanpa progress, serta Kondisi kedai seragam dengan satu indikator pulse yang menghormati reduced motion. Panduan desain diperbarui. [Rincian implementasi dan bukti](docs/SUMMARY_REFERENCE_2026-10-30.md). Belum commit/push/deploy; live tetap versi sebelumnya. Tidak mengubah API/database/printer/APK. APK 0.2.5 tidak perlu dibangun ulang untuk perubahan web ini setelah dirilis. Direktori dokumen penjualan dan flow-screenshots yang sudah ada tidak disentuh.
+
 ## Save session lengkap — 30 Oktober 2026
 
 Checkpoint utama: [progres lengkap, rilis, bukti dan pekerjaan tersisa](docs/SESSION_CHECKPOINT_2026-10-30.md). [Urutan prioritas](docs/NEXT_PLAN.md) dan [status terkini](docs/STATUS.md) telah diperbarui. GitHub main sebelum commit dokumentasi adalah `13bb214`; live terverifikasi `e11f76b2`, jadi penyesuaian nama/peran header terakhir masih perlu dirilis. Optimasi daftar Pesanan sudah live: log Nginx terakhir yang terlihat mencatat body 2.559 byte dibanding sekitar 19,9 MB sebelumnya. Waktu buka tablet end-to-end terbaru belum diukur. APK tetap 0.2.5/code 7; web/API tidak membutuhkan instal ulang. Uji printer fisik, multi-tablet dan restore backup tetap tersisa. Pelayan live dilewati, notifikasi disembunyikan, QRIS dinamis ditunda, tidak ada shift di top bar atau area bahan Bersama. Sesi ini hanya memperbarui dokumentasi GitHub dan memeriksa server secara read-only; tidak deploy/reset/perubahan konfigurasi.

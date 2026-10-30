@@ -49,7 +49,7 @@ describe('ringkasan periode', () => {
     expect(html).not.toContain('Penerimaan');
     expect(html).toContain('termasuk pajak dan layanan');
   });
-  it('hanya menandai hari ini belum lengkap pada periode yang memuat hari ini menurut zona outlet', () => {
+  it('tidak menampilkan keterangan hari belum lengkap pada zona waktu mana pun', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-21T18:00:00Z'));
     try {
@@ -66,7 +66,7 @@ describe('ringkasan periode', () => {
             onPeriodChange={() => {}}
           />,
         );
-      expect(renderFor('Asia/Jakarta')).toContain('Hari ini belum lengkap.');
+      expect(renderFor('Asia/Jakarta')).not.toContain('Hari ini belum lengkap.');
       expect(renderFor('UTC')).not.toContain('Hari ini belum lengkap.');
       expect(render(100, 150)).not.toContain('Hari ini masih berjalan.');
     } finally {

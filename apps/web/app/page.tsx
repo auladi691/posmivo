@@ -32,6 +32,7 @@ import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
 import { AccountControl, ConnectionStatus } from './workspace-header';
 import { DashboardOperations } from './dashboard-operations';
+import { DashboardActivity } from './dashboard-activity';
 import {
   dashboardPeriodKey,
   dashboardPeriodStorage,
@@ -1498,57 +1499,17 @@ function Dashboard() {
               />
             }
             orders={
-              <section className="dashboardOrders">
-                <div className="sectionTitle">
-                  <h2>Aktivitas terbaru</h2>
-                  {allowed('catalog.read') && (
-                    <button onClick={() => goTo('orders')}>
-                      Lihat pesanan
-                    </button>
-                  )}
-                </div>
-                <p className="muted">
-                  Pesanan terakhir, di luar filter periode grafik.
-                </p>
-                {data.activity.length ? (
-                  <Table
-                    rows={data.activity.slice(0, 6)}
-                    columns={[
-                      {
-                        label: 'Pesanan',
-                        render: (r) => (
-                          <a href={`/receipt/${r.id}`} target="_blank">
-                            {r.order_type === 'dine_in'
-                              ? r.table_number
-                                ? `Meja ${r.table_number}`
-                                : 'Makan di sini'
-                              : 'Bawa pulang'}
-                          </a>
-                        ),
-                      },
-                      { label: 'Waktu', render: (r) => date(r.created_at) },
-                      {
-                        label: 'Pelanggan',
-                        render: (r) => r.customer_name || 'Tanpa nama',
-                      },
-                      { label: 'Status', render: (r) => badge(r.status) },
-                      { label: 'Total', render: (r) => rupiah(r.grand_total) },
-                    ]}
-                  />
-                ) : (
-                  <div className="dashboardEmpty">
-                    <p>Belum ada pesanan yang tercatat.</p>
-                    {allowed('sales.create', 'catalog') && (
-                      <button
-                        className="primary"
-                        onClick={() => goTo('cashier')}
-                      >
-                        Buka kasir
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
+              <DashboardActivity
+                rows={data.activity}
+                onViewOrders={
+                  allowed('catalog.read') ? () => goTo('orders') : undefined
+                }
+                onCreateOrder={
+                  allowed('sales.create', 'catalog')
+                    ? () => goTo('cashier')
+                    : undefined
+                }
+              />
             }
           />
         </>

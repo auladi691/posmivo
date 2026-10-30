@@ -4,6 +4,8 @@
 
 Bagian ini dan [checkpoint lengkap](SESSION_CHECKPOINT_2026-10-30.md) mengalahkan status historis di bawah. [Rencana berikutnya](NEXT_PLAN.md) sudah disesuaikan.
 
+**Tambahan lokal 30 Oktober:** redesign Ringkasan mengikuti gambar terbaru pemilik sudah selesai dan diperiksa pada tiga ukuran tablet; 129 tes web serta build produksi lulus; koreksi pill aktif, popup lima aktivitas, tiga produk tanpa progres dan panel kondisi sudah diterapkan. Belum commit/push/deploy. Rincian: [Ringkasan sesuai referensi](SUMMARY_REFERENCE_2026-10-30.md). Status live pada tabel di bawah tetap berlaku.
+
 | Area | Kondisi sekarang |
 | --- | --- |
 | Hosting | VPS SumoPod, `https://pos.43.173.41.177.sslip.io/`; web/API/PostgreSQL pada VPS, PM2 online |

@@ -4,6 +4,8 @@ Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 2
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
+Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Halmit, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Halmit yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Status implementasi masih lokal: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
+
 ## Karakter
 
 Revisi terakhir 25 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Halmit, font sistem, dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
