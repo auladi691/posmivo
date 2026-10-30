@@ -786,8 +786,10 @@ strong {
   color: var(--coral-text);
 }
 .pageContent {
-  margin: auto;
-  max-width: 1640px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
   padding: 22px 28px 40px;
 }
 .pageHeading {
@@ -4299,11 +4301,8 @@ h2 {
 }
 .workspace {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
 }
 .topbar {
-  flex: none;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -4333,8 +4332,10 @@ h2 {
   letter-spacing: -0.025em;
 }
 .pageContent {
-  flex: 1 1 auto;
-  max-width: 1560px;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
   padding: 24px clamp(16px, 2.5vw, 36px) 32px;
 }
 .pageHeading {
