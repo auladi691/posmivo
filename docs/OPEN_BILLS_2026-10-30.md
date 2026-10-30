@@ -1,6 +1,6 @@
 # Tagihan aktif: posisi, durasi, grid 3 kolom dan popup detail — 30 Oktober 2026
 
-Status: implementasi lokal pada baseline main d5f4a5d. Belum commit/push/deploy. Live tetap menggunakan kode aplikasi 9c05d14f; APK tidak diubah.
+Status: sudah dirilis dan aktif di production live (`https://pos.43.173.41.177.sslip.io`) pada commit `bf6b66c`. APK WebView cukup me-refresh halaman; tidak ada perubahan database atau native printer.
 
 ## Keputusan layout
 

@@ -8,7 +8,9 @@ Menindaklanjuti masukan pengguna pada kasir:
 3. Tombol berdesakan di depan kartu (sebelumnya 5 tombol) disederhanakan menjadi 2 tombol bersih: `[Detail]` dan `[Bayar]`. Tombol `[Detail]` atau mengetuk preview menu membuka Popup Modal Detail Tagihan yang memuat rincian lengkap seluruh item pesanan, rincian biaya (subtotal, diskon, pajak, layanan, total, sisa), serta menampung seluruh tombol aksi operasional: `[Batalkan tagihan]`, `[Ubah diskon]`, `[Cetak ▾]`, `[Tambah menu]`, dan `[Bayar]`.
 4. Kategori menu kasir diubah menjadi filter pill murni tanpa icon. Tampilan lebih rapi, modern, hemat ruang horizontal, dan konsisten untuk semua kategori bawaan maupun kategori baru yang dibuat pengguna.
 
-147 tes web (termasuk 12 tes `open-bills.test.tsx`), typecheck monorepo, dan build produksi Next.js lulus. Server lokal localhost:3000 telah diperbarui.
+147 tes web (termasuk 12 tes `open-bills.test.tsx`), typecheck monorepo, dan build produksi Next.js lulus.
+Kode telah di-commit ke Git (`bf6b66c`), di-push ke GitHub `origin/main`, dan dirilis ke live VPS production (`https://pos.43.173.41.177.sslip.io`).
+Backup database dan metadata tersimpan di `/home/ubuntu/backups/bills-bf6b66c/`. Build Turbopack VPS sukses, static chunks disinkronkan ke `/var/www/halmit-next-static/`, PM2 `halmit-web` restart online. Health check 200 OK dan verifikasi data sebelum/sesudah identik (32 pesanan, 35 pembayaran, 67 order_items, 62 bahan, 271 pergerakan stok).
 
 ## Tagihan aktif dan durasi — 30 Oktober 2026
 
