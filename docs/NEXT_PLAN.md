@@ -1,5 +1,7 @@
 # Rencana pekerjaan berikutnya
 
+Identitas tiga akun live diperbarui 31 Oktober 2026: **Owner — owner@halmit.com; Manager — manager@halmit.com; Kasir — kasir@halmit.com**. Ini akun yang sama dengan tiga akun bernama Aldi pada catatan reset historis, dengan PIN/kata sandi/hak akses tetap sama. [Rincian](ACCOUNT_IDENTITIES_2026-10-31.md).
+
 ## Prioritas setelah reset — 31 Oktober 2026
 
 Reset produksi selesai; data lokal pengembangan tetap terpisah. Gunakan live `https://pos.43.173.41.177.sslip.io/`. Kode aplikasi terbaru `9153ebc`; APK native tidak berubah. Urutan sebelum reset di bawah hanya riwayat.
