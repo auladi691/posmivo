@@ -1,5 +1,16 @@
 # Catatan sesi POS
 
+## Self-hosted gambar menu, kesiapan offline, dan rilis live — 30 Oktober 2026 malam
+
+Menindaklanjuti masukan pengguna terkait gambar produk yang rusak karena ketergantungan CDN eksternal Gojek:
+1. Seluruh 49 gambar menu telah diunduh, dikonversi ke WebP ringan (~2 MB total), dan di-host lokal di bawah `apps/web/public/images/products/*.webp`.
+2. Database lokal dan produksi telah di-update (`UPDATE products SET image_url = '/images/products/...'`).
+3. Ditambahkan perlindungan `referrerPolicy="no-referrer"` dan graceful fallback `onError` pada `sales.tsx` dan `stock.tsx`.
+4. Service Worker (`sw.js`) diperluas batas cache-nya untuk menampung seluruh gambar lokal secara persisten (`IMAGE_CACHE` maxEntries 120) menggunakan strategi `staleWhileRevalidate`.
+5. Kode di-commit (`b12a90d`), di-push ke GitHub `main`, dan dirilis ke live VPS. Seluruh endpoint `/images/products/*.webp` diverifikasi mengembalikan HTTP 200 OK.
+6. Auto-kompresi gambar upload: diverifikasi modul `compressImageFile` (`apps/web/app/image-upload.ts`) telah aktif otomatis pada modal upload produk (`stock.tsx`), logo, dan QRIS (maks 960px, target 150KB WebP).
+7. Operasional offline/gangguan server: arsitektur antrean pesanan offline (`offline-queue.ts`) telah siap di kasir untuk menampung pesanan lokal (`localStorage`) dan sinkronisasi otomatis dengan *idempotency key* saat server kembali online. Transaksi pembayaran/uang/stok ditahan demi integritas finansial.
+
 ## Tagihan aktif: grid 3 kolom, preview menu dan popup detail — 30 Oktober 2026 malam
 
 Menindaklanjuti masukan pengguna pada kasir:
