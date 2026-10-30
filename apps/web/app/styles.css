@@ -2316,33 +2316,73 @@ dialog[open]::backdrop {
   gap: var(--space-2);
 }
 .printerCategoryRouting {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
 }
 .printerCategoryRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  gap: 20px;
+  padding: 12px 16px;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  box-sizing: border-box;
+  width: 100%;
+  transition: border-color var(--motion-fast) ease;
 }
-.printerCategoryRow > span:first-child {
+.printerCategoryRow:hover {
+  border-color: var(--primary-border);
+}
+.printerCategoryName {
   flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--text);
+  min-width: 140px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.printerCategoryRow [class*='select_root'],
-.printerCategoryRow select,
-.printerCategoryRow [class*='selectControl'] {
-  flex: 0 0 160px;
-  min-width: 140px;
-  max-width: 200px;
+.printerCategorySelect {
+  flex: 0 0 170px;
+  width: 170px;
+  min-width: 150px;
+  max-width: 180px;
+}
+.printerCategorySelect [class*='root'] {
+  width: 100%;
+}
+.printerCategorySelect [class*='trigger'] {
+  min-height: 42px;
+  height: 42px;
+  padding: 8px 14px;
+  font-size: 14px;
+  background: var(--white);
+  border-radius: var(--radius-full);
+}
+@media (max-width: 520px) {
+  .printerCategoryRow {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .printerCategoryName {
+    font-size: 14px;
+    min-width: 100px;
+  }
+  .printerCategorySelect {
+    flex: 0 0 140px;
+    width: 140px;
+    min-width: 130px;
+  }
+  .printerCategorySelect [class*='trigger'] {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
 }
 .printerDestination,
 .failedPrintJobs > div {
