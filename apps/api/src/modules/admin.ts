@@ -196,28 +196,58 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.put('/team/:id', async (req) => {
     permission(req, 'users.manage');
     const d = z
-      .object({ active: z.boolean(), role: z.enum(roles) })
+      .object({
+        displayName: z
+          .string()
+          .trim()
+          .min(1, 'Nama tampilan tidak boleh kosong.')
+          .max(120)
+          .optional(),
+        active: z.boolean().optional(),
+        role: z.enum(roles).optional(),
+        outletId: z.string().uuid().nullable().optional(),
+      })
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [m] =
-        await tx`select m.*,r.key as role from memberships m join roles r on r.id=m.role_id where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
+        await tx`select m.*,r.key as role,u.display_name from memberships m join roles r on r.id=m.role_id join users u on u.id=m.user_id where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
       if (!m) fail(404, 'Anggota tidak ditemukan.');
-      if (m.user_id === req.user.sub)
+      if (
+        m.user_id === req.user.sub &&
+        (d.role !== undefined || d.active !== undefined)
+      )
         fail(409, 'Perubahan akses sendiri tidak diizinkan.');
       if (
+        d.role &&
         req.user.role !== 'owner' &&
         (m.role === 'owner' || d.role === 'owner')
       )
         fail(403, 'Hanya owner dapat mengubah akses owner.');
-      const [role] =
-        await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
-      const grants =
-        await tx`select permission_key from role_permissions where role_id=${role!.id}`;
-      if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
-        fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
-      await tx`update memberships set active=${d.active},role_id=${role!.id},updated_at=now() where id=${m.id}`;
-      await tx`update sessions set revoked_at=now() where user_id=${m.user_id}`;
-      await audit(tx, req, 'member.updated', 'membership', m.id, d);
+      let roleId = m.role_id;
+      if (d.role && d.role !== m.role) {
+        const [role] =
+          await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
+        const grants =
+          await tx`select permission_key from role_permissions where role_id=${role!.id}`;
+        if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
+          fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
+        roleId = role!.id;
+      }
+      const active = d.active ?? m.active;
+      const outletId = d.outletId !== undefined ? d.outletId : m.outlet_id;
+      await tx`update memberships set active=${active},role_id=${roleId},outlet_id=${outletId},updated_at=now() where id=${m.id}`;
+      if (d.displayName) {
+        await tx`update users set display_name=${d.displayName},updated_at=now() where id=${m.user_id}`;
+      }
+      if ((d.role && d.role !== m.role) || d.active === false) {
+        await tx`update sessions set revoked_at=now() where user_id=${m.user_id}`;
+      }
+      await audit(tx, req, 'member.updated', 'membership', m.id, {
+        role: d.role ?? m.role,
+        active,
+        outletId,
+        displayName: d.displayName ?? m.display_name,
+      });
       return { ok: true };
     });
   });

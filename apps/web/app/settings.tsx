@@ -475,15 +475,18 @@ export function Reports() {
   );
 }
 export function Team() {
-  const { confirm } = useFeedback();
-  const { data, error } = useData('/team');
-  const { me, changed, can } = useApp();
+  const { confirm, notify } = useFeedback();
+  const { data, error, reload } = useData('/team');
+  const { me, refresh, changed, can } = useApp();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null);
-  const done = () => {
+  const done = async () => {
     setModal('');
     setSelected(null);
+    await refresh();
+    await reload();
     changed();
+    notify('Perubahan anggota tim tersimpan.');
   };
   return (
     <>
@@ -547,41 +550,38 @@ export function Team() {
           },
           {
             label: 'Tindakan',
-            render: (u) =>
-              u.user_id !== me.user.sub ? (
-                <div className="rowActions">
+            render: (u) => (
+              <div className="rowActions">
+                <button
+                  onClick={() => {
+                    setSelected(u);
+                    setModal('edit');
+                  }}
+                >
+                  {u.user_id === me.user.sub ? 'Ubah profil' : 'Ubah akses'}
+                </button>
+                {u.user_id !== me.user.sub && me.user.role === 'owner' && (
                   <button
-                    onClick={() => {
-                      setSelected(u);
-                      setModal('edit');
-                    }}
+                    className="danger"
+                    onClick={() =>
+                      confirm({
+                        title: `Hapus akses ${u.display_name}?`,
+                        description:
+                          'Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.',
+                        actionLabel: 'Hapus akses',
+                        successMessage: 'Akses anggota tim dihapus.',
+                        action: async () => {
+                          await api(`/team/${u.id}`, 'DELETE');
+                          changed();
+                        },
+                      })
+                    }
                   >
-                    Ubah akses
+                    Hapus
                   </button>
-                  {me.user.role === 'owner' && (
-                    <button
-                      className="danger"
-                      onClick={() =>
-                        confirm({
-                          title: `Hapus akses ${u.display_name}?`,
-                          description:
-                            'Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.',
-                          actionLabel: 'Hapus akses',
-                          successMessage: 'Akses anggota tim dihapus.',
-                          action: async () => {
-                            await api(`/team/${u.id}`, 'DELETE');
-                            changed();
-                          },
-                        })
-                      }
-                    >
-                      Hapus
-                    </button>
-                  )}
-                </div>
-              ) : (
-                'Akun Anda'
-              ),
+                )}
+              </div>
+            ),
           },
         ]}
       />
@@ -626,7 +626,9 @@ export function Team() {
           title={
             modal === 'create'
               ? 'Anggota baru'
-              : `Akses ${selected?.display_name}`
+              : selected?.user_id === me.user.sub
+                ? 'Ubah profil Anda'
+                : `Ubah ${selected?.display_name}`
           }
           onClose={() => setModal('')}
         >
@@ -636,24 +638,40 @@ export function Team() {
               modal === 'create'
                 ? api('/team', 'POST', { ...d, outletId: d.outletId || null })
                 : api(`/team/${selected!.id}`, 'PUT', {
-                    role: d.role,
-                    active: d.active === 'true',
+                    displayName: d.displayName,
+                    ...(selected!.user_id !== me.user.sub
+                      ? {
+                          role: d.role,
+                          active: d.active === 'true',
+                          outletId: d.outletId || null,
+                        }
+                      : {}),
                   })
             }
           >
+            <Field
+              name="displayName"
+              label="Nama"
+              value={selected?.display_name ?? ''}
+              required
+            />
             {modal === 'create' && (
               <>
-                <Field name="displayName" label="Nama" />
                 <Field name="email" label="Email" type="email" />
                 <Field
                   name="password"
                   label="Kata sandi awal (minimal 8 karakter)"
                   type="password"
                 />
+              </>
+            )}
+            {selected?.user_id !== me.user.sub && (
+              <>
                 <Field
                   name="outletId"
                   label="Akses outlet"
                   required={false}
+                  value={selected?.outlet_id ?? ''}
                   options={[
                     { value: '', label: 'Semua outlet' },
                     ...me.outlets.map((o: Row) => ({
@@ -662,29 +680,34 @@ export function Team() {
                     })),
                   ]}
                 />
+                <Field
+                  name="role"
+                  label="Peran"
+                  value={selected?.role ?? 'cashier'}
+                  options={['owner', 'manager', 'cashier', 'staff', 'waiter'].map(
+                    (r) => ({
+                      value: r,
+                      label: roleLabels[r] ?? r,
+                    }),
+                  )}
+                />
+                {modal === 'edit' && (
+                  <Field
+                    name="active"
+                    label="Status akses"
+                    value={String(selected?.active)}
+                    options={[
+                      { value: 'true', label: 'Aktif' },
+                      { value: 'false', label: 'Nonaktif' },
+                    ]}
+                  />
+                )}
               </>
             )}
-            <Field
-              name="role"
-              label="Peran"
-              value={selected?.role ?? 'cashier'}
-              options={['owner', 'manager', 'cashier', 'staff', 'waiter'].map(
-                (r) => ({
-                  value: r,
-                  label: roleLabels[r] ?? r,
-                }),
-              )}
-            />
-            {modal === 'edit' && (
-              <Field
-                name="active"
-                label="Status akses"
-                value={String(selected?.active)}
-                options={[
-                  { value: 'true', label: 'Aktif' },
-                  { value: 'false', label: 'Nonaktif' },
-                ]}
-              />
+            {modal === 'edit' && selected?.user_id === me.user.sub && (
+              <p className="footnote">
+                Nama ini akan tampil di kasir, catatan transaksi, dan menu navigasi.
+              </p>
             )}
           </Form>
         </Modal>
