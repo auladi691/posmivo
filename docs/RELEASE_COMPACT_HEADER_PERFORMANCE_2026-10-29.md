@@ -20,4 +20,8 @@ Log Nginx produksi menunjukkan GET /api/sales sekitar 19.899.000 byte setiap 10 
 
 ## Status
 
-Siap rilis. Ukuran respons produksi setelah rilis dan verifikasi visual live dicatat setelah deployment.
+Kode optimasi `e11f76b2` sudah live. Pada checkpoint 30 Oktober, marker rilis dan hash source header server cocok dengan e11f76b. Backup `/home/ubuntu/backups/operations-e11f76b2`, build server lulus, dan hitungan data sebelum/sesudah deployment identik: 30 pesanan/34 pembayaran/63 item/62 bahan. Environment tetap identik dengan backup. Readiness publik 200 sekitar 0,051 detik pada pemeriksaan checkpoint.
+
+Enam respons /api/sales terakhir yang terlihat di log Nginx 29 Oktober berstatus 200 dengan body terkirim 2.559 byte, dibanding sekitar 19,9 MB sebelum optimasi. Ini ukuran transfer log server; waktu end-to-end tablet terbaru belum diukur. Verifikasi visual live dan portrait setelah rilis susulan belum selesai.
+
+Penyesuaian nama depan + peran pada satu baris terdapat pada main `13bb214`, tetapi belum terverifikasi dirilis ke live (masih e11f76b). Deskripsi tampilan pada bagian Perubahan mencerminkan main. [Checkpoint dan langkah lanjut](SESSION_CHECKPOINT_2026-10-30.md).

@@ -1,5 +1,9 @@
 # Catatan sesi POS
 
+## Save session lengkap — 30 Oktober 2026
+
+Checkpoint utama: [progres lengkap, rilis, bukti dan pekerjaan tersisa](docs/SESSION_CHECKPOINT_2026-10-30.md). [Urutan prioritas](docs/NEXT_PLAN.md) dan [status terkini](docs/STATUS.md) telah diperbarui. GitHub main sebelum commit dokumentasi adalah `13bb214`; live terverifikasi `e11f76b2`, jadi penyesuaian nama/peran header terakhir masih perlu dirilis. Optimasi daftar Pesanan sudah live: log Nginx terakhir yang terlihat mencatat body 2.559 byte dibanding sekitar 19,9 MB sebelumnya. Waktu buka tablet end-to-end terbaru belum diukur. APK tetap 0.2.5/code 7; web/API tidak membutuhkan instal ulang. Uji printer fisik, multi-tablet dan restore backup tetap tersisa. Pelayan live dilewati, notifikasi disembunyikan, QRIS dinamis ditunda, tidak ada shift di top bar atau area bahan Bersama. Sesi ini hanya memperbarui dokumentasi GitHub dan memeriksa server secara read-only; tidak deploy/reset/perubahan konfigurasi.
+
 ## Top bar ringkas dan payload Pesanan — 29 Oktober 2026 malam
 
 Keluhan loading ditelusuri ke respons /api/sales sekitar 19,9 MB setiap 10 detik: snapshot pengaturan/aset struk ikut seluruh daftar. Proyeksi SQL daftar Pesanan/tagihan meja diringkas tanpa mengubah snapshot cetak. Akun top bar menampilkan avatar, nama depan dan level peran (misal Aldi Owner) satu baris; detail lengkap tetap pada dialog. 87 API + 121 web, typecheck dan build lulus. [Diagnosis, validasi dan status rilis](docs/RELEASE_COMPACT_HEADER_PERFORMANCE_2026-10-29.md). Tidak perlu update APK.

@@ -1,5 +1,26 @@
 # Status implementasi
 
+## Status aktif — 30 Oktober 2026
+
+Bagian ini dan [checkpoint lengkap](SESSION_CHECKPOINT_2026-10-30.md) mengalahkan status historis di bawah. [Rencana berikutnya](NEXT_PLAN.md) sudah disesuaikan.
+
+| Area | Kondisi sekarang |
+| --- | --- |
+| Hosting | VPS SumoPod, `https://pos.43.173.41.177.sslip.io/`; web/API/PostgreSQL pada VPS, PM2 online |
+| Source | Main sebelum commit dokumentasi `13bb214`; marker/hash header live `e11f76b2`. Selisih nama/peran header belum dirilis |
+| Loading Pesanan | Optimasi e11f76b sudah live; log body Nginx terbaru yang terlihat 2.559 byte vs sekitar 19,9 MB tiap 10 detik sebelum perbaikan. Latency tablet end-to-end terbaru belum dicatat |
+| APK | 0.2.5/code 7; perubahan web/API terakhir cukup refresh, native baru perlu instal pembaruan |
+| Printer | Tiga tujuan pelanggan/Bar/Dapur; default 58 mm, Bluetooth pelanggan/Bar, LAN Dapur; routing kategori, auto/manual, antrean dan retry tersedia; kertas fisik belum lulus UAT |
+| Persediaan | Bar/Dapur saja, 25/37 bahan pada audit terakhir; tanggal penerimaan, riwayat, filter, template Excel tersedia; tanpa Bersama |
+| Notifikasi | Disembunyikan sementara; jangan menganggap deskripsi aktif pada arsip sebagai status saat ini |
+| Database | 22 migrasi, tanpa reset. Saat diperiksa: 31 pesanan, 35 pembayaran, 65 item, 62 bahan |
+| Pengujian | Baseline e11f76b: 87 API + 121 web, lima typecheck dan build API/web lulus; batas pengujian lengkap di checkpoint |
+| Tersisa | Selisih rilis header, verifikasi tablet terbaru, printer fisik, multi-tablet/jaringan, restore backup dan persiapan operasional; reset hanya dengan persetujuan Pemilik |
+
+## Arsip progres sampai 29 Oktober 2026
+
+Catatan di bawah adalah riwayat. Versi hosting/APK, jumlah tujuan printer dan notifikasi yang disebut di bagian lama tidak otomatis menggambarkan keadaan sekarang.
+
 ## Ringkasan dan top bar tablet — 29 Oktober 2026
 
 Enam rekomendasi telah diimplementasikan: akun/role/outlet terlihat, koneksi server akurat, kondisi kedai lebih awal pada portrait, makna metrik jelas, periode tersimpan, dan aktivitas terbaru ringkas. Stok siap pakai juga konsisten dengan Persediaan. 121 tes web/86 tes API, lima typecheck dan build API/web lulus; pemeriksaan tablet serta gangguan/pemulihan API lokal selesai. Sudah push main dan live dari kode feece7c2; health/readiness, 11 aset, environment, data inti dan paritas source lulus. Pemilik live memverifikasi Ringkasan/Persediaan, periode tersimpan serta portrait/landscape. APK tetap 0.2.5 tanpa instal ulang. [Rincian](RELEASE_SUMMARY_TOPBAR_2026-10-29.md).
