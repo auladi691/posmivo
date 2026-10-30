@@ -1,0 +1,152 @@
+{
+  "detail-tagihan": {
+    "clip": {
+      "height": 618,
+      "width": 580,
+      "x": 239,
+      "y": 53
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "bayar-tunai": {
+    "clip": {
+      "height": 651.59375,
+      "width": 1020,
+      "x": 19,
+      "y": 36.203125
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "split-bill": {
+    "clip": {
+      "height": 651.59375,
+      "width": 1020,
+      "x": 19,
+      "y": 36.203125
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "navigasi": {
+    "clip": {
+      "height": 724,
+      "width": 340,
+      "x": 0,
+      "y": 0
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "menu-resep": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "tambah-menu": {
+    "clip": {
+      "height": 651.59375,
+      "width": 640,
+      "x": 209,
+      "y": 36.203125
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "resep": {
+    "clip": {
+      "height": 631.1875,
+      "width": 640,
+      "x": 209,
+      "y": 46.40625
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "persediaan": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "tambah-bahan": {
+    "clip": {
+      "height": 651.59375,
+      "width": 640,
+      "x": 209,
+      "y": 36.203125
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "stok-masuk": {
+    "clip": {
+      "height": 560,
+      "width": 640,
+      "x": 209,
+      "y": 82
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "riwayat-bahan": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "shift": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "tutup-shift": {
+    "clip": {
+      "height": 479.59375,
+      "width": 640,
+      "x": 209,
+      "y": 122.203125
+    },
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "riwayat-shift": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  },
+  "laporan": {
+    "clip": null,
+    "viewport": {
+      "height": 724,
+      "width": 1058
+    }
+  }
+}
