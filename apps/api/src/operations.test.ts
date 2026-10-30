@@ -105,6 +105,28 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       401,
     );
   });
+  it('preserves the server-owned reset marker when settings are edited', async () => {
+    const context = (await call('GET', '/auth/me')).json();
+    const organizationId = context.organization.id;
+    const marker = '2026-10-31T00:00:00.000Z';
+    const original = (await call('GET', '/settings')).json().settings;
+    await db.client`update organizations set settings=settings || jsonb_build_object('operationalResetAt',${marker}::text) where id=${organizationId}`;
+    try {
+      expect((await call('GET', '/auth/me')).json().operationalResetAt).toBe(
+        marker,
+      );
+      const result = await call('PUT', '/settings', {
+        ...original,
+        operationalResetAt: '2099-01-01T00:00:00.000Z',
+      });
+      expect(result.statusCode, result.body).toBe(200);
+      expect((await call('GET', '/auth/me')).json().operationalResetAt).toBe(
+        marker,
+      );
+    } finally {
+      await db.client`update organizations set settings=settings-'operationalResetAt' where id=${organizationId}`;
+    }
+  });
   it('creates ingredients, products, immutable recipes and initial stock', async () => {
     let r = await call('POST', '/ingredients', {
       name: 'Beans',

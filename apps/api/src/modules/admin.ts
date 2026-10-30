@@ -72,7 +72,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           409,
           'Nonaktifkan QRIS statis sebelum menghapus gambar QRIS resmi.',
         );
-      await tx`update organizations set name=${d.name},settings=${tx.json(d)},updated_at=now() where id=${req.user.organizationId}`;
+      await tx`update organizations set name=${d.name},settings=${tx.json(d)}::jsonb || case when settings ? 'operationalResetAt' then jsonb_build_object('operationalResetAt',settings->'operationalResetAt') else '{}'::jsonb end,updated_at=now() where id=${req.user.organizationId}`;
       await audit(
         tx,
         req,

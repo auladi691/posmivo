@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { applyOperationalReset } from './operational-reset';
 import {
   api,
   date,
@@ -142,6 +143,24 @@ function clearDataCache() {
       if (key?.startsWith(sessionCachePrefix)) sessionStorage.removeItem(key);
     }
   } catch {}
+}
+
+function prepareOperationalContext(context: Row) {
+  if (applyOperationalReset(context, localStorage, sessionStorage)) {
+    clearDataCache();
+    if ('caches' in window)
+      void caches
+        .keys()
+        .then((names) =>
+          Promise.all(
+            names
+              .filter((name) => name.startsWith('halmit-images-'))
+              .map((name) => caches.delete(name)),
+          ),
+        )
+        .catch(() => {});
+  }
+  return context;
 }
 
 function preloadTab(tab: string) {
@@ -875,7 +894,7 @@ export default function Home() {
     const context = await api('/auth/me');
     if (generation !== authGeneration.current) return;
     clearDataCache();
-    setMe(context);
+    setMe(prepareOperationalContext(context));
     if (context.organization) {
       setBrand({
         name: context.organization.name,
@@ -1003,7 +1022,8 @@ export default function Home() {
       setMe(null);
       void api('/auth/me')
         .then((context) => {
-          if (generation === authGeneration.current) setMe(context);
+          if (generation === authGeneration.current)
+            setMe(prepareOperationalContext(context));
         })
         .catch(() => {});
     };
@@ -1021,7 +1041,7 @@ export default function Home() {
     api('/auth/me')
       .then((context) => {
         if (generation !== authGeneration.current) return;
-        setMe(context);
+        setMe(prepareOperationalContext(context));
         if (context.organization) {
           setBrand({
             name: context.organization.name,
@@ -1058,7 +1078,7 @@ export default function Home() {
       try {
         const context = await api('/auth/me');
         if (generation !== authGeneration.current) return;
-        setMe(context);
+        setMe(prepareOperationalContext(context));
         if (context.organization) {
           setBrand({
             name: context.organization.name,
@@ -1157,7 +1177,7 @@ export default function Home() {
           const context = await api('/auth/me');
           clearDataCache();
           setTab(defaultTabForRole(context.user.role));
-          setMe(context);
+          setMe(prepareOperationalContext(context));
           if (context.organization) {
             setBrand({
               name: context.organization.name,

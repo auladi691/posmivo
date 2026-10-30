@@ -129,6 +129,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     return {
       user: u,
       outlets,
+      operationalResetAt: organization?.settings?.operationalResetAt ?? null,
       organization: {
         ...organization!,
         settings: settingsSchema.parse({

@@ -96,7 +96,11 @@ export function resolveProductImage(
   name?: string,
   imageUrl?: string | null,
 ): string {
-  if (imageUrl && (imageUrl.startsWith('/images/') || imageUrl.startsWith('data:'))) {
+  if (!imageUrl) return '';
+  if (
+    imageUrl &&
+    (imageUrl.startsWith('/images/') || imageUrl.startsWith('data:'))
+  ) {
     return imageUrl;
   }
   if (name) {
@@ -111,4 +115,3 @@ export function resolveProductImage(
   }
   return imageUrl || '';
 }
-
