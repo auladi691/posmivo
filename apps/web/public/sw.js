@@ -54,7 +54,7 @@ async function staleWhileRevalidate(request) {
       if (response.ok) {
         try {
           await cache.put(request, response.clone());
-          void trimCache(IMAGE_CACHE, 80);
+          void trimCache(IMAGE_CACHE, 120);
         } catch {}
       }
       return response;

@@ -1043,6 +1043,10 @@ export function Cashier() {
                       alt=""
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
                   )}
                   <strong>{p.name}</strong>
@@ -1316,6 +1320,10 @@ export function Cashier() {
                       alt=""
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
                   )}
                   <div className="cartLineInfo">
