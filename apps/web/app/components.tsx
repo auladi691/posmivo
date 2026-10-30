@@ -620,6 +620,7 @@ export function Table({
   loading = false,
   illustration,
   emptyDescription,
+  className,
 }: {
   columns: { label: string; render: (row: any) => ReactNode }[];
   rows: any[];
@@ -627,6 +628,7 @@ export function Table({
   loading?: boolean;
   illustration?: IllustrationKind;
   emptyDescription?: string;
+  className?: string;
 }) {
   if (loading) return <p role="status">Memuat data…</p>;
   if (!rows.length)
@@ -637,7 +639,7 @@ export function Table({
     );
   return (
     <div
-      className="tableWrap"
+      className={`tableWrap${className ? ` ${className}` : ''}`}
       tabIndex={0}
       role="region"
       aria-label="Tabel data, dapat digeser mendatar"

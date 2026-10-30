@@ -1088,6 +1088,57 @@ td strong {
 .rowActions .button {
   padding-inline: 12px;
 }
+.compactRowActions {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.compactRowActions button,
+.compactRowActions .button {
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.compactRowActions .cancelOrderBtn {
+  background: var(--white);
+  border-color: #fca5a5;
+  color: var(--color-critical-foreground, #dc2626);
+}
+.compactRowActions .cancelOrderBtn:hover {
+  background: #fef2f2;
+}
+.ordersTable table {
+  min-width: 680px;
+  width: 100%;
+}
+.orderCellMain {
+  min-width: 180px;
+}
+.orderCellMain .noteSub {
+  color: var(--ink);
+  font-style: italic;
+  margin-top: 2px;
+}
+.orderStatusStack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+.orderStatusStack .statusBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.orderTotalCell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .printSelect {
   background-color: var(--white);
   border-radius: var(--radius-full);
@@ -1292,6 +1343,44 @@ td > button {
   position: static;
   background: transparent;
   padding: 16px 0 0;
+}
+.settingsGroupCard {
+  background: #fbfcfc;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  margin-bottom: 20px;
+  padding: 20px;
+}
+.settingsGroupHeader {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+.settingsGroupHeader h3 {
+  color: var(--color-foreground);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.settingsGroupHeader p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+}
+.featureGroupBlock {
+  margin-bottom: 20px;
+}
+.featureSectionTitle {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin: 18px 0 8px;
+  text-transform: uppercase;
+}
+.featureGroupBlock:first-of-type .featureSectionTitle {
+  margin-top: 8px;
 }
 .toggleRow {
   min-height: 60px;
@@ -2613,7 +2702,22 @@ dialog[open]::backdrop {
   min-height: 112px;
   padding: 16px;
 }
-.qrisSettingsPreview img {
+.qrisSettingsPreview .brandLogo {
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  flex: 0 0 96px;
+}
+.qrisSettingsPreview .brandLogo img {
+  border: none;
+  border-radius: 0;
+  height: 100%;
+  padding: 6px;
+  width: 100%;
+}
+.qrisSettingsPreview > img {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -3332,10 +3436,12 @@ dialog[open]::backdrop {
   text-align: center;
 }
 .receipt > img {
+  border: 0;
   display: block;
   height: 80px;
   margin: 0 auto 16px;
   object-fit: contain;
+  outline: none;
   width: 80px;
 }
 .receipt hr {
@@ -3886,6 +3992,50 @@ dialog[open]::backdrop {
 .checkoutSummary .receiptTotals {
   border-top: 1px solid var(--line);
   padding-top: 12px;
+}
+.checkoutDiscountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+.checkoutDiscountInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.checkoutDiscountVal {
+  color: var(--color-critical-foreground, #dc2626);
+  font-weight: 500;
+}
+.checkoutDiscountLabel {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: normal;
+}
+.checkoutDiscountBtn {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.checkoutDiscountBtn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.checkoutDiscountLocked {
+  font-size: 11px;
+  background: var(--canvas);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line);
 }
 .paymentForm {
   display: flex;

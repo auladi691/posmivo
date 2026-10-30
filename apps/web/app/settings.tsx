@@ -1443,8 +1443,13 @@ export function Settings() {
                 }}
                 onDone={done}
               >
-                <Field
-                  label="Nama kedai"
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Identitas Kedai & Tampilan</h3>
+                    <p>Nama, alamat, logo, dan warna identitas kedai Anda.</p>
+                  </div>
+                  <Field
+                    label="Nama kedai"
                   name="name"
                   value={data.settings.name}
                   onChange={setNameDraft}
@@ -1583,6 +1588,13 @@ export function Settings() {
                   bingkai logo. Warna yang terlalu terang disesuaikan pada
                   kontrol agar teks tetap terbaca.
                 </p>
+              </div>
+
+              <div className="settingsGroupCard">
+                <div className="settingsGroupHeader">
+                  <h3>Struk & Pengaturan Printer</h3>
+                  <p>Format pesan penutup dan konfigurasi rute printer kasir serta dapur.</p>
+                </div>
                 <Field
                   label="Pesan akhir struk"
                   name="receiptFooter"
@@ -1603,6 +1615,13 @@ export function Settings() {
                   settings={data.settings}
                   categories={catalog.data?.categories ?? []}
                 />
+              </div>
+
+              <div className="settingsGroupCard">
+                <div className="settingsGroupHeader">
+                  <h3>Pembayaran, Pajak & Rekening</h3>
+                  <p>Persentase pajak, biaya layanan, dan rekening penerimaan pembayaran.</p>
+                </div>
                 <div className="formGrid">
                   <Field
                     label="Pajak (%)"
@@ -1782,28 +1801,27 @@ export function Settings() {
                   initial={data.settings.paymentAccounts ?? []}
                   primaryLabel={data.settings.qrisLabel}
                 />
-                <fieldset className="tableSettingsFields">
-                  <legend>Meja makan di sini</legend>
-                  <Field
-                    label="Jumlah meja"
-                    name="tableCount"
-                    type="number"
-                    min={1}
-                    max={maxTableCount}
-                    step="1"
-                    value={data.settings.tableCount}
-                  />
-                  <p className="footnote">
-                    Kasir menampilkan pilihan Meja 1 sampai jumlah ini di semua
-                    outlet. Tagihan meja yang sudah aktif tetap bisa
-                    dilanjutkan.
-                  </p>
-                </fieldset>
-                <DiscountPresetEditor
-                  key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
-                  value={data.settings.discountPresets}
-                  categories={catalog.data?.categories ?? []}
+              </div>
+
+              <div className="settingsGroupCard">
+                <div className="settingsGroupHeader">
+                  <h3>Operasional Meja, Stok & Diskon</h3>
+                  <p>Jumlah meja makan di sini, batas saldo stok, dan diskon potongan harga.</p>
+                </div>
+                <Field
+                  label="Jumlah meja"
+                  name="tableCount"
+                  type="number"
+                  min={1}
+                  max={maxTableCount}
+                  step="1"
+                  value={data.settings.tableCount}
                 />
+                <p className="footnote">
+                  Kasir menampilkan pilihan Meja 1 sampai jumlah ini di semua
+                  outlet. Tagihan meja yang sudah aktif tetap bisa
+                  dilanjutkan.
+                </p>
                 <Field
                   label="Kebijakan stok saat penjualan"
                   name="allowNegativeStock"
@@ -1813,6 +1831,12 @@ export function Settings() {
                     { value: 'true', label: 'Izinkan saldo stok negatif' },
                   ]}
                 />
+                <DiscountPresetEditor
+                  key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
+                  value={data.settings.discountPresets}
+                  categories={catalog.data?.categories ?? []}
+                />
+              </div>
               </Form>
               <p className="footnote">
                 Pajak dan layanan masing-masing 0 sampai 30%. Logo dan gambar
@@ -1820,13 +1844,13 @@ export function Settings() {
                 tanpa pecah. Perubahan tidak mengubah struk transaksi lama.
               </p>
             </section>
-            <section>
-              <h2>Fitur operasional</h2>
-              <p className="muted">
-                Perubahan sakelar langsung tersimpan. Untuk identitas kedai,
-                gunakan tombol Simpan pengaturan kedai. Aktifkan katalog dan
-                persediaan sebelum memakai resep.
-              </p>
+            <section className="settingsFeaturesSection">
+              <div className="settingsGroupHeader">
+                <h2>Fitur operasional</h2>
+                <p className="muted">
+                  Perubahan sakelar langsung tersimpan otomatis per outlet atau global.
+                </p>
+              </div>
               <label className="field">
                 <span>Cakupan pengaturan</span>
                 <SelectControl
@@ -1842,101 +1866,129 @@ export function Settings() {
                   ))}
                 </SelectControl>
               </label>
-              {Object.keys(featureLabels).map((key) => {
-                const global = data.flags.find(
-                  (f: Row) => f.key === key && !f.outlet_id,
-                );
-                const flag =
-                  data.flags.find(
-                    (f: Row) => f.key === key && f.outlet_id === scope,
-                  ) ?? global;
-                const unavailable = [
-                  'offline_sales',
-                  'payments.qris_dynamic',
-                ].includes(key);
-                const recipeBlocked =
-                  key === 'recipes' &&
-                  ['catalog', 'inventory'].some((dependency) => {
-                    const dependencyFlag =
-                      data.flags.find(
-                        (f: Row) =>
-                          f.key === dependency && f.outlet_id === scope,
-                      ) ??
-                      data.flags.find(
-                        (f: Row) => f.key === dependency && !f.outlet_id,
-                      );
-                    return !dependencyFlag?.enabled;
-                  });
-                const qrisImageUnavailable =
-                  key === 'payments.qris_static' &&
-                  (!data.settings.qrisImageUrl ||
-                    failedQrisUrl === data.settings.qrisImageUrl) &&
-                  !(data.settings.paymentAccounts ?? []).some(
-                    (a: Row) => a.method === 'qris_static' && a.imageUrl,
+              {(() => {
+                const renderFeatureRow = (key: string) => {
+                  const global = data.flags.find(
+                    (f: Row) => f.key === key && !f.outlet_id,
                   );
-                const qrisConfigurationBlocked =
-                  qrisImageUnavailable && !flag?.enabled;
-                const enabled =
-                  !!flag?.enabled && !recipeBlocked && !unavailable;
-                return (
-                  <label className="toggleRow" key={key}>
-                    <span>
-                      {featureLabels[key]}
-                      <small>
-                        {unavailable
-                          ? 'Belum tersedia'
-                          : qrisImageUnavailable && flag?.enabled
-                            ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau unggah ulang berkasnya'
-                            : qrisConfigurationBlocked
-                              ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
-                              : recipeBlocked
-                                ? 'Aktifkan katalog dan persediaan untuk memakai resep'
-                                : scope && flag === global
-                                  ? 'Mengikuti pengaturan dasar kedai'
-                                  : scope
-                                    ? 'Pengaturan khusus outlet'
-                                    : 'Pengaturan dasar semua outlet'}
-                      </small>
-                    </span>
-                    <span className="toggleState">
-                      <span aria-hidden="true">
-                        {savingFeature === key
-                          ? 'Menyimpan…'
-                          : enabled
-                            ? 'Aktif'
-                            : 'Nonaktif'}
+                  const flag =
+                    data.flags.find(
+                      (f: Row) => f.key === key && f.outlet_id === scope,
+                    ) ?? global;
+                  const unavailable = [
+                    'offline_sales',
+                    'payments.qris_dynamic',
+                  ].includes(key);
+                  const recipeBlocked =
+                    key === 'recipes' &&
+                    ['catalog', 'inventory'].some((dependency) => {
+                      const dependencyFlag =
+                        data.flags.find(
+                          (f: Row) =>
+                            f.key === dependency && f.outlet_id === scope,
+                        ) ??
+                        data.flags.find(
+                          (f: Row) => f.key === dependency && !f.outlet_id,
+                        );
+                      return !dependencyFlag?.enabled;
+                    });
+                  const qrisImageUnavailable =
+                    key === 'payments.qris_static' &&
+                    (!data.settings.qrisImageUrl ||
+                      failedQrisUrl === data.settings.qrisImageUrl) &&
+                    !(data.settings.paymentAccounts ?? []).some(
+                      (a: Row) => a.method === 'qris_static' && a.imageUrl,
+                    );
+                  const qrisConfigurationBlocked =
+                    qrisImageUnavailable && !flag?.enabled;
+                  const enabled =
+                    !!flag?.enabled && !recipeBlocked && !unavailable;
+                  return (
+                    <label className="toggleRow" key={key}>
+                      <span>
+                        {featureLabels[key]}
+                        <small>
+                          {unavailable
+                            ? key === 'offline_sales'
+                              ? 'Pencatatan pesanan offline otomatis aktif. Pelunasan pembayaran kasir tanpa server dikunci demi keamanan kas & mencegah struk duplikat.'
+                              : 'Belum tersedia'
+                            : qrisImageUnavailable && flag?.enabled
+                              ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau unggah ulang berkasnya'
+                              : qrisConfigurationBlocked
+                                ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
+                                : recipeBlocked
+                                  ? 'Aktifkan katalog dan persediaan untuk memakai resep'
+                                  : scope && flag === global
+                                    ? 'Mengikuti pengaturan dasar kedai'
+                                    : scope
+                                      ? 'Pengaturan khusus outlet'
+                                      : 'Pengaturan dasar semua outlet'}
+                        </small>
                       </span>
-                      <Switch
-                        label={featureLabels[key]}
-                        disabled={
-                          unavailable ||
-                          recipeBlocked ||
-                          qrisConfigurationBlocked ||
-                          !!savingFeature
-                        }
-                        checked={enabled}
-                        onChange={async (checked) => {
-                          if (savingFeature) return;
-                          setSavingFeature(key);
-                          try {
-                            setMessage('');
-                            await api('/features', 'PUT', {
-                              key,
-                              enabled: checked,
-                              outletId: scope || null,
-                            });
-                            await done();
-                          } catch (e) {
-                            setMessage((e as Error).message);
-                          } finally {
-                            setSavingFeature('');
+                      <span className="toggleState">
+                        <span aria-hidden="true">
+                          {savingFeature === key
+                            ? 'Menyimpan…'
+                            : enabled
+                              ? 'Aktif'
+                              : 'Nonaktif'}
+                        </span>
+                        <Switch
+                          label={featureLabels[key]}
+                          disabled={
+                            unavailable ||
+                            recipeBlocked ||
+                            qrisConfigurationBlocked ||
+                            !!savingFeature
                           }
-                        }}
-                      />
-                    </span>
-                  </label>
+                          checked={enabled}
+                          onChange={async (checked) => {
+                            if (savingFeature) return;
+                            setSavingFeature(key);
+                            try {
+                              setMessage('');
+                              await api('/features', 'PUT', {
+                                key,
+                                enabled: checked,
+                                outletId: scope || null,
+                              });
+                              await done();
+                            } catch (e) {
+                              setMessage((e as Error).message);
+                            } finally {
+                              setSavingFeature('');
+                            }
+                          }}
+                        />
+                      </span>
+                    </label>
+                  );
+                };
+
+                return (
+                  <>
+                    <div className="featureGroupBlock">
+                      <div className="featureSectionTitle">Penjualan & Kasir</div>
+                      {[
+                        'sales',
+                        'table_orders',
+                        'payments.cash',
+                        'payments.qris_static',
+                        'payments.qris_dynamic',
+                        'offline_sales',
+                      ].map(renderFeatureRow)}
+                    </div>
+                    <div className="featureGroupBlock">
+                      <div className="featureSectionTitle">Katalog Menu & Persediaan</div>
+                      {['catalog', 'inventory', 'recipes'].map(renderFeatureRow)}
+                    </div>
+                    <div className="featureGroupBlock">
+                      <div className="featureSectionTitle">Operasional Kedai & Laporan</div>
+                      {['shifts', 'receipts', 'reports'].map(renderFeatureRow)}
+                    </div>
+                  </>
                 );
-              })}
+              })()}
               {savingFeature && <p role="status">Menyimpan fitur…</p>}
               <div className="note">
                 Pada QRIS statis, pelanggan memasukkan nominal sesuai total

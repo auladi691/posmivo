@@ -52,12 +52,13 @@ function TableDiscount({
   order: Row;
   presets: DiscountPreset[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: (updated?: Row) => void;
 }) {
   const [type, setType] = useState<'fixed' | 'percent'>(
     order.discount_type === 'percent' ? 'percent' : 'fixed',
   );
   const [preset, setPreset] = useState('');
+  const savedResult = useRef<Row | null>(null);
   return (
     <Modal
       title={
@@ -72,15 +73,17 @@ function TableDiscount({
         ini. Pajak dan layanan dihitung ulang.
       </p>
       <Form
-        submit={(data) =>
-          api(`/table-orders/${order.id}/discount`, 'POST', {
+        submit={async (data) => {
+          const res = (await api(`/table-orders/${order.id}/discount`, 'POST', {
             type,
             value: Number(data.value || 0),
             ...(preset ? { presetId: preset } : {}),
             expectedTotal: Number(order.grand_total),
-          })
-        }
-        onDone={onDone}
+          })) as Row;
+          savedResult.current = res;
+          return res;
+        }}
+        onDone={() => onDone(savedResult.current ?? undefined)}
         label="Simpan diskon"
       >
         <Field
@@ -1654,10 +1657,20 @@ export function Cashier() {
           order={discountOrder}
           presets={discountPresets}
           onClose={() => setDiscountOrder(null)}
-          onDone={() => {
+          onDone={(updated) => {
             setDiscountOrder(null);
             changed();
             void reloadTables();
+            if (updated && tablePayment?.id === updated.id) {
+              setTablePayment({ ...tablePayment, ...updated });
+              setQuote({
+                subtotal: Number(updated.subtotal),
+                discountTotal: Number(updated.discount_total),
+                serviceTotal: Number(updated.service_total),
+                taxTotal: Number(updated.tax_total),
+                grandTotal: Number(updated.grand_total),
+              });
+            }
           }}
         />
       )}
@@ -1736,21 +1749,53 @@ export function Cashier() {
                     ))}
                   </ul>
                   <div className="receiptTotals">
-                    {Number(quote.discountTotal) +
-                      Number(quote.serviceTotal) +
-                      Number(quote.taxTotal) >
-                      0 && (
-                      <div>
-                        <span>Subtotal</span>
-                        <span>{rupiah(quote.subtotal)}</span>
-                      </div>
-                    )}
-                    {Number(quote.discountTotal) > 0 && (
-                      <div>
+                    <div>
+                      <span>Subtotal</span>
+                      <span>{rupiah(quote.subtotal)}</span>
+                    </div>
+                    <div className="checkoutDiscountRow">
+                      <div className="checkoutDiscountInfo">
                         <span>Diskon</span>
-                        <span>− {rupiah(quote.discountTotal)}</span>
+                        {Number(quote.discountTotal) > 0 ? (
+                          <span className="checkoutDiscountVal">
+                            − {rupiah(quote.discountTotal)}
+                            {tablePayment?.discount_label ? (
+                              <small className="checkoutDiscountLabel"> ({tablePayment.discount_label})</small>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="muted">Rp 0</span>
+                        )}
                       </div>
-                    )}
+                      {can('sales.discount') && (
+                        tablePayment ? (
+                          Number(tablePayment.paid_total ?? 0) === 0 ? (
+                            <button
+                              type="button"
+                              className="checkoutDiscountBtn"
+                              onClick={() => setDiscountOrder(tablePayment)}
+                            >
+                              {Number(quote.discountTotal) > 0 ? 'Ubah diskon' : '+ Pasang diskon'}
+                            </button>
+                          ) : (
+                            <small className="checkoutDiscountLocked" title="Diskon terkunci setelah pembayaran sebagian dimulai">
+                              Terkunci
+                            </small>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            className="checkoutDiscountBtn"
+                            onClick={() => {
+                              setCheckout(false);
+                              setDiscountOpen(true);
+                            }}
+                          >
+                            {Number(quote.discountTotal) > 0 ? 'Ubah diskon' : '+ Pasang diskon'}
+                          </button>
+                        )
+                      )}
+                    </div>
                     {Number(quote.serviceTotal) > 0 && (
                       <div>
                         <span>Layanan</span>
@@ -1865,8 +1910,14 @@ export function Orders() {
           : order.fulfillment === filter)),
   );
   const actions = (o: Row) => (
-    <div className="rowActions">
-      <button onClick={() => void openDetail(o)}>Detail</button>
+    <div className="rowActions compactRowActions">
+      <button
+        type="button"
+        className="actionBtn"
+        onClick={() => void openDetail(o)}
+      >
+        Detail
+      </button>
       {has('receipts') && can('sales.create') && (
         <DirectPrintControl
           orderId={o.id}
@@ -1881,7 +1932,8 @@ export function Orders() {
           o.fulfillment as FulfillmentStatus,
         ) && (
           <button
-            className="primary"
+            type="button"
+            className="primary actionBtn"
             disabled={updating === o.id}
             onClick={async () => {
               if (updating === o.id) return;
@@ -1906,7 +1958,7 @@ export function Orders() {
             }}
           >
             {updating === o.id
-              ? 'Memperbarui…'
+              ? '…'
               : (
                   {
                     queued: 'Siapkan',
@@ -1922,7 +1974,7 @@ export function Orders() {
         can('sales.create') && (
           <button
             type="button"
-            className="cancelOrderBtn"
+            className="actionBtn cancelOrderBtn"
             disabled={updating === o.id}
             onClick={() => {
               confirm({
@@ -1945,12 +1997,16 @@ export function Orders() {
               });
             }}
           >
-            Batalkan pesanan
+            Batalkan
           </button>
         )}
       {o.status === 'paid' && (can('sales.void') || can('sales.refund')) && (
-        <button type="button" onClick={() => setSelected(o)}>
-          {can('sales.refund') ? 'Batalkan / kembalikan uang' : 'Batalkan transaksi'}
+        <button
+          type="button"
+          className="actionBtn cancelOrderBtn"
+          onClick={() => setSelected(o)}
+        >
+          Batalkan
         </button>
       )}
     </div>
@@ -2049,6 +2105,7 @@ export function Orders() {
         )
       ) : (
         <Table
+          className="ordersTable"
           loading={!data && !error}
           illustration={filter === 'all' ? 'orders' : 'search'}
           rows={visibleOrders}
@@ -2066,29 +2123,39 @@ export function Orders() {
             {
               label: 'Pesanan',
               render: (o) => (
-                <>
+                <div className="orderCellMain">
                   <strong>
                     {o.table_number ? `Meja ${o.table_number}` : 'Bawa pulang'}{' '}
                     · {o.customer_name || 'Tanpa nama'}
                   </strong>
                   <small className="cellSub">
-                    {date(o.created_at)} · {o.order_number}
+                    {date(o.created_at)} · {o.order_number} · Petugas: {o.display_name}
                   </small>
-                  {o.note && <small className="cellSub">{o.note}</small>}
-                </>
+                  {o.note && <small className="cellSub noteSub">Catatan: {o.note}</small>}
+                </div>
               ),
             },
-            { label: 'Petugas', render: (o) => o.display_name },
             {
-              label: 'Pembayaran',
+              label: 'Status',
               render: (o) => (
-                <>
-                  {badge(o.status)} {badge(o.method)}
-                </>
+                <div className="orderStatusStack">
+                  <div className="statusBadges">
+                    {badge(o.status)} {badge(o.method)}
+                  </div>
+                  <div className="statusBadges">
+                    {badge(o.fulfillment)}
+                  </div>
+                </div>
               ),
             },
-            { label: 'Total', render: (o) => rupiah(o.grand_total) },
-            { label: 'Produksi', render: (o) => badge(o.fulfillment) },
+            {
+              label: 'Total',
+              render: (o) => (
+                <strong className="orderTotalCell">
+                  {rupiah(o.grand_total)}
+                </strong>
+              ),
+            },
             {
               label: 'Tindakan',
               render: actions,
