@@ -2775,4 +2775,32 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       await db.client`select sum(quantity) as quantity from inventory_movements where ingredient_id=${id}`;
     expect(Number(ledger!.quantity)).toBe(100);
   });
+  it('automatically generates SKU when sku is omitted or empty string', async () => {
+    const res1 = await call('POST', '/ingredients', {
+      name: 'hosblend',
+      sku: '',
+      baseUnit: 'g',
+      unitCost: 0,
+      reorderPoint: 0,
+    });
+    expect(res1.statusCode, res1.body).toBe(200);
+    expect(res1.json().sku).toMatch(/^HOSBLEND-[A-Z0-9]{6}$/);
+
+    const res2 = await call('POST', '/ingredients', {
+      name: 'Fresh Milk Auto',
+      baseUnit: 'ml',
+      unitCost: 20,
+      reorderPoint: 5,
+    });
+    expect(res2.statusCode, res2.body).toBe(200);
+    expect(res2.json().sku).toMatch(/^FRESH-MILK-AUTO-[A-Z0-9]{6}$/);
+
+    const prod = await call('POST', '/products', {
+      name: 'hosblend espresso',
+      sku: '',
+      price: 25000,
+    });
+    expect(prod.statusCode, prod.body).toBe(200);
+    expect(prod.json().sku).toMatch(/^HOSBLEND-ESPRESSO-[A-Z0-9]{6}$/);
+  });
 });

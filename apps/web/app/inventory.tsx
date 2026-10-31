@@ -619,7 +619,7 @@ function IngredientForm({
             ingredient ? 'PUT' : 'POST',
             {
               ...d,
-              sku: ingredient?.sku ?? '',
+              sku: ingredient?.sku || undefined,
               unitCost: Number(d.unitCost),
               reorderPoint: Number(d.reorderPoint),
               initialQuantity: Number(d.initialQuantity || 0),

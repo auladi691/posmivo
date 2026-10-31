@@ -17,9 +17,16 @@ import {
   routeId,
 } from '../core.js';
 
+const skuSchema = z
+  .preprocess(
+    (val) => (typeof val === 'string' ? val.trim() : ''),
+    z.string().max(160),
+  )
+  .default('');
+
 const productSchema = z.object({
   name,
-  sku: name.optional().default(''),
+  sku: skuSchema,
   categoryId: id.nullable().default(null),
   imageUrl: z
     .string()
@@ -34,7 +41,7 @@ const productSchema = z.object({
 });
 const ingredientSchema = z.object({
   name,
-  sku: name.optional().default(''),
+  sku: skuSchema,
   baseUnit: z.enum(['g', 'ml', 'pcs']),
   preparationArea: z.enum(['unassigned', 'bar', 'kitchen']).optional(),
   receivedDate: z.union([z.literal(''), z.string().date()]).default(''),
