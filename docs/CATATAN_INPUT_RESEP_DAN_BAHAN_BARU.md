@@ -173,6 +173,35 @@ Daftar produk baru kategori **SIGNATURE** (Rp 28.000):
 10. **Blue Sunrise Signature** (SKU: BLUE-SUNRISE-SIGNA-...)
 *(Menu Lychee Tea, Lemon Tea, Lemon Grastea, Ice tea, Teh Tawar sudah terdaftar sebelumnya di kategori TEA).*
 
+---
+
+## 7. Batch 7: KOPI / COFFEE (14 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **COFFEE** | **Americano Orange** | Sunquick 25 ml, Galon Cleo (Air Mineral) 50 ml, Ice Cube 100g, Espresso 36 ml |
+| **COFFEE** | **Americano Berry** | Juice Cranberry 120 ml, Ice Cube 100g, Espresso 36 ml |
+| **COFFEE** | **Montblanc** *(Mont Blanc)* | Sunquick 25 ml, Espresso 36 ml, Transwhip Cream (Whip Cream) 30 ml, Omela UHT 10 ml, Syrup Vanilla 5 ml |
+| **COFFEE** | **Lemon Rock** | Espresso 60 ml (Double Espresso), Juice Lemon 20 ml, Simple Syrup 20 ml |
+| **COFFEE** | **Ice Coffee Halmit** | Gula Aren (Brown Sugar) 25 ml, Milk Based 120 ml, Espresso 36 ml |
+| **COFFEE** | **Spanish late** *(Spanish Latte)* | Susu kental manis kitchen 25 ml (SKM), Omela UHT 120 ml, Espresso 36 ml |
+| **COFFEE** | **Happynuts Late** *(Happynuts Latte)* | Syrup Pistachio 25 ml, Omela UHT 130 ml (120ml + 10ml), Espresso 36 ml, Transwhip Cream 20 ml, Kacang Pistachio 2g |
+| **COFFEE** | **Vanilla late** *(Vanilla Latte)* | Syrup Vanilla 25 ml, Omela UHT 120 ml, Espresso 36 ml |
+| **COFFEE** | **Caramel Late** *(Caramel Latte)* | Syrup Caramel 25 ml, Omela UHT 120 ml, Espresso 36 ml |
+| **COFFEE** | **Cafe late** *(Cafe Latte)* | Omela UHT 120 ml, Espresso 36 ml |
+| **COFFEE** | **Cappucino** | Omela UHT 130 ml (120ml + 10ml), Espresso 50 ml, Transwhip Cream 20 ml |
+| **COFFEE** | **Caramel machiato** | Syrup Caramel 25 ml, Milk Based 120 ml, Caramel Sauce 10 gr, Espresso 36 ml, Omela UHT 10 ml, Transwhip Cream 20 ml |
+| **COFFEE** | **Ameicano** *(Americano)* | Galon Cleo (Air Mineral Cleo) 100 ml, Ice Cube 100g, Espresso 36 ml |
+| **COFFEE** | **Butterscotch Sea Salt** | Syrup Butterscotch 25 ml, Milk Based 120 ml, Espresso 36 ml, Omela UHT 10 ml, Transwhip Cream 20 ml, Roma Kelapa 2g |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 7):
+1. **Juice Cranberry:** Belum ada di persediaan fisik bar (katalog didaftarkan, stok: 0 ml). Perlu pengadaan untuk menu **Americano Berry**.
+
+### Status Menu POS (Batch 7):
+Seluruh 14 menu (Americano Orange, Americano Berry, Montblanc, Lemon Rock, Ice Coffee Halmit, Spanish late, Happynuts Late, Vanilla late, Caramel Late, Cafe late, Cappucino, Caramel machiato, Ameicano, Butterscotch Sea Salt) **sudah lengkap ada di daftar menu POS** pada kategori COFFEE, resep langsung aktif.
+
+
 
 
 
