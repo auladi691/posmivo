@@ -56,3 +56,30 @@ Dokumen log berjalan untuk mencatat resep yang masuk, bahan baru yang perlu rest
 ### Menu Baru yang Ditambahkan ke POS (Batch 2):
 1. **French Toast** (Kategori Snack/Dessert, Rp 25.000)
 *(Menu Milo Lava Toast sudah terdaftar sebelumnya di POS).*
+
+---
+
+## 3. Batch 3: ADDITIONAL (4 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **ADDITIONAL** | **Add On Tahu** *(Tahu)* | Tahu 2 pcs |
+| **ADDITIONAL** | **Add On Nasi Daun Jeruk** *(Nasi Daun Jeruk)* | Nasi 200gr, Kaldu Jamur 5gr (~0.5 sachet), Daun Jeruk 2 pcs |
+| **ADDITIONAL** | **Add On Capcay** | Capcay 1 pack, Base NG 15ml, Saos Tiram 5ml, Masako 2,5gr, Gula Pasir 2,5gr, Micin 2,5gr, Seafood 1 pack, Maizena 15gr, Minyak Wijen 2,5ml |
+| **ADDITIONAL** | **Add On Garlic Pakcoy** | Chop Garlic 5gr, Masako 2,5gr, Gula Pasir 1gr, Micin 2,5gr, Pakcoy 100gr, Maizena 15gr, Minyak Wijen 5ml (2,5ml + 2,5ml) |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 3):
+1. **Nasi:** Belum tercatat di persediaan bahan baku dapur (katalog didaftarkan, stok: 0 g).
+2. **Capcay (Sayur Capcay):** Belum ada di persediaan fisik (katalog didaftarkan, stok: 0 pcs/pack).
+3. **Base NG (Base Nasi Goreng):** Belum ada di persediaan fisik (katalog didaftarkan, stok: 0 ml).
+4. **Maizena:** Belum ada di persediaan fisik (katalog didaftarkan, stok: 0 g).
+5. **Chop Garlic:** Belum ada di persediaan fisik (katalog didaftarkan, stok: 0 g) *(Catatan: ada Bawang Putih utuh 162g di gudang)*.
+6. **Pakcoy:** Belum ada di persediaan fisik (katalog didaftarkan, stok: 0 g).
+7. **Seafood:** Di gudang stok awal tercatat 0 pcs (perlu restock untuk Add On Capcay).
+
+### Menu Baru yang Ditambahkan ke POS (Batch 3):
+1. **Add On Capcay** (Kategori Additional, Rp 15.000)
+2. **Add On Garlic Pakcoy** (Kategori Additional, Rp 15.000)
+*(Menu Tahu dan Nasi Daun Jeruk sudah ada di kategori Additional sebelumnya).*
+
