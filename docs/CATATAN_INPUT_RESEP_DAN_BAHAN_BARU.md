@@ -83,3 +83,29 @@ Dokumen log berjalan untuk mencatat resep yang masuk, bahan baru yang perlu rest
 2. **Add On Garlic Pakcoy** (Kategori Additional, Rp 15.000)
 *(Menu Tahu dan Nasi Daun Jeruk sudah ada di kategori Additional sebelumnya).*
 
+---
+
+## 4. Batch 4: NON COFFEE (10 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **NON COFFEE** | **Matcha** | Ceremonial Matcha 3-5 gr (4gr), Simple Syrup 20 ml, Milk Based 120 ml |
+| **NON COFFEE** | **Red Velvet** | Powder Red Velvet 20 gr, Milk Based 120 ml |
+| **NON COFFEE** | **Taro** | Powder Taro 20 gr, Milk Based 120 ml |
+| **NON COFFEE** | **Chocolate** | Powder Dark Chocolate 5 gr, Simple Syrup 20 ml, Milk Based 120 ml |
+| **NON COFFEE** | **Strawberry Milk** | Strawberry Jam 40 gr, Milk Based 120 ml |
+| **NON COFFEE** | **Blueberry Milk** | Blueberry Jam 40 gr, Milk Based 120 ml |
+| **NON COFFEE** | **Choco Berry** | Syrup Strawberry 20 ml, Strawberry Jam 10-15 gr (15gr), Milk Based 120 ml, Powder Dark Chocolate 3-5 gr (4gr) |
+| **NON COFFEE** | **Choco pistacio** | Syrup Pistachio 25 ml, Milk Based 120 ml, Powder Dark Chocolate 3-5 gr (4gr), Omela UHT 10 ml, Transwhip Cream 20 ml, Kacang Pistachio 2 gr |
+| **NON COFFEE** | **Vanilla milkshake** | Syrup Vanilla 25 ml, Milk Based 120 ml |
+| **NON COFFEE** | **Susu Aren** | Gula Aren (Brown Sugar) 25 ml, Milk Based 120 ml |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 4):
+1. **Ceremonial Matcha:** Belum ada di persediaan fisik bar (katalog didaftarkan, stok: 0 g). *(Catatan: di bar saat ini sudah ada stok Powder Matcha 332 g)*.
+2. **Milk Based:** Di persediaan bar bahan dasar susu menggunakan `Fresh Milk` (2.865 ml) & `Omela UHT` (30.700 ml), sedangkan racikan siap pakai `Milk Based` perlu diisi stoknya jika ditrack terpisah.
+
+### Status Menu POS (Batch 4):
+Seluruh 10 menu (Matcha, Red Velvet, Taro, Chocolate, Strawberry Milk, Blueberry Milk, Choco Berry, Choco pistacio, Vanilla milkshake, Susu Aren) **sudah lengkap ada di daftar menu POS**, resep langsung aktif.
+
+
