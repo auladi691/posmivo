@@ -1091,6 +1091,10 @@ td strong {
   object-fit: cover;
   width: 44px;
 }
+.menuImage[data-fallback='true'] {
+  object-fit: contain;
+  background: #fff;
+}
 .productFallback {
   color: var(--primary-deep);
   display: grid;

@@ -11,6 +11,7 @@ import {
   type FulfillmentStatus,
 } from '@pos/contracts';
 import { api, date, number, resolveProductImage, Row, rupiah } from './lib';
+import { ProductImage } from './product-image';
 import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
@@ -1105,19 +1106,11 @@ export function Cashier() {
                       : add(p)
                   }
                 >
-                  {resolveProductImage(p.name, p.image_url) && (
-                    <img
-                      className="productImage"
-                      src={resolveProductImage(p.name, p.image_url)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  )}
+                  <ProductImage
+                    className="productImage"
+                    name={p.name}
+                    imageUrl={resolveProductImage(p.name, p.image_url)}
+                  />
                   <strong>{p.name}</strong>
                   <span className="productMeta">
                     <small>
@@ -1382,26 +1375,15 @@ export function Cashier() {
               </Empty>
             ) : (
               cart.map((c) => (
-                <div
-                  className={`cartLine${resolveProductImage(c.product.name, c.product.image_url) ? '' : ' cartLineNoImage'}`}
-                  key={c.key}
-                >
-                  {resolveProductImage(c.product.name, c.product.image_url) && (
-                    <img
-                      className="cartThumbnail"
-                      src={resolveProductImage(
-                        c.product.name,
-                        c.product.image_url,
-                      )}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  )}
+                <div className="cartLine" key={c.key}>
+                  <ProductImage
+                    className="cartThumbnail"
+                    name={c.product.name}
+                    imageUrl={resolveProductImage(
+                      c.product.name,
+                      c.product.image_url,
+                    )}
+                  />
                   <div className="cartLineInfo">
                     <div className="cartLineTitle">
                       <strong>{c.product.name}</strong>

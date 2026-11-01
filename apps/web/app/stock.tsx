@@ -5,6 +5,7 @@ import { api, date, number, Row, rupiah, today } from './lib';
 import { CurrencyField, Empty, Field, Modal, Table } from './components';
 import { useFeedback } from './feedback';
 import { TemperatureEditor } from './temperature-editor';
+import { ProductImage } from './product-image';
 import { compressImageFile, formatFileSize } from './image-upload';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
@@ -265,23 +266,11 @@ export function Catalog() {
             label: 'Produk',
             render: (p) => (
               <div className="productCell">
-                {p.image_url ? (
-                  <img
-                    src={p.image_url}
-                    alt=""
-                    className="productThumb"
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <span className="productThumb productFallback">
-                    {p.name[0]}
-                  </span>
-                )}
+                <ProductImage
+                  className="productThumb"
+                  name={p.name}
+                  imageUrl={p.image_url}
+                />
                 <span>
                   <strong>{p.name}</strong>
                   <small className="cellSub">{p.sku}</small>

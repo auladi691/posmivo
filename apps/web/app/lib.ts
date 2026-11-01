@@ -92,15 +92,14 @@ export async function api(
   return data;
 }
 
+export const DEFAULT_PRODUCT_IMAGE = '/images/halmit-logo.png';
+
 export function resolveProductImage(
   name?: string,
   imageUrl?: string | null,
 ): string {
-  if (!imageUrl) return '';
-  if (
-    imageUrl &&
-    (imageUrl.startsWith('/images/') || imageUrl.startsWith('data:'))
-  ) {
+  if (!imageUrl?.trim()) return DEFAULT_PRODUCT_IMAGE;
+  if (imageUrl.startsWith('/images/') || imageUrl.startsWith('data:')) {
     return imageUrl;
   }
   if (name) {
@@ -113,5 +112,5 @@ export function resolveProductImage(
       .replace(/[\s_]+/g, '-');
     return `/images/products/${slug}.webp`;
   }
-  return imageUrl || '';
+  return imageUrl;
 }

@@ -6,6 +6,7 @@ import styles from './dashboard.module.css';
 import { SummaryCard } from './summary-card';
 import { Illustration } from './ui-illustration';
 import { DashboardChart } from './dashboard-chart';
+import { ProductImage } from './product-image';
 
 const metrics = [
   { key: 'revenue', label: 'Penjualan lunas' },
@@ -375,19 +376,10 @@ export function DashboardAnalytics({
                   {i + 1}
                 </span>
                 <div className={styles.productImage}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 6h12v9a5 5 0 01-5 5h-2a5 5 0 01-5-5V6z M17 7h2a3 3 0 010 6h-2 M8 2v2 M12 2v2" />
-                  </svg>
-                  {product.image_url ? (
-                    <img
-                      src={product.image_url}
-                      alt=""
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.hidden = true;
-                      }}
-                    />
-                  ) : null}
+                  <ProductImage
+                    name={product.name}
+                    imageUrl={product.image_url}
+                  />
                 </div>
                 <div className={styles.productName}>
                   <strong>{product.name}</strong>
