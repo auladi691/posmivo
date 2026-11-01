@@ -131,5 +131,48 @@ Seluruh 10 menu (Matcha, Red Velvet, Taro, Chocolate, Strawberry Milk, Blueberry
 ### Status Menu POS (Batch 5):
 Seluruh 7 menu (Mojito Virgin, Mojito Lychee, Mojito Strawberry, Lychee Freeze, Blue Lemonade, Yoghurt Strawberry, Yoghurt Blueberry) **sudah lengkap ada di daftar menu POS**, resep langsung aktif.
 
+---
+
+## 6. Batch 6: TEA & SIGNATURE (15 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **TEA** | **Lychee Tea** *(Leci Tea)* | Syrup Leci 20 ml, Tea (Seduhan) 120 ml, Leci Kaleng 1 pcs |
+| **TEA** | **Lemon Tea** | Powder Lemon Tea 30 gr, Juice Lemon 5 ml, Slice Lemon 1 pcs |
+| **TEA** | **Lemon Grastea** *(Lemongrass Tea)* | Powder Lemongrass Tea 30 gr, Juice Lemon 5 ml, Slice Lemon 1 pcs, Sereh 3g |
+| **TEA** | **Ice tea** *(Sweet Tea)* | Simple Syrup 20 ml, Tea (Seduhan) 120 ml |
+| **TEA** | **Teh Tawar** *(Flat Tea)* | Tea (Seduhan) 120 ml |
+| **SIGNATURE** | **Golden Bloom** | Milk Based 80 ml, Espresso 36 ml, Omela UHT 10 ml, Transwhip Cream 20 ml, Syrup Vanilla 15 ml, Powder Dark Chocolate 10 gr |
+| **SIGNATURE** | **Lion Tamer** | Milk Based 80 ml, Syrup Caramel 20 ml, Espresso 36 ml, Sunquick 15 ml, Transwhip Cream 30 ml, Fresh Milk 10 ml |
+| **SIGNATURE** | **Apple Cloud** | Apple Juice 140 ml (120ml + 20ml), Espresso 36 ml, Gula Aren 5 ml, Syrup Caramel 5 ml, Omela UHT 10 ml, Transwhip Cream 20 ml |
+| **SIGNATURE** | **Cotton Cloud Orange** | Orange Juice 100 ml, Sunquick 40 ml, Simple Syrup 15 ml, Espresso 36 ml, Transwhip Cream 20 ml, Syrup Cheese 15 ml, Omela UHT 10 ml |
+| **SIGNATURE** | **Ocean Sky Candy** | Blue Citrus 17 ml, Mojito Mint 8 ml, Air Soda (Zoda) 100 ml, Transwhip Cream 20 ml, Syrup Caramel 10 ml, Omela UHT 10 ml |
+| **SIGNATURE** | **Dirty Latte** | Transwhip Cream 30 ml, Fresh Milk 80 ml, Susu kental manis kitchen 10 ml, Espresso 36 ml |
+| **SIGNATURE** | **Berry Matcha** | Strawberry Jam 15 gr, Syrup Strawberry 15 ml, Omela UHT 110 ml (100g + 10ml), Transwhip Cream 30 ml (10g + 20ml), Creamer 10 gr, Ceremonial Matcha 3 gr, Simple Syrup 20 ml |
+| **SIGNATURE** | **Matcha Chesse** | Ceremonial Matcha 3-5 gr (4gr), Simple Syrup 20 ml, Milk Based 120 ml, Transwhip Cream 20 ml, Omela UHT 10 ml, Syrup Cheese 10-15 ml (15ml), Keju (parudan keju) 5 gr |
+| **SIGNATURE** | **Ubi Matcha** | Selai Ubi 50 gr, Susu kental manis kitchen 10 ml, Milk Based 120 ml, Transwhip Cream 20 ml, Omela UHT 10 ml, Ceremonial Matcha 5 gr, Simple Syrup 15 ml |
+| **SIGNATURE** | **Blue Sunrise Signature** | Syrup Grenadine 25 ml, Orange Juice 50 ml, Sunquick 15 ml, Blue Citrus 10 ml, Air Soda (Zoda) 30 ml, Garnish Mint 1 gr (1 pcs), Slice Lemon 1 gr (1 pcs) |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 6):
+1. **Tea (Seduhan):** Belum tercatat stok teh seduhan cair siap pakai (katalog didaftarkan, stok: 0 ml) *(Catatan: persediaan memiliki `Tea Sosro` 30 gr & `Galon Cleo`)*.
+2. **Espresso:** Belum tercatat stok double shot espresso (katalog didaftarkan, stok: 0 ml) *(Catatan: persediaan memiliki biji kopi `Single Origin (Arabica)` 100 gr)*.
+3. **Selai Ubi:** Belum ada dalam persediaan bar/dapur (katalog didaftarkan, stok: 0 g). Perlu pengadaan untuk menu Ubi Matcha.
+
+### Menu Baru yang Ditambahkan ke POS (Batch 6):
+Daftar produk baru kategori **SIGNATURE** (Rp 28.000):
+1. **Golden Bloom** (SKU: GOLDEN-BLOOM-...)
+2. **Lion Tamer** (SKU: LION-TAMER-...)
+3. **Apple Cloud** (SKU: APPLE-CLOUD-...)
+4. **Cotton Cloud Orange** (SKU: COTTON-CLOUD-ORANG-...)
+5. **Ocean Sky Candy** (SKU: OCEAN-SKY-CANDY-...)
+6. **Dirty Latte** (SKU: DIRTY-LATTE-...)
+7. **Berry Matcha** (SKU: BERRY-MATCHA-...)
+8. **Matcha Chesse** (SKU: MATCHA-CHESSE-...)
+9. **Ubi Matcha** (SKU: UBI-MATCHA-...)
+10. **Blue Sunrise Signature** (SKU: BLUE-SUNRISE-SIGNA-...)
+*(Menu Lychee Tea, Lemon Tea, Lemon Grastea, Ice tea, Teh Tawar sudah terdaftar sebelumnya di kategori TEA).*
+
+
 
 
