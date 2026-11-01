@@ -256,6 +256,35 @@ Daftar 4 produk baru kategori **MAIN COURSE**:
 4. **Omurice Chicken Katsu** (Rp 35.000)
 *(20 menu lainnya sudah terdaftar sebelumnya di kategori MAIN COURSE).*
 
+---
+
+## 9. Batch 9: DAUN JERUK (15 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **DAUN JERUK** | **Nasi Daun Jeruk Bakar Rujak** | Ayam Besar 1 pcs, Cabe Ayam Bakar 20gr, Masako 2,5gr, Gula Pasir 1,5gr, Kecap 15ml, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Sambal Merah 20gr, Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Ayam Bakar Manis** | Ayam Besar 1 pcs, Minyak Wijen 5ml, Masako 2,5gr, Kecap 15ml, Galon Cleo (Air) 15ml, Tahu 1 pcs, Sambal Merah 20gr, Slada 5g, Timun 2 slice (15g), Wijen 1g, Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Ayam Serundeng** | Ayam Besar 1 pcs, Serundeng 30gr, Timun 2 slice (15g), Slada 5g, Tahu 1 pcs, Sambal Merah 20gr, Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Ayam Cabe Ijo** | Ayam Besar 1 pcs, Sambel Ijo 30gr, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Ayam Geprek** | Ayam Geprek 1 pcs, Sambal Geprek 30gr, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Ayam Teriyaki** | Ayam Kecil 1 pcs, Minyak Wijen 2,5 ml, Base NG 15 gr, Saos Teriyaki 20 ml, Kecap 15 ml, Masako 2,5gr, Micin 1gr, Ladaku 0,5gr, Gula Pasir 1gr, Slada 5g, Timun 2 slice (15g), Sambal Merah 30gr, Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Nasi Daun Jeruk Beef Teriyaki** | Beef Slice 1 pack, Base NG 15gr, Saos Teriyaki 20ml, Masako 5gr, Ladaku 0,5gr, Micin 5gr, Kecap 10ml, Gula Pasir 5gr, Slada 5g, Timun 2 slice (15g), Wijen 5gr, Sambal Merah 30gr, Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Beef Sambal Matah** | Beef Slice 1 pack, Sambal Matah 30gr, Masako 5gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Ayam Sambal Matah** | Ayam Kecil 1 pcs, Sambal Matah 30gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Cumi Saos Padang** | Sereh 1 slice (2g), Lengkuas (Laja) 1 slice (2g Lengkuas), Daun Jeruk 3 pcs (3g, saos + nasi), Cumi 60gr, Bawang Bombay 1 slice (10g), Cabe Merah Besar 2 pcs (20g), Saos Cabe 50ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Udang Saos Padang** | Sereh 1 slice (2g), Lengkuas (Laja) 1 slice (2g Lengkuas), Daun Jeruk 3 pcs (3g, saos + nasi), Udang 60gr, Bawang Bombay 1 slice (10g), Cabe Merah Besar 2 pcs (20g), Saos Cabe 50ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2,5gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Cumi Cabe Garam** | Cumi 60gr, Mix Flour 30gr, Chop Garlic 10gr, Saos Tiram 20ml, Gula Pasir 10gr, Cabe Rawit 10gr, Bawang Daun 10gr, Cabe Ijo Keriting 10gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Udang Cabe Garam** | Udang 60gr, Mix Flour 30gr, Chop Garlic 10gr, Saos Tiram 20ml, Gula Pasir 10gr, Cabe Rawit 10gr, Bawang Daun 10gr, Cabe Ijo Keriting 10gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **DAUN JERUK** | **Daun Jeruk Dori Sambal Matah** | Dori 1 pcs, Mix Flour 30gr, Sambal Matah 30gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Daun Jeruk 2 pcs (2g), Kaldu Jamur 5gr (~0.5 pcs) |
+| **MAIN COURSE** | **Nasi Dori Sambal Matah** | Dori 1 pcs, Mix Flour 30gr, Sambal Matah 30gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+
+### Catatan Resep Daun Jeruk:
+1. Seluruh 14 menu rice bowl / hidangan nasi memiliki varian nasi daun jeruk di kategori **DAUN JERUK** dengan selisih harga Rp 4.000 (sesuai katalog resmi kedai).
+2. Resep Daun Jeruk mengadopsi resep lauk utama dengan substitusi nasi putih biasa menjadi racikan **Nasi Daun Jeruk** (Nasi 200g + Daun Jeruk 2 pcs/2g + Kaldu Jamur 5g).
+3. Resep **Nasi Dori Sambal Matah** di kategori **MAIN COURSE** juga telah diaktifkan dengan bahan dasar Dori + Mix Flour + Sambal Matah + Nasi + garnish.
+
+
 
 
 
