@@ -35,6 +35,7 @@ Dokumen log berjalan untuk mencatat resep yang masuk, bahan baru yang perlu rest
 ### Menu Baru yang Ditambahkan ke POS (Batch 1):
 1. **Cireng Rujak** (Kategori Snack, Rp 23.000)
 2. **Pisang Caramel** (Kategori Snack, Rp 23.000)
+*(Catatan: Menu `Pop Chicken With Fries` sebelumnya sempat berada di kategori `MAIN COURSE` pada data awal produk, kini telah disinkronkan dan dipindahkan ke kategori `SNACK` bersama seluruh menu appetizer/snack lainnya).*
 
 ---
 
