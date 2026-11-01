@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Foto default live — 1 November 2026
+
+Frontend `a496c6c` menampilkan logo Halmit bila foto kosong/rusak pada kasir, keranjang, daftar menu dan Menu terlaris. Paket hanya enam file frontend; API tetap dengan PID/hash yang sama, tanpa migrasi atau penulisan data. Fingerprint 31 tabel identik sebelum/sesudah aktivasi. Build VPS, 28 aset HTTP/hash, halaman/health/readiness dan layar PIN lulus setelah izin aset publik dikoreksi. [Rincian](MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live).
+
 ## Rilis aktif — 1 November 2026
 
 Hot/Ice kode `7e8fc96` sudah di GitHub main/live. Rilis hanya kode dan kolom tambahan, tanpa membawa data lokal atau mengaktifkan pilihan suhu otomatis. Backup privat dan restore verifikasi membuktikan baris lama utuh; input bahan/resep baru dari sesi lain dipertahankan. Fingerprint 31/31 tabel identik sebelum/sesudah aktivasi. PM2 online; halaman, health/readiness HTTPS, serta 26 hash aset lulus. Build VPS lulus dan APK tidak perlu instal ulang untuk perubahan web. [Laporan lengkap](HOT_ICE_2026-11-01.md#hasil-rilis-produksi). Bagian di bawah merupakan riwayat sebelum rilis.

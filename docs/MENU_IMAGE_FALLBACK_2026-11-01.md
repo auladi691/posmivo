@@ -1,6 +1,6 @@
 # Gambar menu pengganti — 1 November 2026
 
-Status persiapan rilis: pengguna mengizinkan hanya perubahan foto default ke live. Paket runtime dibatasi enam berkas frontend; tidak ada API, migrasi, seed, skrip impor, database atau perubahan foto/menu tersimpan.
+Status: perubahan foto default kode `a496c6c` sudah di GitHub main dan live. Paket runtime hanya enam berkas frontend; tidak ada API, migrasi, seed, skrip impor, database atau perubahan foto/menu tersimpan.
 
 - Menu tanpa foto memakai logo resmi Halmit yang sudah tersedia di `/images/halmit-logo.png`. Aset yang sama dapat digunakan ulang dari cache browser; tidak membuat foto makanan/minuman yang berpotensi berbeda dari menu sebenarnya.
 - Komponen `ProductImage` digunakan pada kartu kasir, keranjang, thumbnail Menu & resep, dan Menu terlaris di Ringkasan.
@@ -16,3 +16,12 @@ Status persiapan rilis: pengguna mengizinkan hanya perubahan foto default ke liv
 - Keranjang pengguna yang sudah berisi dua item dipertahankan; pemeriksaan tidak membuat pesanan atau mengubah data.
 - Bukti lokal: `docs/screenshots/menu-default-2026-11-01/kasir.png`.
 - Rilis frontend disetujui pengguna pada 1 November 2026. API, database dan APK native tidak termasuk paket. Setelah rilis web, cukup muat ulang halaman atau tutup/buka APK tanpa instal ulang.
+
+## Hasil rilis live
+
+- Enam sumber frontend diperiksa terhadap baseline live sebelum dikirim, lalu hash sesudah rilis cocok 6/6. Skrip impor/data yang sedang dikerjakan sesi lain tidak dimasukkan ke paket.
+- Web dibangun di VPS pada `.next-release-a496c6c`; hanya proses PM2 `halmit-web` dimuat ulang. PID API dan hash seluruh berkas build API tidak berubah.
+- Tidak menjalankan migrasi, seed, impor atau query penulisan database. Fingerprint data 31/31 tabel identik sebelum dan sesudah aktivasi web.
+- Sumber frontend lama dicadangkan privat pada server; build dan aset lama tetap tersedia untuk rollback kode.
+- Pemeriksaan awal HTTPS menangkap 403 pada aset baru akibat izin baca. Izin direktori aset publik dinormalisasi menjadi 755 dan berkas 644; seluruh 28 aset JS/CSS/font/logo kemudian merespons sukses dengan SHA-256 sesuai build. Untuk rilis berikutnya, gunakan izin publik yang eksplisit ketika menyalin static, misalnya `rsync -a --chmod=D755,F644 --ignore-existing`.
+- Halaman utama, `/api/health`, `/api/ready` merespons 200 dan layar PIN terlihat normal di browser aplikasi. Tidak membuat transaksi atau menyimpan data uji di live.

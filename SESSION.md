@@ -1,3 +1,7 @@
+# Foto default sudah live, tanpa perubahan API atau data — 1 November 2026
+
+Rilis `a496c6c` hanya mengirim enam file frontend untuk foto pengganti Halmit. Build VPS lulus dan hanya web dimuat ulang pada `.next-release-a496c6c`; API tidak direstart, PID serta seluruh hash build API tetap. Tidak ada migrasi/seed/impor/penulisan data; fingerprint 31 tabel identik sebelum/sesudah aktivasi. Preflight sumber serta paritas akhir 6/6 lulus. Izin aset publik yang sempat menyebabkan 403 sudah diperbaiki; 28 aset termasuk logo lulus HTTP/hash, halaman/health/readiness 200, PIN live terlihat normal. Data/foto/menu/HPIce tidak diatur ulang; skrip/data dari sesi lain tidak dikirim. Tidak perlu APK baru. [Laporan](docs/MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live). Bagian di bawah adalah riwayat sebelum rilis.
+
 # Gambar pengganti menu tersedia di lokal — 1 November 2026
 
 Foto kosong/rusak memakai logo Halmit melalui komponen ProductImage yang sama pada kasir, keranjang, daftar menu dan Menu terlaris. Resolusi alamat foto yang sudah ada dipertahankan; logo pengganti ditampilkan utuh. Tidak ada perubahan database atau data live. 152 tes web, TypeScript dan build web lulus; kartu kasir serta thumbnail katalog diperiksa di tablet 1063 × 724 tanpa overflow. Keranjang pengguna tidak diubah. Pengguna kemudian mengizinkan hanya fitur foto default untuk dirilis; paket dibatasi frontend tanpa API/database. [Rincian](docs/MENU_IMAGE_FALLBACK_2026-11-01.md).
