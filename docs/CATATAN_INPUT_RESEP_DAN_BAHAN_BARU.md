@@ -202,6 +202,61 @@ Daftar produk baru kategori **SIGNATURE** (Rp 28.000):
 ### Status Menu POS (Batch 7):
 Seluruh 14 menu (Americano Orange, Americano Berry, Montblanc, Lemon Rock, Ice Coffee Halmit, Spanish late, Happynuts Late, Vanilla late, Caramel Late, Cafe late, Cappucino, Caramel machiato, Ameicano, Butterscotch Sea Salt) **sudah lengkap ada di daftar menu POS** pada kategori COFFEE, resep langsung aktif.
 
+---
+
+## 8. Batch 8: MAIN COURSE (24 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **MAIN COURSE** | **Nasi Ayam Bakar Rujak** | Ayam Besar 1 pcs, Cabe Ayam Bakar 20gr, Masako 2,5gr, Gula Pasir 1,5gr, Kecap 15ml, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Sambal Merah 20gr, Nasi 200gr |
+| **MAIN COURSE** | **Nasi Ayam Bakar Manis** | Ayam Besar 1 pcs, Minyak Wijen 5ml, Masako 2,5gr, Kecap 15ml, Galon Cleo (Air) 15ml, Tahu 1 pcs, Sambal Merah 20gr, Slada 5g, Timun 2 slice (15g), Wijen 1g, Nasi 200gr |
+| **MAIN COURSE** | **Nasi Ayam Serundeng** | Ayam Besar 1 pcs, Serundeng 30gr, Timun 2 slice (15g), Slada 5g, Tahu 1 pcs, Sambal Merah 20gr, Nasi 200gr |
+| **MAIN COURSE** | **Nasi Ayam Cabe Ijo** | Ayam Besar 1 pcs, Sambel Ijo 30gr, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Nasi 200gr |
+| **MAIN COURSE** | **Nasi Ayam Geprek** | Ayam Geprek 1 pcs, Sambal Geprek 30gr, Tahu 1 pcs, Slada 5g, Timun 2 slice (15g), Nasi 200gr |
+| **MAIN COURSE** | **Nasi Ayam Teriyaki** | Ayam Kecil 1 pcs, Minyak Wijen 2,5 ml, Base NG 15 gr, Saos Teriyaki 20 ml, Kecap 15 ml, Masako 2,5gr, Micin 1gr, Ladaku 0,5gr, Gula Pasir 1gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Sambal Merah 30gr |
+| **MAIN COURSE** | **Nasi Beef teriyaki** | Beef Slice 1 pack, Base NG 15gr, Saos Teriyaki 20ml, Masako 5gr, Ladaku 0,5gr, Micin 5gr, Kecap 10ml, Gula Pasir 5gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr, Wijen 5gr, Sambal Merah 30gr |
+| **MAIN COURSE** | **Nasi Beef Sambal Matah** | Beef Slice 1 pack, Sambal Matah 30gr, Masako 5gr, Slada 5g, Timun 2 slice (15g), Nasi 200gr |
+| **MAIN COURSE** | **Nasi Goreng Spesial** | Base NG 15gr, Cabe Ayam Bakar 20gr, Ayam Suir 10gr, Baso (Baso Slice) 10gr, Kol (Kol/Sawi) 40gr, Minyak Wijen 5ml, Kecap 20ml, Masako 5gr, Micin 5gr, Bawang Daun 10gr, Telor 1 pcs, Nasi 200gr, Slada 5g, Acar 15gr, Kerupuk 10g |
+| **MAIN COURSE** | **Nasi Goreng Seafood** | Base NG 30gr, Cabe Ayam Bakar 20gr, Seafood 1 pack, Kol (Kol/Sawi) 40gr, Minyak Wijen 5gr, Kecap 20ml, Micin 2,5gr, Masako 5gr, Bawang Daun 10gr, Nasi 200gr, Slada 5g, Acar 30gr, Kerupuk 10g |
+| **MAIN COURSE** | **Nasi Cumi Saos Padang** | Sereh 1 slice (2g), Lengkuas (Laja) 1 slice (2g), Daun Jeruk 1 pcs, Cumi 60gr, Bawang Bombay 1 slice (10g), Cabe Merah Besar 2 pcs (20g), Saos Cabe 50ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+| **MAIN COURSE** | **Nasi Udang Saos Padang** | Sereh 1 slice (2g), Lengkuas (Laja) 1 slice (2g), Daun Jeruk 1 pcs, Udang 60gr, Bawang Bombay 1 slice (10g), Cabe Merah Besar 2 pcs (20g), Saos Cabe 50ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2,5gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+| **MAIN COURSE** | **Nasi Cumi Cabe Garam** | Cumi 60gr, Mix Flour 30gr, Chop Garlic 10gr, Saos Tiram 20ml, Gula Pasir 10gr, Cabe Rawit 10gr, Bawang Daun 10gr, Cabe Ijo Keriting 10gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+| **MAIN COURSE** | **Nasi udang Cabe Garam** | Udang 60gr, Mix Flour 30gr, Chop Garlic 10gr, Saos Tiram 20ml, Gula Pasir 10gr, Cabe Rawit 10gr, Bawang Daun 10gr, Cabe Ijo Keriting 10gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+| **MAIN COURSE** | **Kwetiau Goreng Seafood** | Seafood 1 pack, Kwetiau 1 pack, Telor 1 pcs, Masako 5gr, Gula Pasir 5gr, Micin 2,5gr, Minyak Ikan 5ml (Kecap Ikan), Kol (Kol/Sawi) 40gr, Kecap 20ml, Acar 15gr |
+| **MAIN COURSE** | **Kwetiau Goreng Ayam** | Ayam Suir 20gr, Baso 20gr, Kwetiau 1 pack, Telor 1 pcs, Masako 5gr, Gula Pasir 2,5gr, Micin 2,5gr, Minyak Wijen 5ml (Kecap Wijen), Kol (Kol/Sawi) 40gr, Kecap 20ml, Acar 15gr |
+| **MAIN COURSE** | **Nasi Goreng Sambal Matah** | Ayam Pop 70gr, Mix Flour 30gr, Base NG 30gr, Telor 1 pcs, Kaldu Jamur 5gr (~0.5 pcs), Sambal Matah 30gr, Nasi 200gr, Slada 5g, Acar 15gr, Kerupuk 10g |
+| **MAIN COURSE** | **Nasi Ayam Sambal Matah** | Ayam Kecil 1 pcs, Sambal Matah 30gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
+| **MAIN COURSE** | **Mie Godog Halmit** | Bumbu Kuning 20gr, Cabe Ayam Bakar 15gr, Base NG 30gr, Baso (Baso Slice) 20gr, Ayam Suir 20gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Ladaku 2,5gr, Masako 5gr, Gula Pasir 2,5 gr, Micin 2,5gr, Kol (Kol/Sawi) 40gr, Mie Burung Dara 1 pack |
+| **MAIN COURSE** | **Mie Goreng Halmit** | Mie Burung Dara 1 pack, Ayam Suir 20gr, Baso 20gr, Kol (Kol/Sawi) 40gr, Masako 5gr, Micin 2,5gr, Gula Pasir 5gr, Minyak Wijen 10gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Base NG 15gr |
+| **MAIN COURSE** | **Nasi Goreng Kambing** | Telor 1 pcs, Base NG 25gr, Base Kambing 1 pack, Nasi 200gr, Kecap 15ml, Bubuk Kari 15gr, Masako 20gr, Bawang Daun 15gr, Gula Pasir 10gr, Micin 5gr |
+| **MAIN COURSE** | **Kwetiaw Siram Ayam** | Kwetiau 1 pack, Telor 1 pcs, Ayam Suir 20gr, Baso (Bakso Slice) 20gr, Maizena 10gr, Kol (Kol/Sawi) 40gr, Minyak Wijen 5ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2,5gr, Kerupuk 10g |
+| **MAIN COURSE** | **Kwetiaw Siram Seafood** | Kwetiau 1 pack, Telor 1 pcs, Seafood 1 pack, Saos Tiram 5ml, Maizena 10gr, Kol (Kol/Sawi) 40gr, Minyak Ikan 5ml, Masako 5gr, Micin 2,5 gr, Gula Pasir 2,5gr, Kerupuk 10g |
+| **MAIN COURSE** | **Omurice Chicken Katsu** | Dada Slice 60gr, Telor 2 pcs, Masako 2,5gr, Baby Romain 10g, Timun 2 slice (15g), Tepung Roti 20gr, Nasi 200gr |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 8):
+1. **Sambel Ijo:** Belum tercatat stok olahan sambal ijo siap pakai (katalog didaftarkan, stok: 0 g). *(Catatan: ada bahan mentah Cabe Ijo Besar 167g & Cabe Ijo Keriting 112g di dapur)*.
+2. **Sambal Geprek:** Belum tercatat stok olahan sambal geprek siap pakai (katalog didaftarkan, stok: 0 g). *(Catatan: ada Cabe Rawit 132g di dapur)*.
+3. **Sambal Matah:** Belum tercatat stok olahan sambal matah siap pakai (katalog didaftarkan, stok: 0 g). *(Catatan: ada Bawang Merah 438g, Sereh 173g, Daun Jeruk 55g di dapur)*.
+4. **Ayam Suir:** Belum tercatat stok olahan ayam suir matang/prep (katalog didaftarkan, stok: 0 g). *(Catatan: ada Ayam Fillet 250g di dapur)*.
+5. **Acar:** Belum tercatat stok olahan acar siap pakai (katalog didaftarkan, stok: 0 g). *(Catatan: ada Timun 322g di dapur)*.
+6. **Beef Slice:** Belum tercatat stok kemasan pack siap masak (katalog didaftarkan, stok: 0 pack/pcs). *(Catatan: ada Daging Beef 1.500g di freezer dapur)*.
+7. **Mix Flour:** Belum tercatat racikan tepung crispy khusus (katalog didaftarkan, stok: 0 g). *(Catatan: ada Terigu & Sajiku di dapur)*.
+8. **Base Kambing:** Belum ada stok bumbu/daging base kambing (katalog didaftarkan, stok: 0 pack/pcs). Perlu pengadaan untuk menu **Nasi Goreng Kambing**.
+9. **Bubuk Kari:** Belum ada stok bumbu kari (katalog didaftarkan, stok: 0 g). Perlu pengadaan untuk menu **Nasi Goreng Kambing**.
+10. **Dada Slice:** Belum tercatat potongan dada ayam siap katsu (katalog didaftarkan, stok: 0 g). *(Catatan: ada Ayam Fillet 250g di dapur)*.
+11. **Baby Romain:** Belum tercatat di persediaan dapur (katalog didaftarkan, stok: 0 g). Perlu pengadaan untuk menu **Omurice Chicken Katsu**.
+12. **Tepung Roti:** Belum tercatat di persediaan dapur (katalog didaftarkan, stok: 0 g). Perlu pengadaan untuk menu **Omurice Chicken Katsu**.
+
+### Menu Baru yang Ditambahkan ke POS (Batch 8):
+Daftar 4 produk baru kategori **MAIN COURSE**:
+1. **Nasi Goreng Kambing** (Rp 38.000)
+2. **Kwetiaw Siram Ayam** (Rp 32.000)
+3. **Kwetiaw Siram Seafood** (Rp 35.000)
+4. **Omurice Chicken Katsu** (Rp 35.000)
+*(20 menu lainnya sudah terdaftar sebelumnya di kategori MAIN COURSE).*
+
+
 
 
 
