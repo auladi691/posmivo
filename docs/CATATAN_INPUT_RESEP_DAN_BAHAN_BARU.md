@@ -108,4 +108,28 @@ Dokumen log berjalan untuk mencatat resep yang masuk, bahan baru yang perlu rest
 ### Status Menu POS (Batch 4):
 Seluruh 10 menu (Matcha, Red Velvet, Taro, Chocolate, Strawberry Milk, Blueberry Milk, Choco Berry, Choco pistacio, Vanilla milkshake, Susu Aren) **sudah lengkap ada di daftar menu POS**, resep langsung aktif.
 
+---
+
+## 5. Batch 5: COLD DRINK (7 Resep)
+*Status: Berhasil diinput dan aktif di database POS.*
+
+| Kategori | Nama Menu | Resep |
+| :--- | :--- | :--- |
+| **COLD DRINK** | **Mojito Virgin** | Mojito Mint 20 ml, Juice Lemon 20 ml, Air Soda (Zoda) 100 ml, Daun Mint 2g, Slice Lemon 1 pcs, Garnish Mint 1 pcs, Biji Selasih 1g |
+| **COLD DRINK** | **Mojito Lychee** | Mojito Mint 10 ml, Syrup Leci 20 ml, Juice Lemon 5 ml, Air Soda (Zoda) 100 ml, Leci Kaleng 1 pcs, Daun Mint 2g, Garnish Mint 1 pcs, Biji Selasih 1g |
+| **COLD DRINK** | **Mojito Strawberry** | Mojito Mint 10 ml, Syrup Strawberry 20 ml, Juice Lemon 5 ml, Air Soda (Zoda) 100 ml, Slice Lemon 1 pcs, Daun Mint 2g, Garnish Mint 1 pcs, Biji Selasih 1g |
+| **COLD DRINK** | **Lychee Freeze** | Mojito Mint 10 ml, Syrup Leci 20 ml, Air Soda (Zoda) 50 ml, Yakult 1 pcs, Leci Kaleng 1 pcs, Garnish Mint 1 pcs, Biji Selasih 1g |
+| **COLD DRINK** | **Blue Lemonade** | Mojito Mint 10 ml, Blue Citrus 20 ml, Juice Lemon 15 ml, Air Soda (Zoda) 100 ml, Lemon Buah 3g, Daun Mint 2g, Garnish Mint 1 pcs, Biji Selasih 1g |
+| **COLD DRINK** | **Yoghurt Strawberry** | Strawberry Jam 40 gr, Milk Based 120 ml, Juice Lemon 20 ml |
+| **COLD DRINK** | **Yoghurt Blueberry** | Blueberry Jam 40 gr, Milk Based 120 ml, Juice Lemon 20 ml |
+
+### Bahan Belum Ada / Stok 0 di Persediaan (Batch 5):
+1. **Juice Lemon:** Belum tercatat di persediaan stok bar (katalog didaftarkan, stok: 0 ml) *(Catatan: di bar saat ini ada Lemon Buah 356 gr)*.
+2. **Slice Lemon:** Belum tercatat sebagai persediaan potongan siap pakai (katalog didaftarkan, stok: 0 pcs).
+3. **Garnish Mint:** Belum tercatat terpisah dari daun mint timbang (katalog didaftarkan, stok: 0 pcs) *(Catatan: di bar saat ini ada Daun Mint 93 gr)*.
+
+### Status Menu POS (Batch 5):
+Seluruh 7 menu (Mojito Virgin, Mojito Lychee, Mojito Strawberry, Lychee Freeze, Blue Lemonade, Yoghurt Strawberry, Yoghurt Blueberry) **sudah lengkap ada di daftar menu POS**, resep langsung aktif.
+
+
 
