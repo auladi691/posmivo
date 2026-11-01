@@ -443,6 +443,9 @@ export const products = pgTable(
     name: text('name').notNull(),
     imageUrl: text('image_url').default('').notNull(),
     price: numeric('price', { precision: 14, scale: 2 }).notNull(),
+    temperatureVariants: jsonb('temperature_variants').$type<
+      Record<string, unknown>
+    >(),
     active: boolean('active').default(true).notNull(),
     ...timestamps,
   },

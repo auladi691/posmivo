@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Pembaruan lokal — 1 November 2026
+
+Pilihan wajib Hot/Ice, harga dan resep per suhu, label pada transaksi/struk/tiket/laporan sudah tersedia di lokal. Migrasi 0022 hanya lokal; belum commit/push/live, menu lama tidak diaktifkan otomatis. 152 tes web, 90 tes API dengan PostgreSQL terisolasi, TypeScript dan build web/API lulus. Aturan cup khusus takeaway belum termasuk. [Rincian](HOT_ICE_2026-11-01.md). Bagian status lama di bawah tetap merupakan arsip historis.
+
 ## Status aktif — 30 Oktober 2026
 
 **Tambahan lokal:** Tagihan aktif dipisah dari katalog melalui pemilih di atas area menu; durasi sejak tagihan dibuka diperbarui otomatis. 140 tes web dan build lulus, tiga ukuran tablet diperiksa. Belum commit/push/deploy; live tetap kode Ringkasan 9c05d14f. [Rincian](OPEN_BILLS_2026-10-30.md).

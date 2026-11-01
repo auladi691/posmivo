@@ -73,6 +73,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Development chunk URLs are reused; caching them hides local UI updates.
+  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return;
   if (url.pathname.startsWith('/api/')) return;
 
   if (url.pathname.startsWith('/_next/static/')) {

@@ -38,6 +38,7 @@ const cartSchema = z.object({
         productId: id,
         quantity: z.number().int().min(1).max(999),
         optionIds: z.array(id).max(20).default([]),
+        temperature: z.enum(['hot', 'ice']).optional(),
         note: z.string().trim().max(300).default(''),
       }),
     )
@@ -117,6 +118,25 @@ async function quote(
       await sql`select p.*,r.id as recipe_id,r.yield_quantity from products p left join recipes r on r.product_id=p.id and r.active where p.id=${item.productId} and p.organization_id=${req.user.organizationId} and p.active`;
     if (!product)
       fail(409, 'Salah satu produk tidak tersedia. Muat ulang katalog.');
+    if (product.temperature_variants) {
+      if (!item.temperature)
+        fail(400, `Pilih Hot atau Ice untuk ${product.name}.`);
+      const variant = product.temperature_variants[item.temperature];
+      const [recipe] = variant?.recipeId
+        ? await sql`select id,yield_quantity from recipes where id=${variant.recipeId} and product_id=${product.id}`
+        : [];
+      if (!recipe)
+        fail(409, `Resep ${product.name} belum siap. Muat ulang katalog.`);
+      product.recipe_id = recipe.id;
+      product.yield_quantity = recipe.yield_quantity;
+      product.price = variant.price;
+      product.name = `${product.name} · ${item.temperature === 'hot' ? 'Hot' : 'Ice'}`;
+    } else if (item.temperature) {
+      fail(
+        409,
+        `Pilihan Hot / Ice untuk ${product.name} sudah berubah. Pilih ulang menu.`,
+      );
+    }
     if (!product.recipe_id)
       fail(409, `Menu ${product.name} belum memiliki resep aktif.`);
     if (Number(product.yield_quantity) <= 0)
@@ -1132,7 +1152,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       await app.sql`select settings from organizations where id=${req.user.organizationId}`;
     // Lists refresh frequently. Receipt snapshots (including embedded images)
     // belong only to the receipt endpoint, never to the operational feed.
-    const orders = await app.sql`select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
+    const orders =
+      await app.sql`select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
           o.order_type,o.table_number,o.guest_count,o.customer_name,o.note,o.grand_total,u.display_name,
           (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
           coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note',''),'category_id',p.category_id) order by oi.id) from order_items oi join products p on p.id=oi.product_id where oi.order_id=o.id),'[]'::jsonb) as items

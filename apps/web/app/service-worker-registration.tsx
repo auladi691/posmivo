@@ -5,6 +5,13 @@ import { useEffect } from 'react';
 export function ServiceWorkerRegistration() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
+    if (process.env.NODE_ENV !== 'production') {
+      void navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => registration?.unregister())
+        .catch(() => {});
+      return;
+    }
 
     const register = () => {
       void navigator.serviceWorker

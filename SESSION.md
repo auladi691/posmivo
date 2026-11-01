@@ -1,3 +1,11 @@
+# Rilis Hot / Ice disetujui tanpa membawa data lokal — 1 November 2026
+
+Pengguna menegaskan produksi sudah direset dan data operasional baru sudah dimulai. Otorisasi rilis hanya kode Hot/Ice dan migrasi tambahan kolom; jangan salin database lokal, seed, impor data/menu/bahan/foto, atau aktifkan resep suhu otomatis. Seluruh sumber runtime yang akan diganti cocok dengan baseline Git main; satu file tes server tertinggal tes SKU yang sudah ada di main, tanpa perubahan unik server. Backup privat dan fingerprint seluruh tabel disiapkan sebelum rilis. Hasil rilis dicatat setelah verifikasi produksi.
+
+# Pilihan Hot / Ice tersedia di lokal — 1 November 2026
+
+Permintaan terbaru: mengatur menu yang dapat dipesan Hot/Ice. Ditambahkan konfigurasi per menu dengan dua harga dan dua resep lengkap, pemilih radio wajib di kasir, pemisahan baris keranjang, snapshot nama suhu/resep untuk transaksi dan struk, serta pengenalan menu siap dijual di Ringkasan. Migrasi 0022 hanya diterapkan ke database loopback lokal; tidak mengaktifkan fitur pada menu lama secara otomatis, tidak mengubah data produksi atau APK, belum commit/push/deploy. Tipe, 152 tes web, 90 tes API dengan PostgreSQL terisolasi, serta build web/API lulus. Editor diperiksa pada ukuran tablet; formulir uji tidak disimpan. Cache development diperbaiki agar antarmuka terbaru terbaca. Aturan cup khusus takeaway belum dikerjakan. [Panduan, implementasi dan verifikasi](docs/HOT_ICE_2026-11-01.md).
+
 # Identitas tiga akun live diperbarui — 31 Oktober 2026 pukul 01.53 WIB
 
 Nama/email sekarang Kasir — kasir@halmit.com, Manager — manager@halmit.com, Owner — owner@halmit.com. ID, kata sandi, PIN, status aktif dan hak akses tetap sama, diverifikasi dalam transaksi. Backup privat sebelum perubahan tersedia; tiga audit perubahan ditambahkan. Tidak melakukan reset kedua, restart layanan atau perubahan APK. Database lokal tidak diubah. [Rincian akun](docs/ACCOUNT_IDENTITIES_2026-10-31.md).

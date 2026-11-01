@@ -80,7 +80,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     const select = `p.*,r.id as recipe_id,r.version as recipe_version,coalesce((select json_agg(json_build_object('ingredientId',ri.ingredient_id,'quantity',ri.quantity,'name',i.name,'unit',i.base_unit)) from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=r.id),'[]') as recipe,coalesce((select json_agg(po order by po.name) from product_options po where po.product_id=p.id and po.active),'[]') as options`;
     const products = sellable
       ? await app.sql.unsafe(
-          `select ${select} from products p join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active order by p.name`,
+          `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active and (r.id is not null or p.temperature_variants is not null) order by p.name`,
           [org],
         )
       : await app.sql.unsafe(
@@ -220,7 +220,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       if (
         !(
-          await tx`select id from products where id=${productId} and organization_id=${req.user.organizationId}`
+          await tx`select id from products where id=${productId} and organization_id=${req.user.organizationId} for update`
         ).length
       )
         fail(404, 'Produk tidak ditemukan.');
@@ -240,6 +240,89 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         await tx`insert into recipe_items (recipe_id,ingredient_id,quantity) values (${recipe!.id},${item.ingredientId},${item.quantity})`;
       await audit(tx, req, 'recipe.version_created', 'product', productId, d);
       return recipe;
+    });
+  });
+  app.put('/products/:id/temperatures', async (req) => {
+    permission(req, 'catalog.manage');
+    feature(req, 'recipes');
+    const variant = z.object({
+      price: money,
+      items: z
+        .array(z.object({ ingredientId: id, quantity: amount.gt(0) }))
+        .min(1)
+        .max(50),
+    });
+    const d = z
+      .discriminatedUnion('enabled', [
+        z.object({ enabled: z.literal(false) }),
+        z.object({
+          enabled: z.literal(true),
+          variants: z.object({ hot: variant, ice: variant }),
+        }),
+      ])
+      .parse(req.body);
+    const productId = routeId(req);
+    return mutate(app.sql, req, async (tx) => {
+      const [product] =
+        await tx`select id from products where id=${productId} and organization_id=${req.user.organizationId} for update`;
+      if (!product) fail(404, 'Menu tidak ditemukan.');
+      if (!d.enabled) {
+        await tx`update products set temperature_variants=null,updated_at=now() where id=${productId}`;
+        await audit(
+          tx,
+          req,
+          'product.temperatures_disabled',
+          'product',
+          productId,
+        );
+        return { enabled: false };
+      }
+      const variants: Record<
+        string,
+        {
+          price: number;
+          recipeId: string;
+          items: { ingredientId: string; quantity: number }[];
+        }
+      > = {};
+      for (const key of ['hot', 'ice'] as const) {
+        const input = d.variants[key];
+        if (
+          new Set(input.items.map((item) => item.ingredientId)).size !==
+          input.items.length
+        )
+          fail(
+            400,
+            `Bahan pada resep ${key === 'hot' ? 'Hot' : 'Ice'} tidak boleh berulang.`,
+          );
+        for (const item of input.items) {
+          const [ingredient] =
+            await tx`select id from ingredients where id=${item.ingredientId} and organization_id=${req.user.organizationId} and active`;
+          if (!ingredient) fail(404, 'Bahan tidak ditemukan atau tidak aktif.');
+        }
+        const [version] =
+          await tx`select coalesce(max(version),0)+1 as next from recipes where product_id=${productId}`;
+        // Variant recipes are referenced directly; active remains reserved for the standard recipe.
+        const [recipe] =
+          await tx`insert into recipes (product_id,version,active) values (${productId},${version!.next},false) returning id`;
+        for (const item of input.items)
+          await tx`insert into recipe_items (recipe_id,ingredient_id,quantity) values (${recipe!.id},${item.ingredientId},${item.quantity})`;
+        variants[key] = {
+          price: input.price,
+          recipeId: String(recipe!.id),
+          items: input.items,
+        };
+      }
+      await tx`update products set temperature_variants=${tx.json(variants)},updated_at=now() where id=${productId}`;
+      await audit(
+        tx,
+        req,
+        'product.temperatures_updated',
+        'product',
+        productId,
+        d,
+      );
+      return { enabled: true, variants };
     });
   });
   app.post('/products/:id/options', async (req) => {

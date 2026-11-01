@@ -1,4 +1,9 @@
 'use client';
+import {
+  TemperatureChoices,
+  temperatureProduct,
+  type Temperature,
+} from './product-temperature';
 import { useEffect, useRef, useState } from 'react';
 import {
   canAdvanceFulfillment,
@@ -188,8 +193,8 @@ function TableDiscount({
           </>
         )}
         <p className="footnote">
-          Pilih diskon preset atau isi 0 pada diskon manual untuk menghapus diskon.
-          Atur sebelum pembayaran pertama dimulai.
+          Pilih diskon preset atau isi 0 pada diskon manual untuk menghapus
+          diskon. Atur sebelum pembayaran pertama dimulai.
         </p>
       </Form>
     </Modal>
@@ -225,6 +230,7 @@ export function Cashier() {
     [category, setCategory] = useState(''),
     [search, setSearch] = useState(''),
     [optionProduct, setOptionProduct] = useState<Row | null>(null),
+    [optionTemperature, setOptionTemperature] = useState<Temperature | ''>(''),
     [noteItem, setNoteItem] = useState<Row | null>(null),
     [orderDetailsOpen, setOrderDetailsOpen] = useState(false),
     [discountOpen, setDiscountOpen] = useState(false),
@@ -376,6 +382,7 @@ export function Cashier() {
     productId: c.product.id,
     quantity: c.quantity,
     optionIds: c.options.map((o: Row) => o.id),
+    ...(c.product.temperature ? { temperature: c.product.temperature } : {}),
     note: c.note ?? '',
   }));
   const cartDiscountLines = cart.map((c) => ({
@@ -489,8 +496,9 @@ export function Cashier() {
       (!category || product.category_id === category) &&
       product.name.toLowerCase().includes(search.toLowerCase()),
   );
-  function add(product: Row, options: Row[] = []) {
-    const key = `${product.id}:${options
+  function add(product: Row, options: Row[] = [], temperature?: Temperature) {
+    const selectedProduct = temperatureProduct(product, temperature);
+    const key = `${product.id}:${selectedProduct.temperature ?? 'standard'}:${options
       .map((o) => o.id)
       .sort()
       .join(',')}`;
@@ -498,6 +506,7 @@ export function Cashier() {
       const exists = c.find(
         (x) =>
           x.product.id === product.id &&
+          x.product.temperature === selectedProduct.temperature &&
           !x.note &&
           x.options
             .map((o: Row) => o.id)
@@ -516,7 +525,7 @@ export function Cashier() {
             ...c,
             {
               key: c.some((x) => x.key === key) ? crypto.randomUUID() : key,
-              product,
+              product: selectedProduct,
               options,
               quantity: 1,
               note: '',
@@ -1091,7 +1100,9 @@ export function Cashier() {
                   disabled={!!pending}
                   key={p.id}
                   onClick={() =>
-                    p.options.length ? setOptionProduct(p) : add(p)
+                    p.options.length || p.temperature_variants
+                      ? (setOptionTemperature(''), setOptionProduct(p))
+                      : add(p)
                   }
                 >
                   {resolveProductImage(p.name, p.image_url) && (
@@ -1113,7 +1124,11 @@ export function Cashier() {
                       {data?.categories.find((c: Row) => c.id === p.category_id)
                         ?.name ?? 'Menu'}
                     </small>
-                    <span>{rupiah(p.price)}</span>
+                    <span>
+                      {p.temperature_variants
+                        ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
+                        : rupiah(p.price)}
+                    </span>
                   </span>
                 </button>
               ))}
@@ -1374,7 +1389,10 @@ export function Cashier() {
                   {resolveProductImage(c.product.name, c.product.image_url) && (
                     <img
                       className="cartThumbnail"
-                      src={resolveProductImage(c.product.name, c.product.image_url)}
+                      src={resolveProductImage(
+                        c.product.name,
+                        c.product.image_url,
+                      )}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -1661,9 +1679,22 @@ export function Cashier() {
               add(
                 optionProduct,
                 optionProduct.options.filter((o: Row) => d[o.id] === 'on'),
+                optionTemperature || undefined,
               );
             }}
           >
+            {optionProduct.temperature_variants && (
+              <TemperatureChoices
+                product={optionProduct}
+                value={optionTemperature}
+                onChange={setOptionTemperature}
+              />
+            )}
+            {optionProduct.options.length > 0 && (
+              <h3>
+                Tambahan <small className="muted">· opsional</small>
+              </h3>
+            )}
             {optionProduct.options.map((o: Row) => (
               <label className="checkRow" key={o.id}>
                 <input name={o.id} type="checkbox" />
@@ -1818,25 +1849,33 @@ export function Cashier() {
                           <span className="checkoutDiscountVal">
                             − {rupiah(quote.discountTotal)}
                             {tablePayment?.discount_label ? (
-                              <small className="checkoutDiscountLabel"> ({tablePayment.discount_label})</small>
+                              <small className="checkoutDiscountLabel">
+                                {' '}
+                                ({tablePayment.discount_label})
+                              </small>
                             ) : null}
                           </span>
                         ) : (
                           <span className="muted">Rp 0</span>
                         )}
                       </div>
-                      {can('sales.discount') && (
-                        tablePayment ? (
+                      {can('sales.discount') &&
+                        (tablePayment ? (
                           Number(tablePayment.paid_total ?? 0) === 0 ? (
                             <button
                               type="button"
                               className="checkoutDiscountBtn"
                               onClick={() => setDiscountOrder(tablePayment)}
                             >
-                              {Number(quote.discountTotal) > 0 ? 'Ubah diskon' : '+ Pasang diskon'}
+                              {Number(quote.discountTotal) > 0
+                                ? 'Ubah diskon'
+                                : '+ Pasang diskon'}
                             </button>
                           ) : (
-                            <small className="checkoutDiscountLocked" title="Diskon terkunci setelah pembayaran sebagian dimulai">
+                            <small
+                              className="checkoutDiscountLocked"
+                              title="Diskon terkunci setelah pembayaran sebagian dimulai"
+                            >
                               Terkunci
                             </small>
                           )
@@ -1849,10 +1888,11 @@ export function Cashier() {
                               setDiscountOpen(true);
                             }}
                           >
-                            {Number(quote.discountTotal) > 0 ? 'Ubah diskon' : '+ Pasang diskon'}
+                            {Number(quote.discountTotal) > 0
+                              ? 'Ubah diskon'
+                              : '+ Pasang diskon'}
                           </button>
-                        )
-                      )}
+                        ))}
                     </div>
                     {Number(quote.serviceTotal) > 0 && (
                       <div>
@@ -2162,9 +2202,12 @@ export function Orders() {
                     · {o.customer_name || 'Tanpa nama'}
                   </strong>
                   <small className="cellSub">
-                    {date(o.created_at)} · {o.order_number} · Petugas: {o.display_name}
+                    {date(o.created_at)} · {o.order_number} · Petugas:{' '}
+                    {o.display_name}
                   </small>
-                  {o.note && <small className="cellSub noteSub">Catatan: {o.note}</small>}
+                  {o.note && (
+                    <small className="cellSub noteSub">Catatan: {o.note}</small>
+                  )}
                 </div>
               ),
             },
@@ -2175,9 +2218,7 @@ export function Orders() {
                   <div className="statusBadges">
                     {badge(o.status)} {badge(o.method)}
                   </div>
-                  <div className="statusBadges">
-                    {badge(o.fulfillment)}
-                  </div>
+                  <div className="statusBadges">{badge(o.fulfillment)}</div>
                 </div>
               ),
             },
@@ -2471,7 +2512,9 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
     <div className="shiftPrintArea">
       <div className="shiftPrintHeading">
         <div>
-          <span className="eyebrow">Rekap shift {shift.closed_at ? '' : 'aktif'}</span>
+          <span className="eyebrow">
+            Rekap shift {shift.closed_at ? '' : 'aktif'}
+          </span>
           <h2>{shift.display_name}</h2>
           <p className="muted">
             {shift.outlet_name} · {date(shift.opened_at)}
@@ -2532,9 +2575,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
             </div>
             <div>
               <dt>Selesai</dt>
-              <dd>
-                {shift.closed_at ? date(shift.closed_at) : 'Masih aktif'}
-              </dd>
+              <dd>{shift.closed_at ? date(shift.closed_at) : 'Masih aktif'}</dd>
             </div>
             <div>
               <dt>Transaksi refund / batal</dt>
@@ -2575,9 +2616,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
                   : rupiah(summary.actualCash)}
               </dd>
             </div>
-            <div
-              className={variance === 0 ? 'valueTotal' : 'valueVariance'}
-            >
+            <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
               <dt>Selisih</dt>
               <dd>
                 {summary.variance === null ? '—' : rupiah(summary.variance)}

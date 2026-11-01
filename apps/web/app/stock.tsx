@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { CurrencyField, Empty, Field, Modal, Table } from './components';
 import { useFeedback } from './feedback';
+import { TemperatureEditor } from './temperature-editor';
 import { compressImageFile, formatFileSize } from './image-upload';
 import { ErrorLine, Form, Heading, useApp, useData } from './page';
 
@@ -294,13 +295,28 @@ export function Catalog() {
               data?.categories.find((c: Row) => c.id === p.category_id)?.name ??
               'Tidak tersedia',
           },
-          { label: 'Harga', render: (p) => rupiah(p.price) },
+          {
+            label: 'Harga',
+            render: (p) =>
+              p.temperature_variants ? (
+                <span>
+                  Hot {rupiah(p.temperature_variants.hot.price)}
+                  <small className="cellSub">
+                    Ice {rupiah(p.temperature_variants.ice.price)}
+                  </small>
+                </span>
+              ) : (
+                rupiah(p.price)
+              ),
+          },
           {
             label: 'Resep',
             render: (p) =>
-              p.recipe_id
-                ? `v${p.recipe_version} · ${p.recipe.length} bahan`
-                : 'Belum diatur',
+              p.temperature_variants
+                ? 'Resep Hot & Ice'
+                : p.recipe_id
+                  ? `v${p.recipe_version} · ${p.recipe.length} bahan`
+                  : 'Belum diatur',
           },
           {
             label: 'Status',
@@ -324,14 +340,24 @@ export function Catalog() {
                     Edit
                   </button>
                   {has('recipes') && (
-                    <button
-                      onClick={() => {
-                        setSelected(p);
-                        setModal('recipe');
-                      }}
-                    >
-                      Resep
-                    </button>
+                    <>
+                      <button
+                        onClick={() => {
+                          setSelected(p);
+                          setModal('recipe');
+                        }}
+                      >
+                        Resep
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelected(p);
+                          setModal('temperature');
+                        }}
+                      >
+                        Hot / Ice
+                      </button>
+                    </>
                   )}
                   <button
                     aria-label={`Pilihan tambahan ${p.name} (${p.options.length})`}
@@ -406,11 +432,20 @@ export function Catalog() {
                 </p>
               )}
               <CurrencyField
-                label="Harga (Rp)"
+                label={
+                  selected?.temperature_variants
+                    ? 'Harga utama saat Hot / Ice nonaktif (Rp)'
+                    : 'Harga (Rp)'
+                }
                 name="price"
                 min={0}
                 value={selected?.price}
               />
+              {selected?.temperature_variants && (
+                <p className="formHint">
+                  Harga yang dipakai kasir diatur terpisah melalui Hot / Ice.
+                </p>
+              )}
               <Field
                 label="Kategori"
                 name="categoryId"
@@ -441,8 +476,15 @@ export function Catalog() {
           </Form>
         </Modal>
       )}
-      {modal === 'recipe' && selected && (
-        <RecipeEditor product={selected} onClose={done} />
+      {modal === 'recipe' &&
+        selected &&
+        (selected.temperature_variants ? (
+          <TemperatureEditor product={selected} onClose={done} />
+        ) : (
+          <RecipeEditor product={selected} onClose={done} />
+        ))}
+      {modal === 'temperature' && selected && (
+        <TemperatureEditor product={selected} onClose={done} />
       )}
       {modal === 'option' && selected && (
         <Options product={selected} onClose={done} />

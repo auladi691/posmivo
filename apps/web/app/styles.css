@@ -1349,6 +1349,63 @@ td > button {
 .checkRow span {
   line-height: 1.45;
 }
+.temperatureChoices {
+  border: 0;
+  padding: 0;
+  margin: 8px 0 24px;
+  min-width: 0;
+}
+.temperatureDialog .modalHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-background-surface);
+}
+.temperatureDialog .modalBody {
+  scroll-padding-block: 20px;
+}
+.temperatureChoices legend {
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.temperatureChoiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.temperatureChoice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 84px;
+  cursor: pointer;
+}
+.temperatureChoice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 20px;
+}
+.temperatureChoice span {
+  display: grid;
+  gap: 4px;
+}
+.temperatureChoice > strong {
+  margin-left: auto;
+}
+.temperatureChoice.isSelected {
+  background: var(--surface-soft, #edf3ee);
+  border-color: var(--primary, #284633);
+  box-shadow: inset 0 0 0 1px var(--primary, #284633);
+}
+.temperatureChoice:focus-within {
+  outline: 2px solid var(--primary, #284633);
+  outline-offset: 3px;
+}
 .settingsGrid {
   display: grid;
   gap: var(--space-5);

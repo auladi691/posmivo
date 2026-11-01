@@ -2803,4 +2803,310 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     expect(prod.statusCode, prod.body).toBe(200);
     expect(prod.json().sku).toMatch(/^HOSBLEND-ESPRESSO-[A-Z0-9]{6}$/);
   });
+  it('requires one temperature, preserves recipe versions and routes both order types with the selected price and stock', async () => {
+    const me = (await call('GET', '/auth/me')).json();
+    const organizationId = me.user.organizationId;
+    const category = (
+      await call('POST', '/categories', { name: 'Temperature QA' })
+    ).json().id;
+    const beansResult = await call('POST', '/ingredients', {
+      name: 'Temperature beans',
+      baseUnit: 'g',
+      unitCost: 100,
+      initialQuantity: 1000,
+    });
+    expect(beansResult.statusCode, beansResult.body).toBe(200);
+    const beans = beansResult.json().id;
+    const iceResult = await call('POST', '/ingredients', {
+      name: 'Temperature ice',
+      baseUnit: 'g',
+      unitCost: 1,
+      initialQuantity: 1000,
+    });
+    expect(iceResult.statusCode, iceResult.body).toBe(200);
+    const ice = iceResult.json().id;
+    const created = await call('POST', '/products', {
+      name: 'Temperature coffee',
+      price: 16000,
+      categoryId: category,
+    });
+    expect(created.statusCode, created.body).toBe(200);
+    const productId = created.json().id;
+    expect(
+      (
+        await call('PUT', `/products/${productId}/recipe`, {
+          items: [{ ingredientId: beans, quantity: 10 }],
+        })
+      ).statusCode,
+    ).toBe(200);
+    const payload = {
+      enabled: true,
+      variants: {
+        hot: { price: 20000, items: [{ ingredientId: beans, quantity: 18 }] },
+        ice: {
+          price: 25000,
+          items: [
+            { ingredientId: beans, quantity: 18 },
+            { ingredientId: ice, quantity: 150 },
+          ],
+        },
+      },
+    };
+    const member = await call('POST', '/team', {
+      displayName: 'Temperature cashier',
+      email: 'temperature-cashier@example.test',
+      password: 'testing-pass-2026',
+      role: 'cashier',
+      outletId: outlet,
+    });
+    expect(member.statusCode, member.body).toBe(200);
+    const login = await call(
+      'POST',
+      '/auth/login',
+      {
+        email: 'temperature-cashier@example.test',
+        password: 'testing-pass-2026',
+      },
+      '',
+    );
+    expect(login.statusCode, login.body).toBe(200);
+    expect(
+      (
+        await call(
+          'PUT',
+          `/products/${productId}/temperatures`,
+          payload,
+          login.json().accessToken,
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await call('PUT', `/products/${productId}/temperatures`, {
+          enabled: true,
+          variants: { hot: payload.variants.hot },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('PUT', `/products/${productId}/temperatures`, {
+          ...payload,
+          variants: {
+            ...payload.variants,
+            hot: { ...payload.variants.hot, items: [] },
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('PUT', `/products/${productId}/temperatures`, {
+          ...payload,
+          variants: {
+            ...payload.variants,
+            hot: {
+              ...payload.variants.hot,
+              items: [
+                payload.variants.hot.items[0],
+                payload.variants.hot.items[0],
+              ],
+            },
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+    const enabled = await call(
+      'PUT',
+      `/products/${productId}/temperatures`,
+      payload,
+    );
+    expect(enabled.statusCode, enabled.body).toBe(200);
+    const oldHotRecipe = enabled.json().variants.hot.recipeId;
+    const oldIceRecipe = enabled.json().variants.ice.recipeId;
+    const sellable = (await call('GET', '/catalog?sellable=true'))
+      .json()
+      .products.filter((p: any) => p.id === productId);
+    expect(sellable).toHaveLength(1);
+    expect(sellable[0].temperature_variants.ice.price).toBe(25000);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId, quantity: 1 }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId, quantity: 1, temperature: ['hot', 'ice'] }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    await db.client`update organizations set settings=settings || ${db.client.json(
+      {
+        taxPercent: 0,
+        servicePercent: 0,
+        discountPresets: [],
+        productionPrintMode: 'stations',
+        customerAutoPrint: true,
+        barAutoPrint: true,
+        kitchenAutoPrint: true,
+        barCategoryIds: [category],
+        kitchenCategoryIds: [],
+      },
+    )} where id=${organizationId}`;
+    const openedShift = await call('POST', '/shifts', { openingCash: 0 });
+    expect(openedShift.statusCode, openedShift.body).toBe(200);
+    const items = [
+      { productId, quantity: 1, temperature: 'hot', note: 'Tanpa gula' },
+      { productId, quantity: 1, temperature: 'ice' },
+    ];
+    const opened = await call('POST', '/table-orders', {
+      items,
+      deviceId: device,
+      orderType: 'dine_in',
+      tableNumber: 'TEMP-QA',
+      guestCount: 2,
+    });
+    expect(opened.statusCode, opened.body).toBe(200);
+    const orderId = opened.json().id;
+    const before =
+      await db.client`select ingredient_id,sum(quantity) as balance from inventory_movements where ingredient_id in ${db.client([beans, ice])} group by ingredient_id`;
+    expect(before.every((row) => Number(row.balance) === 1000)).toBe(true);
+    const updatedPayload = {
+      enabled: true,
+      variants: {
+        hot: { price: 23000, items: [{ ingredientId: beans, quantity: 20 }] },
+        ice: {
+          price: 27000,
+          items: [
+            { ingredientId: beans, quantity: 22 },
+            { ingredientId: ice, quantity: 180 },
+          ],
+        },
+      },
+    };
+    const updated = await call(
+      'PUT',
+      `/products/${productId}/temperatures`,
+      updatedPayload,
+    );
+    expect(updated.statusCode, updated.body).toBe(200);
+    expect(updated.json().variants.hot.recipeId).not.toBe(oldHotRecipe);
+    const paid = await call('POST', `/table-orders/${orderId}/pay`, {
+      deviceId: device,
+      method: 'cash',
+      tendered: 45000,
+      expectedTotal: 45000,
+    });
+    expect(paid.statusCode, paid.body).toBe(200);
+    const savedItems =
+      await db.client`select * from order_items where order_id=${orderId} order by product_name_snapshot`;
+    expect(savedItems.map((row) => row.product_name_snapshot)).toEqual([
+      'Temperature coffee · Hot',
+      'Temperature coffee · Ice',
+    ]);
+    expect(savedItems.map((row) => row.recipe_id)).toEqual([
+      oldHotRecipe,
+      oldIceRecipe,
+    ]);
+    expect(savedItems.map((row) => Number(row.unit_price))).toEqual([
+      20000, 25000,
+    ]);
+    const usage =
+      await db.client`select ingredient_id,-sum(quantity) as used from inventory_movements where reference_id=${orderId} and type='sale' group by ingredient_id`;
+    expect(Number(usage.find((row) => row.ingredient_id === beans)!.used)).toBe(
+      36,
+    );
+    expect(Number(usage.find((row) => row.ingredient_id === ice)!.used)).toBe(
+      150,
+    );
+    const receipt = await call('GET', `/sales/${orderId}/receipt`);
+    expect(receipt.statusCode, receipt.body).toBe(200);
+    expect(receipt.body).toContain('Temperature coffee · Hot');
+    expect(receipt.body).toContain('Temperature coffee · Ice');
+    const addon = await call('POST', `/products/${productId}/options`, {
+      name: 'Extra shot',
+      price: 2000,
+      ingredientId: beans,
+      quantity: 2,
+    });
+    expect(addon.statusCode, addon.body).toBe(200);
+    const newItems = [{ ...items[0], optionIds: [addon.json().id] }, items[1]];
+    const quote = await call('POST', '/sales/quote', {
+      items: newItems,
+      orderType: 'takeaway',
+    });
+    expect(quote.statusCode, quote.body).toBe(200);
+    expect(quote.json().grandTotal).toBe(52000);
+    const takeawayId = randomUUID();
+    const checkout = await call('POST', '/sales', {
+      transactionId: takeawayId,
+      deviceId: device,
+      createdAt: new Date().toISOString(),
+      items: newItems,
+      orderType: 'takeaway',
+      method: 'cash',
+      tendered: 60000,
+      expectedTotal: 52000,
+    });
+    expect(checkout.statusCode, checkout.body).toBe(200);
+    const finalStock =
+      await db.client`select ingredient_id,sum(quantity) as balance from inventory_movements where ingredient_id in ${db.client([beans, ice])} group by ingredient_id`;
+    expect(
+      Number(finalStock.find((row) => row.ingredient_id === beans)!.balance),
+    ).toBe(920);
+    expect(
+      Number(finalStock.find((row) => row.ingredient_id === ice)!.balance),
+    ).toBe(670);
+    for (const id of [orderId, takeawayId]) {
+      const jobs =
+        await db.client`select target from print_jobs where order_id=${id}`;
+      expect(jobs.map((job) => job.target).sort()).toEqual(['bar', 'customer']);
+    }
+    const [clock] =
+      await db.client`select to_char(now() at time zone 'Asia/Jakarta','YYYY-MM-DD') as day`;
+    const report = await call(
+      'GET',
+      `/reports?from=${clock!.day}&to=${clock!.day}`,
+    );
+    expect(report.statusCode, report.body).toBe(200);
+    expect(report.json().products).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Temperature coffee · Hot' }),
+        expect.objectContaining({ name: 'Temperature coffee · Ice' }),
+      ]),
+    );
+    const iceUsage = report
+      .json()
+      .productMaterials.filter((row: any) => row.ingredient_id === ice);
+    expect(iceUsage).toHaveLength(1);
+    expect(iceUsage[0].menu).toBe('Temperature coffee · Ice');
+    expect(Number(iceUsage[0].quantity)).toBe(330);
+    expect(
+      (
+        await call('PUT', `/products/${productId}/temperatures`, {
+          enabled: false,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId, quantity: 1, temperature: 'hot' }],
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await call('POST', '/sales/quote', {
+          items: [{ productId, quantity: 1 }],
+        })
+      ).json().grandTotal,
+    ).toBe(16000);
+    expect((await call('GET', `/sales/${orderId}/receipt`)).body).toContain(
+      'Temperature coffee · Ice',
+    );
+  });
 });
