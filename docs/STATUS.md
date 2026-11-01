@@ -1,5 +1,9 @@
 # Status implementasi
 
+## Rilis aktif — 1 November 2026
+
+Hot/Ice kode `7e8fc96` sudah di GitHub main/live. Rilis hanya kode dan kolom tambahan, tanpa membawa data lokal atau mengaktifkan pilihan suhu otomatis. Backup privat dan restore verifikasi membuktikan baris lama utuh; input bahan/resep baru dari sesi lain dipertahankan. Fingerprint 31/31 tabel identik sebelum/sesudah aktivasi. PM2 online; halaman, health/readiness HTTPS, serta 26 hash aset lulus. Build VPS lulus dan APK tidak perlu instal ulang untuk perubahan web. [Laporan lengkap](HOT_ICE_2026-11-01.md#hasil-rilis-produksi). Bagian di bawah merupakan riwayat sebelum rilis.
+
 ## Pembaruan lokal — 1 November 2026
 
 Pilihan wajib Hot/Ice, harga dan resep per suhu, label pada transaksi/struk/tiket/laporan sudah tersedia di lokal. Migrasi 0022 hanya lokal; belum commit/push/live, menu lama tidak diaktifkan otomatis. 152 tes web, 90 tes API dengan PostgreSQL terisolasi, TypeScript dan build web/API lulus. Aturan cup khusus takeaway belum termasuk. [Rincian](HOT_ICE_2026-11-01.md). Bagian status lama di bawah tetap merupakan arsip historis.
