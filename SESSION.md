@@ -1,3 +1,7 @@
+# Dubai Chewy Cookie juga siap sebagai barang jadi — 2 November 2026
+
+Permintaan lanjutan selesai di live: persediaan Dapur/pcs baru, stok 10, harga beli sementara 0, resep versi 1 memakai 1 pcs/yield 1. Menu existing SNACK tetap Rp32.000. Backup, guard, audit tiga entri dan hash data lain lulus; baca ulang setelah COMMIT cocok. Sisa tanpa resep empat menu: Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok. [Rincian](docs/FINISHED_SNACK_STOCK_2026-11-02.md#tambahan-dubai-chewy-cookie).
+
 # Empat snack jadi sudah memiliki stok 10 pcs dan resep pemakaian — 2 November 2026
 
 Croissant Dubai Kunafa, Croissant Triple Choco, Cromboloni Chocolate dan Cromboloni Tiramisu memakai menu SNACK existing. Masing-masing ditambahkan persediaan Dapur/pcs, stok masuk 10, resep versi 1 yield 1/pemakaian 1 pcs per menu. Harga jual Rp30.000/foto/kategori/menu lainnya tetap. Unit cost sementara 0 karena harga beli belum diberikan; jangan dianggap HPP final. Backup, guard anti-duplikasi, audit 12 entri dan hash data di luar scope lulus; COMMIT serta saldo 10/10/10/10 diverifikasi. Tersisa lima menu aktif tanpa resep. Tidak perlu APK/deploy baru. [Rincian](docs/FINISHED_SNACK_STOCK_2026-11-02.md).

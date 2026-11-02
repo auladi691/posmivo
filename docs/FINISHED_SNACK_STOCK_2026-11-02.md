@@ -18,4 +18,8 @@
 - Pembacaan ulang setelah COMMIT membuktikan saldo tiap bahan 10 pcs, area kitchen, unit pcs, yield 1 dan pemakaian 1 pcs.
 - Tidak membuat transaksi penjualan uji pada live. Tidak perlu deployment kode atau pembaruan APK; data akan mengikuti refresh/sinkronisasi.
 
-Menu aktif yang masih belum memiliki resep: Capcay Seafood, Garlic Pakcoy, Dubai Chewy Cookie, Nasi Putih, Telur Ceplok.
+## Tambahan Dubai Chewy Cookie
+
+Atas permintaan lanjutan Pemilik, Dubai Chewy Cookie juga diperlakukan sebagai snack jadi. Menu existing tetap aktif di SNACK dengan harga jual Rp32.000. Persediaan baru SKU `DUBAI-CHEWY-COOKIE-8E3B9A`, area Dapur, satuan pcs, stok masuk 10 pcs tanggal 2 November 2026, dan harga pokok sementara 0. Resep versi 1, yield 1, memakai 1 pcs per menu. Backup privat tersendiri, guard anti-duplikasi/scope, tiga audit dan hash data lain lulus; saldo 10 pcs serta relasi resep diverifikasi setelah COMMIT. Tidak membuat menu ganda atau mengubah harga/foto.
+
+Menu aktif yang masih belum memiliki resep: Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok.
