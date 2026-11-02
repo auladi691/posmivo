@@ -1,3 +1,7 @@
+# Empat snack jadi sudah memiliki stok 10 pcs dan resep pemakaian — 2 November 2026
+
+Croissant Dubai Kunafa, Croissant Triple Choco, Cromboloni Chocolate dan Cromboloni Tiramisu memakai menu SNACK existing. Masing-masing ditambahkan persediaan Dapur/pcs, stok masuk 10, resep versi 1 yield 1/pemakaian 1 pcs per menu. Harga jual Rp30.000/foto/kategori/menu lainnya tetap. Unit cost sementara 0 karena harga beli belum diberikan; jangan dianggap HPP final. Backup, guard anti-duplikasi, audit 12 entri dan hash data di luar scope lulus; COMMIT serta saldo 10/10/10/10 diverifikasi. Tersisa lima menu aktif tanpa resep. Tidak perlu APK/deploy baru. [Rincian](docs/FINISHED_SNACK_STOCK_2026-11-02.md).
+
 # APK 0.3.2 memperbaiki UI offline yang tertinggal — 2 November 2026
 
 Laporan screenshot pengguna membuktikan APK 0.3.1 masih memakai cache UI lama. Penyebab: refresh shell hanya mengikuti revisi data, bukan rilis UI. APK 0.3.2/code 10 kini memeriksa UI saat startup (batas tunggu dua detik, fallback offline), setiap lima menit, serta menawarkan Muat ulang bila unduhan generasi baru selesai ketika aplikasi sedang dipakai. Tidak ada penghapusan data/draft/printer atau reload paksa. Build signed/68 tes/typecheck lulus; sertifikat cocok versi lama; `adb install -r` emulator sukses dan firstInstallTime tetap. File Downloads/Desktop `Halmit-POS-0.3.2.apk`. Verifikasi visual pengguna diminta, printer fisik belum diuji. [Rincian](docs/APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
