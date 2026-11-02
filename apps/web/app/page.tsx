@@ -1,4 +1,5 @@
 'use client';
+import { useNativeOffline } from './native-offline';
 import {
   createContext,
   useCallback,
@@ -823,6 +824,7 @@ function NotificationCenter() {
   );
 }
 export default function Home() {
+  const nativeOffline = useNativeOffline();
   const { notify, confirm } = useFeedback();
   const [me, setMe] = useState<Row | null>(null),
     [initialized, setInitialized] = useState<boolean | null>(null),
@@ -942,7 +944,8 @@ export default function Home() {
     refreshOfflineQueue();
   }, [refreshOfflineQueue]);
   useEffect(() => {
-    if (online && offlineQueue.pending) void syncOfflineQueue();
+    if (online && offlineQueue.pending && !window.__halmitNative?.offline)
+      void syncOfflineQueue();
   }, [online, offlineQueue.pending, syncOfflineQueue]);
   const signOut = useCallback(async () => {
     if (lockSending.current) return;
@@ -956,22 +959,28 @@ export default function Home() {
     setReauthOpen(false);
     setMobileMenu(false);
     try {
-      if (me)
-        localStorage.removeItem(cashierDraftKey(me.user.sub, me.user.outletId));
-    } catch {}
-    setMe(null);
-    clearDataCache();
-    try {
       await api('/auth/logout', 'POST', {});
+      try {
+        if (me)
+          localStorage.removeItem(
+            cashierDraftKey(me.user.sub, me.user.outletId),
+          );
+      } catch {}
+      setMe(null);
+      clearDataCache();
       setError('');
-    } catch {
-      setError('Belum dapat keluar. Periksa koneksi, lalu coba lagi.');
-    } finally {
       announceAuthChange();
+    } catch (cause) {
+      notify(
+        (cause as Error).message ||
+          'Belum dapat keluar. Periksa koneksi, lalu coba lagi.',
+        'error',
+      );
+    } finally {
       lockSending.current = false;
       setSigningOut(false);
     }
-  }, [me]);
+  }, [me, notify]);
   const requestSignOut = () => {
     const draft =
       me &&
@@ -1042,6 +1051,7 @@ export default function Home() {
       .then((context) => {
         if (generation !== authGeneration.current) return;
         setMe(prepareOperationalContext(context));
+        if (context.offlineResumed) setTab('cashier');
         if (context.organization) {
           setBrand({
             name: context.organization.name,
@@ -1079,6 +1089,7 @@ export default function Home() {
         const context = await api('/auth/me');
         if (generation !== authGeneration.current) return;
         setMe(prepareOperationalContext(context));
+        if (context.offlineResumed) setTab('cashier');
         if (context.organization) {
           setBrand({
             name: context.organization.name,
@@ -1113,6 +1124,9 @@ export default function Home() {
     (n) =>
       can(n[3]) &&
       (!n[4] || has(n[4])) &&
+      (!nativeOffline.ready ||
+        nativeOffline.online ||
+        ['cashier', 'orders', 'shifts'].includes(n[0])) &&
       (me?.user.role !== 'waiter' || n[0] === 'cashier' || n[0] === 'orders'),
   );
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];

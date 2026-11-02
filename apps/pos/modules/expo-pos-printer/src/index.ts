@@ -7,6 +7,17 @@ export type BondedPrinter = {
 };
 
 type NativePrinterModule = {
+  readOfflineDocument?(key: string): Promise<OfflineDocument | null>;
+  writeOfflineDocument?(
+    key: string,
+    revision: number,
+    value: string,
+  ): Promise<number>;
+  installOfflineShell?(origin: string): Promise<boolean>;
+  prepareOfflineShell?(
+    origin: string,
+    images: string[],
+  ): Promise<{ generation: string; bytes: number; ready: boolean }>;
   discoverLanPrinters?(): Promise<LanPrinter[]>;
   getBondedDevices(): Promise<BondedPrinter[]>;
   printLan(host: string, port: number, bytes: number[]): Promise<boolean>;
@@ -48,4 +59,30 @@ export async function printBluetooth(address: string, bytes: number[]) {
   if (!native)
     throw new Error('Driver printer Bluetooth tidak tersedia pada build ini.');
   return native.printBluetooth(address, bytes);
+}
+
+export type OfflineDocument = { revision: number; value: string };
+export function readOfflineDocument(
+  key: string,
+): Promise<OfflineDocument | null> {
+  if (!native?.readOfflineDocument)
+    throw new Error('Penyimpanan offline memerlukan APK terbaru.');
+  return native.readOfflineDocument(key);
+}
+export function writeOfflineDocument(
+  key: string,
+  revision: number,
+  value: string,
+): Promise<number> {
+  if (!native?.writeOfflineDocument)
+    throw new Error('Penyimpanan offline memerlukan APK terbaru.');
+  return native.writeOfflineDocument(key, revision, value);
+}
+export function installOfflineShell(origin: string) {
+  return native?.installOfflineShell?.(origin) ?? Promise.resolve(false);
+}
+export function prepareOfflineShell(origin: string, images: string[]) {
+  if (!native?.prepareOfflineShell)
+    throw new Error('Shell offline memerlukan APK terbaru.');
+  return native.prepareOfflineShell(origin, images);
 }

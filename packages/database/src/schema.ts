@@ -813,3 +813,40 @@ export const idempotencyRecords = pgTable(
     ),
   ],
 );
+
+// Immutable catalog snapshots plus the server-replayed state of one tablet.
+// Candidate snapshots do not revoke their parent until their first mutation.
+export const offlineWorkspaces = pgTable(
+  'offline_workspaces',
+  {
+    id: uuid('id').primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    outletId: uuid('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    deviceId: uuid('device_id')
+      .notNull()
+      .references(() => devices.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    state: jsonb('state').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    activatedAt: timestamp('activated_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('offline_terminal_user_unique')
+      .on(table.outletId, table.userId)
+      .where(
+        sql`${table.revokedAt} IS NULL AND ${table.activatedAt} IS NOT NULL`,
+      ),
+  ],
+);

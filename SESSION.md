@@ -1,3 +1,7 @@
+# Mode operasional offline — checkpoint 2 November 2026
+
+Implementasi lokal dan UAT emulator terisolasi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Kunci signing ditemukan di Keychain dan sertifikat cocok APK lama. Build APK produksi/rilis server sedang diperiksa; belum mengaktifkan offline penuh di live pada checkpoint ini. Data operasional tidak di-reset/disalin. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+
 # Foto default sudah live, tanpa perubahan API atau data — 1 November 2026
 
 Rilis `a496c6c` hanya mengirim enam file frontend untuk foto pengganti Halmit. Build VPS lulus dan hanya web dimuat ulang pada `.next-release-a496c6c`; API tidak direstart, PID serta seluruh hash build API tetap. Tidak ada migrasi/seed/impor/penulisan data; fingerprint 31 tabel identik sebelum/sesudah aktivasi. Preflight sumber serta paritas akhir 6/6 lulus. Izin aset publik yang sempat menyebabkan 403 sudah diperbaiki; 28 aset termasuk logo lulus HTTP/hash, halaman/health/readiness 200, PIN live terlihat normal. Data/foto/menu/HPIce tidak diatur ulang; skrip/data dari sesi lain tidak dikirim. Tidak perlu APK baru. [Laporan](docs/MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live). Bagian di bawah adalah riwayat sebelum rilis.

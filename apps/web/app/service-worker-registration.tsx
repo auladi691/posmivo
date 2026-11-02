@@ -1,11 +1,15 @@
 'use client';
 
+import type {} from './native-offline';
 import { useEffect } from 'react';
 
 export function ServiceWorkerRegistration() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
-    if (process.env.NODE_ENV !== 'production') {
+    if (
+      process.env.NODE_ENV !== 'production' ||
+      window.__halmitNative?.offline
+    ) {
       void navigator.serviceWorker
         .getRegistration()
         .then((registration) => registration?.unregister())

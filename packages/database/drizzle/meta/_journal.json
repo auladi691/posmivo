@@ -162,6 +162,13 @@
       "when": 1793494800000,
       "tag": "0022_product_temperatures",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793577600000,
+      "tag": "0023_offline_workspaces",
+      "breakpoints": true
     }
   ]
 }

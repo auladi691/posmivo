@@ -1,5 +1,6 @@
 package com.halmit.posprinter
 
+import com.reactnativecommunity.webview.OfflineWebViewClient
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -24,8 +25,43 @@ import java.util.UUID
 private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
 class PosPrinterModule : Module() {
+  private val documents by lazy { OfflineDocuments(context) }
+  private var shell: OfflineShell? = null
+  private var shellOrigin = ""
+  private fun offlineShell(origin:String):OfflineShell {
+    if(shell == null || shellOrigin != origin) { shell=OfflineShell(context,origin); shellOrigin=origin }
+    return shell!!
+  }
+  private fun webViews(view:android.view.View):List<android.webkit.WebView> {
+    if(view is android.webkit.WebView) return listOf(view)
+    return if(view is android.view.ViewGroup) (0 until view.childCount).flatMap { webViews(view.getChildAt(it)) } else emptyList()
+  }
   override fun definition() = ModuleDefinition {
     Name("ExpoPosPrinter")
+    AsyncFunction("readOfflineDocument") Coroutine { key:String ->
+      withContext(Dispatchers.IO) { documents.read(key) }
+    }
+    AsyncFunction("writeOfflineDocument") Coroutine { key:String, revision:Double, value:String ->
+      withContext(Dispatchers.IO) { documents.write(key,revision.toLong(),value).toDouble() }
+    }
+    AsyncFunction("prepareOfflineShell") Coroutine { origin:String, images:List<String> ->
+      withContext(Dispatchers.IO) { offlineShell(origin).prepare(images) }
+    }
+    AsyncFunction("installOfflineShell") Coroutine { origin:String ->
+      withContext(Dispatchers.Main) {
+        val activity=appContext.currentActivity ?: throw Exceptions.ReactContextLost()
+        val cache=offlineShell(origin)
+        val view=webViews(activity.window.decorView).firstOrNull()
+        if(view == null) false else {
+          val original=view.webViewClient
+          when(original) {
+            is OfflineWebViewClient -> true
+            is com.reactnativecommunity.webview.RNCWebViewClient -> {view.webViewClient=OfflineWebViewClient(original,cache);true}
+            else -> false
+          }
+        }
+      }
+    }
 
     AsyncFunction("getBondedDevices").Coroutine<List<Map<String, String>>> {
       withContext(Dispatchers.IO) { bondedDevices() }

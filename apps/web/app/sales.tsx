@@ -1,4 +1,5 @@
 'use client';
+import { nativeOfflineReady } from './native-offline';
 import {
   TemperatureChoices,
   temperatureProduct,
@@ -581,6 +582,10 @@ export function Cashier() {
     });
   }
   async function prepare() {
+    if (pending) {
+      setCheckout(true);
+      return;
+    }
     if (!cart.length || busy || discountError) return;
     if (!orderType) {
       setMessage('Pilih Makan di sini atau Bawa pulang terlebih dahulu.');
@@ -613,6 +618,10 @@ export function Cashier() {
     }
   }
   async function saveOpenOrder() {
+    if (pending) {
+      setCheckout(true);
+      return;
+    }
     if (!cart.length || busy || discountError) return;
     if (!orderType) {
       setMessage('Pilih Makan di sini atau Bawa pulang terlebih dahulu.');
@@ -636,7 +645,7 @@ export function Cashier() {
         note,
         deviceId: localDeviceId(),
       };
-      if (!navigator.onLine) {
+      if (!navigator.onLine && !nativeOfflineReady()) {
         queueOpenOrder(offlineKey, orderBody);
         refreshOfflineQueue();
         clearOpenOrderDraft();
@@ -647,7 +656,9 @@ export function Cashier() {
         return;
       }
       await registerDevice();
-      const order = await api('/table-orders', 'POST', orderBody);
+      const order = window.__halmitNative?.offline
+        ? await submitDurableAttempt('/table-orders', orderBody, true, 'order')
+        : await api('/table-orders', 'POST', orderBody);
       clearOpenOrderDraft();
       notify(
         printSettings.productionPrintMode === 'stations'
@@ -658,7 +669,16 @@ export function Cashier() {
       );
       changed();
     } catch (e) {
-      if (!(e as Row).status) {
+      if (window.__halmitNative?.offline) {
+        if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
+          setPending(null);
+          localStorage.removeItem(pendingStorage);
+        } else if (localStorage.getItem(pendingStorage)) {
+          setCheckout(true);
+          setPayError((e as Error).message);
+        }
+        setMessage((e as Error).message);
+      } else if (!(e as Row).status) {
         queueOpenOrder(offlineKey, {
           items,
           discount,
@@ -695,7 +715,7 @@ export function Cashier() {
   }
   function paymentFeedback(result: Row) {
     notify(
-      `${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
+      `${result.syncPending ? 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. ' : ''}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
       'success',
       has('receipts')
         ? {
@@ -707,21 +727,85 @@ export function Cashier() {
         : undefined,
     );
   }
+  async function submitDurableAttempt(
+    path: string,
+    body: Row,
+    clearDraft = false,
+    kind = 'payment',
+  ) {
+    const attempt = { key: crypto.randomUUID(), path, body, clearDraft, kind };
+    localStorage.setItem(pendingStorage, JSON.stringify(attempt));
+    setPending(attempt);
+    const result = await api(path, 'POST', body, attempt.key);
+    localStorage.removeItem(pendingStorage);
+    setPending(null);
+    return result;
+  }
   async function pay(d: Row) {
     if (paying.current) return;
     paying.current = true;
     setBusy(true);
     setPayError('');
     try {
-      if (!navigator.onLine)
+      if (!navigator.onLine && !nativeOfflineReady())
         throw new Error(
           'Koneksi terputus. Hubungkan kembali untuk menyelesaikan pembayaran.',
         );
+      if (pending?.path) {
+        // Resume the exact split-payment request after a lost response/restart.
+        const attempt = pending;
+        const result = await api(
+          attempt.path,
+          'POST',
+          attempt.body,
+          attempt.key,
+        );
+        localStorage.removeItem(pendingStorage);
+        setPending(null);
+        if (attempt.clearDraft) clearOpenOrderDraft();
+        if (attempt.kind === 'order') {
+          setCheckout(false);
+          setTablePayment(null);
+          setQuote(null);
+          notify(
+            'Pesanan tersimpan. Periksa tagihan aktif untuk melanjutkan pembayaran.',
+            'success',
+          );
+          changed();
+          return;
+        }
+        if (result.status === 'open') {
+          const refreshed = await api('/table-orders');
+          const order = refreshed.orders.find(
+            (row: Row) => row.id === result.id,
+          );
+          if (order) {
+            setTablePayment(order);
+            setQuote({
+              subtotal: Number(order.subtotal),
+              discountTotal: Number(order.discount_total),
+              serviceTotal: Number(order.service_total),
+              taxTotal: Number(order.tax_total),
+              grandTotal: Number(order.grand_total),
+            });
+          }
+          notify(
+            `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat. Sisa tagihan ${rupiah(result.remainingTotal)}.`,
+            'success',
+          );
+        } else {
+          paymentFeedback(result);
+          setTablePayment(null);
+          setQuote(null);
+          setCheckout(false);
+        }
+        changed();
+        return;
+      }
       if (tablePayment) {
         const deviceId = await registerDevice();
-        const result = await api(
+        const result = await submitDurableAttempt(
           `/table-orders/${tablePayment.id}/pay`,
-          'POST',
           {
             deviceId,
             method: d.method,
@@ -753,7 +837,7 @@ export function Cashier() {
           };
           setTablePayment(updatedOrder);
           notify(
-            `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${
+            `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${result.syncPending ? ' Disimpan di tablet; menunggu sinkronisasi.' : ''}${
               result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
             } Sisa tagihan ${rupiah(result.remainingTotal)}.`,
             'success',
@@ -783,17 +867,24 @@ export function Cashier() {
         Number(d.splitAmount) < quote!.grandTotal;
       if (isDirectSplitPartial) {
         const deviceId = await registerDevice();
-        const opened = await api('/table-orders', 'POST', {
-          items,
-          discount,
-          ...discountSnapshot,
-          orderType,
-          tableNumber,
-          guestCount,
-          customerName,
-          note,
-          deviceId,
-        });
+        const opened = await submitDurableAttempt(
+          '/table-orders',
+          {
+            items,
+            discount,
+            ...discountSnapshot,
+            orderType,
+            tableNumber,
+            guestCount,
+            customerName,
+            note,
+            deviceId,
+          },
+          true,
+          'order',
+        );
+        clearOpenOrderDraft();
+        setTablePayment(opened);
         const mappedSplitItems = Array.isArray(d.splitItems)
           ? d.splitItems
               .map((reqItem: Row) => {
@@ -810,22 +901,28 @@ export function Cashier() {
               })
               .filter(Boolean)
           : undefined;
-        const result = await api(`/table-orders/${opened.id}/pay`, 'POST', {
-          deviceId,
-          method: d.method,
-          payments: d.payments,
-          tendered: Number(d.tendered || d.splitAmount),
-          confirmed: d.confirmed === 'on',
-          reference: d.reference ?? '',
-          expectedTotal: Number(opened.grand_total),
-          splitMode: d.splitMode,
-          splitAmount: Number(d.splitAmount),
-          ...(d.splitCount !== undefined
-            ? { splitCount: Number(d.splitCount) }
-            : {}),
-          ...(d.splitNote ? { splitNote: d.splitNote } : {}),
-          ...(mappedSplitItems?.length ? { splitItems: mappedSplitItems } : {}),
-        });
+        const result = await submitDurableAttempt(
+          `/table-orders/${opened.id}/pay`,
+          {
+            deviceId,
+            method: d.method,
+            payments: d.payments,
+            tendered: Number(d.tendered || d.splitAmount),
+            confirmed: d.confirmed === 'on',
+            reference: d.reference ?? '',
+            expectedTotal: Number(opened.grand_total),
+            splitMode: d.splitMode,
+            splitAmount: Number(d.splitAmount),
+            ...(d.splitCount !== undefined
+              ? { splitCount: Number(d.splitCount) }
+              : {}),
+            ...(d.splitNote ? { splitNote: d.splitNote } : {}),
+            ...(mappedSplitItems?.length
+              ? { splitItems: mappedSplitItems }
+              : {}),
+          },
+          true,
+        );
         clearOpenOrderDraft();
         const refreshed = await api('/table-orders');
         reloadTables();
@@ -838,7 +935,7 @@ export function Cashier() {
         };
         setTablePayment(updatedOrder);
         notify(
-          `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${
+          `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${result.syncPending ? ' Disimpan di tablet; menunggu sinkronisasi.' : ''}${
             result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
           } Sisa tagihan ${rupiah(result.remainingTotal)}.`,
           'success',
@@ -1749,7 +1846,9 @@ export function Cashier() {
         <Modal
           title={
             pending
-              ? 'Pembayaran belum terkonfirmasi'
+              ? pending.kind === 'order'
+                ? 'Pesanan belum terkonfirmasi'
+                : 'Pembayaran belum terkonfirmasi'
               : tablePayment
                 ? tablePayment.table_number
                   ? `Bayar Meja ${tablePayment.table_number}`
@@ -1767,7 +1866,7 @@ export function Cashier() {
           {payError && (
             <Notice>
               {pending || tablePayment
-                ? `Hasil pembayaran perlu diperiksa. ${payError} Periksa daftar pesanan sebelum menerima pembayaran lagi.`
+                ? `Hasil ${pending?.kind === 'order' ? 'pesanan' : 'pembayaran'} perlu diperiksa. ${payError} Periksa daftar pesanan sebelum menerima pembayaran lagi.`
                 : payError}
             </Notice>
           )}
@@ -1777,18 +1876,25 @@ export function Cashier() {
                 Permintaan disimpan. Coba ulang untuk memastikan hasilnya;
                 sistem memakai nomor transaksi yang sama.
               </p>
-              <p>
-                Total {rupiah(pending.body.expectedTotal)} ·{' '}
-                {paymentLabels[pending.body.method] ?? pending.body.method}
-              </p>
+              {pending.kind !== 'order' && (
+                <p>
+                  Nominal{' '}
+                  {rupiah(
+                    pending.body.splitAmount ?? pending.body.expectedTotal,
+                  )}{' '}
+                  · {paymentLabels[pending.body.method] ?? pending.body.method}
+                </p>
+              )}
               <button
                 className="primary full"
                 disabled={busy}
                 onClick={() => void pay({})}
               >
                 {busy
-                  ? 'Memastikan pembayaran…'
-                  : 'Periksa / kirim ulang pembayaran'}
+                  ? 'Memeriksa…'
+                  : pending.kind === 'order'
+                    ? 'Periksa / kirim ulang pesanan'
+                    : 'Periksa / kirim ulang pembayaran'}
               </button>
             </>
           ) : (
@@ -2199,6 +2305,9 @@ export function Orders() {
                 <div className="orderStatusStack">
                   <div className="statusBadges">
                     {badge(o.status)} {badge(o.method)}
+                    {o.sync_status === 'pending' && (
+                      <span className="badge pending">Belum sinkron</span>
+                    )}
                   </div>
                   <div className="statusBadges">{badge(o.fulfillment)}</div>
                 </div>

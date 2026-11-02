@@ -1,3 +1,7 @@
+# Mode operasional offline — checkpoint 2 November 2026
+
+Implementasi lokal dan UAT emulator terisolasi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Kunci signing ditemukan di Keychain dan sertifikat cocok APK lama. Build APK produksi/rilis server sedang diperiksa; belum mengaktifkan offline penuh di live pada checkpoint ini. Data operasional tidak di-reset/disalin. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+
 # Status implementasi
 
 ## Foto default live — 1 November 2026

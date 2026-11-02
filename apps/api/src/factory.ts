@@ -10,6 +10,7 @@ import { pinRoutes } from './modules/auth/pin.js';
 import { catalogRoutes } from './modules/catalog.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { reportRoutes } from './modules/reports.js';
+import { offlineRoutes } from './modules/offline.js';
 import { salesRoutes } from './modules/sales.js';
 import { printingRoutes } from './modules/printing.js';
 import { notificationRoutes } from './modules/notifications.js';
@@ -81,6 +82,7 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
   await app.register(pinRoutes, { prefix: '/v1' });
   await app.register(catalogRoutes, { prefix: '/v1' });
   await app.register(salesRoutes, { prefix: '/v1' });
+  await app.register(offlineRoutes, { prefix: '/v1' });
   await app.register(printingRoutes, { prefix: '/v1' });
   await app.register(notificationRoutes, { prefix: '/v1' });
   await app.register(adminRoutes, { prefix: '/v1' });

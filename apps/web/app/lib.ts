@@ -1,3 +1,4 @@
+import type {} from './native-offline';
 import { requestFailure, validationDetail } from './ui-copy';
 import { beginServerRequest, finishServerRequest } from './server-connection';
 export type Row = Record<string, any>;
@@ -45,16 +46,36 @@ export async function api(
   const requestKey =
     key ?? (method === 'GET' ? undefined : crypto.randomUUID());
   let response: Response;
+  let localResponse = false;
+  let nativeResponse = false;
   try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(method !== 'GET' ? { 'Idempotency-Key': requestKey! } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: 'no-store',
-    });
+    if (
+      typeof window !== 'undefined' &&
+      window.__halmitNative?.offline &&
+      window.__halmitOfflineApi
+    ) {
+      nativeResponse = true;
+      const native = await window.__halmitOfflineApi(
+        path,
+        method,
+        body,
+        requestKey,
+      );
+      localResponse = Boolean(native.offline);
+      response = new Response(JSON.stringify(native.data), {
+        status: native.status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } else
+      response = await fetch(`/api${path}`, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(method !== 'GET' ? { 'Idempotency-Key': requestKey! } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: 'no-store',
+      });
   } catch {
     finishServerRequest(connectionRequest, false);
     throw new Error(
@@ -70,7 +91,10 @@ export async function api(
       status: response.status,
     });
   }
-  finishServerRequest(connectionRequest, response.status < 500);
+  finishServerRequest(
+    connectionRequest,
+    !localResponse && response.status < 500,
+  );
   if (data.code === 'REAUTH_REQUIRED' && reauthenticate && !retried) {
     if (!reauthentication)
       reauthentication = reauthenticate().finally(() => {
@@ -82,7 +106,9 @@ export async function api(
   if (!response.ok)
     throw Object.assign(
       new Error(
-        requestFailure(response.status, data.message) +
+        (nativeResponse && response.status === 507
+          ? data.message
+          : requestFailure(response.status, data.message)) +
           (data.details && response.status < 500
             ? ` ${data.details.map((d: Row) => validationDetail(String(d.path), String(d.message))).join(' ')}`
             : ''),

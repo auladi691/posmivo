@@ -42,6 +42,15 @@ import {
   type AgentStatus,
   type Row,
 } from '../lib/print-agent';
+import { OfflineTerminal } from '../lib/offline-terminal';
+import {
+  readOfflineDocument,
+  writeOfflineDocument,
+  installOfflineShell,
+  prepareOfflineShell,
+} from 'expo-pos-printer';
+import * as Crypto from 'expo-crypto';
+import { registerDevice } from '../lib/print-agent';
 import { canManagePrinterSettings } from '../lib/printer-access';
 import {
   injectedAfterLoad,
@@ -53,12 +62,93 @@ import {
 } from '../lib/web-bridge';
 
 const WEB_ORIGIN = new URL(WEB_URL).origin;
+const offlineStoreKey = Crypto.digestStringAsync(
+  Crypto.CryptoDigestAlgorithm.SHA256,
+  WEB_ORIGIN,
+).then((hash) => `terminal-v1:${hash}`);
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
 
 export default function HalmitWebApp() {
   const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
+  const [shellInstalled, setShellInstalled] = useState(false);
+  const latestOfflineStatus = useRef<object>({
+    supported: true,
+    ready: false,
+    online: true,
+    pending: 0,
+    review: 0,
+    printIssues: 0,
+    lastSync: '',
+    message: '',
+  });
+  const terminal = useRef<OfflineTerminal | null>(null);
+  if (!terminal.current)
+    terminal.current = new OfflineTerminal({
+      read: async () => readOfflineDocument(await offlineStoreKey),
+      write: async (revision, value) =>
+        writeOfflineDocument(await offlineStoreKey, revision, value),
+      remote: (path, method, body, key) =>
+        webApi(path, method, body, key, 5000),
+      device: registerDevice,
+      shell: (state) =>
+        prepareOfflineShell(WEB_ORIGIN, [
+          '/images/halmit-logo.png',
+          ...state.snapshot.catalog.products
+            .map((p: Row) => p.image_url)
+            .filter(
+              (url: unknown): url is string =>
+                typeof url === 'string' && url.startsWith('/images/'),
+            ),
+        ]),
+      print: async (job, outletId) => {
+        const profiles = await loadPrinterSettings(outletId);
+        if (!readyTargets(profiles).includes(job.target))
+          throw new Error(
+            'Printer belum terhubung. Atur printer tablet lalu cetak ulang dari Pesanan.',
+          );
+        return printDocument(
+          profiles,
+          job.target,
+          {
+            order_id: job.orderId,
+            kind: 'receipt',
+            payload: { itemIds: job.itemIds, paymentId: job.paymentId },
+          },
+          job.receipt,
+        );
+      },
+      uuid: Crypto.randomUUID,
+      now: Date.now,
+      status: (status) => {
+        latestOfflineStatus.current = status;
+        web.current?.injectJavaScript(
+          `window.__halmitOfflineStatus=${JSON.stringify(status)};window.dispatchEvent(new Event('halmit:offline-status'));true;`,
+        );
+      },
+    });
+  useEffect(() => {
+    let stopped = false;
+    const install = async () => {
+      try {
+        if (await installOfflineShell(WEB_ORIGIN)) {
+          if (!stopped) setShellInstalled(true);
+          return;
+        }
+      } catch {}
+      if (!stopped) setTimeout(() => void install(), 200);
+    };
+    void install();
+    const interval = setInterval(
+      () => void terminal.current?.tick().catch(() => {}),
+      15000,
+    );
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+    };
+  }, []);
   const canGoBack = useRef(false);
   const agent = useRef<ReturnType<typeof startPrintAgent> | null>(null);
   const [agentStatus, setAgentStatus] =
@@ -153,7 +243,10 @@ export default function HalmitWebApp() {
 
   const openSettings = useCallback(async () => {
     try {
-      const me = await currentUser();
+      const me = await terminal.current!.request({
+        path: '/auth/me',
+        method: 'GET',
+      });
       if (!canManagePrinterSettings(me)) {
         toast(
           'Pengaturan printer hanya dapat dibuka oleh Pemilik atau Manager.',
@@ -247,6 +340,35 @@ export default function HalmitWebApp() {
   async function onMessage(raw: string) {
     const message = parseBridgeMessage(raw);
     if (!message) return;
+    if (message.type === 'offlineRequest') {
+      try {
+        const data = await terminal.current!.request({
+          path: message.path,
+          method: message.method,
+          body: message.body,
+          key: message.key,
+        });
+        web.current?.injectJavaScript(
+          `window.__halmitOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify({ status: 200, data, offline: !(latestOfflineStatus.current as Row).online })});true;`,
+        );
+      } catch (cause) {
+        const error = cause as Row;
+        const response = {
+          status: error.status ?? (error.name === 'ZodError' ? 400 : 500),
+          data: {
+            message:
+              error.name === 'ZodError'
+                ? 'Periksa kembali angka, pilihan menu, dan data pesanan.'
+                : (error.message ?? 'Permintaan belum berhasil.'),
+            code: error.code,
+          },
+        };
+        web.current?.injectJavaScript(
+          `window.__halmitOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify(response)});true;`,
+        );
+      }
+      return;
+    }
     if (message.type === 'backResult') {
       const pendingBack = backRequest.current;
       if (!pendingBack || pendingBack.id !== message.requestId) return;
@@ -264,13 +386,19 @@ export default function HalmitWebApp() {
         await systemPrint(message.html);
         return;
       }
-      const body = { target: message.target, itemIds: message.itemIds ?? [] };
+      const body = {
+        target: message.target,
+        itemIds: message.itemIds ?? [],
+        paymentId: message.paymentId,
+      };
+      const printKey = Crypto.randomUUID();
       try {
-        await webApi(
-          `/sales/${encodeURIComponent(message.orderId)}/print`,
-          'POST',
+        await terminal.current!.request({
+          path: `/sales/${encodeURIComponent(message.orderId)}/print`,
+          method: 'POST',
           body,
-        );
+          key: printKey,
+        });
         toast(`${printTargetLabels[message.target]} masuk antrean cetak.`);
       } catch (cause) {
         if ((cause as Row).code !== 'PRINT_RESULT_UNCERTAIN') throw cause;
@@ -282,11 +410,13 @@ export default function HalmitWebApp() {
             {
               text: 'Cetak ulang',
               onPress: () => {
-                void webApi(
-                  `/sales/${encodeURIComponent(message.orderId)}/print`,
-                  'POST',
-                  { ...body, confirmDuplicate: true },
-                )
+                void terminal
+                  .current!.request({
+                    path: `/sales/${encodeURIComponent(message.orderId)}/print`,
+                    method: 'POST',
+                    body: { ...body, confirmDuplicate: true },
+                    key: printKey,
+                  })
                   .then(() => toast('Permintaan cetak ulang masuk antrean.'))
                   .catch((error) => toast((error as Error).message));
               },
@@ -303,7 +433,12 @@ export default function HalmitWebApp() {
 
   function onNavigation(state: WebViewNavigation) {
     canGoBack.current = state.canGoBack;
-    if (!state.loading) agent.current?.refresh();
+    if (!state.loading) {
+      agent.current?.refresh();
+      web.current?.injectJavaScript(
+        `window.__halmitOfflineStatus=${JSON.stringify(latestOfflineStatus.current)};window.dispatchEvent(new Event('halmit:offline-status'));true;`,
+      );
+    }
   }
 
   return (
@@ -330,7 +465,7 @@ export default function HalmitWebApp() {
       <WebView
         ref={web}
         style={{ flex: 1, display: loadError ? 'none' : 'flex' }}
-        source={{ uri: WEB_URL }}
+        source={{ uri: shellInstalled ? WEB_URL : 'about:blank' }}
         originWhitelist={[
           'https://*',
           'http://*',
@@ -340,7 +475,14 @@ export default function HalmitWebApp() {
         ]}
         injectedJavaScriptBeforeContentLoaded={injectedBeforeLoad}
         injectedJavaScript={injectedAfterLoad}
-        onMessage={(event) => void onMessage(event.nativeEvent.data)}
+        onMessage={(event) => {
+          try {
+            if (new URL(event.nativeEvent.url).origin !== WEB_ORIGIN) return;
+          } catch {
+            return;
+          }
+          void onMessage(event.nativeEvent.data);
+        }}
         onNavigationStateChange={onNavigation}
         onShouldStartLoadWithRequest={(request) => {
           const url = request.url;

@@ -8,9 +8,17 @@ export const WEB_URL = (
   process.env.EXPO_PUBLIC_WEB_URL ?? 'https://pos.43.173.41.177.sslip.io'
 ).replace(/\/$/, '');
 
-export const APP_VERSION = '0.2.5';
+export const APP_VERSION = '0.3.0';
 
 export type BridgeMessage =
+  | {
+      type: 'offlineRequest';
+      requestId: string;
+      path: string;
+      method: string;
+      body?: unknown;
+      key?: string;
+    }
   | { type: 'openPrinterSettings' }
   | { type: 'backResult'; requestId: number; handled: boolean }
   | {
@@ -18,6 +26,7 @@ export type BridgeMessage =
       orderId: string;
       target: PrintTarget;
       itemIds: string[];
+      paymentId?: string;
       html: string;
     }
   | { type: 'printHtml'; html: string };
@@ -30,6 +39,26 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
     return null;
   }
   if (!value || typeof value !== 'object') return null;
+  if (
+    value.type === 'offlineRequest' &&
+    typeof value.requestId === 'string' &&
+    value.requestId.length <= 80 &&
+    typeof value.path === 'string' &&
+    value.path.startsWith('/') &&
+    value.path.length <= 500 &&
+    typeof value.method === 'string' &&
+    ['GET', 'POST', 'PUT', 'DELETE'].includes(value.method) &&
+    (value.key === undefined ||
+      (typeof value.key === 'string' && /^[0-9a-f-]{36}$/i.test(value.key)))
+  )
+    return {
+      type: 'offlineRequest',
+      requestId: value.requestId,
+      path: value.path,
+      method: value.method,
+      body: value.body,
+      key: value.key as string | undefined,
+    };
   if (value.type === 'openPrinterSettings')
     return { type: 'openPrinterSettings' };
   if (
@@ -60,6 +89,10 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
             (entry): entry is string => typeof entry === 'string',
           )
         : [],
+      ...(typeof value.paymentId === 'string' &&
+      /^[0-9a-f-]{36}$/i.test(value.paymentId)
+        ? { paymentId: value.paymentId }
+        : {}),
       html,
     };
   return null;
@@ -81,7 +114,28 @@ export function withBaseHref(html: string, base = WEB_URL) {
 export const injectedBeforeLoad = `
 (function () {
   if (window.__halmitNative) return;
-  window.__halmitNative = { version: '${APP_VERSION}' };
+  // Emulator HTTP origins lack randomUUID; getRandomValues remains available.
+  if (window.crypto && !window.crypto.randomUUID && window.crypto.getRandomValues) {
+    window.crypto.randomUUID = function () {
+      var bytes=new Uint8Array(16); window.crypto.getRandomValues(bytes);
+      bytes[6]=(bytes[6]&15)|64; bytes[8]=(bytes[8]&63)|128;
+      var hex=Array.from(bytes,function(value){return value.toString(16).padStart(2,'0');}).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+    };
+  }
+  window.__halmitNative = { version: '${APP_VERSION}', offline: true };
+  var pendingOffline = {};
+  var offlineSequence = 0;
+  window.__halmitOfflineApi = function(path,method,body,key) {
+    return new Promise(function(resolve) {
+      var id = Date.now().toString(36) + '-' + (++offlineSequence);
+      pendingOffline[id] = resolve;
+      post({type:'offlineRequest',requestId:id,path:path,method:method||'GET',body:body,key:key});
+    });
+  };
+  window.__halmitOfflineResult = function(id,response) {
+    var resolve=pendingOffline[id]; if(resolve) {delete pendingOffline[id];resolve(response);}
+  };
   function post(message) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(message));
   }
@@ -107,15 +161,17 @@ export const injectedBeforeLoad = `
   window.print = function () {
     window.dispatchEvent(new Event('beforeprint'));
     var match = location.pathname.match(/^\\/receipt\\/([^/?#]+)/);
-    if (match) {
-      var query = new URLSearchParams(location.search);
+    var query = new URLSearchParams(location.search);
+    var orderId = match ? decodeURIComponent(match[1]) : location.pathname === '/offline' ? query.get('receipt') : null;
+    if (orderId) {
       var requested = query.get('view');
       var activeTarget = document.querySelector('[data-print-target]');
       var target = activeTarget ? activeTarget.getAttribute('data-print-target') : requested;
       if (['customer', 'bar', 'kitchen', 'staff'].indexOf(target) < 0) target = 'customer';
       post({
         type: 'printReceipt',
-        orderId: decodeURIComponent(match[1]),
+        orderId: orderId,
+        paymentId: query.get('paymentId') || undefined,
         target: target,
         itemIds: (query.get('items') || '').split(',').filter(Boolean),
         html: html()

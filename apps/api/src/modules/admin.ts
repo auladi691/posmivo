@@ -27,6 +27,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       await app.sql`select name,settings from organizations where id=${req.user.organizationId}`;
     return {
       settings: settingsSchema.parse({ name: o!.name, ...o!.settings }),
+      capabilities: {
+        offlineOperations: app.config.HALMIT_OFFLINE_OPERATIONS === '1',
+      },
       flags:
         await app.sql`select * from feature_flags where organization_id=${req.user.organizationId} order by key`,
     };
@@ -93,7 +96,12 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         outletId: id.nullable().default(null),
       })
       .parse(req.body);
-    if (d.enabled && ['offline_sales', 'payments.qris_dynamic'].includes(d.key))
+    if (
+      d.enabled &&
+      (d.key === 'payments.qris_dynamic' ||
+        (d.key === 'offline_sales' &&
+          app.config.HALMIT_OFFLINE_OPERATIONS !== '1'))
+    )
       fail(409, 'Fitur ini memerlukan integrasi tambahan dan belum tersedia.');
     return mutate(app.sql, req, async (tx) => {
       if (
@@ -229,7 +237,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
         const grants =
           await tx`select permission_key from role_permissions where role_id=${role!.id}`;
-        if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
+        if (
+          grants.some((p) => !req.user.permissions.includes(p.permission_key))
+        )
           fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
         roleId = role!.id;
       }

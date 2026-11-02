@@ -11,6 +11,10 @@
     "./access": {
       "types": "./src/access.ts",
       "default": "./dist/access.js"
+    },
+    "./offline": {
+      "types": "./src/offline.ts",
+      "default": "./dist/offline.js"
     }
   },
   "scripts": {

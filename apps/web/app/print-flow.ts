@@ -1,3 +1,4 @@
+import type {} from './native-offline';
 import type { PrintTarget } from '@pos/contracts';
 export type { PrintTarget } from '@pos/contracts';
 
@@ -15,6 +16,10 @@ export function buildPrintUrl(
   if (options.auto) query.set('autoprint', '1');
   if (options.paymentId) query.set('paymentId', options.paymentId);
   if (options.itemIds?.length) query.set('items', options.itemIds.join(','));
+  if (typeof window !== 'undefined' && window.__halmitNative?.offline) {
+    query.set('receipt', orderId);
+    return `/offline?${query.toString()}`;
+  }
   return `/receipt/${encodeURIComponent(orderId)}?${query.toString()}`;
 }
 

@@ -758,7 +758,7 @@ const featureLabels: Row = {
   receipts: 'Cetak struk',
   shifts: 'Pengelolaan shift',
   reports: 'Laporan',
-  offline_sales: 'Transaksi tanpa internet (belum tersedia)',
+  offline_sales: 'Transaksi tunai tanpa internet',
 };
 
 function PrintSettingsEditor({
@@ -1895,21 +1895,6 @@ export function Settings() {
               </label>
               {(() => {
                 const renderFeatureRow = (key: string) => {
-                  if (key === 'offline_sales') {
-                    return (
-                      <div className="toggleRow staticFeatureRow" key={key}>
-                        <span>
-                          Pencatatan pesanan & antrean offline
-                          <small>
-                            Otomatis aktif. Pesanan meja, antrean dapur, dan transaksi kasir tetap berjalan saat koneksi terputus dan otomatis tersinkronkan saat terhubung kembali.
-                          </small>
-                        </span>
-                        <span className="toggleState">
-                          <span className="badge paid">Selalu Aktif</span>
-                        </span>
-                      </div>
-                    );
-                  }
                   const global = data.flags.find(
                     (f: Row) => f.key === key && !f.outlet_id,
                   );
@@ -1917,7 +1902,9 @@ export function Settings() {
                     data.flags.find(
                       (f: Row) => f.key === key && f.outlet_id === scope,
                     ) ?? global;
-                  const unavailable = ['payments.qris_dynamic'].includes(key);
+                  const unavailable =
+                    key === 'payments.qris_dynamic' ||
+                    (key === 'offline_sales' && !data.capabilities?.offlineOperations);
                   const recipeBlocked =
                     key === 'recipes' &&
                     ['catalog', 'inventory'].some((dependency) => {
@@ -1949,7 +1936,7 @@ export function Settings() {
                         <small>
                           {unavailable
                             ? key === 'offline_sales'
-                              ? 'Pencatatan pesanan offline otomatis aktif. Pelunasan pembayaran kasir tanpa server dikunci demi keamanan kas & mencegah struk duplikat.'
+                              ? 'Memerlukan pembaruan server dan APK Halmit untuk menyiapkan transaksi offline.'
                               : 'Belum tersedia'
                             : qrisImageUnavailable && flag?.enabled
                               ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau unggah ulang berkasnya'
@@ -1957,7 +1944,9 @@ export function Settings() {
                                 ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
                                 : recipeBlocked
                                   ? 'Aktifkan katalog dan persediaan untuk memakai resep'
-                                  : scope && flag === global
+                                  : key === 'offline_sales'
+                                    ? 'Satu tablet Android untuk transaksi tunai. Siapkan data tablet saat terhubung; periksa status sinkronisasi sebelum berganti perangkat.'
+                                    : scope && flag === global
                                     ? 'Mengikuti pengaturan dasar kedai'
                                     : scope
                                       ? 'Pengaturan khusus outlet'

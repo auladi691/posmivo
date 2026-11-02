@@ -28,6 +28,7 @@ export async function webApi(
   method = 'GET',
   body?: unknown,
   requestKey?: string,
+  timeout = 20000,
 ) {
   const response = await fetch(`${WEB_URL}/api${path}`, {
     method,
@@ -40,7 +41,7 @@ export async function webApi(
         : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(timeout),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok)
@@ -99,14 +100,16 @@ export async function printDocument(
   settings: PrinterSettings,
   target: PrinterTarget,
   job: Row,
+  localReceipt?: Row,
 ) {
   const profile = settings[target === 'staff' ? 'kitchen' : target];
   let receipt: Row | undefined =
-    job.kind === 'test'
+    localReceipt ??
+    (job.kind === 'test'
       ? undefined
       : await webApi(
           `/sales/${job.order_id}/receipt${target === 'customer' && job.payload?.paymentId ? `?paymentId=${encodeURIComponent(job.payload.paymentId)}` : ''}`,
-        );
+        ));
   if (receipt && target !== 'customer') {
     const payload = (job.payload ?? {}) as Row;
     if (!Array.isArray(payload.itemIds) || !payload.itemIds.length) {

@@ -6105,3 +6105,14 @@ small.inventoryWarning {
   flex: none;
   font-size: 14px;
 }
+
+/* Offline operational details use the same compact rows as the cashier. */
+.offlineStatusRow {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, #e0e5df);
+}
+.offlineStatusRow p {
+  margin: 0;
+}

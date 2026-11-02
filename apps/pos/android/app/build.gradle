@@ -105,8 +105,8 @@ android {
         applicationId 'com.coffeeshop.pos'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "0.2.5"
+        versionCode 8
+        versionName "0.3.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -140,6 +140,14 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
             def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
             crunchPngs enablePngCrunchInRelease.toBoolean()
+        }
+        offlineUat {
+            initWith release
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".offlineuat"
+            matchingFallbacks = ['release']
+            debuggable false
+            resValue "string", "app_name", "Halmit Offline UAT"
         }
     }
     packagingOptions {

@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { OfflineStatusControl } from './offline-status';
+import { useNativeOffline } from './native-offline';
 import { Modal } from './components';
 import {
   beginServerRequest,
@@ -92,6 +94,7 @@ export function ConnectionStatus({
   online: boolean;
   queue: OfflineQueueSummary;
 }) {
+  const nativeOffline = useNativeOffline();
   const server = useSyncExternalStore(
     subscribeServer,
     serverSnapshot,
@@ -158,6 +161,7 @@ export function ConnectionStatus({
       window.removeEventListener('online', reconnected);
     };
   }, []);
+  if (nativeOffline.supported) return <OfflineStatusControl />;
   const presentation = connectionPresentation(online, server, queue);
   const last = server.lastSuccess
     ? ` Pemeriksaan berhasil terakhir ${new Date(server.lastSuccess).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}.`
