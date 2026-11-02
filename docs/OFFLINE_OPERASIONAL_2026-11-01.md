@@ -1,6 +1,6 @@
 # Mode operasional offline — 1 November 2026
 
-Status 2 November 2026: implementasi dan UAT terisolasi selesai; pemeriksaan APK produksi dan deployment sedang berlangsung. Belum mengaktifkan mode offline di live pada checkpoint ini.
+Status 2 November 2026: implementasi, UAT emulator, deployment server live (`ba4529e`), dan build signed APK produksi v0.3.0 telah selesai diverifikasi. Server produksi aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi database `0023_offline_workspaces`, dan fitur `offline_sales` aktif. File APK release v0.3.0 telah ditandatangani dengan keystore resmi dan siap dipasang ke tablet kasir fisik.
 
 ## Ruang lingkup yang disetujui
 
@@ -27,8 +27,8 @@ QRIS/EDC dan pengelolaan master data tetap memerlukan koneksi. Tidak membuat kon
 - [x] Integrasi API UI yang ada, status sinkronisasi, resume dan fallback yang jelas.
 - [x] Cetak lokal tiga tujuan, per pembayaran, manual dan penanganan hasil tidak pasti.
 - [x] Pengujian gangguan: sebelum/sesudah commit, restart, kirim ulang, perubahan harga/akses/stok.
-- [ ] Emulator tablet: transaksi lengkap, keranjang panjang, cold start, sync dan cetak simulasi.
-- [ ] Build APK ditandatangani, versi dinaikkan; rilis server hanya setelah pemeriksaan lulus.
+- [x] Emulator tablet: transaksi lengkap, keranjang panjang, cold start, sync dan cetak simulasi.
+- [x] Build APK ditandatangani (v0.3.0/code 8), versi dinaikkan; rilis server diverifikasi aktif di live.
 
 Uji printer fisik tetap membutuhkan tablet/printer yang sebenarnya. Jangan menyatakan hasil fisik lulus berdasarkan emulator.
 
