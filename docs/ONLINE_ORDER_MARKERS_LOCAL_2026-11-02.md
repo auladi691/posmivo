@@ -1,6 +1,18 @@
 # Penanda GoFood dan GrabFood: implementasi lokal
 
-Tanggal: 2 November 2026. Status: tersedia di lokal, belum commit/push/deploy, belum dibuat APK baru. Data operasional live tidak disentuh.
+Tanggal: 2 November 2026. Status terbaru: kode `24d6ef1` sudah di-push ke GitHub main dan web/API sudah aktif di produksi. APK baru belum dibangun. Data operasional live tidak direset atau diimpor.
+
+## Verifikasi rilis live
+
+- Tujuan: https://pos.43.173.41.177.sslip.io/.
+- Baseline seluruh 24 berkas source server yang dirilis cocok sebelum penyalinan; hash hasil 24/24 cocok. Tidak menimpa perubahan di luar paket rilis.
+- Backup database, source, dist API/contracts dan konfigurasi PM2 tersimpan privat di server. Tidak masuk GitHub; tidak ada sandi/PIN/token di dokumen ini.
+- Build contracts/API/web server lulus. Web menggunakan `.next-online-24d6ef1`; PM2 API dan web online, konfigurasi proses disimpan. Aset hash lama dipertahankan di direktori static publik Nginx.
+- Halaman utama dan health HTTPS publik HTTP 200. Seluruh 12 aset halaman utama dan 28 aset manifest offline dapat diakses; hash SHA-256 28/28 cocok.
+- Jumlah sebelum/sesudah aktivasi identik: produk 126, bahan 158, pesanan 0, pembayaran 0, pergerakan persediaan 138. Tidak menjalankan migrasi, seed, reset, atau impor.
+- Browser live diperiksa setelah login Owner oleh pengguna: pemilih ringkas dan empat ikon berbeda tampil. Quote Air Mineral melalui GoFood dan GrabFood memakai harga biasa Rp7.000. Hanya membuka konfirmasi, tidak menyimpan transaksi. Keranjang uji dibersihkan.
+- Bukti: `output/order-type-picker-live-24d6ef1.png` dan `output/online-order-live-confirmation-24d6ef1.png`.
+- APK lama tetap perlu pembaruan untuk skema quote native dan label ESC/POS kanal baru. Rilis ini belum menghasilkan atau memasang APK. QRIS statis offline tetap ditunda.
 
 ## Cakupan yang disepakati
 
@@ -12,7 +24,7 @@ Tanggal: 2 November 2026. Status: tersedia di lokal, belum commit/push/deploy, b
 
 ## Perilaku
 
-Pembaruan visual terakhir setelah review Pemilik: empat tombol permanen dibatalkan karena mengurangi area kerja keranjang tablet. Diganti satu pemilih setinggi 48 px dengan chevron dan nama pilihan aktif. Empat opsi muncul hanya saat diketuk, memakai dropdown yang sudah dipakai di aplikasi (posisi mengikuti pemicu, Escape/keyboard dan klik luar didukung). Ikon tiap opsi berbeda: alat makan, tas, tudung saji GoFood, dan motor pengantaran GrabFood; ini ikon fungsi, bukan logo resmi platform. Hint panjang di bawah pemilih dihilangkan karena sudah ada placeholder dan validasi saat menyimpan. Perubahan tetap lokal dan tidak mengubah transaksi/harga.
+Pembaruan visual terakhir setelah review Pemilik: empat tombol permanen dibatalkan karena mengurangi area kerja keranjang tablet. Diganti satu pemilih setinggi 48 px dengan chevron dan nama pilihan aktif. Empat opsi muncul hanya saat diketuk, memakai dropdown yang sudah dipakai di aplikasi (posisi mengikuti pemicu, Escape/keyboard dan klik luar didukung). Ikon tiap opsi berbeda: alat makan, tas, tudung saji GoFood, dan motor pengantaran GrabFood; ini ikon fungsi, bukan logo resmi platform. Hint panjang di bawah pemilih dihilangkan karena sudah ada placeholder dan validasi saat menyimpan. Versi ini telah disetujui dan dirilis ke web/API live.
 
 1. Kasir memiliki satu pemilih jenis pesanan dengan opsi Makan di sini, Bawa pulang, GoFood, GrabFood. Pilihan mitra tidak ditampilkan kepada Pelayan karena pencatatan melalui pembayaran mitra membutuhkan akses kasir.
 2. Pilihan mitra tidak membutuhkan meja, jumlah tamu, uang diterima, QRIS atau EDC. Dialog memeriksa nominal dan mengonfirmasi pesanan merchant.

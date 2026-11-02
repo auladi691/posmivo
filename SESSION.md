@@ -1,3 +1,7 @@
+# Penanda GrabFood/GoFood sudah live — 2 November 2026
+
+Kode `24d6ef1` di GitHub main dan web/API produksi. Pemilih satu baris telah disetujui, empat ikon berbeda, harga menu biasa. Build server lulus; baseline/hash source 24/24 cocok, HTTPS utama/health 200, 28 aset offline lulus hash. Data sebelum/sesudah sama: 126 produk, 158 bahan, 0 pesanan, 0 pembayaran, 138 mutasi. Backup privat tersedia; tanpa migrasi/reset/impor. Browser Owner live memverifikasi quote GoFood/GrabFood Rp7.000 tanpa mencatat transaksi; keranjang uji dikosongkan. APK lama perlu pembaruan quote native dan label ESC/POS; belum build APK. [Rincian rilis](docs/ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md#verifikasi-rilis-live).
+
 # Penanda GrabFood/GoFood tersedia di lokal — 2 November 2026
 
 Implementasi lokal sesuai kebutuhan terbaru client: harga biasa, penanda GoFood/GrabFood, konfirmasi pesanan merchant, pembayaran mitra terpisah dari tunai, label Pesanan/struk/laporan serta sumber cetak Android. 106 API / 154 web / 65 native / 53 contracts tes lulus, build API/web dan TypeScript lulus. Browser tablet lokal diperiksa; tidak membuat transaksi uji pada data operasional. Belum commit/push/live atau APK baru; QRIS statis offline masih rencana. [Rincian](docs/ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md).

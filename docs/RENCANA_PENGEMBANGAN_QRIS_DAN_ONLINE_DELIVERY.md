@@ -81,5 +81,5 @@ Karena kedua fitur ini melibatkan logika validasi lokal di tablet saat kondisi o
 ---
 
 ## 📌 4. Status Dokumen
-* **Penanda GoFood/GrabFood**: implementasi lokal dan pengujian selesai sesuai instruksi Pemilik. Harga sama, hanya penanda kanal; belum push/live/APK. [Rincian implementasi dan batasnya](ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md).
+* **Penanda GoFood/GrabFood**: kode `24d6ef1` sudah di GitHub main dan web/API live, sesuai persetujuan Pemilik. Harga sama, pemilih ringkas satu baris, penanda kanal. APK pembaruan belum dibangun. [Rincian rilis dan batasnya](ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md).
 * **QRIS statis offline**: masih rencana, belum dikerjakan. Strategi APK di atas merupakan rencana rilis, belum build pembaruan.
