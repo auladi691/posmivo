@@ -30,4 +30,13 @@
 
 ## Rilis
 
-Status rilis dan pemeriksaan produksi dicatat setelah deployment selesai. Berkas .env, password, PIN, token, dan backup database tidak masuk Git.
+Kode `102f047` sudah diterapkan di live. Build API/web server lulus. Build web berada pada direktori terpisah `.next-ui-102f047`, lalu PM2 diarahkan ke build baru setelah build selesai. Aset hash lama dipertahankan untuk klien yang belum memuat ulang.
+
+- Backup database dan source lama tersedia di penyimpanan privat server sebelum deployment.
+- Semua source produksi yang akan diperbarui dicocokkan dengan baseline lokal sebelum disalin; tidak menimpa perubahan sesi lain.
+- Health internal API/web dan HTTPS publik lulus. Seluruh 28 aset manifest offline publik lulus HTTP 200 dan SHA-256.
+- Jumlah produk, bahan, pesanan, pembayaran, dan pergerakan stok identik sebelum/sesudah rilis. Tidak menjalankan migrasi atau impor produksi.
+- Browser live diperiksa: tombol Kelola data, tabel ringkas, foto menu tetap, dan posisi popup Lainnya sesuai tombol serta batas layar. Screenshot hasil ada di `output/table-actions-live-2026-11-02.png` pada workspace lokal.
+- Pengguna cukup refresh/sinkronisasi online. Tidak perlu mengganti APK karena driver dan bridge native tidak berubah.
+
+Berkas .env, password, PIN, token, dan backup database tidak masuk Git.
