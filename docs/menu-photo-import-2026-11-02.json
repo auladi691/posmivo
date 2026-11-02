@@ -1,0 +1,2207 @@
+{
+  "sourcePdf": "MENU BARU HALMIT SIGNATURE.pdf",
+  "sourcePdfSha256": "b4cf49973851a120af381d7f1c4a5386989586c1dc5f16b52a8436551266235b",
+  "date": "2026-11-02",
+  "processing": "Extract embedded photo + alpha mask; crop transparent bounds; white square with margin; no upscaling; WebP quality 88, max 960px. No generated/altered product content.",
+  "updates": [
+    {
+      "productId": "ce0aa786-1847-4465-9a4e-a8bdef194c3c",
+      "productName": "Ameicano",
+      "bookName": "Americano",
+      "page": 1,
+      "xref": 922,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        155,
+        206,
+        293,
+        478
+      ],
+      "url": "/images/menu-book/halmit-cf29a3a16a7743cbf398.webp",
+      "sha256": "cf29a3a16a7743cbf3985457920889465b7750893ec8ab1dbeb0613ecbda2c51",
+      "bytes": 10110,
+      "dimensions": [
+        310,
+        310
+      ]
+    },
+    {
+      "productId": "954a62ff-37b5-4826-9c8a-df1e6d977b83",
+      "productName": "Lemon Rock",
+      "bookName": "Lemon Rock",
+      "page": 1,
+      "xref": 929,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        147,
+        269,
+        324,
+        502
+      ],
+      "url": "/images/menu-book/halmit-9d4dfbe784cf75d6d797.webp",
+      "sha256": "9d4dfbe784cf75d6d7977a3fa5ed57e3a40ffa86ea33bc464dc215bd475f9b58",
+      "bytes": 9472,
+      "dimensions": [
+        265,
+        265
+      ]
+    },
+    {
+      "productId": "00941377-257d-4ef7-b46e-774105c12bcc",
+      "productName": "Butterscotch Sea Salt",
+      "bookName": "Butter Scothc",
+      "page": 1,
+      "xref": 925,
+      "sourceDimensions": [
+        615,
+        410
+      ],
+      "alphaCrop": [
+        234,
+        136,
+        366,
+        386
+      ],
+      "url": "/images/menu-book/halmit-dc9b248c7e4780091c2f.webp",
+      "sha256": "dc9b248c7e4780091c2f0ad36cdb329ec260b6290f693d23e43b487367e907ea",
+      "bytes": 7440,
+      "dimensions": [
+        285,
+        285
+      ]
+    },
+    {
+      "productId": "1fbbfa9c-1cab-44e0-b959-87973ac8a71d",
+      "productName": "Montblanc",
+      "bookName": "Montblanc",
+      "page": 1,
+      "xref": 936,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        147,
+        253,
+        302,
+        488
+      ],
+      "url": "/images/menu-book/halmit-27edecbb41077cdbf61d.webp",
+      "sha256": "27edecbb41077cdbf61dd1d361f00796f9c9e13c36559b6d46c2ac04e9b69e82",
+      "bytes": 8382,
+      "dimensions": [
+        268,
+        268
+      ]
+    },
+    {
+      "productId": "a4bc4738-dc30-48a5-bcd6-6f618e076dad",
+      "productName": "Americano Berry",
+      "bookName": "Americano Berry",
+      "page": 1,
+      "xref": 932,
+      "sourceDimensions": [
+        543,
+        724
+      ],
+      "alphaCrop": [
+        208,
+        311,
+        336,
+        549
+      ],
+      "url": "/images/menu-book/halmit-dbf9fabbd6f711110ac0.webp",
+      "sha256": "dbf9fabbd6f711110ac064c1436869caa3f2fbd0564116298f55c66061ddedd5",
+      "bytes": 7408,
+      "dimensions": [
+        271,
+        271
+      ]
+    },
+    {
+      "productId": "d78e7169-da20-4951-8674-54f7b594b2a6",
+      "productName": "Ice Coffee Halmit",
+      "bookName": "Kopi Halmit (Gula Aren)",
+      "page": 1,
+      "xref": 959,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        155,
+        246,
+        274,
+        489
+      ],
+      "url": "/images/menu-book/halmit-6a092386c775b7119c2a.webp",
+      "sha256": "6a092386c775b7119c2ad092875611d0e0cd428b39d269591c9045d61dfcc729",
+      "bytes": 6072,
+      "dimensions": [
+        277,
+        277
+      ]
+    },
+    {
+      "productId": "1098c41f-22cf-496f-9a74-9bf4e2d2270d",
+      "productName": "Americano Orange",
+      "bookName": "Americano Orange",
+      "page": 1,
+      "xref": 944,
+      "sourceDimensions": [
+        543,
+        724
+      ],
+      "alphaCrop": [
+        202,
+        340,
+        335,
+        591
+      ],
+      "url": "/images/menu-book/halmit-0801c2c7aedf7f7c90a4.webp",
+      "sha256": "0801c2c7aedf7f7c90a451eb075a32d53c7343c40e3c26a10596acf6b51f51b1",
+      "bytes": 7042,
+      "dimensions": [
+        286,
+        286
+      ]
+    },
+    {
+      "productId": "9e0ecc65-10b2-4b19-b534-e07bf65713d9",
+      "productName": "Cafe late",
+      "bookName": "Caffe Latte",
+      "page": 2,
+      "xref": 986,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        153,
+        231,
+        288,
+        493
+      ],
+      "url": "/images/menu-book/halmit-8d640092a6a77f010b1f.webp",
+      "sha256": "8d640092a6a77f010b1f8ee170dcbbf9dad44738ec52c3da0463dc11db32f3df",
+      "bytes": 7646,
+      "dimensions": [
+        298,
+        298
+      ]
+    },
+    {
+      "productId": "1899306d-3287-43f7-a847-092ff2aaa5bc",
+      "productName": "Spanish late",
+      "bookName": "Spanish Latte",
+      "page": 2,
+      "xref": 987,
+      "sourceDimensions": [
+        543,
+        724
+      ],
+      "alphaCrop": [
+        199,
+        300,
+        340,
+        599
+      ],
+      "url": "/images/menu-book/halmit-93db45043f41917e0aba.webp",
+      "sha256": "93db45043f41917e0abac3834a392ce6df1e475ec9b17a0681e7bb21a322640e",
+      "bytes": 8896,
+      "dimensions": [
+        340,
+        340
+      ]
+    },
+    {
+      "productId": "8f71a6e2-7a71-4404-92df-01f60c798f88",
+      "productName": "Happynuts Late",
+      "bookName": "Happynut Latte",
+      "page": 2,
+      "xref": 988,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        151,
+        230,
+        285,
+        489
+      ],
+      "url": "/images/menu-book/halmit-ba62dd29133097ebde4b.webp",
+      "sha256": "ba62dd29133097ebde4bb95accf58116b9d77bc0e1bd4378f35fab3f70c364f0",
+      "bytes": 7076,
+      "dimensions": [
+        295,
+        295
+      ]
+    },
+    {
+      "productId": "758b2f61-d0d5-4194-92b2-3242760dde5d",
+      "productName": "Lion Tamer",
+      "bookName": "Lion Tamer",
+      "page": 2,
+      "xref": 989,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        102,
+        145,
+        322,
+        459
+      ],
+      "url": "/images/menu-book/halmit-a99bb98a2216ed0e3f0b.webp",
+      "sha256": "a99bb98a2216ed0e3f0b121b3aafdd1b5454692c1684973afb81f5863d5b73ee",
+      "bytes": 14340,
+      "dimensions": [
+        357,
+        357
+      ]
+    },
+    {
+      "productId": "c4c313a8-e59c-429f-aac2-fb1b3364511a",
+      "productName": "Golden Bloom",
+      "bookName": "Golden Bloom",
+      "page": 2,
+      "xref": 990,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        108,
+        142,
+        315,
+        436
+      ],
+      "url": "/images/menu-book/halmit-f5db50ac742d021f17ae.webp",
+      "sha256": "f5db50ac742d021f17ae1918bd3271aeb93710ee760d0464de0bd583bceb52d4",
+      "bytes": 19052,
+      "dimensions": [
+        335,
+        335
+      ]
+    },
+    {
+      "productId": "a636159f-a7a6-4295-ae9e-2bc9bd9ae7c1",
+      "productName": "Apple Cloud",
+      "bookName": "Cotton Cloud Apple",
+      "page": 2,
+      "xref": 991,
+      "sourceDimensions": [
+        449,
+        561
+      ],
+      "alphaCrop": [
+        141,
+        146,
+        303,
+        466
+      ],
+      "url": "/images/menu-book/halmit-c13350eea7bdb68d3bcf.webp",
+      "sha256": "c13350eea7bdb68d3bcfdd2dccd2b46858e5da8b3b7de212dcf3ef18add93e92",
+      "bytes": 11526,
+      "dimensions": [
+        364,
+        364
+      ]
+    },
+    {
+      "productId": "012e08f8-8e59-4f7b-b518-37df01071f81",
+      "productName": "Cotton Cloud Orange",
+      "bookName": "Cotton Cloud Orange",
+      "page": 2,
+      "xref": 992,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        191,
+        241,
+        360,
+        494
+      ],
+      "url": "/images/menu-book/halmit-75248f3b01a0f519a8a4.webp",
+      "sha256": "75248f3b01a0f519a8a4dd0c96abc4ced2220054d1b342214a5db836d1f3d3c7",
+      "bytes": 7408,
+      "dimensions": [
+        288,
+        288
+      ]
+    },
+    {
+      "productId": "f90feded-66da-4803-b5c9-0d09420f6b25",
+      "productName": "Caramel machiato",
+      "bookName": "Caramel Maciato",
+      "page": 3,
+      "xref": 1027,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        150,
+        230,
+        289,
+        496
+      ],
+      "url": "/images/menu-book/halmit-8011b44b555a60af3847.webp",
+      "sha256": "8011b44b555a60af3847a39a0a223069ca11d57f0a26f30d762c119285d566c6",
+      "bytes": 8202,
+      "dimensions": [
+        303,
+        303
+      ]
+    },
+    {
+      "productId": "a6cf6a6c-9e16-4fb6-bf9c-bb5d53a19908",
+      "productName": "Caramel Late",
+      "bookName": "Caramel Latte",
+      "page": 3,
+      "xref": 1030,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        150,
+        231,
+        289,
+        496
+      ],
+      "url": "/images/menu-book/halmit-ee9917db2f54b14f1207.webp",
+      "sha256": "ee9917db2f54b14f12078acf7877a54841919e4ab0973fa063b9f551c8f3f2f4",
+      "bytes": 8454,
+      "dimensions": [
+        302,
+        302
+      ]
+    },
+    {
+      "productId": "7ba39767-9835-4f27-a4c0-4f1564b7e010",
+      "productName": "Berry Matcha",
+      "bookName": "Berry Matcha",
+      "page": 4,
+      "xref": 1049,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        113,
+        146,
+        306,
+        444
+      ],
+      "url": "/images/menu-book/halmit-cab1da3af4ece6d027c4.webp",
+      "sha256": "cab1da3af4ece6d027c4dc3b579901053813f93283de741e97bcbb6f62f241fa",
+      "bytes": 17692,
+      "dimensions": [
+        339,
+        339
+      ]
+    },
+    {
+      "productId": "3a7991f9-663d-4ba0-b7f4-1cdb275c5b15",
+      "productName": "Ubi Matcha",
+      "bookName": "Ubi Matcha",
+      "page": 4,
+      "xref": 1045,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        95,
+        116,
+        240,
+        352
+      ],
+      "url": "/images/menu-book/halmit-a50cd04f18b270455770.webp",
+      "sha256": "a50cd04f18b270455770e585836b7354a90aa7ca8b4f6737266bd256502d3a6b",
+      "bytes": 8614,
+      "dimensions": [
+        269,
+        269
+      ]
+    },
+    {
+      "productId": "7a18757c-5708-44a1-9e23-8c8137a5ad8d",
+      "productName": "Matcha Chesse",
+      "bookName": "Matcha Cheese",
+      "page": 4,
+      "xref": 1056,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        95,
+        116,
+        241,
+        346
+      ],
+      "url": "/images/menu-book/halmit-ac1d3cdefeacb14a43be.webp",
+      "sha256": "ac1d3cdefeacb14a43beebd8f3758797264aff674baea7009b603228023cd4da",
+      "bytes": 7886,
+      "dimensions": [
+        262,
+        262
+      ]
+    },
+    {
+      "productId": "52f6d5ae-0f48-4194-bcde-1b8b72394ca5",
+      "productName": "Matcha",
+      "bookName": "Matcha Latte",
+      "page": 4,
+      "xref": 1072,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        95,
+        115,
+        241,
+        346
+      ],
+      "url": "/images/menu-book/halmit-1af3e7751e4b3baeac3e.webp",
+      "sha256": "1af3e7751e4b3baeac3e9a3ead5a2b9317a3ad7777e2552a2ec6be43513d68b3",
+      "bytes": 8606,
+      "dimensions": [
+        263,
+        263
+      ]
+    },
+    {
+      "productId": "d40a1639-fe22-4708-b8d3-fd5c8ae764de",
+      "productName": "Strawberry Milk",
+      "bookName": "Strawberry Milk",
+      "page": 4,
+      "xref": 1052,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        114,
+        217,
+        315,
+        474
+      ],
+      "url": "/images/menu-book/halmit-6c7d357a7c05b360b019.webp",
+      "sha256": "6c7d357a7c05b360b0195381df3bbe856742f02930c7edfdb61beee7f6c299a9",
+      "bytes": 13192,
+      "dimensions": [
+        293,
+        293
+      ]
+    },
+    {
+      "productId": "8d66a1ae-9283-4999-a33f-669f5ff8ce2a",
+      "productName": "Blueberry Milk",
+      "bookName": "Blueberry Milk",
+      "page": 4,
+      "xref": 1073,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        114,
+        217,
+        314,
+        473
+      ],
+      "url": "/images/menu-book/halmit-f7e3082604742e3805f8.webp",
+      "sha256": "f7e3082604742e3805f8fc4cc88b893c912482ecfac9e54980e705837d2c95d1",
+      "bytes": 11776,
+      "dimensions": [
+        291,
+        291
+      ]
+    },
+    {
+      "productId": "6d898196-6696-4da1-bcca-a8c7f6bb4254",
+      "productName": "Choco Berry",
+      "bookName": "Chocoberry",
+      "page": 4,
+      "xref": 1080,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        139,
+        254,
+        293,
+        494
+      ],
+      "url": "/images/menu-book/halmit-5ec3016a4c313202b49d.webp",
+      "sha256": "5ec3016a4c313202b49dbcc1d3fa8d7ceb63f6280f999143b5ef47c5541ac93a",
+      "bytes": 9578,
+      "dimensions": [
+        273,
+        273
+      ]
+    },
+    {
+      "productId": "6ae48c19-3f96-4c68-8d12-1802795b342b",
+      "productName": "Choco pistacio",
+      "bookName": "Choco Pistachio",
+      "page": 5,
+      "xref": 1111,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        147,
+        255,
+        284,
+        482
+      ],
+      "url": "/images/menu-book/halmit-04e12ace890af5f8226b.webp",
+      "sha256": "04e12ace890af5f8226b79c85ddcf4234b00ef0a3ecfa4d69caa19a4c2d8dc28",
+      "bytes": 6124,
+      "dimensions": [
+        258,
+        258
+      ]
+    },
+    {
+      "productId": "8c7c67ff-55cb-4882-b496-7905fb58a677",
+      "productName": "Chocolate",
+      "bookName": "Chocolate",
+      "page": 5,
+      "xref": 1093,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        136,
+        229,
+        300,
+        440
+      ],
+      "url": "/images/menu-book/halmit-355a00f49547924c609d.webp",
+      "sha256": "355a00f49547924c609da9ea8c71a7b8c985b83665f33f3ab94a48ca63738ffc",
+      "bytes": 7094,
+      "dimensions": [
+        240,
+        240
+      ]
+    },
+    {
+      "productId": "bf6935ac-f3f2-4a80-927f-a884fb805dee",
+      "productName": "Susu Aren",
+      "bookName": "Susu Gula Aren",
+      "page": 5,
+      "xref": 1089,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        136,
+        230,
+        300,
+        466
+      ],
+      "url": "/images/menu-book/halmit-558f41149d65240278b5.webp",
+      "sha256": "558f41149d65240278b5f70c4e0b8eec1dfb760f3d20c449be0fc9186cae1f41",
+      "bytes": 8706,
+      "dimensions": [
+        269,
+        269
+      ]
+    },
+    {
+      "productId": "034a8d1a-cec3-46b6-90c2-c7756715ce3b",
+      "productName": "Vanilla milkshake",
+      "bookName": "Vanila Milkshake",
+      "page": 5,
+      "xref": 1099,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        159,
+        222,
+        274,
+        481
+      ],
+      "url": "/images/menu-book/halmit-ec2ea622bc30af4abf04.webp",
+      "sha256": "ec2ea622bc30af4abf04510b7dd6cfa2e9abfe2cd17ea1b1a536470b3a5056cf",
+      "bytes": 3570,
+      "dimensions": [
+        295,
+        295
+      ]
+    },
+    {
+      "productId": "bf0bd156-c9b0-4cd9-947a-56b8b78a7c50",
+      "productName": "Taro",
+      "bookName": "Taro",
+      "page": 5,
+      "xref": 1106,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        100,
+        233,
+        260,
+        435
+      ],
+      "url": "/images/menu-book/halmit-f9637e38b0234d372f95.webp",
+      "sha256": "f9637e38b0234d372f955d85d46b6a3a3c960cc85cc9f963d081a61c320a5028",
+      "bytes": 5048,
+      "dimensions": [
+        230,
+        230
+      ]
+    },
+    {
+      "productId": "d074e24a-0441-47e6-9610-f455e374ee08",
+      "productName": "Red Velvet",
+      "bookName": "Red Velvet",
+      "page": 5,
+      "xref": 1116,
+      "sourceDimensions": [
+        480,
+        640
+      ],
+      "alphaCrop": [
+        150,
+        282,
+        335,
+        513
+      ],
+      "url": "/images/menu-book/halmit-3402f45c42d7a338aa49.webp",
+      "sha256": "3402f45c42d7a338aa4995c6e4690e26d155ff5febb8acbd24152e181c4f9f17",
+      "bytes": 6620,
+      "dimensions": [
+        263,
+        263
+      ]
+    },
+    {
+      "productId": "0597d2b6-ae59-4f13-a1eb-f5d9cebece9e",
+      "productName": "Yoghurt Strawberry",
+      "bookName": "Yogurt Strawberry",
+      "page": 5,
+      "xref": 1107,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        87,
+        122,
+        258,
+        362
+      ],
+      "url": "/images/menu-book/halmit-82d477359d8fc1fab143.webp",
+      "sha256": "82d477359d8fc1fab1432a7db88236c761d4ca44a34b2397122d29074c616600",
+      "bytes": 9952,
+      "dimensions": [
+        273,
+        273
+      ]
+    },
+    {
+      "productId": "aed132a6-477a-458d-bb74-02aed087fc3d",
+      "productName": "Yoghurt Blueberry",
+      "bookName": "Yogurt Blueberry",
+      "page": 5,
+      "xref": 1109,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        85,
+        122,
+        257,
+        356
+      ],
+      "url": "/images/menu-book/halmit-863e2b412c44655de079.webp",
+      "sha256": "863e2b412c44655de079b9927df124db5fa0857d86df2d432a87478ea5df958e",
+      "bytes": 9536,
+      "dimensions": [
+        266,
+        266
+      ]
+    },
+    {
+      "productId": "6331a601-25b4-4529-82df-cc09a356a093",
+      "productName": "Mojito Strawberry",
+      "bookName": "Mojito Strawberry",
+      "page": 6,
+      "xref": 1171,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        134,
+        190,
+        272,
+        498
+      ],
+      "url": "/images/menu-book/halmit-e8ec9dca60052afc38fc.webp",
+      "sha256": "e8ec9dca60052afc38fc9f655fdfb97ce64dc51141963991d7c51bfd01addd5f",
+      "bytes": 12510,
+      "dimensions": [
+        350,
+        350
+      ]
+    },
+    {
+      "productId": "c944abb3-6387-4970-8e23-b134f484adc8",
+      "productName": "Mojito Lychee",
+      "bookName": "Mojito Leci",
+      "page": 6,
+      "xref": 1172,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        103,
+        106,
+        219,
+        397
+      ],
+      "url": "/images/menu-book/halmit-574202fa7747b8331ec8.webp",
+      "sha256": "574202fa7747b8331ec896f2b67a35dbea6717834da78ec2d6c1edeec644b6dd",
+      "bytes": 8930,
+      "dimensions": [
+        331,
+        331
+      ]
+    },
+    {
+      "productId": "9fa57c80-22a0-4a77-aaac-ee0d49f70cdc",
+      "productName": "Mojito Virgin",
+      "bookName": "Mojito Virgin",
+      "page": 6,
+      "xref": 1173,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        139,
+        183,
+        287,
+        534
+      ],
+      "url": "/images/menu-book/halmit-949d079b908cfc2f77fe.webp",
+      "sha256": "949d079b908cfc2f77fecd73d54b0d883f68e182a1794a3ea9277cfa9c92a33e",
+      "bytes": 14504,
+      "dimensions": [
+        399,
+        399
+      ]
+    },
+    {
+      "productId": "fe3ef822-4f65-44fd-8b46-1a45d03afd1c",
+      "productName": "Blue Lemonade",
+      "bookName": "Blue Lemonade",
+      "page": 6,
+      "xref": 1161,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        96,
+        109,
+        217,
+        391
+      ],
+      "url": "/images/menu-book/halmit-dd5f408fa8d2eca3d4d2.webp",
+      "sha256": "dd5f408fa8d2eca3d4d272ea79b67c584a46e0af319eeb50f8a3cfe8db0a1619",
+      "bytes": 8602,
+      "dimensions": [
+        321,
+        321
+      ]
+    },
+    {
+      "productId": "687d015c-eb4f-4680-aa0d-303429bf6da4",
+      "productName": "Lychee Freeze",
+      "bookName": "Leci Freeze",
+      "page": 6,
+      "xref": 1174,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        162,
+        208,
+        300,
+        542
+      ],
+      "url": "/images/menu-book/halmit-2794b0a6c45c445805e4.webp",
+      "sha256": "2794b0a6c45c445805e4a2cc33c30f507bb7cbec51af86567af2fc18d6abb252",
+      "bytes": 6966,
+      "dimensions": [
+        380,
+        380
+      ]
+    },
+    {
+      "productId": "adce9816-a910-4dd2-9b04-31e2a5f65439",
+      "productName": "Ocean Sky Candy",
+      "bookName": "Ocean Sky Candy",
+      "page": 6,
+      "xref": 1162,
+      "sourceDimensions": [
+        449,
+        561
+      ],
+      "alphaCrop": [
+        126,
+        125,
+        365,
+        467
+      ],
+      "url": "/images/menu-book/halmit-6607f8e054e1383b139e.webp",
+      "sha256": "6607f8e054e1383b139e06225ed1a4868c68c978196138f0559ecf57c07e8160",
+      "bytes": 14664,
+      "dimensions": [
+        389,
+        389
+      ]
+    },
+    {
+      "productId": "992f25fe-4af1-4ef6-a6b2-16313cddf217",
+      "productName": "Blue Sunrise Signature",
+      "bookName": "Blue Sunrise Signature",
+      "page": 6,
+      "xref": 1169,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        96,
+        98,
+        258,
+        363
+      ],
+      "url": "/images/menu-book/halmit-9eef0a7fe0c4d36e448c.webp",
+      "sha256": "9eef0a7fe0c4d36e448cbee2f112305b64aa8c991bc5bfd139d7b9d0aa66f275",
+      "bytes": 10996,
+      "dimensions": [
+        302,
+        302
+      ]
+    },
+    {
+      "productId": "23d10540-4e99-4265-9c51-eb547f82f928",
+      "productName": "Nasi Ayam Bakar Rujak",
+      "bookName": "Ayam Bakar Rujak",
+      "page": 7,
+      "xref": 1184,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        35,
+        225,
+        316,
+        449
+      ],
+      "url": "/images/menu-book/halmit-891835983c9ddb45e49f.webp",
+      "sha256": "891835983c9ddb45e49fe2aff08a8351c9e979175d0c9f39d6d7e39d04bd420c",
+      "bytes": 12540,
+      "dimensions": [
+        320,
+        320
+      ]
+    },
+    {
+      "productId": "cdc1b599-7409-4ef2-9d61-55761da029ea",
+      "productName": "Nasi Ayam Bakar Manis",
+      "bookName": "Ayam Bakar Manis",
+      "page": 7,
+      "xref": 1220,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        45,
+        224,
+        322,
+        450
+      ],
+      "url": "/images/menu-book/halmit-63d21131b381deb3f24f.webp",
+      "sha256": "63d21131b381deb3f24f43beedf7b7102fee2008533b8f94fa7b39be216a7d27",
+      "bytes": 14034,
+      "dimensions": [
+        315,
+        315
+      ]
+    },
+    {
+      "productId": "513180d4-af2f-4c63-9024-a2289bf0c8f7",
+      "productName": "Mie Goreng Halmit",
+      "bookName": "Mie Halmit Goreng",
+      "page": 7,
+      "xref": 1188,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        60,
+        202,
+        348,
+        433
+      ],
+      "url": "/images/menu-book/halmit-dc6c3d53542ba445c2b8.webp",
+      "sha256": "dc6c3d53542ba445c2b8eee22733d7ce1cb826c8c90b5891e44bc37e4da8a5b1",
+      "bytes": 16112,
+      "dimensions": [
+        328,
+        328
+      ]
+    },
+    {
+      "productId": "c17d2448-f604-48c0-937c-7d02331ed63d",
+      "productName": "Mie Godog Halmit",
+      "bookName": "Mie Halmit Godog",
+      "page": 7,
+      "xref": 1188,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        60,
+        202,
+        348,
+        433
+      ],
+      "url": "/images/menu-book/halmit-dc6c3d53542ba445c2b8.webp",
+      "sha256": "dc6c3d53542ba445c2b8eee22733d7ce1cb826c8c90b5891e44bc37e4da8a5b1",
+      "bytes": 16112,
+      "dimensions": [
+        328,
+        328
+      ]
+    },
+    {
+      "productId": "7764dde4-058e-489f-a13a-f2ae6a1ef4c7",
+      "productName": "Nasi Goreng Spesial",
+      "bookName": "Nasi Goreng Special",
+      "page": 7,
+      "xref": 1198,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        71,
+        167,
+        338,
+        387
+      ],
+      "url": "/images/menu-book/halmit-7b22da14b3105028a447.webp",
+      "sha256": "7b22da14b3105028a447771ad0689f6f8a9b5087ba908f156e4fe694742ce213",
+      "bytes": 12888,
+      "dimensions": [
+        304,
+        304
+      ]
+    },
+    {
+      "productId": "974a79dd-e2f5-4a4c-9cae-ff34c1ee1404",
+      "productName": "Nasi Goreng Seafood",
+      "bookName": "Nasi Goreng Seafood",
+      "page": 7,
+      "xref": 1194,
+      "sourceDimensions": [
+        364,
+        390
+      ],
+      "alphaCrop": [
+        1,
+        29,
+        362,
+        354
+      ],
+      "url": "/images/menu-book/halmit-5cfc7053583ebc39e6bf.webp",
+      "sha256": "5cfc7053583ebc39e6bf1439a11a86d313a48ae50fa2df16d1b2479784a280e5",
+      "bytes": 26138,
+      "dimensions": [
+        411,
+        411
+      ]
+    },
+    {
+      "productId": "691567ea-85d4-4c46-a33b-17d795887f35",
+      "productName": "Nasi Goreng Kambing",
+      "bookName": "Nasi Goreng Kambing",
+      "page": 7,
+      "xref": 1219,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        16,
+        201,
+        364,
+        495
+      ],
+      "url": "/images/menu-book/halmit-93125f8b9191a2a751c2.webp",
+      "sha256": "93125f8b9191a2a751c2e6866f62df184dbeba5c3b86579e6923669da9ef284b",
+      "bytes": 26512,
+      "dimensions": [
+        396,
+        396
+      ]
+    },
+    {
+      "productId": "d648fd3b-5e69-4bd8-b5a5-e5ca0bbce8e4",
+      "productName": "Nasi Goreng Sambal Matah",
+      "bookName": "Nasi Goreng Sambal Matah",
+      "page": 7,
+      "xref": 1206,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        0,
+        136,
+        356,
+        450
+      ],
+      "url": "/images/menu-book/halmit-ee571da26ba9ffc2696c.webp",
+      "sha256": "ee571da26ba9ffc2696ceb60552323b3612e6cacee370443557de5f0da430551",
+      "bytes": 24436,
+      "dimensions": [
+        405,
+        405
+      ]
+    },
+    {
+      "productId": "9be50517-f68a-4fb9-9601-06ed9e96a720",
+      "productName": "Nasi Cumi Saos Padang",
+      "bookName": "Nasi Cumi Saos Padang",
+      "page": 8,
+      "xref": 1245,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        12,
+        149,
+        353,
+        424
+      ],
+      "url": "/images/menu-book/halmit-2728cb1f9757604f1237.webp",
+      "sha256": "2728cb1f9757604f12377238940b87d7fb96f6e1bc644ab0f5907832c0d989ea",
+      "bytes": 18866,
+      "dimensions": [
+        388,
+        388
+      ]
+    },
+    {
+      "productId": "2c36758b-a42c-4f17-a134-45ae3550be85",
+      "productName": "Nasi Udang Saos Padang",
+      "bookName": "Nasi Udang Saos Padang",
+      "page": 8,
+      "xref": 1258,
+      "sourceDimensions": [
+        288,
+        384
+      ],
+      "alphaCrop": [
+        6,
+        114,
+        280,
+        361
+      ],
+      "url": "/images/menu-book/halmit-c7d0ab668e459493e0f4.webp",
+      "sha256": "c7d0ab668e459493e0f445f8dd93d43d87bf8de9ea1a922956fdbc7535baa2f2",
+      "bytes": 14866,
+      "dimensions": [
+        312,
+        312
+      ]
+    },
+    {
+      "productId": "7fa89734-0354-4008-ac4d-1571ae7b08ee",
+      "productName": "Nasi udang Cabe Garam",
+      "bookName": "Nasi Udang Cabe Garem",
+      "page": 8,
+      "xref": 1259,
+      "sourceDimensions": [
+        288,
+        384
+      ],
+      "alphaCrop": [
+        10,
+        122,
+        275,
+        359
+      ],
+      "url": "/images/menu-book/halmit-059617ebd37d6378db08.webp",
+      "sha256": "059617ebd37d6378db08e601599a7d3f84c45c69688ee8007afca2df53385412",
+      "bytes": 14036,
+      "dimensions": [
+        302,
+        302
+      ]
+    },
+    {
+      "productId": "51d99eb3-cfdd-4c43-a1a3-6ed598dd2913",
+      "productName": "Nasi Cumi Cabe Garam",
+      "bookName": "Nasi Cumi Cabe Garem",
+      "page": 8,
+      "xref": 1260,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        22,
+        179,
+        356,
+        451
+      ],
+      "url": "/images/menu-book/halmit-854db503f26a1e20dda4.webp",
+      "sha256": "854db503f26a1e20dda43da54de12b5b67f9132cec0a7ed52fa3cdc137dd508d",
+      "bytes": 18492,
+      "dimensions": [
+        380,
+        380
+      ]
+    },
+    {
+      "productId": "f9b5bb3a-7628-437f-b862-275a071b8304",
+      "productName": "Nasi Beef teriyaki",
+      "bookName": "Nasi Beef Teriyaki",
+      "page": 8,
+      "xref": 1262,
+      "sourceDimensions": [
+        288,
+        384
+      ],
+      "alphaCrop": [
+        7,
+        163,
+        288,
+        381
+      ],
+      "url": "/images/menu-book/halmit-e2df2d9c2e172315c137.webp",
+      "sha256": "e2df2d9c2e172315c1372f8c904bbc4c9fa917e1739ce0f8e96ae4c126a01a0d",
+      "bytes": 18480,
+      "dimensions": [
+        320,
+        320
+      ]
+    },
+    {
+      "productId": "4db4c535-271d-4580-8fd6-43b0e81f9d69",
+      "productName": "Nasi Beef Sambal Matah",
+      "bookName": "Nasi Beef Matah",
+      "page": 8,
+      "xref": 1261,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        21,
+        161,
+        299,
+        398
+      ],
+      "url": "/images/menu-book/halmit-ab74dcde9e944274a486.webp",
+      "sha256": "ab74dcde9e944274a4861f4491dbfcd0cf019f6ac95a900608aedadfe6225f9c",
+      "bytes": 14802,
+      "dimensions": [
+        316,
+        316
+      ]
+    },
+    {
+      "productId": "b409d634-bc4a-45a0-ae3f-2f0fc33f63cf",
+      "productName": "Kwetiau Goreng Seafood",
+      "bookName": "Kwetiau Seafood",
+      "page": 8,
+      "xref": 1263,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        34,
+        247,
+        340,
+        441
+      ],
+      "url": "/images/menu-book/halmit-a00b0587d056a690e301.webp",
+      "sha256": "a00b0587d056a690e301726bcff325a581db1b0fce9bd338458382edf6cf04ea",
+      "bytes": 16950,
+      "dimensions": [
+        348,
+        348
+      ]
+    },
+    {
+      "productId": "70815a35-dccc-4203-acbb-9e5f3bb398c8",
+      "productName": "Kwetiau Goreng Ayam",
+      "bookName": "Kwetiau Ayam",
+      "page": 8,
+      "xref": 1263,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        34,
+        247,
+        340,
+        441
+      ],
+      "url": "/images/menu-book/halmit-a00b0587d056a690e301.webp",
+      "sha256": "a00b0587d056a690e301726bcff325a581db1b0fce9bd338458382edf6cf04ea",
+      "bytes": 16950,
+      "dimensions": [
+        348,
+        348
+      ]
+    },
+    {
+      "productId": "b66ed31c-446d-4009-8521-f795813deed8",
+      "productName": "Pop Chicken With Fries",
+      "bookName": "Popchicken With Frenc Fries",
+      "page": 8,
+      "xref": 1268,
+      "sourceDimensions": [
+        288,
+        384
+      ],
+      "alphaCrop": [
+        5,
+        105,
+        269,
+        360
+      ],
+      "url": "/images/menu-book/halmit-550dfc05423c484a9ded.webp",
+      "sha256": "550dfc05423c484a9ded16bfe5f7cdaf5781c4dbba17050739ec701bb3f57808",
+      "bytes": 18550,
+      "dimensions": [
+        300,
+        300
+      ]
+    },
+    {
+      "productId": "2410d2d0-ff21-4bc4-b1e8-467c2e2b5aaa",
+      "productName": "Nasi Ayam Geprek",
+      "bookName": "Nasi Ayam Geprek",
+      "page": 9,
+      "xref": 1286,
+      "sourceDimensions": [
+        370,
+        384
+      ],
+      "alphaCrop": [
+        8,
+        52,
+        365,
+        351
+      ],
+      "url": "/images/menu-book/halmit-d56e93b8a2fb664a8540.webp",
+      "sha256": "d56e93b8a2fb664a85409e0194a796fbdd13e26871d67417d50c7a0218685fbb",
+      "bytes": 25596,
+      "dimensions": [
+        406,
+        406
+      ]
+    },
+    {
+      "productId": "f59bd6a4-70a3-4313-a8c9-b32251930215",
+      "productName": "Nasi Ayam Sambal Matah",
+      "bookName": "Nasi Ayam Sambel Matah",
+      "page": 9,
+      "xref": 1297,
+      "sourceDimensions": [
+        381,
+        372
+      ],
+      "alphaCrop": [
+        8,
+        4,
+        374,
+        354
+      ],
+      "url": "/images/menu-book/halmit-166a911adef852a06bda.webp",
+      "sha256": "166a911adef852a06bdad1ba8c2eb0a51fac285ba9f6a71f137b1347cb3a0dcc",
+      "bytes": 31070,
+      "dimensions": [
+        416,
+        416
+      ]
+    },
+    {
+      "productId": "4c3aa4c6-f28f-4abb-b016-2253009f17b1",
+      "productName": "Nasi Ayam Cabe Ijo",
+      "bookName": "Nasi Ayam Cabe Ijo",
+      "page": 9,
+      "xref": 1296,
+      "sourceDimensions": [
+        370,
+        384
+      ],
+      "alphaCrop": [
+        8,
+        52,
+        366,
+        352
+      ],
+      "url": "/images/menu-book/halmit-13e014ca1f0fd65cee81.webp",
+      "sha256": "13e014ca1f0fd65cee81d73115b19e5f513b69c576d100d4afb88201b3030a01",
+      "bytes": 25042,
+      "dimensions": [
+        407,
+        407
+      ]
+    },
+    {
+      "productId": "843b7e0b-4b3b-4931-b787-2283726ddb1c",
+      "productName": "Omurice Chicken Katsu",
+      "bookName": "Omurice Chicken Katsu",
+      "page": 9,
+      "xref": 1298,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        45,
+        195,
+        337,
+        437
+      ],
+      "url": "/images/menu-book/halmit-2f655c63098dd6da0d58.webp",
+      "sha256": "2f655c63098dd6da0d581079eba4d54b305659ae4ae83cc57c73e3bb68f521b6",
+      "bytes": 16890,
+      "dimensions": [
+        332,
+        332
+      ]
+    },
+    {
+      "productId": "3fe54327-b426-49c1-9b75-a398e1dca058",
+      "productName": "Kwetiaw Siram Ayam",
+      "bookName": "Kwetiau Siram Ayam",
+      "page": 9,
+      "xref": 1299,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        34,
+        227,
+        367,
+        455
+      ],
+      "url": "/images/menu-book/halmit-e49fc2dd715686655237.webp",
+      "sha256": "e49fc2dd7156866552378dc80d2dddeb868946bb99f0f81582c771b7c4b8ec82",
+      "bytes": 18660,
+      "dimensions": [
+        379,
+        379
+      ]
+    },
+    {
+      "productId": "0267de88-d2bf-4a43-8fa6-2d2ef3d15cc0",
+      "productName": "Kwetiaw Siram Seafood",
+      "bookName": "Kwetiau Siram Seafood",
+      "page": 9,
+      "xref": 1300,
+      "sourceDimensions": [
+        480,
+        640
+      ],
+      "alphaCrop": [
+        74,
+        346,
+        404,
+        597
+      ],
+      "url": "/images/menu-book/halmit-5a3ed42454f3ab0adcf5.webp",
+      "sha256": "5a3ed42454f3ab0adcf5e84467bb0d2afb17e922e4e10106f5179b4d1c9fea4d",
+      "bytes": 20724,
+      "dimensions": [
+        375,
+        375
+      ]
+    },
+    {
+      "productId": "26a55655-aa70-41e2-9595-5fb861969751",
+      "productName": "Flater Mix",
+      "bookName": "Flatermix",
+      "page": 11,
+      "xref": 1346,
+      "sourceDimensions": [
+        605,
+        807
+      ],
+      "alphaCrop": [
+        41,
+        350,
+        524,
+        751
+      ],
+      "url": "/images/menu-book/halmit-fd89d0787f5647db978e.webp",
+      "sha256": "fd89d0787f5647db978e0b15ab76f082da4e056d3d9e8b3f9858ad14de8e4d18",
+      "bytes": 26130,
+      "dimensions": [
+        549,
+        549
+      ]
+    },
+    {
+      "productId": "c969bd6f-d283-4263-af7c-c7a937383edd",
+      "productName": "Pisang Bakar Keju Coklat",
+      "bookName": "Pisang Bakar Keju",
+      "page": 11,
+      "xref": 1353,
+      "sourceDimensions": [
+        605,
+        807
+      ],
+      "alphaCrop": [
+        96,
+        355,
+        551,
+        733
+      ],
+      "url": "/images/menu-book/halmit-f34ed9316015433d4a82.webp",
+      "sha256": "f34ed9316015433d4a82fa7e539d34ce1dcca8a765dad4ca66fc9a21e7ed2a52",
+      "bytes": 27696,
+      "dimensions": [
+        518,
+        518
+      ]
+    },
+    {
+      "productId": "c14ec62b-f3d4-45de-9c7e-fd7e4db2ee78",
+      "productName": "Cheese Roll",
+      "bookName": "Chesse Roll",
+      "page": 11,
+      "xref": 1349,
+      "sourceDimensions": [
+        288,
+        384
+      ],
+      "alphaCrop": [
+        28,
+        128,
+        273,
+        350
+      ],
+      "url": "/images/menu-book/halmit-a680cbce24ab9790fbaa.webp",
+      "sha256": "a680cbce24ab9790fbaad128214ecdaff1a0597bab32c276026708f215536fbc",
+      "bytes": 11540,
+      "dimensions": [
+        279,
+        279
+      ]
+    },
+    {
+      "productId": "f5751c60-0c2c-4838-9c36-ad22f17a578b",
+      "productName": "Gyoza Kuah",
+      "bookName": "Gyoza Kuah",
+      "page": 11,
+      "xref": 1360,
+      "sourceDimensions": [
+        337,
+        421
+      ],
+      "alphaCrop": [
+        7,
+        102,
+        334,
+        360
+      ],
+      "url": "/images/menu-book/halmit-12dc6b4333d747c91e54.webp",
+      "sha256": "12dc6b4333d747c91e542793fcc87318f8cfd8700fac0a132a3ea14c4880fe45",
+      "bytes": 17438,
+      "dimensions": [
+        372,
+        372
+      ]
+    },
+    {
+      "productId": "875997ff-dad4-4787-b7c6-66ecdb024935",
+      "productName": "Gyoza Kukus",
+      "bookName": "Gyoza Kukus",
+      "page": 11,
+      "xref": 1356,
+      "sourceDimensions": [
+        461,
+        308
+      ],
+      "alphaCrop": [
+        14,
+        5,
+        447,
+        300
+      ],
+      "url": "/images/menu-book/halmit-08a92071e75a86fb384d.webp",
+      "sha256": "08a92071e75a86fb384d4c31cb73cfcb5d4c3844931cae2d9c38038e5c186470",
+      "bytes": 11438,
+      "dimensions": [
+        493,
+        493
+      ]
+    },
+    {
+      "productId": "0a8a7187-4fe3-43f7-b504-8b4372e39118",
+      "productName": "Dimsum Goreng",
+      "bookName": "Dimsum Goreng",
+      "page": 11,
+      "xref": 1377,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        37,
+        154,
+        289,
+        380
+      ],
+      "url": "/images/menu-book/halmit-828a021d90ab31629326.webp",
+      "sha256": "828a021d90ab31629326d0f841bccc498f444221430eea27b4a90c569f2080f2",
+      "bytes": 8386,
+      "dimensions": [
+        287,
+        287
+      ]
+    },
+    {
+      "productId": "62317c4a-54ef-4446-a133-7687aacc2e25",
+      "productName": "Dimsum Kukus",
+      "bookName": "Dimsum Kukus",
+      "page": 11,
+      "xref": 1367,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        49,
+        185,
+        338,
+        476
+      ],
+      "url": "/images/menu-book/halmit-4ab34c6036d30843acf6.webp",
+      "sha256": "4ab34c6036d30843acf6593a57550c6bc5f7575d4b91686da8d7e5c8da88bfe8",
+      "bytes": 11202,
+      "dimensions": [
+        331,
+        331
+      ]
+    },
+    {
+      "productId": "e835c2e8-6103-4bc3-a6c3-9cbf09e04285",
+      "productName": "Milo Lava Toast",
+      "bookName": "Milo Lavatoast",
+      "page": 12,
+      "xref": 1414,
+      "sourceDimensions": [
+        401,
+        628
+      ],
+      "alphaCrop": [
+        47,
+        309,
+        375,
+        586
+      ],
+      "url": "/images/menu-book/halmit-de3fcc9be77b15c42ca9.webp",
+      "sha256": "de3fcc9be77b15c42ca9bd2bccd0f102abdb13c795155308aafe190ef211ac89",
+      "bytes": 27460,
+      "dimensions": [
+        373,
+        373
+      ]
+    },
+    {
+      "productId": "778fdf92-728f-42ed-921b-435352a2f074",
+      "productName": "Tempe Mendoan",
+      "bookName": "Tempe Mendoan",
+      "page": 12,
+      "xref": 1387,
+      "sourceDimensions": [
+        480,
+        525
+      ],
+      "alphaCrop": [
+        2,
+        51,
+        477,
+        500
+      ],
+      "url": "/images/menu-book/halmit-f9c642bad06be5150b32.webp",
+      "sha256": "f9c642bad06be5150b328c2d9e609ce14e18a033916c165c174abb6d6b72bdba",
+      "bytes": 43702,
+      "dimensions": [
+        540,
+        540
+      ]
+    },
+    {
+      "productId": "76cffaaf-cc2a-4faa-a346-0e4c495f854c",
+      "productName": "French Fries melted cheese",
+      "bookName": "Frenc Fries Melted Cheese",
+      "page": 12,
+      "xref": 1395,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        21,
+        216,
+        362,
+        460
+      ],
+      "url": "/images/menu-book/halmit-dc83221bac94f1a6a2e0.webp",
+      "sha256": "dc83221bac94f1a6a2e07f150573925a11f5d962b8ac0d473e36b570048ae702",
+      "bytes": 13314,
+      "dimensions": [
+        388,
+        388
+      ]
+    },
+    {
+      "productId": "01b48917-ab64-4f40-98bf-2df1e4830a04",
+      "productName": "French Fries",
+      "bookName": "Frenc Fries",
+      "page": 12,
+      "xref": 1391,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        14,
+        234,
+        336,
+        472
+      ],
+      "url": "/images/menu-book/halmit-ab2d47cd4ca703354590.webp",
+      "sha256": "ab2d47cd4ca70335459054770ecc5aa9922186582ec22be4ea8e2d678ae6ddf1",
+      "bytes": 11700,
+      "dimensions": [
+        366,
+        366
+      ]
+    },
+    {
+      "productId": "20e8db12-30d2-4319-ad8a-c751e0fa931d",
+      "productName": "Tahu Cabe Garam",
+      "bookName": "Tahu Cabe Garam",
+      "page": 12,
+      "xref": 1402,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        23,
+        188,
+        282,
+        399
+      ],
+      "url": "/images/menu-book/halmit-e00dacf0abc96f7cfd32.webp",
+      "sha256": "e00dacf0abc96f7cfd3263d70099ebeea7ccae8a7d3351e3e6ecdfbe424094d2",
+      "bytes": 10714,
+      "dimensions": [
+        295,
+        295
+      ]
+    },
+    {
+      "productId": "6cd88a25-6e9f-4676-9d2a-53cc6ef9286e",
+      "productName": "Gyoza Goreng",
+      "bookName": "Gyoza Goreng",
+      "page": 12,
+      "xref": 1398,
+      "sourceDimensions": [
+        461,
+        308
+      ],
+      "alphaCrop": [
+        11,
+        7,
+        452,
+        300
+      ],
+      "url": "/images/menu-book/halmit-6c6e35b623439e749901.webp",
+      "sha256": "6c6e35b623439e749901e130279ace1edfeb4843938c2b387e537544d04e000c",
+      "bytes": 19858,
+      "dimensions": [
+        502,
+        502
+      ]
+    },
+    {
+      "productId": "d7ee7e7f-4987-496f-8fe5-d5fcde4039fd",
+      "productName": "French Toast",
+      "bookName": "Frenc Toast Brule",
+      "page": 12,
+      "xref": 1419,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        20,
+        168,
+        383,
+        434
+      ],
+      "url": "/images/menu-book/halmit-61c4114fc52876d88045.webp",
+      "sha256": "61c4114fc52876d88045253643f829f565b09081a425e6794379fca75c845595",
+      "bytes": 20974,
+      "dimensions": [
+        413,
+        413
+      ]
+    },
+    {
+      "productId": "0a84d33d-829f-41af-8d1e-d3d72b94e536",
+      "productName": "Pisang Caramel",
+      "bookName": "Pisang Goreng Caramel",
+      "page": 12,
+      "xref": 1424,
+      "sourceDimensions": [
+        384,
+        512
+      ],
+      "alphaCrop": [
+        0,
+        199,
+        350,
+        481
+      ],
+      "url": "/images/menu-book/halmit-44fabd839d43be3042f1.webp",
+      "sha256": "44fabd839d43be3042f1d7c8c09b5c9c84500c115f2f5ad9f993d8cfd25b4e71",
+      "bytes": 17556,
+      "dimensions": [
+        398,
+        398
+      ]
+    },
+    {
+      "productId": "69d70545-8c55-4064-b912-f03a3c64c253",
+      "productName": "Dubai Chewy",
+      "bookName": "Dubai Chewy Cookie",
+      "page": 13,
+      "xref": 1456,
+      "sourceDimensions": [
+        548,
+        731
+      ],
+      "alphaCrop": [
+        82,
+        204,
+        452,
+        505
+      ],
+      "url": "/images/menu-book/halmit-853261397bd28d792ad9.webp",
+      "sha256": "853261397bd28d792ad91b4e96816c36dbed00cf3a6c8a8ab5fcffd9ffd8d2e4",
+      "bytes": 15630,
+      "dimensions": [
+        421,
+        421
+      ]
+    },
+    {
+      "productId": "dbe39edd-01e2-453d-99c9-4e19a021aa35",
+      "productName": "Lemon Tea",
+      "bookName": "Lemon Tea",
+      "page": 14,
+      "xref": 1471,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        159,
+        260,
+        280,
+        501
+      ],
+      "url": "/images/menu-book/halmit-55aa9b1298796a8742fe.webp",
+      "sha256": "55aa9b1298796a8742fe814a2498610e0dea38f5c3fabda5146df0e9b88f1daf",
+      "bytes": 6004,
+      "dimensions": [
+        274,
+        274
+      ]
+    },
+    {
+      "productId": "d148429a-468c-41ad-9daa-1410aeef0d1c",
+      "productName": "Lychee Tea",
+      "bookName": "Es Teh Leci",
+      "page": 14,
+      "xref": 1481,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        159,
+        204,
+        276,
+        470
+      ],
+      "url": "/images/menu-book/halmit-c01b228ac9342abe6f1b.webp",
+      "sha256": "c01b228ac9342abe6f1b66cd0167db1ebc2dfce74dc08e14210e58fcebfcfb38",
+      "bytes": 7446,
+      "dimensions": [
+        303,
+        303
+      ]
+    },
+    {
+      "productId": "81430cea-75fc-48c2-a08c-5708a89c30db",
+      "productName": "Ice tea",
+      "bookName": "Es Teh Manis",
+      "page": 14,
+      "xref": 1476,
+      "sourceDimensions": [
+        326,
+        435
+      ],
+      "alphaCrop": [
+        91,
+        20,
+        236,
+        421
+      ],
+      "url": "/images/menu-book/halmit-2e6e12c6131fccb92d9c.webp",
+      "sha256": "2e6e12c6131fccb92d9cfcc51cb9f04e3c7bded5bc3b83a020c1328cd11c441d",
+      "bytes": 17838,
+      "dimensions": [
+        456,
+        456
+      ]
+    },
+    {
+      "productId": "8608c7fd-ad48-45ce-aae5-1a97b7992779",
+      "productName": "Lemon Grastea",
+      "bookName": "Lemongrastea",
+      "page": 14,
+      "xref": 1491,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        160,
+        209,
+        280,
+        476
+      ],
+      "url": "/images/menu-book/halmit-e65a6f848e332f163c36.webp",
+      "sha256": "e65a6f848e332f163c36c70d6555be7fd95d818363324d0d1f6f7b684cc535bc",
+      "bytes": 5766,
+      "dimensions": [
+        304,
+        304
+      ]
+    },
+    {
+      "productId": "045d3fcd-9289-442f-897b-8fc5906dfaf8",
+      "productName": "Teh Tawar",
+      "bookName": "Teh Tawar",
+      "page": 14,
+      "xref": 1486,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        159,
+        234,
+        280,
+        484
+      ],
+      "url": "/images/menu-book/halmit-7aa1304b32641a3873bd.webp",
+      "sha256": "7aa1304b32641a3873bde6b9169b314176e2a817c792d6f838295e55991c0368",
+      "bytes": 6916,
+      "dimensions": [
+        285,
+        285
+      ]
+    },
+    {
+      "productId": "fe07a100-3df7-4310-b1b6-fa281a3202f8",
+      "productName": "Nasi Daun Jeruk",
+      "bookName": "Nasi Daun Jeruk",
+      "page": 15,
+      "xref": 1507,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        63,
+        241,
+        362,
+        495
+      ],
+      "url": "/images/menu-book/halmit-66f2105dd59cbb7c2129.webp",
+      "sha256": "66f2105dd59cbb7c212915e72ea9736c7098d992a71f2a41ad3e0351f0851948",
+      "bytes": 13912,
+      "dimensions": [
+        340,
+        340
+      ]
+    },
+    {
+      "productId": "c41f92a9-790a-4f4f-afdc-fc0dbf3345ce",
+      "productName": "Nasi",
+      "bookName": "Nasi Putih",
+      "page": 15,
+      "xref": 1517,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        78,
+        291,
+        357,
+        486
+      ],
+      "url": "/images/menu-book/halmit-7699217611738d3c2199.webp",
+      "sha256": "7699217611738d3c21994d47e9748e08ec859cd653e936577cc1e12eacf0f81e",
+      "bytes": 12392,
+      "dimensions": [
+        318,
+        318
+      ]
+    },
+    {
+      "productId": "53770e4e-d21c-4c7b-b51b-321eb661c94f",
+      "productName": "Telur",
+      "bookName": "Telur Ceplok",
+      "page": 15,
+      "xref": 1512,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        67,
+        301,
+        361,
+        509
+      ],
+      "url": "/images/menu-book/halmit-7a4d6049554f52a8d3dc.webp",
+      "sha256": "7a4d6049554f52a8d3dc4f97a808c86f926b5f1010037e052898a9666a33cb26",
+      "bytes": 10176,
+      "dimensions": [
+        335,
+        335
+      ]
+    },
+    {
+      "productId": "989aeb67-d2e1-4adf-bd9a-548826f6fa6c",
+      "productName": "Tahu",
+      "bookName": "Tahu",
+      "page": 15,
+      "xref": 1527,
+      "sourceDimensions": [
+        543,
+        724
+      ],
+      "alphaCrop": [
+        124,
+        349,
+        399,
+        550
+      ],
+      "url": "/images/menu-book/halmit-4854033288b2582c1e0f.webp",
+      "sha256": "4854033288b2582c1e0fbaeca5eae74f1577f3fb098d8467d2b72ca1fc1c29cd",
+      "bytes": 11324,
+      "dimensions": [
+        313,
+        313
+      ]
+    },
+    {
+      "productId": "957af749-9516-4302-b2ee-607f5953030d",
+      "productName": "Air Mineral",
+      "bookName": "Air Mineral",
+      "page": 15,
+      "xref": 1522,
+      "sourceDimensions": [
+        435,
+        580
+      ],
+      "alphaCrop": [
+        169,
+        129,
+        259,
+        429
+      ],
+      "url": "/images/menu-book/halmit-ace5f5db1fe7d28b5bd0.webp",
+      "sha256": "ace5f5db1fe7d28b5bd0a0ca9aeac272fdfef0327be67e172d8ecadc77580587",
+      "bytes": 7856,
+      "dimensions": [
+        341,
+        341
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "name": "Dirty Latte",
+      "reason": "Buku tidak memiliki foto produk",
+      "bookName": "Dirty Latte"
+    },
+    {
+      "name": "Add On Capcay",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Add On Garlic Pakcoy",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Black Coffe Signature",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Cappucino",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Mint vanilla late",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Vanilla late",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Ayam Sambal Matah",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Beef Sambal Matah",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Cumi Cabe Garam",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Cumi Saos Padang",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Dori Sambal Matah",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Udang Cabe Garam",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Daun Jeruk Udang Saos Padang",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Ayam Bakar Manis",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Ayam Cabe Ijo",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Ayam Geprek",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Ayam Serundeng",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Ayam Teriyaki",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Bakar Rujak",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Daun Jeruk Beef Teriyaki",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Ayam Serundeng",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Ayam Teriyaki",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Nasi Dori Sambal Matah",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Berry Cloud Tea",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Berry Fun Blast",
+      "reason": "Tidak tercantum di buku"
+    },
+    {
+      "name": "Cireng Rujak",
+      "reason": "Tidak tercantum di buku"
+    }
+  ]
+}
