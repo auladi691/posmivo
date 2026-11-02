@@ -3,7 +3,7 @@
 ## 🚀 Rencana Fitur Mendatang (Disimpan 2 November 2026)
 1. **Dukungan QRIS Statis saat Offline**: Membuka izin pembayaran `qris_static` pada mesin transaksi offline tablet kasir Android, memisahkan rekap uang fisik laci kasir vs saldo rekening bank saat offline.
 2. **Pencatatan Saluran Pesanan Online (GoFood dan GrabFood saja)**:
-   * Status terbaru: kode `24d6ef1` sudah di main dan web/API live; verifikasi data, aset, dan browser lulus. APK pembaruan quote native/label cetak belum dibangun. Lihat [hasil rilis](ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md#verifikasi-rilis-live).
+   * Status terbaru: kode `24d6ef1` di main dan web/API live; APK signed 0.3.1/code 9 sudah dibuat untuk quote native dan label cetak. Berikutnya pasang sebagai update dan uji printer tablet fisik. [Verifikasi APK](APK_0_3_1_RELEASE_2026-11-02.md).
    * Harga sama dengan menu biasa. Client hanya membutuhkan penanda kanal; tanpa harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan.
    * Cakupan dikonfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk; tahap awal input manual dari aplikasi merchant, belum integrasi penerimaan pesanan otomatis.
    * Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
@@ -11,7 +11,7 @@
    * Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).
    * Cetak tiket Bar & Dapur dengan format dan penanda delivery khusus.
    * Pemotongan stok bahan baku resep (BOM) otomatis.
-3. **Strategi Pembaruan**: Kedua fitur akan disatukan dalam **satu siklus rilis tunggal (APK v0.3.1)** agar tidak perlu instalasi berulang.
+3. **Strategi Pembaruan terbaru**: APK 0.3.1 sudah dibuat untuk kanal GrabFood/GoFood sesuai permintaan pengguna. QRIS statis offline belum dikerjakan dan akan memerlukan rilis berikutnya; rencana lama menggabungkan keduanya di 0.3.1 tidak lagi berlaku.
 *Rincian lengkap*: [RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md](RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
 
 ---

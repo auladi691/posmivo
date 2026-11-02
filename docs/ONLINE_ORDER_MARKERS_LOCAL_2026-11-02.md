@@ -1,6 +1,6 @@
 # Penanda GoFood dan GrabFood: implementasi lokal
 
-Tanggal: 2 November 2026. Status terbaru: kode `24d6ef1` sudah di-push ke GitHub main dan web/API sudah aktif di produksi. APK baru belum dibangun. Data operasional live tidak direset atau diimpor.
+Tanggal: 2 November 2026. Status terbaru: kode `24d6ef1` sudah di-push ke GitHub main dan web/API sudah aktif di produksi. APK signed 0.3.1/code 9 telah dibangun setelah rilis web; [artefak dan verifikasi](APK_0_3_1_RELEASE_2026-11-02.md). Data operasional live tidak direset atau diimpor.
 
 ## Verifikasi rilis live
 

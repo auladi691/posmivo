@@ -1,3 +1,7 @@
+# APK 0.3.1 signed siap — 2 November 2026
+
+APK pembaruan GoFood/GrabFood native berhasil dibangun: package tetap `com.coffeeshop.pos`, code 9, empat ABI, server VPS produksi. Tanda tangan diverifikasi sama dengan 0.3.0; 65 tes native/typecheck lulus. File tersedia di Downloads dan Desktop sebagai `Halmit-POS-0.3.1.apk` (98.981.600 byte). Instal menimpa aplikasi lama tanpa uninstall. Tidak ada perangkat Android tersambung, jadi instalasi tablet dan printer fisik belum diuji. QRIS statis offline belum termasuk. [Artefak, hash, dan verifikasi](docs/APK_0_3_1_RELEASE_2026-11-02.md).
+
 # Penanda GrabFood/GoFood sudah live — 2 November 2026
 
 Kode `24d6ef1` di GitHub main dan web/API produksi. Pemilih satu baris telah disetujui, empat ikon berbeda, harga menu biasa. Build server lulus; baseline/hash source 24/24 cocok, HTTPS utama/health 200, 28 aset offline lulus hash. Data sebelum/sesudah sama: 126 produk, 158 bahan, 0 pesanan, 0 pembayaran, 138 mutasi. Backup privat tersedia; tanpa migrasi/reset/impor. Browser Owner live memverifikasi quote GoFood/GrabFood Rp7.000 tanpa mencatat transaksi; keranjang uji dikosongkan. APK lama perlu pembaruan quote native dan label ESC/POS; belum build APK. [Rincian rilis](docs/ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md#verifikasi-rilis-live).
