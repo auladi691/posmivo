@@ -3109,4 +3109,138 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       'Temperature coffee · Ice',
     );
   });
+  it('records both delivery channels at normal prices with stock, routed prints, reports and unchanged cash', async () => {
+    await call('POST', '/shifts', { openingCash: 100000 });
+    const currentShift = (await call('GET', '/shifts'))
+      .json()
+      .shifts.find((row: any) => !row.closed_at);
+    expect(currentShift).toBeDefined();
+    const beforeCash = (await call('GET', `/shifts/${currentShift.id}`)).json()
+      .summary.expectedCash;
+    const ing = await call('POST', '/ingredients', {
+      name: 'Online fixture ingredient',
+      baseUnit: 'g',
+      unitCost: 10,
+      initialQuantity: 100,
+    });
+    expect(ing.statusCode, ing.body).toBe(200);
+    const ingredientId = ing.json().id;
+    const productIds: string[] = [],
+      categoryIds: string[] = [];
+    for (const [name, price] of [
+      ['Online drink', 10000],
+      ['Online food', 20000],
+    ] as const) {
+      const category = await call('POST', '/categories', { name });
+      expect(category.statusCode, category.body).toBe(200);
+      categoryIds.push(category.json().id);
+      const menu = await call('POST', '/products', {
+        name,
+        price,
+        categoryId: category.json().id,
+      });
+      expect(menu.statusCode, menu.body).toBe(200);
+      productIds.push(menu.json().id);
+      const recipe = await call('PUT', `/products/${menu.json().id}/recipe`, {
+        items: [{ ingredientId, quantity: 1 }],
+      });
+      expect(recipe.statusCode, recipe.body).toBe(200);
+    }
+    const me = (await call('GET', '/auth/me')).json();
+    await db.client`update organizations set settings=settings || ${db.client.json({ productionPrintMode: 'stations', customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, barCategoryIds: [categoryIds[0]!], kitchenCategoryIds: [categoryIds[1]!] })}::jsonb where id=${me.organization.id}`;
+    const cart = {
+      items: productIds.map((productId) => ({ productId, quantity: 1 })),
+    };
+    const ordinary = (
+      await call('POST', '/sales/quote', { ...cart, orderType: 'takeaway' })
+    ).json();
+    for (const channel of ['gofood', 'grabfood']) {
+      const quote = await call('POST', '/sales/quote', {
+        ...cart,
+        orderType: channel,
+      });
+      expect(quote.statusCode, quote.body).toBe(200);
+      expect(quote.json().grandTotal).toBe(ordinary.grandTotal);
+      const key = randomUUID(),
+        orderId = randomUUID();
+      const payload = {
+        ...cart,
+        orderType: channel,
+        method: channel,
+        tendered: ordinary.grandTotal,
+        confirmed: true,
+        expectedTotal: ordinary.grandTotal,
+        deviceId: device,
+        transactionId: orderId,
+        createdAt: new Date().toISOString(),
+      };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const result = await call('POST', '/sales', payload, owner, key);
+        expect(result.statusCode, result.body).toBe(200);
+        expect(result.json().change).toBe(0);
+      }
+      const receipt = (await call('GET', `/sales/${orderId}/receipt`)).json();
+      expect(receipt.order.order_type).toBe(channel);
+      expect(receipt.payments).toHaveLength(1);
+      expect(receipt.payments[0].method).toBe(channel);
+      const jobs =
+        await db.client`select target,payload from print_jobs where order_id=${orderId}`;
+      expect(jobs.map((j) => j.target).sort()).toEqual([
+        'bar',
+        'customer',
+        'kitchen',
+      ]);
+      for (const target of ['bar', 'kitchen']) {
+        const job = jobs.find((j) => j.target === target)!;
+        expect(job.payload.itemIds).toHaveLength(1);
+      }
+      const day = new Date().toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Jakarta',
+      });
+      const report = await call(
+        'GET',
+        `/reports?from=${day}&to=${day}&method=${channel}`,
+      );
+      expect(report.statusCode, report.body).toBe(200);
+      expect(
+        report
+          .json()
+          .rows.some(
+            (row: any) => row.id === orderId && row.order_type === channel,
+          ),
+      ).toBe(true);
+      const csv = await call(
+        'GET',
+        `/reports?from=${day}&to=${day}&method=${channel}&format=csv`,
+      );
+      expect(csv.body).toContain(channel === 'gofood' ? 'GoFood' : 'GrabFood');
+    }
+    const stock =
+      await db.client`select sum(quantity) as balance from inventory_movements where ingredient_id=${ingredientId}`;
+    expect(Number(stock[0]!.balance)).toBe(96);
+    const after = (await call('GET', `/shifts/${currentShift.id}`)).json();
+    expect(after.summary.expectedCash).toBe(beforeCash);
+    expect(
+      after.payments.filter((row: any) =>
+        ['gofood', 'grabfood'].includes(row.method),
+      ),
+    ).toHaveLength(2);
+    const invalid = await call('POST', '/sales', {
+      ...cart,
+      orderType: 'gofood',
+      method: 'cash',
+      tendered: ordinary.grandTotal,
+      expectedTotal: ordinary.grandTotal,
+      deviceId: device,
+      transactionId: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    expect(invalid.statusCode).toBe(400);
+    const open = await call('POST', '/table-orders', {
+      ...cart,
+      orderType: 'grabfood',
+      deviceId: device,
+    });
+    expect(open.statusCode).toBe(400);
+  });
 });

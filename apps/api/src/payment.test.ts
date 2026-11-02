@@ -39,6 +39,50 @@ const mixed = (method = 'qris_static') => ({
   ],
 });
 describe('payment allocation', () => {
+  it.each(['gofood', 'grabfood'])(
+    'records %s separately from cash and rejects mismatched channels',
+    (method) => {
+      const input = parse({ method, tendered: 20000, confirmed: true });
+      const parts = preparePayments(req, input, 20000, settings, method);
+      expect(parts).toHaveLength(1);
+      expect(parts[0]).toMatchObject({
+        method,
+        amount: 20000,
+        tendered: 20000,
+        providerName: method === 'gofood' ? 'GoFood' : 'GrabFood',
+      });
+      expect(() =>
+        preparePayments(req, input, 20000, settings, 'takeaway'),
+      ).toThrow();
+      expect(() =>
+        preparePayments(
+          req,
+          input,
+          20000,
+          settings,
+          method === 'gofood' ? 'grabfood' : 'gofood',
+        ),
+      ).toThrow();
+      expect(() =>
+        preparePayments(
+          req,
+          parse({ method: 'cash', tendered: 20000 }),
+          20000,
+          settings,
+          method,
+        ),
+      ).toThrow();
+      expect(() =>
+        preparePayments(
+          req,
+          parse({ method, tendered: 20000 }),
+          20000,
+          settings,
+          method,
+        ),
+      ).toThrow();
+    },
+  );
   it.each(['qris_static', 'edc'])(
     'accepts cash plus %s with a provider snapshot',
     (method) => {

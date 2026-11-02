@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { orderTypeLabel } from '@pos/contracts';
 import { api, date, number, rupiah, type Row } from './lib';
 import { Modal } from './components';
 import { paymentSourceLabel } from './payment-options';
@@ -34,7 +35,7 @@ export function DashboardActivity({
               ? row.table_number
                 ? `Meja ${row.table_number}`
                 : 'Makan di sini'
-              : 'Bawa pulang';
+              : orderTypeLabel(row.order_type);
             const status =
               (
                 {
@@ -159,7 +160,7 @@ function ActivityDetail({
             <strong>
               {order.order_type === 'dine_in'
                 ? `Meja ${order.table_number || '—'}`
-                : 'Bawa pulang'}
+                : orderTypeLabel(order.order_type)}
             </strong>
             <span>
               {order.customer_name || 'Tanpa nama'} · {date(order.created_at)}

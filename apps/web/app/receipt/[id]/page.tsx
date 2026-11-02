@@ -4,7 +4,11 @@ import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
 import { brandTheme } from '../../brand-theme';
 import { paymentSourceLabel } from '../../payment-options';
-import { printTargetLabels, type PrintTarget } from '@pos/contracts';
+import {
+  orderTypeLabel,
+  printTargetLabels,
+  type PrintTarget,
+} from '@pos/contracts';
 import { useDirectPrint } from '../../direct-print';
 import {
   receiptItemsForTarget,
@@ -202,7 +206,7 @@ export default function Receipt({
             </>
           )}
           <br />
-          {o.order_type === 'dine_in' ? 'Makan di sini' : 'Bawa pulang'}
+          {orderTypeLabel(o.order_type)}
           {o.order_type === 'dine_in' && o.table_number && (
             <>
               <br />

@@ -725,6 +725,8 @@ export const badge = (value: string) => (
         cash: 'Tunai',
         qris_static: 'QRIS',
         edc: 'EDC',
+        gofood: 'GoFood',
+        grabfood: 'GrabFood',
         mixed: 'Gabungan',
       } as Record<string, string>
     )[value] ?? value}

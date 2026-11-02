@@ -3,9 +3,10 @@ import type { FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import { fail, feature, money, settingsSchema } from './core.js';
+import { isDeliveryOrder, orderTypeLabel } from '@pos/contracts';
 
 const paymentPart = z.object({
-  method: z.enum(['cash', 'qris_static', 'edc']),
+  method: z.enum(['cash', 'qris_static', 'edc', 'gofood', 'grabfood']),
   amount: money,
   tendered: money,
   accountId: z.string().uuid().optional(),
@@ -15,7 +16,7 @@ const paymentPart = z.object({
 
 // Legacy clients still submit one method; new clients send the allocation too.
 export const paymentFields = {
-  method: z.enum(['cash', 'qris_static', 'edc', 'mixed']),
+  method: z.enum(['cash', 'qris_static', 'edc', 'mixed', 'gofood', 'grabfood']),
   tendered: money,
   accountId: z.string().uuid().optional(),
   confirmed: z.boolean().default(false),
@@ -29,18 +30,30 @@ export function preparePayments(
   input: z.infer<typeof paymentInput>,
   total: number,
   settings: z.infer<typeof settingsSchema>,
+  orderType?: string,
 ) {
   if (input.method === 'mixed' && !input.payments)
     fail(400, 'Isi pembagian pembayaran.');
   const parts = input.payments ?? [
     {
       ...input,
-      method: input.method as 'cash' | 'qris_static' | 'edc',
+      method: input.method as
+        'cash' | 'qris_static' | 'edc' | 'gofood' | 'grabfood',
       amount: total,
       tendered: input.method === 'cash' ? input.tendered : total,
     },
   ];
   const mixed = parts.length === 2;
+  if (isDeliveryOrder(orderType)) {
+    if (
+      parts.length !== 1 ||
+      input.method !== orderType ||
+      parts[0]?.method !== orderType
+    )
+      fail(400, 'Pesanan online harus dicatat melalui mitra yang sesuai.');
+  } else if (parts.some((part) => isDeliveryOrder(part.method))) {
+    fail(400, 'Pembayaran mitra hanya untuk pesanan GrabFood atau GoFood.');
+  }
   if (
     (mixed &&
       (input.method !== 'mixed' ||
@@ -52,6 +65,11 @@ export function preparePayments(
   if (parts.reduce((sum, p) => sum + p.amount, 0) !== total)
     fail(400, 'Jumlah pembayaran harus sama dengan total tagihan.');
   return parts.map((part) => {
+    if (isDeliveryOrder(part.method)) {
+      if (!part.confirmed || part.tendered !== part.amount || part.accountId)
+        fail(400, 'Konfirmasi pesanan dan nominal pembayaran mitra.');
+      return { ...part, providerName: orderTypeLabel(part.method) };
+    }
     if (part.method !== 'edc') feature(req, `payments.${part.method}`);
     let providerName = '';
     if (part.method === 'cash') {

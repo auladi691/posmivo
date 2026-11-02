@@ -2103,6 +2103,19 @@ dialog[open]::backdrop {
   outline: 1px solid var(--primary);
   outline-offset: -1px;
 }
+.onlineOrderConfirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.onlineOrderConfirmation p,
+.onlineOrderConfirmation h3 {
+  margin: 0;
+}
 .cartLines {
   flex: 1 1 0;
   min-height: 0;
@@ -4132,6 +4145,9 @@ dialog[open]::backdrop {
 .paymentDialog {
   width: min(1024px, calc(100vw - 32px));
   height: min(90dvh, 860px);
+}
+.paymentDialog.onlineOrderDialog {
+  height: min(70dvh, 520px);
 }
 .paymentDialog .modalBody {
   display: flex;

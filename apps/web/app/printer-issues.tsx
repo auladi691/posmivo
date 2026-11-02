@@ -1,6 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
-import { printTargetLabels, type PrintTarget } from '@pos/contracts';
+import {
+  orderTypeLabel,
+  printTargetLabels,
+  type PrintTarget,
+} from '@pos/contracts';
 import { Modal } from './components';
 import { StatusIcon, useFeedback } from './feedback';
 import { ErrorLine, useData } from './page';
@@ -75,8 +79,8 @@ function orderLabel(job: Row) {
   const service =
     job.order_type === 'dine_in'
       ? `Meja ${job.table_number || '—'}`
-      : job.order_type === 'takeaway'
-        ? 'Bawa pulang'
+      : job.order_type
+        ? orderTypeLabel(job.order_type)
         : 'Pesanan sebelumnya';
   return job.customer_name ? `${service} · ${job.customer_name}` : service;
 }

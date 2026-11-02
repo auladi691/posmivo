@@ -1,5 +1,11 @@
 import { z } from 'zod';
 export {
+  orderTypeSchema,
+  orderTypeLabels,
+  orderTypeLabel,
+  isDeliveryOrder,
+} from './order-channels.js';
+export {
   printTargets,
   printerStations,
   printTargetLabels,

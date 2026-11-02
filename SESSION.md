@@ -1,8 +1,14 @@
+# Penanda GrabFood/GoFood tersedia di lokal — 2 November 2026
+
+Implementasi lokal sesuai kebutuhan terbaru client: harga biasa, penanda GoFood/GrabFood, konfirmasi pesanan merchant, pembayaran mitra terpisah dari tunai, label Pesanan/struk/laporan serta sumber cetak Android. 106 API / 154 web / 65 native / 53 contracts tes lulus, build API/web dan TypeScript lulus. Browser tablet lokal diperiksa; tidak membuat transaksi uji pada data operasional. Belum commit/push/live atau APK baru; QRIS statis offline masih rencana. [Rincian](docs/ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md).
+
 # Roadmap tersimpan: QRIS statis offline & saluran online delivery — 2 November 2026
+
+Penyederhanaan terbaru dari Pemilik: harga GrabFood/GoFood sama dengan harga menu biasa; client hanya membutuhkan penanda pesanan online. Tidak membuat harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan. Pembayaran mitra tetap dibedakan dari uang tunai laci. Ini pembaruan rencana saja, belum implementasi/live.
 
 Rencana pengembangan masa depan telah didokumentasikan dan disimpan tanpa membuat perubahan kode aplikasi:
 1. Izin pembayaran QRIS Statis manual pada mode offline tablet Android.
-2. Penambahan saluran pesanan online GoFood, GrabFood, ShopeeFood (input nomor order/nama driver, metode bayar piutang non-laci, tiket dapur/bar berformat delivery, dan pemotongan stok otomatis).
+2. Penambahan saluran pesanan online hanya GoFood (Gojek) dan GrabFood, sesuai konfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk. Tahap awal pencatatan manual dari aplikasi merchant (input nomor order/nama driver, metode bayar piutang non-laci, tiket dapur/bar berformat delivery, dan pemotongan stok otomatis), belum penerimaan pesanan otomatis melalui integrasi API.
 3. Kedua fitur direncanakan dirilis bersamaan dalam satu siklus pembaruan (APK v0.3.1). [Rincian rencana](docs/RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
 
 # Mode operasional offline — checkpoint 2 November 2026

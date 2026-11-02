@@ -9,6 +9,7 @@ import {
   maxTableCount,
   printerStations,
   printTargetLabels,
+  orderTypeLabel,
   type PrintTarget,
 } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
@@ -203,6 +204,8 @@ export function Reports() {
               <option value="cash">Tunai</option>
               <option value="qris_static">QRIS</option>
               <option value="edc">EDC</option>
+              <option value="gofood">GoFood</option>
+              <option value="grabfood">GrabFood</option>
             </SelectControl>
           </label>
           <button type="submit" className="primary">
@@ -299,7 +302,7 @@ export function Reports() {
                       <h2>Sumber pembayaran</h2>
                       <p className="muted">
                         Uang yang diterima dari tagihan lunas, dipisahkan
-                        menurut tunai, akun QRIS, dan EDC.
+                        menurut tunai, akun QRIS, EDC, dan mitra GrabFood/GoFood. Nilai mitra adalah nilai pesanan, bukan dana bersih yang sudah cair.
                       </p>
                     </div>
                   </div>
@@ -450,6 +453,7 @@ export function Reports() {
                 columns={[
                   { label: 'Nomor', render: (r) => r.order_number },
                   { label: 'Waktu', render: (r) => date(r.created_at) },
+                  { label: 'Jenis pesanan', render: (r) => orderTypeLabel(r.order_type) },
                   {
                     label: 'Atas nama',
                     render: (r) => r.customer_name || 'Tanpa nama',

@@ -10,6 +10,8 @@ import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,
   type FulfillmentStatus,
+  isDeliveryOrder,
+  orderTypeLabel,
 } from '@pos/contracts';
 import { api, date, number, resolveProductImage, Row, rupiah } from './lib';
 import { ProductImage } from './product-image';
@@ -18,6 +20,7 @@ import { ErrorLine, Form, Heading, useApp, useData } from './page';
 import { SummaryCard } from './summary-card';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
+import { OrderTypePicker } from './order-type-picker';
 import { OpenBills } from './open-bills';
 import billStyles from './open-bills.module.css';
 import { shiftOpenedOnEarlierDay } from './shift-status';
@@ -587,8 +590,12 @@ export function Cashier() {
       return;
     }
     if (!cart.length || busy || discountError) return;
+    if (isDeliveryOrder(orderType) && !navigator.onLine) {
+      setMessage('Sambungkan internet untuk mencatat pesanan GrabFood/GoFood.');
+      return;
+    }
     if (!orderType) {
-      setMessage('Pilih Makan di sini atau Bawa pulang terlebih dahulu.');
+      setMessage('Pilih jenis pesanan terlebih dahulu.');
       return;
     }
     if (orderType === 'dine_in' && !tableNumber.trim()) {
@@ -624,7 +631,7 @@ export function Cashier() {
     }
     if (!cart.length || busy || discountError) return;
     if (!orderType) {
-      setMessage('Pilih Makan di sini atau Bawa pulang terlebih dahulu.');
+      setMessage('Pilih jenis pesanan terlebih dahulu.');
       return;
     }
     if (orderType === 'dine_in' && !tableNumber.trim()) {
@@ -714,8 +721,12 @@ export function Cashier() {
     setCheckout(true);
   }
   function paymentFeedback(result: Row) {
+    const channel =
+      tablePayment?.order_type ?? pending?.body.orderType ?? orderType;
     notify(
-      `${result.syncPending ? 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. ' : ''}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
+      isDeliveryOrder(channel)
+        ? `Pesanan ${orderTypeLabel(channel)} tercatat. Pembayaran melalui mitra.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`
+        : `${result.syncPending ? 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. ' : ''}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
       'success',
       has('receipts')
         ? {
@@ -1412,30 +1423,15 @@ export function Cashier() {
             <h2>Pesanan baru</h2>
             <span>{cart.reduce((n, c) => n + c.quantity, 0)} item</span>
           </div>
-          <div className="orderTypes">
-            {[
-              ['dine_in', 'Makan di sini'],
-              ['takeaway', 'Bawa pulang'],
-            ].map(([v, t]) => (
-              <button
-                disabled={!!pending}
-                aria-pressed={orderType === v}
-                className={orderType === v ? 'selected' : ''}
-                key={v}
-                onClick={() => {
-                  setOrderType(v!);
-                  if (v === 'takeaway') setTableNumber('');
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {!orderType && (
-            <p className="orderTypeHint">
-              Pilih jenis pesanan sebelum menyimpan atau membayar.
-            </p>
-          )}
+          <OrderTypePicker
+            value={orderType}
+            disabled={!!pending}
+            allowDelivery={!isWaiter}
+            onChange={(value) => {
+              setOrderType(value);
+              if (value !== 'dine_in') setTableNumber('');
+            }}
+          />
           {orderType === 'dine_in' && (
             <DineInPicker
               tableNumber={tableNumber}
@@ -1706,7 +1702,9 @@ export function Cashier() {
                       ? 'Kirim pesanan'
                       : orderType === 'dine_in'
                         ? 'Simpan ke tagihan meja'
-                        : 'Periksa & bayar'}
+                        : isDeliveryOrder(orderType)
+                          ? 'Periksa pesanan online'
+                          : 'Periksa & bayar'}
               </button>
             </div>
           )}
@@ -1853,9 +1851,17 @@ export function Cashier() {
                 ? tablePayment.table_number
                   ? `Bayar Meja ${tablePayment.table_number}`
                   : 'Bayar pesanan bawa pulang'
-                : 'Terima pembayaran'
+                : isDeliveryOrder(orderType)
+                  ? 'Periksa pesanan online'
+                  : 'Terima pembayaran'
           }
-          className={pending ? 'paymentDialog pendingDialog' : 'paymentDialog'}
+          className={
+            pending
+              ? 'paymentDialog pendingDialog'
+              : isDeliveryOrder(orderType)
+                ? 'paymentDialog onlineOrderDialog'
+                : 'paymentDialog'
+          }
           onClose={() => {
             if (!busy) {
               setCheckout(false);
@@ -1907,7 +1913,7 @@ export function Cashier() {
                   <h3>
                     {(tablePayment?.order_type ?? orderType) === 'dine_in'
                       ? `Meja ${tablePayment?.table_number ?? tableNumber}`
-                      : 'Bawa pulang'}
+                      : orderTypeLabel(tablePayment?.order_type ?? orderType)}
                   </h3>
                   {(tablePayment?.customer_name || customerName) && (
                     <p className="muted">
@@ -2017,53 +2023,83 @@ export function Cashier() {
                     )}
                   </div>
                 </aside>
-                <PaymentForm
-                  orderId={tablePayment?.id}
-                  key={
-                    tablePayment
-                      ? `${tablePayment.id}-${tablePayment.paid_total ?? 0}`
-                      : 'cart-checkout'
-                  }
-                  total={quote.grandTotal}
-                  paidTotal={
-                    tablePayment ? Number(tablePayment.paid_total ?? 0) : 0
-                  }
-                  allowSplit={!pending}
-                  existingPayments={
-                    tablePayment ? (tablePayment.payments ?? []) : []
-                  }
-                  splitItems={
-                    tablePayment
-                      ? (tablePayment.items ?? []).map((item: Row) => ({
-                          id: item.id,
-                          name: item.product_name_snapshot,
-                          quantity: Number(item.quantity),
-                          paidQuantity: Number(item.paid_quantity ?? 0),
-                          unitPrice: Number(item.unit_price),
-                          note: item.note ?? '',
-                        }))
-                      : cart.map((c, idx) => ({
-                          id: `cart-${idx}`,
-                          name: c.product.name,
-                          quantity: c.quantity,
-                          paidQuantity: 0,
-                          unitPrice:
-                            Number(c.product.price) +
-                            c.options.reduce(
-                              (sum: number, o: Row) => sum + Number(o.price),
-                              0,
-                            ),
-                          note: c.note ?? '',
-                        }))
-                  }
-                  qrisLabel={me.organization.settings.qrisLabel}
-                  qrisUrl={me.organization.settings.qrisImageUrl}
-                  accounts={me.organization.settings.paymentAccounts ?? []}
-                  hasCash={has('payments.cash')}
-                  hasQris={has('payments.qris_static')}
-                  pay={pay}
-                  busy={busy}
-                />
+                {isDeliveryOrder(tablePayment?.order_type ?? orderType) ? (
+                  <div className="onlineOrderConfirmation">
+                    <h3>
+                      Catat pesanan{' '}
+                      {orderTypeLabel(tablePayment?.order_type ?? orderType)}
+                    </h3>
+                    <p className="muted">
+                      Pastikan pesanan sudah diterima di aplikasi merchant.
+                      Harga mengikuti menu biasa.
+                    </p>
+                    <p>
+                      Pembayaran melalui mitra dicatat terpisah dari uang tunai
+                      laci.
+                    </p>
+                    <button
+                      className="primary full"
+                      disabled={busy}
+                      onClick={() =>
+                        void pay({
+                          method: tablePayment?.order_type ?? orderType,
+                          tendered: quote.grandTotal,
+                          confirmed: 'on',
+                        })
+                      }
+                    >
+                      {busy ? 'Menyimpan…' : 'Konfirmasi & simpan pesanan'}
+                    </button>
+                  </div>
+                ) : (
+                  <PaymentForm
+                    orderId={tablePayment?.id}
+                    key={
+                      tablePayment
+                        ? `${tablePayment.id}-${tablePayment.paid_total ?? 0}`
+                        : 'cart-checkout'
+                    }
+                    total={quote.grandTotal}
+                    paidTotal={
+                      tablePayment ? Number(tablePayment.paid_total ?? 0) : 0
+                    }
+                    allowSplit={!pending}
+                    existingPayments={
+                      tablePayment ? (tablePayment.payments ?? []) : []
+                    }
+                    splitItems={
+                      tablePayment
+                        ? (tablePayment.items ?? []).map((item: Row) => ({
+                            id: item.id,
+                            name: item.product_name_snapshot,
+                            quantity: Number(item.quantity),
+                            paidQuantity: Number(item.paid_quantity ?? 0),
+                            unitPrice: Number(item.unit_price),
+                            note: item.note ?? '',
+                          }))
+                        : cart.map((c, idx) => ({
+                            id: `cart-${idx}`,
+                            name: c.product.name,
+                            quantity: c.quantity,
+                            paidQuantity: 0,
+                            unitPrice:
+                              Number(c.product.price) +
+                              c.options.reduce(
+                                (sum: number, o: Row) => sum + Number(o.price),
+                                0,
+                              ),
+                            note: c.note ?? '',
+                          }))
+                    }
+                    qrisLabel={me.organization.settings.qrisLabel}
+                    qrisUrl={me.organization.settings.qrisImageUrl}
+                    accounts={me.organization.settings.paymentAccounts ?? []}
+                    hasCash={has('payments.cash')}
+                    hasQris={has('payments.qris_static')}
+                    pay={pay}
+                    busy={busy}
+                  />
+                )}
               </div>
             )
           )}
@@ -2231,12 +2267,13 @@ export function Orders() {
                     <h2>
                       {order.table_number
                         ? `Meja ${order.table_number}`
-                        : order.customer_name || 'Bawa pulang'}
+                        : order.customer_name ||
+                          orderTypeLabel(order.order_type)}
                     </h2>
                     <p>
                       {order.table_number
                         ? order.customer_name || 'Tanpa nama'
-                        : 'Bawa pulang'}{' '}
+                        : orderTypeLabel(order.order_type)}{' '}
                       · {date(order.created_at)}
                     </p>
                   </div>
@@ -2286,7 +2323,9 @@ export function Orders() {
               render: (o) => (
                 <div className="orderCellMain">
                   <strong>
-                    {o.table_number ? `Meja ${o.table_number}` : 'Bawa pulang'}{' '}
+                    {o.table_number
+                      ? `Meja ${o.table_number}`
+                      : orderTypeLabel(o.order_type)}{' '}
                     · {o.customer_name || 'Tanpa nama'}
                   </strong>
                   <small className="cellSub">
@@ -2345,7 +2384,7 @@ export function Orders() {
                 <p className="muted">
                   {detailData.order.order_type === 'dine_in'
                     ? `Makan di sini · Meja ${detailData.order.table_number} · ${detailData.order.guest_count} tamu`
-                    : 'Bawa pulang'}
+                    : orderTypeLabel(detailData.order.order_type)}
                   {detailData.order.note && ` · ${detailData.order.note}`}
                 </p>
                 {detailData.order.customer_name && (

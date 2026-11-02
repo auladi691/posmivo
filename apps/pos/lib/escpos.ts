@@ -1,5 +1,9 @@
 export type EscPosRow = Record<string, any>;
-import { printTargetLabels, type PrintTarget } from '@pos/contracts';
+import {
+  orderTypeLabel,
+  printTargetLabels,
+  type PrintTarget,
+} from '@pos/contracts';
 export type EscPosTarget = PrintTarget;
 
 const clean = (value: unknown) =>
@@ -145,7 +149,7 @@ export function buildEscPosDocument(options: {
       bold(true);
       add(`MEJA ${order.table_number} / ${order.guest_count} TAMU`);
       bold(false);
-    } else add('BAWA PULANG');
+    } else add(orderTypeLabel(order.order_type).toUpperCase());
     if (order.customer_name)
       wrap(`Pelanggan: ${order.customer_name}`, width).forEach(add);
     align(0);

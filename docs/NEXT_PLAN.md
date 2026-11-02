@@ -2,7 +2,10 @@
 
 ## 🚀 Rencana Fitur Mendatang (Disimpan 2 November 2026)
 1. **Dukungan QRIS Statis saat Offline**: Membuka izin pembayaran `qris_static` pada mesin transaksi offline tablet kasir Android, memisahkan rekap uang fisik laci kasir vs saldo rekening bank saat offline.
-2. **Integrasi Saluran Pesanan Online (GoFood, GrabFood, ShopeeFood)**:
+2. **Pencatatan Saluran Pesanan Online (GoFood dan GrabFood saja)**:
+   * Status terbaru: implementasi lokal dan pengujian selesai; belum push/live/APK. Lihat [hasil implementasi lokal](ONLINE_ORDER_MARKERS_LOCAL_2026-11-02.md). Berikutnya review pengguna, lalu rilis jika diminta.
+   * Harga sama dengan menu biasa. Client hanya membutuhkan penanda kanal; tanpa harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan.
+   * Cakupan dikonfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk; tahap awal input manual dari aplikasi merchant, belum integrasi penerimaan pesanan otomatis.
    * Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
    * Input nomor order / nama driver menggantikan nomor meja.
    * Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).

@@ -3,11 +3,14 @@ import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { csvCell, fail, feature, id, permission } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
+import { orderTypeLabel } from '@pos/contracts';
 const filters = z
   .object({
     from: z.string().date(),
     to: z.string().date(),
-    method: z.enum(['cash', 'qris_static', 'edc']).optional(),
+    method: z
+      .enum(['cash', 'qris_static', 'edc', 'gofood', 'grabfood'])
+      .optional(),
     cashierId: id.optional(),
     format: z.enum(['json', 'csv', 'xlsx']).default('json'),
   })
@@ -36,6 +39,8 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
               when nullif(p.provider_name,'') is null then 'EDC'
               when lower(p.provider_name) like 'edc%' then p.provider_name
               else 'EDC ' || p.provider_name end
+            when p.method='gofood' then 'GoFood'
+            when p.method='grabfood' then 'GrabFood'
             else p.method
           end as source
           from payments p where p.order_id=o.id
@@ -169,15 +174,15 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
             String(row[key])
           ] ?? row[key])
         : key === 'order_type'
-          ? row[key] === 'dine_in'
-            ? 'Makan di sini'
-            : 'Bawa pulang'
+          ? orderTypeLabel(row[key])
           : key === 'method'
             ? ({
                 cash: 'Tunai',
                 qris_static: 'QRIS',
                 edc: 'EDC',
                 mixed: 'Campuran',
+                gofood: 'GoFood',
+                grabfood: 'GrabFood',
               }[String(row[key])] ?? row[key])
             : columns.indexOf(key) >= 9
               ? Number(row[key])

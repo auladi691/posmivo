@@ -10,6 +10,8 @@ export const paymentLabels: Record<string, string> = {
   qris_static: 'QRIS',
   edc: 'EDC',
   mixed: 'Gabungan',
+  gofood: 'GoFood',
+  grabfood: 'GrabFood',
 };
 
 export function paymentSourceLabel(method: string, provider = '') {

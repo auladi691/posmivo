@@ -6,6 +6,8 @@ import {
   nextFulfillmentStatus,
   availablePrintTargets,
   type FulfillmentStatus,
+  orderTypeSchema,
+  isDeliveryOrder,
 } from '@pos/contracts';
 import { z } from 'zod';
 import {
@@ -50,7 +52,7 @@ const cartSchema = z.object({
   discountLabel: z.string().trim().max(80).default(''),
   discountType: z.enum(['', 'fixed', 'percent']).default(''),
   discountValue: z.number().min(0).max(100_000_000).default(0),
-  orderType: z.enum(['dine_in', 'takeaway']).default('takeaway'),
+  orderType: orderTypeSchema.default('takeaway'),
   tableNumber: z.string().trim().max(24).default(''),
   customerName: z.string().trim().max(120).default(''),
   note: z.string().max(500).default(''),
@@ -552,6 +554,11 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       typeof req.body === 'object' && req.body !== null
         ? (req.body as Record<string, unknown>)
         : {};
+    if (isDeliveryOrder(rawBody.orderType))
+      fail(
+        400,
+        'Pesanan GrabFood/GoFood dicatat langsung melalui pembayaran mitra di kasir.',
+      );
     const d = tableOrderSchema.parse({
       ...rawBody,
       orderType: rawBody.orderType === 'takeaway' ? 'takeaway' : 'dine_in',
@@ -761,7 +768,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         name: organization!.name,
         ...organization!.settings,
       });
-      const parts = preparePayments(req, d, amountToPay, settings);
+      const parts = preparePayments(
+        req,
+        d,
+        amountToPay,
+        settings,
+        order.order_type,
+      );
       const change = await savePayments(tx, req, order.id, parts, {
         splitMode: d.splitMode,
         splitNote,
@@ -1106,7 +1119,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const q = await quote(tx, req, d);
       if (q.grandTotal !== d.expectedTotal)
         fail(409, 'Harga berubah. Periksa ulang total pesanan.');
-      const parts = preparePayments(req, d, q.grandTotal, q.settings);
+      const parts = preparePayments(
+        req,
+        d,
+        q.grandTotal,
+        q.settings,
+        d.orderType,
+      );
       const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
       await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
       const ticketItemIds = await insertOrderItems(

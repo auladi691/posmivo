@@ -127,6 +127,42 @@ function cart(state: OfflineState, quantity = 1) {
   };
 }
 describe('offline financial reducer', () => {
+  it.each(['gofood', 'grabfood'])(
+    'quotes %s at normal prices but never silently records it as offline cash',
+    (channel) => {
+      const state = opened(),
+        original = structuredClone(state);
+      const data = { ...cart(state), orderType: channel, tableNumber: '' };
+      const q = offlineQuote(state, data, '2026-11-01T01:00:00Z');
+      expect(q.grandTotal).toBe(
+        offlineQuote(
+          state,
+          { ...data, orderType: 'takeaway' },
+          '2026-11-01T01:00:00Z',
+        ).grandTotal,
+      );
+      for (const path of ['/sales', '/table-orders']) {
+        expect(() =>
+          applyOfflineEvent(
+            state,
+            event(
+              state,
+              path,
+              {
+                ...data,
+                transactionId: randomUUID(),
+                expectedTotal: q.grandTotal,
+                method: 'cash',
+                tendered: q.grandTotal,
+              },
+              path === '/sales' ? 2 : 1,
+            ),
+          ),
+        ).toThrow('memerlukan koneksi internet');
+      }
+      expect(state).toEqual(original);
+    },
+  );
   it('does not mutate the saved state before a successful commit', () => {
     const state = opened(),
       original = structuredClone(state),

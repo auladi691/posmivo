@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { orderTypeSchema, isDeliveryOrder } from './order-channels.js';
 import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,
@@ -30,7 +31,7 @@ export const offlineCartSchema = z.object({
   discountLabel: z.string().trim().max(80).default(''),
   discountType: z.enum(['', 'fixed', 'percent']).default(''),
   discountValue: z.number().finite().min(0).max(100_000_000).default(0),
-  orderType: z.enum(['dine_in', 'takeaway']).default('takeaway'),
+  orderType: orderTypeSchema.default('takeaway'),
   tableNumber: z.string().trim().max(24).default(''),
   guestCount: z.number().int().min(1).max(99).default(1),
   customerName: z.string().trim().max(120).default(''),
@@ -575,6 +576,11 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
     const shift = requireShift(),
       data = offlineCartSchema.parse(body),
       q = offlineQuote(state, data, now);
+    if (isDeliveryOrder(data.orderType))
+      reject(
+        'Pesanan GrabFood/GoFood memerlukan koneksi internet dan pembayaran mitra.',
+        400,
+      );
     if (event.entityIds.length !== q.lines.length + (direct ? 1 : 0))
       reject('Nomor item transaksi tidak lengkap.', 400);
     let order =
@@ -849,6 +855,11 @@ function cashPayment(
   key: string,
 ) {
   permit(state, 'sales.create');
+  if (isDeliveryOrder(order.order_type))
+    reject(
+      'Pesanan GrabFood/GoFood memerlukan koneksi internet dan pembayaran mitra.',
+      400,
+    );
   feature(state, 'payments.cash');
   if (
     raw.method !== 'cash' ||

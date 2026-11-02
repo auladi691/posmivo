@@ -2,6 +2,45 @@ import { describe, expect, it } from 'vitest';
 import { buildEscPosDocument } from './escpos';
 
 describe('dokumen ESC/POS', () => {
+  it.each(['gofood', 'grabfood'])(
+    'marks customer, bar and kitchen tickets as %s',
+    (channel) => {
+      for (const target of ['customer', 'bar', 'kitchen'] as const) {
+        const bytes = buildEscPosDocument({
+          target,
+          paperWidth: 58,
+          job: { kind: 'receipt' },
+          receipt: {
+            order: {
+              order_type: channel,
+              order_number: 'K-ONLINE',
+              created_at: '2026-11-02T12:00:00Z',
+              grand_total: 10000,
+              receipt_settings: { name: 'HALMIT' },
+            },
+            items: [
+              {
+                quantity: 1,
+                product_name_snapshot: 'Test menu',
+                line_total: 10000,
+              },
+            ],
+            payments: [
+              {
+                method: channel,
+                provider_name: channel === 'gofood' ? 'GoFood' : 'GrabFood',
+                amount: 10000,
+                tendered: 10000,
+              },
+            ],
+          },
+        });
+        const text = String.fromCharCode(...bytes);
+        expect(text).toContain(channel.toUpperCase());
+        expect(text).not.toContain('BAWA PULANG');
+      }
+    },
+  );
   it('prints a partial payment with its own amount and remaining balance', () => {
     const bytes = buildEscPosDocument({
       target: 'customer',

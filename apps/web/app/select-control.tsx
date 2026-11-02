@@ -46,8 +46,11 @@ export function SelectControl({
   onChange,
   value,
   defaultValue,
+  renderChoice,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  renderChoice?: (value: string, label: ReactNode) => ReactNode;
+}) {
   const generated = useId();
   const id = props.id ?? generated;
   const options = choices(children);
@@ -192,8 +195,14 @@ export function SelectControl({
         }}
       >
         <span>
-          {options.find((option) => option.value === selected)?.label ??
-            options[0]?.label}
+          {renderChoice
+            ? renderChoice(
+                selected,
+                options.find((option) => option.value === selected)?.label ??
+                  options[0]?.label,
+              )
+            : (options.find((option) => option.value === selected)?.label ??
+              options[0]?.label)}
         </span>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m7 10 5 5 5-5" />
@@ -264,7 +273,11 @@ export function SelectControl({
                 close(true);
               }}
             >
-              <span>{option.label}</span>
+              <span>
+                {renderChoice
+                  ? renderChoice(option.value, option.label)
+                  : option.label}
+              </span>
               {option.value === selected && <span aria-hidden="true">✓</span>}
             </button>
           ))}
