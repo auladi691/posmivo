@@ -1,43 +1,62 @@
 # Resep dari pengguna - 2 November 2026
 
-## V60 Japanese - sudah diterapkan di live
+Status: ketiga resep sudah diterapkan dan diverifikasi di live.
 
-Hasil resep: 1 porsi. Single Origin (Arabica): 15 gram. Menggunakan bahan existing yang aktif dan satuannya gram. Resep aktif versi 1 dibuat tanpa mengubah harga, foto, kategori, atau stok bahan. Tidak menambahkan air, es, atau kemasan yang tidak disebutkan pengguna.
+## V60 Japanese
 
-Validasi: menu dan bahan dicocokkan berdasarkan ID tenant; menolak jika resep aktif sudah ditambahkan sejak pemeriksaan. Hasil query pasca-commit menunjukkan jumlah 15,0000 g, yield 1, versi 1. Backup penuh database tersimpan privat sebelum perubahan. Audit event recipe.client_provided.
+Resep aktif versi 1, hasil 1 porsi: Single Origin (Arabica) 15 gram. Tidak menambahkan air/es/kemasan yang tidak diberikan pengguna.
 
-## Red Candy - menunggu kepastian padanan/satuan
+## Red Candy
 
-Takaran asli pengguna:
+Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Halmit Literan dihitung per 1 botol/menu literan.
 
-| Bahan | Takaran yang diberikan |
+| Bahan persediaan | Takaran |
 | --- | --- |
-| Juice cranberry | 100 ml |
-| Syrup mint | 10 ml |
-| Zoda | 100 (satuan belum disebut; Air Soda (Zoda) existing memakai ml) |
-| Transwhip | 20 ml |
-| UHT | 10 ml |
-| Syrup caramel | 5 (satuan belum disebut) |
+| Juice Cranberry | 100 ml |
+| Mojito Mint | 10 g |
+| Air Soda (Zoda) | 100 ml |
+| Transwhip Cream | 20 ml |
+| Omela UHT | 10 ml |
+| Syrup Caramel | 5 g |
 
-Padanan yang sudah jelas: Juice Cranberry (ml), Air Soda (Zoda) (ml), Transwhip Cream (ml). Perlu konfirmasi: syrup mint apakah Mojito Mint (existing gram); Syrup Caramel existing gram; UHT apakah Omela UHT. Belum membuat resep aktif parsial atau menambahkan konversi gram/ml berdasarkan dugaan.
+## Kopi Halmit Literan
 
-## Kopi Halmit Literan - menunggu kepastian padanan/satuan
+Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Halmit Literan dihitung per 1 botol/menu literan.
 
-| Bahan | Takaran yang diberikan |
+| Bahan persediaan | Takaran |
 | --- | --- |
-| Milk UHT | 400 ml |
-| Creamer | 200 gr |
-| Whipcream (ditulis Whifcream) | 150 gt (perlu konfirmasi gram) |
-| Brown sugar | 130 ml |
+| Omela UHT | 400 ml |
+| Creamer | 200 g |
+| Transwhip Cream | 150 ml |
+| Gula Aren | 130 g |
 | Espresso | 230 ml |
 
-Padanan jelas: Creamer (g), Espresso (ml). Perlu konfirmasi: UHT apakah Omela UHT; Whipcream apakah Transwhip Cream yang memakai ml atau bahan terpisah gram; Brown sugar apakah Gula Aren yang memakai gram atau bahan cair terpisah. Tidak mengubah satuan master bahan existing karena dapat memengaruhi seluruh resep dan saldo persediaan.
+## Konfirmasi pengguna
 
-## Langkah berikutnya
+- Syrup mint dipadankan dengan Mojito Mint; UHT dengan Omela UHT; brown sugar dengan Gula Aren; whipcream dengan Transwhip Cream.
+- Pengguna secara eksplisit menyetujui takaran akhir: Mojito Mint 10 g, Syrup Caramel 5 g, Gula Aren 130 g, dan Transwhip Cream untuk Kopi Literan 150 ml. Ini merupakan takaran resep yang disetujui, bukan konversi fisik umum 1 ml = 1 gram. Zoda dicatat 100 ml.
+- Tidak mengubah satuan master bahan, harga pokok, saldo stok, harga jual, foto, atau kategori menu.
 
-1. Tunggu jawaban pengguna terkait padanan bahan dan satuan/konversi, termasuk takaran caramel dan whipcream.
-2. Baca ulang resep live agar tidak menimpa resep yang mungkin sudah ditambahkan pengguna.
-3. Pasang dua resep lengkap dengan versi baru, validasi yield dan takaran; pertahankan stok dan riwayat resep.
-4. Refresh katalog online. Tidak membutuhkan APK baru.
+## Verifikasi
 
-Rencana optimasi akses halaman ditunda dan disimpan di [PERFORMANCE_NEXT_PLAN_2026-11-02.md](PERFORMANCE_NEXT_PLAN_2026-11-02.md).
+- Backup penuh dibuat di server sebelum penerapan V60 dan sebelum dua resep akhir. Backup tetap privat, tidak masuk Git.
+- Simulasi rollback dan penerapan transaksi lulus; resep baru hanya dibuat jika belum ada resep aktif agar tidak menimpa perubahan pengguna.
+- Dua resep akhir menambah 2 versi resep dan 11 baris bahan. Query pasca-commit memverifikasi seluruh nama, takaran, satuan, versi 1 dan yield 1.
+- Hash seluruh tabel selain recipes/recipe_items/audit_logs harus tetap sama sebelum/sesudah transaksi. Riwayat resep dan recipe_items lama utuh.
+- Audit event: recipe.client_provided pada masing-masing ID menu.
+- Ketiga menu kini memenuhi syarat resep aktif di kasir; stok bahan tetap diperiksa pada transaksi. Tidak membuat transaksi uji di live.
+- Cukup refresh/sinkronisasi saat online; tidak memerlukan instal ulang APK.
+
+## Menu aktif yang masih membutuhkan resep (9)
+
+- Capcay Seafood
+- Croissant Dubai Kunafa
+- Croissant Triple Choco
+- Cromboloni Chocolate
+- Cromboloni Tiramisu
+- Dubai Chewy Cookie
+- Garlic Pakcoy
+- Nasi Putih
+- Telur Ceplok
+
+Rencana percepatan halaman tetap ditunda: [PERFORMANCE_NEXT_PLAN_2026-11-02.md](PERFORMANCE_NEXT_PLAN_2026-11-02.md).
