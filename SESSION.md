@@ -1,3 +1,7 @@
+# Checkpoint sesi tersimpan — 2 November 2026
+
+[Checkpoint lengkap terbaru](docs/SESSION_CHECKPOINT_2026-11-02.md) merangkum web/API live `24d6ef1`, GitHub main, APK 0.3.2/code 10, perbaikan cache UI, lima snack jadi stok 10 pcs, HPP sementara 0, empat resep yang masih kurang, hasil pengujian dan pekerjaan berikutnya. Pengguna sudah melihat notifikasi “Tampilan baru tersedia”; tampilan setelah Muat ulang dan printer fisik belum dikonfirmasi. Jangan reset/impor data lokal ke produksi. Bagian berikut adalah riwayat pengerjaan.
+
 # Dubai Chewy Cookie juga siap sebagai barang jadi — 2 November 2026
 
 Permintaan lanjutan selesai di live: persediaan Dapur/pcs baru, stok 10, harga beli sementara 0, resep versi 1 memakai 1 pcs/yield 1. Menu existing SNACK tetap Rp32.000. Backup, guard, audit tiga entri dan hash data lain lulus; baca ulang setelah COMMIT cocok. Sisa tanpa resep empat menu: Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok. [Rincian](docs/FINISHED_SNACK_STOCK_2026-11-02.md#tambahan-dubai-chewy-cookie).

@@ -1,3 +1,9 @@
+# Status terbaru — 2 November 2026
+
+Web/API penanda GoFood/GrabFood sudah live (`24d6ef1`), harga menu biasa dan pemilih satu baris. APK terbaru **0.3.2/code 10** memperbaiki pembaruan cache UI, tersedia di Downloads/Desktop; instal upgrade emulator berhasil. Pengguna telah melihat “Tampilan baru tersedia”, tetapi konfirmasi dropdown setelah Muat ulang dan uji printer fisik masih diperlukan. Lima snack siap jual kini mempunyai persediaan Dapur 10 pcs masing-masing dan pemakaian 1 pcs per penjualan; harga beli masih sementara 0. Empat menu aktif belum memiliki resep: Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok. QRIS statis offline dan backlog performa belum diimplementasikan.
+
+Lihat [checkpoint lengkap](SESSION_CHECKPOINT_2026-11-02.md) dan [urutan berikutnya](NEXT_PLAN.md). Catatan di bawah adalah riwayat yang tidak menggantikan status terbaru ini.
+
 # Mode operasional offline — checkpoint 2 November 2026
 
 Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`pos.43.173.41.177.sslip.io`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.

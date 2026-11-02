@@ -1,5 +1,14 @@
 # Rencana pekerjaan berikutnya
 
+## Checkpoint aktif: 2 November 2026
+
+1. Konfirmasi dropdown APK 0.3.2 setelah Muat ulang, lalu uji printer fisik Bar/Dapur/pelanggan.
+2. Lengkapi harga beli lima snack jadi (stok 10 pcs per item sudah masuk live, HPP sementara 0).
+3. Lengkapi resep Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok berdasarkan takaran pengguna.
+4. QRIS statis offline dan optimasi performa masih rencana; QRIS dinamis tetap ditunda.
+
+[Sesi lengkap dan batas verifikasi](SESSION_CHECKPOINT_2026-11-02.md). Bagian di bawah menyimpan konteks rencana sebelumnya.
+
 ## 🚀 Rencana Fitur Mendatang (Disimpan 2 November 2026)
 1. **Dukungan QRIS Statis saat Offline**: Membuka izin pembayaran `qris_static` pada mesin transaksi offline tablet kasir Android, memisahkan rekap uang fisik laci kasir vs saldo rekening bank saat offline.
 2. **Pencatatan Saluran Pesanan Online (GoFood dan GrabFood saja)**:
@@ -7,7 +16,7 @@
    * Harga sama dengan menu biasa. Client hanya membutuhkan penanda kanal; tanpa harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan.
    * Cakupan dikonfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk; tahap awal input manual dari aplikasi merchant, belum integrasi penerimaan pesanan otomatis.
    * Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
-   * Input nomor order / nama driver menggantikan nomor meja.
+   * Sesuai penyederhanaan client: hanya penanda kanal, tanpa field wajib nomor order/nama driver. Nama pelanggan/catatan existing tetap tersedia.
    * Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).
    * Cetak tiket Bar & Dapur dengan format dan penanda delivery khusus.
    * Pemotongan stok bahan baku resep (BOM) otomatis.
