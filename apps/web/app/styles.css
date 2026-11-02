@@ -6110,9 +6110,231 @@ small.inventoryWarning {
 .offlineStatusRow {
   display: grid;
   gap: 4px;
-  padding: 12px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line, #e0e5df);
 }
 .offlineStatusRow p {
   margin: 0;
+}
+.offlineStatusRowHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.offlineStatusRowAmount {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--primary-deep);
+}
+.offlineStatusRowTime {
+  font-size: 12px;
+  color: var(--muted);
+}
+.offlineStatusRowError {
+  margin: 4px 0 0;
+  color: var(--color-critical-foreground);
+  font-size: 12px;
+}
+
+/* Connection & Tablet Data Modal */
+.connectionModal[open] {
+  width: 100%;
+  max-width: 440px;
+  border-radius: var(--radius-xl, 28px);
+  box-shadow: var(--shadow-float);
+}
+.connectionModalBody {
+  display: flex;
+  flex-direction: column;
+}
+.connectionIllustrationWrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 16px;
+}
+.connectionIllustrationWrap .uiIllustration {
+  width: 150px;
+  height: 105px;
+  margin: 0;
+}
+.connectionStatusCard {
+  border-radius: var(--radius-md, 18px);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  transition: all var(--motion-fast) ease;
+}
+.connectionStatusCard.online {
+  background: var(--primary-soft, #edf3ef);
+  border: 1px solid var(--primary-border, #b3c2b7);
+  color: var(--primary-deep, #294b38);
+}
+.connectionStatusCard.offline {
+  background: var(--color-warning-background, #fff5df);
+  border: 1px solid #eed8a1;
+  color: var(--color-warning-foreground, #775013);
+}
+.connectionStatusCard.pending {
+  background: var(--color-warning-background, #fff5df);
+  border: 1px solid #eed8a1;
+  color: var(--color-warning-foreground, #775013);
+}
+.connectionStatusCard.attention {
+  background: var(--color-critical-background, #fff2f2);
+  border: 1px solid #f2c2c2;
+  color: var(--color-critical-foreground, #af3030);
+}
+.connectionStatusHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.connectionStatusHeader strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.connectionStatusCard.online .statusDot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+.connectionStatusCard.offline .statusDot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+.connectionStatusCard.pending .statusDot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+.connectionStatusCard.attention .statusDot {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+.connectionStatusDesc {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  opacity: 0.9;
+}
+.connectionMetaGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.connectionMetaItem {
+  background: var(--color-background-subtle, #f0f2ef);
+  border: 1px solid var(--color-border-subtle, #dfe3de);
+  border-radius: var(--radius-sm, 12px);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.connectionMetaLabel {
+  font-size: 11px;
+  color: var(--color-text-secondary, #616862);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 550;
+}
+.connectionMetaVal {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1f2420);
+}
+.connectionMetaVal.valOnline {
+  color: var(--color-success-foreground, #126652);
+}
+.connectionMetaVal.valOffline {
+  color: var(--color-warning-foreground, #775013);
+}
+.connectionAlert {
+  background: var(--color-critical-background, #fff2f2);
+  border: 1px solid #f2c2c2;
+  border-radius: var(--radius-sm, 12px);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--color-critical-foreground, #af3030);
+}
+.connectionAlert strong {
+  display: block;
+  margin-bottom: 2px;
+}
+.connectionAlert p {
+  margin: 0;
+}
+.connectionErrorAlert {
+  background: var(--color-critical-background, #fff2f2);
+  border: 1px solid #f2c2c2;
+  border-radius: var(--radius-sm, 12px);
+  padding: 8px 12px;
+  color: var(--color-critical-foreground, #af3030);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.connectionErrorAlert p {
+  margin: 0;
+}
+.connectionPendingSection,
+.connectionPrintSection {
+  margin-bottom: 16px;
+  border-top: 1px solid var(--line, #e0e5df);
+  padding-top: 12px;
+}
+.connectionSectionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--color-text-primary);
+}
+.connectionSectionSub {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.connectionMoreHint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  text-align: center;
+}
+.connectionModalActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  align-items: center;
+}
+.connectionActionBtn {
+  flex: 1;
+  min-height: 46px;
+  font-size: 14px;
+  border-radius: var(--radius-full);
+}
+.connectionActionBtn.primary {
+  background: var(--primary-deep, #294b38);
+  color: #fff;
+  border-color: var(--primary-deep, #294b38);
+  font-weight: 600;
+}
+.connectionActionBtn.primary:hover:not(:disabled) {
+  background: #203b2c;
+  border-color: #203b2c;
+}
+.connectionActionBtn.secondary {
+  background: var(--white);
+  border: 1px solid var(--color-border-control, #858d86);
+  color: var(--ink);
+  font-weight: 500;
+}
+.connectionActionBtn.secondary:hover:not(:disabled) {
+  background: var(--color-background-subtle, #f0f2ef);
 }

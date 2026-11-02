@@ -1,5 +1,5 @@
 export type IllustrationKind =
-  'orders' | 'inventory' | 'search' | 'sales' | 'welcome';
+  'orders' | 'inventory' | 'search' | 'sales' | 'welcome' | 'connection';
 
 /** Decorative companions to a visible title and explanation. No external assets. */
 export function Illustration({
@@ -192,6 +192,93 @@ export function Illustration({
             d="m29 47 12 20"
             stroke="var(--primary-soft)"
             strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {kind === 'connection' && (
+        <>
+          {/* Tablet stand on the counter */}
+          <path
+            d="M58 84l-6 12h44l-6-12"
+            fill="var(--color-illustration-paper)"
+            stroke="var(--primary)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          {/* Tablet body */}
+          <rect
+            x="36"
+            y="24"
+            width="76"
+            height="60"
+            rx="8"
+            fill="var(--white)"
+            stroke="var(--primary)"
+            strokeWidth="2"
+          />
+          {/* Camera dot */}
+          <circle cx="74" cy="30" r="1.5" fill="var(--primary)" />
+          {/* Screen area */}
+          <rect
+            x="42"
+            y="36"
+            width="64"
+            height="42"
+            rx="4"
+            fill="var(--primary-soft)"
+          />
+          {/* Screen sync badge */}
+          <circle
+            cx="74"
+            cy="57"
+            r="12"
+            fill="var(--white)"
+            stroke="var(--primary)"
+            strokeWidth="2"
+          />
+          {/* Checkmark inside sync circle */}
+          <path
+            d="M68 57l4 4 8-8"
+            stroke="var(--primary)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* Wi-Fi / connection signal waves */}
+          <path
+            d="M26 38a16 16 0 0 1 0-16"
+            stroke="var(--primary)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M20 44a24 24 0 0 1 0-28"
+            stroke="var(--primary)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray="3 3"
+            opacity="0.5"
+          />
+          <circle cx="33" cy="30" r="2.5" fill="var(--primary)" />
+          {/* Coffee cup on the counter (Halmit brand touch) */}
+          <path
+            d="M122 76h16l-2 15a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4l-2-15Z"
+            fill="var(--color-illustration-paper)"
+            stroke="var(--primary)"
+            strokeWidth="2"
+          />
+          <path
+            d="M138 80h4a3 3 0 0 1 0 6h-4"
+            stroke="var(--primary)"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+          {/* Gentle steam */}
+          <path
+            d="M127 70c-2-3 2-4 0-7m5 7c-2-3 2-4 0-7"
+            stroke="var(--primary)"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
         </>
