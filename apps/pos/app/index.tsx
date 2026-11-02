@@ -43,6 +43,7 @@ import {
   type Row,
 } from '../lib/print-agent';
 import { OfflineTerminal } from '../lib/offline-terminal';
+import { waitForStartupShell } from '../lib/shell-refresh';
 import {
   readOfflineDocument,
   writeOfflineDocument,
@@ -73,6 +74,23 @@ export default function HalmitWebApp() {
   const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
   const [shellInstalled, setShellInstalled] = useState(false);
+  const [shellUpdateAvailable, setShellUpdateAvailable] = useState(false);
+  const shellLoaded = useRef(false);
+  const shellRefresh = useRef<Promise<void> | null>(null);
+  const refreshShell = useCallback(() => {
+    if (shellRefresh.current) return shellRefresh.current;
+    const work = prepareOfflineShell(WEB_ORIGIN, [])
+      .then((result) => {
+        if (result.changed && shellLoaded.current)
+          setShellUpdateAvailable(true);
+      })
+      .catch(() => {})
+      .finally(() => {
+        shellRefresh.current = null;
+      });
+    shellRefresh.current = work;
+    return work;
+  }, []);
   const latestOfflineStatus = useRef<object>({
     supported: true,
     ready: false,
@@ -101,7 +119,11 @@ export default function HalmitWebApp() {
               (url: unknown): url is string =>
                 typeof url === 'string' && url.startsWith('/images/'),
             ),
-        ]),
+        ]).then((result) => {
+          if (result.changed && shellLoaded.current)
+            setShellUpdateAvailable(true);
+          return result;
+        }),
       print: async (job, outletId) => {
         const profiles = await loadPrinterSettings(outletId);
         if (!readyTargets(profiles).includes(job.target))
@@ -130,10 +152,15 @@ export default function HalmitWebApp() {
     });
   useEffect(() => {
     let stopped = false;
+    const startupRefresh = refreshShell();
     const install = async () => {
       try {
         if (await installOfflineShell(WEB_ORIGIN)) {
-          if (!stopped) setShellInstalled(true);
+          await waitForStartupShell(startupRefresh);
+          if (!stopped) {
+            shellLoaded.current = true;
+            setShellInstalled(true);
+          }
           return;
         }
       } catch {}
@@ -144,11 +171,13 @@ export default function HalmitWebApp() {
       () => void terminal.current?.tick().catch(() => {}),
       15000,
     );
+    const shellInterval = setInterval(() => void refreshShell(), 300000);
     return () => {
       stopped = true;
       clearInterval(interval);
+      clearInterval(shellInterval);
     };
-  }, []);
+  }, [refreshShell]);
   const canGoBack = useRef(false);
   const agent = useRef<ReturnType<typeof startPrintAgent> | null>(null);
   const [agentStatus, setAgentStatus] =
@@ -444,6 +473,39 @@ export default function HalmitWebApp() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <StatusBar style="dark" />
+      {shellUpdateAvailable && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: 16,
+            paddingVertical: 6,
+            backgroundColor: '#edf3ee',
+          }}
+        >
+          <Text style={{ color: '#28583f' }}>Tampilan baru tersedia</Text>
+          <Button
+            title="Muat ulang"
+            onPress={() =>
+              Alert.alert(
+                'Muat ulang tampilan?',
+                'Selesaikan proses pembayaran sebelum melanjutkan. Data transaksi dan pengaturan printer tetap disimpan.',
+                [
+                  { text: 'Nanti', style: 'cancel' },
+                  {
+                    text: 'Muat ulang',
+                    onPress: () => {
+                      setShellUpdateAvailable(false);
+                      web.current?.reload();
+                    },
+                  },
+                ],
+              )
+            }
+          />
+        </View>
+      )}
       {loadError ? (
         <View style={[s.screen, { justifyContent: 'center', padding: 32 }]}>
           <View style={[s.loginCard, { maxWidth: 460, alignSelf: 'center' }]}>

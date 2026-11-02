@@ -29,6 +29,7 @@ class OfflineShell(context: Context, private val origin: String) {
     } finally { connection.disconnect() }
   }
   @Synchronized fun prepare(extraPaths: List<String>): Map<String,Any> {
+    val previousGeneration=manifest?.optString("generation")
     require(URI(origin).scheme=="https" || URI(origin).host in listOf("10.0.2.2","localhost","127.0.0.1"))
     val remote=JSONObject(fetch("/api/offline-shell").toString(Charsets.UTF_8))
     val generation=remote.getString("generation")
@@ -63,7 +64,7 @@ class OfflineShell(context: Context, private val origin: String) {
     // Deleting old generations is safe only after no view uses that generation.
     val oldEntries=manifest?.optJSONObject("entries")
     oldEntries?.keys()?.forEach { path ->
-      if(path.startsWith("/_next/static/") && !entries.has(path)) {
+      if((path.startsWith("/_next/static/") || path.startsWith("/images/")) && !entries.has(path)) {
         val entry=oldEntries.getJSONObject(path)
         if(File(directory,entry.getString("file")).isFile) entries.put(path,entry)
       }
@@ -73,7 +74,7 @@ class OfflineShell(context: Context, private val origin: String) {
     manifest=next
     // Keep the previous generation until a later maintenance pass: another
     // WebView may still be finishing a resource request from that generation.
-    return mapOf("generation" to generation,"bytes" to total,"ready" to true)
+    return mapOf("generation" to generation,"bytes" to total,"ready" to true,"changed" to (previousGeneration!=generation))
   }
   fun response(url: String): WebResourceResponse? {
     val uri=runCatching { URI(url) }.getOrNull()?:return null

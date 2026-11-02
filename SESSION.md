@@ -1,3 +1,7 @@
+# APK 0.3.2 memperbaiki UI offline yang tertinggal — 2 November 2026
+
+Laporan screenshot pengguna membuktikan APK 0.3.1 masih memakai cache UI lama. Penyebab: refresh shell hanya mengikuti revisi data, bukan rilis UI. APK 0.3.2/code 10 kini memeriksa UI saat startup (batas tunggu dua detik, fallback offline), setiap lima menit, serta menawarkan Muat ulang bila unduhan generasi baru selesai ketika aplikasi sedang dipakai. Tidak ada penghapusan data/draft/printer atau reload paksa. Build signed/68 tes/typecheck lulus; sertifikat cocok versi lama; `adb install -r` emulator sukses dan firstInstallTime tetap. File Downloads/Desktop `Halmit-POS-0.3.2.apk`. Verifikasi visual pengguna diminta, printer fisik belum diuji. [Rincian](docs/APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
+
 # APK 0.3.1 signed siap — 2 November 2026
 
 APK pembaruan GoFood/GrabFood native berhasil dibangun: package tetap `com.coffeeshop.pos`, code 9, empat ABI, server VPS produksi. Tanda tangan diverifikasi sama dengan 0.3.0; 65 tes native/typecheck lulus. File tersedia di Downloads dan Desktop sebagai `Halmit-POS-0.3.1.apk` (98.981.600 byte). Instal menimpa aplikasi lama tanpa uninstall. Tidak ada perangkat Android tersambung, jadi instalasi tablet dan printer fisik belum diuji. QRIS statis offline belum termasuk. [Artefak, hash, dan verifikasi](docs/APK_0_3_1_RELEASE_2026-11-02.md).

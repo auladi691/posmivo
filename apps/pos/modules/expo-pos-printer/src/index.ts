@@ -17,7 +17,12 @@ type NativePrinterModule = {
   prepareOfflineShell?(
     origin: string,
     images: string[],
-  ): Promise<{ generation: string; bytes: number; ready: boolean }>;
+  ): Promise<{
+    generation: string;
+    bytes: number;
+    ready: boolean;
+    changed?: boolean;
+  }>;
   discoverLanPrinters?(): Promise<LanPrinter[]>;
   getBondedDevices(): Promise<BondedPrinter[]>;
   printLan(host: string, port: number, bytes: number[]): Promise<boolean>;
