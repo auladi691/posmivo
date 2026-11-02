@@ -29,7 +29,10 @@ export function SummaryCard({
   className?: string;
 }) {
   return (
-    <section className={`${styles.card} ${className}`} aria-label={title}>
+    <section
+      className={`${styles.card} ${styles[icon]} ${className}`}
+      aria-label={title}
+    >
       <div className={styles.title}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d={icons[icon]} />

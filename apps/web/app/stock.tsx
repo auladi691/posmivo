@@ -1,4 +1,5 @@
 'use client';
+import { DataTransfer } from './data-transfer';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
@@ -188,9 +189,15 @@ export function Catalog() {
       >
         {can('catalog.manage') && (
           <>
-            <button onClick={() => setModal('category')}>
-              Kelola kategori ({data?.categories.length ?? 0})
-            </button>
+            <DataTransfer
+              kind="menu"
+              canImport={can('catalog.manage')}
+              onDone={changed}
+            >
+              <button onClick={() => setModal('category')}>
+                Kelola kategori ({data?.categories.length ?? 0})
+              </button>
+            </DataTransfer>
             <button
               className="primary"
               onClick={() => {

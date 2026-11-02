@@ -1,4 +1,5 @@
 'use client';
+import { DataTransfer } from './data-transfer';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, date, number, Row, today } from './lib';
@@ -122,13 +123,7 @@ export function Inventory() {
         title="Persediaan"
         description="Pantau stok dan catat bahan yang masuk."
       >
-        <a
-          className="button"
-          href="/templates/Template-Persediaan-Halmit.xlsx"
-          download
-        >
-          Template Excel
-        </a>
+        <DataTransfer kind="inventory" canImport={manage} onDone={changed} />
         {manage && (
           <>
             <button onClick={() => open('ingredient')}>Tambah bahan</button>

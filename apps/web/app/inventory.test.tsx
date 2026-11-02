@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Inventory } from './inventory';
+import { FeedbackProvider } from './feedback';
 const { request, changed, read } = vi.hoisted(() => ({
   request: vi.fn(),
   changed: vi.fn(),
@@ -119,7 +120,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 async function render() {
-  await act(async () => root.render(<Inventory />));
+  await act(async () =>
+    root.render(
+      <FeedbackProvider>
+        <Inventory />
+      </FeedbackProvider>,
+    ),
+  );
 }
 describe('inventory tablet workflows', () => {
   it('offers a dedicated receipt form with only Bar/Kitchen materials and posts no master update', async () => {

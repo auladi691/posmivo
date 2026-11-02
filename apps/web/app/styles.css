@@ -6338,3 +6338,140 @@ small.inventoryWarning {
 .connectionActionBtn.secondary:hover:not(:disabled) {
   background: var(--color-background-subtle, #f0f2ef);
 }
+
+/* Bounded table viewport: shared by orders, reports, staff and catalog. */
+.tableWrap {
+  max-height: max(240px, calc(100dvh - 340px));
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+.tableWrap th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.tableWrap td[data-label='Tindakan'] {
+  white-space: nowrap;
+}
+.tableWrap td[data-label='Tindakan'] {
+  width: 1%;
+}
+.tableWrap .productCell {
+  min-width: 210px;
+}
+.tableWrap .productCell .cellSub {
+  overflow-wrap: anywhere;
+}
+.actionMenuTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.actionMenuTrigger.iconOnly {
+  width: 44px;
+  padding: 8px;
+}
+.actionMenuPanel {
+  position: fixed;
+  z-index: 1600;
+  width: 248px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 10px 32px rgb(20 35 27 / 16%);
+}
+.actionMenuPanel .rowActions,
+.actionMenuPanel .compactRowActions {
+  display: contents;
+}
+.actionMenuPanel button,
+.actionMenuPanel .button,
+.actionMenuPanel a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+}
+.actionMenuPanel button:hover,
+.actionMenuPanel a:hover,
+.actionMenuPanel button:focus-visible,
+.actionMenuPanel a:focus-visible {
+  background: var(--primary-soft);
+}
+.actionMenuPanel button:disabled {
+  opacity: 0.5;
+}
+.actionMenuPanel .primary {
+  color: var(--primary-deep);
+  font-weight: 650;
+}
+.actionMenuPanel [aria-label^='Hapus'],
+.actionMenuPanel .danger {
+  color: #b5232b;
+}
+@media print {
+  .tableWrap {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .actionMenuTrigger,
+  .actionMenuPanel {
+    display: none !important;
+  }
+}
+
+.importPreview h3 {
+  margin: 12px 0 4px;
+  overflow-wrap: anywhere;
+}
+.importPreview .tableWrap {
+  max-height: 280px;
+}
+.importPreview details {
+  margin-top: 16px;
+}
+.importPreview details section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.actionMenuPanel a {
+  text-decoration: none;
+}
+.dataTransferFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.importFileButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  width: 100%;
+  border-style: dashed;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}

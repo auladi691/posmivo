@@ -1,6 +1,15 @@
 'use client';
+import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
@@ -613,6 +622,32 @@ export function Empty({
     </div>
   );
 }
+function TableActions({
+  children,
+  context,
+}: {
+  children: ReactNode;
+  context: string;
+}) {
+  function count(nodes: ReactNode): number {
+    let result = 0;
+    Children.forEach(nodes, (node) => {
+      if (!isValidElement<{ children?: ReactNode }>(node)) return;
+      result +=
+        node.type === 'button' || node.type === 'a'
+          ? 1
+          : count(node.props.children);
+    });
+    return result;
+  }
+  return count(children) > 1 ? (
+    <ActionMenu label="Lainnya" context={context}>
+      {children}
+    </ActionMenu>
+  ) : (
+    children
+  );
+}
 export function Table({
   columns,
   rows,
@@ -642,7 +677,7 @@ export function Table({
       className={`tableWrap${className ? ` ${className}` : ''}`}
       tabIndex={0}
       role="region"
-      aria-label="Tabel data, dapat digeser mendatar"
+      aria-label="Tabel data, dapat digeser mendatar dan vertikal"
     >
       <table>
         <thead>
@@ -657,7 +692,15 @@ export function Table({
             <tr key={r.id ?? i}>
               {columns.map((c) => (
                 <td key={c.label} data-label={c.label}>
-                  {c.render(r)}
+                  {c.label === 'Tindakan' ? (
+                    <TableActions
+                      context={r.name || r.display_name || r.order_number || ''}
+                    >
+                      {c.render(r)}
+                    </TableActions>
+                  ) : (
+                    c.render(r)
+                  )}
                 </td>
               ))}
             </tr>
