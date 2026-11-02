@@ -1,3 +1,10 @@
+# Roadmap tersimpan: QRIS statis offline & saluran online delivery — 2 November 2026
+
+Rencana pengembangan masa depan telah didokumentasikan dan disimpan tanpa membuat perubahan kode aplikasi:
+1. Izin pembayaran QRIS Statis manual pada mode offline tablet Android.
+2. Penambahan saluran pesanan online GoFood, GrabFood, ShopeeFood (input nomor order/nama driver, metode bayar piutang non-laci, tiket dapur/bar berformat delivery, dan pemotongan stok otomatis).
+3. Kedua fitur direncanakan dirilis bersamaan dalam satu siklus pembaruan (APK v0.3.1). [Rincian rencana](docs/RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
+
 # Mode operasional offline — checkpoint 2 November 2026
 
 Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`pos.43.173.41.177.sslip.io`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.

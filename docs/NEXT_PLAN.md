@@ -1,5 +1,18 @@
 # Rencana pekerjaan berikutnya
 
+## 🚀 Rencana Fitur Mendatang (Disimpan 2 November 2026)
+1. **Dukungan QRIS Statis saat Offline**: Membuka izin pembayaran `qris_static` pada mesin transaksi offline tablet kasir Android, memisahkan rekap uang fisik laci kasir vs saldo rekening bank saat offline.
+2. **Integrasi Saluran Pesanan Online (GoFood, GrabFood, ShopeeFood)**:
+   * Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
+   * Input nomor order / nama driver menggantikan nomor meja.
+   * Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).
+   * Cetak tiket Bar & Dapur dengan format dan penanda delivery khusus.
+   * Pemotongan stok bahan baku resep (BOM) otomatis.
+3. **Strategi Pembaruan**: Kedua fitur akan disatukan dalam **satu siklus rilis tunggal (APK v0.3.1)** agar tidak perlu instalasi berulang.
+*Rincian lengkap*: [RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md](RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
+
+---
+
 Identitas tiga akun live diperbarui 31 Oktober 2026: **Owner — owner@halmit.com; Manager — manager@halmit.com; Kasir — kasir@halmit.com**. Ini akun yang sama dengan tiga akun bernama Aldi pada catatan reset historis, dengan PIN/kata sandi/hak akses tetap sama. [Rincian](ACCOUNT_IDENTITIES_2026-10-31.md).
 
 ## Prioritas setelah reset — 31 Oktober 2026
