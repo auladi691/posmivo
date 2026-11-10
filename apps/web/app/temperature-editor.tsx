@@ -30,6 +30,7 @@ export function TemperatureEditor({
       ).map((item: Row) => ({
         ingredientId: item.ingredientId,
         quantity: String(item.quantity),
+        takeawayOnly: Boolean(item.takeawayOnly),
       })),
     });
     return { hot: initial('hot'), ice: initial('ice') };
@@ -76,6 +77,7 @@ export function TemperatureEditor({
                         items: variants[key].items.map((item) => ({
                           ingredientId: item.ingredientId,
                           quantity: Number(item.quantity),
+                          takeawayOnly: Boolean(item.takeawayOnly),
                         })),
                       },
                     ]),
@@ -205,6 +207,23 @@ export function TemperatureEditor({
                       )
                     }
                   />
+                  <label className="checkRow">
+                    <input
+                      type="checkbox"
+                      aria-label={`Khusus bungkus bahan ${temperatureLabel(tab)} ${index + 1}`}
+                      checked={Boolean(item.takeawayOnly)}
+                      onChange={(event) =>
+                        updateItems(
+                          variant.items.map((row, i) =>
+                            i === index
+                              ? { ...row, takeawayOnly: event.target.checked }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                    <span>Khusus bungkus/takeaway</span>
+                  </label>
                   <button
                     type="button"
                     aria-label={`Hapus bahan ${temperatureLabel(tab)} ${index + 1}`}
@@ -221,7 +240,7 @@ export function TemperatureEditor({
                 onClick={() =>
                   updateItems([
                     ...variant.items,
-                    { ingredientId: '', quantity: '1' },
+                    { ingredientId: '', quantity: '1', takeawayOnly: false },
                   ])
                 }
               >

@@ -21,6 +21,7 @@ import {
   settingsSchema,
 } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
+import { ensureTakeawayOnlyColumn } from './catalog.js';
 
 function checksum(value: unknown) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -117,6 +118,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
       })
       .parse(req.body);
     const prepared = (await mutate(app.sql, req, async (tx) => {
+      await ensureTakeawayOnlyColumn(tx);
       const [device] =
         await tx`select id from devices where id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and platform='android'`;
       if (!device)
@@ -433,7 +435,7 @@ async function persistEffect(
     }
     for (const p of o.payments)
       if (!old?.payments.some((payment: OfflineRow) => payment.id === p.id)) {
-        await tx`insert into payments (id,order_id,method,status,amount,tendered,provider_name,external_reference,split_mode,split_note,split_items,receipt_snapshot,idempotency_key,paid_at,created_at,updated_at) values (${p.id},${o.id},'cash','paid',${p.amount},${p.tendered},'',${p.external_reference ?? ''},${p.split_mode},${p.split_note},${tx.json(p.split_items)},${tx.json(p.receipt_snapshot)},${p.idempotency_key},${p.paid_at},${p.created_at},${p.created_at})`;
+        await tx`insert into payments (id,order_id,method,status,amount,tendered,provider_name,external_reference,split_mode,split_note,split_items,receipt_snapshot,idempotency_key,paid_at,created_at,updated_at) values (${p.id},${o.id},${p.method ?? 'cash'},'paid',${p.amount},${p.tendered},${p.provider_name ?? ''},${p.external_reference ?? ''},${p.split_mode},${p.split_note},${tx.json(p.split_items)},${tx.json(p.receipt_snapshot)},${p.idempotency_key},${p.paid_at},${p.created_at},${p.created_at})`;
       }
     for (const material of effect.usage ?? [])
       await consumeOfflineStock(

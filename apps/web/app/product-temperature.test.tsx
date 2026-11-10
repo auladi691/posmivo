@@ -69,3 +69,103 @@ it('starts unselected and offers one required radio group with separate prices',
     vi.unstubAllGlobals();
   }
 });
+
+it('preserves and toggles takeawayOnly on temperature recipe items', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(
+    function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  );
+  const { TemperatureEditor } = await import('./temperature-editor');
+  const { AppContext } = await import('./page');
+  const { FeedbackProvider } = await import('./feedback');
+  const lib = await import('./lib');
+  const apiSpy = vi.spyOn(lib, 'api').mockImplementation(async (path: string) => {
+    if (path.startsWith('/inventory')) {
+      return {
+        ingredients: [
+          { id: 'cup', name: 'Cup Takeaway', base_unit: 'pcs', active: true },
+        ],
+      };
+    }
+    return { ok: true };
+  });
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <FeedbackProvider>
+          <AppContext.Provider
+            value={{
+              me: { user: { sub: 'u1', outletId: 'o1', permissions: [], features: [] } },
+              refresh: async () => {},
+              version: 0,
+              changed: () => {},
+              goTo: () => {},
+              can: () => true,
+              has: () => true,
+              online: true,
+              offlineQueue: { pending: 0, failed: 0, conflict: 0, total: 0 },
+              refreshOfflineQueue: () => {},
+              syncOfflineQueue: async () => {},
+            }}
+          >
+            <TemperatureEditor
+              product={{
+                id: 'prod-1',
+                name: 'Latte',
+                price: 20000,
+                temperature_variants: {
+                  hot: {
+                    price: 20000,
+                    items: [{ ingredientId: 'cup', quantity: 1, takeawayOnly: false }],
+                  },
+                  ice: {
+                    price: 22000,
+                    items: [{ ingredientId: 'cup', quantity: 1, takeawayOnly: true }],
+                  },
+                },
+              }}
+              onClose={() => {}}
+            />
+          </AppContext.Provider>
+        </FeedbackProvider>,
+      ),
+    );
+    const hotCheck = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Khusus bungkus bahan Hot 1"]',
+    )!;
+    expect(hotCheck.checked).toBe(false);
+    await act(async () => hotCheck.click());
+    expect(hotCheck.checked).toBe(true);
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(apiSpy).toHaveBeenCalledWith(
+      '/products/prod-1/temperatures',
+      'PUT',
+      {
+        enabled: true,
+        variants: {
+          hot: {
+            price: 20000,
+            items: [{ ingredientId: 'cup', quantity: 1, takeawayOnly: true }],
+          },
+          ice: {
+            price: 22000,
+            items: [{ ingredientId: 'cup', quantity: 1, takeawayOnly: true }],
+          },
+        },
+      },
+    );
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});

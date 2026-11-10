@@ -720,13 +720,19 @@ export function Cashier() {
     setPayError('');
     setCheckout(true);
   }
-  function paymentFeedback(result: Row) {
+  function paymentFeedback(result: Row, method?: string) {
     const channel =
       tablePayment?.order_type ?? pending?.body.orderType ?? orderType;
+    const paidMethod = method ?? pending?.body.method;
+    const syncText = result.syncPending
+      ? paidMethod === 'qris_static'
+        ? 'Pembayaran QRIS diterima dan disimpan di tablet. Menunggu sinkronisasi. '
+        : 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. '
+      : '';
     notify(
       isDeliveryOrder(channel)
         ? `Pesanan ${orderTypeLabel(channel)} tercatat. Pembayaran melalui mitra.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`
-        : `${result.syncPending ? 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. ' : ''}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
+        : `${syncText}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
       'success',
       has('receipts')
         ? {
@@ -864,7 +870,7 @@ export function Cashier() {
           changed();
           return;
         }
-        paymentFeedback(result);
+        paymentFeedback(result, d.method);
         setTablePayment(null);
         setQuote(null);
         setCheckout(false);
@@ -990,7 +996,7 @@ export function Cashier() {
         setPending(current);
       }
       const result = await api('/sales', 'POST', current.body, current.key);
-      paymentFeedback(result);
+      paymentFeedback(result, current.body.method);
       clearOpenOrderDraft();
       setQuote(null);
       setCheckout(false);

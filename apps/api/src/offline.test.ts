@@ -87,7 +87,8 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     });
     expect(r.statusCode, r.body).toBe(200);
     token = r.json().accessToken;
-    await db.client`update feature_flags set enabled=true where key='offline_sales'`;
+    await db.client`update feature_flags set enabled=true where key in ('offline_sales','payments.qris_static')`;
+    await db.client`update organizations set settings=settings || ${db.client.json({ qrisImageUrl: 'data:image/png;base64,iVBORw0KGgo=', qrisLabel: 'QRIS Halmit' })}`;
     r = await request('/ingredients', {
       name: 'Kopi',
       baseUnit: 'g',
@@ -262,6 +263,36 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
       `/sales/${order.id}/receipt?paymentId=${pay.result.paymentId}`,
     );
     expect(after.json().paymentReceipt.remainingAfter).toBe(20000);
+  });
+  it('replays offline qris_static payment and persists method, provider_name and reference without touching cash_sales', async () => {
+    const txId = randomUUID();
+    const qrisEvent = event(
+      '/sales',
+      {
+        items: [{ productId: product, quantity: 1 }],
+        transactionId: txId,
+        orderType: 'takeaway',
+        expectedTotal: 20000,
+        method: 'qris_static',
+        tendered: 20000,
+        confirmed: true,
+        reference: 'REF-OFFLINE-QRIS',
+      },
+      2,
+    );
+    const res = await apply(qrisEvent);
+    expect(res.result).toMatchObject({
+      id: txId,
+      total: 20000,
+      change: 0,
+    });
+    const [paymentRow] =
+      await db.client`select * from payments where order_id=${txId}`;
+    expect(paymentRow).toMatchObject({
+      method: 'qris_static',
+      provider_name: 'QRIS Halmit',
+      external_reference: 'REF-OFFLINE-QRIS',
+    });
   });
   it('blocks modified remote orders without overwriting or creating payment', async () => {
     const opened = await apply(

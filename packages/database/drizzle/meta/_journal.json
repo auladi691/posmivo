@@ -169,6 +169,13 @@
       "when": 1793577600000,
       "tag": "0023_offline_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793664000000,
+      "tag": "0024_takeaway_packaging",
+      "breakpoints": true
     }
   ]
 }

@@ -3243,4 +3243,101 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(open.statusCode).toBe(400);
   });
+
+  it('consumes takeawayOnly packaging ingredients only on non-dine-in orders and exposes lightweight categories', async () => {
+    const cupRes = await call('POST', '/ingredients', {
+      name: 'Paper Cup Takeaway',
+      baseUnit: 'pcs',
+      unitCost: 500,
+      initialQuantity: 50,
+    });
+    expect(cupRes.statusCode, cupRes.body).toBe(200);
+    const cupId = cupRes.json().id;
+
+    const coffeeRes = await call('POST', '/ ingredients'.replace(' ', ''), {
+      name: 'Biji Kopi Takeaway Test',
+      baseUnit: 'g',
+      unitCost: 200,
+      initialQuantity: 500,
+    });
+    expect(coffeeRes.statusCode, coffeeRes.body).toBe(200);
+    const coffeeId = coffeeRes.json().id;
+
+    const menuRes = await call('POST', '/products', {
+      name: 'Kopi Kemasan Test',
+      price: 22000,
+    });
+    expect(menuRes.statusCode, menuRes.body).toBe(200);
+    const menuId = menuRes.json().id;
+
+    const recipeRes = await call('PUT', `/products/${menuId}/recipe`, {
+      items: [
+        { ingredientId: coffeeId, quantity: 10, takeawayOnly: false },
+        { ingredientId: cupId, quantity: 1, takeawayOnly: true },
+      ],
+    });
+    expect(recipeRes.statusCode, recipeRes.body).toBe(200);
+
+    const fullCatalog = await call('GET', '/catalog');
+    const savedProduct = fullCatalog
+      .json()
+      .products.find((p: any) => p.id === menuId);
+    expect(savedProduct.recipe).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ingredientId: cupId,
+          takeawayOnly: true,
+        }),
+      ]),
+    );
+
+    const catsOnly = await call('GET', '/catalog?categoriesOnly=true');
+    expect(catsOnly.statusCode).toBe(200);
+    expect(catsOnly.json().products).toEqual([]);
+    expect(Array.isArray(catsOnly.json().categories)).toBe(true);
+
+    const catsEndpoint = await call('GET', '/categories');
+    expect(catsEndpoint.statusCode).toBe(200);
+    expect(Array.isArray(catsEndpoint.json().categories)).toBe(true);
+
+    const dineInQuote = await call('POST', '/sales/quote', {
+      items: [{ productId: menuId, quantity: 1 }],
+      orderType: 'dine_in',
+      tableNumber: '9',
+    });
+    expect(dineInQuote.statusCode, dineInQuote.body).toBe(200);
+
+    const dineInSale = await call('POST', '/sales', {
+      items: [{ productId: menuId, quantity: 1 }],
+      orderType: 'dine_in',
+      tableNumber: '9',
+      method: 'cash',
+      tendered: dineInQuote.json().grandTotal,
+      expectedTotal: dineInQuote.json().grandTotal,
+      deviceId: device,
+      transactionId: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    expect(dineInSale.statusCode, dineInSale.body).toBe(200);
+
+    let [cupStock] =
+      await db.client`select sum(quantity) as balance from inventory_movements where ingredient_id=${cupId}`;
+    expect(Number(cupStock!.balance)).toBe(50);
+
+    const takeawaySale = await call('POST', '/sales', {
+      items: [{ productId: menuId, quantity: 2 }],
+      orderType: 'takeaway',
+      method: 'cash',
+      tendered: dineInQuote.json().grandTotal * 2,
+      expectedTotal: dineInQuote.json().grandTotal * 2,
+      deviceId: device,
+      transactionId: randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    expect(takeawaySale.statusCode, takeawaySale.body).toBe(200);
+
+    [cupStock] =
+      await db.client`select sum(quantity) as balance from inventory_movements where ingredient_id=${cupId}`;
+    expect(Number(cupStock!.balance)).toBe(48);
+  });
 });

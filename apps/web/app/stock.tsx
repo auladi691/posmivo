@@ -658,6 +658,7 @@ function RecipeEditor({
     product.recipe.map((r: Row) => ({
       ingredientId: r.ingredientId,
       quantity: Number(r.quantity),
+      takeawayOnly: Boolean(r.takeawayOnly),
     })),
   );
   return (
@@ -673,6 +674,7 @@ function RecipeEditor({
             items: items.map((i) => ({
               ingredientId: i.ingredientId,
               quantity: Number(i.quantity),
+              takeawayOnly: Boolean(i.takeawayOnly),
             })),
           })
         }
@@ -717,6 +719,23 @@ function RecipeEditor({
                 )
               }
             />
+            <label className="checkRow">
+              <input
+                type="checkbox"
+                aria-label={`Khusus bungkus bahan ${index + 1}`}
+                checked={Boolean(item.takeawayOnly)}
+                onChange={(e) =>
+                  setItems(
+                    items.map((it, j) =>
+                      j === index
+                        ? { ...it, takeawayOnly: e.target.checked }
+                        : it,
+                    ),
+                  )
+                }
+              />
+              <span>Khusus bungkus/takeaway</span>
+            </label>
             <button
               type="button"
               aria-label={`Hapus bahan ${index + 1}`}
@@ -729,7 +748,10 @@ function RecipeEditor({
         <button
           type="button"
           onClick={() =>
-            setItems([...items, { ingredientId: '', quantity: 1 }])
+            setItems([
+              ...items,
+              { ingredientId: '', quantity: 1, takeawayOnly: false },
+            ])
           }
         >
           + Tambah bahan

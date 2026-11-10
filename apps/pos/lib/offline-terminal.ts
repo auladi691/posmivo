@@ -84,6 +84,34 @@ const fingerprint = (request: Request) =>
   JSON.stringify([request.path, request.body]);
 const failure = (message: string, status = 409, code = 'REQUEST_FAILED') =>
   Object.assign(new Error(message), { status, code });
+function canPayOffline(
+  state: OfflineState,
+  body: OfflineRow | undefined,
+): boolean {
+  const method = body?.method;
+  if (!method) return false;
+  if (
+    Array.isArray(body?.payments) &&
+    body.payments.some((p: OfflineRow) => p.method !== method)
+  )
+    return false;
+  if (method === 'cash') return true;
+  if (method === 'qris_static') {
+    const hasFeature = Boolean(
+      state.snapshot.me?.user?.features?.includes('payments.qris_static'),
+    );
+    const settings = state.snapshot.settings ?? {};
+    const hasQrisImage =
+      Boolean(settings.qrisImageUrl) ||
+      (Array.isArray(settings.paymentAccounts) &&
+        settings.paymentAccounts.some(
+          (a: OfflineRow) => a.method === 'qris_static' && Boolean(a.imageUrl),
+        ));
+    return hasFeature && hasQrisImage;
+  }
+  return false;
+}
+
 export class OfflineTerminal {
   private data: Store = empty();
   private revision = 0;
@@ -339,7 +367,7 @@ export class OfflineTerminal {
     ) {
       if (
         (request.path === '/sales' || request.path.endsWith('/pay')) &&
-        request.body?.method !== 'cash'
+        !canPayOffline(workspace.state, request.body)
       )
         return this.onlinePayment(request);
       const result = await this.serialized(async () => {
@@ -850,9 +878,13 @@ export class OfflineTerminal {
           path: e.event.path,
           label:
             e.event.path === '/sales'
-              ? 'Pembayaran tunai'
+              ? e.event.body?.method === 'qris_static'
+                ? 'Pembayaran QRIS'
+                : 'Pembayaran tunai'
               : e.event.path.endsWith('/pay')
-                ? 'Pembayaran tagihan'
+                ? e.event.body?.method === 'qris_static'
+                  ? 'Pembayaran tagihan QRIS'
+                  : 'Pembayaran tagihan'
                 : e.event.path === '/table-orders'
                   ? 'Pesanan baru'
                   : e.event.path.endsWith('/close')

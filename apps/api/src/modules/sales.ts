@@ -17,6 +17,7 @@ import {
   savePayments,
 } from '../payment.js';
 import { enqueueAutomaticPrintJobs } from './printing.js';
+import { ensureTakeawayOnlyColumn } from './catalog.js';
 import { scopePaymentReceipt } from '../payment-receipt.js';
 import {
   audit,
@@ -175,6 +176,8 @@ async function quote(
       }
     }
     feature(req, 'recipes');
+    await ensureTakeawayOnlyColumn(sql);
+    const isTakeaway = data.orderType !== 'dine_in';
     const ingredients =
       await sql`select ri.*,i.name,i.unit_cost,i.active from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=${product.recipe_id}`;
     if (!ingredients.length)
@@ -182,6 +185,7 @@ async function quote(
     for (const ingredient of ingredients) {
       if (!ingredient.active)
         fail(409, `Bahan ${ingredient.name} tidak aktif.`);
+      if (ingredient.takeaway_only && !isTakeaway) continue;
       consume(
         ingredient.ingredient_id,
         (Number(ingredient.quantity) / Number(product.yield_quantity)) *
@@ -339,6 +343,10 @@ async function insertOrderItems(
 }
 
 async function usageForOpenTable(sql: Sql, orderId: string) {
+  await ensureTakeawayOnlyColumn(sql);
+  const [orderRow] =
+    await sql`select order_type from orders where id=${orderId}`;
+  const isTakeaway = orderRow?.order_type !== 'dine_in';
   const lines =
     await sql`select recipe_id,quantity,modifiers from order_items where order_id=${orderId}`;
   const usage = new Map<
@@ -371,6 +379,7 @@ async function usageForOpenTable(sql: Sql, orderId: string) {
     for (const ingredient of ingredients) {
       if (!ingredient.active)
         fail(409, `Bahan ${ingredient.name} tidak aktif.`);
+      if (ingredient.takeaway_only && !isTakeaway) continue;
       consume(
         ingredient.ingredient_id,
         (Number(ingredient.quantity) / Number(recipe.yield_quantity)) *
@@ -405,13 +414,15 @@ async function usageForOpenTable(sql: Sql, orderId: string) {
 }
 
 async function plannedMaterials(sql: Sql, orderId: string) {
+  await ensureTakeawayOnlyColumn(sql);
   return sql`select ingredient_id,name,base_unit,sum(quantity) as quantity from (
     select i.id as ingredient_id,i.name,i.base_unit,(ri.quantity / r.yield_quantity * oi.quantity) as quantity
       from order_items oi
+      join orders o on o.id=oi.order_id
       join recipes r on r.id=oi.recipe_id
       join recipe_items ri on ri.recipe_id=r.id
       join ingredients i on i.id=ri.ingredient_id
-      where oi.order_id=${orderId} and r.yield_quantity>0
+      where oi.order_id=${orderId} and r.yield_quantity>0 and (not ri.takeaway_only or o.order_type <> 'dine_in')
     union all
     select i.id as ingredient_id,i.name,i.base_unit,(po.quantity * oi.quantity) as quantity
       from order_items oi

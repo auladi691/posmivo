@@ -207,12 +207,14 @@ export function offlineQuote(state: OfflineState, raw: unknown, time: string) {
       (r) => r.recipe_id === recipeId,
     );
     if (!ingredients.length) reject(`Resep ${name} belum memiliki bahan.`);
-    ingredients.forEach((i) =>
+    const isTakeaway = data.orderType !== 'dine_in';
+    ingredients.forEach((i) => {
+      if ((i.takeaway_only || i.takeawayOnly) && !isTakeaway) return;
       consume(
         i.ingredient_id,
         (Number(i.quantity) / Number(recipe.yield_quantity)) * item.quantity,
-      ),
-    );
+      );
+    });
     if (new Set(item.optionIds).size !== item.optionIds.length)
       reject('Pilihan tambahan tidak boleh berulang.', 400);
     const options = item.optionIds.map((optionId) => {
@@ -693,7 +695,7 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
         i.paid_quantity = i.quantity;
       });
       if (shift) {
-        addShiftCash(shift, payment.amount);
+        addShiftPayment(shift, payment);
         effect.shift = shift;
       }
       effect.usage = consumeOrder(state, order, now);
@@ -720,7 +722,7 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
       order.shift_id = order.shift_id ?? shift?.id ?? null;
       order.cashier_user_id = user.id ?? user.sub;
       if (shift) {
-        addShiftCash(shift, payment.amount);
+        addShiftPayment(shift, payment);
         effect.shift = shift;
       }
       const remainingTotal = Number(order.grand_total) - paid(order);
@@ -860,15 +862,19 @@ function cashPayment(
       'Pesanan GrabFood/GoFood memerlukan koneksi internet dan pembayaran mitra.',
       400,
     );
-  feature(state, 'payments.cash');
   if (
-    raw.method !== 'cash' ||
-    raw.payments?.some((p: OfflineRow) => p.method !== 'cash')
+    (raw.method !== 'cash' && raw.method !== 'qris_static') ||
+    raw.payments?.some((p: OfflineRow) => p.method !== raw.method)
   )
+    reject('EDC dan pembayaran campuran memerlukan koneksi internet.', 400);
+  if (raw.method === 'cash') {
+    feature(state, 'payments.cash');
+  } else if (!state.snapshot.me.user.features.includes('payments.qris_static')) {
     reject(
-      'QRIS, EDC dan pembayaran campuran memerlukan koneksi internet.',
-      400,
+      'Fitur pembayaran QRIS statis belum diaktifkan atau memerlukan koneksi internet.',
+      403,
     );
+  }
   const remaining = Number(order.grand_total) - paid(order);
   if (remaining < 0 || (remaining === 0 && order.payments.length))
     reject('Tagihan sudah lunas.');
@@ -948,25 +954,68 @@ function cashPayment(
   }
   if (raw.splitAmount !== undefined && raw.splitAmount !== amount)
     reject('Nominal pembagian tidak sesuai perhitungan.', 400);
-  const tendered = money.parse(raw.tendered);
-  if (tendered < amount) reject('Uang diterima belum cukup.', 400);
-  if (
-    raw.payments &&
-    (raw.payments.length !== 1 ||
-      raw.payments[0].amount !== amount ||
-      raw.payments[0].tendered !== tendered)
-  )
-    reject('Pembagian pembayaran tunai tidak sesuai.', 400);
+  const part = Array.isArray(raw.payments) ? raw.payments[0] : undefined;
+  let tendered = money.parse(raw.tendered ?? part?.tendered ?? amount);
+  let providerName = '';
+  let externalReference = '';
+  if (raw.method === 'cash') {
+    tendered = money.parse(raw.tendered);
+    if (tendered < amount) reject('Uang diterima belum cukup.', 400);
+    if (
+      raw.payments &&
+      (raw.payments.length !== 1 ||
+        raw.payments[0].amount !== amount ||
+        raw.payments[0].tendered !== tendered)
+    )
+      reject('Pembagian pembayaran tunai tidak sesuai.', 400);
+  } else {
+    const confirmed = Boolean(part?.confirmed ?? raw.confirmed);
+    if (!confirmed)
+      reject(
+        'Konfirmasi pembayaran nontunai sebelum mencatat transaksi.',
+        400,
+      );
+    const settings = state.snapshot.settings ?? {};
+    const accounts: OfflineRow[] = Array.isArray(settings.paymentAccounts)
+      ? settings.paymentAccounts
+      : [];
+    const accountId = part?.accountId ?? raw.accountId;
+    const account = accountId
+      ? accounts.find(
+          (a: OfflineRow) => a.id === accountId && a.method === 'qris_static',
+        )
+      : settings.qrisImageUrl
+        ? undefined
+        : accounts.find(
+            (a: OfflineRow) =>
+              a.method === 'qris_static' && Boolean(a.imageUrl),
+          );
+    if (accountId && !account)
+      reject('Pilihan pembayaran berubah. Muat ulang kasir.');
+    if (!(account?.imageUrl || (!accountId && settings.qrisImageUrl)))
+      reject('Gambar QRIS belum dikonfigurasi.');
+    if (tendered !== amount)
+      reject('Nominal nontunai harus sesuai porsi tagihan.', 400);
+    if (
+      raw.payments &&
+      (raw.payments.length !== 1 ||
+        raw.payments[0].amount !== amount ||
+        (raw.payments[0].tendered ?? amount) !== amount)
+    )
+      reject('Pembagian pembayaran QRIS tidak sesuai.', 400);
+    providerName = String(account?.label ?? settings.qrisLabel ?? 'QRIS');
+    externalReference = String(part?.reference ?? raw.reference ?? '').trim();
+  }
   const { items, payments, ...row } = order;
   const payment = {
     id: paymentId,
     order_id: order.id,
-    method: 'cash',
+    method: raw.method,
     status: 'paid',
     amount,
     tendered,
-    external_reference: '',
-    provider_name: '',
+    external_reference: externalReference,
+    provider_name: providerName,
     split_mode: mode,
     split_note: note,
     split_items: selected,
@@ -1003,6 +1052,7 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
       name: ingredient.name,
     });
   };
+  const isTakeaway = order.order_type !== 'dine_in';
   for (const item of order.items) {
     const recipe = state.snapshot.recipes.find((r) => r.id === item.recipe_id);
     if (!recipe)
@@ -1011,13 +1061,14 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
       );
     state.snapshot.recipeItems
       .filter((r) => r.recipe_id === recipe.id)
-      .forEach((r) =>
+      .forEach((r) => {
+        if ((r.takeaway_only || r.takeawayOnly) && !isTakeaway) return;
         add(
           r.ingredient_id,
           (Number(r.quantity) / Number(recipe.yield_quantity)) *
             Number(item.quantity),
-        ),
-      );
+        );
+      });
     item.modifiers.forEach((o: OfflineRow) => {
       if (o.ingredientId)
         add(
@@ -1078,23 +1129,31 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
   return [...usage.values()];
 }
 
-function addShiftCash(shift: OfflineRow, amount: number) {
-  shift.cash_sales = Number(shift.cash_sales ?? 0) + amount;
+function addShiftPayment(shift: OfflineRow, payment: OfflineRow) {
+  const amount = Number(payment.amount);
+  const method = String(payment.method ?? 'cash');
+  const providerName = String(payment.provider_name ?? '');
+  if (method === 'cash') {
+    shift.cash_sales = Number(shift.cash_sales ?? 0) + amount;
+  }
   shift.payment_summary ??= [];
-  let cash = shift.payment_summary.find((p: OfflineRow) => p.method === 'cash');
-  if (!cash) {
-    cash = {
-      method: 'cash',
-      provider_name: '',
+  let entry = shift.payment_summary.find(
+    (p: OfflineRow) =>
+      p.method === method && String(p.provider_name ?? '') === providerName,
+  );
+  if (!entry) {
+    entry = {
+      method,
+      provider_name: providerName,
       count: 0,
       total: 0,
       refunded_count: 0,
       refunded_total: 0,
     };
-    shift.payment_summary.push(cash);
+    shift.payment_summary.push(entry);
   }
-  cash.count = Number(cash.count) + 1;
-  cash.total = Number(cash.total) + amount;
+  entry.count = Number(entry.count) + 1;
+  entry.total = Number(entry.total) + amount;
 }
 function addShiftPaid(shift: OfflineRow, order: OfflineRow) {
   shift.order_summary ??= {
@@ -1175,18 +1234,20 @@ function offlineMaterials(state: OfflineState, order: OfflineRow) {
       quantity: Number(prior?.quantity ?? 0) + quantity,
     });
   };
+  const isTakeaway = order.order_type !== 'dine_in';
   for (const item of order.items) {
     const recipe = state.snapshot.recipes.find((r) => r.id === item.recipe_id);
     if (recipe)
       state.snapshot.recipeItems
         .filter((i) => i.recipe_id === recipe.id)
-        .forEach((i) =>
+        .forEach((i) => {
+          if ((i.takeaway_only || i.takeawayOnly) && !isTakeaway) return;
           add(
             i.ingredient_id,
             (Number(i.quantity) / Number(recipe.yield_quantity)) *
               Number(item.quantity),
-          ),
-        );
+          );
+        });
     (item.modifiers ?? []).forEach((option: OfflineRow) => {
       if (option.ingredientId)
         add(

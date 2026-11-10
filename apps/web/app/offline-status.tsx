@@ -85,7 +85,7 @@ export function OfflineStatusControl() {
                 {!status.ready
                   ? 'Hubungkan tablet ke Wi-Fi toko untuk menyimpan menu dan menyiapkan transaksi offline.'
                   : !status.online
-                    ? 'Operasional tunai tetap berjalan dari data lokal yang tersimpan di tablet.'
+                    ? 'Operasional tunai dan QRIS statis tetap berjalan dari data lokal yang tersimpan di tablet.'
                     : status.pending
                       ? `${status.pending} transaksi lokal belum tersinkron. Uang yang diterima kasir tetap tercatat aman.`
                       : 'Semua transaksi dan katalog menu tersinkronisasi stabil secara real-time.'}

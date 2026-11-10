@@ -314,4 +314,39 @@ describe('durable Android terminal coordinator', () => {
       }),
     ).rejects.toThrow('Sinkronkan');
   });
+  it('accepts offline qris_static when configured in snapshot and replays without adding cash sales', async () => {
+    const h = await harness();
+    h.server().snapshot.me.user.features.push('payments.qris_static');
+    h.server().snapshot.settings.qrisImageUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    h.server().snapshot.settings.qrisLabel = 'QRIS Resmi';
+    await h.terminal.prepare(h.server().snapshot.me);
+    h.setOnline(false);
+    const body = {
+      ...h.cart(),
+      method: 'qris_static',
+      tendered: 20000,
+      confirmed: true,
+      reference: 'QRIS-OFFLINE-1',
+    };
+    const res = await h.terminal.request({
+      path: '/sales',
+      method: 'POST',
+      body,
+      key: id(),
+    });
+    expect(res).toMatchObject({
+      change: 0,
+      syncPending: true,
+      offlineAccepted: true,
+    });
+    expect(h.terminal.summary().pending[0]?.label).toBe('Pembayaran QRIS');
+    h.setOnline(true);
+    await h.terminal.sync();
+    expect(h.server().orders[0]?.payments[0]).toMatchObject({
+      method: 'qris_static',
+      provider_name: 'QRIS Resmi',
+      external_reference: 'QRIS-OFFLINE-1',
+    });
+    expect(h.server().shifts[0]?.cash_sales ?? 0).toBe(0);
+  });
 });

@@ -1320,7 +1320,9 @@ export function Settings() {
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
   const { me, refresh, can } = useApp();
-  const catalog = useData(can('catalog.read') ? '/catalog' : '');
+  const catalog = useData(
+    can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
+  );
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),

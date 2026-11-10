@@ -182,7 +182,12 @@ function warmPageData(tab: string, me: Row) {
     inventory: ['/inventory?view=stock'],
     reports: [`/reports?from=${today()}&to=${today()}`],
     team: ['/team'],
-    settings: ['/settings'],
+    settings: [
+      '/settings',
+      ...(me.user.permissions?.includes('catalog.read')
+        ? ['/catalog?categoriesOnly=true']
+        : []),
+    ],
     audit: ['/audit'],
   };
   for (const path of paths[tab] ?? []) {
@@ -210,7 +215,7 @@ type Context = {
   me: Row;
   refresh: () => Promise<void>;
   version: number;
-  changed: () => void;
+  changed: (prefixes?: string[]) => void;
   goTo: (tab: string) => void;
   can: (key: string) => boolean;
   has: (key: string) => boolean;
@@ -228,10 +233,11 @@ export function useData(path: string, interval = 0) {
   activeKey.current = cacheKey;
   const lastDataKey = useRef(cacheKey);
   const [data, setData] = useState<Row | null>(
-      () => readCachedData(cacheKey)?.data ?? null,
+      () => (path ? readCachedData(cacheKey)?.data : null) ?? null,
     ),
     [error, setError] = useState('');
   const reload = useCallback(async () => {
+    if (!path) return false;
     const generation = dataCacheGeneration;
     let request = pendingRequests.get(cacheKey);
     if (!request) {
@@ -256,6 +262,12 @@ export function useData(path: string, interval = 0) {
     }
   }, [cacheKey, path]);
   useEffect(() => {
+    if (!path) {
+      setData(null);
+      setError('');
+      lastDataKey.current = cacheKey;
+      return;
+    }
     const cached = readCachedData(cacheKey);
     if (cached) setData(cached.data);
     else if (lastDataKey.current !== cacheKey) setData(null);
@@ -267,7 +279,7 @@ export function useData(path: string, interval = 0) {
         }, interval)
       : undefined;
     return () => clearInterval(timer);
-  }, [cacheKey, reload, interval, version]);
+  }, [cacheKey, path, reload, interval, version]);
   return { data, error, reload };
 }
 export function ErrorLine({ error }: { error: string }) {
@@ -1211,15 +1223,30 @@ export default function Home() {
     me,
     refresh,
     version,
-    changed: () => {
+    changed: (prefixes?: string[]) => {
+      const matchesPrefix = (key: string) => {
+        if (!prefixes?.length) return true;
+        const pathIdx = key.indexOf(':/');
+        const path = pathIdx >= 0 ? key.slice(pathIdx + 1) : key;
+        return prefixes.some((prefix) => path.startsWith(prefix));
+      };
       dataCacheGeneration++;
-      pendingRequests.clear();
-      lastPersistedAt.clear();
-      for (const cached of dataCache.values()) cached.updatedAt = 0;
+      for (const [key] of pendingRequests) {
+        if (matchesPrefix(key)) pendingRequests.delete(key);
+      }
+      for (const [key] of lastPersistedAt) {
+        if (matchesPrefix(key)) lastPersistedAt.delete(key);
+      }
+      for (const [key, cached] of dataCache.entries()) {
+        if (matchesPrefix(key)) cached.updatedAt = 0;
+      }
       try {
         for (let index = sessionStorage.length - 1; index >= 0; index--) {
           const key = sessionStorage.key(index);
-          if (key?.startsWith(sessionCachePrefix))
+          if (
+            key?.startsWith(sessionCachePrefix) &&
+            matchesPrefix(key.slice(sessionCachePrefix.length))
+          )
             sessionStorage.removeItem(key);
         }
       } catch {}

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
+import type { Sql } from '@pos/database';
 import { isProductImageUrl } from '@pos/contracts';
 import { z } from 'zod';
 import { inventoryFilters, inventoryHistory } from '../inventory-history.js';
@@ -67,28 +68,71 @@ function automaticSku(label: string) {
     .toUpperCase();
   return `${prefix || 'ITEM'}-${randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()}`;
 }
+let takeawayColumnEnsured = false;
+export async function ensureTakeawayOnlyColumn(sql: Sql) {
+  if (takeawayColumnEnsured) return;
+  takeawayColumnEnsured = true;
+  try {
+    const [col] = await sql`
+      select exists (
+        select 1
+        from information_schema.columns
+        where table_schema = current_schema()
+          and table_name = 'recipe_items'
+          and column_name = 'takeaway_only'
+      ) as has_col
+    `;
+    if (!col?.has_col) {
+      await sql`alter table recipe_items add column if not exists takeaway_only boolean not null default false`;
+    }
+  } catch {
+    takeawayColumnEnsured = false;
+  }
+}
+
 export const catalogRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
+  app.get('/categories', async (req) => {
+    permission(req, 'catalog.read');
+    feature(req, 'catalog');
+    const categories =
+      await app.sql`select * from categories where organization_id=${req.user.organizationId} order by sort_order,name`;
+    return { categories };
+  });
   app.get('/catalog', async (req) => {
     permission(req, 'catalog.read');
     feature(req, 'catalog');
+    await ensureTakeawayOnlyColumn(app.sql);
     const org = req.user.organizationId;
-    const sellable =
-      z
-        .object({ sellable: z.enum(['true', 'false']).optional() })
-        .parse(req.query).sellable === 'true';
-    const select = `p.*,r.id as recipe_id,r.version as recipe_version,coalesce((select json_agg(json_build_object('ingredientId',ri.ingredient_id,'quantity',ri.quantity,'name',i.name,'unit',i.base_unit)) from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=r.id),'[]') as recipe,coalesce((select json_agg(po order by po.name) from product_options po where po.product_id=p.id and po.active),'[]') as options`;
-    const products = sellable
-      ? await app.sql.unsafe(
-          `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active and (r.id is not null or p.temperature_variants is not null) order by p.name`,
-          [org],
-        )
-      : await app.sql.unsafe(
-          `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 order by p.name`,
-          [org],
-        );
-    const categories =
-      await app.sql`select * from categories where organization_id=${org} order by sort_order,name`;
+    const query = z
+      .object({
+        sellable: z.enum(['true', 'false']).optional(),
+        categoriesOnly: z.enum(['true', 'false']).optional(),
+      })
+      .parse(req.query);
+    const sellable = query.sellable === 'true';
+    const categoriesOnly = query.categoriesOnly === 'true';
+    if (categoriesOnly) {
+      const categories =
+        await app.sql`select * from categories where organization_id=${org} order by sort_order,name`;
+      return { products: [], categories };
+    }
+    const recipeSelect = sellable
+      ? `'[]'::json as recipe`
+      : `coalesce((select json_agg(json_build_object('ingredientId',ri.ingredient_id,'quantity',ri.quantity,'takeawayOnly',ri.takeaway_only,'name',i.name,'unit',i.base_unit)) from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=r.id),'[]') as recipe`;
+    const select = `p.*,r.id as recipe_id,r.version as recipe_version,${recipeSelect},coalesce((select json_agg(po order by po.name) from product_options po where po.product_id=p.id and po.active),'[]') as options`;
+    const [products, categories] = await Promise.all([
+      sellable
+        ? app.sql.unsafe(
+            `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active and (r.id is not null or p.temperature_variants is not null) order by p.name`,
+            [org],
+          )
+        : app.sql.unsafe(
+            `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 order by p.name`,
+            [org],
+          ),
+      app.sql`select * from categories where organization_id=${org} order by sort_order,name`,
+    ]);
     return { products, categories };
   });
   app.post('/categories', async (req) => {
@@ -206,11 +250,18 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
   app.put('/products/:id/recipe', async (req) => {
     permission(req, 'catalog.manage');
     feature(req, 'recipes');
+    await ensureTakeawayOnlyColumn(app.sql);
     const productId = routeId(req);
     const d = z
       .object({
         items: z
-          .array(z.object({ ingredientId: id, quantity: amount.gt(0) }))
+          .array(
+            z.object({
+              ingredientId: id,
+              quantity: amount.gt(0),
+              takeawayOnly: z.boolean().optional().default(false),
+            }),
+          )
           .min(1)
           .max(50),
       })
@@ -237,7 +288,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
       const [recipe] =
         await tx`insert into recipes (product_id,version) values (${productId},${v!.next}) returning *`;
       for (const item of d.items)
-        await tx`insert into recipe_items (recipe_id,ingredient_id,quantity) values (${recipe!.id},${item.ingredientId},${item.quantity})`;
+        await tx`insert into recipe_items (recipe_id,ingredient_id,quantity,takeaway_only) values (${recipe!.id},${item.ingredientId},${item.quantity},${Boolean(item.takeawayOnly)})`;
       await audit(tx, req, 'recipe.version_created', 'product', productId, d);
       return recipe;
     });
@@ -245,10 +296,17 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
   app.put('/products/:id/temperatures', async (req) => {
     permission(req, 'catalog.manage');
     feature(req, 'recipes');
+    await ensureTakeawayOnlyColumn(app.sql);
     const variant = z.object({
       price: money,
       items: z
-        .array(z.object({ ingredientId: id, quantity: amount.gt(0) }))
+        .array(
+          z.object({
+            ingredientId: id,
+            quantity: amount.gt(0),
+            takeawayOnly: z.boolean().optional().default(false),
+          }),
+        )
         .min(1)
         .max(50),
     });
@@ -282,7 +340,11 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         {
           price: number;
           recipeId: string;
-          items: { ingredientId: string; quantity: number }[];
+          items: {
+            ingredientId: string;
+            quantity: number;
+            takeawayOnly?: boolean;
+          }[];
         }
       > = {};
       for (const key of ['hot', 'ice'] as const) {
@@ -306,7 +368,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         const [recipe] =
           await tx`insert into recipes (product_id,version,active) values (${productId},${version!.next},false) returning id`;
         for (const item of input.items)
-          await tx`insert into recipe_items (recipe_id,ingredient_id,quantity) values (${recipe!.id},${item.ingredientId},${item.quantity})`;
+          await tx`insert into recipe_items (recipe_id,ingredient_id,quantity,takeaway_only) values (${recipe!.id},${item.ingredientId},${item.quantity},${Boolean(item.takeawayOnly)})`;
         variants[key] = {
           price: input.price,
           recipeId: String(recipe!.id),

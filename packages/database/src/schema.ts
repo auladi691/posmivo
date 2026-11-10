@@ -551,6 +551,7 @@ export const recipeItems = pgTable(
       .notNull()
       .references(() => ingredients.id),
     quantity: numeric('quantity', { precision: 14, scale: 4 }).notNull(),
+    takeawayOnly: boolean('takeaway_only').default(false).notNull(),
   },
   (table) => [primaryKey({ columns: [table.recipeId, table.ingredientId] })],
 );
@@ -663,6 +664,11 @@ export const orders = pgTable(
     index('orders_outlet_created_idx').on(
       table.outletId,
       table.clientCreatedAt,
+    ),
+    index('orders_org_outlet_created_idx').on(
+      table.organizationId,
+      table.outletId,
+      table.createdAt,
     ),
   ],
 );

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { csvCell, fail, feature, id, permission } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
+import { ensureTakeawayOnlyColumn } from './catalog.js';
 import { orderTypeLabel } from '@pos/contracts';
 const filters = z
   .object({
@@ -69,24 +70,27 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         .filter((r) => r.status === 'voided' || r.status === 'refunded')
         .reduce((s, r) => s + Number(r.grand_total), 0),
     };
+    await ensureTakeawayOnlyColumn(app.sql);
     const salesIds = paid.map((r) => r.id);
-    const products = salesIds.length
-      ? await app.sql`select product_name_snapshot as name,sum(quantity) as quantity,sum(line_total) as total from order_items where order_id in ${app.sql(salesIds)} group by product_name_snapshot order by total desc`
-      : [];
+    const orderIds = rows.map((r) => r.id);
     const materialAccess =
       req.user.permissions.includes('inventory.read') &&
       req.user.features.includes('inventory');
-    const [usage, productMaterials] =
-      materialAccess && salesIds.length
-        ? await Promise.all([
-            app.sql`select i.id as ingredient_id,i.name,i.base_unit,i.preparation_area,-sum(m.quantity) as quantity
+    const [products, [usage, productMaterials], allocations, waste] =
+      await Promise.all([
+        salesIds.length
+          ? app.sql`select product_name_snapshot as name,sum(quantity) as quantity,sum(line_total) as total from order_items where order_id in ${app.sql(salesIds)} group by product_name_snapshot order by total desc`
+          : Promise.resolve([]),
+        materialAccess && salesIds.length
+          ? Promise.all([
+              app.sql`select i.id as ingredient_id,i.name,i.base_unit,i.preparation_area,-sum(m.quantity) as quantity
         from inventory_movements m join ingredients i on i.id=m.ingredient_id
         where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='sale' and m.reference_type='order' and m.reference_id in ${app.sql(salesIds)}
         group by i.id order by i.name`,
-            app.sql`select menu,ingredient_id,name,base_unit,sum(quantity) as quantity,bool_or(estimated) as estimated from (
+              app.sql`select menu,ingredient_id,name,base_unit,sum(quantity) as quantity,bool_or(estimated) as estimated from (
         select oi.product_name_snapshot as menu,i.id as ingredient_id,i.name,i.base_unit,ri.quantity/r.yield_quantity*oi.quantity as quantity,false as estimated
-        from order_items oi join recipes r on r.id=oi.recipe_id join recipe_items ri on ri.recipe_id=r.id join ingredients i on i.id=ri.ingredient_id
-        where oi.order_id in ${app.sql(salesIds)} and r.yield_quantity>0
+        from order_items oi join orders o on o.id=oi.order_id join recipes r on r.id=oi.recipe_id join recipe_items ri on ri.recipe_id=r.id join ingredients i on i.id=ri.ingredient_id
+        where oi.order_id in ${app.sql(salesIds)} and r.yield_quantity>0 and (not ri.takeaway_only or o.order_type <> 'dine_in')
         union all
         select oi.product_name_snapshot as menu,i.id as ingredient_id,i.name,i.base_unit,
           coalesce((modifier->>'ingredientQuantity')::numeric,po.quantity)*oi.quantity as quantity,not(modifier ? 'ingredientQuantity') as estimated
@@ -95,11 +99,13 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         join ingredients i on i.id=coalesce((modifier->>'ingredientId')::uuid,po.ingredient_id)
         where oi.order_id in ${app.sql(salesIds)}
       ) materials group by menu,ingredient_id,name,base_unit order by menu,name`,
-          ])
-        : [[], []];
-    const orderIds = rows.map((r) => r.id);
-    const allocations = orderIds.length
-      ? await app.sql`
+            ])
+          : Promise.resolve([[], []] as [
+              Record<string, unknown>[],
+              Record<string, unknown>[],
+            ]),
+        orderIds.length
+          ? app.sql`
           select method,provider_name,
             count(*) filter (where status='paid')::int as count,
             coalesce(sum(amount) filter (where status='paid'),0) as total,
@@ -110,7 +116,9 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
             and (${f.method ?? null}::text is null or method=${f.method ?? null})
           group by method,provider_name
           order by method,provider_name nulls first`
-      : [];
+          : Promise.resolve([]),
+        app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`,
+      ]);
     const payments = allocations.map((allocation) => ({
       method: allocation.method,
       providerName: allocation.provider_name,
@@ -119,8 +127,6 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       refundedCount: Number(allocation.refunded_count ?? 0),
       refundedTotal: Number(allocation.refunded_total ?? 0),
     }));
-    const waste =
-      await app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`;
     if (f.format === 'json')
       return {
         totals,
@@ -374,7 +380,17 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       );
     const previousTo = shiftDate(periodFrom, -1);
     const previousFrom = shiftDate(periodFrom, -days);
-    const trend = await app.sql`
+    const [
+      trend,
+      [sales],
+      [previous],
+      lowStock,
+      [menuReadiness],
+      openShifts,
+      activity,
+      topProducts,
+    ] = await Promise.all([
+      app.sql`
       with daily as (
         select (created_at at time zone ${outlet!.timezone})::date as day,
           count(*)::int as orders, sum(grand_total) as revenue,
@@ -387,24 +403,20 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       select to_char(d.day,'YYYY-MM-DD') as day, coalesce(s.orders,0) as orders,
         coalesce(s.revenue,0) as revenue, coalesce(s.profit,0) as profit
       from generate_series(${previousFrom}::date,${periodTo}::date,interval '1 day') d(day)
-      left join daily s on s.day=d.day::date order by d.day`;
-    const [sales] =
-      await app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}`;
-    const [previous] =
-      await app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${previousFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${previousTo}::date+1)::timestamp at time zone ${outlet!.timezone}`;
-    const lowStock = req.user.features.includes('inventory')
-      ? await app.sql`with stock as (${ingredientStock(app.sql, req.user.organizationId, req.user.outletId)}) select id,name,base_unit,reorder_point,usable_balance as balance,case when usable_balance<=0 then 'empty' else 'low' end as severity from stock where active and usable_balance<=reorder_point order by severity,name`
-      : [];
-    const [menuReadiness] = req.user.features.includes('catalog')
-      ? await app.sql`select count(*) filter (where p.active)::int as active,count(*) filter (where p.active and p.temperature_variants is null and not exists(select 1 from recipes r where r.product_id=p.id and r.active))::int as drafts from products p where p.organization_id=${req.user.organizationId}`
-      : [{ active: 0, drafts: 0 }];
-    const openShifts = req.user.features.includes('shifts')
-      ? await app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
-      : [];
-    const activity =
-      await app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 6`;
-    const topProducts =
-      await app.sql`select i.product_id, i.product_name_snapshot as name,
+      left join daily s on s.day=d.day::date order by d.day`,
+      app.sql`select count(*) as orders,coalesce(sum(grand_total),0) as revenue,coalesce(sum(subtotal-discount_total),0) as net_sales,coalesce(sum(cost_total),0) as cost from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}`,
+      app.sql`select coalesce(sum(grand_total),0) as revenue from orders where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and status='paid' and created_at>=${previousFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${previousTo}::date+1)::timestamp at time zone ${outlet!.timezone}`,
+      req.user.features.includes('inventory')
+        ? app.sql`with stock as (${ingredientStock(app.sql, req.user.organizationId, req.user.outletId)}) select id,name,base_unit,reorder_point,usable_balance as balance,case when usable_balance<=0 then 'empty' else 'low' end as severity from stock where active and usable_balance<=reorder_point order by severity,name`
+        : Promise.resolve([]),
+      req.user.features.includes('catalog')
+        ? app.sql`select count(*) filter (where p.active)::int as active,count(*) filter (where p.active and p.temperature_variants is null and not exists(select 1 from recipes r where r.product_id=p.id and r.active))::int as drafts from products p where p.organization_id=${req.user.organizationId}`
+        : Promise.resolve([{ active: 0, drafts: 0 }]),
+      req.user.features.includes('shifts')
+        ? app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
+        : Promise.resolve([]),
+      app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 6`,
+      app.sql`select i.product_id, i.product_name_snapshot as name,
       p.image_url, c.name as category, sum(i.quantity) as quantity
       from order_items i join orders o on o.id=i.order_id
       left join products p on p.id=i.product_id and p.organization_id=o.organization_id
@@ -412,7 +424,8 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='paid'
         and o.created_at >= ${periodFrom}::date::timestamp at time zone ${outlet!.timezone}
         and o.created_at < (${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
-      group by i.product_id,i.product_name_snapshot,p.image_url,c.name order by quantity desc,i.product_name_snapshot limit 5`;
+      group by i.product_id,i.product_name_snapshot,p.image_url,c.name order by quantity desc,i.product_name_snapshot limit 5`,
+    ]);
     return {
       sales,
       trend,

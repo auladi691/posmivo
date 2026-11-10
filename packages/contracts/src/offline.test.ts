@@ -526,4 +526,119 @@ describe('offline financial reducer', () => {
       ),
     ).toThrow('Urutan');
   });
+  it('records offline qris_static payments without inflating physical drawer cash', () => {
+    let state = opened();
+    state.snapshot.me.user.features.push('payments.qris_static');
+    state.snapshot.settings.qrisImageUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    state.snapshot.settings.qrisLabel = 'QRIS BCA';
+    const shiftId = state.shifts[0]!.id;
+    const applied = applyOfflineEvent(
+      state,
+      event(
+        state,
+        '/sales',
+        {
+          ...cart(state),
+          transactionId: randomUUID(),
+          expectedTotal: 23100,
+          method: 'qris_static',
+          confirmed: true,
+          reference: 'REF-QRIS-01',
+          tendered: 23100,
+        },
+        2,
+      ),
+    );
+    state = applied.state;
+    expect(applied.result.change).toBe(0);
+    expect(state.orders[0]!.payments[0]).toMatchObject({
+      method: 'qris_static',
+      provider_name: 'QRIS BCA',
+      external_reference: 'REF-QRIS-01',
+      amount: 23100,
+    });
+    expect(state.shifts[0]!.cash_sales ?? 0).toBe(0);
+    expect(state.shifts[0]!.payment_summary).toEqual([
+      {
+        method: 'qris_static',
+        provider_name: 'QRIS BCA',
+        count: 1,
+        total: 23100,
+        refunded_count: 0,
+        refunded_total: 0,
+      },
+    ]);
+    const closed = applyOfflineEvent(
+      state,
+      event(state, `/shifts/${shiftId}/close`, { closingCash: 100000 }),
+    );
+    expect(closed.result.expected_cash).toBe(100000);
+  });
+  it('consumes takeaway-only recipe packaging on takeaway orders but skips it on dine-in', () => {
+    let state = opened();
+    const cupId = randomUUID();
+    state.snapshot.ingredients.push({
+      id: cupId,
+      name: 'Paper Cups',
+      active: true,
+      unit_cost: 500,
+      requires_expiry: false,
+      base_unit: 'pcs',
+    });
+    state.snapshot.stocks.push({ ingredient_id: cupId, quantity: 100 });
+    state.snapshot.recipeItems.push({
+      recipe_id: state.snapshot.recipes[0]!.id,
+      ingredient_id: cupId,
+      quantity: 1,
+      takeaway_only: true,
+    });
+    const dineInQuote = offlineQuote(state, cart(state), '2026-11-01T01:00:00Z');
+    expect(dineInQuote.costTotal).toBe(1000);
+    const takeawayQuote = offlineQuote(
+      state,
+      { ...cart(state), orderType: 'takeaway', tableNumber: '' },
+      '2026-11-01T01:00:00Z',
+    );
+    expect(takeawayQuote.costTotal).toBe(1500);
+    state = applyOfflineEvent(
+      state,
+      event(
+        state,
+        '/sales',
+        {
+          ...cart(state),
+          orderType: 'dine_in',
+          tableNumber: '1',
+          transactionId: randomUUID(),
+          expectedTotal: dineInQuote.grandTotal,
+          method: 'cash',
+          tendered: dineInQuote.grandTotal,
+        },
+        2,
+      ),
+    ).state;
+    expect(
+      state.snapshot.stocks.find((s) => s.ingredient_id === cupId)!.quantity,
+    ).toBe(100);
+    state = applyOfflineEvent(
+      state,
+      event(
+        state,
+        '/sales',
+        {
+          ...cart(state),
+          orderType: 'takeaway',
+          tableNumber: '',
+          transactionId: randomUUID(),
+          expectedTotal: takeawayQuote.grandTotal,
+          method: 'cash',
+          tendered: takeawayQuote.grandTotal,
+        },
+        2,
+      ),
+    ).state;
+    expect(
+      state.snapshot.stocks.find((s) => s.ingredient_id === cupId)!.quantity,
+    ).toBe(99);
+  });
 });
