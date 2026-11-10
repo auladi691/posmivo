@@ -605,7 +605,7 @@ export function Modal({
 export function Empty({
   title,
   children,
-  illustration,
+  illustration = 'empty-data',
   action,
 }: {
   title: string;

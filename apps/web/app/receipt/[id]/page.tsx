@@ -2,7 +2,7 @@
 import { SelectControl } from '../../select-control';
 import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
-import { brandTheme } from '../../brand-theme';
+import { brandTheme, applyBrandTheme } from '../../brand-theme';
 import { paymentSourceLabel } from '../../payment-options';
 import {
   orderTypeLabel,
@@ -50,6 +50,9 @@ export default function Receipt({
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id, queryReady, paymentId]);
+  useEffect(() => {
+    applyBrandTheme(data?.settings?.accentColor);
+  }, [data?.settings?.accentColor]);
   const routing = data?.printRouting ?? data?.order.receipt_settings ?? {};
   const productionTargets = receiptPrintTargets(
     data?.items ?? [],
@@ -168,53 +171,72 @@ export default function Receipt({
         <a href="/">Kembali ke kedai</a>
       </div>
       <article className="receipt" data-print-target={printTarget}>
-        {!isProductionTicket && s.logoUrl && (
+        {!isProductionTicket && s.receiptShowLogo !== false && s.logoUrl && (
           <img src={s.logoUrl} alt="Logo kedai" />
         )}
         <h1>{s.name}</h1>
-        {!isProductionTicket && (outletName || s.address) && (
-          <p>
-            {outletName}
-            {outletName && s.address && <br />}
-            {s.address}
-          </p>
-        )}
+        {!isProductionTicket && s.receiptHeader && <p>{s.receiptHeader}</p>}
+        {!isProductionTicket &&
+          s.receiptShowAddress !== false &&
+          (outletName || s.address || s.receiptPhone) && (
+            <p>
+              {outletName}
+              {outletName && (s.address || s.receiptPhone) && <br />}
+              {s.address}
+              {s.address && s.receiptPhone && <br />}
+              {s.receiptPhone}
+            </p>
+          )}
         <hr />
         <h2>
           {isProductionTicket
             ? printTarget === 'staff'
               ? s.staffTicketTitle || 'TIKET DAPUR / BARISTA'
-              : printTargetLabels[printTarget].toUpperCase()
+              : printTarget === 'kitchen'
+                ? s.kitchenTicketTitle || printTargetLabels.kitchen.toUpperCase()
+                : s.barTicketTitle || printTargetLabels.bar.toUpperCase()
             : o.status === 'paid'
-              ? 'STRUK PEMBAYARAN'
-              : 'TAGIHAN SEMENTARA'}
+              ? s.receiptPaidTitle || 'STRUK PEMBAYARAN'
+              : s.receiptBillTitle || 'TAGIHAN SEMENTARA'}
         </h2>
         <p>
           {o.order_number}
           <br />
           {date(o.created_at)}
-          {isProductionTicket && (
+          {(isProductionTicket
+            ? s.ticketShowCashier !== false
+            : s.receiptShowCashier !== false) &&
+            o.display_name && (
+              <>
+                <br />
+                Petugas: {o.display_name}
+              </>
+            )}
+          {(isProductionTicket
+            ? s.ticketShowCustomer !== false
+            : s.receiptShowCustomer !== false) &&
+            o.customer_name && (
+              <>
+                <br />
+                Pelanggan: {o.customer_name}
+              </>
+            )}
+          {(isProductionTicket
+            ? s.ticketShowTableGuests !== false
+            : s.receiptShowOrderType !== false) && (
             <>
               <br />
-              Petugas: {o.display_name}
-            </>
-          )}
-          {o.customer_name && (
-            <>
-              <br />
-              Pelanggan: {o.customer_name}
-            </>
-          )}
-          <br />
-          {orderTypeLabel(o.order_type)}
-          {o.order_type === 'dine_in' && o.table_number && (
-            <>
-              <br />
-              Meja: {o.table_number}
-              {isProductionTicket && (
+              {orderTypeLabel(o.order_type)}
+              {o.order_type === 'dine_in' && o.table_number && (
                 <>
                   <br />
-                  Tamu: {o.guest_count}
+                  Meja: {o.table_number}
+                  {isProductionTicket && (
+                    <>
+                      <br />
+                      Tamu: {o.guest_count}
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -230,25 +252,36 @@ export default function Receipt({
               <strong>
                 {Number(i.quantity)} × {i.product_name_snapshot}
               </strong>
-              {i.modifiers.length > 0 && (
-                <small>{i.modifiers.map((m: Row) => m.name).join(', ')}</small>
-              )}
-              {i.note && <small>Catatan: {i.note}</small>}
+              {(isProductionTicket || s.receiptShowItemNotes !== false) &&
+                i.modifiers.length > 0 && (
+                  <small>{i.modifiers.map((m: Row) => m.name).join(', ')}</small>
+                )}
+              {(isProductionTicket || s.receiptShowItemNotes !== false) &&
+                i.note && <small>Catatan: {i.note}</small>}
             </div>
             {!isProductionTicket && <span>{rupiah(i.line_total)}</span>}
           </div>
         ))}
-        {o.note && (
-          <p className="receiptOrderNote">
-            <strong>Catatan:</strong> {o.note}
-          </p>
+        {(isProductionTicket
+          ? s.ticketShowOrderNote !== false
+          : s.receiptShowItemNotes !== false) &&
+          o.note && (
+            <p className="receiptOrderNote">
+              <strong>Catatan:</strong> {o.note}
+            </p>
+          )}
+        {isProductionTicket && s.ticketFooter && (
+          <>
+            <hr />
+            <p>{s.ticketFooter}</p>
+          </>
         )}
         {!isProductionTicket && (
           <>
             <hr />
             {data.paymentReceipt && (
               <p>
-                <strong>Bukti pembayaran</strong>
+                <strong>{s.splitReceiptTitle || 'Bukti pembayaran'}</strong>
                 <br />
                 {date(data.paymentReceipt.paidAt)}
                 <br />
@@ -269,11 +302,15 @@ export default function Receipt({
                       false,
                     ],
                     ['PEMBAYARAN INI', data.paymentReceipt.paidAmount, true],
-                    [
-                      'Sisa saat pembayaran',
-                      data.paymentReceipt.remainingAfter,
-                      true,
-                    ],
+                    ...(s.splitShowRemaining !== false
+                      ? ([
+                          [
+                            'Sisa saat pembayaran',
+                            data.paymentReceipt.remainingAfter,
+                            true,
+                          ],
+                        ] as [string, unknown, boolean][])
+                      : []),
                   ]
                 : ([
                     ['Subtotal', o.subtotal, true],
@@ -296,15 +333,16 @@ export default function Receipt({
                     <strong>{rupiah(value)}</strong>
                   </div>
                 ))}
-              {payments.map((p: Row) => (
-                <div key={p.id}>
-                  <span>
-                    {paymentSourceLabel(p.method, p.provider_name)}
-                    {p.split_note ? ` (${p.split_note})` : ' diterima'}
-                  </span>
-                  <span>{rupiah(p.tendered)}</span>
-                </div>
-              ))}
+              {s.receiptShowPaymentBreakdown !== false &&
+                payments.map((p: Row) => (
+                  <div key={p.id}>
+                    <span>
+                      {paymentSourceLabel(p.method, p.provider_name)}
+                      {p.split_note ? ` (${p.split_note})` : ' diterima'}
+                    </span>
+                    <span>{rupiah(p.tendered)}</span>
+                  </div>
+                ))}
               {!data.paymentReceipt &&
                 o.status === 'open' &&
                 payments.length > 0 && (
@@ -342,29 +380,33 @@ export default function Receipt({
                     </div>
                   </>
                 )}
-              {payments.length > 0 && (
-                <div>
-                  <span>Kembalian</span>
-                  <span>
-                    {rupiah(
-                      payments.reduce(
-                        (sum: number, p: Row) =>
-                          sum +
-                          Math.max(0, Number(p.tendered) - Number(p.amount)),
-                        0,
-                      ),
-                    )}
-                  </span>
-                </div>
-              )}
+              {s.receiptShowPaymentBreakdown !== false &&
+                payments.length > 0 && (
+                  <div>
+                    <span>Kembalian</span>
+                    <span>
+                      {rupiah(
+                        payments.reduce(
+                          (sum: number, p: Row) =>
+                            sum +
+                            Math.max(
+                              0,
+                              Number(p.tendered) - Number(p.amount),
+                            ),
+                          0,
+                        ),
+                      )}
+                    </span>
+                  </div>
+                )}
             </div>
             <hr />
             <p>
               {o.status === 'paid'
-                ? s.receiptFooter
+                ? s.receiptFooter || 'Terima kasih. Sampai jumpa kembali.'
                 : payments.length > 0
                   ? 'Tagihan ini baru dibayar sebagian.'
-                  : 'Tagihan ini belum dibayar.'}
+                  : s.receiptUnpaidFooter || 'Tagihan ini belum dibayar.'}
             </p>
           </>
         )}

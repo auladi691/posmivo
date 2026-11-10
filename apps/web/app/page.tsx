@@ -28,7 +28,7 @@ import {
   type OfflineQueueSummary,
 } from './offline-queue';
 import { PinLogin } from './pin-login';
-import { brandTheme } from './brand-theme';
+import { brandTheme, applyBrandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
@@ -42,7 +42,7 @@ import {
   saveDashboardPeriod,
   type DashboardPeriod,
 } from './dashboard-period';
-import { Notice, useFeedback } from './feedback';
+import { Notice, useFeedback, useOptionalFeedback } from './feedback';
 import {
   badge,
   BrandLogo,
@@ -283,7 +283,13 @@ export function useData(path: string, interval = 0) {
   return { data, error, reload };
 }
 export function ErrorLine({ error }: { error: string }) {
-  return error ? <Notice>{error}</Notice> : null;
+  const feedback = useOptionalFeedback();
+  const previous = useRef('');
+  useEffect(() => {
+    if (error && error !== previous.current) feedback?.notify(error, 'error');
+    previous.current = error;
+  }, [error, feedback]);
+  return error && !feedback ? <Notice>{error}</Notice> : null;
 }
 export function Form({
   children,
@@ -326,7 +332,7 @@ export function Form({
       setRefreshOnly(saved.current);
       setError(
         saved.current
-          ? 'Data sudah tersimpan, tetapi tampilan belum diperbarui. Muat ulang tampilan tanpa menyimpan ulang.'
+          ? 'Data sudah tersimpan. Muat ulang tampilan tanpa menyimpan lagi.'
           : (e as Error).message,
       );
     } finally {
@@ -335,7 +341,32 @@ export function Form({
     }
   }
   return (
-    <form onSubmit={send} aria-busy={busy} noValidate={refreshOnly}>
+    <form
+      onSubmit={send}
+      aria-busy={busy}
+      noValidate={refreshOnly}
+      onInvalidCapture={(event) => {
+        const input = event.target as HTMLInputElement;
+        if (input !== event.currentTarget.querySelector(':invalid')) return;
+        notify(
+          'Lengkapi kolom yang ditandai, ya.',
+          'warning',
+          undefined,
+          {
+            title: 'Isian belum lengkap',
+            onDismiss: () => {
+              const focusTarget =
+                input
+                  .closest('.field')
+                  ?.querySelector<HTMLElement>(
+                    '[data-slot="select-trigger"]',
+                  ) ?? input;
+              focusTarget.focus();
+            },
+          },
+        );
+      }}
+    >
       {children}
       <ErrorLine error={error} />
       <div className="formFooter">
@@ -773,8 +804,8 @@ function NotificationCenter() {
               </p>
             )}
             {data && items.length === 0 && (
-              <Empty title="Belum ada notifikasi" illustration="orders">
-                Aktivitas baru akan muncul di sini.
+              <Empty title="Belum ada notifikasi" illustration="no-activity">
+                Aktivitas baru kedai akan muncul di sini.
               </Empty>
             )}
             {groupedItems.map((group) => (
@@ -857,6 +888,11 @@ export default function Home() {
       total: 0,
     }),
     [mobileMenu, setMobileMenu] = useState(false);
+  const activeAccent =
+    me?.organization?.settings?.accentColor ?? brand?.accentColor;
+  useEffect(() => {
+    applyBrandTheme(activeAccent);
+  }, [activeAccent]);
   const [signingOut, setSigningOut] = useState(false);
   const [reauthOpen, setReauthOpen] = useState(false);
   const reauthResolve = useRef<{
@@ -1447,8 +1483,8 @@ export default function Home() {
             ) : active?.[0] === 'audit' ? (
               <Audit />
             ) : (
-              <Empty title="Belum ada menu yang dapat diakses">
-                Hubungi pemilik kedai untuk memberikan izin.
+              <Empty title="Belum ada menu yang bisa diakses" illustration="empty-data">
+                Hubungi pemilik kedai untuk mengatur aksesmu.
               </Empty>
             )}
           </div>

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { brandTheme } from './brand-theme';
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+import { brandTheme, applyBrandTheme } from './brand-theme';
 
 function luminance(hex: string) {
   const linear = [1, 3, 5].map((offset) => {
@@ -12,6 +13,30 @@ function luminance(hex: string) {
 }
 
 describe('brand color readability', () => {
+  it('leaves server markup untouched on import and restores the cached accent when explicitly applied', async () => {
+    const root = document.documentElement;
+    const previousStyle = root.getAttribute('style');
+    const previousAccent = sessionStorage.getItem('pos:brand-accent');
+    try {
+      root.removeAttribute('style');
+      sessionStorage.setItem('pos:brand-accent', '#d64005');
+      vi.resetModules();
+      const theme = await import('./brand-theme');
+      expect(root.getAttribute('style')).toBeNull();
+
+      theme.applyBrandTheme();
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#d64005');
+      theme.applyBrandTheme('#294b38');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#294b38');
+      expect(sessionStorage.getItem('pos:brand-accent')).toBe('#294b38');
+    } finally {
+      if (previousStyle === null) root.removeAttribute('style');
+      else root.setAttribute('style', previousStyle);
+      if (previousAccent === null)
+        sessionStorage.removeItem('pos:brand-accent');
+      else sessionStorage.setItem('pos:brand-accent', previousAccent);
+    }
+  });
   it.each([
     '#ffffff',
     '#ffff00',
@@ -32,5 +57,22 @@ describe('brand color readability', () => {
   it('uses the established palette for absent or invalid colors', () => {
     expect(brandTheme()).toEqual(brandTheme('not-a-color'));
     expect(brandTheme()['--primary-deep']).toBe('#294b38');
+  });
+
+  it('applies theme custom properties to document.documentElement', () => {
+    applyBrandTheme('#d64005');
+    const root = document.documentElement;
+    const theme = brandTheme('#d64005');
+    expect(root.style.getPropertyValue('--brand-accent')).toBe('#d64005');
+    expect(root.style.getPropertyValue('--primary-deep')).toBe(
+      theme['--primary-deep'],
+    );
+    expect(root.style.getPropertyValue('--accent')).toBe(theme['--accent']);
+    expect(root.style.getPropertyValue('--primary-soft')).toBe(
+      theme['--primary-soft'],
+    );
+    expect(root.style.getPropertyValue('--brand-wash')).toBe(
+      theme['--brand-wash'],
+    );
   });
 });

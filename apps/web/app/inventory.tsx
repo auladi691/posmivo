@@ -205,14 +205,14 @@ export function Inventory() {
             <Empty
               title={
                 filtered
-                  ? 'Tidak ada bahan sesuai filter'
+                  ? 'Bahan belum ditemukan'
                   : 'Belum ada bahan baku'
               }
               illustration={filtered ? 'search' : 'inventory'}
             >
               {filtered
-                ? 'Coba nama lain atau reset filter.'
-                : 'Tambahkan bahan untuk mulai mencatat stok.'}
+                ? 'Coba nama lain atau reset filter, ya.'
+                : 'Yuk, tambah bahan untuk mulai mencatat stok.'}
             </Empty>
           ) : (
             <InventoryTable
@@ -886,14 +886,14 @@ function InventoryHistory({
           <Empty
             title={
               isFiltered
-                ? 'Tidak ada riwayat sesuai filter'
-                : 'Tidak ada aktivitas pada periode ini'
+                ? 'Riwayat belum ditemukan'
+                : 'Belum ada aktivitas stok'
             }
             illustration="search"
           >
             {area
-              ? `Tidak ada hasil untuk area ${area === 'bar' ? 'Bar' : area === 'kitchen' ? 'Dapur' : 'Belum diatur'} pada periode yang dipilih.`
-              : 'Pilih periode lain atau reset filter.'}
+              ? `Belum ada pergerakan stok ${area === 'bar' ? 'Bar' : area === 'kitchen' ? 'Dapur' : 'Belum diatur'} pada periode ini.`
+              : 'Coba periode lain atau reset filter, ya.'}
           </Empty>
           <div className="inventoryEmptyActions">
             <button onClick={reset}>Reset filter</button>

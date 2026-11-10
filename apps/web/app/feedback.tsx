@@ -9,24 +9,59 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
-import type { ReactNode } from 'react';
+import { StateIllustration, type IllustrationState } from './ui-illustration';
+import { useOverlayBack } from '../lib/overlay-back';
 import { keepDialogFocus } from './dialog-focus';
 
-type Tone = 'success' | 'error' | 'info';
-type ToastAction = { label: string; href: string };
-type Confirmation = {
+export type Tone = 'success' | 'error' | 'info' | 'warning';
+export type PopupAction = { label: string; href?: string; onClick?: () => void };
+export type Confirmation = {
   title: string;
   description: string;
   actionLabel: string;
   successMessage: string;
   action: () => Promise<unknown>;
 };
-type Feedback = {
-  notify: (message: string, tone?: Tone, action?: ToastAction) => void;
+export type NotifyOptions = {
+  title?: string;
+  illustration?: IllustrationState;
+  onDismiss?: () => void;
+};
+export type Feedback = {
+  notify: (
+    message: string,
+    tone?: Tone,
+    action?: PopupAction,
+    options?: NotifyOptions,
+  ) => void;
   confirm: (options: Confirmation) => void;
 };
+type Message = {
+  kind: 'message';
+  message: string;
+  tone: Tone;
+  action?: PopupAction;
+  options?: NotifyOptions;
+};
+type Item = (Message | { kind: 'confirmation'; options: Confirmation }) & {
+  id: number;
+};
 const FeedbackContext = createContext<Feedback | null>(null);
+
+const illustration: Record<Tone, IllustrationState> = {
+  success: 'action-success',
+  error: 'general-error',
+  warning: 'action-warning',
+  info: 'information',
+};
+const titles: Record<Tone, string> = {
+  success: 'Berhasil!',
+  error: 'Ada kendala',
+  warning: 'Perhatian',
+  info: 'Informasi',
+};
 
 export function StatusIcon({ tone }: { tone: Tone }) {
   return (
@@ -41,6 +76,8 @@ export function StatusIcon({ tone }: { tone: Tone }) {
       <circle cx="12" cy="12" r="9" />
       {tone === 'success' ? (
         <path d="m7 12 3 3 7-7" />
+      ) : tone === 'info' ? (
+        <path d="M12 8h.01M12 12v4" />
       ) : (
         <path d="M12 7v6m0 3v1" />
       )}
@@ -67,110 +104,272 @@ export function Notice({
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{
-    id: number;
-    message: string;
-    tone: Tone;
-    action?: ToastAction;
-  } | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [queue, setQueue] = useState<Item[]>([]);
   const sequence = useRef(0);
-  const notify = useCallback(
-    (message: string, tone: Tone = 'success', action?: ToastAction) => {
-      setToast({ id: ++sequence.current, message, tone, action });
+  const generation = useRef(0);
+
+  const notify = useCallback<Feedback['notify']>(
+    (message, tone = 'success', action, options) => {
+      if (!message || !message.trim()) return;
+      const item: Item = {
+        kind: 'message',
+        id: ++sequence.current,
+        message,
+        tone,
+        action,
+        options,
+      };
+      setQueue((items) =>
+        items.some(
+          (existing) =>
+            existing.kind === 'message' &&
+            existing.message === message &&
+            existing.tone === tone,
+        )
+          ? items
+          : [...items, item],
+      );
     },
     [],
   );
-  const confirm = useCallback(
-    (options: Confirmation) => setConfirmation((current) => current ?? options),
-    [],
-  );
-  const value = useMemo(() => ({ notify, confirm }), [notify, confirm]);
+
+  const confirm = useCallback((options: Confirmation) => {
+    setQueue((items) =>
+      items.some(
+        (item) =>
+          item.kind === 'confirmation' && item.options.title === options.title,
+      )
+        ? items
+        : [...items, { kind: 'confirmation', id: ++sequence.current, options }],
+    );
+  }, []);
+
   useEffect(() => {
-    if (!toast || paused || toast.tone === 'error') return;
-    const timer = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
-  }, [toast, paused]);
+    const reset = () => {
+      generation.current++;
+      setQueue([]);
+    };
+    const native = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (typeof detail?.message === 'string') {
+        notify(
+          detail.message,
+          ['success', 'error', 'info', 'warning'].includes(detail.tone)
+            ? detail.tone
+            : 'info',
+          undefined,
+          { title: detail.title },
+        );
+      }
+    };
+    window.addEventListener('pos:feedback-reset', reset);
+    window.addEventListener('pos:native-feedback', native);
+    return () => {
+      window.removeEventListener('pos:feedback-reset', reset);
+      window.removeEventListener('pos:native-feedback', native);
+    };
+  }, [notify]);
+
+  const value = useMemo(() => ({ notify, confirm }), [notify, confirm]);
+  const active = queue[0];
+
+  function close() {
+    setQueue((items) => (items[0]?.id === active?.id ? items.slice(1) : items));
+  }
+
+  function replace(item: Message, expectedGeneration: number) {
+    if (expectedGeneration !== generation.current) return;
+    setQueue((items) =>
+      items[0]?.id === active?.id
+        ? [{ ...item, id: ++sequence.current }, ...items.slice(1)]
+        : items,
+    );
+  }
+
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <div className="toastRegion" aria-live="polite" aria-atomic="true">
-        {toast && (
-          <div
-            key={toast.id}
-            className={`toast notice-${toast.tone}`}
-            onPointerEnter={() => setPaused(true)}
-            onPointerLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
-            }}
-          >
-            <StatusIcon tone={toast.tone} />
-            <p>{toast.message}</p>
-            {toast.action && (
-              <a
-                className="toastAction"
-                href={toast.action.href}
-                target="_blank"
-                rel="noopener"
-              >
-                {toast.action.label}
-              </a>
-            )}
-            <button
-              type="button"
-              className="iconButton"
-              aria-label="Tutup pemberitahuan"
-              onClick={() => {
-                setToast(null);
-                setPaused(false);
-              }}
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </div>
-      {confirmation && (
-        <ConfirmationDialog
-          options={confirmation}
-          onClose={() => setConfirmation(null)}
-          onSuccess={notify}
+      {active?.kind === 'message' ? (
+        <FeedbackPopup key={active.id} item={active} onClose={close} />
+      ) : active?.kind === 'confirmation' ? (
+        <ConfirmationPopup
+          key={active.id}
+          options={active.options}
+          onClose={close}
+          onResult={(message) => replace(message, generation.current)}
         />
-      )}
+      ) : null}
     </FeedbackContext.Provider>
   );
 }
 
-function ConfirmationDialog({
+function FeedbackPopup({
+  item,
+  onClose,
+}: {
+  item: Message;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dismissed = useRef(false);
+  const titleId = useId();
+  const descId = useId();
+
+  const close = useCallback(() => {
+    if (dismissed.current) return;
+    dismissed.current = true;
+    onClose();
+    item.options?.onDismiss?.();
+  }, [onClose, item.options]);
+
+  useOverlayBack(true, close);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        dialog.open = true;
+      }
+    }
+    return () => {
+      try {
+        dialog.close();
+      } catch {
+        dialog.open = false;
+      }
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      className="pos-feedback feedbackPopupDialog"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onKeyDown={keepDialogFocus}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+    >
+      <button
+        type="button"
+        className="feedbackClose iconButton"
+        aria-label="Tutup pemberitahuan"
+        onClick={close}
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+      <div className="stateIllustrationWrapper">
+        <StateIllustration
+          state={item.options?.illustration ?? illustration[item.tone]}
+          size={112}
+        />
+      </div>
+      <h2 id={titleId} className="feedbackTitle">
+        {item.options?.title ?? titles[item.tone]}
+      </h2>
+      <p
+        id={descId}
+        className="feedbackDescription"
+        role={item.tone === 'error' ? 'alert' : 'status'}
+      >
+        {item.message}
+      </p>
+      <div className="pos-feedback-actions">
+        {item.action?.href ? (
+          <a
+            className="actionLink"
+            href={item.action.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {item.action.label}
+          </a>
+        ) : item.action ? (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              close();
+              item.action?.onClick?.();
+            }}
+          >
+            {item.action.label}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="primary"
+          autoFocus
+          onClick={close}
+        >
+          {item.tone === 'success'
+            ? 'Selesai'
+            : item.tone === 'error'
+              ? 'Tutup'
+              : 'Mengerti'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function ConfirmationPopup({
   options,
   onClose,
-  onSuccess,
+  onResult,
 }: {
   options: Confirmation;
   onClose: () => void;
-  onSuccess: Feedback['notify'];
+  onResult: (item: Message) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
+  const alive = useRef(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const titleId = useId(),
-    descriptionId = useId();
+  const titleId = useId();
+  const descId = useId();
+
   useEffect(() => {
-    const opener =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const dialog = ref.current;
-    dialog?.showModal();
+    alive.current = true;
     return () => {
-      dialog?.close();
-      if (opener?.isConnected) opener.focus();
+      alive.current = false;
     };
   }, []);
+
+  const close = useCallback(() => {
+    if (!lock.current) onClose();
+  }, [onClose]);
+
+  useOverlayBack(true, close, busy);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        dialog.open = true;
+      }
+    }
+    return () => {
+      try {
+        dialog.close();
+      } catch {
+        dialog.open = false;
+      }
+    };
+  }, []);
+
+  const destructive = /hapus|nonaktif|batalkan/i.test(options.actionLabel);
+
   async function run() {
     if (lock.current) return;
     lock.current = true;
@@ -178,48 +377,98 @@ function ConfirmationDialog({
     setError('');
     try {
       await options.action();
-      onSuccess(options.successMessage);
-      onClose();
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'Tindakan belum berhasil. Periksa koneksi, lalu coba lagi.',
-      );
+      if (alive.current) {
+        onResult({
+          kind: 'message',
+          message: options.successMessage,
+          tone: 'success',
+        });
+      }
+    } catch (cause) {
+      if (alive.current) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'Aksi belum berhasil. Cek koneksi, lalu coba lagi ya.',
+        );
+      }
     } finally {
       lock.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
+
   return (
     <dialog
-      ref={ref}
-      className="confirmationDialog"
-      onKeyDown={keepDialogFocus}
+      ref={dialogRef}
+      role="alertdialog"
+      className="pos-feedback confirmationDialog"
+      aria-busy={busy}
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!lock.current) onClose();
+      aria-describedby={descId}
+      onKeyDown={(event) => {
+        if (busy && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        keepDialogFocus(event);
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) close();
       }}
     >
-      <h2 id={titleId}>{options.title}</h2>
-      <p id={descriptionId} className="muted">
+      <div className="stateIllustrationWrapper">
+        <StateIllustration
+          state={
+            error
+              ? 'general-error'
+              : destructive
+                ? 'confirm-delete'
+                : 'action-warning'
+          }
+          size={112}
+        />
+      </div>
+      <h2 id={titleId} className="feedbackTitle">
+        {error ? 'Aksi belum berhasil' : options.title}
+      </h2>
+      <p id={descId} className="feedbackDescription">
         {options.description}
       </p>
-      {error && <Notice>{error}</Notice>}
-      {busy && (
-        <p role="status">
-          Sedang memproses. Tunggu hasilnya sebelum mencoba lagi.
+      {error && (
+        <p role="alert" className="pos-feedback-error">
+          {error}
         </p>
       )}
-      <div className="confirmationActions">
-        <button type="button" autoFocus disabled={busy} onClick={onClose}>
+      {busy && (
+        <p role="status" className="pos-busy">
+          <svg
+            className="spinner"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12" />
+          </svg>
+          Sedang diproses. Tunggu sebentar ya.
+        </p>
+      )}
+      <div className="pos-feedback-actions">
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={close}
+        >
           Batal
         </button>
         <button
           type="button"
-          className="danger"
+          className={destructive ? 'danger' : 'primary'}
           disabled={busy}
           onClick={() => void run()}
         >
@@ -230,8 +479,12 @@ function ConfirmationDialog({
   );
 }
 
+export function useOptionalFeedback() {
+  return useContext(FeedbackContext);
+}
+
 export function useFeedback() {
-  const context = useContext(FeedbackContext);
+  const context = useOptionalFeedback();
   if (!context) throw new Error('FeedbackProvider belum dipasang.');
   return context;
 }

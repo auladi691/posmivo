@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { halmitBrand } from '@pos/contracts';
 import { api, type Row } from './lib';
-import { brandTheme } from './brand-theme';
+import { brandTheme, applyBrandTheme } from './brand-theme';
 import { BrandLogo, Field, PasswordField } from './components';
 import { Form, ErrorLine } from './page';
 import { PinPad } from './pin-pad';
@@ -30,6 +30,10 @@ export function PinLogin({
   const [until, setUntil] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const sending = useRef(false);
+
+  useEffect(() => {
+    applyBrandTheme(brand?.accentColor);
+  }, [brand?.accentColor]);
   async function loadTerminal() {
     setLoading(true);
     try {

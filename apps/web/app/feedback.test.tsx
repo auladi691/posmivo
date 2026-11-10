@@ -8,10 +8,12 @@ import { Form } from './page';
 let container: HTMLDivElement;
 let root: Root;
 let feedback: ReturnType<typeof useFeedback>;
+
 function Probe() {
   feedback = useFeedback();
   return null;
 }
+
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers();
@@ -19,6 +21,11 @@ beforeEach(async () => {
   vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(
     function (this: HTMLDialogElement) {
       this.open = true;
+    },
+  );
+  vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(
+    function (this: HTMLDialogElement) {
+      this.open = false;
     },
   );
   container = document.createElement('div');
@@ -32,6 +39,7 @@ beforeEach(async () => {
     ),
   );
 });
+
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
@@ -39,10 +47,12 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
 const button = (text: string) =>
-  [...container.querySelectorAll('button')].find(
-    (el) => el.textContent === text,
+  [...document.body.querySelectorAll('button')].find(
+    (el) => el.textContent?.trim() === text,
   )!;
+
 const options = (action: () => Promise<unknown>) => ({
   title: 'Hapus akses?',
   description: 'Riwayat transaksi tetap tersimpan.',
@@ -51,26 +61,73 @@ const options = (action: () => Promise<unknown>) => ({
   action,
 });
 
-describe('feedback bersama', () => {
-  it('menutup sukses setelah 6 detik tetapi mempertahankan error', async () => {
-    await act(async () => feedback.notify('Tersimpan.'));
-    expect(container.textContent).toContain('Tersimpan.');
-    await act(async () => vi.advanceTimersByTime(6000));
-    expect(container.querySelector('.toast')).toBeNull();
-    await act(async () => feedback.notify('Koneksi terputus.', 'error'));
-    await act(async () => vi.advanceTimersByTime(60000));
-    expect(container.textContent).toContain('Koneksi terputus.');
+describe('feedback terpusat popup dialog', () => {
+  it('mengantre hasil, menggabungkan pesan identik, dan menutup hanya satu popup pada Back', async () => {
+    await act(async () => { feedback.notify('Satu'); feedback.notify('Satu'); feedback.notify('Dua', 'info'); });
+    expect(document.body.textContent).toContain('Satu');
+    expect(document.body.textContent).not.toContain('Dua');
+    const back = new Event('pos:overlay-back', { cancelable: true });
+    await act(async () => { window.dispatchEvent(back); });
+    expect(back.defaultPrevented).toBe(true);
+    expect(document.body.textContent).not.toContain('Satu');
+    expect(document.body.textContent).toContain('Dua');
+    expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    await act(async () => button('Mengerti').click());
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
   });
-  it('Batal tidak menjalankan tindakan', async () => {
+
+  it('membuang hasil konfirmasi lama setelah akun atau outlet berganti', async () => {
+    let finish!: () => void;
+    await act(async () => feedback.confirm(options(() => new Promise<void>((resolve) => { finish = resolve; }))));
+    await act(async () => button('Hapus').click());
+    const back = new Event('pos:overlay-back', { cancelable: true });
+    await act(async () => { window.dispatchEvent(back); });
+    expect(back.defaultPrevented).toBe(true);
+    expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+    await act(async () => { window.dispatchEvent(new Event('pos:feedback-reset')); feedback.notify('Outlet baru', 'info'); });
+    await act(async () => finish());
+    expect(document.body.textContent).toContain('Outlet baru');
+    expect(document.body.textContent).not.toContain('Akses dihapus.');
+  });
+
+  it('menampilkan popup sukses dan menutup saat tombol Selesai diklik', async () => {
+    await act(async () => feedback.notify('Tersimpan.'));
+    expect(document.body.textContent).toContain('Tersimpan.');
+    expect(document.body.querySelector('.feedbackPopupDialog')).not.toBeNull();
+    const selesaiBtn = button('Selesai');
+    expect(selesaiBtn).toBeDefined();
+
+    // Popup tidak menghilang otomatis karena timer
+    await act(async () => vi.advanceTimersByTime(10000));
+    expect(document.body.textContent).toContain('Tersimpan.');
+
+    // Menutup saat tombol Selesai diklik
+    await act(async () => selesaiBtn.click());
+    expect(document.body.querySelector('.feedbackPopupDialog')).toBeNull();
+  });
+
+  it('menampilkan popup error dan menutup saat tombol Tutup diklik', async () => {
+    await act(async () => feedback.notify('Koneksi terputus.', 'error'));
+    expect(document.body.textContent).toContain('Koneksi terputus.');
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('Koneksi terputus.');
+    const tutupBtn = button('Tutup');
+    expect(tutupBtn).toBeDefined();
+
+    await act(async () => tutupBtn.click());
+    expect(document.body.querySelector('.feedbackPopupDialog')).toBeNull();
+  });
+
+  it('Batal tidak menjalankan tindakan konfirmasi', async () => {
     const action = vi.fn().mockResolvedValue(undefined);
     await act(async () => feedback.confirm(options(action)));
     expect(
-      container.querySelector('dialog')?.getAttribute('aria-describedby'),
+      document.body.querySelector('.confirmationDialog')?.getAttribute('aria-describedby'),
     ).toBeTruthy();
     await act(async () => button('Batal').click());
     expect(action).not.toHaveBeenCalled();
-    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.body.querySelector('.confirmationDialog')).toBeNull();
   });
+
   it('menahan klik ganda dan Escape selama diproses', async () => {
     let finish!: () => void;
     const action = vi.fn(
@@ -87,15 +144,16 @@ describe('feedback bersama', () => {
     expect(action).toHaveBeenCalledTimes(1);
     expect(button('Memproses…').disabled).toBe(true);
     await act(async () =>
-      container
-        .querySelector('dialog')!
-        .dispatchEvent(new Event('cancel', { cancelable: true })),
+      document.body
+        .querySelector('.confirmationDialog')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
     );
-    expect(container.querySelector('dialog')).not.toBeNull();
+    expect(document.body.querySelector('.confirmationDialog')).not.toBeNull();
     await act(async () => finish());
-    expect(container.querySelector('dialog')).toBeNull();
-    expect(container.textContent).toContain('Akses dihapus.');
+    expect(document.body.querySelector('.confirmationDialog')).toBeNull();
+    expect(document.body.textContent).toContain('Akses dihapus.');
   });
+
   it('kegagalan tetap terlihat di dialog dan bisa dicoba lagi', async () => {
     const action = vi
       .fn()
@@ -103,14 +161,14 @@ describe('feedback bersama', () => {
       .mockResolvedValueOnce(undefined);
     await act(async () => feedback.confirm(options(action)));
     await act(async () => button('Hapus').click());
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain(
       'Belum dapat disimpan.',
     );
-    expect(container.querySelector('.toast')).toBeNull();
     await act(async () => button('Hapus').click());
     expect(action).toHaveBeenCalledTimes(2);
-    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.body.querySelector('.confirmationDialog')).toBeNull();
   });
+
   it('pemberitahuan memiliki semantik status atau alert', async () => {
     await act(async () =>
       root.render(
@@ -120,13 +178,14 @@ describe('feedback bersama', () => {
         </>,
       ),
     );
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
       'Gagal.',
     );
-    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe(
       'Selesai.',
     );
   });
+
   it('tidak menyimpan dua kali ketika pembaruan tampilan gagal', async () => {
     const submit = vi.fn().mockResolvedValue(undefined);
     const onDone = vi
@@ -149,7 +208,8 @@ describe('feedback bersama', () => {
           new Event('submit', { bubbles: true, cancelable: true }),
         ),
     );
-    expect(container.textContent).toContain('Data sudah tersimpan');
+    expect(document.body.textContent).toContain('Data sudah tersimpan');
+    await act(async () => button('Tutup').click());
     await act(async () =>
       container
         .querySelector('form')!
@@ -159,6 +219,6 @@ describe('feedback bersama', () => {
     );
     expect(submit).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(2);
-    expect(container.textContent).toContain('Perubahan tersimpan.');
+    expect(document.body.textContent).toContain('Perubahan tersimpan.');
   });
 });

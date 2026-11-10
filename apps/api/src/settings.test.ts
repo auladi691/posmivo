@@ -184,3 +184,60 @@ describe('pengaturan unggah berkas logo kedai', () => {
     ).toBe(false);
   });
 });
+
+describe('pengaturan template struk & tiket produksi', () => {
+  it('memberikan nilai bawaan lengkap untuk pengaturan lama', () => {
+    const parsed = settingsSchema.parse({ name: 'Kedai uji' });
+    expect(parsed.receiptPaidTitle).toBe('STRUK PEMBAYARAN');
+    expect(parsed.receiptBillTitle).toBe('TAGIHAN SEMENTARA');
+    expect(parsed.splitReceiptTitle).toBe('BUKTI PEMBAYARAN');
+    expect(parsed.kitchenTicketTitle).toBe('TIKET DAPUR');
+    expect(parsed.barTicketTitle).toBe('TIKET BAR');
+    expect(parsed.receiptShowLogo).toBe(true);
+    expect(parsed.receiptShowAddress).toBe(true);
+    expect(parsed.receiptShowCashier).toBe(true);
+    expect(parsed.receiptShowCustomer).toBe(true);
+    expect(parsed.receiptShowOrderType).toBe(true);
+    expect(parsed.receiptShowItemNotes).toBe(true);
+    expect(parsed.receiptShowPaymentBreakdown).toBe(true);
+    expect(parsed.splitShowRemaining).toBe(true);
+    expect(parsed.ticketShowCashier).toBe(true);
+    expect(parsed.ticketShowCustomer).toBe(true);
+    expect(parsed.ticketShowTableGuests).toBe(true);
+    expect(parsed.ticketShowOrderNote).toBe(true);
+    expect(parsed.receiptFooter).toBe('Terima kasih. Sampai jumpa kembali.');
+    expect(parsed.receiptUnpaidFooter).toBe('Tagihan ini belum dibayar.');
+  });
+
+  it('menerima kustomisasi judul, catatan, dan sakelar tampilan struk', () => {
+    const custom = {
+      name: 'Kedai uji',
+      receiptPaidTitle: 'LUNAS DI KEDAI',
+      receiptBillTitle: 'TAGIHAN MEJA',
+      splitReceiptTitle: 'BUKTI CICILAN',
+      receiptHeader: 'Kopi & Kudapan Setiap Hari',
+      receiptPhone: '0812-3456-7890',
+      receiptFooter: 'Sampai bertemu lagi esok hari.',
+      receiptUnpaidFooter: 'Silakan lakukan pembayaran ke kasir.',
+      receiptShowLogo: false,
+      receiptShowAddress: false,
+      receiptShowCashier: false,
+      receiptShowPaymentBreakdown: false,
+      splitShowRemaining: false,
+      staffTicketTitle: 'TIKET GABUNGAN',
+      kitchenTicketTitle: 'PESANAN DAPUR',
+      barTicketTitle: 'PESANAN BARISTA',
+      ticketFooter: 'Periksa suhu sajian.',
+      ticketShowCashier: false,
+      ticketShowCustomer: false,
+      ticketShowTableGuests: false,
+      ticketShowOrderNote: false,
+    };
+    const parsed = settingsSchema.parse(custom);
+    expect(parsed.receiptPaidTitle).toBe('LUNAS DI KEDAI');
+    expect(parsed.receiptHeader).toBe('Kopi & Kudapan Setiap Hari');
+    expect(parsed.receiptShowLogo).toBe(false);
+    expect(parsed.kitchenTicketTitle).toBe('PESANAN DAPUR');
+    expect(parsed.ticketFooter).toBe('Periksa suhu sajian.');
+  });
+});

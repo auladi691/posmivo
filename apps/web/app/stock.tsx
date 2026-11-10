@@ -680,6 +680,11 @@ function RecipeEditor({
         }
         onDone={onClose}
       >
+        {!items.length && (
+          <Empty title="Belum ada bahan baku, nih" illustration="inventory">
+            Yuk, tambahkan bahan di bawah buat menyusun resep menu ini.
+          </Empty>
+        )}
         {items.map((item, index) => (
           <div className="recipeLine" key={index}>
             <SelectControl

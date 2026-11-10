@@ -36,7 +36,7 @@ export function PinEditor({
     setBusy(true);
     try {
       await api(`/team/${member.id}/pin`, 'PUT', { pin });
-      notify('PIN tersimpan dan siap digunakan untuk masuk.');
+      notify('PIN baru tersimpan dan siap dipakai masuk.');
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -71,7 +71,7 @@ export function PinEditor({
             setError('');
             try {
               await api(`/team/${member.id}/pin`, 'PUT', { pin: null });
-              notify('Akses PIN dihapus. Akun tetap dapat masuk dengan email.');
+              notify('Akses PIN dihapus. Masuk dengan email dan kata sandi.');
               onDone();
             } catch (e) {
               setError((e as Error).message);

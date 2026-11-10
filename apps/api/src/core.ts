@@ -84,11 +84,56 @@ export function csvCell(value: unknown) {
 }
 export const settingsSchema = z.object({
   name,
+  loginImageUrl: z
+    .string()
+    .max(500_000)
+    .refine(
+      (value) =>
+        value === '' ||
+        value === '/images/login-modern-cafe.jpg' ||
+        value === '/images/login-cafe-hd.jpg' ||
+        value === '/images/login-coffee-flatlay.jpg' ||
+        isBrandLogoUrl(value),
+      'Unggah gambar halaman masuk berformat PNG, JPG, atau WebP.',
+    )
+    .default(''),
   address: z.string().max(500).default(''),
+  receiptHeader: z.string().max(160).default(''),
+  receiptPhone: z.string().max(80).default(''),
+  receiptPaidTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('STRUK PEMBAYARAN'),
+  receiptBillTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('TAGIHAN SEMENTARA'),
+  splitReceiptTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('BUKTI PEMBAYARAN'),
   receiptFooter: z
     .string()
     .max(300)
     .default('Terima kasih. Sampai jumpa kembali.'),
+  receiptUnpaidFooter: z
+    .string()
+    .max(200)
+    .default('Tagihan ini belum dibayar.'),
+  receiptShowLogo: z.boolean().default(true),
+  receiptShowAddress: z.boolean().default(true),
+  receiptShowCashier: z.boolean().default(true),
+  receiptShowCustomer: z.boolean().default(true),
+  receiptShowOrderType: z.boolean().default(true),
+  receiptShowItemNotes: z.boolean().default(true),
+  receiptShowPaymentBreakdown: z.boolean().default(true),
+  splitShowRemaining: z.boolean().default(true),
   customerAutoPrint: z.boolean().default(false),
   staffAutoPrint: z.boolean().default(false),
   productionPrintMode: z.enum(['combined', 'stations']).default('combined'),
@@ -102,6 +147,23 @@ export const settingsSchema = z.object({
     .min(2)
     .max(60)
     .default('TIKET DAPUR / BARISTA'),
+  kitchenTicketTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('TIKET DAPUR'),
+  barTicketTitle: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .default('TIKET BAR'),
+  ticketShowCashier: z.boolean().default(true),
+  ticketShowCustomer: z.boolean().default(true),
+  ticketShowTableGuests: z.boolean().default(true),
+  ticketShowOrderNote: z.boolean().default(true),
+  ticketFooter: z.string().max(160).default(''),
   logoUrl: z
     .string()
     .max(2_000_000)

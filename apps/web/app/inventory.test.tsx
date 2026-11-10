@@ -202,7 +202,9 @@ describe('inventory tablet workflows', () => {
     await render();
     await act(async () => button('Riwayat bahan baku').click());
     await choose(select('Area bahan'), 'bar');
-    expect(container.textContent).toContain('Tidak ada hasil untuk area Bar');
+    expect(container.textContent).toContain(
+      'Belum ada pergerakan stok Bar pada periode ini.',
+    );
     expect(container.textContent).not.toContain('Belum ada perubahan stok');
     const path = read.mock.calls.at(-1)![0];
     expect(path).toContain('view=history');

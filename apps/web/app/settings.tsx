@@ -1,9 +1,11 @@
 'use client';
 import { SelectControl } from './select-control';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
-import { brandTheme } from './brand-theme';
+import { brandTheme, accentPresets, applyBrandTheme } from './brand-theme';
+
+const accentSwatches = accentPresets;
 import {
   halmitBrand,
   maxTableCount,
@@ -571,9 +573,9 @@ export function Team() {
                       confirm({
                         title: `Hapus akses ${u.display_name}?`,
                         description:
-                          'Pengguna ini tidak dapat masuk lagi. Riwayat transaksi tetap disimpan.',
+                          'Akun ini nggak bakal bisa masuk lagi, tapi riwayat transaksinya tetap tersimpan rapi.',
                         actionLabel: 'Hapus akses',
-                        successMessage: 'Akses anggota tim dihapus.',
+                        successMessage: 'Akses anggota tim berhasil dihapus.',
                         action: async () => {
                           await api(`/team/${u.id}`, 'DELETE');
                           changed();
@@ -812,11 +814,6 @@ function PrintSettingsEditor({
         type="hidden"
         name="staffAutoPrint"
         value={String(Boolean(settings.staffAutoPrint))}
-      />
-      <input
-        type="hidden"
-        name="staffTicketTitle"
-        value={settings.staffTicketTitle}
       />
       <input
         type="hidden"
@@ -1315,14 +1312,677 @@ function DiscountPresetEditor({
   );
 }
 
+function ReceiptTemplateEditor({
+  settings,
+  storeName,
+  logoUrl,
+}: {
+  settings: Row;
+  storeName: string;
+  logoUrl: string;
+}) {
+  const [templateTab, setTemplateTab] = useState<
+    'customer' | 'production' | 'split'
+  >('customer');
+  const [previewKind, setPreviewKind] = useState<
+    'paid' | 'unpaid' | 'kitchen' | 'bar' | 'split'
+  >('paid');
+
+  const [receiptPaidTitle, setReceiptPaidTitle] = useState(
+    String(settings.receiptPaidTitle || 'STRUK PEMBAYARAN'),
+  );
+  const [receiptBillTitle, setReceiptBillTitle] = useState(
+    String(settings.receiptBillTitle || 'TAGIHAN SEMENTARA'),
+  );
+  const [splitReceiptTitle, setSplitReceiptTitle] = useState(
+    String(settings.splitReceiptTitle || 'BUKTI PEMBAYARAN'),
+  );
+  const [receiptHeader, setReceiptHeader] = useState(
+    String(settings.receiptHeader || ''),
+  );
+  const [receiptPhone, setReceiptPhone] = useState(
+    String(settings.receiptPhone || ''),
+  );
+  const [receiptFooter, setReceiptFooter] = useState(
+    String(settings.receiptFooter || 'Terima kasih. Sampai jumpa kembali.'),
+  );
+  const [receiptUnpaidFooter, setReceiptUnpaidFooter] = useState(
+    String(settings.receiptUnpaidFooter || 'Tagihan ini belum dibayar.'),
+  );
+
+  const [receiptShowLogo, setReceiptShowLogo] = useState(
+    settings.receiptShowLogo !== false,
+  );
+  const [receiptShowAddress, setReceiptShowAddress] = useState(
+    settings.receiptShowAddress !== false,
+  );
+  const [receiptShowCashier, setReceiptShowCashier] = useState(
+    settings.receiptShowCashier !== false,
+  );
+  const [receiptShowCustomer, setReceiptShowCustomer] = useState(
+    settings.receiptShowCustomer !== false,
+  );
+  const [receiptShowOrderType, setReceiptShowOrderType] = useState(
+    settings.receiptShowOrderType !== false,
+  );
+  const [receiptShowItemNotes, setReceiptShowItemNotes] = useState(
+    settings.receiptShowItemNotes !== false,
+  );
+  const [receiptShowPaymentBreakdown, setReceiptShowPaymentBreakdown] =
+    useState(settings.receiptShowPaymentBreakdown !== false);
+  const [splitShowRemaining, setSplitShowRemaining] = useState(
+    settings.splitShowRemaining !== false,
+  );
+
+  const [staffTicketTitle, setStaffTicketTitle] = useState(
+    String(settings.staffTicketTitle || 'TIKET DAPUR / BARISTA'),
+  );
+  const [kitchenTicketTitle, setKitchenTicketTitle] = useState(
+    String(settings.kitchenTicketTitle || 'TIKET DAPUR'),
+  );
+  const [barTicketTitle, setBarTicketTitle] = useState(
+    String(settings.barTicketTitle || 'TIKET BAR'),
+  );
+  const [ticketFooter, setTicketFooter] = useState(
+    String(settings.ticketFooter || ''),
+  );
+  const [ticketShowCashier, setTicketShowCashier] = useState(
+    settings.ticketShowCashier !== false,
+  );
+  const [ticketShowCustomer, setTicketShowCustomer] = useState(
+    settings.ticketShowCustomer !== false,
+  );
+  const [ticketShowTableGuests, setTicketShowTableGuests] = useState(
+    settings.ticketShowTableGuests !== false,
+  );
+  const [ticketShowOrderNote, setTicketShowOrderNote] = useState(
+    settings.ticketShowOrderNote !== false,
+  );
+
+  const isProductionPreview =
+    previewKind === 'kitchen' || previewKind === 'bar';
+
+  return (
+    <div className="receiptTemplateWorkspace">
+      {/* Hidden inputs to ensure all template fields submit with Form */}
+      <input type="hidden" name="receiptPaidTitle" value={receiptPaidTitle} />
+      <input type="hidden" name="receiptBillTitle" value={receiptBillTitle} />
+      <input type="hidden" name="splitReceiptTitle" value={splitReceiptTitle} />
+      <input type="hidden" name="receiptHeader" value={receiptHeader} />
+      <input type="hidden" name="receiptPhone" value={receiptPhone} />
+      <input type="hidden" name="receiptFooter" value={receiptFooter} />
+      <input
+        type="hidden"
+        name="receiptUnpaidFooter"
+        value={receiptUnpaidFooter}
+      />
+      <input
+        type="hidden"
+        name="receiptShowLogo"
+        value={String(receiptShowLogo)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowAddress"
+        value={String(receiptShowAddress)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowCashier"
+        value={String(receiptShowCashier)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowCustomer"
+        value={String(receiptShowCustomer)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowOrderType"
+        value={String(receiptShowOrderType)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowItemNotes"
+        value={String(receiptShowItemNotes)}
+      />
+      <input
+        type="hidden"
+        name="receiptShowPaymentBreakdown"
+        value={String(receiptShowPaymentBreakdown)}
+      />
+      <input
+        type="hidden"
+        name="splitShowRemaining"
+        value={String(splitShowRemaining)}
+      />
+      <input type="hidden" name="staffTicketTitle" value={staffTicketTitle} />
+      <input
+        type="hidden"
+        name="kitchenTicketTitle"
+        value={kitchenTicketTitle}
+      />
+      <input type="hidden" name="barTicketTitle" value={barTicketTitle} />
+      <input type="hidden" name="ticketFooter" value={ticketFooter} />
+      <input
+        type="hidden"
+        name="ticketShowCashier"
+        value={String(ticketShowCashier)}
+      />
+      <input
+        type="hidden"
+        name="ticketShowCustomer"
+        value={String(ticketShowCustomer)}
+      />
+      <input
+        type="hidden"
+        name="ticketShowTableGuests"
+        value={String(ticketShowTableGuests)}
+      />
+      <input
+        type="hidden"
+        name="ticketShowOrderNote"
+        value={String(ticketShowOrderNote)}
+      />
+
+      <div
+        className="receiptTemplateControls"
+        onInvalidCapture={(event) => {
+          const target = event.target as HTMLElement | null;
+          const pane = target?.closest<HTMLElement>('[data-template-tab]');
+          const nextTab = pane?.dataset.templateTab as
+            | 'customer'
+            | 'production'
+            | 'split'
+            | undefined;
+          if (nextTab && nextTab !== templateTab) {
+            setTemplateTab(nextTab);
+          }
+        }}
+      >
+        <div className="settingsGroupHeader">
+          <h3>Template semua struk</h3>
+          <p>
+            Sesuaikan judul, informasi yang ditampilkan, dan catatan kaki untuk
+            struk pelanggan, tagihan sementara, tiket dapur/bar, serta bukti
+            pisah tagihan.
+          </p>
+        </div>
+
+        <div
+          className="tabs receiptTemplateSubtabs"
+          role="tablist"
+          aria-label="Jenis template struk"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={templateTab === 'customer'}
+            className={templateTab === 'customer' ? 'selected' : ''}
+            onClick={() => {
+              setTemplateTab('customer');
+              if (previewKind !== 'paid' && previewKind !== 'unpaid')
+                setPreviewKind('paid');
+            }}
+          >
+            Struk Pelanggan & Tagihan
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={templateTab === 'production'}
+            className={templateTab === 'production' ? 'selected' : ''}
+            onClick={() => {
+              setTemplateTab('production');
+              if (previewKind !== 'kitchen' && previewKind !== 'bar')
+                setPreviewKind('kitchen');
+            }}
+          >
+            Tiket Dapur & Bar
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={templateTab === 'split'}
+            className={templateTab === 'split' ? 'selected' : ''}
+            onClick={() => {
+              setTemplateTab('split');
+              setPreviewKind('split');
+            }}
+          >
+            Bukti Split / Cicilan
+          </button>
+        </div>
+
+        <div
+          className="receiptTemplatePanel"
+          data-template-tab="customer"
+          hidden={templateTab !== 'customer'}
+        >
+          <div className="formGrid">
+            <label className="field">
+              <span>Judul struk lunas</span>
+              <input
+                value={receiptPaidTitle}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setReceiptPaidTitle(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Judul tagihan sementara</span>
+              <input
+                value={receiptBillTitle}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setReceiptBillTitle(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="formGrid">
+            <label className="field">
+              <span>Sub-judul / slogan header struk (opsional)</span>
+              <input
+                value={receiptHeader}
+                maxLength={160}
+                placeholder="Contoh: Kopi & Kudapan Hangat Setiap Hari"
+                onChange={(e) => setReceiptHeader(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Kontak / telepon / media sosial di struk (opsional)</span>
+              <input
+                value={receiptPhone}
+                maxLength={80}
+                placeholder="Contoh: WA 0812-3456-7890 · @kedaikopi"
+                onChange={(e) => setReceiptPhone(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="formGrid">
+            <label className="field">
+              <span>Pesan akhir struk lunas</span>
+              <input
+                value={receiptFooter}
+                maxLength={300}
+                placeholder="Terima kasih. Sampai jumpa kembali."
+                onChange={(e) => setReceiptFooter(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Pesan akhir tagihan sementara (belum bayar)</span>
+              <input
+                value={receiptUnpaidFooter}
+                maxLength={200}
+                placeholder="Tagihan ini belum dibayar."
+                onChange={(e) => setReceiptUnpaidFooter(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="receiptToggleGrid">
+            {(
+              [
+                [
+                  'Logo kedai di kepala struk',
+                  receiptShowLogo,
+                  setReceiptShowLogo,
+                ],
+                [
+                  'Alamat outlet & kontak kedai',
+                  receiptShowAddress,
+                  setReceiptShowAddress,
+                ],
+                [
+                  'Nama petugas / kasir',
+                  receiptShowCashier,
+                  setReceiptShowCashier,
+                ],
+                [
+                  'Nama pelanggan',
+                  receiptShowCustomer,
+                  setReceiptShowCustomer,
+                ],
+                [
+                  'Jenis pesanan & nomor meja',
+                  receiptShowOrderType,
+                  setReceiptShowOrderType,
+                ],
+                [
+                  'Varian tambahan & catatan menu',
+                  receiptShowItemNotes,
+                  setReceiptShowItemNotes,
+                ],
+                [
+                  'Rincian pembayaran & kembalian',
+                  receiptShowPaymentBreakdown,
+                  setReceiptShowPaymentBreakdown,
+                ],
+              ] as const
+            ).map(([label, checked, setter]) => (
+              <label className="receiptCheckItem" key={label}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => setter(e.target.checked)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className="receiptTemplatePanel"
+          data-template-tab="production"
+          hidden={templateTab !== 'production'}
+        >
+          <div className="formGrid">
+            <label className="field">
+              <span>Judul tiket gabungan (Dapur / Barista)</span>
+              <input
+                value={staffTicketTitle}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setStaffTicketTitle(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Judul tiket khusus dapur</span>
+              <input
+                value={kitchenTicketTitle}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setKitchenTicketTitle(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="formGrid">
+            <label className="field">
+              <span>Judul tiket khusus bar</span>
+              <input
+                value={barTicketTitle}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setBarTicketTitle(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Catatan kaki tiket produksi (opsional)</span>
+              <input
+                value={ticketFooter}
+                maxLength={160}
+                placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
+                onChange={(e) => setTicketFooter(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="receiptToggleGrid">
+            {(
+              [
+                [
+                  'Tampilkan nama petugas pembuat pesanan',
+                  ticketShowCashier,
+                  setTicketShowCashier,
+                ],
+                [
+                  'Tampilkan nama pelanggan',
+                  ticketShowCustomer,
+                  setTicketShowCustomer,
+                ],
+                [
+                  'Tampilkan nomor meja & jumlah tamu',
+                  ticketShowTableGuests,
+                  setTicketShowTableGuests,
+                ],
+                [
+                  'Tampilkan catatan pesanan utama',
+                  ticketShowOrderNote,
+                  setTicketShowOrderNote,
+                ],
+              ] as const
+            ).map(([label, checked, setter]) => (
+              <label className="receiptCheckItem" key={label}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => setter(e.target.checked)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className="receiptTemplatePanel"
+          data-template-tab="split"
+          hidden={templateTab !== 'split'}
+        >
+          <label className="field">
+            <span>Judul struk pembayaran sebagian / pisah tagihan</span>
+            <input
+              value={splitReceiptTitle}
+              minLength={2}
+              maxLength={60}
+              required
+              onChange={(e) => setSplitReceiptTitle(e.target.value)}
+            />
+          </label>
+          <div className="receiptToggleGrid">
+            <label className="receiptCheckItem">
+              <input
+                type="checkbox"
+                checked={splitShowRemaining}
+                onChange={(e) => setSplitShowRemaining(e.target.checked)}
+              />
+              <span>
+                Tampilkan baris sisa tagihan setelah pembayaran ini
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <aside className="receiptLivePreviewPane" aria-label="Pratinjau struk">
+        <div className="receiptPreviewHeader">
+          <strong>Pratinjau cetakan struk</strong>
+          <div className="receiptPreviewPills">
+            {(
+              [
+                ['paid', 'Struk Lunas'],
+                ['unpaid', 'Tagihan'],
+                ['kitchen', 'Tiket Dapur'],
+                ['bar', 'Tiket Bar'],
+                ['split', 'Pisah tagihan'],
+              ] as const
+            ).map(([kind, label]) => (
+              <button
+                key={kind}
+                type="button"
+                className={previewKind === kind ? 'active' : ''}
+                aria-pressed={previewKind === kind}
+                onClick={() => setPreviewKind(kind)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="receiptPaperMock">
+          {!isProductionPreview && receiptShowLogo && logoUrl && (
+            <img
+              src={logoUrl}
+              alt="Logo pratinjau"
+              className="receiptMockLogo"
+            />
+          )}
+          <h4>{storeName || 'NAMA KEDAI'}</h4>
+          {!isProductionPreview && receiptHeader && (
+            <p className="receiptMockSub">{receiptHeader}</p>
+          )}
+          {!isProductionPreview &&
+            receiptShowAddress &&
+            (settings.address || receiptPhone) && (
+              <p className="receiptMockSub">
+                {settings.address}
+                {settings.address && receiptPhone && <br />}
+                {receiptPhone}
+              </p>
+            )}
+          <hr />
+          <h5>
+            {previewKind === 'kitchen'
+              ? kitchenTicketTitle || 'TIKET DAPUR'
+              : previewKind === 'bar'
+                ? barTicketTitle || 'TIKET BAR'
+                : previewKind === 'unpaid'
+                  ? receiptBillTitle || 'TAGIHAN SEMENTARA'
+                  : receiptPaidTitle || 'STRUK PEMBAYARAN'}
+          </h5>
+          <p className="receiptMockMeta">
+            ORD-2026-0142 · 14:30 WIB
+            {(isProductionPreview ? ticketShowCashier : receiptShowCashier) && (
+              <>
+                <br />
+                Petugas: Kasir Utama
+              </>
+            )}
+            {(isProductionPreview
+              ? ticketShowCustomer
+              : receiptShowCustomer) && (
+              <>
+                <br />
+                Pelanggan: Budi Santoso
+              </>
+            )}
+            {(isProductionPreview
+              ? ticketShowTableGuests
+              : receiptShowOrderType) && (
+              <>
+                <br />
+                Makan di sini · Meja 4{isProductionPreview ? ' (2 Tamu)' : ''}
+              </>
+            )}
+          </p>
+          <hr />
+          <div className="receiptMockItems">
+            <div className="receiptMockItem">
+              <div>
+                <strong>2 × Kopi Susu Gula Aren</strong>
+                {(isProductionPreview || receiptShowItemNotes) && (
+                  <small>Less Ice · Catatan: Gula pisah</small>
+                )}
+              </div>
+              {!isProductionPreview && <span>Rp 44.000</span>}
+            </div>
+            {previewKind !== 'bar' && (
+              <div className="receiptMockItem">
+                <div>
+                  <strong>1 × Nasi Goreng Spesial</strong>
+                  {(isProductionPreview || receiptShowItemNotes) && (
+                    <small>Pedas Sedang</small>
+                  )}
+                </div>
+                {!isProductionPreview && <span>Rp 35.000</span>}
+              </div>
+            )}
+          </div>
+          {(isProductionPreview
+            ? ticketShowOrderNote
+            : receiptShowItemNotes) && (
+            <p className="receiptMockNote">
+              <strong>Catatan:</strong> Sajikan bersamaan
+            </p>
+          )}
+          {isProductionPreview ? (
+            ticketFooter ? (
+              <>
+                <hr />
+                <p className="receiptMockFooter">{ticketFooter}</p>
+              </>
+            ) : null
+          ) : (
+            <>
+              <hr />
+              {previewKind === 'split' ? (
+                <div className="receiptMockTotals">
+                  <p className="receiptMockSplitLabel">
+                    <strong>{splitReceiptTitle || 'BUKTI PEMBAYARAN'}</strong>
+                  </p>
+                  <div>
+                    <span>Total tagihan saat bayar</span>
+                    <strong>Rp 86.900</strong>
+                  </div>
+                  <div className="receiptMockBold">
+                    <span>PEMBAYARAN INI</span>
+                    <strong>Rp 44.000</strong>
+                  </div>
+                  {splitShowRemaining && (
+                    <div>
+                      <span>Sisa saat pembayaran</span>
+                      <strong>Rp 42.900</strong>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="receiptMockTotals">
+                  <div>
+                    <span>Subtotal</span>
+                    <strong>Rp 79.000</strong>
+                  </div>
+                  <div>
+                    <span>Pajak & layanan</span>
+                    <strong>Rp 7.900</strong>
+                  </div>
+                  <div className="receiptMockBold">
+                    <span>TOTAL</span>
+                    <strong>Rp 86.900</strong>
+                  </div>
+                  {previewKind === 'paid' && receiptShowPaymentBreakdown && (
+                    <>
+                      <div>
+                        <span>Tunai diterima</span>
+                        <span>Rp 100.000</span>
+                      </div>
+                      <div>
+                        <span>Kembalian</span>
+                        <span>Rp 13.100</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+              <hr />
+              <p className="receiptMockFooter">
+                {previewKind === 'unpaid'
+                  ? receiptUnpaidFooter || 'Tagihan ini belum dibayar.'
+                  : receiptFooter || 'Terima kasih. Sampai jumpa kembali.'}
+              </p>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
 export function Settings() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
-  const { me, refresh, can } = useApp();
+  const { me, refresh, changed, can } = useApp();
   const catalog = useData(
     can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
   );
+  const [settingsTab, setSettingsTab] = useState<
+    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet'
+  >('identitas');
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
@@ -1342,6 +2002,12 @@ export function Settings() {
     [loadedQrisUrl, setLoadedQrisUrl] = useState('');
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const qrisFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      applyBrandTheme(data?.settings?.accentColor);
+    };
+  }, [data?.settings?.accentColor]);
 
   async function handleLogoFileChange(file: File) {
     setLogoUploadError('');
@@ -1387,13 +2053,20 @@ export function Settings() {
         'Perubahan disimpan, tetapi data terbaru belum dapat dimuat. Muat ulang pengaturan.',
       );
     }
-    notify('Pengaturan tersimpan.');
+    setNameDraft(null);
+    setLogoDraft(null);
+    setLogoStatusNote('');
+    setColorDraft(null);
+    setQrisDraft(null);
+    setQrisStatusNote('');
+    changed();
+    notify('Pengaturan kedaimu berhasil disimpan.');
   }
   return (
     <>
       <Heading
         title="Pengaturan kedai"
-        description="Atur identitas kedai, pembayaran, dan fitur yang digunakan tim."
+        description="Atur profil kedai, struk, pembayaran, dan perangkat."
       />
       <ErrorLine error={error || message} />
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
@@ -1402,398 +2075,485 @@ export function Settings() {
       )}
       {data && (
         <>
-          <div className="settingsGrid">
-            <section>
-              <div>
-                <h2>Identitas & struk</h2>
-                <p className="muted">
-                  Nama, logo, dan warna tampil di login, menu samping, dan struk
-                  transaksi baru. Struk lama tidak berubah.
-                </p>
-                <div
-                  className="brandPreview"
-                  style={
-                    brandTheme(
-                      colorDraft ?? data.settings.accentColor,
-                    ) as React.CSSProperties
-                  }
-                >
-                  <BrandLogo
-                    src={logoDraft ?? data.settings.logoUrl}
-                    name={nameDraft ?? data.settings.name}
-                    color={colorDraft ?? data.settings.accentColor}
-                  />
-                  <span>
-                    {nameDraft ?? data.settings.name}
-                    <small>
-                      Pratinjau. Simpan pengaturan untuk menerapkan perubahan.
-                    </small>
-                  </span>
-                  <span className="brandActionPreview">Warna tombol</span>
-                </div>
-              </div>
-              <Form
-                successMessage={null}
-                label="Simpan pengaturan kedai"
-                submit={async (d) => {
-                  setMessage('');
-                  const qrisImageUrl = String(d.qrisImageUrl ?? '').trim();
-                  if (
-                    qrisImageUrl &&
-                    !qrisImageUrl.startsWith('data:image/') &&
-                    loadedQrisUrl !== qrisImageUrl
-                  )
-                    throw new Error(
-                      failedQrisUrl === qrisImageUrl
-                        ? 'Gambar QRIS tidak dapat dimuat. Periksa berkas sebelum menyimpan.'
-                        : 'Tunggu sampai pratinjau gambar QRIS selesai dimuat.',
-                    );
-                  await api('/settings', 'PUT', {
-                    ...d,
-                    qrisImageUrl,
-                    paymentAccounts: JSON.parse(
-                      String(d.paymentAccounts || '[]'),
-                    ),
-                    taxPercent: Number(d.taxPercent),
-                    servicePercent: Number(d.servicePercent),
-                    customerAutoPrint: d.customerAutoPrint === 'true',
-                    staffAutoPrint: d.staffAutoPrint === 'true',
-                    productionPrintMode: d.productionPrintMode,
-                    barAutoPrint: d.barAutoPrint === 'true',
-                    kitchenAutoPrint: d.kitchenAutoPrint === 'true',
-                    barCategoryIds: JSON.parse(
-                      String(d.barCategoryIds || '[]'),
-                    ),
-                    kitchenCategoryIds: JSON.parse(
-                      String(d.kitchenCategoryIds || '[]'),
-                    ),
-                    allowNegativeStock: d.allowNegativeStock === 'true',
-                    tableCount: Number(d.tableCount),
-                    discountPresets: JSON.parse(
-                      String(d.discountPresets || '[]'),
-                    ),
-                  });
-                }}
-                onDone={done}
+          <div
+            className="tabs settingsNavTabs"
+            role="tablist"
+            aria-label="Kategori pengaturan kedai"
+          >
+            {(
+              [
+                ['identitas', 'Profil & Identitas'],
+                ['struk', 'Template Struk & Printer'],
+                ['pembayaran', 'Pembayaran, Pajak & Diskon'],
+                ['fitur', 'Fitur Operasional'],
+                ['outlet', 'Outlet & Perangkat'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={settingsTab === key}
+                className={settingsTab === key ? 'selected' : ''}
+                onClick={() => setSettingsTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="settingsFormContainer"
+            hidden={settingsTab === 'fitur' || settingsTab === 'outlet'}
+            onInvalidCapture={(event) => {
+              const target = event.target as HTMLElement | null;
+              const pane = target?.closest<HTMLElement>('[data-settings-tab]');
+              const nextTab = pane?.dataset.settingsTab as
+                | 'identitas'
+                | 'struk'
+                | 'pembayaran'
+                | undefined;
+              if (nextTab && nextTab !== settingsTab) {
+                setSettingsTab(nextTab);
+              }
+            }}
+          >
+            <Form
+              successMessage={null}
+              label="Simpan pengaturan kedai"
+              submit={async (d) => {
+                setMessage('');
+                if (logoUploading || qrisUploading) {
+                  throw new Error(
+                    'Gambar masih diproses. Tunggu hingga selesai sebelum menyimpan.',
+                  );
+                }
+                const qrisImageUrl = String(d.qrisImageUrl ?? '').trim();
+                if (
+                  qrisImageUrl &&
+                  !qrisImageUrl.startsWith('data:image/') &&
+                  loadedQrisUrl !== qrisImageUrl
+                )
+                  throw new Error(
+                    failedQrisUrl === qrisImageUrl
+                      ? 'Gambar QRIS belum bisa dimuat nih. Cek berkas sebelum disimpan ya.'
+                      : 'Tunggu sebentar sampai pratinjau gambar QRIS selesai dimuat ya.',
+                  );
+                await api('/settings', 'PUT', {
+                  ...d,
+                  qrisImageUrl,
+                  paymentAccounts: JSON.parse(
+                    String(d.paymentAccounts || '[]'),
+                  ),
+                  taxPercent: Number(d.taxPercent),
+                  servicePercent: Number(d.servicePercent),
+                  receiptShowLogo: d.receiptShowLogo !== 'false',
+                  receiptShowAddress: d.receiptShowAddress !== 'false',
+                  receiptShowCashier: d.receiptShowCashier !== 'false',
+                  receiptShowCustomer: d.receiptShowCustomer !== 'false',
+                  receiptShowOrderType: d.receiptShowOrderType !== 'false',
+                  receiptShowItemNotes: d.receiptShowItemNotes !== 'false',
+                  receiptShowPaymentBreakdown:
+                    d.receiptShowPaymentBreakdown !== 'false',
+                  splitShowRemaining: d.splitShowRemaining !== 'false',
+                  ticketShowCashier: d.ticketShowCashier !== 'false',
+                  ticketShowCustomer: d.ticketShowCustomer !== 'false',
+                  ticketShowTableGuests: d.ticketShowTableGuests !== 'false',
+                  ticketShowOrderNote: d.ticketShowOrderNote !== 'false',
+                  customerAutoPrint: d.customerAutoPrint === 'true',
+                  staffAutoPrint: d.staffAutoPrint === 'true',
+                  productionPrintMode: d.productionPrintMode,
+                  barAutoPrint: d.barAutoPrint === 'true',
+                  kitchenAutoPrint: d.kitchenAutoPrint === 'true',
+                  barCategoryIds: JSON.parse(String(d.barCategoryIds || '[]')),
+                  kitchenCategoryIds: JSON.parse(
+                    String(d.kitchenCategoryIds || '[]'),
+                  ),
+                  allowNegativeStock: d.allowNegativeStock === 'true',
+                  tableCount: Number(d.tableCount),
+                  discountPresets: JSON.parse(
+                    String(d.discountPresets || '[]'),
+                  ),
+                });
+              }}
+              onDone={done}
+            >
+              {/* TAB 1: PROFIL & IDENTITAS */}
+              <div
+                className="settingsTabPane settingsTwoColGrid"
+                data-settings-tab="identitas"
+                hidden={settingsTab !== 'identitas'}
               >
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
-                    <h3>Identitas Kedai & Tampilan</h3>
-                    <p>Nama, alamat, logo, dan warna identitas kedai Anda.</p>
+                    <h3>Profil kedai</h3>
+                    <p>
+                      Nama, alamat, dan tautan lokasi yang tampil di aplikasi
+                      serta cetakan struk baru.
+                    </p>
                   </div>
                   <Field
                     label="Nama kedai"
-                  name="name"
-                  value={data.settings.name}
-                  onChange={setNameDraft}
-                />
-                <Field
-                  label="Alamat"
-                  name="address"
-                  type="textarea"
-                  value={data.settings.address}
-                  required={false}
-                  maxLength={500}
-                />
-                <div className="field">
-                  <span>Logo kedai</span>
-                  <input
-                    type="hidden"
-                    name="logoUrl"
-                    value={
-                      logoDraft !== null
-                        ? logoDraft
-                        : data.settings.logoUrl || ''
-                    }
+                    name="name"
+                    value={data.settings.name}
+                    onChange={setNameDraft}
                   />
-                  <input
-                    ref={logoFileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleLogoFileChange(file);
-                      e.target.value = '';
-                    }}
+                  <Field
+                    label="Alamat"
+                    name="address"
+                    type="textarea"
+                    value={data.settings.address}
+                    required={false}
+                    maxLength={500}
                   />
-                  <div className="qrisUploadContainer">
-                    {(() => {
-                      const currentLogo =
-                        logoDraft !== null ? logoDraft : data.settings.logoUrl;
-                      return (
-                        <div className="qrisSettingsPreview" aria-live="polite">
-                          <BrandLogo
-                            src={currentLogo}
-                            name={nameDraft ?? data.settings.name}
-                            color={colorDraft ?? data.settings.accentColor}
-                          />
-                          <div className="qrisPreviewContent">
-                            <strong>
-                              {currentLogo === halmitBrand.logoUrl
-                                ? 'Logo bawaan Halmit'
-                                : currentLogo
-                                  ? 'Logo kustom kedai'
-                                  : 'Inisial nama kedai'}
-                            </strong>
-                            <p>
-                              {logoStatusNote ||
-                                (logoDraft !== null
-                                  ? 'Perubahan logo siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
-                                  : 'Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan tanpa pecah.')}
-                            </p>
-                            <div className="qrisActionButtons">
-                              <button
-                                type="button"
-                                className="button"
-                                disabled={logoUploading}
-                                onClick={() =>
-                                  logoFileInputRef.current?.click()
-                                }
-                              >
-                                {logoUploading
-                                  ? 'Memproses…'
-                                  : currentLogo
-                                    ? 'Unggah logo baru'
-                                    : 'Unggah berkas logo'}
-                              </button>
-                              {currentLogo !== halmitBrand.logoUrl && (
-                                <button
-                                  type="button"
-                                  className="button"
-                                  disabled={logoUploading}
-                                  onClick={() => {
-                                    setLogoDraft(halmitBrand.logoUrl);
-                                    setLogoStatusNote(
-                                      'Logo bawaan Halmit dipilih.',
-                                    );
-                                    setLogoUploadError('');
-                                  }}
-                                >
-                                  Pakai logo bawaan
-                                </button>
-                              )}
-                              {Boolean(currentLogo) && (
-                                <button
-                                  type="button"
-                                  className="button qrisDeleteBtn"
-                                  disabled={logoUploading}
-                                  onClick={() => {
-                                    setLogoDraft('');
-                                    setLogoStatusNote(
-                                      'Inisial nama kedai dipilih.',
-                                    );
-                                    setLogoUploadError('');
-                                  }}
-                                >
-                                  Pakai inisial
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                  <Field
+                    label="Tautan lokasi (Google Maps, opsional)"
+                    name="mapsUrl"
+                    type="url"
+                    value={data.settings.mapsUrl}
+                    required={false}
+                    pattern="https://.*"
+                  />
+                </div>
+
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Logo & warna identitas</h3>
+                    <p>
+                      Tampil di halaman masuk, navigasi samping, dan kepala
+                      struk.
+                    </p>
                   </div>
-                  {logoUploadError && (
-                    <small className="fieldError" role="alert">
-                      {logoUploadError}
-                    </small>
-                  )}
-                </div>
-                <Field
-                  label="Tautan lokasi (Google Maps, opsional)"
-                  name="mapsUrl"
-                  type="url"
-                  value={data.settings.mapsUrl}
-                  required={false}
-                  pattern="https://.*"
-                />
-                <Field
-                  label="Warna identitas"
-                  name="accentColor"
-                  type="color"
-                  value={data.settings.accentColor}
-                  onChange={setColorDraft}
-                />
-                <p className="footnote">
-                  Diterapkan pada tombol utama, pilihan aktif, sakelar, dan
-                  bingkai logo. Warna yang terlalu terang disesuaikan pada
-                  kontrol agar teks tetap terbaca.
-                </p>
-              </div>
-
-              <div className="settingsGroupCard">
-                <div className="settingsGroupHeader">
-                  <h3>Struk & Pengaturan Printer</h3>
-                  <p>Format pesan penutup dan konfigurasi rute printer kasir serta dapur.</p>
-                </div>
-                <Field
-                  label="Pesan akhir struk"
-                  name="receiptFooter"
-                  value={data.settings.receiptFooter}
-                  required={false}
-                  maxLength={300}
-                />
-                <PrintSettingsEditor
-                  key={JSON.stringify([
-                    data.settings.customerAutoPrint,
-                    data.settings.staffAutoPrint,
-                    data.settings.productionPrintMode,
-                    data.settings.barAutoPrint,
-                    data.settings.kitchenAutoPrint,
-                    data.settings.barCategoryIds,
-                    data.settings.kitchenCategoryIds,
-                  ])}
-                  settings={data.settings}
-                  categories={catalog.data?.categories ?? []}
-                />
-              </div>
-
-              <div className="settingsGroupCard">
-                <div className="settingsGroupHeader">
-                  <h3>Pembayaran, Pajak & Rekening</h3>
-                  <p>Persentase pajak, biaya layanan, dan rekening penerimaan pembayaran.</p>
-                </div>
-                <div className="formGrid">
-                  <Field
-                    label="Pajak (%)"
-                    name="taxPercent"
-                    type="number"
-                    min={0}
-                    max={30}
-                    value={data.settings.taxPercent}
-                  />
-                  <Field
-                    label="Biaya layanan (%)"
-                    name="servicePercent"
-                    type="number"
-                    min={0}
-                    max={30}
-                    value={data.settings.servicePercent}
-                  />
-                </div>
-                <Field
-                  label="Nama QRIS utama"
-                  name="qrisLabel"
-                  value={data.settings.qrisLabel}
-                  minLength={2}
-                  maxLength={60}
-                />
-                <p className="footnote">
-                  Nama ini tampil saat kasir memilih tujuan QRIS dan tersimpan
-                  pada riwayat pembayaran.
-                </p>
-                <div className="field">
-                  <span>Gambar QRIS resmi</span>
-                  <input
-                    type="hidden"
-                    name="qrisImageUrl"
-                    value={
-                      qrisDraft !== null
-                        ? qrisDraft
-                        : data.settings.qrisImageUrl || ''
+                  <div
+                    className="brandPreview"
+                    style={
+                      brandTheme(
+                        colorDraft ?? data.settings.accentColor,
+                      ) as React.CSSProperties
                     }
-                  />
-                  <input
-                    ref={qrisFileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleQrisFileChange(file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <div className="qrisUploadContainer">
-                    {(() => {
-                      const url = qrisDraft ?? data.settings.qrisImageUrl;
-                      if (!url) {
-                        return (
-                          <div className="qrisUploadEmpty">
-                            <button
-                              type="button"
-                              className="button"
-                              disabled={qrisUploading}
-                              onClick={() => qrisFileInputRef.current?.click()}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                width="18"
-                                height="18"
-                                aria-hidden="true"
-                              >
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                <polyline points="17 8 12 3 7 8" />
-                                <line x1="12" y1="3" x2="12" y2="15" />
-                              </svg>
-                              {qrisUploading
-                                ? 'Memproses QRIS…'
-                                : 'Unggah berkas QRIS'}
-                            </button>
-                            <p className="footnote">
-                              Pilih berkas gambar QRIS merchant resmi (PNG, JPG,
-                              atau WebP). Otomatis diringankan tanpa pecah.
-                            </p>
-                          </div>
-                        );
+                  >
+                    <BrandLogo
+                      src={logoDraft ?? data.settings.logoUrl}
+                      name={nameDraft ?? data.settings.name}
+                      color={colorDraft ?? data.settings.accentColor}
+                    />
+                    <span>
+                      {nameDraft ?? data.settings.name}
+                      <small>
+                        Pratinjau identitas. Simpan untuk menerapkan.
+                      </small>
+                    </span>
+                    <span className="brandActionPreview">Aksi utama</span>
+                  </div>
+                  <div className="field">
+                    <span>Logo kedai</span>
+                    <input
+                      type="hidden"
+                      name="logoUrl"
+                      value={
+                        logoDraft !== null
+                          ? logoDraft
+                          : data.settings.logoUrl || ''
                       }
-                      if (failedQrisUrl === url) {
+                    />
+                    <input
+                      ref={logoFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleLogoFileChange(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <div className="qrisUploadContainer">
+                      {(() => {
+                        const currentLogo =
+                          logoDraft !== null
+                            ? logoDraft
+                            : data.settings.logoUrl;
                         return (
-                          <div className="qrisSettingsPreview" role="alert">
+                          <div
+                            className="qrisSettingsPreview"
+                            aria-live="polite"
+                          >
+                            <BrandLogo
+                              src={currentLogo}
+                              name={nameDraft ?? data.settings.name}
+                              color={colorDraft ?? data.settings.accentColor}
+                            />
                             <div className="qrisPreviewContent">
-                              <strong>Gambar QRIS tidak dapat dimuat</strong>
+                              <strong>
+                                {currentLogo === halmitBrand.logoUrl
+                                  ? 'Logo kedai'
+                                  : currentLogo
+                                    ? 'Logo kustom kedai'
+                                    : 'Inisial nama kedai'}
+                              </strong>
                               <p>
-                                Berkas gambar mungkin rusak atau tidak didukung.
+                                {logoStatusNote ||
+                                  (logoDraft !== null
+                                    ? 'Perubahan logo siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
+                                    : 'Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan tanpa pecah.')}
                               </p>
                               <div className="qrisActionButtons">
                                 <button
                                   type="button"
                                   className="button"
+                                  disabled={logoUploading}
                                   onClick={() =>
-                                    qrisFileInputRef.current?.click()
+                                    logoFileInputRef.current?.click()
                                   }
                                 >
-                                  Pilih berkas lain
+                                  {logoUploading
+                                    ? 'Memproses…'
+                                    : currentLogo
+                                      ? 'Unggah logo baru'
+                                      : 'Unggah berkas logo'}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="button qrisDeleteBtn"
-                                  onClick={() => {
-                                    setQrisDraft('');
-                                    setLoadedQrisUrl('');
-                                    setFailedQrisUrl('');
-                                  }}
-                                >
-                                  Hapus
-                                </button>
+                                {currentLogo !== halmitBrand.logoUrl && (
+                                  <button
+                                    type="button"
+                                    className="button"
+                                    disabled={logoUploading}
+                                    onClick={() => {
+                                      setLogoDraft(halmitBrand.logoUrl);
+                                      setLogoStatusNote(
+                                        'Logo bawaan dipilih.',
+                                      );
+                                      setLogoUploadError('');
+                                    }}
+                                  >
+                                    Pakai logo bawaan
+                                  </button>
+                                )}
+                                {Boolean(currentLogo) && (
+                                  <button
+                                    type="button"
+                                    className="button qrisDeleteBtn"
+                                    disabled={logoUploading}
+                                    onClick={() => {
+                                      setLogoDraft('');
+                                      setLogoStatusNote(
+                                        'Inisial nama kedai dipilih.',
+                                      );
+                                      setLogoUploadError('');
+                                    }}
+                                  >
+                                    Pakai inisial
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </div>
                         );
-                      }
-                      return (
-                        <div className="qrisSettingsPreview" aria-live="polite">
-                          <img
-                            src={url}
-                            alt="Pratinjau QRIS merchant"
-                            referrerPolicy="no-referrer"
-                            onError={() => setFailedQrisUrl(url)}
-                            onLoad={() => setLoadedQrisUrl(url)}
+                      })()}
+                    </div>
+                    {logoUploadError && (
+                      <small className="fieldError" role="alert">
+                        {logoUploadError}
+                      </small>
+                    )}
+                  </div>
+                  <div className="field">
+                    <span>Warna identitas cepat</span>
+                    <div
+                      className="accentSwatches"
+                      role="group"
+                      aria-label="Warna identitas cepat"
+                    >
+                      {accentSwatches.map(({ hex, name }) => {
+                        const active =
+                          (colorDraft ?? data.settings.accentColor ?? '')
+                            .toLowerCase() === hex;
+                        return (
+                          <button
+                            key={hex}
+                            type="button"
+                            className={`accentSwatch${active ? ' selected' : ''}`}
+                            style={{ background: hex }}
+                            aria-label={name}
+                            aria-pressed={active}
+                            onClick={() => {
+                              setColorDraft(hex);
+                              applyBrandTheme(hex);
+                              const input =
+                                document.querySelector<HTMLInputElement>(
+                                  'input[name="accentColor"]',
+                                );
+                              if (input) {
+                                const setter = Object.getOwnPropertyDescriptor(
+                                  window.HTMLInputElement.prototype,
+                                  'value',
+                                )?.set;
+                                setter?.call(input, hex);
+                                input.dispatchEvent(
+                                  new Event('input', { bubbles: true }),
+                                );
+                              }
+                            }}
                           />
-                          <div className="qrisPreviewContent">
-                            <strong>Pratinjau QRIS merchant</strong>
-                            <p>
-                              {qrisStatusNote ||
-                                (qrisDraft !== null
-                                  ? 'Gambar baru siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
-                                  : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.')}
-                            </p>
-                            <div className="qrisActionButtons">
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <Field
+                    label="Warna identitas"
+                    name="accentColor"
+                    type="color"
+                    value={colorDraft ?? data.settings.accentColor}
+                    onChange={(val) => {
+                      setColorDraft(val);
+                      applyBrandTheme(val);
+                    }}
+                  />
+                  <p className="footnote">
+                    Diterapkan pada tombol utama, pilihan aktif, sakelar, dan
+                    bingkai logo. Warna yang terlalu terang disesuaikan pada
+                    kontrol agar teks tetap terbaca.
+                  </p>
+                </div>
+              </div>
+
+              {/* TAB 2: TEMPLATE STRUK & PRINTER */}
+              <div
+                className="settingsTabPane settingsStackPane"
+                data-settings-tab="struk"
+                hidden={settingsTab !== 'struk'}
+              >
+                <p className="muted">
+                  Simpan pengaturan untuk menerapkan template pada transaksi baru.
+                  Cetak ulang transaksi lama memakai template yang tersimpan saat
+                  transaksi dibuat. Pratinjau memakai contoh data; panjang baris
+                  cetakan mengikuti lebar kertas dan profil printer. Logo tersedia
+                  pada cetak browser/sistem, tetapi belum didukung oleh cetak
+                  langsung Bluetooth/LAN Android yang saat ini berbasis teks.
+                </p>
+                <div className="settingsGroupCard">
+                  <ReceiptTemplateEditor
+                    key={JSON.stringify([
+                      data.settings.receiptPaidTitle,
+                      data.settings.receiptBillTitle,
+                      data.settings.splitReceiptTitle,
+                      data.settings.receiptHeader,
+                      data.settings.receiptPhone,
+                      data.settings.receiptFooter,
+                      data.settings.receiptUnpaidFooter,
+                      data.settings.receiptShowLogo,
+                      data.settings.receiptShowAddress,
+                      data.settings.receiptShowCashier,
+                      data.settings.receiptShowCustomer,
+                      data.settings.receiptShowOrderType,
+                      data.settings.receiptShowItemNotes,
+                      data.settings.receiptShowPaymentBreakdown,
+                      data.settings.splitShowRemaining,
+                      data.settings.staffTicketTitle,
+                      data.settings.kitchenTicketTitle,
+                      data.settings.barTicketTitle,
+                      data.settings.ticketFooter,
+                      data.settings.ticketShowCashier,
+                      data.settings.ticketShowCustomer,
+                      data.settings.ticketShowTableGuests,
+                      data.settings.ticketShowOrderNote,
+                    ])}
+                    settings={data.settings}
+                    storeName={nameDraft ?? data.settings.name}
+                    logoUrl={logoDraft ?? data.settings.logoUrl}
+                  />
+                </div>
+
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Printer & distribusi tiket produksi</h3>
+                    <p>
+                      Atur cetak otomatis dan pembagian kategori menu ke printer
+                      bar atau dapur.
+                    </p>
+                  </div>
+                  <PrintSettingsEditor
+                    key={JSON.stringify([
+                      data.settings.customerAutoPrint,
+                      data.settings.staffAutoPrint,
+                      data.settings.productionPrintMode,
+                      data.settings.barAutoPrint,
+                      data.settings.kitchenAutoPrint,
+                      data.settings.barCategoryIds,
+                      data.settings.kitchenCategoryIds,
+                    ])}
+                    settings={data.settings}
+                    categories={catalog.data?.categories ?? []}
+                  />
+                </div>
+              </div>
+
+              {/* TAB 3: PEMBAYARAN, PAJAK & DISKON */}
+              <div
+                className="settingsTabPane settingsTwoColGrid"
+                data-settings-tab="pembayaran"
+                hidden={settingsTab !== 'pembayaran'}
+              >
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Pajak, layanan & metode pembayaran</h3>
+                    <p>
+                      Persentase pajak, biaya layanan, QRIS utama, dan rekening
+                      tambahan.
+                    </p>
+                  </div>
+                  <div className="formGrid">
+                    <Field
+                      label="Pajak (%)"
+                      name="taxPercent"
+                      type="number"
+                      min={0}
+                      max={30}
+                      value={data.settings.taxPercent}
+                    />
+                    <Field
+                      label="Biaya layanan (%)"
+                      name="servicePercent"
+                      type="number"
+                      min={0}
+                      max={30}
+                      value={data.settings.servicePercent}
+                    />
+                  </div>
+                  <Field
+                    label="Nama QRIS utama"
+                    name="qrisLabel"
+                    value={data.settings.qrisLabel}
+                    minLength={2}
+                    maxLength={60}
+                  />
+                  <div className="field">
+                    <span>Gambar QRIS resmi</span>
+                    <input
+                      type="hidden"
+                      name="qrisImageUrl"
+                      value={
+                        qrisDraft !== null
+                          ? qrisDraft
+                          : data.settings.qrisImageUrl || ''
+                      }
+                    />
+                    <input
+                      ref={qrisFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleQrisFileChange(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <div className="qrisUploadContainer">
+                      {(() => {
+                        const url = qrisDraft ?? data.settings.qrisImageUrl;
+                        if (!url) {
+                          return (
+                            <div className="qrisUploadEmpty">
                               <button
                                 type="button"
                                 className="button"
@@ -1802,103 +2562,199 @@ export function Settings() {
                                   qrisFileInputRef.current?.click()
                                 }
                               >
-                                {qrisUploading ? 'Memproses…' : 'Ganti gambar'}
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  width="18"
+                                  height="18"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                  <polyline points="17 8 12 3 7 8" />
+                                  <line x1="12" y1="3" x2="12" y2="15" />
+                                </svg>
+                                {qrisUploading
+                                  ? 'Memproses QRIS…'
+                                  : 'Unggah berkas QRIS'}
                               </button>
-                              <button
-                                type="button"
-                                className="button qrisDeleteBtn"
-                                disabled={qrisUploading}
-                                onClick={() => {
-                                  setQrisDraft('');
-                                  setQrisStatusNote('');
-                                  setLoadedQrisUrl('');
-                                  setFailedQrisUrl('');
-                                }}
-                              >
-                                Hapus QRIS
-                              </button>
+                              <p className="footnote">
+                                Pilih berkas gambar QRIS merchant resmi (PNG,
+                                JPG, atau WebP). Otomatis diringankan tanpa
+                                pecah.
+                              </p>
+                            </div>
+                          );
+                        }
+                        if (failedQrisUrl === url) {
+                          return (
+                            <div className="qrisSettingsPreview" role="alert">
+                              <div className="qrisPreviewContent">
+                                <strong>Gambar QRIS belum bisa dimuat</strong>
+                                <p>
+                                  Berkas gambar mungkin rusak atau belum
+                                  didukung nih. Coba unggah lagi ya.
+                                </p>
+                                <div className="qrisActionButtons">
+                                  <button
+                                    type="button"
+                                    className="button"
+                                    onClick={() =>
+                                      qrisFileInputRef.current?.click()
+                                    }
+                                  >
+                                    Pilih berkas lain
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="button qrisDeleteBtn"
+                                    onClick={() => {
+                                      setQrisDraft('');
+                                      setLoadedQrisUrl('');
+                                      setFailedQrisUrl('');
+                                    }}
+                                  >
+                                    Hapus
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div
+                            className="qrisSettingsPreview"
+                            aria-live="polite"
+                          >
+                            <img
+                              src={url}
+                              alt="Pratinjau QRIS merchant"
+                              referrerPolicy="no-referrer"
+                              onError={() => setFailedQrisUrl(url)}
+                              onLoad={() => setLoadedQrisUrl(url)}
+                            />
+                            <div className="qrisPreviewContent">
+                              <strong>Pratinjau QRIS merchant</strong>
+                              <p>
+                                {qrisStatusNote ||
+                                  (qrisDraft !== null
+                                    ? 'Gambar baru siap disimpan. Klik "Simpan pengaturan kedai" untuk menerapkan.'
+                                    : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.')}
+                              </p>
+                              <div className="qrisActionButtons">
+                                <button
+                                  type="button"
+                                  className="button"
+                                  disabled={qrisUploading}
+                                  onClick={() =>
+                                    qrisFileInputRef.current?.click()
+                                  }
+                                >
+                                  {qrisUploading
+                                    ? 'Memproses…'
+                                    : 'Ganti gambar'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button qrisDeleteBtn"
+                                  disabled={qrisUploading}
+                                  onClick={() => {
+                                    setQrisDraft('');
+                                    setQrisStatusNote('');
+                                    setLoadedQrisUrl('');
+                                    setFailedQrisUrl('');
+                                  }}
+                                >
+                                  Hapus QRIS
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })()}
+                        );
+                      })()}
+                    </div>
+                    {qrisUploadError && (
+                      <small className="fieldError" role="alert">
+                        {qrisUploadError}
+                      </small>
+                    )}
                   </div>
-                  {qrisUploadError && (
-                    <small className="fieldError" role="alert">
-                      {qrisUploadError}
-                    </small>
-                  )}
+                  <PaymentAccountEditor
+                    key={`payment-accounts-${JSON.stringify(data.settings.paymentAccounts ?? [])}`}
+                    initial={data.settings.paymentAccounts ?? []}
+                    primaryLabel={data.settings.qrisLabel}
+                  />
                 </div>
-                <PaymentAccountEditor
-                  key={`payment-accounts-${JSON.stringify(data.settings.paymentAccounts ?? [])}`}
-                  initial={data.settings.paymentAccounts ?? []}
-                  primaryLabel={data.settings.qrisLabel}
-                />
-              </div>
 
-              <div className="settingsGroupCard">
-                <div className="settingsGroupHeader">
-                  <h3>Operasional Meja, Stok & Diskon</h3>
-                  <p>Jumlah meja makan di sini, batas saldo stok, dan diskon potongan harga.</p>
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Meja, stok & preset diskon</h3>
+                    <p>
+                      Kapasitas meja makan di sini, batas saldo stok, dan aturan
+                      diskon.
+                    </p>
+                  </div>
+                  <div className="formGrid">
+                    <Field
+                      label="Jumlah meja"
+                      name="tableCount"
+                      type="number"
+                      min={1}
+                      max={maxTableCount}
+                      step="1"
+                      value={data.settings.tableCount}
+                    />
+                    <Field
+                      label="Kebijakan stok saat penjualan"
+                      name="allowNegativeStock"
+                      value={String(data.settings.allowNegativeStock)}
+                      options={[
+                        {
+                          value: 'false',
+                          label: 'Tolak jika stok tidak cukup',
+                        },
+                        { value: 'true', label: 'Izinkan saldo stok negatif' },
+                      ]}
+                    />
+                  </div>
+                  <DiscountPresetEditor
+                    key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
+                    value={data.settings.discountPresets}
+                    categories={catalog.data?.categories ?? []}
+                  />
                 </div>
-                <Field
-                  label="Jumlah meja"
-                  name="tableCount"
-                  type="number"
-                  min={1}
-                  max={maxTableCount}
-                  step="1"
-                  value={data.settings.tableCount}
-                />
-                <p className="footnote">
-                  Kasir menampilkan pilihan Meja 1 sampai jumlah ini di semua
-                  outlet. Tagihan meja yang sudah aktif tetap bisa
-                  dilanjutkan.
-                </p>
-                <Field
-                  label="Kebijakan stok saat penjualan"
-                  name="allowNegativeStock"
-                  value={String(data.settings.allowNegativeStock)}
-                  options={[
-                    { value: 'false', label: 'Tolak jika stok tidak cukup' },
-                    { value: 'true', label: 'Izinkan saldo stok negatif' },
-                  ]}
-                />
-                <DiscountPresetEditor
-                  key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
-                  value={data.settings.discountPresets}
-                  categories={catalog.data?.categories ?? []}
-                />
               </div>
-              </Form>
-              <p className="footnote">
-                Pajak dan layanan masing-masing 0 sampai 30%. Logo dan gambar
-                QRIS diunggah langsung dari perangkat serta diringankan otomatis
-                tanpa pecah. Perubahan tidak mengubah struk transaksi lama.
-              </p>
-            </section>
-            <section className="settingsFeaturesSection">
-              <div className="settingsGroupHeader">
-                <h2>Fitur operasional</h2>
-                <p className="muted">
-                  Perubahan sakelar langsung tersimpan otomatis per outlet atau global.
-                </p>
+            </Form>
+          </div>
+
+          {/* TAB 4: FITUR OPERASIONAL */}
+          {settingsTab === 'fitur' && (
+            <section className="settingsFeaturesSection settingsFullCard">
+              <div className="settingsFeaturesTopBar">
+                <div className="settingsGroupHeader">
+                  <h2>Fitur operasional</h2>
+                  <p className="muted">
+                    Perubahan sakelar langsung tersimpan otomatis per outlet
+                    atau global.
+                  </p>
+                </div>
+                <label className="field settingsScopeSelect">
+                  <span>Cakupan pengaturan</span>
+                  <SelectControl
+                    value={scope}
+                    disabled={!!savingFeature}
+                    onChange={(e) => setScope(e.target.value)}
+                  >
+                    <option value="">Pengaturan dasar semua outlet</option>
+                    {me.outlets.map((o: Row) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </label>
               </div>
-              <label className="field">
-                <span>Cakupan pengaturan</span>
-                <SelectControl
-                  value={scope}
-                  disabled={!!savingFeature}
-                  onChange={(e) => setScope(e.target.value)}
-                >
-                  <option value="">Pengaturan dasar semua outlet</option>
-                  {me.outlets.map((o: Row) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </SelectControl>
-              </label>
               {(() => {
                 const renderFeatureRow = (key: string) => {
                   const global = data.flags.find(
@@ -1910,7 +2766,8 @@ export function Settings() {
                     ) ?? global;
                   const unavailable =
                     key === 'payments.qris_dynamic' ||
-                    (key === 'offline_sales' && !data.capabilities?.offlineOperations);
+                    (key === 'offline_sales' &&
+                      !data.capabilities?.offlineOperations);
                   const recipeBlocked =
                     key === 'recipes' &&
                     ['catalog', 'inventory'].some((dependency) => {
@@ -1945,7 +2802,7 @@ export function Settings() {
                               ? 'Memerlukan pembaruan server dan APK Halmit untuk menyiapkan transaksi offline.'
                               : 'Belum tersedia'
                             : qrisImageUnavailable && flag?.enabled
-                              ? 'Gambar QRIS tidak dapat dimuat; nonaktifkan fitur atau unggah ulang berkasnya'
+                              ? 'Gambar QRIS belum bisa dimuat nih. Nonaktifkan fitur atau unggah ulang berkasnya ya.'
                               : qrisConfigurationBlocked
                                 ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
                                 : recipeBlocked
@@ -1953,10 +2810,10 @@ export function Settings() {
                                   : key === 'offline_sales'
                                     ? 'Satu tablet Android untuk transaksi tunai. Siapkan data tablet saat terhubung; periksa status sinkronisasi sebelum berganti perangkat.'
                                     : scope && flag === global
-                                    ? 'Mengikuti pengaturan dasar kedai'
-                                    : scope
-                                      ? 'Pengaturan khusus outlet'
-                                      : 'Pengaturan dasar semua outlet'}
+                                      ? 'Mengikuti pengaturan dasar kedai'
+                                      : scope
+                                        ? 'Pengaturan khusus outlet'
+                                        : 'Pengaturan dasar semua outlet'}
                         </small>
                       </span>
                       <span className="toggleState">
@@ -2000,12 +2857,12 @@ export function Settings() {
                 };
 
                 return (
-                  <>
+                  <div className="featureGroupsGrid">
                     <div className="featureGroupBlock">
-                      <div className="featureSectionTitle">Penjualan & Kasir</div>
+                      <div className="featureSectionTitle">
+                        Penjualan & Kasir
+                      </div>
                       {[
-                        'sales',
-                        'table_orders',
                         'payments.cash',
                         'payments.qris_static',
                         'payments.qris_dynamic',
@@ -2013,14 +2870,20 @@ export function Settings() {
                       ].map(renderFeatureRow)}
                     </div>
                     <div className="featureGroupBlock">
-                      <div className="featureSectionTitle">Katalog Menu & Persediaan</div>
-                      {['catalog', 'inventory', 'recipes'].map(renderFeatureRow)}
+                      <div className="featureSectionTitle">
+                        Katalog Menu & Persediaan
+                      </div>
+                      {['catalog', 'inventory', 'recipes'].map(
+                        renderFeatureRow,
+                      )}
                     </div>
                     <div className="featureGroupBlock">
-                      <div className="featureSectionTitle">Operasional Kedai & Laporan</div>
+                      <div className="featureSectionTitle">
+                        Operasional Kedai & Laporan
+                      </div>
                       {['shifts', 'receipts', 'reports'].map(renderFeatureRow)}
                     </div>
-                  </>
+                  </div>
                 );
               })()}
               {savingFeature && <p role="status">Menyimpan fitur…</p>}
@@ -2031,76 +2894,104 @@ export function Settings() {
                 internet belum tersedia.
               </div>
             </section>
-          </div>
+          )}
         </>
       )}
-      <div className="sectionTitle spaced">
-        <h2>Outlet</h2>
-        {can('organization.manage') && (
-          <button onClick={() => setOutletModal(true)}>Tambah outlet</button>
-        )}
-      </div>
-      <Table
-        rows={me.outlets}
-        columns={[
-          { label: 'Nama', render: (o) => o.name },
-          { label: 'Kode', render: (o) => o.code },
-          { label: 'Zona waktu', render: (o) => o.timezone },
-          ...(can('organization.manage')
-            ? [
+
+      {/* TAB 5: OUTLET & PERANGKAT */}
+      {settingsTab === 'outlet' && (
+        <div className="settingsTwoColGrid">
+          <section className="settingsGroupCard">
+            <div className="sectionTitle">
+              <div>
+                <h2>Daftar outlet</h2>
+                <p className="muted">
+                  Cabang kedai dan zona waktu operasional.
+                </p>
+              </div>
+              {can('organization.manage') && (
+                <button
+                  className="primary"
+                  onClick={() => setOutletModal(true)}
+                >
+                  Tambah outlet
+                </button>
+              )}
+            </div>
+            <Table
+              rows={me.outlets}
+              columns={[
+                { label: 'Nama', render: (o) => o.name },
+                { label: 'Kode', render: (o) => o.code },
+                { label: 'Zona waktu', render: (o) => o.timezone },
+                ...(can('organization.manage')
+                  ? [
+                      {
+                        label: 'Tindakan',
+                        render: (o: Row) => (
+                          <button onClick={() => setEditingOutlet(o)}>
+                            Ubah nama
+                          </button>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </section>
+
+          <section className="settingsGroupCard">
+            <div className="sectionTitle">
+              <div>
+                <h2>Perangkat kasir</h2>
+                <p className="muted">
+                  Perangkat yang terdaftar saat melakukan transaksi.
+                </p>
+              </div>
+            </div>
+            <ErrorLine error={devices.error} />
+            <Table
+              rows={devices.data?.devices ?? []}
+              empty="Perangkat akan terdaftar saat transaksi pertama"
+              columns={[
+                { label: 'Nama', render: (d) => d.name },
+                { label: 'Platform', render: (d) => d.platform },
+                { label: 'Terakhir aktif', render: (d) => date(d.last_seen_at) },
+                {
+                  label: 'Status',
+                  render: (d) => (d.revoked_at ? 'Dinonaktifkan' : 'Aktif'),
+                },
                 {
                   label: 'Tindakan',
-                  render: (o: Row) => (
-                    <button onClick={() => setEditingOutlet(o)}>
-                      Ubah nama
-                    </button>
-                  ),
+                  render: (d) =>
+                    !d.revoked_at ? (
+                      <button
+                        onClick={() =>
+                          confirm({
+                            title: 'Nonaktifkan perangkat?',
+                            description:
+                              'Tablet ini tidak bisa lagi dipakai untuk mencatat transaksi ya.',
+                            actionLabel: 'Nonaktifkan perangkat',
+                            successMessage: 'Perangkat dinonaktifkan.',
+                            action: async () => {
+                              setMessage('');
+                              await api(`/devices/${d.id}/revoke`, 'POST', {});
+                              await devices.reload();
+                            },
+                          })
+                        }
+                      >
+                        Nonaktifkan
+                      </button>
+                    ) : (
+                      'Tidak tersedia'
+                    ),
                 },
-              ]
-            : []),
-        ]}
-      />
-      <h2 className="spaced">Perangkat kasir</h2>
-      <ErrorLine error={devices.error} />
-      <Table
-        rows={devices.data?.devices ?? []}
-        empty="Perangkat akan terdaftar saat transaksi pertama"
-        columns={[
-          { label: 'Nama', render: (d) => d.name },
-          { label: 'Platform', render: (d) => d.platform },
-          { label: 'Terakhir aktif', render: (d) => date(d.last_seen_at) },
-          {
-            label: 'Status',
-            render: (d) => (d.revoked_at ? 'Dinonaktifkan' : 'Aktif'),
-          },
-          {
-            label: 'Tindakan',
-            render: (d) =>
-              !d.revoked_at ? (
-                <button
-                  onClick={() =>
-                    confirm({
-                      title: 'Nonaktifkan perangkat?',
-                      description:
-                        'Transaksi berikutnya dari perangkat ini akan ditolak.',
-                      actionLabel: 'Nonaktifkan perangkat',
-                      successMessage: 'Perangkat dinonaktifkan.',
-                      action: async () => {
-                        setMessage('');
-                        await api(`/devices/${d.id}/revoke`, 'POST', {});
-                        await devices.reload();
-                      },
-                    })
-                  }
-                >
-                  Nonaktifkan
-                </button>
-              ) : (
-                'Tidak tersedia'
-              ),
-          },
-        ]}
-      />
+              ]}
+            />
+          </section>
+        </div>
+      )}
       {editingOutlet && (
         <Modal title="Ubah nama outlet" onClose={() => setEditingOutlet(null)}>
           <Form

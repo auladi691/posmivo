@@ -657,8 +657,10 @@ export function Cashier() {
         refreshOfflineQueue();
         clearOpenOrderDraft();
         notify(
-          'Pesanan disimpan di tablet dan akan dikirim saat koneksi kembali. Pembayaran tetap ditahan.',
+          'Pesanan tersimpan di tablet dan akan dikirim saat online. Pembayaran menunggu koneksi.',
           'info',
+          undefined,
+          { title: 'Tersimpan di tablet', illustration: 'offline-saved' },
         );
         return;
       }
@@ -669,10 +671,10 @@ export function Cashier() {
       clearOpenOrderDraft();
       notify(
         printSettings.productionPrintMode === 'stations'
-          ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket bar dan dapur mengikuti kategori menu yang diatur.`
+          ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket mengikuti pengaturan printer bar dan dapur.`
           : printSettings.staffAutoPrint
-            ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan; tiket staf masuk antrean printer.`
-            : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum ada pembayaran yang dicatat.`,
+            ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket staf masuk antrean cetak.`
+            : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum dibayar.`,
       );
       changed();
     } catch (e) {
@@ -700,8 +702,10 @@ export function Cashier() {
         refreshOfflineQueue();
         clearOpenOrderDraft();
         notify(
-          'Pesanan disimpan di tablet dan akan dikirim saat koneksi kembali. Pembayaran tetap ditahan.',
+          'Pesanan tersimpan di tablet dan akan dikirim saat online. Pembayaran menunggu koneksi.',
           'info',
+          undefined,
+          { title: 'Tersimpan di tablet', illustration: 'offline-saved' },
         );
       } else setMessage((e as Error).message);
     } finally {
@@ -726,8 +730,8 @@ export function Cashier() {
     const paidMethod = method ?? pending?.body.method;
     const syncText = result.syncPending
       ? paidMethod === 'qris_static'
-        ? 'Pembayaran QRIS diterima dan disimpan di tablet. Menunggu sinkronisasi. '
-        : 'Tunai diterima dan disimpan di tablet. Menunggu sinkronisasi. '
+        ? 'QRIS diterima di tablet. Menunggu sinkronisasi. '
+        : 'Tunai diterima di tablet. Menunggu sinkronisasi. '
       : '';
     notify(
       isDeliveryOrder(channel)
@@ -741,6 +745,9 @@ export function Cashier() {
               paymentId: result.paymentId,
             }),
           }
+        : undefined,
+      result.syncPending
+        ? { title: 'Tersimpan di tablet', illustration: 'offline-saved' }
         : undefined,
     );
   }
@@ -785,7 +792,7 @@ export function Cashier() {
           setTablePayment(null);
           setQuote(null);
           notify(
-            'Pesanan tersimpan. Periksa tagihan aktif untuk melanjutkan pembayaran.',
+            'Pesanan tersimpan. Buka tagihan aktif untuk membayar.',
             'success',
           );
           changed();
@@ -807,7 +814,7 @@ export function Cashier() {
             });
           }
           notify(
-            `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat. Sisa tagihan ${rupiah(result.remainingTotal)}.`,
+            `Pembayaran ${rupiah(result.paidAmount)} tercatat. Sisa tagihan ${rupiah(result.remainingTotal)}.`,
             'success',
           );
         } else {
@@ -1263,8 +1270,8 @@ export function Cashier() {
                 }
               >
                 {activeProducts.length
-                  ? 'Coba kata pencarian atau kategori lain.'
-                  : 'Periksa produk dan resep aktif di Menu & resep.'}
+                  ? 'Coba cari pakai kata kunci lain atau cek kategori sebelah, ya.'
+                  : 'Yuk, atur dulu produk dan resepnya di menu Menu & resep!'}
               </Empty>
             )}
           </section>
@@ -1319,7 +1326,7 @@ export function Cashier() {
                                 : order.order_number
                             }?`,
                             description:
-                              'Seluruh pesanan dalam tagihan ini akan dibatalkan. Pastikan pelanggan memang membatalkan pesanan.',
+                              'Semua pesanan dalam tagihan ini akan dibatalkan.',
                             actionLabel: 'Batalkan tagihan',
                             successMessage: 'Tagihan meja dibatalkan.',
                             action: async () => {
@@ -1469,8 +1476,8 @@ export function Cashier() {
             tabIndex={0}
           >
             {!cart.length ? (
-              <Empty title="Belum ada menu dipilih" illustration="orders">
-                Pilih menu untuk mulai mencatat pesanan.
+              <Empty title="Keranjangmu masih kosong nih" illustration="orders">
+                Pilih menu di samping buat mulai catat pesanan ya.
               </Empty>
             ) : (
               cart.map((c) => (
@@ -2150,7 +2157,7 @@ export function Orders() {
       });
       changed();
       notify(
-        `${o.table_number ? `Meja ${o.table_number}` : o.customer_name || 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan' : o.fulfillment === 'preparing' ? 'siap disajikan' : 'sudah diserahkan'}.`,
+        `${o.table_number ? `Pesanan Meja ${o.table_number}` : o.customer_name ? `Pesanan ${o.customer_name}` : 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan nih' : o.fulfillment === 'preparing' ? 'siap disajikan!' : 'sudah diserahkan ke pelanggan ya'}.`,
       );
     } catch (e) {
       setMessage((e as Error).message);
@@ -2166,7 +2173,7 @@ export function Orders() {
       }?`,
       description: 'Pesanan yang belum dibayar ini akan dibatalkan.',
       actionLabel: 'Batalkan pesanan',
-      successMessage: 'Pesanan dibatalkan.',
+      successMessage: 'Pesanan berhasil dibatalkan.',
       action: async () => {
         setUpdating(o.id);
         try {
@@ -2261,8 +2268,8 @@ export function Orders() {
         !data && !error ? (
           <p role="status">Memuat pesanan…</p>
         ) : !visibleOrders.length ? (
-          <Empty title="Tidak ada pesanan pada tahap ini" illustration="orders">
-            Pesanan yang masuk akan tampil di sini.
+          <Empty title="Belum ada pesanan di tahap ini, nih" illustration="orders">
+            Pesanan yang masuk bakal otomatis tampil rapi di sini, ya.
           </Empty>
         ) : (
           <section className="orderQueue" aria-label="Antrean pesanan">
@@ -2921,7 +2928,7 @@ export function Shifts() {
           </section>
         ) : (
           <Empty
-            title="Belum ada shift aktif"
+            title="Belum ada shift aktif nih"
             illustration="sales"
             action={
               has('shifts') ? (
@@ -2931,7 +2938,7 @@ export function Shifts() {
               ) : undefined
             }
           >
-            Buka shift untuk mulai mencatat penjualan dan saldo kas.
+            Yuk buka shift dulu buat mulai catat pesanan dan hitung kas hari ini.
           </Empty>
         )
       ) : (

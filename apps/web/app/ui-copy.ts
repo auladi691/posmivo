@@ -1,5 +1,5 @@
 export const roleLabels: Record<string, string> = {
-  owner: 'Owner',
+  owner: 'Pemilik',
   manager: 'Manajer',
   cashier: 'Kasir',
   staff: 'Staf',
@@ -25,12 +25,12 @@ export const permissionLabels: Record<string, string> = {
 };
 export function requestFailure(status: number, message?: string) {
   if (status >= 500)
-    return 'Sistem belum dapat memproses permintaan. Coba lagi dalam beberapa saat.';
+    return 'Permintaan belum bisa diproses. Coba lagi sebentar ya.';
   if (message) return message;
-  if (status === 401) return 'Sesi berakhir. Masuk kembali untuk melanjutkan.';
+  if (status === 401) return 'Sesimu sudah habis. Masuk kembali, ya.';
   if (status === 403)
-    return 'Akun Anda tidak memiliki izin untuk tindakan ini. Hubungi pemilik kedai.';
-  return 'Permintaan belum berhasil. Periksa isian Anda dan coba lagi.';
+    return 'Akunmu belum punya izin. Hubungi pemilik kedai, ya.';
+  return 'Permintaan belum berhasil. Periksa isian dan coba lagi ya.';
 }
 
 const fieldLabels: Record<string, string> = {
@@ -55,7 +55,7 @@ const fieldLabels: Record<string, string> = {
   taxPercent: 'Pajak',
   servicePercent: 'Biaya layanan',
   logoUrl: 'Logo kedai',
-  imageUrl: 'Foto produk',
+  imageUrl: 'Foto menu',
   qrisImageUrl: 'Gambar QRIS',
   qrisLabel: 'Nama QRIS utama',
   accentColor: 'Warna identitas',
@@ -80,9 +80,9 @@ export function fieldValidation(
   min?: string,
   max?: string,
 ) {
-  if (validity.valueMissing) return `${label} wajib diisi.`;
-  if (validity.typeMismatch) return `Periksa format ${label.toLowerCase()}.`;
-  if (validity.rangeUnderflow) return `${label} minimal ${min}.`;
-  if (validity.rangeOverflow) return `${label} maksimal ${max}.`;
-  return `Periksa nilai ${label.toLowerCase()}.`;
+  if (validity.valueMissing) return `${label} jangan lupa diisi, ya.`;
+  if (validity.typeMismatch) return `Periksa format ${label.toLowerCase()}, ya.`;
+  if (validity.rangeUnderflow) return `${label} minimal ${min}, ya.`;
+  if (validity.rangeOverflow) return `${label} maksimal ${max}, ya.`;
+  return `Coba periksa lagi nilai ${label.toLowerCase()}, ya.`;
 }

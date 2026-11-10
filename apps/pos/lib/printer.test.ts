@@ -1,6 +1,177 @@
 import { describe, expect, it } from 'vitest';
 import { buildEscPosDocument } from './escpos';
 
+function templateReceipt(settings: Record<string, unknown> = {}) {
+  return {
+    order: {
+      status: 'paid',
+      order_number: 'TEMPLATE-01',
+      created_at: '2026-11-10T00:00:00Z',
+      order_type: 'dine_in',
+      table_number: '07',
+      guest_count: 4,
+      display_name: 'Petugas Uji',
+      customer_name: 'Pelanggan Uji',
+      outlet_name: 'Cabang Uji',
+      note: 'Catatan pesanan uji',
+      subtotal: 20000,
+      grand_total: 20000,
+      receipt_settings: {
+        name: 'KEDAI UJI',
+        address: 'Alamat uji',
+        receiptPhone: 'Telepon uji',
+        ...settings,
+      } as Record<string, unknown>,
+    },
+    items: [
+      {
+        id: 'item',
+        quantity: 1,
+        product_name_snapshot: 'Menu uji',
+        line_total: 20000,
+        modifiers: [{ name: 'Tambahan uji' }],
+        note: 'Catatan item uji',
+      },
+    ],
+    payments: [{ method: 'cash', amount: 20000, tendered: 25000 }],
+  };
+}
+
+function templateText(
+  receipt: Record<string, any>,
+  target: 'customer' | 'staff' | 'bar' | 'kitchen' = 'customer',
+) {
+  return String.fromCharCode(
+    ...buildEscPosDocument({
+      target,
+      paperWidth: 80,
+      job: {
+        kind: 'receipt',
+        payload: { itemIds: ['item'], title: 'Judul job lama' },
+      },
+      receipt,
+    }),
+  );
+}
+
+describe('template cetak thermal', () => {
+  it('uses the saved header, contact, paid title and footer', () => {
+    const text = templateText(
+      templateReceipt({
+        receiptHeader: 'Header kustom',
+        receiptPaidTitle: 'LUNAS KUSTOM',
+        receiptFooter: 'Footer kustom',
+      }),
+    );
+    for (const value of [
+      'Header kustom',
+      'Telepon uji',
+      'LUNAS KUSTOM',
+      'Footer kustom',
+      'Petugas Uji',
+    ])
+      expect(text).toContain(value);
+  });
+
+  it.each([
+    ['receiptShowAddress', ['Alamat uji', 'Cabang Uji', 'Telepon uji']],
+    ['receiptShowCashier', ['Petugas Uji']],
+    ['receiptShowCustomer', ['Pelanggan Uji']],
+    ['receiptShowOrderType', ['MEJA 07', '4 TAMU']],
+    [
+      'receiptShowItemNotes',
+      ['Tambahan uji', 'Catatan item uji', 'Catatan pesanan uji'],
+    ],
+    [
+      'receiptShowPaymentBreakdown',
+      ['Tunai diterima', 'Kembalian', 'Rp 25.000', 'Rp 5.000'],
+    ],
+  ] as const)(
+    'honors %s without hiding the total or purchased items',
+    (key, hidden) => {
+      const text = templateText(templateReceipt({ [key]: false }));
+      for (const value of hidden) expect(text).not.toContain(value);
+      expect(text).toContain('Menu uji');
+      expect(text).toContain('TOTAL');
+      expect(text).toContain('Rp 20.000');
+    },
+  );
+
+  it('uses the unpaid template and distinguishes partial payments', () => {
+    const receipt = templateReceipt({
+      receiptBillTitle: 'TAGIHAN KUSTOM',
+      receiptUnpaidFooter: 'Bayar di kasir',
+      receiptFooter: 'Footer lunas',
+    });
+    receipt.order.status = 'open';
+    receipt.payments = [];
+    const unpaid = templateText(receipt);
+    expect(unpaid).toContain('TAGIHAN KUSTOM');
+    expect(unpaid).toContain('Bayar di kasir');
+    expect(unpaid).not.toContain('Footer lunas');
+    receipt.payments = [{ method: 'cash', amount: 10000, tendered: 10000 }];
+    expect(templateText(receipt)).toContain(
+      'Tagihan ini baru dibayar sebagian.',
+    );
+  });
+
+  it('customizes partial-payment titles and hides remaining balance only when requested', () => {
+    const receipt = {
+      ...templateReceipt({
+        splitReceiptTitle: 'CICILAN KUSTOM',
+        splitShowRemaining: false,
+      }),
+      paymentReceipt: {
+        paidAt: '2026-11-10T00:00:00Z',
+        paidAmount: 10000,
+        totalAtPayment: 20000,
+        remainingAfter: 10000,
+      },
+    };
+    const text = templateText(receipt);
+    expect(text).toContain('CICILAN KUSTOM');
+    expect(text).toContain('PEMBAYARAN INI');
+    expect(text).not.toContain('Sisa saat pembayaran');
+    receipt.order.receipt_settings.splitShowRemaining = true;
+    expect(templateText(receipt)).toContain('Sisa saat pembayaran');
+  });
+
+  it.each(['staff', 'bar', 'kitchen'] as const)(
+    'uses snapshot titles and production settings for %s tickets',
+    (target) => {
+      const receipt = templateReceipt({
+        [`${target}TicketTitle`]: 'PRODUKSI KUSTOM',
+        ticketFooter: 'Footer produksi',
+        ticketShowCashier: false,
+        ticketShowCustomer: false,
+        ticketShowTableGuests: false,
+        ticketShowOrderNote: false,
+        receiptShowItemNotes: false,
+      });
+      const text = templateText(receipt, target);
+      expect(text).toContain('PRODUKSI KUSTOM');
+      expect(text).toContain('Footer produksi');
+      expect(text).toContain('Tambahan uji');
+      expect(text).toContain('Catatan item uji');
+      for (const value of [
+        'Judul job lama',
+        'Petugas Uji',
+        'Pelanggan Uji',
+        'MEJA 07',
+        'Catatan pesanan uji',
+        'TOTAL',
+        'Rp',
+      ])
+        expect(text).not.toContain(value);
+      const defaults = templateText(templateReceipt(), target);
+      expect(defaults).toContain('Petugas Uji');
+      expect(defaults).toContain('Pelanggan Uji');
+      expect(defaults).toContain('MEJA 07');
+      expect(defaults).toContain('Catatan pesanan uji');
+    },
+  );
+});
+
 describe('dokumen ESC/POS', () => {
   it.each(['gofood', 'grabfood'])(
     'marks customer, bar and kitchen tickets as %s',

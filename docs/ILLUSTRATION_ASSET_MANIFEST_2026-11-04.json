@@ -1,0 +1,324 @@
+{
+  "date": "2026-11-04",
+  "reference": "docs/references/modern-soft-3d-pos-style-reference.png",
+  "generationTool": "Built-in image_gen (not CLI or PIL drawing)",
+  "archivedPreviousAssets": null,
+  "cleanupNote": "Arsip placeholder dan generator lama dihapus atas permintaan pengguna pada 2026-11-04; aset final dan provenance tetap tersedia.",
+  "assets": [
+    {
+      "state": "connection-lost",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-c817792f-a196-4ec3-941e-f4d2e5edf47f.png",
+      "tool": "image_gen built-in",
+      "prompt": "Connection-lost: green rounded Wi-Fi + coral X; board style reference; true alpha; full prompt in tool session"
+    },
+    {
+      "state": "general-error",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: confirmed general error. Subject: one softly curled white thermal receipt/order ticket, blank with at most three broad abstract embossed bars, and a small muted coral circular badge with a white X at lower right. The error belongs to the receipt; no printer and no Wi-Fi.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-78e8e21c-f2ea-4c68-be23-1dffb0ab25b2.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "search-no-results",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: search returns no results. Subject: one softly curled white thermal receipt/order ticket, blank with at most three broad abstract embossed bars, and a dimensional dark forest-green magnifying glass resting diagonally at lower right. Lens subtly mint tinted. No check or X.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-118be2c2-a1db-4d5a-8807-7c88115ba333.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "onboarding",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: welcome/setup Coffee & Restaurant POS. Subject: a warm-cream takeaway coffee cup with a matte forest-green lid and a plain softly curled white order receipt beside it, a single cohesive small group. Cup sleeve plain without logo; receipt only three broad embossed bars. No badge, no plants or celebration.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-ce6d3709-ead1-4de2-8b18-7321eebb65ae.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "no-orders",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: no orders yet. Subject: one clear takeaway cup of iced amber coffee with a forest-green straw and cream lid, beside one small blank white order ticket. Cup slightly in front of ticket. No leaf logo, no check, no confetti.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-79219392-0ab1-4a00-bfc0-951fbbc5e430.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "stock-empty",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: inventory out of stock. Subject: one open, visibly EMPTY restaurant supplies carton in warm cream with a subtle forest-green fold/accent. Four simple soft rounded flaps, interior visible and empty. No boxes stacked full, no products, no check badge or unrelated symbols.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-7fb02522-38da-48fd-88fd-dcf3472b3643.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "no-activity",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: no activity during selected period. Subject: a simple white desk calendar with forest-green binding and broad embossed neutral square cells (no dates or text), and a small round matte forest-green clock with white face and plain dark hands resting at its lower right. No letters, no numbers.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-81b182ba-86ab-42cb-afc3-f571728dc70e.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "action-warning",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: action requires attention. Subject: one softly curled white receipt/order ticket and a small rounded soft-amber triangular warning badge in front at lower right with a dark forest-green exclamation symbol. Receipt blank with three broad embossed neutral bars; no print or numbers.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-248bab66-cb5a-47a8-8db9-e784831f063c.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "information",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: informational notice. Subject: one softly curled white receipt/order ticket with three broad embossed neutral bars and a small soft-blue circular information badge at lower right, white sculpted information symbol. Main white receipt and dark-green small accent; no readable copy.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-eccd1ca1-a331-419c-9f3a-843839241240.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "confirm-delete",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: confirm deleting an item. Subject: one small rounded white/neutral gray trash can with a forest-green lid and tiny integrated handle; three simple vertical embossed grooves. Upright closed can, mild three-quarter view. No X, no caution triangle, no floating objects and no red danger glow.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-f76795f0-306c-47cf-aa2d-84c4b1137b4c.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "print-receipt",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: print a receipt. Subject: one compact softly rounded matte forest-green thermal receipt printer, three-quarter perspective, a simple white receipt emerging from its top with three broad embossed neutral bars. No branding, no text, no badge or decoration.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-e1c3a03f-9afb-4e08-9d05-03e3148645a6.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "printer-error",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: receipt printer error. Subject: one compact softly rounded matte forest-green thermal receipt printer with plain white receipt emerging and a small soft-amber triangular warning badge at lower right. Three-quarter view; badge has dark forest-green sculpted exclamation symbol. No readable text or branding.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-fae20952-b3c4-419c-a4d0-5999c6efc06e.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "payment-pending-review",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: payment outcome needs review, not confirmed success or failure. Subject: one simplified matte forest-green payment terminal, three-quarter view, soft cream blank screen and a tiny orderly grid of neutral rounded keys with no numbers. A small amber clock at lower right shows pending review. No X or check, no cards, no currency symbols and no text.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-c9b1d0e5-49e9-47d0-bb9e-4561bf0cf0e1.png",
+      "tool": "image_gen built-in"
+    },
+    {
+      "state": "offline-saved",
+      "prompt": "Create ONLY one individual premium Modern Soft 3D illustration asset for a Coffee & Restaurant POS app. The first attached board is only a STYLE REFERENCE; match its rounded simplified object geometry, matte soft-touch satin clay material, three-quarter depth, studio light from upper left, gentle ambient occlusion and soft contact shadow. Do not reproduce the board, text, UI, or unrelated illustrations. Use forest green #284633, fresh green #4CAF7B, pale mint #DDEDE1, warm cream #FFEBC6, white #FFFFFF, gray #F2F3F1. Green is the main accent. One coherent subject, centered with generous clear padding, 1:1 square high resolution, no crop. TRUE TRANSPARENT alpha background. Objects must be recognizable at 96-128px. No text, letters, numbers, logos, watermark, buttons, complete UI, patterned backdrop, unnecessary atmospheric blobs, confetti, plants, faces, floating decor, shiny plastic, photorealism or flat vector drawing. Return just the individual illustration. State: transaction saved on tablet, waiting to synchronize with server. Subject: one softly curled white order receipt with three broad embossed forest-green/mint bars and a small forest-green circular badge with two white rounded circular synchronization arrows. No success check, no X, no tablet screen, no text or numbers.",
+      "source": "/Users/definiteuxd/.codex/generated_images/01a1a2d8-2739-7c50-b158-3cac15af2c4a/exec-4b8b9014-f8ac-4aea-baa0-a32424232118.png",
+      "tool": "image_gen built-in"
+    }
+  ],
+  "retained": [
+    "action-success",
+    "empty-data"
+  ],
+  "retainedProvenance": "Pre-existing 1024px assets, visually inspected and alpha-audited; original generation prompts unknown.",
+  "fileAudit": [
+    {
+      "state": "action-success",
+      "path": "apps/web/public/images/illustrations/action-success.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 568153,
+      "sha256": "5f6ecf021a625c20a928ebb20c59831901cd86643bef85434b608637ce9a7f69",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 80.13,
+      "cornersTransparent": true
+    },
+    {
+      "state": "action-warning",
+      "path": "apps/web/public/images/illustrations/action-warning.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 818541,
+      "sha256": "aeddd866c1f50097db750d9f80c124b736edf6f9edeca6563a43747d14d126b8",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 63.21,
+      "cornersTransparent": true
+    },
+    {
+      "state": "confirm-delete",
+      "path": "apps/web/public/images/illustrations/confirm-delete.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 584438,
+      "sha256": "78256f2c8b49190ebcdb45ba5774e7d6f95b9d94ee39da2016271064ca20f059",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 74.35,
+      "cornersTransparent": true
+    },
+    {
+      "state": "connection-lost",
+      "path": "apps/web/public/images/illustrations/connection-lost.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1035043,
+      "sha256": "3e754891aa92de9813e3a36d7200c6b7c24e1a75893d435b79839d36ccf32a35",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 50.96,
+      "cornersTransparent": true
+    },
+    {
+      "state": "empty-data",
+      "path": "apps/web/public/images/illustrations/empty-data.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 690528,
+      "sha256": "324b75549ef3aeeef7cde4a4966e4d2fca106ab5d65c64a97b7c2ab105c024b7",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 53.78,
+      "cornersTransparent": true
+    },
+    {
+      "state": "general-error",
+      "path": "apps/web/public/images/illustrations/general-error.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 739958,
+      "sha256": "134c22da97b1d0c182926f480903b5396dfa8d108612ceb6a64f11233a1e520f",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 64.79,
+      "cornersTransparent": true
+    },
+    {
+      "state": "information",
+      "path": "apps/web/public/images/illustrations/information.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 911116,
+      "sha256": "69c18931cb2d337815e110e6d0368b53f46a330f32b8e0289e85310ddc2d2316",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 54.21,
+      "cornersTransparent": true
+    },
+    {
+      "state": "no-activity",
+      "path": "apps/web/public/images/illustrations/no-activity.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 959457,
+      "sha256": "98b7a3af04545abcbe6aa6141897961e2e173b39cc42c257ee4031b1a54ec845",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 55.3,
+      "cornersTransparent": true
+    },
+    {
+      "state": "no-orders",
+      "path": "apps/web/public/images/illustrations/no-orders.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1103156,
+      "sha256": "bdb432755e36ef59e93f77c3eb67a1f66731a99c2f60e7e736708160b0a81e2d",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 33.97,
+      "cornersTransparent": true
+    },
+    {
+      "state": "offline-saved",
+      "path": "apps/web/public/images/illustrations/offline-saved.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 787083,
+      "sha256": "f1498a3689d7d73a40c8685d6acd285e313f5a070e04acfd428166ac7a0dbf73",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 64.13,
+      "cornersTransparent": true
+    },
+    {
+      "state": "onboarding",
+      "path": "apps/web/public/images/illustrations/onboarding.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1011966,
+      "sha256": "05d3d58d5d1d52e910e0d2613d7f2edf925d3600858ba1af4fd966227906b0bc",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 54.94,
+      "cornersTransparent": true
+    },
+    {
+      "state": "payment-pending-review",
+      "path": "apps/web/public/images/illustrations/payment-pending-review.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 976241,
+      "sha256": "b974d4d79d5fed28a641d4ba7f3ebda317934088c5440adce3388c27fc461aec",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 54.97,
+      "cornersTransparent": true
+    },
+    {
+      "state": "print-receipt",
+      "path": "apps/web/public/images/illustrations/print-receipt.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 851593,
+      "sha256": "1b516dc1c7da1eb60b444498ee8be49ad77acd38e89cfb6e6d67b2cf21e1cea9",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 62.16,
+      "cornersTransparent": true
+    },
+    {
+      "state": "printer-error",
+      "path": "apps/web/public/images/illustrations/printer-error.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 837997,
+      "sha256": "2df1323ea37fb4f6907a4b39a4375e7818caf668577a12e977f55fb29cd0f1f1",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 62.14,
+      "cornersTransparent": true
+    },
+    {
+      "state": "search-no-results",
+      "path": "apps/web/public/images/illustrations/search-no-results.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 806808,
+      "sha256": "4838ac9582ed1b1778bced08ea8ac43e5b291bfea74f668f716b8f59ff82d195",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 60.2,
+      "cornersTransparent": true
+    },
+    {
+      "state": "stock-empty",
+      "path": "apps/web/public/images/illustrations/stock-empty.png",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1075491,
+      "sha256": "d7291e650a49ca3bf776f8e63459da6dc767957ae99880dcea7acf0fc6289de4",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "fullyTransparentPercent": 46.32,
+      "cornersTransparent": true
+    }
+  ]
+}
