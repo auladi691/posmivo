@@ -1,34 +1,40 @@
 # Halmit Design System
 
-Status: acuan implementasi UI; penyesuaian Ringkasan 30 Oktober 2026 sudah dirilis pada kode aplikasi 9c05d14f.
+Status: fondasi resmi 12 November 2026. Menggantikan acuan sebelumnya; penyesuaian halaman lama di bawah tetap berlaku sampai tahap modernisasi halaman tersebut selesai.
 
-Halmit menggunakan Apple Human Interface Guidelines sebagai acuan utama untuk hierarki, adaptivitas, material, aksesibilitas, dan motion. Liquid Glass diterapkan hanya pada lapisan fungsional seperti top bar, drawer, dialog, dropdown, toast, dan bar aksi mengambang. Area data, tabel, formulir, kartu menu, dan panel kasir tetap memakai permukaan solid agar terbaca dalam penggunaan panjang. eBay Evo Playbook dipertahankan sebagai acuan sekunder untuk pola tabel, empty state, dan feedback yang sudah diterapkan sebelumnya.
+Identitas: Minimal Premium POS. Permukaan netral bertingkat tone, satu aksen hijau Halmit, font sistem, elevasi halus, komponen membulat, ramah sentuh, dan bahasa Indonesia yang ringkas.
 
-Anti Slop during, ENERGY 1 / RHYTHM 2 / MOTION 1. Desain terasa tenang, presisi, dan taktil. Logo, hijau hutan, foto kopi, dan bahasa antarmuka tetap milik Halmit. Tidak ada paket komponen Apple atau eBay yang dipasang.
+Anti Slop mode during (keputusan pemilik 12 November 2026), dial ENERGY 1 / RHYTHM 2 / MOTION 1. Motif identitas: titik hijau kecil di depan judul seksi dan sumur foto `#F2F4F1` pada kartu menu.
 
 Dokumen ini menjadi acuan komponen dan token. [Arah desain](design-direction.md) menjelaskan konteks merek dan keputusan sebelumnya. Nilai sumber berada di `apps/web/app/design-tokens.css`; perilaku komponen bersama berada di `components.tsx`, `feedback.tsx`, dan `ui-illustration.tsx`. Jangan membuat nilai tandingan per halaman.
 
+## Acuan resmi
+
+| Peran | Acuan | Cara dipakai |
+| --- | --- | --- |
+| Fondasi UX | Apple Human Interface Guidelines | Hierarki, adaptivitas, target sentuh 44px, fokus, kontras, reduced motion dan transparency |
+| Design system UI utama | [Astryx](https://astryx.atmeta.com/) | Nama token semantik, skala bentuk, elevasi, jarak, motion, dan anatomi komponen. Paket Astryx tidak dipasang; komponen dibangun sendiri dengan CSS Halmit agar elemen native, tes, bridge Android, dan cache offline aman |
+| Ikon | [Lucide](https://lucide.dev/) (`lucide-react`) | Ikon fungsional saja |
+| Grafik | [Recharts](https://recharts.org/) | Grafik Ringkasan dan Laporan, dimuat dinamis |
+| Motion | [Motion](https://motion.dev/) (`motion/react`) | Perpindahan lapisan, dengan `MotionConfig reducedMotion="user"` |
+| Standar kualitas | [Anti Slop](https://github.com/miqdadbadjuber/anti-slop) | Hard Gate, Purpose-Gate, dan Delivery Gate PASS/FAIL di setiap tahap |
+
+Tidak ada acuan sekunder lain. Referensi tampilan POS pemilik 11 November 2026 dipakai sebagai acuan kualitas visual, bukan fitur atau data.
+
 ## Sumber Apple
 
-- [Liquid Glass](../.agents/skills/apple-design/references/hig/liquid-glass.md): material hanya untuk lapisan navigasi dan kontrol, bukan semua konten.
-- [Layout](../.agents/skills/apple-design/references/hig/layout.md) dan [Designing for iPadOS](../.agents/skills/apple-design/references/hig/designing-for-ipados.md): adaptasi berdasarkan ruang yang tersedia, orientasi, multitasking, sentuhan, keyboard, dan trackpad.
+- [Layout](../.agents/skills/apple-design/references/hig/layout.md) dan [Designing for iPadOS](../.agents/skills/apple-design/references/hig/designing-for-ipados.md): adaptasi berdasarkan ruang, orientasi, sentuhan, keyboard, dan trackpad.
 - [Materials](../.agents/skills/apple-design/references/hig/materials.md), [Sidebars](../.agents/skills/apple-design/references/hig/sidebars.md), dan [Toolbars](../.agents/skills/apple-design/references/hig/toolbars.md): pemisahan lapisan fungsional dari konten.
 - [Typography](../.agents/skills/apple-design/references/hig/typography.md), [Color](../.agents/skills/apple-design/references/hig/color.md), dan [Accessibility](../.agents/skills/apple-design/references/hig/accessibility.md): keterbacaan, kontras, dan target interaksi.
-- [Motion](../.agents/skills/apple-design/references/hig/motion.md): animasi singkat, bermakna, dapat dihentikan, dan menghormati reduced motion.
+- [Motion](../.agents/skills/apple-design/references/hig/motion.md): animasi singkat, bermakna, dan menghormati reduced motion.
 
-## Sumber eBay Evo
+## Aturan pemakaian pustaka
 
-- [Tokens](https://playbook.ebay.com/design-system/tokens): nilai dasar, makna semantik, dan pemakaian komponen.
-- [Layout in product](https://playbook.ebay.com/foundations/layout-in-product): ritme 8px, grid responsif, dan ruang antargrup.
-- [Object styles](https://playbook.ebay.com/foundations/object-styles-in-product): border, radius, dan elevasi.
-- [Typography](https://playbook.ebay.com/foundations/typography/using-type-in-digital): gaya teks bernama dan hierarki.
-- [Color in product](https://playbook.ebay.com/foundations/color/using-color-in-product): warna menurut fungsi.
-- [Icons](https://playbook.ebay.com/foundations/iconography/using-icons) dan [interaction states](https://playbook.ebay.com/foundations/interaction-states).
-- [Item tile](https://playbook.ebay.com/design-system/components/item-tile) dan [metrics](https://playbook.ebay.com/design-system/components/metrics).
-- [Snackbar](https://playbook.ebay.com/design-system/components/snackbar), [progressive disclosure](https://playbook.ebay.com/design-system/patterns/progressive-disclosure), dan [empty states](https://playbook.ebay.com/design-system/patterns/empty-states).
-- [Motion in product](https://playbook.ebay.com/foundations/motion/using-motion-in-product).
-
-Ukuran teks, komposisi kasir, durasi notifikasi, serta kontrol 48px di bawah adalah adaptasi Halmit. Jangan menganggap semuanya spesifikasi eBay persis.
+- Astryx: nama token di `design-tokens.css` (`--color-accent`, `--color-background-card`, `--color-success-muted`, dan sejenisnya) adalah alias ke nilai Halmit. Komponen ditulis memakai alias ini. Tidak memasang `@astryxdesign/*`, `reset.css`, atau StyleX.
+- Lucide: ukuran 20px, garis 1,75. Setiap ikon mendampingi label atau memiliki `aria-label`; ikon dekoratif tanpa fungsi tidak dipakai (alasan tertulis untuk R-04 Anti Slop). Impor per ikon.
+- Recharts: hanya di Ringkasan dan Laporan melalui import dinamis. Satu garis aksen, area gradien 12% ke 0%, grid tipis. Kontrol keyboard dan output nilai yang sudah ada tetap dipertahankan.
+- Motion: hover dan tekan memakai CSS transition. Motion untuk drawer, sheet, toast, dan masuk/keluar item keranjang. Durasi 120 sampai 240ms. Animasi tidak mengatur kapan `<dialog>` terbuka atau tertutup.
+- Elemen native (`button`, `select`, `input`, `dialog`, `table`) tidak diganti; class dan atribut yang dipakai bridge Android (`dialog[open]`, `[data-print-target]`, `.printerBridgeHeading`, `.badge`) tidak diubah.
 
 ## Warna menurut fungsi
 
@@ -37,16 +43,20 @@ Ukuran teks, komposisi kasir, durasi notifikasi, serta kontrol 48px di bawah ada
 | Aksi merek               | `--primary`, default `#294B38`         | Aksi utama, pilihan aktif, garis grafik       |
 | Aksi di atas warna merek | Putih                                  | Teks tombol utama                             |
 | Pilihan halus            | `--primary-soft`, default `#EDF3EF`    | Pilihan kategori, tab, dan navigasi           |
-| Kanvas                   | `--color-background-page`, `#F5F6F4`   | Latar area kerja                              |
+| Kanvas                   | `--color-background-page`, `#F4F5F3`   | Latar halaman                                 |
+| Area kerja               | `--color-background-workspace`, `#F8F9F7` | Kolom kerja di belakang kartu putih        |
+| Sumur                    | `--color-background-well`, `#F2F4F1`   | Latar foto, kontrol di panel putih, stepper   |
 | Permukaan                | `--color-background-surface`, putih    | Panel, form, tagihan                          |
 | Permukaan sekunder       | `--color-background-subtle`, `#F0F2EF` | Header tabel dan kelompok pilihan             |
 | Teks utama               | `--color-text-primary`, `#1F2420`      | Judul, angka, label penting                   |
 | Teks sekunder            | `--color-text-secondary`, `#616862`    | Penjelasan dan metadata                       |
-| Border dekoratif         | `--color-border-subtle`, `#DFE3DE`     | Pemisahan panel dan baris                     |
+| Border dekoratif         | `--color-border-subtle`, `#E9ECE8`     | Pemisahan baris; panel dipisah oleh tone      |
 | Border kontrol           | `--color-border-control`, `#858D86`    | Input dan kontrol yang memerlukan batas jelas |
 | Sukses                   | `#126652` di atas `#EDF9F5`            | Pesanan dibayar, penyimpanan berhasil         |
 | Kritis                   | `#AF3030` di atas `#FFF2F2`            | Gagal, hapus, dibatalkan                      |
 | Perhatian                | `#775013` di atas `#FFF5DF`            | Pesanan disiapkan atau perhatian stok         |
+| Netral aktif             | `#3B4540` di atas `#EEF0ED`            | Status berjalan/aktif agar tidak terbaca Lunas |
+| Tag kategori             | `--tag-1` sampai `--tag-5`             | Tag kategori di kartu menu, warna tetap per nama |
 | Aksen ilustrasi          | `#E9DFC9`                              | Kertas/kemasan pada ilustrasi dekoratif       |
 
 Warna merek dari Pengaturan tetap mengalir melalui `brandTheme`. Nilai aksi yang terlalu terang digelapkan agar label putih terbaca. Warna status tidak mengikuti perubahan merek. Status selalu memiliki teks; warna saja tidak cukup.
@@ -55,48 +65,50 @@ Warna merek dari Pengaturan tetap mengalir melalui `brandTheme`. Nilai aksi yang
 
 Stack font sistem digunakan agar antarmuka terasa native dan memuat tanpa unduhan font. macOS dan iPadOS memakai San Francisco melalui `-apple-system`; Windows memakai Segoe UI; Android memakai Roboto. Halmit tidak menyematkan atau mendistribusikan font milik Apple.
 
-| Gaya          | Ukuran            | Bobot   | Pemakaian                            |
-| ------------- | ----------------- | ------- | ------------------------------------ |
-| Heading       | 24–32px responsif | 600     | Judul halaman                        |
-| Section title | 20px              | 600     | Grafik, tagihan, kelompok pengaturan |
-| Body          | 16px              | 400     | Isi dan input                        |
-| Action        | 14–16px           | 500–600 | Tombol dan pilihan                   |
-| Small         | 14px              | 400–500 | Label, baris tabel                   |
-| Caption       | 13px              | 400–500 | Metadata yang tetap perlu dibaca     |
-| Metric        | 24–32px           | 600     | Angka utama dengan tabular numerals  |
+| Gaya          | Ukuran            | Bobot | Pemakaian                            |
+| ------------- | ----------------- | ----- | ------------------------------------ |
+| Heading       | 24–28px responsif | 500   | Judul halaman                        |
+| Section title | 20px              | 500   | Grafik, tagihan, kelompok pengaturan |
+| Body          | 16px              | 400   | Isi dan input                        |
+| Action        | 15–16px           | 500   | Tombol dan pilihan                   |
+| Small         | 14px              | 400   | Label, baris tabel                   |
+| Caption       | 13px              | 400   | Metadata yang tetap perlu dibaca     |
+| Badge         | 12px              | 500   | Badge status dan tag kategori        |
+| Metric        | 28–38px           | 400   | Angka utama dengan tabular numerals  |
 
-Label tidak memakai huruf kapital penuh atau tracking lebar. Nominal dan jumlah rata kanan bila dibandingkan dalam kolom; metadata tidak bersaing dengan angka utama. Struk cetak memiliki skala khusus yang disesuaikan lebar kertas, bukan dipaksa mengikuti layar.
+Bobot hanya 400 dan 500; kesan ringan datang dari ukuran dan tone, bukan huruf tebal. Label tidak memakai huruf kapital penuh atau tracking lebar. Nominal dan jumlah rata kanan bila dibandingkan dalam kolom; metadata tidak bersaing dengan angka utama. Struk cetak memiliki skala khusus yang disesuaikan lebar kertas, bukan dipaksa mengikuti layar.
 
 ## Spacing dan bentuk
 
 Skala jarak: 4, 8, 12, 16, 24, 32, 48px. Basisnya 8px; 4/12px digunakan untuk relasi rapat seperti ikon dan teks. Gunakan 16px untuk elemen dalam kelompok dan 24px untuk memisahkan kelompok keputusan.
 
-| Bentuk | Radius | Pemakaian                             |
-| ------ | ------ | ------------------------------------- |
-| XSmall | 8px    | Thumbnail kecil dan detail rapat      |
-| Small  | 12px   | Input, tombol, opsi menu              |
-| Medium | 18px   | Kategori dan kartu data ringkas       |
-| Large  | 22px   | Panel, dialog, tile produk, tagihan   |
-| XLarge | 28px   | Foto login dan permukaan fitur utama  |
-| Full   | 999px  | Tombol aksi, chips, status, pencarian |
-| Circle | 50%    | Avatar dan tombol ikon                |
+| Bentuk  | Radius | Pemakaian                                                     |
+| ------- | ------ | ------------------------------------------------------------- |
+| Thumb   | 12px   | Foto di dalam kartu, thumbnail keranjang                      |
+| Card    | 16px   | Kartu menu, kartu KPI, kartu tagihan                          |
+| Panel   | 24px   | Panel keranjang, panel data, dialog                           |
+| Control | 999px  | Semua kontrol satu baris: input, select, filter, tombol, header tabel, badge |
+| Circle  | 50%    | Avatar dan tombol ikon                                        |
 
-Permukaan data tetap tenang dengan border tipis dan shadow satu tingkat yang hampir tidak terlihat. Shadow kuat hanya untuk dropdown, dialog, snackbar, atau elemen mengambang. Top bar dan drawer memakai material kaca putih 82 sampai 92 persen dengan blur 22px, border putih transparan, serta fallback putih solid saat reduced transparency aktif.
+Keputusan pemilik 11 November 2026: semua kontrol satu baris berbentuk pill. Variasi radius tetap dijaga pada kartu (16px) dan panel (24px), sehingga keputusan ini tidak melanggar R-11 Anti Slop.
+
+Bidang dipisahkan oleh tone, bukan garis. Kartu tanpa bayangan atau `--shadow-card`. Bayangan `--shadow-float` hanya untuk drawer, dialog, dropdown, dan toast. Material kaca hanya untuk satu sampai dua lapisan mengambang dengan fallback solid saat reduced transparency. Tombol tidak diberi bayangan.
 
 ## Komponen dan state
 
-- Tombol utama memakai isi warna merek. Tombol sekunder memakai batas dan label jelas. Satu aksi paling penting dalam konteks kerja mendapatkan penekanan tertinggi, seperti Bayar pada tagihan atau Simpan di form. Tombol biasa memakai radius 12px; pill hanya untuk filter, status, dan kontrol segmentasi.
+- Tombol utama memakai isi warna merek. Tombol sekunder memakai batas dan label jelas. Satu aksi paling penting dalam konteks kerja mendapatkan penekanan tertinggi, seperti Bayar pada tagihan atau Simpan di form. Semua tombol satu baris berbentuk pill; bar CTA Bayar penuh lebar mengikuti sudut bawah panel keranjang.
 - Tombol default setinggi minimal 48px. Tombol ikon dan aksi tabel minimal 44 × 44px. Kontrol jumlah tidak diperkecil hanya karena berada dalam keranjang.
 - Hover memberi perubahan permukaan, press memberi respons singkat, selected memiliki batas tegas, focus menggunakan outline 3px. Disabled tetap tidak dapat diaktifkan. Tablet tidak bergantung pada hover untuk menemukan tindakan.
 - Input memakai label tetap, border kontrol, tinggi 48px, dan font 16px. Placeholder memberi contoh format, bukan menggantikan label. Error terhubung ke isian dan muncul dekat sumber masalah.
 - Input uang memakai petunjuk keypad angka pada tablet/ponsel. Kasir cukup mengetik digit, lalu titik pemisah ribuan ditambahkan otomatis, misalnya `25000` tampil sebagai `25.000`. Nilai yang dikirim tetap `25000`. Biaya per satuan bahan menerima koma desimal sampai empat angka, sesuai presisi penyimpanan. Pergerakan kas memakai pilihan Kas masuk/Kas keluar, sehingga nominal selalu diisi positif dan sistem menentukan tandanya. Pilihan ini menghindari kebutuhan tombol minus pada keypad tablet. Kontrol memakai token input yang sama dan tidak menambahkan panel atau teks bantuan berulang.
 - Switch, dropdown outlet, tab, dan pilihan jenis pesanan mengikuti token yang sama di semua halaman. Tab dan kategori aktif tetap terbaca saat hover/focus terjadi bersamaan.
 - `SummaryCard` adalah metrik pasif: ikon relevan, label, angka, dan satu keterangan/perbandingan. Laporan dan Shift memakai radius medium 18px. Ringkasan mengikuti referensi pemilik 30 Oktober dengan radius panel 22px dan ikon berwarna lembut; konten serta komponen dasarnya tetap sama. Jangan menambahkan hover atau menu titik tiga yang menyiratkan aksi yang tidak tersedia.
-- Dropdown native memakai radius small 12px; pemicu outlet boleh memakai radius medium 18px karena berfungsi sebagai kontrol komposit. Keduanya menyisakan ruang chevron 18px dari kanan dan tinggi minimal 48px. Panel dan dialog memakai radius large 22px. Pembulatan mengikuti fungsi, bukan memaksa semua elemen menjadi bentuk yang sama.
+- Dropdown native memakai radius kontrol pill (`--radius-control`); pemicu outlet dan pemilih jenis pesanan juga pill karena berfungsi sebagai kontrol satu baris. Semua kontrol menyisakan ruang chevron 18px dari kanan dan tinggi minimal 48px. Kartu dan item memakai `--radius-card` 16px, thumbnail/well foto `--radius-thumb` 12px, panel dan dialog `--radius-panel` 24px. Pembulatan mengikuti fungsi, bukan memaksa semua elemen menjadi bentuk yang sama.
 - Stepper jumlah keranjang berupa satu kelompok pill dengan tombol tambah/kurang 44×44px, tanpa dua lingkaran berbingkai terpisah. Thumbnail 56px, nama dan total berada pada satu header; harga satuan hanya muncul jika jumlah lebih dari satu.
 - Setiap baris menu memiliki aksi Catatan. Catatan berlaku untuk semua porsi pada baris itu, maksimal 300 karakter. Tambahan menu yang sama tidak bergabung otomatis ke baris yang sudah memiliki catatan. Catatan seluruh pesanan tetap terpisah untuk instruksi kemasan/pesanan umum. Catatan per item tersimpan, terlihat pada detail, serta struk dan tiket barista.
 - Ikon antarmuka memakai bidang 24px dan kontur 1,75px. Ikon metrik ringkas boleh 16px pada ponsel, sementara area sentuh tombol tetap minimal 44px. Ikon penjualan, struk, rata-rata, dan kantong biaya membedakan empat metrik tanpa dekorasi tambahan.
-- Tile menu memakai foto 5:4, nama dan harga yang jelas, kategori sebagai metadata. Nama boleh membungkus. Foto bukan ilustrasi placeholder yang menyerupai produk nyata.
+- Tile menu memakai well foto 4:3 dengan `--radius-thumb` 12px, nama yang jelas, harga `tabular-nums`, dan tag kategori berwarna dari pasangan `--tag-1`..`--tag-5`. Warna dipetakan dari urutan kategori sehingga tiap kategori selalu mendapat warna yang sama. Nama boleh membungkus dua baris. Foto bukan ilustrasi placeholder yang menyerupai produk nyata.
+- Halaman Kasir: pencarian berupa pill berikon `Search` di depan; kategori berupa deret chip pill tanpa ikon; tombol tambah pada kartu berupa lingkaran `--primary-soft` 32px sebagai penanda visual (area sentuh kartu tetap seluruh kartu 44px+). Panel keranjang beradius 24px, daftar item berada dalam well lembut dengan kartu putih per baris, subtotal memakai garis putus-putus, dan CTA bayar berupa bar penuh yang menempel di bawah panel dengan tinggi 52px.
 - Tabel memakai header netral, pembatas baris, padding sel 16px, dan tindakan yang mudah disentuh. Tabel lebar bergulir di dalam panel. Riwayat bahan tetap berada pada tab utama Persediaan.
 - Detail sekunder dibuka melalui disclosure atau dialog. Informasi yang dibutuhkan untuk memesan atau membayar tetap langsung terlihat.
 
@@ -165,7 +177,7 @@ Penyesuaian lokal 30 Oktober: Daftar menu dan Tagihan aktif memakai pemilih tamp
 
 ## Ilustrasi Halmit
 
-Ilustrasi dibuat sebagai SVG asli di `ui-illustration.tsx`, bukan salinan ilustrasi atau logo eBay. Tidak memakai ilustrasi orang, angka statistik, teks di dalam gambar, atau klaim produk.
+Ilustrasi Modern Soft 3D milik Halmit (`public/images/illustrations`) dan SVG di `ui-illustration.tsx` hanya dipakai untuk keadaan kosong, gagal, offline, dan konfirmasi yang terkait fitur nyata. Tidak memakai ilustrasi orang, angka statistik, teks di dalam gambar, atau klaim produk.
 
 | Varian      | Objek                          | Konteks                                       |
 | ----------- | ------------------------------ | --------------------------------------------- |
@@ -211,13 +223,15 @@ PIN mengikuti akun, bukan pemilihan role. Semua peran yang tersedia (pemilik, ma
 
 Kasir menampilkan katalog dan tagihan berdampingan selama lebarnya cukup, lalu menumpuk pada ponsel. Desktop memperbanyak kolom produk; tablet memakai kepadatan yang masih menyisakan target sentuh. Nomor meja dan jenis pesanan tetap dekat tagihan.
 
+Grid produk Kasir memakai `repeat(auto-fill, minmax(min(100%, 170px), 1fr))` sehingga jumlah kolom mengikuti lebar panel tanpa lompatan breakpoint: 4 kolom pada 1384px, 3 kolom pada 1024px dan 600px, 2 kolom pada 768px dan 390px. Ukuran ini menjaga kartu tidak pernah lebih sempit dari 170px.
+
 Periksa lebar 320, 390, 834, 1024, dan 1440px, termasuk potret dan lanskap tablet. Lebar dokumen harus sama dengan viewport; kategori dan tabel boleh bergulir di area sendiri. Label panjang perlu membungkus. Ruang bawah disediakan untuk bar keranjang dan safe area.
 
-Motion 120ms untuk feedback tombol, 180ms untuk switch/chevron/snackbar, 220ms untuk panel. Motion mengarahkan perhatian ke perubahan state; KPI dan ilustrasi kosong tetap diam. `prefers-reduced-motion` mematikan animasi dan perpindahan.
+Motion 120ms untuk feedback tombol, 180ms untuk switch/chevron/snackbar, 240ms untuk panel. Token motion menjadi 0ms saat reduced motion aktif. Motion mengarahkan perhatian ke perubahan state; KPI dan ilustrasi kosong tetap diam. `prefers-reduced-motion` mematikan animasi dan perpindahan. Di React, `MotionConfig reducedMotion="user"` membungkus halaman Kasir dan item keranjang menjadi target animasi pertama (masuk `y: 6 → 0`, keluar `x: 0 → −8`); dialog tetap dikendalikan DOM native.
 
 ## Aturan pemeliharaan
 
 1. Ubah token lebih dahulu untuk keputusan sistem, kemudian komponen bersama. Jangan menambahkan override per halaman untuk nilai yang sama.
-2. Referensi eBay Evo dipakai untuk struktur dan pola. Kebutuhan kerja kasir menentukan ukuran, kepadatan, dan prioritas.
-3. Sebelum mengirim: periksa kontras, keyboard, state loading/kosong/gagal, responsif, dan build produksi. Catat batas pengujian dengan jelas.
+2. Astryx dipakai untuk token dan pola; Apple HIG untuk perilaku. Kebutuhan kerja kasir menentukan ukuran, kepadatan, dan prioritas.
+3. Setiap tahap ditutup dengan laporan Delivery Gate Anti Slop. Sebelum mengirim: periksa kontras, keyboard, state loading/kosong/gagal, responsif, dan build produksi. Catat batas pengujian dengan jelas.
 4. Perbarui dokumen ini dan `SESSION.md` bila keputusan sistem berubah. Jangan menyimpan password, token, cookie, atau isi konfigurasi rahasia di dokumentasi.

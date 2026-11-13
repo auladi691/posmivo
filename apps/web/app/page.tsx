@@ -32,7 +32,27 @@ import { brandTheme, applyBrandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
-import { AccountControl, ConnectionStatus } from './workspace-header';
+import {
+  AccountControl,
+  ConnectionStatus,
+  TopbarClock,
+} from './workspace-header';
+import {
+  BookOpen,
+  ChartColumn,
+  Clock,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  ReceiptText,
+  Settings as SettingsIcon,
+  ShoppingBag,
+  Users,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
 import {
@@ -411,30 +431,21 @@ type NavIconName =
   | 'team'
   | 'settings'
   | 'audit';
+const navIcons: Record<NavIconName, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  cashier: ShoppingBag,
+  orders: ReceiptText,
+  shifts: Clock,
+  catalog: BookOpen,
+  inventory: Package,
+  reports: ChartColumn,
+  team: Users,
+  settings: SettingsIcon,
+  audit: History,
+};
 function NavIcon({ name }: { name: NavIconName }) {
-  const paths: Record<NavIconName, ReactNode> = {
-    dashboard: (
-      <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />
-    ),
-    cashier: <path d="M4 7h16v12H4V7Zm3-3h10v3H7V4Zm1 7h4m3 0h1m-8 4h8" />,
-    orders: <path d="M7 3h10l3 3v15H7V3Zm3 8h6m-6 4h6m-6-8h3" />,
-    shifts: <path d="M12 4v8l5 3M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z" />,
-    catalog: <path d="M5 5h14v14H5V5Zm4 0v14m6-14v14M5 10h14" />,
-    inventory: <path d="M4 8h16v11H4V8Zm3-4h10l2 4H5l2-4Zm2 8h6" />,
-    reports: <path d="M5 19V9m5 10V5m5 14v-7m5 7V3" />,
-    team: (
-      <path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m6-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 2a3 3 0 1 0 0-6m3 13v-1a4 4 0 0 0-3-3.87" />
-    ),
-    settings: (
-      <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Zm0-13 1.1 2.25 2.5.36.88 2.36-1.8 1.78.42 2.5L12 12.9l-2.1-1.15.42-2.5-1.8-1.78.88-2.36 2.5-.36L12 2.5Z" />
-    ),
-    audit: <path d="M6 3h12v18H6V3Zm3 5h6m-6 4h6m-6 4h4" />,
-  };
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {paths[name]}
-    </svg>
-  );
+  const Icon = navIcons[name];
+  return <Icon aria-hidden="true" focusable="false" />;
 }
 
 const notificationCategoryLabels: Record<string, string> = {
@@ -1337,7 +1348,7 @@ export default function Home() {
                 aria-label="Tutup menu"
                 onClick={() => setMobileMenu(false)}
               >
-                ×
+                <X aria-hidden="true" />
               </button>
             </div>
             <OutletPicker
@@ -1399,19 +1410,7 @@ export default function Home() {
                 title="Keluar"
                 onClick={requestSignOut}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
+                <LogOut aria-hidden="true" />
               </button>
             </div>
           </aside>
@@ -1427,10 +1426,7 @@ export default function Home() {
                 aria-expanded={mobileMenu}
                 onClick={() => setMobileMenu(true)}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 8h16M4 16h16" />
-                </svg>
-                <span>Menu</span>
+                <Menu aria-hidden="true" />
               </button>
               <span className="topbarIdentity">
                 <span className="topbarTitle">
@@ -1444,6 +1440,7 @@ export default function Home() {
               </span>
             </div>
             <div className="topbarMeta">
+              <TopbarClock />
               {false && <NotificationCenter />}
               <ConnectionStatus online={online} queue={offlineQueue} />
               <AccountControl

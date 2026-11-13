@@ -8,23 +8,59 @@
   --primary-soft: #edf3ef;
   --primary-border: #b3c2b7;
   --brand-accent: #294b38;
-  --color-background-page: #f5f6f4;
+  --color-background-page: #f4f5f3;
+  --color-background-workspace: #f8f9f7;
   --color-background-surface: #ffffff;
   --color-background-elevated: #ffffff;
   --color-background-subtle: #f0f2ef;
+  --color-background-well: #f2f4f1;
   --color-background-muted: #e8ebe7;
+  --color-background-hover: #ecefeb;
   --color-text-primary: #1f2420;
   --color-text-secondary: #616862;
   --color-text-tertiary: #636d65;
-  --color-border-subtle: #dfe3de;
+  --color-border-subtle: #e9ece8;
+  --color-border-dashed: #dadfd9;
   --color-border-control: #858d86;
+  --color-border-strong: #d5dad4;
   --color-success-foreground: #126652;
   --color-success-background: #edf9f5;
   --color-critical-foreground: #af3030;
   --color-critical-background: #fff2f2;
   --color-warning-foreground: #775013;
   --color-warning-background: #fff5df;
+  --color-neutral-foreground: #3b4540;
+  --color-neutral-background: #eef0ed;
   --color-illustration-paper: #e9dfc9;
+
+  /* Semantic aliases named after Astryx tokens; values stay Halmit. */
+  --color-accent: var(--primary);
+  --color-accent-muted: var(--primary-soft);
+  --color-on-accent: #ffffff;
+  --color-background-body: var(--color-background-page);
+  --color-background-card: var(--color-background-surface);
+  --color-background-popover: var(--color-background-elevated);
+  --color-border: var(--color-border-subtle);
+  --color-success: var(--color-success-foreground);
+  --color-success-muted: var(--color-success-background);
+  --color-error: var(--color-critical-foreground);
+  --color-error-muted: var(--color-critical-background);
+  --color-warning: var(--color-warning-foreground);
+  --color-warning-muted: var(--color-warning-background);
+  --color-overlay: rgb(31 36 32 / 32%);
+
+  /* Category tags: soft tint + readable ink, assigned per category name. */
+  --tag-1-bg: #e8f1fb;
+  --tag-1-ink: #24527a;
+  --tag-2-bg: #f6ecdf;
+  --tag-2-ink: #6e4a1c;
+  --tag-3-bg: #efeafa;
+  --tag-3-ink: #54407f;
+  --tag-4-bg: #fbe9ec;
+  --tag-4-ink: #8a3343;
+  --tag-5-bg: #e6f4f1;
+  --tag-5-ink: #1f5f55;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -37,9 +73,15 @@
   --text-small: 0.875rem;
   --text-body: 1rem;
   --text-title: 1.25rem;
-  --text-heading: clamp(1.625rem, 2.2vw, 2.125rem);
+  --text-heading: clamp(1.5rem, 2vw, 1.75rem);
+  --text-metric: clamp(1.75rem, 3vw, 2.375rem);
+  --text-badge: 0.75rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
   --control-height: 48px;
   --control-compact-height: 48px;
+  --touch-target: 44px;
+  --icon-size: 20px;
   --icon-stroke: 1.75;
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -47,10 +89,15 @@
   --radius-lg: 22px;
   --radius-xl: 28px;
   --radius-full: 999px;
-  --shadow-card: 0 1px 2px rgb(31 36 32 / 4%);
+  --radius-control: var(--radius-full);
+  --radius-thumb: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 4%);
   --shadow-control: 0 1px 2px rgb(31 36 32 / 5%);
   --shadow-navigation: 0 8px 30px rgb(31 36 32 / 7%);
-  --shadow-float: 0 20px 60px rgb(31 36 32 / 16%), 0 2px 8px rgb(31 36 32 / 6%);
+  --shadow-float: 0 12px 40px rgb(16 24 20 / 10%), 0 2px 8px rgb(16 24 20 / 5%);
+  --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--primary);
   --glass-fill: rgb(255 255 255 / 82%);
   --glass-fill-strong: rgb(255 255 255 / 92%);
   --glass-border: rgb(255 255 255 / 70%);
@@ -71,4 +118,12 @@
   --canvas: var(--color-background-page);
   --line: var(--color-border-subtle);
   --white: var(--color-background-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-control: 0ms;
+    --motion-panel: 0ms;
+  }
 }

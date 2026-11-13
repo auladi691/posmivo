@@ -25,12 +25,12 @@ button,
   -webkit-tap-highlight-color: transparent;
   align-items: center;
   background: var(--white);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
   color: var(--ink);
   cursor: pointer;
   display: inline-flex;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   gap: 8px;
   justify-content: center;
   min-height: var(--control-height);
@@ -46,13 +46,13 @@ button,
 }
 button:hover:not(:disabled),
 .button:hover {
-  background: var(--color-background-subtle);
-  border-color: var(--color-border-control);
+  background: var(--color-background-well);
+  border-color: var(--color-border-strong);
 }
 button:active:not(:disabled),
 .button:active {
-  transform: translateY(1px);
-  background: var(--primary-soft);
+  transform: scale(0.98);
+  background: var(--color-background-hover);
 }
 button:disabled {
   cursor: not-allowed;
@@ -79,7 +79,7 @@ button:disabled {
 }
 a {
   color: var(--primary-deep);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -91,7 +91,7 @@ select,
 textarea {
   background: var(--white);
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   color: var(--ink);
   max-width: 100%;
   min-height: var(--control-height);
@@ -102,7 +102,7 @@ textarea {
     background-color var(--motion-fast) ease;
 }
 textarea {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-card);
 }
 select {
   appearance: none;
@@ -115,7 +115,7 @@ select {
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--muted);
+  color: var(--color-text-tertiary);
 }
 textarea {
   min-height: 100px;
@@ -164,14 +164,14 @@ p {
 }
 h1 {
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.025em;
   line-height: 1.2;
   margin-bottom: 10px;
 }
 h2 {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.015em;
   margin-bottom: 16px;
 }
@@ -180,7 +180,7 @@ h3 {
   font-weight: 500;
 }
 strong {
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 .statusIcon {
   width: 24px;
@@ -4596,32 +4596,32 @@ body {
 }
 button,
 .button {
-  border-radius: var(--radius-sm);
-  font-weight: 600;
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-medium);
 }
 input,
-select,
+select {
+  border-color: var(--color-border-control);
+  border-radius: var(--radius-control);
+}
 textarea {
   border-color: var(--color-border-control);
-  border-radius: var(--radius-sm);
-}
-select {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-card);
 }
 .primary {
-  box-shadow: 0 1px 2px rgb(22 48 33 / 18%);
+  box-shadow: none;
 }
 h1,
 h2 {
   text-wrap: balance;
 }
 h1 {
-  letter-spacing: -0.035em;
-  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-weight: var(--weight-medium);
 }
 h2 {
-  letter-spacing: -0.025em;
-  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-weight: var(--weight-medium);
 }
 .shell {
   border-radius: 0;
@@ -7056,4 +7056,891 @@ small.inventoryWarning {
   text-align: center;
   font-size: 11.5px;
   color: var(--muted);
+}
+
+/* ==========================================================================
+   Halmit foundation 2026-11: Astryx-style tokens, Apple HIG behavior.
+   Tone separates surfaces; one green accent; pills for single-line controls.
+   ========================================================================== */
+body {
+  background: var(--color-background-page);
+}
+:where(button, a, input, select, textarea, summary, .tableWrap):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+svg.lucide {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: 0 0 auto;
+  stroke-width: var(--icon-stroke);
+}
+
+/* Top bar: solid, quiet. Glass stays on drawer and dialogs only (R-10). */
+.topbar {
+  min-height: 76px;
+  padding: 14px clamp(16px, 2.5vw, 32px);
+  gap: 16px;
+  border-bottom: 0;
+  background: var(--color-background-page);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.topbarStart {
+  gap: 14px;
+}
+.navigationToggle {
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+}
+.navigationToggle:hover:not(:disabled) {
+  background: var(--color-background-hover);
+}
+.topbarIdentity {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.topbarTitle {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.topbarOutlet {
+  font-size: var(--text-small);
+  color: var(--color-text-secondary);
+  max-width: 220px;
+}
+.topbarOutlet::before {
+  content: '/ ';
+  color: var(--color-text-tertiary);
+}
+.topbarMeta {
+  gap: 10px;
+}
+.topbarPill,
+.topbarMeta .connection,
+.accountControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 0 8px 0 18px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.topbarPillLabel {
+  color: var(--color-text-secondary);
+}
+.topbarPill svg.lucide {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--color-background-well);
+  color: var(--color-text-primary);
+}
+.topbarMeta .connection {
+  padding: 0 16px;
+  font-weight: var(--weight-medium);
+}
+.topbarMeta .connection i {
+  width: 8px;
+  height: 8px;
+}
+.topbarMeta .connection.offline,
+.topbarMeta .connection.attention {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+.topbarMeta .connection.pending {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.accountControl {
+  padding: 4px 16px 4px 4px;
+}
+.accountControl:hover:not(:disabled) {
+  background: var(--color-background-hover);
+}
+.accountInitial {
+  width: 40px;
+  height: 40px;
+  background: var(--primary);
+  color: var(--color-on-accent);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.accountIdentity {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.accountIdentity strong {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+}
+.accountIdentity small {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+@media (max-width: 1180px) {
+  .topbarTime .topbarPillLabel,
+  .topbarDate .topbarPillLabel {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .topbarDate {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    min-height: 64px;
+    padding: 8px 12px;
+    background: var(--color-background-page);
+  }
+  .topbarTitle {
+    font-size: 18px;
+  }
+  .topbarTime,
+  .topbarOutlet {
+    display: none;
+  }
+  .accountIdentity small {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .navigationToggle {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .accountControl {
+    padding: 2px;
+    min-height: 44px;
+  }
+  .accountInitial {
+    display: grid;
+  }
+  .accountIdentity {
+    display: none;
+  }
+}
+.workspace:has(.cashierContent) > .topbar {
+  min-height: 72px;
+  padding-block: 12px;
+}
+
+/* Drawer: tinted active row, icons in round wells. */
+.navDrawer::backdrop {
+  background: rgb(244 245 243 / 62%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.navDrawer {
+  width: 360px;
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+}
+.rail {
+  padding: 20px 16px;
+  background: var(--color-background-surface);
+  border-right: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.drawerHeading > .iconButton {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+.rail nav {
+  gap: 4px;
+}
+.navItem {
+  gap: 14px;
+  min-height: 60px;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+}
+.navIcon {
+  flex: 0 0 var(--control-height);
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: 50%;
+  background: var(--color-background-well);
+  color: var(--color-text-primary);
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.navIcon svg.lucide {
+  width: 22px;
+  height: 22px;
+}
+.navItem:hover:not(:disabled) {
+  background: var(--color-background-workspace);
+}
+.navItem.active,
+.navItem.active:hover:not(:disabled) {
+  background: var(--primary-soft);
+  box-shadow: none;
+  color: var(--primary);
+  font-weight: var(--weight-medium);
+}
+.navItem.active .navIcon {
+  background: var(--primary);
+  color: var(--color-on-accent);
+}
+.identity {
+  gap: 12px;
+  padding: 6px 6px 6px 6px;
+  border-top: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-well);
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--primary);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-medium);
+}
+.logout {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+}
+.logout:hover {
+  transform: none;
+}
+.logout svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.outletTrigger {
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-well);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Shared controls */
+.iconButton {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-background-well);
+  color: var(--color-text-primary);
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--color-background-hover);
+}
+.primary,
+.primary:hover:not(:disabled),
+.primary:focus-visible {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+.badge.ready {
+  background: var(--color-neutral-background);
+  color: var(--color-neutral-foreground);
+}
+.notice,
+.toast {
+  border-radius: var(--radius-card);
+}
+
+/* Surfaces: tone, not borders; one quiet elevation step. */
+.dashboardBrief section,
+.stockAlert,
+.dashboardGrid > section,
+.dashboardOperations,
+.dashboardOrders,
+.settingsGrid > section,
+.tableWrap,
+.panel,
+.empty,
+.dashboardEmpty {
+  border-color: transparent;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+
+/* Tables: capsule headers via th only; structure untouched. */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tableWrap {
+  padding: 8px;
+}
+th {
+  background: var(--color-background-surface);
+  border-bottom: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+  padding: 6px 4px 10px;
+}
+th::before {
+  content: none;
+}
+th:first-child {
+  padding-left: 18px;
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+th:last-child {
+  padding-right: 18px;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+.tableWrap th {
+  background: var(--color-background-surface);
+}
+td {
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 16px 12px;
+}
+tbody tr:hover td {
+  background: var(--color-background-workspace);
+}
+
+/* Dialogs: solid, rounded panel; glass reserved for the drawer scrim. */
+dialog {
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+dialog::backdrop {
+  background: rgb(31 36 32 / 32%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.navDrawer {
+  background: var(--color-background-surface);
+}
+
+/* ==========================================================================
+   Halmit foundation 2026-11, bagian 2: identitas motif, chips, tabel kapsul.
+   ========================================================================== */
+
+/* Identitas motif: titik hijau kecil sebelum judul bagian (h2 pada panel). */
+.dashboardBrief section > h2::before,
+.stockAlert > h2::before,
+.dashboardGrid > section > h2::before,
+.dashboardOperations h2::before,
+.operationsPanel h2::before,
+.activityPanel h2::before,
+[class*='panelHeading'] h2::before,
+.dashboardOrders h2::before,
+.settingsGrid > section > h2::before,
+.panel h2::before,
+section > h2.sectionDot::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  vertical-align: 1px;
+}
+
+/* Segmented control (Periode & Metrik grafik) tetap pill. */
+.segmented button {
+  font-weight: var(--weight-regular);
+}
+.segmented button[aria-pressed='true'] {
+  font-weight: var(--weight-medium);
+}
+
+/* Chip kategori dan tab: pill dengan status aktif hijau lembut. */
+.tabs button {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+  border-color: transparent;
+  background: var(--color-background-surface);
+}
+.tabs button:hover:not(:disabled) {
+  background: var(--color-background-hover);
+  border-color: transparent;
+}
+.tabs button.selected {
+  background: var(--primary-soft);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
+}
+.categoryChips button.selected {
+  font-weight: var(--weight-medium);
+}
+
+/* Stepper kuantitas: kontrol bulat 44px. */
+.quantityStepper,
+.cartItemStepper {
+  gap: 4px;
+}
+.quantityStepper button,
+.cartItemStepper button,
+[class*='tepper'] button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Tabel kapsul: header kapsul well di dalam viewport tabel; header lain tetap. */
+th {
+  border-bottom: 0;
+}
+.tableWrap {
+  padding: 10px;
+}
+.tableWrap thead th {
+  background: var(--color-background-well);
+  padding: 10px 16px;
+  position: sticky;
+  top: 10px;
+}
+.tableWrap thead th:first-child {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+.tableWrap thead th:last-child {
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+td {
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 16px 12px;
+}
+tbody tr:hover td {
+  background: var(--color-background-workspace);
+}
+
+/* Panel headings: medium weight, dot aligned to the first line. */
+[class*='panelTitle'] h2,
+[class*='operationHeading'] h2,
+[class*='panelHeading'] h2 {
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================================================
+   Tahap 2 — Halaman Kasir (POS).
+   Referensi: docs/references/halmit-primary-ui/01Kasir.webp, 02Kasir.webp.
+   Presentasi saja: markup, state, dan alur transaksi tidak berubah.
+   ========================================================================== */
+
+/* Pencarian kasir: pill putih dengan ikon di depan. */
+.catalogSearch {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  box-shadow: none;
+  gap: 10px;
+  margin: 4px 0 14px;
+  min-height: 52px;
+  padding: 6px 18px;
+}
+.catalogSearch .catalogSearchIcon {
+  color: var(--color-text-tertiary);
+  flex: none;
+}
+.catalogSearch input {
+  font-size: var(--text-body);
+  padding: 0;
+}
+.catalogSearch input::placeholder {
+  color: var(--color-text-tertiary);
+}
+.catalogSearch:focus-within {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* Kategori: deret chip pill tanpa ikon. */
+.categoryNavigation {
+  margin-bottom: 4px;
+}
+.categoryTiles {
+  gap: 6px;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.categoryTiles::-webkit-scrollbar {
+  display: none;
+}
+.categoryTiles button {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  min-height: 44px;
+  padding: 10px 18px;
+  transition:
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+.categoryTiles button:hover:not(:disabled) {
+  background: var(--color-background-well);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-primary);
+}
+.categoryTiles button.selected {
+  background: var(--primary-soft);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
+}
+.categoryToolbar button {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  min-height: 44px;
+  min-width: 44px;
+  width: 44px;
+}
+.categoryToolbar button:hover:not(:disabled) {
+  background: var(--color-background-well);
+}
+
+/* Kartu produk: well foto 4:3, tag kategori berwarna, harga tabular. */
+.productGrid {
+  gap: var(--space-3);
+}
+.product {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  gap: 0;
+  padding: 10px;
+  transition:
+    border-color var(--motion-fast) ease,
+    background var(--motion-fast) ease;
+}
+.product:hover:not(:disabled) {
+  background: var(--color-background-surface);
+  border-color: var(--color-border-strong);
+  box-shadow: none;
+}
+.product:active:not(:disabled) {
+  background: var(--color-background-well);
+}
+.productImage {
+  aspect-ratio: 4 / 3;
+  background: var(--color-background-well);
+  border-radius: var(--radius-thumb);
+  margin: 0 0 10px;
+}
+.product > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  margin: 0 0 6px;
+}
+.productTag {
+  align-self: flex-start;
+  border-radius: var(--radius-full);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  margin-bottom: 10px;
+  padding: 5px 10px;
+}
+.productTag.tag-1 {
+  background: var(--tag-1-bg);
+  color: var(--tag-1-ink);
+}
+.productTag.tag-2 {
+  background: var(--tag-2-bg);
+  color: var(--tag-2-ink);
+}
+.productTag.tag-3 {
+  background: var(--tag-3-bg);
+  color: var(--tag-3-ink);
+}
+.productTag.tag-4 {
+  background: var(--tag-4-bg);
+  color: var(--tag-4-ink);
+}
+.productTag.tag-5 {
+  background: var(--tag-5-bg);
+  color: var(--tag-5-ink);
+}
+.productMeta {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: auto;
+}
+.productMeta .productPrice {
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.productMeta .productAdd {
+  align-items: center;
+  background: var(--primary-soft);
+  border-radius: 50%;
+  color: var(--primary-deep);
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+/* Panel keranjang: radius panel, item dalam well lembut, CTA menempel. */
+.cart {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  padding: 18px;
+}
+.cartHeader {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.cartHeader h2 {
+  font-size: var(--text-title);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.015em;
+}
+.orderReceiptIcon {
+  background: var(--color-background-well);
+  color: var(--color-text-secondary);
+  flex: 0 0 40px;
+  height: 40px;
+  width: 40px;
+}
+.cartHeader .cartCount {
+  background: var(--color-background-well);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.orderTypes {
+  background: var(--color-background-well);
+  padding: 4px;
+}
+.orderTypes button {
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  min-height: 44px;
+}
+.orderTypes .selected {
+  box-shadow: none;
+  font-weight: var(--weight-medium);
+  outline: 0;
+}
+.cartLines {
+  background: var(--color-background-well);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 12px;
+  padding: 8px;
+  padding-right: 8px;
+}
+.cartLine {
+  background: var(--color-background-surface);
+  border-bottom: 0;
+  border-radius: var(--radius-thumb);
+  gap: 10px;
+  grid-template-columns: 52px minmax(0, 1fr);
+  padding: 10px;
+}
+.cartThumbnail {
+  background: var(--color-background-well);
+  border-radius: var(--radius-thumb);
+  width: 52px;
+}
+.cartLineTitle strong {
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  line-height: 1.35;
+}
+.cartLineTitle strong:last-child {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.cartLine small {
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  margin-top: 2px;
+}
+.quantity::before {
+  background: var(--color-background-well);
+  border-color: var(--color-border-subtle);
+  inset: 7px 3px;
+}
+.quantity button svg {
+  pointer-events: none;
+}
+.itemNoteButton {
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  text-decoration: none;
+}
+.itemNoteButton:hover:not(:disabled) {
+  color: var(--primary-deep);
+  text-decoration: underline;
+}
+.cartCheckout {
+  padding-top: 10px;
+}
+.cartUtilityActions {
+  gap: 12px;
+  margin-bottom: 2px;
+}
+.orderDetailsTrigger {
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  text-decoration: none;
+}
+.orderDetailsTrigger:hover:not(:disabled) {
+  color: var(--primary-deep);
+  text-decoration: underline;
+}
+.cartCheckout .totalLine {
+  border-top: 1px dashed var(--color-border-dashed);
+  font-size: var(--text-small);
+  padding: 12px 0;
+}
+.cartCheckout .totalLine strong {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.cartCheckout .totalLine.discountLine strong {
+  color: var(--color-success-foreground);
+}
+.cartCheckout > .primary.full {
+  border-radius: var(--radius-full);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.005em;
+  margin-top: 4px;
+  min-height: 52px;
+  padding: 14px 20px;
+  width: 100%;
+}
+
+/* Tablet dan ponsel: kartu lebih rapat, panel keranjang penuh. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .productGrid {
+    gap: var(--space-2);
+  }
+  .product {
+    padding: 8px;
+  }
+  .productImage {
+    margin-bottom: 8px;
+  }
+  .cart {
+    padding: 16px;
+  }
+  .cartLine {
+    padding: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .productGrid {
+    gap: var(--space-2);
+  }
+  .product {
+    padding: 8px;
+  }
+  .product > strong {
+    font-size: var(--text-small);
+  }
+  .productMeta .productPrice {
+    font-size: var(--text-small);
+  }
+  .cart {
+    border-radius: var(--radius-panel);
+    padding: 16px;
+  }
+  .mobileCartBar {
+    border-top: 1px solid var(--color-border-subtle);
+    box-shadow: 0 -6px 20px rgb(16 24 20 / 6%);
+  }
+}
+@media (max-width: 380px) {
+  .productTag {
+    display: none;
+  }
+  .productAdd {
+    height: 28px;
+    width: 28px;
+  }
 }

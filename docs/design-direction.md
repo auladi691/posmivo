@@ -1,8 +1,22 @@
 # Arah desain antarmuka
 
-Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 25 Oktober 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi kini ada di [Halmit Design System](design-system.md). Apple Human Interface Guidelines menjadi acuan utama untuk hierarki, material, adaptivitas, aksesibilitas, dan motion; pola eBay Evo yang masih relevan tetap dipakai sebagai acuan sekunder. Identitas Halmit tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
+Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 12 November 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi ada di [Halmit Design System](design-system.md). Acuan resmi: Apple Human Interface Guidelines untuk UX, Astryx sebagai design system UI utama (token dan pola, komponen dibangun sendiri), Lucide untuk ikon, Recharts untuk grafik, Motion untuk transisi, dan Anti Slop sebagai standar kualitas. Identitas Halmit tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
+
+## Modernisasi 11 November 2026
+
+Keputusan pemilik setelah analisis referensi POS minimal premium:
+
+- Font sistem tetap dipakai.
+- Semua kontrol satu baris berbentuk pill.
+- Kategori kasir tetap chip pill tanpa ikon.
+- Kartu menu memakai tag kategori berwarna dari palet `--tag-1` sampai `--tag-5`.
+- CTA Bayar menjadi bar penuh lebar yang menempel di bawah panel keranjang.
+- Top bar: tombol menu bulat, judul halaman dengan nama outlet, pill tanggal dan jam (jam perangkat, hanya tampilan), pill status koneksi, dan pill akun. Tidak menambah Open/Close Order atau info shift.
+- Fitur, data, nama menu, dan alur dari referensi tidak disalin. Hijau Halmit tetap menjadi satu-satunya aksen.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
+
+Mulai 12 November 2026, acuan visual resmi modernisasi lapisan presentasi adalah 6 mockup yang diberikan pemilik dan tersimpan di `docs/references/halmit-primary-ui/` (01Kasir, 02Kasir, 03Side Menu, 04BillQueue, 05Oreder-History, 06Ringkasan). Pemetaan tiap mockup ke tahap pengerjaan, aturan pemakaian, dan larangannya tercantum pada bagian “Sumber Referensi Visual” di [rencana modernisasi UI](UI_MODERNIZATION_PLAN_2026-11.md).
 
 Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Halmit, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Halmit yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Sudah dirilis dari kode aplikasi 9c05d14f: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
 
@@ -41,7 +55,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Foto menu tetap memakai produk yang sudah tersedia, bukan menggantinya dengan aset bakery dari mockup. Kategori dan harga ditampilkan di kartu kasir; SKU tetap tersedia di pengelolaan menu.
 - Kartu produk digunakan karena foto, nama, harga, dan aksi tambah perlu terbaca dalam satu tatapan. Kartu data bukan dekorasi.
 - Tabel dipakai untuk inventaris, pesanan, laporan, serta tim karena pengguna membandingkan beberapa nilai dalam satu baris.
-- Radius 8px untuk detail rapat, 12px untuk kontrol, 18px untuk kartu ringkas, 22px untuk panel dan tagihan, serta 28px untuk foto login. Pill hanya dipakai untuk filter, status, dan segmentasi. Tombol ikon berbentuk lingkaran.
+- Radius 8px untuk detail rapat, 12px untuk kontrol, 18px untuk kartu ringkas, 22px untuk panel dan tagihan, serta 28px untuk foto login. Sejak 11 November 2026 semua kontrol satu baris berbentuk pill (keputusan pemilik); nilai radius terbaru ada di design system. Tombol ikon berbentuk lingkaran.
 - Ruang antarblok dibuat lebih lapang pada desktop untuk memisahkan keputusan, lalu dirapatkan secara terukur di ponsel agar konten tidak terasa sesak atau terlalu tinggi.
 - Tidak ada animasi berulang. Token motion 120ms untuk tombol, 180ms untuk sakelar/chevron/dropdown, dan 240ms untuk masuknya drawer/dialog. Penutupan tetap langsung agar pengembalian fokus tidak tertunda. Reduced motion mematikan animasi termasuk backdrop dan perpindahan tombol saat ditekan. Reduced transparency mengganti semua kaca dengan putih solid. Kartu KPI tetap diam karena bukan kontrol interaktif.
 - Logo memakai gambar asli dengan object-fit contain, bingkai putih tanpa garis berwarna: 88px pada navigasi/pratinjau, 104px pada login. Header navigasi menaruh nama di bawah logo agar tidak berdesakan dengan tombol tutup. Hanya gambar Halmit bawaan mendapat clipping tepi kiri untuk menyembunyikan garis screenshot; logo kustom tidak dipotong.
@@ -65,7 +79,7 @@ Nilai berikut mengikuti `apps/web/app/design-tokens.css`. Rincian penggunaan ber
 | Identitas Halmit | Aksi `#294B38`, latar aktif `#EDF3EF`, batas terpilih `#B3C2B7`           |
 | Hijau            | Referensi `#1C8370`, teks status `#126652`, latar `#EDF9F5`               |
 | Merah            | Referensi `#FC4A4A`, teks status `#AF3030`, latar `#FFF2F2`               |
-| Radius token     | 8px / 12px / 18px / 22px / 28px; pill hanya untuk fungsi tertentu         |
+| Radius token     | Thumb 12px / kartu 16px / panel 24px / pill untuk semua kontrol satu baris |
 | Bayangan kartu   | `0 1px 2px rgb(31 36 32 / 4%)`                                            |
 | Bayangan kontrol | `0 1px 2px rgb(31 36 32 / 5%)`                                            |
 | Bayangan overlay | `0 20px 60px rgb(31 36 32 / 16%), 0 2px 8px rgb(31 36 32 / 6%)`           |

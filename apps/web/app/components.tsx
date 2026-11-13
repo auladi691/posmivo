@@ -1,4 +1,5 @@
 'use client';
+import { X } from 'lucide-react';
 import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
 import {
@@ -595,7 +596,7 @@ export function Modal({
           aria-label="Tutup dialog"
           onClick={onClose}
         >
-          ×
+          <X aria-hidden="true" />
         </button>
       </div>
       <div className="modalBody">{children}</div>

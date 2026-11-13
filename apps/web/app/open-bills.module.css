@@ -488,21 +488,21 @@
 }
 
 .browse :global(.productGrid) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
   gap: 8px;
 }
 .browse :global(.product) {
   padding: 8px;
 }
 .browse :global(.product > strong) {
-  font-size: 13px;
+  font-size: 14px;
   margin-bottom: 8px;
 }
 .browse :global(.productMeta) {
   gap: 4px;
 }
 .browse :global(.productMeta > span) {
-  font-size: 13px;
+  font-size: 14px;
 }
 .browse :global(.productMeta small) {
   display: none;

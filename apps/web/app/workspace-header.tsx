@@ -13,6 +13,50 @@ import {
   connectionPresentation,
 } from './server-connection';
 import type { OfflineQueueSummary } from './offline-queue';
+import { CalendarDays, Clock3 } from 'lucide-react';
+
+const clockZone = 'Asia/Jakarta';
+
+export function TopbarClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const tick = () => {
+      const current = new Date();
+      setNow(current);
+      timer = window.setTimeout(tick, 60_000 - (current.getTime() % 60_000));
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!now) return null;
+  const day = now.toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: clockZone,
+  });
+  const time = now.toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: clockZone,
+  });
+  return (
+    <>
+      <time className="topbarPill topbarDate" dateTime={now.toISOString()}>
+        <span className="topbarPillLabel">Tanggal:</span>
+        {day}
+        <CalendarDays aria-hidden="true" />
+      </time>
+      <time className="topbarPill topbarTime" dateTime={now.toISOString()}>
+        <span className="topbarPillLabel">Jam:</span>
+        {time}
+        <Clock3 aria-hidden="true" />
+      </time>
+    </>
+  );
+}
 
 export function AccountControl({
   name,

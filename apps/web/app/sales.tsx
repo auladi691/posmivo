@@ -7,6 +7,15 @@ import {
 } from './product-temperature';
 import { useEffect, useRef, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  ReceiptText,
+  Search,
+} from 'lucide-react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,
   type FulfillmentStatus,
@@ -501,6 +510,17 @@ export function Cashier() {
       (!category || product.category_id === category) &&
       product.name.toLowerCase().includes(search.toLowerCase()),
   );
+  const categoryIndexById = new Map<string, number>(
+    (data?.categories ?? []).map((c: Row, index: number) => [
+      String(c.id),
+      index,
+    ]),
+  );
+  const tagFor = (categoryId: unknown) => {
+    const index = categoryIndexById.get(String(categoryId ?? ''));
+    return `tag-${((index ?? 0) % 5) + 1}`;
+  };
+
   function add(product: Row, options: Row[] = [], temperature?: Temperature) {
     const selectedProduct = temperatureProduct(product, temperature);
     const key = `${product.id}:${selectedProduct.temperature ?? 'standard'}:${options
@@ -1022,7 +1042,7 @@ export function Cashier() {
     }
   }
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <h1 className="srOnly">
         {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
       </h1>
@@ -1146,7 +1166,7 @@ export function Cashier() {
                       categoryList.current?.scrollBy({ left: -240 })
                     }
                   >
-                    ‹
+                    <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -1156,7 +1176,7 @@ export function Cashier() {
                       categoryList.current?.scrollBy({ left: 240 })
                     }
                   >
-                    ›
+                    <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1198,16 +1218,18 @@ export function Cashier() {
               </div>
             </div>
             <div className="catalogSearch">
+              <Search
+                className="catalogSearchIcon"
+                size={20}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <input
                 aria-label="Cari produk kasir"
                 placeholder="Cari menu yang ingin dipesan…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="m16 16 4 4" />
-              </svg>
             </div>
             {!data && !error && (
               <p className="loadingState" role="status">
@@ -1233,15 +1255,18 @@ export function Cashier() {
                     imageUrl={resolveProductImage(p.name, p.image_url)}
                   />
                   <strong>{p.name}</strong>
+                  <span className={`productTag ${tagFor(p.category_id)}`}>
+                    {data?.categories.find((c: Row) => c.id === p.category_id)
+                      ?.name ?? 'Menu'}
+                  </span>
                   <span className="productMeta">
-                    <small>
-                      {data?.categories.find((c: Row) => c.id === p.category_id)
-                        ?.name ?? 'Menu'}
-                    </small>
-                    <span>
+                    <span className="productPrice">
                       {p.temperature_variants
                         ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
                         : rupiah(p.price)}
+                    </span>
+                    <span className="productAdd" aria-hidden="true">
+                      <Plus size={18} strokeWidth={2} />
                     </span>
                   </span>
                 </button>
@@ -1429,12 +1454,12 @@ export function Cashier() {
         >
           <div className="cartHeader">
             <span className="orderReceiptIcon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6m-6 4h3" />
-              </svg>
+              <ReceiptText size={20} strokeWidth={1.75} />
             </span>
             <h2>Pesanan baru</h2>
-            <span>{cart.reduce((n, c) => n + c.quantity, 0)} item</span>
+            <span className="cartCount">
+              {cart.reduce((n, c) => n + c.quantity, 0)} item
+            </span>
           </div>
           <OrderTypePicker
             value={orderType}
@@ -1480,96 +1505,118 @@ export function Cashier() {
                 Pilih menu di samping buat mulai catat pesanan ya.
               </Empty>
             ) : (
-              cart.map((c) => (
-                <div className="cartLine" key={c.key}>
-                  <ProductImage
-                    className="cartThumbnail"
-                    name={c.product.name}
-                    imageUrl={resolveProductImage(
-                      c.product.name,
-                      c.product.image_url,
-                    )}
-                  />
-                  <div className="cartLineInfo">
-                    <div className="cartLineTitle">
-                      <strong>{c.product.name}</strong>
-                      <strong>
-                        {rupiah(
-                          (Number(c.product.price) +
-                            c.options.reduce(
-                              (sum: number, o: Row) => sum + Number(o.price),
-                              0,
-                            )) *
-                            c.quantity,
-                        )}
-                      </strong>
-                    </div>
-                    {c.quantity > 1 && (
-                      <small>
-                        {rupiah(
-                          Number(c.product.price) +
-                            c.options.reduce(
-                              (s: number, o: Row) => s + Number(o.price),
-                              0,
-                            ),
-                        )}{' '}
-                        / porsi
-                      </small>
-                    )}
-                    {c.options.length > 0 && (
-                      <small>
-                        {c.options.map((o: Row) => o.name).join(', ')}
-                      </small>
-                    )}
-                    {c.note && <small className="cartItemNote">{c.note}</small>}
-                    <div className="cartLineActions">
-                      <div className="quantity">
-                        <button
-                          aria-label={`Kurangi ${c.product.name}`}
-                          disabled={!!pending}
-                          onClick={() =>
-                            setCart(
-                              cart.flatMap((x) =>
-                                x.key === c.key
-                                  ? x.quantity > 1
-                                    ? [{ ...x, quantity: x.quantity - 1 }]
-                                    : []
-                                  : [x],
+              <AnimatePresence initial={false}>
+                {cart.map((c) => (
+                  <motion.div
+                    className="cartLine"
+                    key={c.key}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -8 }}
+                    transition={{
+                      duration: 0.18,
+                      ease: [0.22, 0.61, 0.36, 1],
+                    }}
+                  >
+                    <ProductImage
+                      className="cartThumbnail"
+                      name={c.product.name}
+                      imageUrl={resolveProductImage(
+                        c.product.name,
+                        c.product.image_url,
+                      )}
+                    />
+                    <div className="cartLineInfo">
+                      <div className="cartLineTitle">
+                        <strong>{c.product.name}</strong>
+                        <strong>
+                          {rupiah(
+                            (Number(c.product.price) +
+                              c.options.reduce(
+                                (sum: number, o: Row) => sum + Number(o.price),
+                                0,
+                              )) *
+                              c.quantity,
+                          )}
+                        </strong>
+                      </div>
+                      {c.quantity > 1 && (
+                        <small>
+                          {rupiah(
+                            Number(c.product.price) +
+                              c.options.reduce(
+                                (s: number, o: Row) => s + Number(o.price),
+                                0,
                               ),
-                            )
-                          }
-                        >
-                          −
-                        </button>
-                        <span>{c.quantity}</span>
+                          )}{' '}
+                          / porsi
+                        </small>
+                      )}
+                      {c.options.length > 0 && (
+                        <small>
+                          {c.options.map((o: Row) => o.name).join(', ')}
+                        </small>
+                      )}
+                      {c.note && (
+                        <small className="cartItemNote">{c.note}</small>
+                      )}
+                      <div className="cartLineActions">
+                        <div className="quantity">
+                          <button
+                            aria-label={`Kurangi ${c.product.name}`}
+                            disabled={!!pending}
+                            onClick={() =>
+                              setCart(
+                                cart.flatMap((x) =>
+                                  x.key === c.key
+                                    ? x.quantity > 1
+                                      ? [{ ...x, quantity: x.quantity - 1 }]
+                                      : []
+                                    : [x],
+                                ),
+                              )
+                            }
+                          >
+                            <Minus
+                              size={16}
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          </button>
+                          <span>{c.quantity}</span>
+                          <button
+                            aria-label={`Tambah ${c.product.name}`}
+                            disabled={!!pending}
+                            onClick={() =>
+                              setCart(
+                                cart.map((x) =>
+                                  x.key === c.key
+                                    ? { ...x, quantity: x.quantity + 1 }
+                                    : x,
+                                ),
+                              )
+                            }
+                          >
+                            <Plus
+                              size={16}
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
                         <button
-                          aria-label={`Tambah ${c.product.name}`}
-                          disabled={!!pending}
-                          onClick={() =>
-                            setCart(
-                              cart.map((x) =>
-                                x.key === c.key
-                                  ? { ...x, quantity: x.quantity + 1 }
-                                  : x,
-                              ),
-                            )
-                          }
+                          className="itemNoteButton"
+                          aria-label={`Catatan ${c.product.name}`}
+                          disabled={!!pending || busy}
+                          onClick={() => setNoteItem(c)}
                         >
-                          +
+                          {c.note ? 'Edit catatan' : 'Catatan'}
                         </button>
                       </div>
-                      <button
-                        className="itemNoteButton"
-                        aria-label={`Catatan ${c.product.name}`}
-                        disabled={!!pending || busy}
-                        onClick={() => setNoteItem(c)}
-                      >
-                        {c.note ? 'Edit catatan' : 'Catatan'}
-                      </button>
                     </div>
-                  </div>
-                </div>
-              ))
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             )}
           </div>
           {cart.length > 0 && (
@@ -2118,7 +2165,7 @@ export function Cashier() {
           )}
         </Modal>
       )}
-    </>
+    </MotionConfig>
   );
 }
 export function Orders() {
