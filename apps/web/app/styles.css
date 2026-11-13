@@ -3176,7 +3176,11 @@ dialog.pos-feedback[open]::backdrop {
   margin: 22px 0 9px;
 }
 .orderWorkflowHint {
-  margin: -4px 0 14px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  margin: -4px 0 16px;
+  max-width: 78ch;
 }
 .detailList {
   border-top: 1px solid var(--line);
@@ -4486,14 +4490,15 @@ dialog.pos-feedback[open]::backdrop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   align-items: start;
-  gap: 16px;
+  gap: var(--space-3);
 }
 .orderQueueCard {
   background: var(--color-background-surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: none;
   min-width: 0;
-  padding: 20px;
+  padding: var(--space-4);
 }
 .orderQueueCard > header {
   align-items: start;
@@ -4502,36 +4507,63 @@ dialog.pos-feedback[open]::backdrop {
   gap: 12px;
 }
 .orderQueueCard h2 {
-  font-size: var(--text-title);
+  align-items: center;
+  display: flex;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  gap: 8px;
   margin: 0;
+}
+.orderQueueCard h2::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
 }
 .orderQueueCard header p,
 .orderQueueCard footer small {
-  color: var(--muted);
-  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  line-height: 1.5;
   margin: 6px 0 0;
 }
 .orderQueueCard ul {
   list-style: none;
-  padding: 0;
   display: grid;
-  gap: 12px;
-  margin: 20px 0;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-thumb);
+  background: var(--color-background-well);
+}
+.orderQueueCard li strong {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 .orderQueueCard li span {
   display: block;
-  margin-top: 4px;
-  color: var(--muted);
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
 }
 .orderQueueNote {
-  border-left: 3px solid var(--primary-border);
-  padding-left: 12px;
+  border-left: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-thumb);
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+  font-size: var(--text-badge);
+  line-height: 1.5;
+  margin: 0;
   white-space: pre-wrap;
 }
 .orderQueueCard footer {
   display: grid;
-  gap: 12px;
-  border-top: 1px solid var(--line);
+  gap: 10px;
+  border-top: 1px solid var(--color-border-subtle);
   padding-top: 12px;
 }
 .orderQueueCard p,
@@ -7942,5 +7974,131 @@ tbody tr:hover td {
   .productAdd {
     height: 28px;
     width: 28px;
+  }
+}
+
+/* ==========================================================================
+   Tahap 3 — Pesanan & Tagihan Terbuka
+   Filter status sebagai satu kontrol pil di dalam well; kartu antrean lembut;
+   baris tabel memakai pemisah tipis tanpa kotak tambahan.
+   ========================================================================== */
+
+/* Filter status: satu well, pil aktif putih, bisa digeser di layar sempit. */
+.statusFilter {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  margin: 0 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-well);
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.statusFilter::-webkit-scrollbar {
+  display: none;
+}
+.statusFilter button {
+  flex: none;
+  min-height: var(--touch-target);
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+.statusFilter button:hover:not(:disabled) {
+  background: var(--color-background-hover);
+  color: var(--color-text-primary);
+}
+.statusFilter button.selected {
+  background: var(--color-background-surface);
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
+  box-shadow: none;
+}
+.statusFilter button:active:not(:disabled) {
+  transform: none;
+}
+
+
+/* Antrean pesanan & tabel pesanan: definisi dasar ada di bagian komponen
+   (`.orderQueue*`, `.ordersTable*`); di sini hanya penyesuaian Tahap 3. */
+.ordersTable table {
+  min-width: 720px;
+}
+.ordersTable .orderCellMain strong {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.ordersTable .cellSub {
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  line-height: 1.5;
+}
+.ordersTable .orderCellMain .noteSub {
+  color: var(--color-warning-foreground);
+  font-style: normal;
+}
+.ordersTable .orderStatusStack {
+  gap: 6px;
+  min-width: 132px;
+}
+.ordersTable .statusBadges {
+  gap: 4px;
+}
+.ordersTable .orderTotalCell {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.ordersTable .compactRowActions {
+  gap: 6px;
+}
+.ordersTable .compactRowActions button,
+.ordersTable .compactRowActions .button,
+.tableWrap .actionMenuTrigger {
+  border-radius: var(--radius-full);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  min-height: var(--touch-target);
+  padding: 8px 14px;
+}
+.ordersTable .compactRowActions .primary {
+  padding-inline: 16px;
+}
+
+@media (max-width: 760px) {
+  /* Layar sempit: well dilepas, tiap filter jadi pil sendiri agar tidak
+     terpotong atau jadi satu pil raksasa dua baris. */
+  .statusFilter {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow-x: visible;
+  }
+  .statusFilter button {
+    flex: 0 1 auto;
+    padding-inline: 14px;
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-background-surface);
+  }
+  .statusFilter button.selected {
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+  }
+  .orderQueueCard {
+    padding: var(--space-3);
   }
 }

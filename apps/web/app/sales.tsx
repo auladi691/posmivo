@@ -2289,7 +2289,7 @@ export function Orders() {
         }
       />
       <ErrorLine error={error || message} />
-      <div className="tabs">
+      <div className="statusFilter" role="group" aria-label="Filter status pesanan">
         {[
           ...(operational ? [['active', 'Berjalan']] : []),
           ['all', 'Semua'],
@@ -2300,6 +2300,7 @@ export function Orders() {
           <button
             className={filter === v ? 'selected' : ''}
             key={v}
+            aria-pressed={filter === v}
             onClick={() => setFilter(v!)}
           >
             {t}

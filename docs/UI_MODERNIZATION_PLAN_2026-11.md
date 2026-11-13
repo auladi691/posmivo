@@ -79,10 +79,10 @@ Catatan:
 > Catatan penyimpangan (disengaja): pemilih jenis pesanan tetap dropdown pill karena nilai awalnya kosong membentuk cabang alur bayar — mengubahnya jadi segmen berarti mengubah perilaku. `MotionConfig reducedMotion="user"` sudah terpasang dan item keranjang menjadi target animasi pertama.
 
 ### Tahap 3 — Halaman Pesanan & Tagihan Terbuka
-**Status: BELUM DIMULAI**
-- [ ] Bar filter status berbentuk pill yang seragam dan panel tabel ber-header kapsul.
-- [ ] Penyelarasan `open-bills.module.css` dan `order-type-picker.module.css` dengan token baru.
-- [ ] Verifikasi dialog detail pesanan, bagi tagihan (split bill), cetak struk (`[data-print-target]`), tes, dan Delivery Gate Tahap 3.
+**Status: SELESAI — Delivery Gate PASS** ([laporan gate](DELIVERY_GATE_PESANAN_2026-11-13.md))
+- [x] Bar filter status berbentuk pill yang seragam dan panel tabel ber-header kapsul.
+- [x] Penyelarasan `open-bills.module.css` dan `order-type-picker.module.css` dengan token baru.
+- [x] Verifikasi dialog detail pesanan, bagi tagihan (split bill), cetak struk (`[data-print-target]`), tes, dan Delivery Gate Tahap 3.
 
 ### Tahap 4 — Halaman Ringkasan (Dashboard)
 **Status: BELUM DIMULAI**

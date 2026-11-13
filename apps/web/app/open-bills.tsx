@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Clock3, Tag } from 'lucide-react';
 import { date, number, rupiah, type Row } from './lib';
 import { Illustration } from './ui-illustration';
 import { openBillDuration } from './open-bill-duration';
@@ -91,9 +92,7 @@ export function OpenBills({
                     className={styles.duration}
                     title={`Dibuka ${date(order.created_at)}`}
                   >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 8v4l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0" />
-                    </svg>
+                    <Clock3 size={16} strokeWidth={1.75} aria-hidden="true" />
                     <span>
                       <span className="srOnly">Lama tagihan terbuka: </span>
                       {openBillDuration(order.created_at, now)}
@@ -157,10 +156,7 @@ export function OpenBills({
                 </div>
                 {Number(order.discount_total) > 0 && (
                   <div className={styles.discountBadge}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                      <circle cx="7" cy="7" r="1" fill="currentColor" />
-                    </svg>
+                    <Tag size={13} strokeWidth={1.75} aria-hidden="true" />
                     <span>
                       Diskon {rupiah(order.discount_total)}
                       {order.discount_label ? ` · ${order.discount_label}` : ''}

@@ -3,25 +3,27 @@
   min-width: 0;
 }
 .root button[role='combobox'] {
-  min-height: 48px;
-  padding: 10px 14px;
+  min-height: var(--control-height);
+  padding: 10px 16px;
   border-radius: var(--radius-full);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 .choice {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
 .choice svg {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   flex: none;
   fill: none;
-  stroke: var(--primary-deep);
-  stroke-width: 1.7;
+  stroke: var(--primary);
+  stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }

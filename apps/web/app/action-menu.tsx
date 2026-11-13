@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { Ellipsis } from 'lucide-react';
 
 /** A portal keeps row actions outside the table's scroll clipping boundary. */
 export function ActionMenu({
@@ -106,17 +107,12 @@ export function ActionMenu({
         onClick={() => setOpen(!open)}
       >
         {!iconOnly && <span>{label}</span>}
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
+        <Ellipsis
+          size={20}
+          strokeWidth={1.75}
           aria-hidden="true"
-          fill="currentColor"
-        >
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
+          fill="none"
+        />
       </button>
       {open &&
         createPortal(

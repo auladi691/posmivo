@@ -711,25 +711,26 @@ export function Table({
     </div>
   );
 }
-export const badge = (value: string) => (
-  <span className={`badge ${value}`}>
-    {(
-      {
-        open: 'Belum lunas',
-        paid: 'Sudah dibayar',
-        refunded: 'Pengembalian dicatat',
-        voided: 'Dibatalkan',
-        queued: 'Menunggu',
-        preparing: 'Disiapkan',
-        ready: 'Siap diambil',
-        served: 'Selesai',
-        cash: 'Tunai',
-        qris_static: 'QRIS',
-        edc: 'EDC',
-        gofood: 'GoFood',
-        grabfood: 'GrabFood',
-        mixed: 'Gabungan',
-      } as Record<string, string>
-    )[value] ?? value}
-  </span>
-);
+export const badge = (value: string) =>
+  value ? (
+    <span className={`badge ${value}`}>
+      {(
+        {
+          open: 'Belum lunas',
+          paid: 'Sudah dibayar',
+          refunded: 'Pengembalian dicatat',
+          voided: 'Dibatalkan',
+          queued: 'Menunggu',
+          preparing: 'Disiapkan',
+          ready: 'Siap diambil',
+          served: 'Selesai',
+          cash: 'Tunai',
+          qris_static: 'QRIS',
+          edc: 'EDC',
+          gofood: 'GoFood',
+          grabfood: 'GrabFood',
+          mixed: 'Gabungan',
+        } as Record<string, string>
+      )[value] ?? value}
+    </span>
+  ) : null;
