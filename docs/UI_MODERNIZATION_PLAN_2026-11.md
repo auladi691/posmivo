@@ -85,11 +85,11 @@ Catatan:
 - [x] Verifikasi dialog detail pesanan, bagi tagihan (split bill), cetak struk (`[data-print-target]`), tes, dan Delivery Gate Tahap 3.
 
 ### Tahap 4 — Halaman Ringkasan (Dashboard)
-**Status: BELUM DIMULAI**
-- [ ] Kartu KPI bersih dengan ikon di dalam well bulat, angka metrik `tabular-nums`, dan badge perbandingan.
-- [ ] Grafik tren penjualan memakai `recharts` (`AreaChart` / `ResponsiveContainer`) yang dimuat dinamis pada `apps/web/app/dashboard-chart.tsx` dan `dashboard.module.css`, dengan tetap mempertahankan elemen `input[type="range"]` dan `output` untuk aksesibilitas serta kecocokan tes.
-- [ ] Penyelarasan panel Kondisi Kedai, Aktivitas, dan tabel pesanan terbaru.
-- [ ] Verifikasi tes (`dashboard-interaction.test.tsx`), pemeriksaan visual, dan Delivery Gate Tahap 4.
+**Status: SELESAI — Delivery Gate PASS** ([laporan gate](DELIVERY_GATE_RINGKASAN_2026-11-13.md))
+- [x] Kartu KPI bersih dengan ikon di dalam well bulat, angka metrik `tabular-nums`, dan badge perbandingan.
+- [x] Grafik tren penjualan memakai `recharts` (`AreaChart` / `ResponsiveContainer`) yang dimuat dinamis pada `apps/web/app/dashboard-chart.tsx` dan `dashboard.module.css`, dengan tetap mempertahankan elemen `input[type="range"]` dan `output` untuk aksesibilitas serta kecocokan tes.
+- [x] Penyelarasan panel Kondisi Kedai, Aktivitas, dan tabel pesanan terbaru.
+- [x] Verifikasi tes (`dashboard-interaction.test.tsx`), pemeriksaan visual, dan Delivery Gate Tahap 4.
 
 ### Tahap 5 — Persediaan, Menu & Resep
 **Status: BELUM DIMULAI**

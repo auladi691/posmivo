@@ -1,22 +1,20 @@
 'use client';
+import { Boxes, ClipboardList, Clock } from 'lucide-react';
 import { date, rupiah, type Row } from './lib';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import styles from './dashboard.module.css';
 
+const conditionIcons = {
+  shift: Clock,
+  stock: Boxes,
+  menu: ClipboardList,
+} as const;
+
 function ConditionIcon({ kind }: { kind: 'shift' | 'stock' | 'menu' }) {
+  const Icon = conditionIcons[kind];
   return (
     <span className={styles.conditionIcon} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path
-          d={
-            kind === 'shift'
-              ? 'M12 8v4l3 2 M21 12a9 9 0 11-18 0 9 9 0 0118 0'
-              : kind === 'stock'
-                ? 'M3 7l9-4 9 4v10l-9 4-9-4V7z M3 7l9 4 9-4 M12 11v10 M7 5l10 4'
-                : 'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4'
-          }
-        />
-      </svg>
+      <Icon strokeWidth={1.75} />
     </span>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { orderTypeLabel } from '@pos/contracts';
 import { api, date, number, rupiah, type Row } from './lib';
 import { Modal } from './components';
@@ -55,15 +56,11 @@ export function DashboardActivity({
                   onClick={() => setSelected(row)}
                 >
                   <span className={styles.activityIcon} aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path
-                        d={
-                          dineIn
-                            ? 'M5 3v6a2 2 0 004 0V3 M7 3v18 M17 3c-2 2-3 5-3 8h3V3z M17 11v10'
-                            : 'M5 7h14l1 14H4L5 7z M8 7V5a4 4 0 018 0v2 M9 11a3 3 0 006 0'
-                        }
-                      />
-                    </svg>
+                    {dineIn ? (
+                      <UtensilsCrossed strokeWidth={1.75} />
+                    ) : (
+                      <ShoppingBag strokeWidth={1.75} />
+                    )}
                   </span>
                   <span className={styles.activityIdentity}>
                     <strong>{label}</strong>

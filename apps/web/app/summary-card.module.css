@@ -1,10 +1,10 @@
 .card {
   min-width: 0;
   padding: 20px;
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: none;
 }
 .title {
   display: flex;
@@ -16,20 +16,20 @@
   flex: none;
   width: 40px;
   height: 40px;
-  padding: 8px;
-  background: var(--metric-background, var(--primary-soft));
-  border: 1px solid var(--metric-border, var(--line));
+  padding: 9px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
   border-radius: 50%;
   fill: none;
-  stroke: var(--metric-color, var(--primary-deep));
+  stroke: var(--primary-deep);
   stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .title h2 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
 }
 .value {
@@ -43,27 +43,27 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: clamp(24px, 2.4vw, 32px);
-  font-weight: 650;
+  font-weight: var(--weight-medium);
   line-height: 1.2;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 .value strong small {
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
   letter-spacing: 0;
 }
 .value > span,
 .detail {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--text-badge);
+  color: var(--color-text-secondary);
 }
 .detail {
   margin: 8px 0 0;
   line-height: 1.5;
 }
 .footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-border-subtle);
   padding-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
@@ -78,7 +78,7 @@
     gap: 8px;
   }
   .title h2 {
-    font-size: 13px;
+    font-size: var(--text-caption);
   }
   .title svg {
     width: 32px;
@@ -86,29 +86,7 @@
     padding: 8px;
   }
   .value strong {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 }
 
-.revenue {
-  --metric-color: #007ab8;
-  --metric-background: #eef7fc;
-  --metric-border: #c7e6f6;
-}
-.orders,
-.net {
-  --metric-color: #6551b5;
-  --metric-background: #f4f1ff;
-  --metric-border: #dfd7ff;
-}
-.average,
-.cash {
-  --metric-color: #a35313;
-  --metric-background: #fff6ed;
-  --metric-border: #f3dfc9;
-}
-.profit {
-  --metric-color: #126652;
-  --metric-background: #edf9f5;
-  --metric-border: #c8e7dd;
-}

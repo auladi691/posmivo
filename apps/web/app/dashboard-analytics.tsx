@@ -214,7 +214,7 @@ export function DashboardAnalytics({
           return (
             <SummaryCard
               key={card.key}
-              className={`${styles.kpiCard} ${styles[card.key]}`}
+              className={styles.kpiCard}
               title={card.label}
               icon={card.key}
               value={

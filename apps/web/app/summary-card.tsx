@@ -30,7 +30,7 @@ export function SummaryCard({
 }) {
   return (
     <section
-      className={`${styles.card} ${styles[icon]} ${className}`}
+      className={`${styles.card} ${className}`}
       aria-label={title}
     >
       <div className={styles.title}>

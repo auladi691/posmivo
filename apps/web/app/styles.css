@@ -332,7 +332,7 @@ strong {
   display: flex;
   flex-direction: column;
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: var(--weight-medium);
   gap: 10px;
   letter-spacing: -0.03em;
   min-width: 0;
