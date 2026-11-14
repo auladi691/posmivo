@@ -1,5 +1,7 @@
 # Status terbaru — 14 November 2026 (UI Sudah Live)
 
+Perbaikan pesan gagal memuat akses PIN sudah live dari `0d7ba7f`;180 tes web dan build lokal/VPS lulus. Loading/gagal koneksi tidak lagi disebut sebagai PIN belum diatur.101 menu aktif, hash data/struktur dan foto tetap identik; tanpa update database/API/APK. Cache build lama lokal dibersihkan dengan mempertahankan .next-dev. [Rincian rilis PIN](RELEASE_PIN_COPY_2026-11-14.md).
+
 Modernisasi UI, perbaikan audit, login dengan copy/logo baru dan susunan email center-left, serta style foto kartu menu tanpa zoom sudah di-commit/push dan dirilis dari `d5e1ece`. HTTPS, API readiness dan26 aset offline lulus.101 menu tetap aktif, hash menu/struktur database identik,95 foto menu-book tetap ada. Tidak ada migration/seed/sinkronisasi data, restart API atau update APK. Perubahan durasi sesi API12→14 jam tetap lokal dan tidak ikut rilis. [Laporan rilis dan rollback](RELEASE_UI_2026-11-14.md).
 
 # Riwayat sebelum rilis — 14 November 2026 (Lokal)

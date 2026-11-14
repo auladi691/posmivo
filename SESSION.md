@@ -1,5 +1,7 @@
 # Rilis UI Live — 14 November 2026
 
+Rilis terbaru `0d7ba7f` memperbaiki pesan akses PIN gagal dimuat, tanpa perubahan auth/API/database.180 tes web, TypeScript/lint/build serta build VPS lulus;26 hash aset offline cocok,101 menu tetap aktif dan semua hash menu/schema/foto identik. Cache lama lokal sudah dibersihkan; build rollback VPS dipertahankan. [Rincian rilis PIN dan rollback](docs/RELEASE_PIN_COPY_2026-11-14.md). Catatan di bawah mencatat rilis UI sebelumnya.
+
 Commit aplikasi `d5e1ece` sudah di-push dan live. Termasuk seluruh modernisasi UI yang disetujui, perbaikan audit, login/logo/copy dan kartu foto menu fade/blur CSS tanpa zoom.101 menu tetap aktif, seluruh hash data produk dan struktur database identik sebelum/sesudah;95 foto menu-book dan aset publik lama dipertahankan. API dan APK tidak diganti, tanpa migration/seed/sinkronisasi database. Preflight423 tes serta TypeScript/lint/build lulus; web/API/manifest offline HTTPS200 dan26 hash aset cocok. Perubahan API durasi sesi12→14 jam tetap lokal, bukan bagian rilis. [Rincian, insiden pengalihan PM2 yang sudah dipulihkan, dan rollback](docs/RELEASE_UI_2026-11-14.md). Bagian berikut adalah riwayat sebelum rilis.
 
 # Checkpoint Sesi Lokal — 14 November 2026 (Riwayat Sebelum Rilis)
