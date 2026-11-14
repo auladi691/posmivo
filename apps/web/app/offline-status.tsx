@@ -9,7 +9,7 @@ import { useFeedback } from './feedback';
 
 export function OfflineStatusControl() {
   const status = useNativeOffline();
-  const { confirm } = useFeedback();
+  const { confirm, notify } = useFeedback();
   const [open, setOpen] = useState(false),
     [data, setData] = useState<Row | null>(null),
     [error, setError] = useState(''),
@@ -37,8 +37,9 @@ export function OfflineStatusControl() {
     setBusy(true);
     setError('');
     try {
-      await api(path, 'POST', {});
+      const result = await api(path, 'POST', {});
       await load();
+      return result;
     } catch (e) {
       setError((e as Error).message);
       throw e;
@@ -281,9 +282,22 @@ export function OfflineStatusControl() {
                     type="button"
                     className="button primary connectionActionBtn"
                     disabled={busy || !status.online}
-                    onClick={() =>
-                      void deviceAction('/offline/connect').catch(() => {})
-                    }
+                    onClick={async () => {
+                      try {
+                        const result = await deviceAction('/offline/connect');
+                        if (!result?.ready)
+                          throw new Error('Penyiapan offline belum selesai. Coba hubungkan kembali.');
+                        notify('Perangkat ini siap digunakan saat internet terputus.', 'success', undefined, { title: 'Offline siap' });
+                      } catch (e) {
+                        const message = (e as Error).message;
+                        notify(
+                          message.includes('terikat ke tablet')
+                            ? 'Outlet masih terhubung ke perangkat lain. Di perangkat lama, buka Data perangkat, sinkronkan data, lalu pilih Lepaskan offline. Setelah itu hubungkan perangkat ini kembali.'
+                            : message,
+                          'error', undefined, { title: 'Offline belum terhubung' },
+                        );
+                      }
+                    }}
                   >
                     {busy ? 'Menyiapkan…' : 'Hubungkan offline'}
                   </button>

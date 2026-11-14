@@ -34,3 +34,9 @@ Preflight ulang: TypeScript ketiga aplikasi lulus; tes API/web/mobile/contracts 
 - Canary API/web terpisah lulus sebelum aktivasi. Browser publik mencapai layar PIN; belum login ke halaman internal produksi, tidak membuat transaksi atau menguji pelepasan nyata. Pemeriksaan UI internal sebelumnya dilakukan lokal, termasuk bridge simulasi untuk kontrol native.
 - Preflight akhir: 111 tes API, 185 web, 88 mobile, 110 contracts: **494 lulus**. TypeScript/lint dan build server API/web lulus. APK signed Gradle lulus dalam 1m33s dan sertifikat cocok.
 - APK 0.3.6 siap di Downloads untuk dipasang sebagai update. APK 0.3.5 belum memuat pengelolaan perangkat offline; gunakan 0.3.6 untuk fitur tersebut. UAT Redmi/printer fisik tetap dilakukan pengguna; tidak diklaim lulus oleh rilis ini.
+
+## Hotfix umpan balik Hubungkan offline
+
+Laporan pengguna: klik Hubungkan offline terlihat tidak merespons. Log API mengonfirmasi penolakan 409 karena outlet masih terikat ke perangkat lain. Pesan error sama dengan status yang sudah ditampilkan, sehingga pembaruan inline tidak kentara. Tombol sekarang menampilkan popup hasil pada setiap percobaan: kegagalan menyebut langkah melepas dari perangkat lama; sukses hanya setelah response native mengonfirmasi ready. Tidak melepas/memindahkan perangkat otomatis dan tidak mengubah aturan satu perangkat.
+
+188 tes web, TypeScript/lint dan build produksi lokal lulus. Tiga tes baru mencakup error identik berulang, sukses terkonfirmasi, serta hasil belum siap yang tidak boleh disebut sukses. Browser lokal mencapai layar login; popup pada perangkat fisik belum diuji. Rilis hotfix hanya web, tanpa restart API, perubahan database atau APK baru. Gunakan pembaruan tampilan web pada APK 0.3.6.
