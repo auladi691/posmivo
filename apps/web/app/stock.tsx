@@ -2,13 +2,21 @@
 import { DataTransfer } from './data-transfer';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import { api, date, number, Row, rupiah, today } from './lib';
-import { CurrencyField, Empty, Field, Modal, Table } from './components';
+import {
+  CurrencyField,
+  Empty,
+  ExpandableSearch,
+  Field,
+  Modal,
+  Table,
+} from './components';
 import { useFeedback } from './feedback';
 import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
 import { compressImageFile, formatFileSize } from './image-upload';
-import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './page';
 
 function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
   const [imageUrl, setImageUrl] = useState(initialUrl);
@@ -61,19 +69,7 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                width="18"
-                height="18"
-                aria-hidden="true"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
+              <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
               {uploading ? 'Memproses foto…' : 'Unggah foto produk'}
             </button>
             <p className="footnote">
@@ -183,78 +179,74 @@ export function Catalog() {
     }) ?? [];
   return (
     <>
-      <Heading
-        title="Menu & resep"
-        description="Atur menu, kategori, harga, dan bahan yang dipakai untuk setiap porsi."
-      >
-        {can('catalog.manage') && (
-          <>
-            <DataTransfer
-              kind="menu"
-              canImport={can('catalog.manage')}
-              onDone={changed}
+      <ErrorLine error={error} />
+      <div className="catalogControlBar">
+        <div className="catalogLeftControls">
+          <label className="catalogCategoryFilter">
+            <span className="srOnly">Filter kategori menu</span>
+            <SelectControl
+              aria-label="Filter kategori menu"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
             >
-              <button onClick={() => setModal('category')}>
-                Kelola kategori ({data?.categories.length ?? 0})
-              </button>
-            </DataTransfer>
+              <option value="">Semua kategori</option>
+              {(data?.categories ?? []).map((c: Row) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="__none__">Tanpa kategori</option>
+            </SelectControl>
+          </label>
+          <span className="catalogCountPill">{products.length} menu</span>
+        </div>
+        <div className="catalogToolbarActions">
+          {(search || categoryFilter) && (
             <button
-              className="primary"
+              type="button"
+              className="toolbarResetBtn"
               onClick={() => {
-                setSelected(null);
-                setModal('product');
+                setSearch('');
+                setCategoryFilter('');
               }}
             >
-              Tambah menu
+              Reset
             </button>
-          </>
-        )}
-      </Heading>
-      <ErrorLine error={error} />
-      <div
-        className="tabs categoryChips"
-        role="tablist"
-        aria-label="Filter kategori menu"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={categoryFilter === ''}
-          className={categoryFilter === '' ? 'selected' : ''}
-          onClick={() => setCategoryFilter('')}
-        >
-          Semua kategori
-        </button>
-        {(data?.categories ?? []).map((c: Row) => (
-          <button
-            key={c.id}
-            type="button"
-            role="tab"
-            aria-selected={categoryFilter === c.id}
-            className={categoryFilter === c.id ? 'selected' : ''}
-            onClick={() => setCategoryFilter(c.id)}
-          >
-            {c.name}
-          </button>
-        ))}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={categoryFilter === '__none__'}
-          className={categoryFilter === '__none__' ? 'selected' : ''}
-          onClick={() => setCategoryFilter('__none__')}
-        >
-          Tanpa kategori
-        </button>
-      </div>
-      <div className="toolbar catalogToolbar">
-        <input
-          aria-label="Cari menu"
-          placeholder="Cari nama atau SKU…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <span className="muted">{products.length} produk</span>
+          )}
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari menu"
+            placeholder="Cari nama atau SKU…"
+          />
+          {can('catalog.manage') && (
+            <div className="headingActions">
+              <DataTransfer
+                kind="menu"
+                canImport={can('catalog.manage')}
+                onDone={changed}
+                leadingItems={
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setModal('category')}
+                  >
+                    Kelola kategori ({data?.categories.length ?? 0})
+                  </button>
+                }
+              />
+              <button
+                className="primary"
+                onClick={() => {
+                  setSelected(null);
+                  setModal('product');
+                }}
+              >
+                Tambah menu
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       <Table
         rows={products}
@@ -265,8 +257,8 @@ export function Catalog() {
         }
         emptyDescription={
           search || categoryFilter
-            ? 'Coba kata kunci atau kategori lain.'
-            : 'Tambahkan menu pertama untuk mulai mengatur resep.'
+            ? 'Coba kata kunci atau kategori lain, ya.'
+            : 'Yuk tambah menu pertamamu untuk mulai atur resep.'
         }
         columns={[
           {
@@ -287,32 +279,43 @@ export function Catalog() {
           },
           {
             label: 'Kategori',
-            render: (p) =>
-              data?.categories.find((c: Row) => c.id === p.category_id)?.name ??
-              'Tidak tersedia',
+            render: (p) => {
+              const cat = data?.categories.find(
+                (c: Row) => c.id === p.category_id,
+              )?.name;
+              return cat ? (
+                <span className="catalogCategoryTag">{cat}</span>
+              ) : (
+                <span className="muted">Tanpa kategori</span>
+              );
+            },
           },
           {
             label: 'Harga',
             render: (p) =>
               p.temperature_variants ? (
-                <span>
-                  Hot {rupiah(p.temperature_variants.hot.price)}
+                <span className="catalogPriceStack">
+                  <strong>Hot {rupiah(p.temperature_variants.hot.price)}</strong>
                   <small className="cellSub">
                     Ice {rupiah(p.temperature_variants.ice.price)}
                   </small>
                 </span>
               ) : (
-                rupiah(p.price)
+                <strong className="catalogPriceSingle">{rupiah(p.price)}</strong>
               ),
           },
           {
             label: 'Resep',
             render: (p) =>
-              p.temperature_variants
-                ? 'Resep Hot & Ice'
-                : p.recipe_id
-                  ? `v${p.recipe_version} · ${p.recipe.length} bahan`
-                  : 'Belum diatur',
+              p.temperature_variants ? (
+                <span>Resep Hot &amp; Ice</span>
+              ) : p.recipe_id ? (
+                <span>
+                  v{p.recipe_version} · {p.recipe.length} bahan
+                </span>
+              ) : (
+                <span className="muted">Belum diatur</span>
+              ),
           },
           {
             label: 'Status',
@@ -326,36 +329,42 @@ export function Catalog() {
             label: 'Tindakan',
             render: (p) =>
               can('catalog.manage') ? (
-                <div className="rowActions">
+                <div className="rowActions catalogRowActions">
                   <button
+                    type="button"
+                    aria-label={`Edit menu ${p.name}`}
                     onClick={() => {
                       setSelected(p);
                       setModal('product');
                     }}
                   >
-                    Edit
+                    Edit menu
                   </button>
                   {has('recipes') && (
-                    <>
-                      <button
-                        onClick={() => {
-                          setSelected(p);
-                          setModal('recipe');
-                        }}
-                      >
-                        Resep
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelected(p);
-                          setModal('temperature');
-                        }}
-                      >
-                        Hot / Ice
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      aria-label={`Resep ${p.name}`}
+                      onClick={() => {
+                        setSelected(p);
+                        setModal('recipe');
+                      }}
+                    >
+                      Resep
+                    </button>
+                  )}
+                  {has('recipes') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(p);
+                        setModal('temperature');
+                      }}
+                    >
+                      Hot / Ice
+                    </button>
                   )}
                   <button
+                    type="button"
                     aria-label={`Pilihan tambahan ${p.name} (${p.options.length})`}
                     onClick={() => {
                       setSelected(p);
@@ -365,6 +374,8 @@ export function Catalog() {
                     Pilihan ({p.options.length})
                   </button>
                   <button
+                    type="button"
+                    className="danger"
                     aria-label={`Hapus menu ${p.name}`}
                     onClick={() =>
                       confirm({
@@ -380,7 +391,7 @@ export function Catalog() {
                       })
                     }
                   >
-                    Hapus
+                    Hapus menu
                   </button>
                 </div>
               ) : (
@@ -400,6 +411,8 @@ export function Catalog() {
       {modal === 'product' && (
         <Modal
           title={selected ? 'Edit menu' : 'Tambah menu'}
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
           onClose={() => setModal('')}
         >
           <Form
@@ -528,10 +541,13 @@ function CategoriesModal({
   }
 
   return (
-    <Modal title="Kelola kategori menu" onClose={onClose}>
+    <Modal
+      title="Kelola kategori menu"
+      mobileMode="fullscreen"
+      onClose={onClose}
+    >
       <p className="muted">
-        Tambah kategori baru, ubah nama kategori, atau hapus kategori yang tidak
-        lagi digunakan. Menghapus kategori tidak menghapus menu di dalamnya.
+        Tambah, ubah, atau hapus kategori. Menghapus kategori tidak ikut menghapus menunya.
       </p>
       <ErrorLine error={error} />
       {categories.length === 0 ? (
@@ -552,6 +568,7 @@ function CategoriesModal({
                       disabled={savingId === c.id}
                       onChange={(e) => setEditingName(e.target.value)}
                       onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           void saveCategory(c.id);
@@ -574,6 +591,7 @@ function CategoriesModal({
                       </button>
                       <button
                         type="button"
+                        className="ghostAction"
                         disabled={savingId === c.id}
                         onClick={() => {
                           setEditingId('');
@@ -604,6 +622,7 @@ function CategoriesModal({
                       </button>
                       <button
                         type="button"
+                        className="danger"
                         aria-label={`Hapus kategori ${c.name}`}
                         onClick={() =>
                           confirm({
@@ -662,7 +681,12 @@ function RecipeEditor({
     })),
   );
   return (
-    <Modal title={`Resep · ${product.name}`} onClose={onClose}>
+    <Modal
+      title={`Resep · ${product.name}`}
+      mobileMode="fullscreen"
+      dismissibleByBackdrop={false}
+      onClose={onClose}
+    >
       <p className="muted">
         Isi jumlah bahan untuk satu porsi. Resep yang disimpan berlaku untuk
         pesanan berikutnya. Riwayat transaksi tetap memakai resep sebelumnya.
@@ -771,10 +795,13 @@ function Options({ product, onClose }: { product: Row; onClose: () => void }) {
   const [error, setError] = useState('');
   const [options, setOptions] = useState(product.options as Row[]);
   return (
-    <Modal title={`Pilihan tambahan · ${product.name}`} onClose={onClose}>
+    <Modal
+      title={`Pilihan tambahan · ${product.name}`}
+      mobileMode="fullscreen"
+      onClose={onClose}
+    >
       <p className="muted">
-        Atur pilihan seperti ukuran atau tambahan espresso, beserta harganya.
-        Hubungkan dengan bahan jika pilihan ini memakai stok tambahan.
+        Atur pilihan seperti ukuran atau extra shot beserta harga dan pemakaian bahan.
       </p>
       <ErrorLine error={error} />
       {options.map((o) => (

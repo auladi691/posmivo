@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 
 /** A portal keeps row actions outside the table's scroll clipping boundary. */
 export function ActionMenu({
@@ -15,21 +15,31 @@ export function ActionMenu({
   label = 'Lainnya',
   context = '',
   iconOnly = false,
+  triggerClassName = '',
 }: {
   children: ReactNode;
   label?: string;
   context?: string;
   iconOnly?: boolean;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [isMobileSheet, setIsMobileSheet] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 320 });
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
+    const width = window.visualViewport?.width ?? window.innerWidth;
+    if (width < 768) {
+      setIsMobileSheet(true);
+      return;
+    }
+    setIsMobileSheet(false);
     const rect = trigger.current.getBoundingClientRect();
     const height = Math.min(panel.current?.scrollHeight ?? 320, 400);
-    const below = window.innerHeight - rect.bottom - 16;
+    const vHeight = window.visualViewport?.height ?? window.innerHeight;
+    const below = vHeight - rect.bottom - 16;
     const above = rect.top - 16;
     const upwards = below < height && above > below;
     const maxHeight = Math.max(100, Math.min(400, upwards ? above : below));
@@ -37,7 +47,7 @@ export function ActionMenu({
       top: upwards
         ? Math.max(8, rect.top - Math.min(height, maxHeight) - 6)
         : rect.bottom + 6,
-      left: Math.max(8, Math.min(rect.right - 248, window.innerWidth - 256)),
+      left: Math.max(8, Math.min(rect.right - 248, width - 256)),
       maxHeight,
     });
   }, [open]);
@@ -100,7 +110,7 @@ export function ActionMenu({
       <button
         ref={trigger}
         type="button"
-        className={`actionMenuTrigger${iconOnly ? ' iconOnly' : ''}`}
+        className={`actionMenuTrigger${iconOnly ? ' iconOnly' : ''}${triggerClassName ? ` ${triggerClassName}` : ''}`}
         aria-label={`${label}${context ? `: ${context}` : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -116,24 +126,71 @@ export function ActionMenu({
       </button>
       {open &&
         createPortal(
-          <div
-            ref={panel}
-            role="menu"
-            aria-label={`${label} ${context}`}
-            className="actionMenuPanel"
-            style={position}
-            onClick={(e) => {
-              if (
-                (e.target as HTMLElement).closest(
-                  'button:not(:disabled),a[href]',
-                )
-              ) {
-                setOpen(false);
-              }
-            }}
-          >
-            {children}
-          </div>,
+          isMobileSheet ? (
+            <div
+              className="actionMenuBackdrop"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setOpen(false);
+                  trigger.current?.focus();
+                }
+              }}
+            >
+              <div className="actionMenuSheet">
+                <div className="actionMenuSheetHandle" aria-hidden="true" />
+                <div className="actionMenuSheetHead">
+                  <strong>{context || label}</strong>
+                  <button
+                    type="button"
+                    className="iconButton actionMenuSheetClose"
+                    aria-label="Tutup menu tindakan"
+                    onClick={() => {
+                      setOpen(false);
+                      trigger.current?.focus();
+                    }}
+                  >
+                    <X size={18} strokeWidth={1.9} aria-hidden="true" />
+                  </button>
+                </div>
+                <div
+                  ref={panel}
+                  role="menu"
+                  aria-label={`${label} ${context}`}
+                  className="actionMenuPanel isSheet"
+                  onClick={(e) => {
+                    if (
+                      (e.target as HTMLElement).closest(
+                        'button:not(:disabled),a[href]',
+                      )
+                    ) {
+                      setOpen(false);
+                    }
+                  }}
+                >
+                  {children}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={panel}
+              role="menu"
+              aria-label={`${label} ${context}`}
+              className="actionMenuPanel"
+              style={position}
+              onClick={(e) => {
+                if (
+                  (e.target as HTMLElement).closest(
+                    'button:not(:disabled),a[href]',
+                  )
+                ) {
+                  setOpen(false);
+                }
+              }}
+            >
+              {children}
+            </div>
+          ),
           trigger.current?.closest('dialog') ?? document.body,
         )}
     </>

@@ -2,7 +2,7 @@
 export const halmitBrand = {
   name: 'Halmit Coffee & Resto',
   outletName: 'Halmit Signature Cibadak',
-  accentColor: '#294b38',
+  accentColor: '#2c72f7',
   logoUrl: '/images/halmit-logo.png',
   loginImage: '/images/login-coffee.webp?v=52zdoe8-kF0',
   address:

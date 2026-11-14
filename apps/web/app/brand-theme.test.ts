@@ -19,6 +19,10 @@ describe('brand color readability', () => {
     const previousAccent = sessionStorage.getItem('pos:brand-accent');
     try {
       root.removeAttribute('style');
+      sessionStorage.removeItem('pos:brand-accent');
+      localStorage.removeItem('pos:brand-accent');
+      localStorage.removeItem('pos:brand-theme-vars');
+      document.cookie = 'pos_brand_accent=; path=/; max-age=0';
       sessionStorage.setItem('pos:brand-accent', '#d64005');
       vi.resetModules();
       const theme = await import('./brand-theme');
@@ -29,12 +33,21 @@ describe('brand color readability', () => {
       theme.applyBrandTheme('#294b38');
       expect(root.style.getPropertyValue('--brand-accent')).toBe('#294b38');
       expect(sessionStorage.getItem('pos:brand-accent')).toBe('#294b38');
+      expect(localStorage.getItem('pos:brand-accent')).toBe('#294b38');
+      expect(document.cookie).toContain('pos_brand_accent=%23294b38');
+
+      // Survives a new tab/session where sessionStorage is cleared
+      sessionStorage.removeItem('pos:brand-accent');
+      expect(theme.getCachedBrandAccent()).toBe('#294b38');
     } finally {
       if (previousStyle === null) root.removeAttribute('style');
       else root.setAttribute('style', previousStyle);
       if (previousAccent === null)
         sessionStorage.removeItem('pos:brand-accent');
       else sessionStorage.setItem('pos:brand-accent', previousAccent);
+      localStorage.removeItem('pos:brand-accent');
+      localStorage.removeItem('pos:brand-theme-vars');
+      document.cookie = 'pos_brand_accent=; path=/; max-age=0';
     }
   });
   it.each([
@@ -56,7 +69,9 @@ describe('brand color readability', () => {
   });
   it('uses the established palette for absent or invalid colors', () => {
     expect(brandTheme()).toEqual(brandTheme('not-a-color'));
-    expect(brandTheme()['--primary-deep']).toBe('#294b38');
+    expect(brandTheme()['--primary-deep']).toBe(
+      brandTheme('#2c72f7')['--primary-deep'],
+    );
   });
 
   it('applies theme custom properties to document.documentElement', () => {

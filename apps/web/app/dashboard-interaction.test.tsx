@@ -45,8 +45,15 @@ const click = async (text: string) =>
     button!.click();
   });
 
+const clickButtonByAriaLabel = async (label: string) =>
+  act(async () => {
+    const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(button, label).not.toBeNull();
+    button!.click();
+  });
+
 describe('Ringkasan sesuai referensi', () => {
-  it('mengubah periode lewat satu ketukan dan membuka tanggal khusus tanpa mengirim rentang kosong', async () => {
+  it('mengubah periode lewat tombol preset dan memilih rentang tanggal khusus', async () => {
     const change = vi.fn(),
       range = vi.fn();
     await act(async () =>
@@ -59,28 +66,34 @@ describe('Ringkasan sesuai referensi', () => {
         />,
       ),
     );
+    const activePreset = container.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]',
+    );
+    expect(activePreset?.textContent).toBe('7 hari');
     await click('30 hari');
     expect(change).toHaveBeenCalledWith(30);
-    await click('Pilih tanggal');
-    expect(container.querySelectorAll('input[type="date"]')).toHaveLength(2);
+
+    const startTrigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Rentang tanggal:"]',
+    )!;
+    await act(async () => startTrigger.click());
+    expect(
+      container.querySelector('[role="group"][aria-label="Tanggal"]'),
+    ).not.toBeNull();
+
+    const enabledDays = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        '[role="group"][aria-label="Tanggal"] button[data-date]:not(:disabled)',
+      ),
+    ];
+    const startBtn = enabledDays[0]!;
+    const endBtn = enabledDays[Math.min(4, enabledDays.length - 1)]!;
+    const startIso = startBtn.dataset.date!;
+    const endIso = endBtn.dataset.date!;
+    await act(async () => startBtn.click());
+    await act(async () => endBtn.click());
     await click('Terapkan');
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'Pilih tanggal awal dan akhir.',
-    );
-    expect(range).not.toHaveBeenCalled();
-    await act(async () => {
-      const inputs = container.querySelectorAll('input[type="date"]');
-      const setter = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        'value',
-      )!.set!;
-      for (const [index, value] of ['2026-10-24', '2026-10-28'].entries()) {
-        setter.call(inputs[index], value);
-        inputs[index]!.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    });
-    await click('Terapkan');
-    expect(range).toHaveBeenCalledWith('2026-10-24', '2026-10-28');
+    expect(range).toHaveBeenCalledWith(startIso, endIso);
   });
   it('mengganti metrik grafik tanpa mengubah angka KPI atau memanggil pemuatan periode', async () => {
     const change = vi.fn();
@@ -92,6 +105,7 @@ describe('Ringkasan sesuai referensi', () => {
     const kpi = container.querySelector(
       'section[aria-label="Penjualan lunas"]',
     )!.textContent;
+    await clickButtonByAriaLabel('Metrik grafik');
     await click('Laba');
     expect(container.textContent).toContain('Tren laba kotor');
     const slider = container.querySelector('input[type="range"]')!;

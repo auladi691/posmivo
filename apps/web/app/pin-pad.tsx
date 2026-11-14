@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { Delete } from 'lucide-react';
 import styles from './pin-login.module.css';
 
 export function PinPad({
@@ -139,9 +140,7 @@ function PinEntry({
             {key === 'clear' ? (
               'Hapus'
             ) : key === 'delete' ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 5-7 7 7 7h12V5H9Zm3 4 6 6m0-6-6 6" />
-              </svg>
+              <Delete size={20} strokeWidth={1.75} aria-hidden="true" />
             ) : (
               key
             )}

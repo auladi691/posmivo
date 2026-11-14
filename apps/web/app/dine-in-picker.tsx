@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { ChevronDown, Users } from 'lucide-react';
 import { Modal } from './components';
 
 type ActiveTable = {
@@ -71,17 +72,29 @@ export function DineInPicker({
           disabled={disabled}
           onClick={() => setOpen('table')}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h16v9H4V5Zm2 9v6m12-6v6M6 17h12" />
-          </svg>
-          <span>{tableNumber ? `Meja ${tableNumber}` : 'Pilih meja'}</span>
           <svg
-            className="contextChevron"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="m8 10 4 4 4-4" />
+            <path d="M3 9h18" />
+            <path d="M4 9v3h16V9" />
+            <path d="M6 12v7" />
+            <path d="M18 12v7" />
           </svg>
+          <span>{tableNumber ? `Meja ${tableNumber}` : 'Pilih meja'}</span>
+          <ChevronDown
+            className="contextChevron"
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         </button>
         <button
           type="button"
@@ -95,17 +108,14 @@ export function DineInPicker({
             setOpen('guests');
           }}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m1-16a4 4 0 0 1 0 7m3 9v-2a5 5 0 0 0-3-4.6" />
-          </svg>
+          <Users size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>{guestCount} tamu</span>
-          <svg
+          <ChevronDown
             className="contextChevron"
-            viewBox="0 0 24 24"
+            size={16}
+            strokeWidth={1.75}
             aria-hidden="true"
-          >
-            <path d="m8 10 4 4 4-4" />
-          </svg>
+          />
         </button>
       </div>
       {open === 'table' && (

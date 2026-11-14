@@ -91,6 +91,30 @@ it('submits the edited combined ticket title through the complete settings form'
     (button) => button.textContent === 'Tiket Dapur & Bar',
   )!;
   await act(async () => production.click());
+  const previewBar = () =>
+    [...container.querySelectorAll('.receiptPreviewPills button')].map(
+      (b) => b.textContent,
+    );
+  expect(previewBar()).toContain('Tiket Gabungan');
+  expect(previewBar()).not.toContain('Tiket Dapur');
+
+  const splitModeBtn = [
+    ...container.querySelectorAll('.receiptModeSwitch button'),
+  ].find((b) => b.textContent?.includes('Pisah Bar')) as HTMLButtonElement;
+  await act(async () => splitModeBtn.click());
+  expect(previewBar()).toContain('Tiket Dapur');
+  expect(previewBar()).toContain('Tiket Bar');
+  expect(previewBar()).not.toContain('Tiket Gabungan');
+  const kitchenLabel = [...container.querySelectorAll('label')].find(
+    (element) => element.textContent?.includes('Judul tiket khusus dapur'),
+  );
+  expect(kitchenLabel).toBeTruthy();
+
+  const combinedModeBtn = [
+    ...container.querySelectorAll('.receiptModeSwitch button'),
+  ].find((b) => b.textContent === 'Gabungan') as HTMLButtonElement;
+  await act(async () => combinedModeBtn.click());
+
   const label = [...container.querySelectorAll('label')].find((element) =>
     element.textContent?.includes('Judul tiket gabungan'),
   )!;
@@ -111,6 +135,7 @@ it('submits the edited combined ticket title through the complete settings form'
     '/settings',
     'PUT',
     expect.objectContaining({
+      productionPrintMode: 'combined',
       staffTicketTitle: 'JUDUL BARU',
     }),
   );

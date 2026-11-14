@@ -1,6 +1,10 @@
 'use client';
+import { Upload } from 'lucide-react';
+import { ActionMenu } from './action-menu';
+import { DatePickerField, DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
 import { brandTheme, accentPresets, applyBrandTheme } from './brand-theme';
@@ -15,7 +19,8 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
-import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './page';
+import { useTopbarActions } from './workspace-header';
 import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
@@ -94,128 +99,123 @@ const entityLabels: Record<string, string> = {
 const paymentSource = (row: Row) =>
   paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
 
-const reportDate = (value: string) =>
-  !Number.isFinite(Date.parse(value))
-    ? 'Pilih tanggal'
-    : new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(`${value}T00:00:00Z`));
+const currencyValue = (value: unknown) => {
+  const numeric = Number(value || 0);
+  if (!Number.isFinite(numeric)) return '0';
+  return numeric < 0 ? `−${number(Math.abs(numeric))}` : number(numeric);
+};
 
 export function Reports() {
-  const [from, setFrom] = useState(today()),
-    [to, setTo] = useState(today()),
-    [method, setMethod] = useState(''),
-    [view, setView] = useState<
-      'summary' | 'products' | 'transactions' | 'inventory'
-    >('summary');
   const [applied, setApplied] = useState({
     from: today(),
     to: today(),
     method: '',
   });
-  const [filterError, setFilterError] = useState('');
-  const chooseRecentDays = (days: number) => {
+  const [view, setView] = useState<
+    'summary' | 'products' | 'transactions' | 'inventory'
+  >('summary');
+
+  const recentRangeForDays = (days: number) => {
     const end = new Date(`${today()}T00:00:00Z`);
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - days + 1);
-    setFrom(start.toISOString().slice(0, 10));
-    setTo(end.toISOString().slice(0, 10));
-    setApplied({
+    return {
       from: start.toISOString().slice(0, 10),
       to: end.toISOString().slice(0, 10),
-      method,
-    });
-    setFilterError('');
+    };
+  };
+  const chooseRecentDays = (days: number) => {
+    const range = recentRangeForDays(days);
+    setApplied((prev) => ({
+      ...prev,
+      from: range.from,
+      to: range.to,
+    }));
+  };
+  const renderPresetButtons = () => {
+    const presets = [
+      { days: 1, label: 'Hari ini' },
+      { days: 7, label: '7 hari' },
+      { days: 30, label: '30 hari' },
+    ];
+    return (
+      <div className="reportPresets" aria-label="Pilihan periode cepat">
+        {presets.map((preset) => {
+          const range = recentRangeForDays(preset.days);
+          const selected =
+            applied.from === range.from && applied.to === range.to;
+          return (
+            <button
+              key={preset.days}
+              type="button"
+              className={selected ? 'selected' : ''}
+              aria-pressed={selected}
+              onClick={() => chooseRecentDays(preset.days)}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+    );
   };
   const query = `from=${applied.from}&to=${applied.to}${applied.method ? `&method=${applied.method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
   return (
     <>
-      <Heading
-        title="Laporan penjualan"
-        description={`${reportDate(applied.from)} sampai ${reportDate(applied.to)} · Berdasarkan tanggal pesanan yang sudah lunas.`}
-      >
-        <a className="button" href={`/api/reports?${query}&format=csv`}>
-          Unduh CSV
-        </a>
-        <a className="button" href={`/api/reports?${query}&format=xlsx`}>
-          Unduh Excel
-        </a>
-        <button className="primary" onClick={() => window.print()}>
-          Cetak / PDF
-        </button>
-      </Heading>
-      <form
-        className="reportControlPanel reportFilters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-          if (!Number.isFinite(days) || days < 0 || days > 366) {
-            setFilterError(
-              'Pilih tanggal akhir setelah tanggal awal, dengan rentang maksimal 366 hari.',
-            );
-            return;
-          }
-          setApplied({ from, to, method });
-          setFilterError('');
-        }}
-      >
-        <div className="reportPresets" aria-label="Pilihan periode cepat">
-          <button type="button" onClick={() => chooseRecentDays(1)}>
-            Hari ini
-          </button>
-          <button type="button" onClick={() => chooseRecentDays(7)}>
-            7 hari
-          </button>
-          <button type="button" onClick={() => chooseRecentDays(30)}>
-            30 hari
+      <section className="reportControlPanel" aria-label="Filter laporan">
+        <div className="reportFilterGroup">
+          <span className="reportFilterLabel">Periode laporan</span>
+          <div className="reportFilterRow">
+            {renderPresetButtons()}
+            <DateRangePicker
+              from={applied.from}
+              to={applied.to}
+              maxDate={today()}
+              maxSpanDays={366}
+              label="Pilih tanggal laporan"
+              onApply={({ from, to }) =>
+                setApplied((prev) => ({ ...prev, from, to }))
+              }
+            />
+          </div>
+        </div>
+        <label className="reportMethodField">
+          <span className="reportFilterLabel">Metode pada tagihan</span>
+          <SelectControl
+            aria-label="Filter metode pembayaran"
+            value={applied.method}
+            onChange={(e) =>
+              setApplied((prev) => ({ ...prev, method: e.target.value }))
+            }
+          >
+            <option value="">Semua pembayaran</option>
+            <option value="cash">Tunai</option>
+            <option value="qris_static">QRIS</option>
+            <option value="edc">EDC</option>
+            <option value="gofood">GoFood</option>
+            <option value="grabfood">GrabFood</option>
+          </SelectControl>
+        </label>
+        <div className="reportActions headingActions">
+          <ActionMenu label="Unduh data">
+            <a role="menuitem" href={`/api/reports?${query}&format=csv`}>
+              Unduh CSV
+            </a>
+            <a role="menuitem" href={`/api/reports?${query}&format=xlsx`}>
+              Unduh Excel
+            </a>
+          </ActionMenu>
+          <button
+            type="button"
+            className="primary printReportBtn"
+            onClick={() => window.print()}
+          >
+            Cetak / PDF
           </button>
         </div>
-        <div className="reportControlFields">
-          <label>
-            <span>Dari</span>
-            <input
-              aria-label="Dari tanggal"
-              type="date"
-              required
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>Sampai</span>
-            <input
-              aria-label="Sampai tanggal"
-              type="date"
-              required
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>Metode pada tagihan</span>
-            <SelectControl
-              aria-label="Filter metode pembayaran"
-              value={method}
-              onChange={(e) => setMethod(e.target.value)}
-            >
-              <option value="">Semua pembayaran</option>
-              <option value="cash">Tunai</option>
-              <option value="qris_static">QRIS</option>
-              <option value="edc">EDC</option>
-              <option value="gofood">GoFood</option>
-              <option value="grabfood">GrabFood</option>
-            </SelectControl>
-          </label>
-          <button type="submit" className="primary">
-            Terapkan
-          </button>
-        </div>
-      </form>
-      <ErrorLine error={filterError || error} />
+      </section>
+      <ErrorLine error={error} />
       {applied.method && (
         <p className="footnote">
           Nilai penjualan mencakup seluruh tagihan yang memakai metode ini.
@@ -224,29 +224,32 @@ export function Reports() {
       )}
       {data && (
         <>
-          <div className="metrics">
+          <div className="metrics reportKpiGrid">
             <SummaryCard
               title="Penjualan lunas"
               icon="revenue"
-              value={rupiah(data.totals.revenue)}
-              detail={`${data.totals.orders} pesanan · termasuk pajak & layanan`}
+              prefix="Rp"
+              value={currencyValue(data.totals.revenue)}
+              detail={`${number(data.totals.orders)} pesanan · termasuk pajak & layanan`}
             />
             <SummaryCard
               title="Penjualan bersih"
               icon="net"
-              value={rupiah(data.totals.net)}
-              detail="Sesudah diskon, sebelum pajak & layanan"
+              prefix="Rp"
+              value={currencyValue(data.totals.net)}
+              detail="Omzet setelah diskon, sebelum pajak & layanan"
             />
             <SummaryCard
               title="Laba kotor penjualan"
               icon="profit"
-              value={rupiah(data.totals.grossProfit)}
-              detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}, sebelum biaya operasional`}
+              prefix="Rp"
+              value={currencyValue(data.totals.grossProfit)}
+              detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
           <div
-            className="tabs reportViewTabs"
-            role="tablist"
+            className="tabs statusFilter reportViewTabs"
+            role="group"
             aria-label="Bagian laporan"
           >
             {[
@@ -258,13 +261,15 @@ export function Reports() {
               <button
                 key={key}
                 type="button"
-                role="tab"
-                aria-selected={view === key}
+                aria-pressed={view === key}
                 className={view === key ? 'selected' : ''}
                 onClick={() =>
                   setView(
                     key as
-                      'summary' | 'products' | 'transactions' | 'inventory',
+                      | 'summary'
+                      | 'products'
+                      | 'transactions'
+                      | 'inventory',
                   )
                 }
               >
@@ -276,25 +281,29 @@ export function Reports() {
             <>
               <section
                 className="reportReconciliation"
-                aria-label="Rincian nilai"
+                aria-label="Alur hitungan penjualan"
               >
                 <div>
                   <span>Penjualan kotor</span>
                   <strong>{rupiah(data.totals.gross)}</strong>
+                  <small>Total harga menu sebelum diskon</small>
                 </div>
                 <div>
-                  <span>Diskon</span>
+                  <span>Dikurangi diskon</span>
                   <strong>− {rupiah(data.totals.discount)}</strong>
+                  <small>Potongan harga tagihan</small>
                 </div>
                 <div>
-                  <span>Pajak & layanan</span>
+                  <span>Pajak &amp; layanan</span>
                   <strong>
-                    {rupiah(data.totals.tax + data.totals.service)}
+                    + {rupiah(data.totals.tax + data.totals.service)}
                   </strong>
+                  <small>Ditambahkan ke total tagihan</small>
                 </div>
                 <div>
-                  <span>Dibatalkan / refund</span>
+                  <span>Batal / refund</span>
                   <strong>{rupiah(data.totals.reversed)}</strong>
+                  <small>Tidak dihitung ke penjualan lunas</small>
                 </div>
               </section>
               <div className="reportGrid">
@@ -303,8 +312,8 @@ export function Reports() {
                     <div>
                       <h2>Sumber pembayaran</h2>
                       <p className="muted">
-                        Uang yang diterima dari tagihan lunas, dipisahkan
-                        menurut tunai, akun QRIS, EDC, dan mitra GrabFood/GoFood. Nilai mitra adalah nilai pesanan, bukan dana bersih yang sudah cair.
+                        Dari tagihan lunas per tunai, QRIS, EDC, dan mitra
+                        (nilai pesanan, belum dipotong komisi).
                       </p>
                     </div>
                   </div>
@@ -331,8 +340,7 @@ export function Reports() {
                 <div>
                   <h2>Menu terjual</h2>
                   <p className="muted">
-                    Menu dari tagihan lunas. Buka rincian bahan untuk melihat
-                    jumlah sesuai resep yang dipakai pesanan.
+                    Menu dari tagihan lunas beserta resep yang terpakai.
                   </p>
                 </div>
               </div>
@@ -395,9 +403,7 @@ export function Reports() {
                 <section className="reportSection">
                   <h2>Bahan terpakai untuk penjualan</h2>
                   <p className="muted">
-                    Jumlah yang benar-benar mengurangi stok untuk tagihan lunas
-                    dalam periode ini. Tagihan yang belum lunas belum mengurangi
-                    stok.
+                    Pemakaian stok dari tagihan lunas. Tagihan aktif belum mengurangi stok.
                   </p>
                   <Table
                     rows={data.usage ?? []}
@@ -417,8 +423,7 @@ export function Reports() {
                   <div>
                     <h2>Bahan terbuang</h2>
                     <p className="muted">
-                      Bahan yang dicatat rusak, kedaluwarsa, atau terbuang
-                      selama periode ini.
+                      Bahan rusak, kedaluwarsa, atau terbuang di periode ini.
                     </p>
                   </div>
                 </div>
@@ -446,7 +451,7 @@ export function Reports() {
                 <div>
                   <h2>Detail transaksi</h2>
                   <p className="muted">
-                    Sumber dana ditampilkan sesuai akun pembayaran yang dipilih.
+                    Menampilkan akun pembayaran tiap transaksi.
                   </p>
                 </div>
               </div>
@@ -484,6 +489,7 @@ export function Team() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/team');
   const { me, refresh, changed, can } = useApp();
+  const topbarActionsEl = useTopbarActions();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null);
   const done = async () => {
@@ -494,16 +500,24 @@ export function Team() {
     changed();
     notify('Perubahan anggota tim tersimpan.');
   };
+  const createButton = (
+    <button
+      type="button"
+      className="primary"
+      onClick={() => setModal('create')}
+    >
+      Tambah anggota
+    </button>
+  );
   return (
     <>
-      <Heading
-        title="Tim & akses"
-        description="Kelola akun tim dan tentukan apa yang boleh diakses setiap peran."
-      >
-        <button className="primary" onClick={() => setModal('create')}>
-          Tambah anggota
-        </button>
-      </Heading>
+      {topbarActionsEl
+        ? createPortal(createButton, topbarActionsEl)
+        : (
+            <div className="pageHeading actionsOnly">
+              <div className="headingActions">{createButton}</div>
+            </div>
+          )}
       <ErrorLine error={error} />
       <Table
         rows={data?.users ?? []}
@@ -614,6 +628,8 @@ export function Team() {
             render: (r) =>
               can('roles.manage') && r.key !== 'owner' ? (
                 <button
+                  type="button"
+                  className="tableActionLink"
                   onClick={() => {
                     setSelected(r);
                     setModal('role');
@@ -629,11 +645,13 @@ export function Team() {
       />
       {(modal === 'create' || modal === 'edit') && (
         <Modal
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
           title={
             modal === 'create'
               ? 'Anggota baru'
               : selected?.user_id === me.user.sub
-                ? 'Ubah profil Anda'
+                ? 'Ubah profilmu'
                 : `Ubah ${selected?.display_name}`
           }
           onClose={() => setModal('')}
@@ -728,6 +746,8 @@ export function Team() {
       {modal === 'role' && selected && (
         <Modal
           title={`Izin ${roleLabels[selected.key] ?? selected.name}`}
+          mobileMode="sheet"
+          dismissibleByBackdrop={false}
           onClose={() => setModal('')}
         >
           <Form
@@ -770,13 +790,20 @@ const featureLabels: Row = {
 function PrintSettingsEditor({
   settings,
   categories,
+  stations,
+  onStationsChange,
+  barCategories,
+  kitchenCategories,
+  onAssignCategory,
 }: {
   settings: Row;
   categories: Row[];
+  stations: boolean;
+  onStationsChange: (next: boolean) => void;
+  barCategories: string[];
+  kitchenCategories: string[];
+  onAssignCategory: (categoryId: string, target: string) => void;
 }) {
-  const [stations, setStations] = useState(
-    settings.productionPrintMode === 'stations',
-  );
   const [customerAutoPrint, setCustomerAutoPrint] = useState(
     Boolean(settings.customerAutoPrint),
   );
@@ -786,22 +813,6 @@ function PrintSettingsEditor({
   const [kitchenAutoPrint, setKitchenAutoPrint] = useState(
     Boolean(settings.kitchenAutoPrint),
   );
-  const [barCategories, setBarCategories] = useState<string[]>(
-    settings.barCategoryIds ?? [],
-  );
-  const [kitchenCategories, setKitchenCategories] = useState<string[]>(
-    settings.kitchenCategoryIds ?? [],
-  );
-  function assign(categoryId: string, target: string) {
-    setBarCategories((ids) => [
-      ...ids.filter((id) => id !== categoryId),
-      ...(target === 'bar' ? [categoryId] : []),
-    ]);
-    setKitchenCategories((ids) => [
-      ...ids.filter((id) => id !== categoryId),
-      ...(target === 'kitchen' ? [categoryId] : []),
-    ]);
-  }
   return (
     <fieldset className="printSettingsFields">
       <legend>Cetak tiga tujuan</legend>
@@ -841,13 +852,14 @@ function PrintSettingsEditor({
           Pisahkan tiket bar dan dapur
           <small>
             Aktifkan setelah tablet memakai APK dengan tiga profil printer.
-            Pengaturan dua printer lama tetap dipakai selama opsi ini nonaktif.
+            Selama nonaktif, seluruh item produksi dicetak dalam satu tiket
+            gabungan.
           </small>
         </span>
         <Switch
           label="Pisahkan tiket bar dan dapur"
           checked={stations}
-          onChange={setStations}
+          onChange={onStationsChange}
         />
       </label>
       {(
@@ -909,7 +921,7 @@ function PrintSettingsEditor({
                             : ''
                       }
                       onChange={(event) =>
-                        assign(category.id, event.target.value)
+                        onAssignCategory(category.id, event.target.value)
                       }
                     >
                       <option value="">Tidak dicetak</option>
@@ -923,7 +935,7 @@ function PrintSettingsEditor({
           ) : (
             <p role="status">
               Daftar kategori belum tersedia. Muat ulang halaman atau tambahkan
-              kategori di Menu & resep.
+              kategori di Menu &amp; resep.
             </p>
           )}
         </>
@@ -1223,30 +1235,52 @@ function DiscountPresetEditor({
                 </div>
 
                 <div className="discountPresetDatesGrid">
-                  <label>
-                    <span>Berlaku mulai (opsional)</span>
-                    <input
-                      type="date"
+                  <div className="discountPresetDateField">
+                    <label
+                      id={`preset-start-label-${preset.id}`}
+                      htmlFor={`preset-start-${preset.id}`}
+                    >
+                      Berlaku mulai (opsional)
+                    </label>
+                    <DatePickerField
+                      id={`preset-start-${preset.id}`}
+                      aria-labelledby={`preset-start-label-${preset.id}`}
                       value={preset.startDate ?? ''}
-                      onChange={(event) =>
+                      max={preset.endDate}
+                      allowClear
+                      placeholder="Opsional"
+                      label="Berlaku mulai"
+                      fullWidth
+                      onChange={(iso) =>
                         update(preset.id, {
-                          startDate: event.target.value || undefined,
+                          startDate: iso || undefined,
                         })
                       }
                     />
-                  </label>
-                  <label>
-                    <span>Berlaku sampai (opsional)</span>
-                    <input
-                      type="date"
+                  </div>
+                  <div className="discountPresetDateField">
+                    <label
+                      id={`preset-end-label-${preset.id}`}
+                      htmlFor={`preset-end-${preset.id}`}
+                    >
+                      Berlaku sampai (opsional)
+                    </label>
+                    <DatePickerField
+                      id={`preset-end-${preset.id}`}
+                      aria-labelledby={`preset-end-label-${preset.id}`}
                       value={preset.endDate ?? ''}
-                      onChange={(event) =>
+                      min={preset.startDate}
+                      allowClear
+                      placeholder="Opsional"
+                      label="Berlaku sampai"
+                      fullWidth
+                      onChange={(iso) =>
                         update(preset.id, {
-                          endDate: event.target.value || undefined,
+                          endDate: iso || undefined,
                         })
                       }
                     />
-                  </label>
+                  </div>
                 </div>
 
                 {categories.length > 0 && (
@@ -1316,16 +1350,20 @@ function ReceiptTemplateEditor({
   settings,
   storeName,
   logoUrl,
+  stations,
+  onStationsChange,
 }: {
   settings: Row;
   storeName: string;
   logoUrl: string;
+  stations: boolean;
+  onStationsChange: (next: boolean) => void;
 }) {
   const [templateTab, setTemplateTab] = useState<
     'customer' | 'production' | 'split'
   >('customer');
   const [previewKind, setPreviewKind] = useState<
-    'paid' | 'unpaid' | 'kitchen' | 'bar' | 'split'
+    'paid' | 'unpaid' | 'staff' | 'kitchen' | 'bar' | 'split'
   >('paid');
 
   const [receiptPaidTitle, setReceiptPaidTitle] = useState(
@@ -1400,7 +1438,45 @@ function ReceiptTemplateEditor({
   );
 
   const isProductionPreview =
-    previewKind === 'kitchen' || previewKind === 'bar';
+    previewKind === 'staff' ||
+    previewKind === 'kitchen' ||
+    previewKind === 'bar';
+
+  useEffect(() => {
+    setPreviewKind((current) => {
+      if (!stations && (current === 'kitchen' || current === 'bar')) {
+        return 'staff';
+      }
+      if (stations && current === 'staff') {
+        return 'kitchen';
+      }
+      return current;
+    });
+  }, [stations]);
+
+  function selectPreview(
+    kind: 'paid' | 'unpaid' | 'staff' | 'kitchen' | 'bar' | 'split',
+  ) {
+    setPreviewKind(kind);
+    if (kind === 'paid' || kind === 'unpaid') setTemplateTab('customer');
+    else if (kind === 'split') setTemplateTab('split');
+    else setTemplateTab('production');
+  }
+
+  const previewPills = stations
+    ? ([
+        ['paid', 'Struk Lunas'],
+        ['unpaid', 'Tagihan'],
+        ['kitchen', 'Tiket Dapur'],
+        ['bar', 'Tiket Bar'],
+        ['split', 'Pisah tagihan'],
+      ] as const)
+    : ([
+        ['paid', 'Struk Lunas'],
+        ['unpaid', 'Tagihan'],
+        ['staff', 'Tiket Gabungan'],
+        ['split', 'Pisah tagihan'],
+      ] as const);
 
   return (
     <div className="receiptTemplateWorkspace">
@@ -1511,13 +1587,12 @@ function ReceiptTemplateEditor({
 
         <div
           className="tabs receiptTemplateSubtabs"
-          role="tablist"
+          role="group"
           aria-label="Jenis template struk"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={templateTab === 'customer'}
+            aria-pressed={templateTab === 'customer'}
             className={templateTab === 'customer' ? 'selected' : ''}
             onClick={() => {
               setTemplateTab('customer');
@@ -1529,21 +1604,21 @@ function ReceiptTemplateEditor({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={templateTab === 'production'}
+            aria-pressed={templateTab === 'production'}
             className={templateTab === 'production' ? 'selected' : ''}
             onClick={() => {
               setTemplateTab('production');
-              if (previewKind !== 'kitchen' && previewKind !== 'bar')
-                setPreviewKind('kitchen');
+              setPreviewKind((current) => {
+                if (!stations) return 'staff';
+                return current === 'bar' ? 'bar' : 'kitchen';
+              });
             }}
           >
             Tiket Dapur & Bar
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={templateTab === 'split'}
+            aria-pressed={templateTab === 'split'}
             className={templateTab === 'split' ? 'selected' : ''}
             onClick={() => {
               setTemplateTab('split');
@@ -1678,49 +1753,95 @@ function ReceiptTemplateEditor({
           data-template-tab="production"
           hidden={templateTab !== 'production'}
         >
-          <div className="formGrid">
-            <label className="field">
-              <span>Judul tiket gabungan (Dapur / Barista)</span>
-              <input
-                value={staffTicketTitle}
-                minLength={2}
-                maxLength={60}
-                required
-                onChange={(e) => setStaffTicketTitle(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Judul tiket khusus dapur</span>
-              <input
-                value={kitchenTicketTitle}
-                minLength={2}
-                maxLength={60}
-                required
-                onChange={(e) => setKitchenTicketTitle(e.target.value)}
-              />
-            </label>
+          <div className="receiptModeSyncBanner">
+            <div>
+              <strong>Mode pengelompokan tiket</strong>
+              <p>
+                {stations
+                  ? 'Mode Pisah: minuman dan makanan dicetak pada tiket masing-masing.'
+                  : 'Mode Gabungan: semua menu dalam pesanan dicetak pada satu tiket.'}
+              </p>
+            </div>
+            <div
+              className="segmented receiptModeSwitch"
+              role="group"
+              aria-label="Mode pengelompokan tiket"
+            >
+              <button
+                type="button"
+                className={!stations ? 'selected' : ''}
+                aria-pressed={!stations}
+                onClick={() => onStationsChange(false)}
+              >
+                Gabungan
+              </button>
+              <button
+                type="button"
+                className={stations ? 'selected' : ''}
+                aria-pressed={stations}
+                onClick={() => onStationsChange(true)}
+              >
+                Pisah Bar &amp; Dapur
+              </button>
+            </div>
           </div>
-          <div className="formGrid">
-            <label className="field">
-              <span>Judul tiket khusus bar</span>
-              <input
-                value={barTicketTitle}
-                minLength={2}
-                maxLength={60}
-                required
-                onChange={(e) => setBarTicketTitle(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Catatan kaki tiket produksi (opsional)</span>
-              <input
-                value={ticketFooter}
-                maxLength={160}
-                placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
-                onChange={(e) => setTicketFooter(e.target.value)}
-              />
-            </label>
-          </div>
+          {!stations ? (
+            <div className="formGrid">
+              <label className="field">
+                <span>Judul tiket gabungan (Dapur / Barista)</span>
+                <input
+                  value={staffTicketTitle}
+                  minLength={2}
+                  maxLength={60}
+                  required
+                  onChange={(e) => setStaffTicketTitle(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Catatan kaki tiket produksi (opsional)</span>
+                <input
+                  value={ticketFooter}
+                  maxLength={160}
+                  placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
+                  onChange={(e) => setTicketFooter(e.target.value)}
+                />
+              </label>
+            </div>
+          ) : (
+            <>
+              <div className="formGrid">
+                <label className="field">
+                  <span>Judul tiket khusus dapur</span>
+                  <input
+                    value={kitchenTicketTitle}
+                    minLength={2}
+                    maxLength={60}
+                    required
+                    onChange={(e) => setKitchenTicketTitle(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span>Judul tiket khusus bar</span>
+                  <input
+                    value={barTicketTitle}
+                    minLength={2}
+                    maxLength={60}
+                    required
+                    onChange={(e) => setBarTicketTitle(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="field">
+                <span>Catatan kaki tiket produksi (opsional)</span>
+                <input
+                  value={ticketFooter}
+                  maxLength={160}
+                  placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
+                  onChange={(e) => setTicketFooter(e.target.value)}
+                />
+              </label>
+            </>
+          )}
           <div className="receiptToggleGrid">
             {(
               [
@@ -1790,23 +1911,20 @@ function ReceiptTemplateEditor({
 
       <aside className="receiptLivePreviewPane" aria-label="Pratinjau struk">
         <div className="receiptPreviewHeader">
-          <strong>Pratinjau cetakan struk</strong>
+          <div className="receiptPreviewTitleRow">
+            <strong>Pratinjau cetakan</strong>
+            <span className="receiptPreviewModeBadge">
+              {stations ? 'Pisah Bar & Dapur' : 'Tiket Gabungan'}
+            </span>
+          </div>
           <div className="receiptPreviewPills">
-            {(
-              [
-                ['paid', 'Struk Lunas'],
-                ['unpaid', 'Tagihan'],
-                ['kitchen', 'Tiket Dapur'],
-                ['bar', 'Tiket Bar'],
-                ['split', 'Pisah tagihan'],
-              ] as const
-            ).map(([kind, label]) => (
+            {previewPills.map(([kind, label]) => (
               <button
                 key={kind}
                 type="button"
                 className={previewKind === kind ? 'active' : ''}
                 aria-pressed={previewKind === kind}
-                onClick={() => setPreviewKind(kind)}
+                onClick={() => selectPreview(kind)}
               >
                 {label}
               </button>
@@ -1837,13 +1955,15 @@ function ReceiptTemplateEditor({
             )}
           <hr />
           <h5>
-            {previewKind === 'kitchen'
-              ? kitchenTicketTitle || 'TIKET DAPUR'
-              : previewKind === 'bar'
-                ? barTicketTitle || 'TIKET BAR'
-                : previewKind === 'unpaid'
-                  ? receiptBillTitle || 'TAGIHAN SEMENTARA'
-                  : receiptPaidTitle || 'STRUK PEMBAYARAN'}
+            {previewKind === 'staff'
+              ? staffTicketTitle || 'TIKET DAPUR / BARISTA'
+              : previewKind === 'kitchen'
+                ? kitchenTicketTitle || 'TIKET DAPUR'
+                : previewKind === 'bar'
+                  ? barTicketTitle || 'TIKET BAR'
+                  : previewKind === 'unpaid'
+                    ? receiptBillTitle || 'TAGIHAN SEMENTARA'
+                    : receiptPaidTitle || 'STRUK PEMBAYARAN'}
           </h5>
           <p className="receiptMockMeta">
             ORD-2026-0142 · 14:30 WIB
@@ -1872,15 +1992,17 @@ function ReceiptTemplateEditor({
           </p>
           <hr />
           <div className="receiptMockItems">
-            <div className="receiptMockItem">
-              <div>
-                <strong>2 × Kopi Susu Gula Aren</strong>
-                {(isProductionPreview || receiptShowItemNotes) && (
-                  <small>Less Ice · Catatan: Gula pisah</small>
-                )}
+            {previewKind !== 'kitchen' && (
+              <div className="receiptMockItem">
+                <div>
+                  <strong>2 × Kopi Susu Gula Aren</strong>
+                  {(isProductionPreview || receiptShowItemNotes) && (
+                    <small>Less Ice · Catatan: Gula pisah</small>
+                  )}
+                </div>
+                {!isProductionPreview && <span>Rp 44.000</span>}
               </div>
-              {!isProductionPreview && <span>Rp 44.000</span>}
-            </div>
+            )}
             {previewKind !== 'bar' && (
               <div className="receiptMockItem">
                 <div>
@@ -1969,6 +2091,69 @@ function ReceiptTemplateEditor({
         </div>
       </aside>
     </div>
+  );
+}
+
+function ReceiptAndPrintSettingsTab({
+  settings,
+  storeName,
+  logoUrl,
+  categories,
+}: {
+  settings: Row;
+  storeName: string;
+  logoUrl: string;
+  categories: Row[];
+}) {
+  const [stations, setStations] = useState(
+    settings.productionPrintMode === 'stations',
+  );
+  const [barCategories, setBarCategories] = useState<string[]>(
+    settings.barCategoryIds ?? [],
+  );
+  const [kitchenCategories, setKitchenCategories] = useState<string[]>(
+    settings.kitchenCategoryIds ?? [],
+  );
+  function assignCategory(categoryId: string, target: string) {
+    setBarCategories((ids) => [
+      ...ids.filter((id) => id !== categoryId),
+      ...(target === 'bar' ? [categoryId] : []),
+    ]);
+    setKitchenCategories((ids) => [
+      ...ids.filter((id) => id !== categoryId),
+      ...(target === 'kitchen' ? [categoryId] : []),
+    ]);
+  }
+  return (
+    <>
+      <div className="settingsGroupCard">
+        <ReceiptTemplateEditor
+          settings={settings}
+          storeName={storeName}
+          logoUrl={logoUrl}
+          stations={stations}
+          onStationsChange={setStations}
+        />
+      </div>
+      <div className="settingsGroupCard">
+        <div className="settingsGroupHeader">
+          <h3>Printer &amp; distribusi tiket produksi</h3>
+          <p>
+            Atur cetak otomatis dan pembagian kategori menu ke printer bar atau
+            dapur.
+          </p>
+        </div>
+        <PrintSettingsEditor
+          settings={settings}
+          categories={categories}
+          stations={stations}
+          onStationsChange={setStations}
+          barCategories={barCategories}
+          kitchenCategories={kitchenCategories}
+          onAssignCategory={assignCategory}
+        />
+      </div>
+    </>
   );
 }
 
@@ -2064,10 +2249,6 @@ export function Settings() {
   }
   return (
     <>
-      <Heading
-        title="Pengaturan kedai"
-        description="Atur profil kedai, struk, pembayaran, dan perangkat."
-      />
       <ErrorLine error={error || message} />
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
       {error && (
@@ -2077,7 +2258,7 @@ export function Settings() {
         <>
           <div
             className="tabs settingsNavTabs"
-            role="tablist"
+            role="group"
             aria-label="Kategori pengaturan kedai"
           >
             {(
@@ -2092,8 +2273,7 @@ export function Settings() {
               <button
                 key={key}
                 type="button"
-                role="tab"
-                aria-selected={settingsTab === key}
+                aria-pressed={settingsTab === key}
                 className={settingsTab === key ? 'selected' : ''}
                 onClick={() => setSettingsTab(key)}
               >
@@ -2267,26 +2447,18 @@ export function Settings() {
                         e.target.value = '';
                       }}
                     />
-                    <div className="qrisUploadContainer">
+                    <div className="logoControlBox">
                       {(() => {
                         const currentLogo =
                           logoDraft !== null
                             ? logoDraft
                             : data.settings.logoUrl;
                         return (
-                          <div
-                            className="qrisSettingsPreview"
-                            aria-live="polite"
-                          >
-                            <BrandLogo
-                              src={currentLogo}
-                              name={nameDraft ?? data.settings.name}
-                              color={colorDraft ?? data.settings.accentColor}
-                            />
+                          <div className="logoControlInner" aria-live="polite">
                             <div className="qrisPreviewContent">
                               <strong>
                                 {currentLogo === halmitBrand.logoUrl
-                                  ? 'Logo kedai'
+                                  ? 'Logo bawaan kedai'
                                   : currentLogo
                                     ? 'Logo kustom kedai'
                                     : 'Inisial nama kedai'}
@@ -2423,68 +2595,47 @@ export function Settings() {
                 hidden={settingsTab !== 'struk'}
               >
                 <p className="muted">
-                  Simpan pengaturan untuk menerapkan template pada transaksi baru.
-                  Cetak ulang transaksi lama memakai template yang tersimpan saat
-                  transaksi dibuat. Pratinjau memakai contoh data; panjang baris
-                  cetakan mengikuti lebar kertas dan profil printer. Logo tersedia
-                  pada cetak browser/sistem, tetapi belum didukung oleh cetak
-                  langsung Bluetooth/LAN Android yang saat ini berbasis teks.
+                  Simpan untuk memakai template pada transaksi baru. Logo mendukung
+                  cetak sistem; cetak langsung Bluetooth/LAN Android memakai format teks.
                 </p>
-                <div className="settingsGroupCard">
-                  <ReceiptTemplateEditor
-                    key={JSON.stringify([
-                      data.settings.receiptPaidTitle,
-                      data.settings.receiptBillTitle,
-                      data.settings.splitReceiptTitle,
-                      data.settings.receiptHeader,
-                      data.settings.receiptPhone,
-                      data.settings.receiptFooter,
-                      data.settings.receiptUnpaidFooter,
-                      data.settings.receiptShowLogo,
-                      data.settings.receiptShowAddress,
-                      data.settings.receiptShowCashier,
-                      data.settings.receiptShowCustomer,
-                      data.settings.receiptShowOrderType,
-                      data.settings.receiptShowItemNotes,
-                      data.settings.receiptShowPaymentBreakdown,
-                      data.settings.splitShowRemaining,
-                      data.settings.staffTicketTitle,
-                      data.settings.kitchenTicketTitle,
-                      data.settings.barTicketTitle,
-                      data.settings.ticketFooter,
-                      data.settings.ticketShowCashier,
-                      data.settings.ticketShowCustomer,
-                      data.settings.ticketShowTableGuests,
-                      data.settings.ticketShowOrderNote,
-                    ])}
-                    settings={data.settings}
-                    storeName={nameDraft ?? data.settings.name}
-                    logoUrl={logoDraft ?? data.settings.logoUrl}
-                  />
-                </div>
-
-                <div className="settingsGroupCard">
-                  <div className="settingsGroupHeader">
-                    <h3>Printer & distribusi tiket produksi</h3>
-                    <p>
-                      Atur cetak otomatis dan pembagian kategori menu ke printer
-                      bar atau dapur.
-                    </p>
-                  </div>
-                  <PrintSettingsEditor
-                    key={JSON.stringify([
-                      data.settings.customerAutoPrint,
-                      data.settings.staffAutoPrint,
-                      data.settings.productionPrintMode,
-                      data.settings.barAutoPrint,
-                      data.settings.kitchenAutoPrint,
-                      data.settings.barCategoryIds,
-                      data.settings.kitchenCategoryIds,
-                    ])}
-                    settings={data.settings}
-                    categories={catalog.data?.categories ?? []}
-                  />
-                </div>
+                <ReceiptAndPrintSettingsTab
+                  key={JSON.stringify([
+                    data.settings.receiptPaidTitle,
+                    data.settings.receiptBillTitle,
+                    data.settings.splitReceiptTitle,
+                    data.settings.receiptHeader,
+                    data.settings.receiptPhone,
+                    data.settings.receiptFooter,
+                    data.settings.receiptUnpaidFooter,
+                    data.settings.receiptShowLogo,
+                    data.settings.receiptShowAddress,
+                    data.settings.receiptShowCashier,
+                    data.settings.receiptShowCustomer,
+                    data.settings.receiptShowOrderType,
+                    data.settings.receiptShowItemNotes,
+                    data.settings.receiptShowPaymentBreakdown,
+                    data.settings.splitShowRemaining,
+                    data.settings.staffTicketTitle,
+                    data.settings.kitchenTicketTitle,
+                    data.settings.barTicketTitle,
+                    data.settings.ticketFooter,
+                    data.settings.ticketShowCashier,
+                    data.settings.ticketShowCustomer,
+                    data.settings.ticketShowTableGuests,
+                    data.settings.ticketShowOrderNote,
+                    data.settings.customerAutoPrint,
+                    data.settings.staffAutoPrint,
+                    data.settings.productionPrintMode,
+                    data.settings.barAutoPrint,
+                    data.settings.kitchenAutoPrint,
+                    data.settings.barCategoryIds,
+                    data.settings.kitchenCategoryIds,
+                  ])}
+                  settings={data.settings}
+                  storeName={nameDraft ?? data.settings.name}
+                  logoUrl={logoDraft ?? data.settings.logoUrl}
+                  categories={catalog.data?.categories ?? []}
+                />
               </div>
 
               {/* TAB 3: PEMBAYARAN, PAJAK & DISKON */}
@@ -2562,19 +2713,11 @@ export function Settings() {
                                   qrisFileInputRef.current?.click()
                                 }
                               >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.8"
-                                  width="18"
-                                  height="18"
+                                <Upload
+                                  size={18}
+                                  strokeWidth={1.75}
                                   aria-hidden="true"
-                                >
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="17 8 12 3 7 8" />
-                                  <line x1="12" y1="3" x2="12" y2="15" />
-                                </svg>
+                                />
                                 {qrisUploading
                                   ? 'Memproses QRIS…'
                                   : 'Unggah berkas QRIS'}
@@ -2735,8 +2878,7 @@ export function Settings() {
                 <div className="settingsGroupHeader">
                   <h2>Fitur operasional</h2>
                   <p className="muted">
-                    Perubahan sakelar langsung tersimpan otomatis per outlet
-                    atau global.
+                    Perubahan sakelar langsung tersimpan otomatis.
                   </p>
                 </div>
                 <label className="field settingsScopeSelect">
@@ -2929,7 +3071,11 @@ export function Settings() {
                       {
                         label: 'Tindakan',
                         render: (o: Row) => (
-                          <button onClick={() => setEditingOutlet(o)}>
+                          <button
+                            type="button"
+                            className="tableActionLink"
+                            onClick={() => setEditingOutlet(o)}
+                          >
                             Ubah nama
                           </button>
                         ),
@@ -2945,7 +3091,7 @@ export function Settings() {
               <div>
                 <h2>Perangkat kasir</h2>
                 <p className="muted">
-                  Perangkat yang terdaftar saat melakukan transaksi.
+                  Perangkat yang pernah dipakai transaksi.
                 </p>
               </div>
             </div>
@@ -2966,6 +3112,8 @@ export function Settings() {
                   render: (d) =>
                     !d.revoked_at ? (
                       <button
+                        type="button"
+                        className="tableActionLink danger"
                         onClick={() =>
                           confirm({
                             title: 'Nonaktifkan perangkat?',
@@ -3048,10 +3196,6 @@ export function Audit() {
   const { data, error } = useData('/audit', 15000);
   return (
     <>
-      <Heading
-        title="Jejak aktivitas"
-        description="Telusuri tindakan tim, waktu kejadian, dan data yang berubah. Catatan ini tidak dapat diedit."
-      />
       <ErrorLine error={error} />
       <Table
         rows={data?.events ?? []}
@@ -3076,7 +3220,7 @@ export function Audit() {
           {
             label: 'Detail',
             render: (e) => (
-              <details>
+              <details className="auditDetails">
                 <summary>Lihat catatan</summary>
                 <pre>{JSON.stringify(e.metadata, null, 2)}</pre>
               </details>

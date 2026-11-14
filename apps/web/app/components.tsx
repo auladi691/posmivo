@@ -1,6 +1,7 @@
 'use client';
-import { X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, Search, X } from 'lucide-react';
 import { ActionMenu } from './action-menu';
+import { DatePickerField } from './date-range-picker';
 import { SelectControl } from './select-control';
 import {
   Children,
@@ -16,6 +17,7 @@ import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
 import { Illustration, type IllustrationKind } from './ui-illustration';
 import { keepDialogFocus } from './dialog-focus';
+import { useOverlayBack } from '../lib/overlay-back';
 import {
   currencyError,
   formatRupiahInput,
@@ -87,6 +89,48 @@ export function Field({
     'aria-invalid': validation ? true : undefined,
     'aria-describedby': validation ? errorId : undefined,
   };
+  if (type === 'date') {
+    return (
+      <div
+        className="field"
+        onInputCapture={() => setValidation('')}
+        onInvalidCapture={(event) => {
+          event.preventDefault();
+          const input = event.target as HTMLInputElement;
+          setValidation(
+            fieldValidation(label, input.validity, input.min, input.max),
+          );
+          if (input.form?.querySelector(':invalid') === input) input.focus();
+        }}
+      >
+        <label id={`${errorId}-label`} htmlFor={`${errorId}-control`}>
+          {label}
+        </label>
+        <DatePickerField
+          {...accessibility}
+          id={`${errorId}-control`}
+          name={name}
+          defaultValue={value ? String(value) : ''}
+          min={min !== undefined ? String(min) : undefined}
+          max={max !== undefined ? String(max) : undefined}
+          required={required}
+          allowClear={!required}
+          placeholder={placeholder ?? 'Pilih tanggal'}
+          label={label}
+          fullWidth
+          onChange={(next) => {
+            setValidation('');
+            onChange?.(next);
+          }}
+        />
+        {validation && (
+          <small className="fieldError" id={errorId}>
+            {validation}
+          </small>
+        )}
+      </div>
+    );
+  }
   return (
     <label
       className="field"
@@ -343,17 +387,11 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           aria-controls={id}
           onClick={() => setVisible((value) => !value)}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            aria-hidden="true"
-          >
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-            <circle cx="12" cy="12" r="3" />
-            {visible && <path d="m3 3 18 18" />}
-          </svg>
+          {visible ? (
+            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+          )}
         </button>
       </div>
       {setup && <small id={`${id}-hint`}>Minimal 8 karakter.</small>}
@@ -512,9 +550,7 @@ export function OutletPicker({
         <span>
           {outlets.find((o) => o.id === value)?.name ?? 'Pilih outlet'}
         </span>
-        <svg className="chevron" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m7 10 5 5 5-5" />
-        </svg>
+        <ChevronDown className="chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && (
         <div
@@ -552,19 +588,30 @@ export function OutletPicker({
     </div>
   );
 }
+export type ModalMobileMode = 'sheet' | 'fullscreen' | 'dialog';
+
 export function Modal({
   title,
   children,
   onClose,
   className = '',
+  mobileMode = 'sheet',
+  dismissibleByBackdrop = true,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   className?: string;
+  mobileMode?: ModalMobileMode;
+  dismissibleByBackdrop?: boolean;
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const dragStartY = useRef<number | null>(null);
+  const [dragY, setDragY] = useState(0);
   const titleId = useId();
+  useOverlayBack(true, onClose, locked);
   useEffect(() => {
     const opener =
       document.activeElement instanceof HTMLElement
@@ -577,27 +624,70 @@ export function Modal({
       if (opener?.isConnected) opener.focus();
     };
   }, []);
+  const canSwipeDismiss =
+    mobileMode === 'sheet' && dismissibleByBackdrop && !locked;
   return (
     <dialog
       ref={ref}
       className={`modalDialog ${className}`}
+      data-mobile-mode={mobileMode}
+      style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       aria-labelledby={titleId}
       onKeyDown={keepDialogFocus}
+      onClick={(e) => {
+        if (dismissibleByBackdrop && !locked && e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!locked) onClose();
       }}
     >
-      <div className="modalHeader">
-        <h2 id={titleId}>{title}</h2>
-        <button
-          type="button"
-          className="iconButton"
-          aria-label="Tutup dialog"
-          onClick={onClose}
-        >
-          <X aria-hidden="true" />
-        </button>
+      <div
+        className={`modalHeader${canSwipeDismiss ? ' modalSheetDragZone' : ''}`}
+        onPointerDown={(e) => {
+          if (
+            !canSwipeDismiss ||
+            typeof window === 'undefined' ||
+            window.innerWidth >= 768 ||
+            (e.target as HTMLElement).closest('button')
+          )
+            return;
+          dragStartY.current = e.clientY;
+        }}
+        onPointerMove={(e) => {
+          if (dragStartY.current === null) return;
+          const delta = Math.max(0, e.clientY - dragStartY.current);
+          setDragY(delta);
+        }}
+        onPointerUp={() => {
+          if (dragStartY.current === null) return;
+          const dismissed = dragY > 84;
+          dragStartY.current = null;
+          setDragY(0);
+          if (dismissed) onClose();
+        }}
+        onPointerCancel={() => {
+          dragStartY.current = null;
+          setDragY(0);
+        }}
+      >
+        {mobileMode === 'sheet' && (
+          <div className="modalSheetHandle" aria-hidden="true" />
+        )}
+        <div className="modalHeaderRow">
+          <h2 id={titleId}>{title}</h2>
+          <button
+            type="button"
+            className="iconButton"
+            aria-label="Tutup dialog"
+            disabled={locked}
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="modalBody">{children}</div>
     </dialog>
@@ -657,6 +747,7 @@ export function Table({
   illustration,
   emptyDescription,
   className,
+  mobileLayout = 'cards',
 }: {
   columns: { label: string; render: (row: any) => ReactNode }[];
   rows: any[];
@@ -665,6 +756,7 @@ export function Table({
   illustration?: IllustrationKind;
   emptyDescription?: string;
   className?: string;
+  mobileLayout?: 'cards' | 'scroll';
 }) {
   if (loading) return <p role="status">Memuat data…</p>;
   if (!rows.length)
@@ -676,6 +768,7 @@ export function Table({
   return (
     <div
       className={`tableWrap${className ? ` ${className}` : ''}`}
+      data-mobile-layout={mobileLayout}
       tabIndex={0}
       role="region"
       aria-label="Tabel data, dapat digeser mendatar dan vertikal"
@@ -684,7 +777,9 @@ export function Table({
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.label}>{c.label}</th>
+              <th key={c.label}>
+                <span className="thPill">{c.label}</span>
+              </th>
             ))}
           </tr>
         </thead>
@@ -711,6 +806,63 @@ export function Table({
     </div>
   );
 }
+/** Compact search input rendered directly open for instant filtering. */
+export function ExpandableSearch({
+  value,
+  onChange,
+  label,
+  placeholder = 'Cari…',
+  className = '',
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder?: string;
+  className?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div
+      role="search"
+      className={`toolbarSearchPill isExpanded${className ? ` ${className}` : ''}`}
+    >
+      <Search size={16} className="toolbarSearchIcon" aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && value) {
+            e.preventDefault();
+            onChange('');
+          }
+        }}
+      />
+      {value && (
+        <button
+          type="button"
+          className="toolbarSearchClear"
+          aria-label={`Hapus ${label.toLowerCase()}`}
+          onClick={() => {
+            onChange('');
+            inputRef.current?.focus();
+          }}
+        >
+          <X size={15} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export const badge = (value: string) =>
   value ? (
     <span className={`badge ${value}`}>

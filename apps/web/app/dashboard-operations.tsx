@@ -60,7 +60,8 @@ export function DashboardOperations({
           {needsAttention ? 'Perlu perhatian' : 'Tidak ada peringatan'}
         </span>
       </div>
-      {has('shifts') && (
+      <div className={styles.operationsGrid}>
+        {has('shifts') && (
         <section className={styles.conditionSection}>
           <div className={styles.conditionRow}>
             <ConditionIcon kind="shift" />
@@ -155,13 +156,14 @@ export function DashboardOperations({
           </div>
           <p className={styles.conditionBody}>
             {Number(menu.drafts)
-              ? 'Lengkapi resep agar menu dapat dipesan di kasir.'
+              ? 'Lengkapi resep biar menu bisa dipesan di kasir.'
               : Number(menu.active) === 0
-                ? 'Tambahkan menu dan resep untuk mulai menjual.'
-                : `${menu.ready} menu memiliki resep aktif.`}
+                ? 'Yuk tambah menu dan resep untuk mulai jualan.'
+                : `${menu.ready} menu siap dengan resep aktif.`}
           </p>
         </section>
       )}
+      </div>
     </aside>
   );
 }

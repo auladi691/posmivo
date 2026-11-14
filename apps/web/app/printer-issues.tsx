@@ -152,15 +152,14 @@ export function PrinterIssueDialog({
     >
       <div
         className="printerIssueTabs"
-        role="tablist"
+        role="group"
         aria-label="Kelompok catatan cetak"
       >
         {(['active', 'history'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
-            role="tab"
-            aria-selected={tab === scope}
+            aria-pressed={tab === scope}
             disabled={!!busy}
             className={tab === scope ? 'selected' : ''}
             onClick={() => {
@@ -197,8 +196,8 @@ export function PrinterIssueDialog({
           </strong>
           <p>
             {scope === 'active'
-              ? 'Anda dapat kembali ke pekerjaan berikutnya.'
-              : 'Catatan yang telah diperiksa akan muncul di sini.'}
+              ? 'Semua beres, kamu bisa lanjut ke transaksi berikutnya.'
+              : 'Catatan yang sudah dicek akan tampil di sini.'}
           </p>
         </div>
       ) : null}

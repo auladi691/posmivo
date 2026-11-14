@@ -83,34 +83,38 @@ export function PinLogin({
   return (
     <main
       className={styles.scene}
-      style={brandTheme(brand?.accentColor) as React.CSSProperties}
+      style={
+        brand?.accentColor
+          ? (brandTheme(brand.accentColor) as React.CSSProperties)
+          : undefined
+      }
     >
       <div className={styles.body}>
         <aside className={styles.caption}>
-          <h2>
-            Selamat datang di
-            <br />
-            {brand?.name ?? halmitBrand.name}
-          </h2>
-          <p>Kasir, pesanan, stok, dan laporan kedai dalam satu ruang kerja.</p>
           <div className={styles.photoFrame}>
             <img
               src={halmitBrand.loginImage}
               className={styles.photo}
-              alt=""
+              alt={brand?.name ?? halmitBrand.name}
               fetchPriority="high"
               decoding="async"
             />
+            <div className={styles.benefit}>
+              <h2>Pesanan tertata. Kedai lebih terkendali.</h2>
+              <p>
+                Catat pesanan, kelola stok, dan pantau penjualan dalam satu
+                aplikasi.
+              </p>
+            </div>
           </div>
         </aside>
-        <div className={styles.access}>
+        <div className={`${styles.access} ${pinMode ? '' : styles.emailAccess}`}>
           <div className={styles.brand}>
             <BrandLogo
               src={brand?.logoUrl ?? halmitBrand.logoUrl}
               name={brand?.name ?? halmitBrand.name}
               color={brand?.accentColor}
             />
-            <span>{brand?.name ?? halmitBrand.name}</span>
           </div>
           <section
             className={`${styles.card} ${pinMode ? styles.pinCard : ''}`}
@@ -124,19 +128,19 @@ export function PinLogin({
               {initialized === false
                 ? 'Siapkan kedai'
                 : pinMode
-                  ? 'Masukkan PIN Anda'
-                  : 'Selamat datang'}
+                  ? 'Masuk dengan PIN'
+                  : 'Masuk dengan email'}
             </h1>
             <p className={styles.intro}>
               {initialized === false
-                ? 'Buat akun pemilik dan outlet pertama.'
+                ? 'Buat akun pemilik dan outlet pertamamu.'
                 : pinMode
-                  ? 'Enam angka untuk masuk ke akun Anda.'
+                  ? 'Masukkan PIN 6 digit untuk mulai bekerja.'
                   : terminal && !terminal.has_pins
-                    ? 'Belum ada PIN tim. Masuk dengan email untuk mengaturnya.'
+                    ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
                     : !terminal && initialized
-                      ? 'Belum ada PIN tim. Masuk dengan email untuk mengaturnya.'
-                      : 'Masuk dengan email dan kata sandi Anda.'}
+                      ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
+                      : 'Masukkan email dan kata sandi akunmu.'}
             </p>
             <ErrorLine error={error} />
             {initialized === null && error && (
@@ -187,7 +191,7 @@ export function PinLogin({
                     <>
                       <Field label="Nama kedai" name="businessName" />
                       <Field label="Nama outlet" name="outletName" />
-                      <Field label="Nama Anda" name="displayName" />
+                      <Field label="Nama kamu" name="displayName" />
                     </>
                   )}
                   <Field
@@ -211,7 +215,7 @@ export function PinLogin({
                   setResetKey((v) => v + 1);
                 }}
               >
-                {pinMode ? 'Masuk dengan email' : 'Kembali ke PIN'}
+                {pinMode ? 'Masuk dengan email' : 'Masuk dengan PIN'}
               </button>
             )}
             {!terminal && !loading && pinError && (

@@ -44,6 +44,8 @@ export function TemperatureEditor({
   return (
     <Modal
       title={`Hot / Ice · ${product.name}`}
+      mobileMode="fullscreen"
+      dismissibleByBackdrop={false}
       onClose={onClose}
       className="temperatureDialog"
     >

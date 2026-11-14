@@ -1,4 +1,5 @@
 'use client';
+import { ChevronDown } from 'lucide-react';
 import {
   Children,
   Fragment,
@@ -63,6 +64,7 @@ export function SelectControl({
         : initial
       : String(value);
   const [open, setOpen] = useState(false);
+  const [isSheet, setIsSheet] = useState(false);
   const native = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -84,6 +86,12 @@ export function SelectControl({
       if (!box) return;
       const height = window.visualViewport?.height ?? innerHeight;
       const width = window.visualViewport?.width ?? innerWidth;
+      if (width < 768) {
+        setIsSheet(true);
+        setPosition({});
+        return;
+      }
+      setIsSheet(false);
       if (box.bottom < 0 || box.top > height) {
         close();
         return;
@@ -138,7 +146,7 @@ export function SelectControl({
   function focusOption(direction: number, edge?: 'first' | 'last') {
     const buttons = [
       ...(panel.current?.querySelectorAll<HTMLButtonElement>(
-        'button:not(:disabled)',
+        'button[role="option"]:not(:disabled)',
       ) ?? []),
     ];
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -204,9 +212,7 @@ export function SelectControl({
             : (options.find((option) => option.value === selected)?.label ??
               options[0]?.label)}
         </span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m7 10 5 5 5-5" />
-        </svg>
+        <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <select
         {...props}
@@ -234,7 +240,7 @@ export function SelectControl({
           role="listbox"
           aria-label={props['aria-label'] ?? 'Pilihan'}
           popover="manual"
-          className={styles.options}
+          className={`${styles.options}${isSheet ? ` ${styles.sheet}` : ''}`}
           style={position}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
@@ -256,6 +262,24 @@ export function SelectControl({
             } else if (event.key === 'Tab') close();
           }}
         >
+          {isSheet && (
+            <div className={styles.sheetHeader}>
+              <span className={styles.sheetHandle} aria-hidden="true" />
+              <div className={styles.sheetHeadRow}>
+                <strong className={styles.sheetTitle}>
+                  {props['aria-label'] ?? 'Pilih opsi'}
+                </strong>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={styles.sheetClose}
+                  onClick={() => close(true)}
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          )}
           {options.map((option, index) => (
             <button
               type="button"

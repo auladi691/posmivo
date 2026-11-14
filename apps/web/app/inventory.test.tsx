@@ -69,7 +69,7 @@ const ingredients = [
 ];
 let root: Root, container: HTMLDivElement;
 function button(name: string) {
-  return [...container.querySelectorAll('button')].find(
+  return [...document.body.querySelectorAll('button')].find(
     (b) => b.textContent === name,
   )!;
 }
@@ -131,6 +131,7 @@ async function render() {
 describe('inventory tablet workflows', () => {
   it('offers a dedicated receipt form with only Bar/Kitchen materials and posts no master update', async () => {
     await render();
+    await act(async () => button('Kelola data').click());
     await act(async () => button('Stok masuk').click());
     const form = container.querySelector('dialog form')! as HTMLFormElement;
     const material = form.querySelector(
@@ -159,7 +160,10 @@ describe('inventory tablet workflows', () => {
   });
   it('filters stock condition without hiding the detail action and preserves fractional unit cost', async () => {
     await render();
-    await choose(select('Kondisi stok'), 'empty');
+    const emptyCard = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Stok habis'),
+    )!;
+    await act(async () => emptyCard.click());
     expect(container.textContent).toContain('Bawang Putih');
     expect(container.textContent).not.toContain('Air Mineral');
     await act(async () => button('Reset filter').click());
@@ -212,5 +216,13 @@ describe('inventory tablet workflows', () => {
     expect(path).toContain('area=bar');
     await act(async () => button('Reset filter').click());
     expect(select('Area bahan').value).toBe('');
+  });
+  it('renders inventory search input directly open without collapsing to an icon button', async () => {
+    await render();
+    const searchInput = container.querySelector<HTMLInputElement>(
+      'input[type="search"][aria-label="Cari bahan"]',
+    );
+    expect(searchInput).not.toBeNull();
+    expect(container.querySelector('.searchToggleBtn')).toBeNull();
   });
 });

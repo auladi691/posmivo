@@ -3,6 +3,7 @@ import { halmitBrand } from '@pos/contracts';
 type Rgb = [number, number, number];
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
+  { hex: '#2c72f7', name: 'Biru' },
   { hex: '#294b38', name: 'Forest' },
   { hex: '#1e3a8a', name: 'Navy' },
   { hex: '#0f766e', name: 'Teal' },
@@ -53,11 +54,11 @@ export function brandTheme(accent?: string) {
   }
   const soft =
     color === DEFAULT_ACCENT
-      ? '#eef3ed'
+      ? '#f0f5ff'
       : hexColor(rgb.map((value) => 255 * 0.96 + value * 0.04));
   const border =
     color === DEFAULT_ACCENT
-      ? '#a7b9a9'
+      ? '#93b8fb'
       : hexColor(rgb.map((value) => 255 * 0.65 + value * 0.35));
 
   return {
@@ -68,6 +69,8 @@ export function brandTheme(accent?: string) {
     '--primary-border': border,
     '--accent': action,
     '--accent-foreground': '#ffffff',
+    '--color-accent-muted': soft,
+    '--color-on-accent': '#ffffff',
     '--tinted-label': action,
     '--ring': action,
     '--brand-line': hexColor(rgb.map((v) => 255 * 0.8 + v * 0.2)),
@@ -76,31 +79,91 @@ export function brandTheme(accent?: string) {
   };
 }
 
+export const BRAND_ACCENT_COOKIE = 'pos_brand_accent';
+export const BRAND_THEME_VARS_KEY = 'pos:brand-theme-vars';
+
 const STORAGE_KEY = 'pos:brand-accent';
+
+export function isValidBrandAccent(accent?: string | null): accent is string {
+  return typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent.trim());
+}
+
+export function normalizeBrandAccent(accent?: string | null): string | undefined {
+  return isValidBrandAccent(accent) ? accent.trim().toLowerCase() : undefined;
+}
+
+function readCookieAccent(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const prefix = `${BRAND_ACCENT_COOKIE}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      try {
+        const value = decodeURIComponent(trimmed.slice(prefix.length));
+        const normalized = normalizeBrandAccent(value);
+        if (normalized) return normalized;
+      } catch {
+        // Ignore malformed cookie value
+      }
+    }
+  }
+  return undefined;
+}
 
 export function getCachedBrandAccent(): string | undefined {
   if (typeof window === 'undefined') return undefined;
   try {
-    const cached = sessionStorage.getItem(STORAGE_KEY);
-    if (cached && /^#[0-9a-f]{6}$/i.test(cached)) return cached;
+    const cached = normalizeBrandAccent(sessionStorage.getItem(STORAGE_KEY));
+    if (cached) return cached;
   } catch {
     // Ignore storage errors in restricted contexts
+  }
+  try {
+    const persistent = normalizeBrandAccent(localStorage.getItem(STORAGE_KEY));
+    if (persistent) return persistent;
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  const cookieAccent = readCookieAccent();
+  if (cookieAccent) return cookieAccent;
+  if (typeof document !== 'undefined') {
+    const inlineAccent = normalizeBrandAccent(
+      document.documentElement.style.getPropertyValue('--brand-accent'),
+    );
+    if (inlineAccent) return inlineAccent;
   }
   return undefined;
 }
 
 export function applyBrandTheme(accent?: string) {
   if (typeof document === 'undefined') return;
-  const theme = brandTheme(accent ?? getCachedBrandAccent());
+  const resolvedAccent = normalizeBrandAccent(accent) ?? getCachedBrandAccent();
+  const theme = brandTheme(resolvedAccent);
   const root = document.documentElement;
   for (const [key, value] of Object.entries(theme)) {
     root.style.setProperty(key, value);
   }
-  if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
+  const normalized = normalizeBrandAccent(accent);
+  if (normalized) {
     try {
-      sessionStorage.setItem(STORAGE_KEY, accent);
+      sessionStorage.setItem(STORAGE_KEY, normalized);
     } catch {
       // Ignore storage errors
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, normalized);
+      localStorage.setItem(BRAND_THEME_VARS_KEY, JSON.stringify(theme));
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      const secureFlag =
+        typeof location !== 'undefined' && location.protocol === 'https:'
+          ? '; secure'
+          : '';
+      document.cookie = `${BRAND_ACCENT_COOKIE}=${encodeURIComponent(normalized)}; path=/; max-age=31536000; samesite=lax${secureFlag}`;
+    } catch {
+      // Ignore cookie errors in restricted contexts
     }
   }
 }

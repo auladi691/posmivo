@@ -718,8 +718,8 @@ export function PaymentForm({
                 <strong>{rupiah(Math.max(0, noncashAmount))}</strong>
                 <small>
                   {method === 'edc'
-                    ? 'Proses pembayaran di mesin EDC. Aplikasi hanya mencatat hasil yang Anda konfirmasi.'
-                    : 'QRIS statis tidak mengisi nominal otomatis. Periksa dana masuk di aplikasi merchant.'}
+                    ? 'Proses pembayaran di mesin EDC. Kasir mencatat hasil yang kamu konfirmasi.'
+                    : 'QRIS statis tidak mengisi nominal otomatis. Pastikan dana sudah masuk, ya.'}
                 </small>
               </div>
               <details className="paymentReference">

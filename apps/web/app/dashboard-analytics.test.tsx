@@ -99,9 +99,17 @@ describe('ringkasan periode', () => {
       />,
     );
 
-    expect(html).toContain('Pilih tanggal');
-    expect(html).toContain('value="2026-10-01"');
-    expect(html).toContain('value="2026-10-14"');
-    expect(html).toContain('Terapkan');
+    expect(html).toContain('Hari ini');
+    expect(html).toContain('7 hari');
+    expect(html).toContain('30 hari');
+    expect(html).toContain('1 Okt – 14 Okt 2026');
+    expect(html).toContain('Rentang tanggal: 1 Okt – 14 Okt 2026');
+  });
+
+  it('menampilkan input pencarian menu terlaris langsung terbuka tanpa klik ikon', () => {
+    const html = render(100, 150);
+    expect(html).toContain('type="search"');
+    expect(html).toContain('aria-label="Filter menu terlaris"');
+    expect(html).not.toContain('aria-label="Cari menu terlaris"');
   });
 });

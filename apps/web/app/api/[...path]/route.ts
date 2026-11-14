@@ -51,6 +51,23 @@ async function proxy(
       delete data.terminalToken;
       const result = NextResponse.json(data, { status: response.status });
       result.headers.set('Cache-Control', 'no-store');
+      const accent =
+        typeof data?.organization?.accentColor === 'string'
+          ? data.organization.accentColor
+          : typeof data?.organization?.settings?.accentColor === 'string'
+            ? data.organization.settings.accentColor
+            : typeof data?.settings?.accentColor === 'string'
+              ? data.settings.accentColor
+              : undefined;
+      if (accent && /^#[0-9a-f]{6}$/i.test(accent.trim())) {
+        result.cookies.set('pos_brand_accent', accent.trim().toLowerCase(), {
+          httpOnly: false,
+          sameSite: 'lax',
+          secure: request.nextUrl.protocol === 'https:',
+          path: '/',
+          maxAge: 365 * 86400,
+        });
+      }
       if (newTerminalToken)
         result.cookies.set('pos_terminal', newTerminalToken, {
           httpOnly: true,
@@ -70,7 +87,7 @@ async function proxy(
           sameSite: 'strict',
           secure: request.nextUrl.protocol === 'https:',
           path: '/',
-          maxAge: data.expiresIn ?? 43200,
+          maxAge: data.expiresIn ?? 50400,
         });
       if (path.join('/') === 'auth/logout' || response.status === 401)
         result.cookies.delete('pos_session');

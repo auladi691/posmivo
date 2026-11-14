@@ -35,7 +35,19 @@ describe('SummaryCard', () => {
       }),
     );
     expect(html).toContain('<strong>12</strong>');
-    expect(html).toContain('<span>pesanan</span>');
+    expect(html).toContain('>pesanan</span>');
     expect(html).toContain('+2 dari periode sebelumnya');
+  });
+
+  it('renders prefix before value for currency cards', () => {
+    const html = renderToStaticMarkup(
+      createElement(SummaryCard, {
+        title: 'Penjualan lunas',
+        icon: 'revenue',
+        prefix: 'Rp',
+        value: '125.000',
+      }),
+    );
+    expect(html).toMatch(/>Rp<\/span><strong>125\.000<\/strong>/);
   });
 });

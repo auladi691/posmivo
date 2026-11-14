@@ -47,7 +47,6 @@ export function OpenBills({
     <section className={styles.billsPane} aria-label="Tagihan aktif">
       <header className={styles.heading}>
         <h2>Tagihan aktif</h2>
-        <p>Urutan dari yang paling lama dibuka.</p>
       </header>
       {error ? (
         <p role="alert" className={styles.error}>
@@ -110,25 +109,18 @@ export function OpenBills({
                 </p>
 
                 {/* List menu ringkas yang dipesan */}
-                <div
+                <button
+                  type="button"
                   className={styles.itemList}
-                  role="button"
-                  tabIndex={0}
                   aria-label={`Lihat detail pesanan ${
                     order.table_number
                       ? `Meja ${order.table_number}`
                       : 'tagihan'
                   }`}
                   onClick={() => setDetailOrder(order)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setDetailOrder(order);
-                    }
-                  }}
                 >
                   {items.slice(0, 3).map((item, idx) => (
-                    <div key={item.id ?? idx} className={styles.itemRow}>
+                    <span key={item.id ?? idx} className={styles.itemRow}>
                       <span className={styles.itemQty}>
                         {Number(item.quantity)}×
                       </span>
@@ -138,7 +130,7 @@ export function OpenBills({
                       >
                         {item.product_name_snapshot ?? item.name}
                       </span>
-                    </div>
+                    </span>
                   ))}
                   {items.length > 3 && (
                     <span className={styles.moreItems}>
@@ -148,7 +140,7 @@ export function OpenBills({
                   {items.length === 0 && (
                     <span className={styles.emptyItems}>Belum ada menu</span>
                   )}
-                </div>
+                </button>
 
                 <div className={styles.amount}>
                   <span>{paid > 0 ? 'Sisa tagihan' : 'Total tagihan'}</span>
@@ -186,6 +178,7 @@ export function OpenBills({
               ? `Detail Meja ${activeDetailOrder.table_number}`
               : 'Detail Tagihan'
           }
+          mobileMode="fullscreen"
           className={styles.detailModal}
           onClose={() => setDetailOrder(null)}
         >

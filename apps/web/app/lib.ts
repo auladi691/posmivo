@@ -12,29 +12,30 @@ export function announceAuthChange() {
     localStorage.setItem('pos-auth-event', crypto.randomUUID());
   } catch {}
 }
-export const rupiah = (n: unknown) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(Number(n ?? 0));
-export const number = (n: unknown) =>
-  new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(
-    Number(n ?? 0),
-  );
-export const date = (n: unknown) =>
-  new Date(String(n)).toLocaleString('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-  });
-export const today = () =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+const rupiahFormatter = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+});
+const numberFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 4,
+});
+const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+const todayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export const rupiah = (n: unknown) => rupiahFormatter.format(Number(n ?? 0));
+export const number = (n: unknown) => numberFormatter.format(Number(n ?? 0));
+export const date = (n: unknown) => dateFormatter.format(new Date(String(n)));
+export const today = () => todayFormatter.format(new Date());
 export async function api(
   path: string,
   method = 'GET',

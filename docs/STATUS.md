@@ -1,4 +1,8 @@
-# Status terbaru — 2 November 2026
+# Status terbaru — 14 November 2026 (Lokal Belum Commit / Push / Live)
+
+Di working tree lokal (`http://localhost:3001` & API `:4000`, di atas baseline `c1fc872`), modernisasi UI lintas halaman **Tahap 5–6** serta rangkaian revisi terbaru (kalender `DateRangePicker`, penipisan border & nol bayangan, search langsung terbuka dengan lebar ringkas, halaman Login full-bleed + logo diperbesar + anti-flash warna tema saat refresh, Kasir *keep-alive* bebas kedip, dan perpanjangan durasi sesi login `12 jam` → `14 jam`) **telah diimplementasikan dan diverifikasi lokal**. **Belum di-commit, belum di-push, dan produksi VPS (`pos.43.173.41.177.sslip.io`) belum diubah (tetap pada rilis live sebelumnya).** Lihat [checkpoint lengkap 14 November](SESSION_CHECKPOINT_2026-11-14.md).
+
+# Status historis — 2 November 2026
 
 Web/API penanda GoFood/GrabFood sudah live (`24d6ef1`), harga menu biasa dan pemilih satu baris. APK terbaru **0.3.2/code 10** memperbaiki pembaruan cache UI, tersedia di Downloads/Desktop; instal upgrade emulator berhasil. Pengguna telah melihat “Tampilan baru tersedia”, tetapi konfirmasi dropdown setelah Muat ulang dan uji printer fisik masih diperlukan. Lima snack siap jual kini mempunyai persediaan Dapur 10 pcs masing-masing dan pemakaian 1 pcs per penjualan; harga beli masih sementara 0. Empat menu aktif belum memiliki resep: Capcay Seafood, Garlic Pakcoy, Nasi Putih, Telur Ceplok. QRIS statis offline dan backlog performa belum diimplementasikan.
 

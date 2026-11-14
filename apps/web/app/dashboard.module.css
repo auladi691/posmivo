@@ -5,36 +5,217 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 10px 12px;
   flex-wrap: wrap;
-  margin: 4px 0 var(--space-5);
+  margin: 0 0 var(--space-4);
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 .pageTitle {
-  margin: 0 0 8px;
-  font-size: clamp(24px, 2.2vw, 28px);
+  margin: 0 0 2px;
+  font-size: clamp(18px, 1.5vw, 21px);
   font-weight: var(--weight-medium);
   letter-spacing: -0.02em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
-.periodGroup {
+.periodControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   min-width: 0;
-  flex: 1 1 320px;
+  max-width: 100%;
+}
+.periodPresets {
+  flex: 0 1 auto;
 }
 .periodMeta {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: var(--touch-target);
+  max-width: 100%;
+  padding: 4px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.dateRangeChip {
+  color: var(--color-text-primary);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.comparisonChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.comparisonBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
 }
 .toolbarActions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
   flex: none;
 }
-.toolbarActions button {
+.toolbarActions > button.primary {
   font-size: var(--text-small);
   padding-inline: 20px;
+}
+.dropdownBackdrop {
+  display: none;
+}
+.dropdownWrap {
+  position: relative;
+}
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 4px 14px 4px 16px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropdownTrigger:hover:not(:disabled) {
+    background: var(--color-background-workspace);
+    border-color: var(--color-border-control);
+  }
+}
+.dropdownTrigger svg:last-child {
+  margin-right: 0;
+  color: var(--primary);
+}
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 176px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+.dropdownMenu button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-thumb);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropdownMenu button:hover:not(:disabled) {
+    background: var(--color-background-well);
+  }
+}
+.dropdownMenu button.dropdownSelected {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: var(--weight-medium);
+}
+.graphSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .graphSwitch:hover:not(:disabled) {
+    background: var(--color-background-hover);
+    color: var(--color-text-primary);
+  }
+}
+.switchTrack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  transition: background-color var(--motion-fast) ease;
+}
+.graphSwitch[aria-checked='true'] .switchTrack {
+  background: var(--brand-accent);
+}
+.switchThumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-background-surface);
+  box-shadow: none;
+  transform: translateX(0);
+  transition: transform var(--motion-fast) ease;
+}
+.graphSwitch[aria-checked='true'] .switchThumb {
+  transform: translateX(16px);
+}
+.chartPatternDefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.chartStage :global(.recharts-area-area) {
+  fill: url(#chartAreaStripe) !important;
+}
+.chartStage :global(.recharts-area-curve) {
+  stroke: var(--brand-accent, #2c72f7) !important;
 }
 .dateRange {
   margin: 0;
@@ -74,17 +255,20 @@
   box-shadow: none;
   font-weight: var(--weight-medium);
 }
-.segmented button:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .segmented button:hover:not(:disabled) {
+    border-color: transparent;
+    color: var(--ink);
+  }
 }
 .metricControl button {
   padding-inline: 12px;
 }
 /* Kartu KPI memakai gaya `summary-card.module.css`; di sini cukup grid-nya. */
 .cards .kpiCard {
+  border-color: var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
 }
 .period {
   display: flex;
@@ -99,7 +283,7 @@
   width: auto;
   min-width: 170px;
   font-size: var(--text-small);
-  background-color: var(--white);
+  background-color: var(--color-background-surface);
   min-height: var(--control-height);
 }
 .comparison {
@@ -110,25 +294,119 @@
 }
 .customRange {
   display: flex;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin: calc(var(--space-2) * -1) 0 var(--space-5);
-  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 12px 18px;
   background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
 }
 .customRange label {
-  display: grid;
-  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
 }
 .customRange input {
-  min-height: var(--control-height);
+  min-height: var(--touch-target);
+  padding: 8px 16px;
+  background: var(--color-background-well);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  font-size: var(--text-small);
+}
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 767px) {
+  .dropdownBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgb(17 17 17 / 38%);
+  }
+  .dropdownMenu {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    max-height: min(76dvh, var(--visual-viewport-height, 76dvh));
+    overflow-y: auto;
+    margin: 0;
+    padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    box-shadow: none;
+    z-index: 60;
+    animation: sheet-rise var(--motion-fast) var(--ease-out);
+  }
+  .dropdownMenu::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: var(--radius-full);
+    background: var(--color-border-strong);
+    opacity: 0.45;
+  }
+  .dropdownMenu button {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 15px;
+    border-radius: 12px;
+  }
+  .customRange {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
+  }
+  .customRange label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+  }
+  .customRange input {
+    width: 100%;
+    min-width: 0;
+    font-size: max(1rem, 16px);
+  }
+  .customRange button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+  }
+  .customRange small {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .customRange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.customRange button {
+  min-height: var(--touch-target);
+  padding-inline: 20px;
 }
 .customRange small {
   flex-basis: 100%;
@@ -145,7 +423,7 @@
   flex-wrap: wrap;
   gap: 8px;
   width: 100%;
-  justify-content: flex-start;
+  justify-content: space-between;
 }
 .cardFooter > span {
   border-radius: var(--radius-full);
@@ -156,9 +434,10 @@
   line-height: 1.4;
 }
 .cardFooter .previous {
-  color: var(--muted);
-  padding: 0;
-  border-radius: 0;
+  color: var(--color-text-secondary);
+  background: var(--color-background-well);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
 }
 .chartEmpty {
   padding: var(--space-5) 0 var(--space-3);
@@ -199,11 +478,21 @@
 }
 .contentGrid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  grid-template-areas: 'chart operations' 'orders products';
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  grid-template-areas:
+    'chart products'
+    'orders orders'
+    'operations operations';
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: stretch;
+}
+.contentGrid.noGraph {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'products'
+    'orders'
+    'operations';
 }
 .mainColumn,
 .sideColumn {
@@ -241,10 +530,19 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-panel);
   padding: var(--space-5);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
+}
+@media (forced-colors: active) {
+  .chartPanel,
+  .productsPanel,
+  .activityPanel,
+  .operationsPanel,
+  .customRange {
+    border-color: CanvasText;
+  }
 }
 .chartPanel {
-  min-height: 440px;
+  min-height: 360px;
 }
 .panelTitle {
   display: flex;
@@ -261,15 +559,7 @@
 .panelHeading h2 {
   align-items: center;
   display: flex;
-  gap: 10px;
-}
-.panelHeading h2::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--primary);
+  gap: 8px;
 }
 .panelTitle h2 {
   font-size: var(--text-title);
@@ -286,12 +576,12 @@
 }
 .chartViewport {
   position: relative;
-  margin: 12px 0 4px;
+  margin: 8px 0 4px;
   border-radius: var(--radius-thumb);
 }
 .chartCanvas {
   width: 100%;
-  height: 280px;
+  height: 210px;
 }
 .chartSkeleton {
   height: 100%;
@@ -347,6 +637,30 @@
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
+.chartSummaryStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.chartStatBox {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+.chartStatBox span {
+  font-size: var(--text-badge);
+  color: var(--color-text-secondary);
+}
+.chartStatBox strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
 .details {
   margin-top: 8px;
   font-size: var(--text-caption);
@@ -366,22 +680,136 @@
 .tableScroll td:nth-child(n + 2) {
   font-variant-numeric: tabular-nums;
 }
-.tableScroll th { position: sticky; top: 0; z-index: 1; }
-.productHeader {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: var(--text-badge);
-  margin-top: 16px;
-  padding: 10px 16px;
-  background: var(--color-background-well);
+.tableScroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-background-surface);
+  padding: 4px 4px 10px;
+}
+.iconPillButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 50%;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-control);
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .iconPillButton:hover:not(:disabled) {
+    background: var(--color-background-hover);
+    color: var(--color-text-primary);
+  }
+}
+.productSearchRow {
+  margin-top: 12px;
+}
+.productSearchField {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 220px);
+  min-height: 48px;
+  padding: 0 1px 0 12px;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+}
+.productSearchField:focus-within {
+  border-color: var(--primary);
+}
+.productSearchIcon {
+  flex: none;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.productSearchField input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font-size: var(--text-body);
+  min-height: var(--touch-target);
+  box-shadow: none;
+}
+.productSearchField input:focus {
+  outline: none;
+}
+.productSearchField:has(input:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .productSearchField:has(input:focus-visible) {
+    outline-color: Highlight;
+  }
+}
+.productSearchClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .productSearchClear:hover:not(:disabled) {
+    background: var(--color-background-well);
+    color: var(--color-text-primary);
+  }
+}
+@media (max-width: 767px) {
+  .productSearchField {
+    width: 100%;
+    max-width: 260px;
+  }
+  .productSearchField input {
+    font-size: max(1rem, 16px);
+  }
+}
+.productHeader {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 16px;
+}
+.productHeader span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-well);
+  color: var(--color-text-secondary);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+}
+.productHeader span:first-child {
+  justify-content: center;
+}
+.productHeader span:last-child {
+  justify-content: center;
+  min-width: 78px;
 }
 .productRow {
   display: grid;
-  grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -404,6 +832,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: var(--radius-thumb);
+  mix-blend-mode: multiply;
 }
 .productImage svg {
   position: absolute;
@@ -425,20 +854,24 @@
   display: block;
   overflow-wrap: anywhere;
 }
-.productName small {
-  display: block;
+.productCategoryTag {
+  display: inline-block;
+  margin-top: 4px;
+  margin-bottom: 0;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
   font-size: var(--text-badge);
-  color: var(--muted);
-  margin-top: 2px;
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
 }
 .productQuantity {
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  background: var(--color-background-well);
-  border-radius: var(--radius-full);
-  padding: 4px 10px;
+  color: var(--color-text-primary);
+  text-align: right;
+  padding-right: 4px;
 }
 .productQuantity small {
   font-size: var(--text-badge);
@@ -466,50 +899,88 @@
   font-size: var(--text-caption);
   margin: 12px 4px 0;
 }
+.activityTableWrap {
+  margin-top: 16px;
+}
+.activityTableHeader {
+  display: grid;
+  grid-template-columns:
+    minmax(200px, 1.9fr)
+    minmax(100px, 0.9fr)
+    minmax(130px, 1.1fr)
+    minmax(115px, 1fr)
+    minmax(110px, 0.9fr)
+    72px;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.activityTableHeader :global(.thPill):nth-child(5),
+.activityTableHeader :global(.thPill):nth-child(6) {
+  justify-content: flex-end;
+}
 .activityList {
   list-style: none;
   padding: 0;
-  margin: 16px 0 0;
+  margin: 0;
   display: grid;
-  gap: 10px;
+  gap: 0;
 }
 .activityRow {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns:
+    minmax(200px, 1.9fr)
+    minmax(100px, 0.9fr)
+    minmax(130px, 1.1fr)
+    minmax(115px, 1fr)
+    minmax(110px, 0.9fr)
+    72px;
   align-items: center;
-  gap: 12px;
-  min-height: 76px;
+  gap: 8px;
+  min-height: 58px;
   width: 100%;
   text-align: left;
   white-space: normal;
   justify-content: stretch;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-background-well);
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+  background: var(--color-background-surface);
   text-decoration: none;
   color: var(--ink);
   font-weight: var(--weight-regular);
   box-shadow: none;
   transition: background-color var(--motion-fast) ease;
 }
-.activityRow:hover {
-  text-decoration: none;
-  background: var(--primary-soft);
+.activityList li:last-child .activityRow {
+  border-bottom: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .activityRow:hover {
+    text-decoration: none;
+    background: var(--color-background-workspace);
+  }
+}
+.activityPrimaryCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 .activityIcon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--primary-border);
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: var(--color-background-well);
+  color: var(--color-text-primary);
 }
 .activityIcon svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: var(--icon-stroke);
@@ -521,28 +992,51 @@
 }
 .activityIdentity strong,
 .activityAmount strong {
+  display: block;
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 .activityIdentity small {
   display: block;
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--muted);
   font-size: var(--text-badge);
   overflow-wrap: anywhere;
 }
+.activityTypeCell,
+.activityTimeCell {
+  font-size: var(--text-small);
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+.activityTimeCell {
+  font-variant-numeric: tabular-nums;
+}
+.activityStatusCell {
+  display: flex;
+  align-items: center;
+}
 .activityAmount {
   display: grid;
   justify-items: end;
-  gap: 4px;
   font-variant-numeric: tabular-nums;
 }
 .activityStatus {
+  display: inline-flex;
+  align-items: center;
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
   padding: 4px 10px;
   border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+.activityDetailLink {
+  text-align: right;
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  color: var(--primary);
+  padding-right: 4px;
 }
 .activityPanel .panelTitle button,
 .conditionRow button {
@@ -553,7 +1047,7 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-full);
   background: var(--color-background-surface);
-  box-shadow: none;
+  box-shadow: var(--shadow-control);
   color: var(--primary-deep);
   text-decoration: none;
   flex: none;
@@ -570,20 +1064,19 @@
 .operationHeading h2 {
   align-items: center;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   font-size: var(--text-title);
   font-weight: var(--weight-medium);
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
-.operationHeading h2::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--primary);
+.operationsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
 }
 .operationHeading p {
   color: var(--muted);
@@ -641,11 +1134,13 @@
   }
 }
 .conditionSection {
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
 }
 .conditionSection:last-child {
-  padding-bottom: 0;
+  padding-bottom: 14px;
 }
 .conditionRow {
   display: flex;
@@ -789,16 +1284,53 @@
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .contentGrid {
+  .contentGrid,
+  .contentGrid.noGraph {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'operations' 'chart' 'orders' 'products';
+    grid-template-areas: 'chart' 'products' 'orders' 'operations';
+  }
+  .activityTableHeader {
+    display: none;
+  }
+  .activityRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'primary amount'
+      'meta status';
+    gap: 6px 12px;
+    padding: 14px 4px;
+  }
+  .activityPrimaryCell {
+    grid-area: primary;
+  }
+  .activityAmount {
+    grid-area: amount;
+  }
+  .activityStatusCell {
+    grid-area: status;
+    justify-content: flex-end;
+  }
+  .activityTypeCell,
+  .activityDetailLink {
+    display: none;
+  }
+  .activityTimeCell {
+    grid-area: meta;
+    padding-left: 44px;
+    font-size: var(--text-badge);
+  }
+  .operationsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .periodControls {
+    flex: 1 1 100%;
   }
   .toolbarActions {
-    flex: 1 1 100%;
-    justify-content: space-between;
+    flex: 0 0 auto;
+    margin-left: auto;
   }
   .productRow {
-    grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
   }
   .productQuantity {
     grid-column: auto;
@@ -811,8 +1343,22 @@
 @media (max-width: 800px) {
 }
 @media (max-width: 520px) {
+  .periodControls {
+    width: 100%;
+  }
+  .periodPresets {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
   .toolbarActions {
     width: 100%;
+    margin-left: 0;
+  }
+  .graphSwitch {
+    width: 100%;
+    justify-content: space-between;
   }
   .toolbarActions > .segmented {
     flex: 1 1 100%;
@@ -822,20 +1368,22 @@
     padding-inline: 9px;
   }
   .activityRow {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 12px 8px;
+    gap: 6px 8px;
+    padding: 12px 2px;
   }
   .activityIcon {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
+  }
+  .activityTimeCell {
+    padding-left: 40px;
   }
   .activityIdentity strong,
   .activityAmount strong {
     font-size: var(--text-caption);
   }
   .activityStatus {
-    padding-inline: 6px;
+    padding-inline: 8px;
   }
   .period {
     flex: 1;
@@ -853,6 +1401,24 @@
   }
   .cards {
     gap: var(--space-3);
+  }
+  .chartSummaryStrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toolbar {
+    padding: 2px 0;
+  }
+  .periodMeta {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-radius: var(--radius-card);
+    padding: 6px 14px;
+    gap: 6px 10px;
+  }
+  .comparisonChip {
+    padding-left: 0;
+    border-left: 0;
   }
   .cardFooter {
     flex-wrap: wrap;

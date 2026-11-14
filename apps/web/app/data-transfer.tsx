@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import { ActionMenu } from './action-menu';
 import { Modal } from './components';
 import { api, type Row } from './lib';
@@ -9,11 +10,15 @@ export function DataTransfer({
   kind,
   canImport,
   onDone,
+  primary = false,
+  leadingItems,
   children,
 }: {
   kind: 'menu' | 'inventory';
   canImport: boolean;
   onDone: () => void;
+  primary?: boolean;
+  leadingItems?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false),
@@ -79,7 +84,12 @@ export function DataTransfer({
   }
   return (
     <>
-      <ActionMenu label="Kelola data" context={title}>
+      <ActionMenu
+        label="Kelola data"
+        context={title}
+        triggerClassName={primary ? 'primary' : ''}
+      >
+        {leadingItems}
         <a href={`/api/data-transfer/${kind}/template`} download>
           Unduh template Excel
         </a>
@@ -104,6 +114,9 @@ export function DataTransfer({
       {open && (
         <Modal
           title={`Impor ${title}`}
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
+          locked={busy}
           onClose={() => {
             if (!busy) setOpen(false);
           }}
@@ -137,17 +150,7 @@ export function DataTransfer({
               disabled={busy}
               onClick={() => input.current?.click()}
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
-              </svg>
+              <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
               {filename || 'Pilih berkas Excel'}
             </button>
             <small>Maksimal 1 MB, 500 baris per sheet.</small>
@@ -184,7 +187,7 @@ export function DataTransfer({
                   </ul>
                 </div>
               )}
-              <div className="tableWrap">
+              <div className="tableWrap" data-mobile-layout="cards">
                 <table>
                   <thead>
                     <tr>
@@ -196,13 +199,13 @@ export function DataTransfer({
                   <tbody>
                     {preview.rows.map((r: Row) => (
                       <tr key={r.line}>
-                        <td>{r.line}</td>
-                        <td>
+                        <td data-label="Baris">{r.line}</td>
+                        <td data-label="Data">
                           <strong>{r.name}</strong>
                           <small className="cellSub">{r.sku}</small>
                           <small className="cellSub">{r.detail}</small>
                         </td>
-                        <td>{r.action}</td>
+                        <td data-label="Perubahan">{r.action}</td>
                       </tr>
                     ))}
                   </tbody>

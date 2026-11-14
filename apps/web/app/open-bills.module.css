@@ -7,6 +7,8 @@
 .browse {
   min-width: 0;
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -59,6 +61,8 @@
   font-variant-numeric: tabular-nums;
 }
 .billsPane {
+  position: relative;
+  flex: 1 1 0%;
   min-height: 0;
   overflow: auto;
   overscroll-behavior-y: contain;
@@ -75,16 +79,6 @@
   line-height: 1.35;
   margin: 0;
   font-weight: var(--weight-medium);
-}
-.heading h2::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: var(--primary);
-  flex: none;
 }
 .heading p {
   color: var(--muted);
@@ -108,7 +102,9 @@
   border-radius: var(--radius-card);
   background: var(--color-background-surface);
   box-shadow: none;
-  transition: border-color var(--motion-fast) ease;
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
 }
 .billHeading {
   display: flex;
@@ -156,6 +152,7 @@
   color: var(--muted);
 }
 .itemList {
+  width: 100%;
   margin: 10px 0 12px;
   padding: 10px 12px;
   min-height: var(--touch-target);
@@ -164,17 +161,26 @@
   border: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 4px;
+  font: inherit;
   font-size: var(--text-caption);
+  color: inherit;
   cursor: pointer;
   text-align: left;
   transition:
     background-color var(--motion-fast) ease,
     border-color var(--motion-fast) ease;
 }
-.itemList:hover {
-  background: var(--color-background-hover);
-  border-color: var(--color-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .itemList:hover {
+    background: var(--color-background-hover);
+    border-color: var(--color-border-strong);
+  }
+}
+.itemList:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .itemRow {
   display: flex;
@@ -239,7 +245,7 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 .actions:has(:only-child) {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 .actions button,
 .actions :global(.printSelect) {
@@ -251,40 +257,41 @@
   white-space: nowrap;
 }
 .detailAction {
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-deep);
   font-weight: var(--weight-medium);
-}
-.detailAction:hover {
-  background: var(--color-background-workspace);
 }
 .payAction {
   font-weight: var(--weight-medium);
 }
 .discountAction,
 .addAction {
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-primary);
-  font-weight: var(--weight-regular);
-}
-.discountAction:hover,
-.addAction:hover {
-  background: var(--color-background-workspace);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
 }
 .cancelAction {
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid rgb(196 41 41 / 32%);
   color: var(--color-critical-foreground);
-  background: var(--color-background-surface);
-  font-weight: var(--weight-regular);
+  background: var(--coral-soft);
+  font-weight: var(--weight-medium);
 }
-.cancelAction:hover {
-  background: var(--color-critical-background);
-  border-color: var(--color-critical-foreground);
+@media (hover: hover) and (pointer: fine) {
+  .detailAction:hover,
+  .discountAction:hover,
+  .addAction:hover {
+    background: color-mix(in srgb, var(--primary) 16%, var(--color-background-surface));
+    border-color: var(--primary);
+  }
+  .cancelAction:hover {
+    background: color-mix(in srgb, var(--coral-text) 14%, var(--color-background-surface));
+    border-color: var(--color-critical-foreground);
+  }
 }
 .detailModal {
-  width: min(580px, calc(100vw - 32px));
+  width: min(580px, calc(100dvw - 32px));
 }
 .detailContent {
   display: flex;
@@ -339,6 +346,7 @@
   overflow: hidden;
   max-height: 240px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .detailItemRow {
   display: flex;
@@ -437,12 +445,23 @@
 .detailActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
+  gap: 10px;
+  justify-content: space-between;
   align-items: center;
   margin-top: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--color-border-subtle);
+}
+.overflowAction {
+  display: flex;
+  align-items: center;
+}
+.primaryActionGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .detailActions button,
 .detailActions :global(.printSelect) {
@@ -452,13 +471,19 @@
   border-radius: var(--radius-full);
   white-space: nowrap;
 }
+.overflowAction :global(.actionMenuTrigger) {
+  background: var(--color-background-well);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+}
 .detailActions .cancelAction {
   margin-right: auto;
 }
 .empty {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-panel);
-  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   padding: 32px 20px;
   text-align: center;
 }
@@ -475,20 +500,30 @@
 }
 @media (max-width: 580px) {
   .detailMetaGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .detailActions {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .primaryActionGroup {
+    flex: 1 1 auto;
+    justify-content: flex-end;
   }
   .detailActions .cancelAction {
     margin-right: 0;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  .workspace > :global(.cart) {
+    grid-row: auto;
+  }
   .browse {
-    max-height: 65dvh;
-    min-height: 360px;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
   }
   .switcher {
     align-self: stretch;
@@ -500,8 +535,18 @@
 }
 
 .browse :global(.productGrid) {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+@media (max-width: 359px) {
+  .browse :global(.productGrid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 768px) {
+  .browse :global(.productGrid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  }
 }
 .browse :global(.product) {
   padding: 8px;
@@ -534,7 +579,7 @@
   width: 14px;
   height: 14px;
 }
-@media (min-width: 761px) and (max-width: 900px) {
+@media (min-width: 768px) and (max-width: 900px) {
   .browse :global(.product > strong),
   .browse :global(.productMeta > span) {
     font-size: var(--text-badge);

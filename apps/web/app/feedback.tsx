@@ -1,6 +1,14 @@
 'use client';
 
 import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Loader2,
+  X,
+} from 'lucide-react';
+import {
   createContext,
   useCallback,
   useContext,
@@ -64,24 +72,43 @@ const titles: Record<Tone, string> = {
 };
 
 export function StatusIcon({ tone }: { tone: Tone }) {
+  if (tone === 'success') {
+    return (
+      <CheckCircle2
+        className="statusIcon"
+        size={20}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+    );
+  }
+  if (tone === 'info') {
+    return (
+      <Info
+        className="statusIcon"
+        size={20}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+    );
+  }
+  if (tone === 'warning') {
+    return (
+      <AlertTriangle
+        className="statusIcon"
+        size={20}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+    );
+  }
   return (
-    <svg
+    <AlertCircle
       className="statusIcon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
+      size={20}
+      strokeWidth={1.75}
       aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      {tone === 'success' ? (
-        <path d="m7 12 3 3 7-7" />
-      ) : tone === 'info' ? (
-        <path d="M12 8h.01M12 12v4" />
-      ) : (
-        <path d="M12 7v6m0 3v1" />
-      )}
-    </svg>
+    />
   );
 }
 
@@ -246,7 +273,6 @@ function FeedbackPopup({
   return (
     <dialog
       ref={dialogRef}
-      role="dialog"
       className="pos-feedback feedbackPopupDialog"
       aria-labelledby={titleId}
       aria-describedby={descId}
@@ -262,7 +288,7 @@ function FeedbackPopup({
         aria-label="Tutup pemberitahuan"
         onClick={close}
       >
-        <span aria-hidden="true">✕</span>
+        <X size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <div className="stateIllustrationWrapper">
         <StateIllustration
@@ -444,16 +470,12 @@ function ConfirmationPopup({
       )}
       {busy && (
         <p role="status" className="pos-busy">
-          <svg
+          <Loader2
             className="spinner"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            size={18}
+            strokeWidth={1.75}
             aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12" />
-          </svg>
+          />
           Sedang diproses. Tunggu sebentar ya.
         </p>
       )}

@@ -23,67 +23,91 @@ export function DashboardActivity({
         <div className={styles.panelHeading}>
           <h2>Aktivitas terbaru</h2>
           <p className={styles.caption}>
-            Pesanan terakhir, di luar filter periode grafik.
+            Pesanan terbaru di luar filter periode.
           </p>
         </div>
         {onViewOrders && <button onClick={onViewOrders}>Lihat pesanan</button>}
       </div>
       {rows.length ? (
-        <ul className={styles.activityList}>
-          {rows.slice(0, 5).map((row) => {
-            const dineIn = row.order_type === 'dine_in';
-            const label = dineIn
-              ? row.table_number
-                ? `Meja ${row.table_number}`
-                : 'Makan di sini'
-              : orderTypeLabel(row.order_type);
-            const status =
-              (
-                {
-                  paid: 'Sudah dibayar',
-                  open: 'Belum lunas',
-                  voided: 'Dibatalkan',
-                  refunded: 'Dikembalikan',
-                  draft: 'Draft',
-                } as Record<string, string>
-              )[row.status] ?? row.status;
-            return (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  className={styles.activityRow}
-                  aria-haspopup="dialog"
-                  onClick={() => setSelected(row)}
-                >
-                  <span className={styles.activityIcon} aria-hidden="true">
-                    {dineIn ? (
-                      <UtensilsCrossed strokeWidth={1.75} />
-                    ) : (
-                      <ShoppingBag strokeWidth={1.75} />
-                    )}
-                  </span>
-                  <span className={styles.activityIdentity}>
-                    <strong>{label}</strong>
-                    <small>
-                      {row.customer_name || 'Tanpa nama'} ·{' '}
+        <div className={styles.activityTableWrap}>
+          <div className={styles.activityTableHeader} aria-hidden="true">
+            <span className="thPill">Pesanan</span>
+            <span className="thPill">Jenis</span>
+            <span className="thPill">Waktu</span>
+            <span className="thPill">Status</span>
+            <span className="thPill">Total</span>
+            <span className="thPill">Rincian</span>
+          </div>
+          <ul className={styles.activityList}>
+            {rows.slice(0, 5).map((row) => {
+              const dineIn = row.order_type === 'dine_in';
+              const label = dineIn
+                ? row.table_number
+                  ? `Meja ${row.table_number}`
+                  : 'Makan di sini'
+                : orderTypeLabel(row.order_type);
+              const kindLabel = orderTypeLabel(row.order_type);
+              const status =
+                (
+                  {
+                    paid: 'Sudah dibayar',
+                    open: 'Belum lunas',
+                    voided: 'Dibatalkan',
+                    refunded: 'Dikembalikan',
+                    draft: 'Draft',
+                  } as Record<string, string>
+                )[row.status] ?? row.status;
+              return (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    className={styles.activityRow}
+                    aria-haspopup="dialog"
+                    onClick={() => setSelected(row)}
+                  >
+                    <span className={styles.activityPrimaryCell}>
+                      <span className={styles.activityIcon} aria-hidden="true">
+                        {dineIn ? (
+                          <UtensilsCrossed strokeWidth={1.75} />
+                        ) : (
+                          <ShoppingBag strokeWidth={1.75} />
+                        )}
+                      </span>
+                      <span className={styles.activityIdentity}>
+                        <strong>{label}</strong>
+                        <small>{row.customer_name || 'Tanpa nama'}</small>
+                      </span>
+                    </span>
+                    <span className={styles.activityTypeCell}>
+                      {kindLabel}
+                    </span>
+                    <span className={styles.activityTimeCell}>
                       <time dateTime={row.created_at}>
                         {date(row.created_at)}
                       </time>
-                    </small>
-                  </span>
-                  <span className={styles.activityAmount}>
-                    <span
-                      className={`${styles.activityStatus} ${row.status === 'paid' ? styles.positive : row.status === 'voided' || row.status === 'refunded' ? styles.negative : ''}`}
-                    >
-                      {status}
                     </span>
-                    <strong>{rupiah(row.grand_total)}</strong>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className={styles.activityStatusCell}>
+                      <span
+                        className={`${styles.activityStatus} ${row.status === 'paid' ? styles.positive : row.status === 'open' || row.status === 'voided' || row.status === 'refunded' ? styles.negative : styles.neutral}`}
+                      >
+                        {status}
+                      </span>
+                    </span>
+                    <span className={styles.activityAmount}>
+                      <strong>{rupiah(row.grand_total)}</strong>
+                    </span>
+                    <span
+                      className={styles.activityDetailLink}
+                      aria-hidden="true"
+                    >
+                      Detail
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
         <div className={styles.empty}>
           <p>Belum ada pesanan yang tercatat.</p>
@@ -139,6 +163,7 @@ function ActivityDetail({
   return (
     <Modal
       title="Detail pesanan"
+      mobileMode="fullscreen"
       onClose={onClose}
       className={styles.activityDialog}
     >

@@ -71,9 +71,9 @@ describe('feedback terpusat popup dialog', () => {
     expect(back.defaultPrevented).toBe(true);
     expect(document.body.textContent).not.toContain('Satu');
     expect(document.body.textContent).toContain('Dua');
-    expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(document.body.querySelectorAll('dialog.feedbackPopupDialog')).toHaveLength(1);
     await act(async () => button('Mengerti').click());
-    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.querySelector('dialog.feedbackPopupDialog')).toBeNull();
   });
 
   it('membuang hasil konfirmasi lama setelah akun atau outlet berganti', async () => {

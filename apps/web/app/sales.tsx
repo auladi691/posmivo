@@ -6,26 +6,41 @@ import {
   type Temperature,
 } from './product-temperature';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
   ChevronRight,
+  Menu,
   Minus,
+  Pencil,
   Plus,
-  ReceiptText,
   Search,
+  Tag,
 } from 'lucide-react';
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,
   type FulfillmentStatus,
   isDeliveryOrder,
   orderTypeLabel,
+  printTargetLabels,
+  type PrintTarget,
 } from '@pos/contracts';
 import { api, date, number, resolveProductImage, Row, rupiah } from './lib';
 import { ProductImage } from './product-image';
+import productCardStyles from './cashier-product-card.module.css';
+import { ActionMenu } from './action-menu';
 import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
-import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './page';
+import {
+  ConnectionStatus,
+  TopbarClock,
+  TopbarDownloadButton,
+  downloadCsvFile,
+  useTopbarActions,
+} from './workspace-header';
+import { ShiftActionModal, type ShiftModalMode } from './shift-control';
 import { SummaryCard } from './summary-card';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
@@ -53,7 +68,11 @@ import {
 import { PaymentForm } from './payment-form';
 import { paymentLabels, paymentSourceLabel } from './payment-options';
 import { buildPrintUrl } from './print-flow';
-import { DirectPrintControl, PaymentReceiptActions } from './direct-print';
+import {
+  DirectPrintControl,
+  PaymentReceiptActions,
+  useDirectPrint,
+} from './direct-print';
 import { paymentGroups } from './payment-receipts';
 import {
   offlineQueueKey,
@@ -99,8 +118,7 @@ function TableDiscount({
       onClose={onClose}
     >
       <p className="muted">
-        Subtotal {rupiah(order.subtotal)}. Diskon mengganti diskon tagihan saat
-        ini. Pajak dan layanan dihitung ulang.
+        Subtotal {rupiah(order.subtotal)}. Pajak & layanan ikut dihitung ulang.
       </p>
       <Form
         submit={async (data) => {
@@ -215,14 +233,15 @@ function TableDiscount({
   );
 }
 
-export function Cashier() {
+export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const { confirm, notify } = useFeedback();
-  const { data, error } = useData('/catalog?sellable=true', 15000);
+  const { send: sendDirectPrint, busy: directPrintBusy } = useDirectPrint();
+  const { data, error } = useData('/catalog?sellable=true', isActive ? 15000 : 0);
   const {
     data: tableData,
     error: tableError,
     reload: reloadTables,
-  } = useData('/table-orders', 10000);
+  } = useData('/table-orders', isActive ? 10000 : 0);
   const {
     me,
     has,
@@ -232,6 +251,9 @@ export function Cashier() {
     offlineQueue,
     refreshOfflineQueue,
     syncOfflineQueue,
+    openNavigation,
+    navigationExpanded,
+    shiftControl,
   } = useApp();
   const isWaiter = me.user.role === 'waiter';
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
@@ -240,7 +262,6 @@ export function Cashier() {
   const offlineKey = offlineQueueKey(me.user.sub, me.user.outletId);
   const queuedOrders = readOfflineOrders(offlineKey);
   const [cart, setCart] = useState<Row[]>([]),
-    [ready, setReady] = useState(false),
     [category, setCategory] = useState(''),
     [search, setSearch] = useState(''),
     [optionProduct, setOptionProduct] = useState<Row | null>(null),
@@ -272,11 +293,28 @@ export function Cashier() {
   const paying = useRef(false);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
+  const cartCheckoutRef = useRef<HTMLDivElement>(null);
   const menuTab = useRef<HTMLButtonElement>(null);
+  const [cartCheckoutInView, setCartCheckoutInView] = useState(false);
   const [categoryEdges, setCategoryEdges] = useState({
     start: true,
     end: true,
   });
+  useEffect(() => {
+    const target = cartCheckoutRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setCartCheckoutInView(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setCartCheckoutInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [cart.length]);
   useEffect(() => {
     const list = categoryList.current;
     if (!list) return;
@@ -306,6 +344,7 @@ export function Cashier() {
       list.removeEventListener('scroll', update);
     };
   }, [data?.categories.length]);
+  const draftReady = useRef(false);
   useEffect(() => {
     try {
       let draft = readCashierDraft(localStorage, draftStorage);
@@ -353,10 +392,10 @@ export function Cashier() {
         'Draft belum dapat dipulihkan. Periksa pesanan sebelum membuat pembayaran baru.',
       );
     }
-    setReady(true);
+    draftReady.current = true;
   }, [storage, pendingStorage, draftStorage]);
   useEffect(() => {
-    if (!ready) return;
+    if (!draftReady.current) return;
     try {
       saveCashierDraft(localStorage, draftStorage, {
         cart,
@@ -389,7 +428,6 @@ export function Cashier() {
     discountPresetId,
     manualDiscountOverride,
     note,
-    ready,
     draftStorage,
   ]);
   const items = cart.map((c) => ({
@@ -1042,7 +1080,7 @@ export function Cashier() {
     }
   }
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <h1 className="srOnly">
         {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
       </h1>
@@ -1126,6 +1164,33 @@ export function Cashier() {
       )}
       <div className={`posLayout ${billStyles.workspace}`}>
         <div className={billStyles.browse}>
+          <header className="topbar cashierTopbar">
+            <div className="topbarStart">
+              {openNavigation && (
+                <button
+                  type="button"
+                  className="navigationToggle"
+                  aria-label="Buka menu"
+                  aria-controls="drawer-navigation"
+                  aria-expanded={Boolean(navigationExpanded)}
+                  onClick={openNavigation}
+                >
+                  <Menu aria-hidden="true" />
+                </button>
+              )}
+              <div className="cashierClockGroup">
+                <TopbarClock showTime withSeparator iconPosition="left" />
+              </div>
+            </div>
+            <div className="topbarMeta">
+              <ConnectionStatus
+                online={online}
+                queue={offlineQueue}
+                hideWhenHealthy
+              />
+              {shiftControl}
+            </div>
+          </header>
           <div
             className={billStyles.switcher}
             role="group"
@@ -1225,6 +1290,11 @@ export function Cashier() {
                 aria-hidden="true"
               />
               <input
+                type="search"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="search"
                 aria-label="Cari produk kasir"
                 placeholder="Cari menu yang ingin dipesan…"
                 value={search}
@@ -1236,10 +1306,11 @@ export function Cashier() {
                 Memuat menu yang siap dijual…
               </p>
             )}
-            <div className="productGrid">
-              {visibleProducts.map((p: Row) => (
+            <div className={`productGrid ${productCardStyles.grid}`}>
+              {visibleProducts.map((p: Row, index: number) => (
                 <button
-                  className="product"
+                  className={`product ${productCardStyles.card}`}
+                  data-card-tone={tagFor(p.category_id)}
                   aria-label={`Tambah ${p.name}`}
                   disabled={!!pending}
                   key={p.id}
@@ -1249,23 +1320,26 @@ export function Cashier() {
                       : add(p)
                   }
                 >
-                  <ProductImage
-                    className="productImage"
-                    name={p.name}
-                    imageUrl={resolveProductImage(p.name, p.image_url)}
-                  />
-                  <strong>{p.name}</strong>
-                  <span className={`productTag ${tagFor(p.category_id)}`}>
+                  <span className={productCardStyles.category}>
                     {data?.categories.find((c: Row) => c.id === p.category_id)
                       ?.name ?? 'Menu'}
                   </span>
-                  <span className="productMeta">
-                    <span className="productPrice">
+                  <span className={productCardStyles.media}>
+                    <ProductImage
+                      className={productCardStyles.image}
+                      name={p.name}
+                      imageUrl={resolveProductImage(p.name, p.image_url)}
+                      eager={index < 24}
+                    />
+                  </span>
+                  <strong className={productCardStyles.name}>{p.name}</strong>
+                  <span className={productCardStyles.footer}>
+                    <span className={productCardStyles.price}>
                       {p.temperature_variants
                         ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
                         : rupiah(p.price)}
                     </span>
-                    <span className="productAdd" aria-hidden="true">
+                    <span className={productCardStyles.add} aria-hidden="true">
                       <Plus size={18} strokeWidth={2} />
                     </span>
                   </span>
@@ -1335,110 +1409,128 @@ export function Cashier() {
               }}
               renderDetailActions={(order, onClose) => {
                 const paidAmt = Number(order.paid_total ?? 0);
+                const billName = order.table_number
+                  ? `Meja ${order.table_number}`
+                  : order.order_number;
+                const canDiscount =
+                  can('sales.discount') && can('sales.create');
+                const canPrint = has('receipts') && can('sales.create');
+                const canCancel = can('sales.create') && paidAmt === 0;
+                const printTargets: readonly PrintTarget[] =
+                  order.printTargets ?? ['customer'];
+                const hasOverflow = canDiscount || canPrint || canCancel;
                 return (
                   <>
-                    {can('sales.create') && paidAmt === 0 && (
-                      <button
-                        type="button"
-                        className={billStyles.cancelAction}
-                        disabled={busy || !!pending}
-                        onClick={() => {
-                          onClose();
-                          confirm({
-                            title: `Batalkan tagihan ${
-                              order.table_number
-                                ? `Meja ${order.table_number}`
-                                : order.order_number
-                            }?`,
-                            description:
-                              'Semua pesanan dalam tagihan ini akan dibatalkan.',
-                            actionLabel: 'Batalkan tagihan',
-                            successMessage: 'Tagihan meja dibatalkan.',
-                            action: async () => {
-                              try {
-                                setBusy(true);
-                                await api(
-                                  `/table-orders/${order.id}/cancel`,
-                                  'POST',
-                                  {},
-                                );
-                                changed();
-                              } finally {
-                                setBusy(false);
+                    {hasOverflow && (
+                      <div className={billStyles.overflowAction}>
+                        <ActionMenu label="Lainnya" context={billName}>
+                          {canDiscount && (
+                            <button
+                              type="button"
+                              disabled={busy || !!pending || paidAmt > 0}
+                              title={
+                                paidAmt > 0
+                                  ? 'Diskon diatur sebelum pembayaran pertama'
+                                  : 'Atur diskon tagihan'
                               }
-                            },
-                          });
-                        }}
-                      >
-                        Batalkan tagihan
-                      </button>
+                              onClick={() => {
+                                onClose();
+                                setDiscountOrder(order);
+                              }}
+                            >
+                              {Number(order.discount_total) > 0
+                                ? 'Ubah diskon'
+                                : 'Diskon'}
+                            </button>
+                          )}
+                          {canPrint &&
+                            printTargets.map((target) => (
+                              <button
+                                key={target}
+                                type="button"
+                                disabled={directPrintBusy}
+                                onClick={() =>
+                                  void sendDirectPrint(order.id, target)
+                                }
+                              >
+                                Cetak{' '}
+                                {target === 'customer'
+                                  ? 'struk / tagihan'
+                                  : printTargetLabels[target].toLowerCase()}
+                              </button>
+                            ))}
+                          {canCancel && (
+                            <button
+                              type="button"
+                              className="danger"
+                              disabled={busy || !!pending}
+                              onClick={() => {
+                                onClose();
+                                confirm({
+                                  title: `Batalkan tagihan ${billName}?`,
+                                  description:
+                                    'Semua pesanan dalam tagihan ini akan dibatalkan.',
+                                  actionLabel: 'Batalkan tagihan',
+                                  successMessage: 'Tagihan meja dibatalkan.',
+                                  action: async () => {
+                                    try {
+                                      setBusy(true);
+                                      await api(
+                                        `/table-orders/${order.id}/cancel`,
+                                        'POST',
+                                        {},
+                                      );
+                                      changed();
+                                    } finally {
+                                      setBusy(false);
+                                    }
+                                  },
+                                });
+                              }}
+                            >
+                              Batalkan tagihan
+                            </button>
+                          )}
+                        </ActionMenu>
+                      </div>
                     )}
-                    {can('sales.discount') && can('sales.create') && (
-                      <button
-                        type="button"
-                        className={billStyles.discountAction}
-                        disabled={busy || !!pending || paidAmt > 0}
-                        title={
-                          paidAmt > 0
-                            ? 'Diskon diatur sebelum pembayaran pertama'
-                            : 'Atur diskon tagihan'
-                        }
-                        onClick={() => {
-                          onClose();
-                          setDiscountOrder(order);
-                        }}
-                      >
-                        {Number(order.discount_total) > 0
-                          ? 'Ubah diskon'
-                          : 'Diskon'}
-                      </button>
-                    )}
-                    {has('receipts') && can('sales.create') && (
-                      <DirectPrintControl
-                        orderId={order.id}
-                        targets={order.printTargets ?? ['customer']}
-                        label={`Pilih dokumen untuk ${
-                          order.table_number
-                            ? `Meja ${order.table_number}`
-                            : order.order_number
-                        }`}
-                      />
-                    )}
-                    {order.order_type === 'dine_in' && (
-                      <button
-                        type="button"
-                        className={billStyles.addAction}
-                        disabled={busy || !!pending}
-                        onClick={() => {
-                          onClose();
-                          setBrowseArea('menu');
-                          menuTab.current?.focus();
-                          setOrderType('dine_in');
-                          setTableNumber(order.table_number);
-                          setGuestCount(Number(order.guest_count));
-                          setCustomerName(order.customer_name ?? '');
-                          notify(
-                            `Menambah pesanan untuk Meja ${order.table_number}.`,
-                            'info',
-                          );
-                        }}
-                      >
-                        Tambah menu
-                      </button>
-                    )}
-                    {can('sales.create') && (
-                      <button
-                        type="button"
-                        className={`primary ${billStyles.payAction}`}
-                        disabled={busy || !!pending}
-                        onClick={() => {
-                          onClose();
-                          payTable(order);
-                        }}
-                      >
-                        Bayar
-                      </button>
-                    )}
+                    <div className={billStyles.primaryActionGroup}>
+                      {order.order_type === 'dine_in' && (
+                        <button
+                          type="button"
+                          className={billStyles.addAction}
+                          disabled={busy || !!pending}
+                          onClick={() => {
+                            onClose();
+                            setBrowseArea('menu');
+                            menuTab.current?.focus();
+                            setOrderType('dine_in');
+                            setTableNumber(order.table_number);
+                            setGuestCount(Number(order.guest_count));
+                            setCustomerName(order.customer_name ?? '');
+                            notify(
+                              `Menambah pesanan untuk Meja ${order.table_number}.`,
+                              'info',
+                            );
+                          }}
+                        >
+                          Tambah menu
+                        </button>
+                      )}
+                      {can('sales.create') && (
+                        <button
+                          type="button"
+                          className={`primary ${billStyles.payAction}`}
+                          disabled={busy || !!pending}
+                          onClick={() => {
+                            onClose();
+                            payTable(order);
+                          }}
+                        >
+                          Bayar
+                        </button>
+                      )}
+                    </div>
                   </>
                 );
               }}
@@ -1453,47 +1545,64 @@ export function Cashier() {
           aria-label="Pesanan saat ini"
         >
           <div className="cartHeader">
-            <span className="orderReceiptIcon" aria-hidden="true">
-              <ReceiptText size={20} strokeWidth={1.75} />
-            </span>
-            <h2>Pesanan baru</h2>
-            <span className="cartCount">
-              {cart.reduce((n, c) => n + c.quantity, 0)} item
-            </span>
+            <div className="cartHeaderIdentity">
+              <h2>{customerName.trim() || 'Nama pelanggan'}</h2>
+              <small>
+                {tableNumber
+                  ? `Meja ${tableNumber} · ${guestCount} tamu`
+                  : `${cart.reduce((n, c) => n + c.quantity, 0)} item`}
+                {note.trim() ? ` · ${note.trim()}` : ''}
+              </small>
+            </div>
+            <button
+              type="button"
+              className={`cartEditCustomer${customerName || note ? ' active' : ''}`}
+              aria-label="Pelanggan & catatan"
+              title="Pelanggan & catatan"
+              aria-haspopup="dialog"
+              disabled={!!pending}
+              onClick={() => setOrderDetailsOpen(true)}
+            >
+              <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
           </div>
-          <OrderTypePicker
-            value={orderType}
-            disabled={!!pending}
-            allowDelivery={!isWaiter}
-            onChange={(value) => {
-              setOrderType(value);
-              if (value !== 'dine_in') setTableNumber('');
-            }}
-          />
-          {orderType === 'dine_in' && (
-            <DineInPicker
-              tableNumber={tableNumber}
-              guestCount={guestCount}
-              activeTables={tableData?.orders}
-              tableError={tableError}
-              tableCount={
-                me.organization.settings.tableCount ?? defaultTableCount
-              }
-              onReloadTables={() => {
-                void reloadTables();
+          <div
+            className={`cartPickers${orderType !== 'dine_in' ? ' singlePicker' : ''}`}
+          >
+            <OrderTypePicker
+              value={orderType}
+              disabled={!!pending}
+              allowDelivery={!isWaiter}
+              onChange={(value) => {
+                setOrderType(value);
+                if (value !== 'dine_in') setTableNumber('');
               }}
-              disabled={!!pending || busy}
-              onTableChange={(table, existingGuests, existingCustomerName) => {
-                setTableNumber(table);
-                if (existingGuests !== undefined) {
-                  setGuestCount(Number(existingGuests));
-                  setCustomerName(existingCustomerName ?? '');
-                }
-                setMessage('');
-              }}
-              onGuestChange={setGuestCount}
             />
-          )}
+            {orderType === 'dine_in' && (
+              <DineInPicker
+                tableNumber={tableNumber}
+                guestCount={guestCount}
+                activeTables={tableData?.orders}
+                tableError={tableError}
+                tableCount={
+                  me.organization.settings.tableCount ?? defaultTableCount
+                }
+                onReloadTables={() => {
+                  void reloadTables();
+                }}
+                disabled={!!pending || busy}
+                onTableChange={(table, existingGuests, existingCustomerName) => {
+                  setTableNumber(table);
+                  if (existingGuests !== undefined) {
+                    setGuestCount(Number(existingGuests));
+                    setCustomerName(existingCustomerName ?? '');
+                  }
+                  setMessage('');
+                }}
+                onGuestChange={setGuestCount}
+              />
+            )}
+          </div>
           <div
             className="cartLines"
             role="region"
@@ -1506,142 +1615,148 @@ export function Cashier() {
               </Empty>
             ) : (
               <AnimatePresence initial={false}>
-                {cart.map((c) => (
-                  <motion.div
-                    className="cartLine"
-                    key={c.key}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: -8 }}
-                    transition={{
-                      duration: 0.18,
-                      ease: [0.22, 0.61, 0.36, 1],
-                    }}
-                  >
-                    <ProductImage
-                      className="cartThumbnail"
-                      name={c.product.name}
-                      imageUrl={resolveProductImage(
-                        c.product.name,
-                        c.product.image_url,
-                      )}
-                    />
-                    <div className="cartLineInfo">
-                      <div className="cartLineTitle">
-                        <strong>{c.product.name}</strong>
-                        <strong>
-                          {rupiah(
-                            (Number(c.product.price) +
-                              c.options.reduce(
-                                (sum: number, o: Row) => sum + Number(o.price),
-                                0,
-                              )) *
-                              c.quantity,
+                {cart.map((c) => {
+                  const unitPrice =
+                    Number(c.product.price) +
+                    c.options.reduce(
+                      (sum: number, o: Row) => sum + Number(o.price),
+                      0,
+                    );
+                  return (
+                    <motion.div
+                      className="cartLine"
+                      key={c.key}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, x: -8 }}
+                      transition={{
+                        duration: 0.18,
+                        ease: [0.22, 0.61, 0.36, 1],
+                      }}
+                    >
+                      <span className="cartThumbWell">
+                        <ProductImage
+                          className="cartThumbnail"
+                          name={c.product.name}
+                          imageUrl={resolveProductImage(
+                            c.product.name,
+                            c.product.image_url,
                           )}
-                        </strong>
-                      </div>
-                      {c.quantity > 1 && (
-                        <small>
-                          {rupiah(
-                            Number(c.product.price) +
-                              c.options.reduce(
-                                (s: number, o: Row) => s + Number(o.price),
-                                0,
-                              ),
-                          )}{' '}
-                          / porsi
-                        </small>
-                      )}
-                      {c.options.length > 0 && (
-                        <small>
-                          {c.options.map((o: Row) => o.name).join(', ')}
-                        </small>
-                      )}
-                      {c.note && (
-                        <small className="cartItemNote">{c.note}</small>
-                      )}
-                      <div className="cartLineActions">
-                        <div className="quantity">
-                          <button
-                            aria-label={`Kurangi ${c.product.name}`}
-                            disabled={!!pending}
-                            onClick={() =>
-                              setCart(
-                                cart.flatMap((x) =>
-                                  x.key === c.key
-                                    ? x.quantity > 1
-                                      ? [{ ...x, quantity: x.quantity - 1 }]
-                                      : []
-                                    : [x],
-                                ),
-                              )
-                            }
-                          >
-                            <Minus
-                              size={16}
-                              strokeWidth={2}
-                              aria-hidden="true"
-                            />
-                          </button>
-                          <span>{c.quantity}</span>
-                          <button
-                            aria-label={`Tambah ${c.product.name}`}
-                            disabled={!!pending}
-                            onClick={() =>
-                              setCart(
-                                cart.map((x) =>
-                                  x.key === c.key
-                                    ? { ...x, quantity: x.quantity + 1 }
-                                    : x,
-                                ),
-                              )
-                            }
-                          >
-                            <Plus
-                              size={16}
-                              strokeWidth={2}
-                              aria-hidden="true"
-                            />
-                          </button>
+                        />
+                      </span>
+                      <div className="cartLineInfo">
+                        <div className="cartLineTitle">
+                          <strong>{c.product.name}</strong>
+                          <strong>{rupiah(unitPrice * c.quantity)}</strong>
                         </div>
-                        <button
-                          className="itemNoteButton"
-                          aria-label={`Catatan ${c.product.name}`}
-                          disabled={!!pending || busy}
-                          onClick={() => setNoteItem(c)}
-                        >
-                          {c.note ? 'Edit catatan' : 'Catatan'}
-                        </button>
+                        <small>{rupiah(unitPrice)}</small>
+                        {c.options.length > 0 && (
+                          <small>
+                            {c.options.map((o: Row) => o.name).join(', ')}
+                          </small>
+                        )}
+                        {c.note && (
+                          <small className="cartItemNote">{c.note}</small>
+                        )}
+                        <div className="cartLineActions">
+                          <button
+                            className={`itemNoteButton${c.note ? ' hasNote' : ''}`}
+                            aria-label={`Catatan ${c.product.name}`}
+                            title={c.note ? `Catatan: ${c.note}` : 'Tambah catatan'}
+                            disabled={!!pending || busy}
+                            onClick={() => setNoteItem(c)}
+                          >
+                            <Pencil size={14} strokeWidth={1.9} aria-hidden="true" />
+                          </button>
+                          <div className="quantity">
+                            <button
+                              aria-label={`Kurangi ${c.product.name}`}
+                              disabled={!!pending}
+                              onClick={() =>
+                                setCart(
+                                  cart.flatMap((x) =>
+                                    x.key === c.key
+                                      ? x.quantity > 1
+                                        ? [{ ...x, quantity: x.quantity - 1 }]
+                                        : []
+                                      : [x],
+                                  ),
+                                )
+                              }
+                            >
+                              <Minus
+                                size={15}
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <span>{c.quantity}</span>
+                            <button
+                              aria-label={`Tambah ${c.product.name}`}
+                              disabled={!!pending}
+                              onClick={() =>
+                                setCart(
+                                  cart.map((x) =>
+                                    x.key === c.key
+                                      ? { ...x, quantity: x.quantity + 1 }
+                                      : x,
+                                  ),
+                                )
+                              }
+                            >
+                              <Plus
+                                size={15}
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  );
+                })}
               </AnimatePresence>
             )}
           </div>
           {cart.length > 0 && (
-            <div className="cartCheckout">
-              <div className="cartUtilityActions">
-                <button
-                  type="button"
-                  className="orderDetailsTrigger"
-                  aria-haspopup="dialog"
-                  onClick={() => setOrderDetailsOpen(true)}
-                >
-                  Pelanggan & catatan
-                  {customerName || note ? ' · terisi' : ''}
-                </button>
-                {can('sales.discount') && (
+            <div ref={cartCheckoutRef} className="cartCheckout">
+              {discount > 0 && (
+                <div className="totalLine discountLine">
+                  <span className="subtotalCaption">
+                    <span>
+                      {selectedDiscountPreset
+                        ? `${autoPresetMatch ? 'Otomatis · ' : ''}${selectedDiscountPreset.label}`
+                        : 'Diskon'}
+                    </span>
+                  </span>
+                  <strong>− {rupiah(discount)}</strong>
+                </div>
+              )}
+              <div className="totalLine totalSummaryLine">
+                <span className="subtotalCaption">
+                  <strong>{discount > 0 ? 'TOTAL' : 'Subtotal'}</strong>
+                  <small>Sebelum pajak & layanan</small>
+                </span>
+                <strong>{rupiah(Math.max(0, subtotal - discount))}</strong>
+              </div>
+              {can('sales.discount') && (
+                <div className="cartUtilityActions">
                   <button
                     type="button"
-                    className="orderDetailsTrigger"
+                    className={`orderDetailsTrigger promoPill${discount > 0 ? ' active' : ''}`}
                     aria-haspopup="dialog"
                     onClick={() => setDiscountOpen(true)}
                   >
-                    Diskon{discount > 0 ? ' · aktif' : ''}
+                    <span>
+                      {discount > 0 ? `Diskon · ${rupiah(discount)}` : 'Tambah promo'}
+                    </span>
+                    <span className="promoPillIcon" aria-hidden="true">
+                      <Tag size={14} strokeWidth={1.9} />
+                    </span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
               {orderDetailsOpen && (
                 <Modal
                   title="Detail pesanan"
@@ -1724,25 +1839,6 @@ export function Cashier() {
                   </div>
                 </Modal>
               )}
-              {discount > 0 && (
-                <div className="totalLine discountLine">
-                  <span className="subtotalCaption">
-                    <span>
-                      {selectedDiscountPreset
-                        ? `${autoPresetMatch ? 'Otomatis · ' : ''}${selectedDiscountPreset.label}`
-                        : 'Diskon'}
-                    </span>
-                  </span>
-                  <strong>− {rupiah(discount)}</strong>
-                </div>
-              )}
-              <div className="totalLine">
-                <span className="subtotalCaption">
-                  <span>{discount > 0 ? 'Subtotal bersih' : 'Subtotal'}</span>
-                  <small>Sebelum pajak & layanan</small>
-                </span>
-                <strong>{rupiah(Math.max(0, subtotal - discount))}</strong>
-              </div>
               <button
                 className="primary full"
                 disabled={busy || !cart.length || !!discountError}
@@ -1770,20 +1866,34 @@ export function Cashier() {
           )}
           {!cart.length && (
             <div className="cartCheckout">
-              <div className="totalLine">
+              <div className="totalLine totalSummaryLine">
                 <span className="subtotalCaption">
-                  <span>Subtotal</span>
+                  <strong>TOTAL</strong>
                   <small>Sebelum pajak & layanan</small>
                 </span>
                 <strong>{rupiah(0)}</strong>
               </div>
+              {can('sales.discount') && (
+                <div className="cartUtilityActions">
+                  <button
+                    type="button"
+                    className="orderDetailsTrigger promoPill"
+                    disabled
+                  >
+                    <span>Tambah promo</span>
+                    <span className="promoPillIcon" aria-hidden="true">
+                      <Tag size={14} strokeWidth={1.9} />
+                    </span>
+                  </button>
+                </div>
+              )}
               <button className="primary full" disabled>
                 Pilih menu terlebih dahulu
               </button>
             </div>
           )}
         </aside>
-        {cart.length > 0 && (
+        {isActive && cart.length > 0 && !cartCheckoutInView && (
           <div className="mobileCartBar">
             <span>
               <strong>{rupiah(subtotal)}</strong>
@@ -1848,7 +1958,7 @@ export function Cashier() {
           onClose={() => setNoteItem(null)}
         >
           <p className="muted">
-            Berlaku untuk {noteItem.quantity} porsi pada baris menu ini.
+            Berlaku untuk {noteItem.quantity} porsi pada baris ini.
           </p>
           <Form
             label="Simpan catatan"
@@ -1915,6 +2025,9 @@ export function Cashier() {
                   ? 'Periksa pesanan online'
                   : 'Terima pembayaran'
           }
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
+          locked={busy}
           className={
             pending
               ? 'paymentDialog pendingDialog'
@@ -2090,12 +2203,11 @@ export function Cashier() {
                       {orderTypeLabel(tablePayment?.order_type ?? orderType)}
                     </h3>
                     <p className="muted">
-                      Pastikan pesanan sudah diterima di aplikasi merchant.
-                      Harga mengikuti menu biasa.
+                      Pastikan pesanan sudah masuk di aplikasi mitra. Harga
+                      mengikuti menu biasa.
                     </p>
                     <p>
-                      Pembayaran melalui mitra dicatat terpisah dari uang tunai
-                      laci.
+                      Dana mitra dicatat terpisah dari kas tunai laci.
                     </p>
                     <button
                       className="primary full"
@@ -2165,7 +2277,7 @@ export function Cashier() {
           )}
         </Modal>
       )}
-    </MotionConfig>
+    </>
   );
 }
 export function Orders() {
@@ -2268,6 +2380,7 @@ export function Orders() {
         )}
     </div>
   );
+  const topbarActionsEl = useTopbarActions();
   async function openDetail(order: Row) {
     setDetail(order);
     setDetailData(null);
@@ -2278,16 +2391,30 @@ export function Orders() {
       setDetailError((e as Error).message);
     }
   }
+  const exportOrders = () => {
+    downloadCsvFile(
+      'pesanan.csv',
+      ['Nomor', 'Pelanggan', 'Tipe', 'Meja', 'Status', 'Total', 'Waktu'],
+      visibleOrders.map((o) => [
+        String(o.order_number ?? ''),
+        String(o.customer_name || 'Tanpa nama'),
+        String(orderTypeLabel(o.order_type)),
+        String(o.table_number || '-'),
+        String(o.status ?? ''),
+        Number(o.grand_total ?? 0),
+        String(o.created_at ?? ''),
+      ]),
+    );
+  };
   return (
     <>
-      <Heading
-        title="Pesanan"
-        description={
-          operational
-            ? 'Pantau pesanan dan konfirmasikan setiap tahap pelayanan.'
-            : 'Pantau pesanan, pembayaran, dan penyerahan ke pelanggan.'
-        }
-      />
+      {topbarActionsEl &&
+        !operational &&
+        data &&
+        createPortal(
+          <TopbarDownloadButton label="Unduh" onClick={exportOrders} />,
+          topbarActionsEl,
+        )}
       <ErrorLine error={error || message} />
       <div className="statusFilter" role="group" aria-label="Filter status pesanan">
         {[
@@ -2307,11 +2434,6 @@ export function Orders() {
           </button>
         ))}
       </div>
-      <p className="footnote orderWorkflowHint">
-        {me.user.role === 'waiter'
-          ? 'Staf menyiapkan pesanan. Konfirmasikan Selesai setelah pesanan diterima pelanggan.'
-          : 'Staf menyiapkan pesanan dan menandai siap. Kasir atau pelayan mengonfirmasi penyerahan. Pesanan meja dapat diproses sebelum pembayaran.'}
-      </p>
       {operational ? (
         !data && !error ? (
           <p role="status">Memuat pesanan…</p>
@@ -2431,6 +2553,7 @@ export function Orders() {
       {detail && (
         <Modal
           title={`Detail ${detail.order_number}`}
+          mobileMode="fullscreen"
           onClose={() => {
             setDetail(null);
             setDetailData(null);
@@ -2515,7 +2638,7 @@ export function Orders() {
                 )}
                 {detailData.materialStatus === 'hidden' ? (
                   <p className="muted">
-                    Anda tidak memiliki izin untuk melihat penggunaan bahan.
+                    Akunmu belum punya izin buat lihat pemakaian bahan.
                   </p>
                 ) : (
                   <>
@@ -2622,11 +2745,13 @@ export function Orders() {
       {selected && (
         <Modal
           title={`Koreksi ${selected.order_number}`}
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
           onClose={() => setSelected(null)}
         >
           <p className="muted">
-            Tindakan ini hanya mencatat koreksi transaksi. Kasir harus
-            mengembalikan uang kepada pelanggan secara terpisah, termasuk QRIS.
+            Ini hanya mencatat koreksi transaksi. Pengembalian dana (termasuk
+            QRIS) tetap diproses terpisah ke pelanggan, ya.
           </p>
           <Form
             label="Catat koreksi transaksi"
@@ -2714,7 +2839,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
               : ' · Sedang berjalan'}
           </p>
         </div>
-        <button type="button" className="printActions" onClick={print}>
+        <button type="button" className="primary printReportBtn" onClick={print}>
           Cetak rekap
         </button>
       </div>
@@ -2822,7 +2947,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
           <div>
             <h3>Sumber pembayaran</h3>
             <p className="muted">
-              Dana dipisahkan per akun tujuan, termasuk QRIS dan EDC.
+              Dipisahkan per akun tujuan, termasuk QRIS dan EDC.
             </p>
           </div>
         </div>
@@ -2885,7 +3010,12 @@ function ShiftDetail({
   onClose: () => void;
 }) {
   return (
-    <Modal title="Detail shift" className="shiftDetailModal" onClose={onClose}>
+    <Modal
+      title="Detail shift"
+      mobileMode="fullscreen"
+      className="shiftDetailModal"
+      onClose={onClose}
+    >
       <ShiftReportView shiftId={shiftId} />
     </Modal>
   );
@@ -2906,69 +3036,68 @@ export function Shifts() {
   };
   return (
     <>
-      <Heading
-        title="Shift & kas"
-        description="Satu shift aktif dipakai bersama oleh kasir di outlet ini. Saat selesai, hitung uang di laci lalu tutup shift."
-      >
-        {active ? (
-          <>
-            <button
-              onClick={() => {
-                setModalShift(active);
-                setModal('cash');
-              }}
-            >
-              Kas masuk / keluar
-            </button>
-            <button
-              className="primary"
-              onClick={() => {
-                setModalShift(active);
-                setModal('close');
-              }}
-            >
-              Tutup shift
-            </button>
-          </>
-        ) : (
-          has('shifts') && (
-            <button className="primary" onClick={() => setModal('open')}>
-              Buka shift
-            </button>
-          )
-        )}
-      </Heading>
       <ErrorLine error={error} />
+      <div className="pageToolbarRow">
+        <div
+          className="tabs statusFilter shiftTabs"
+          role="group"
+          aria-label="Tampilan shift"
+        >
+          <button
+            type="button"
+            aria-pressed={view === 'current'}
+            className={view === 'current' ? 'selected' : ''}
+            onClick={() => setView('current')}
+          >
+            Shift saat ini
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'history'}
+            className={view === 'history' ? 'selected' : ''}
+            onClick={() => setView('history')}
+          >
+            Riwayat shift
+          </button>
+        </div>
+        {(active || has('shifts')) && (
+          <div className="headingActions">
+            {active ? (
+              <>
+                <button
+                  onClick={() => {
+                    setModalShift(active);
+                    setModal('cash');
+                  }}
+                >
+                  Kas masuk / keluar
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setModalShift(active);
+                    setModal('close');
+                  }}
+                >
+                  Tutup shift
+                </button>
+              </>
+            ) : (
+              <button className="primary" onClick={() => setModal('open')}>
+                Buka shift
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       {active && shiftOpenedOnEarlierDay(active.opened_at) && (
         <div className="shiftAgeNotice">
           <Notice tone="info">
-            Shift dibuka {date(active.opened_at)} dan belum ditutup. Periksa
-            kas, lalu tutup jika pelayanan shift ini sudah selesai.
+            Shift dibuka {date(active.opened_at)} dan belum ditutup. Cek kas
+            sebelum tutup shift, ya.
           </Notice>
         </div>
       )}
-      <div
-        className="tabs shiftTabs"
-        role="tablist"
-        aria-label="Tampilan shift"
-      >
-        <button
-          role="tab"
-          aria-selected={view === 'current'}
-          className={view === 'current' ? 'selected' : ''}
-          onClick={() => setView('current')}
-        >
-          Shift saat ini
-        </button>
-        <button
-          role="tab"
-          aria-selected={view === 'history'}
-          className={view === 'history' ? 'selected' : ''}
-          onClick={() => setView('history')}
-        >
-          Riwayat shift
-        </button>
-      </div>
       {view === 'current' ? (
         active ? (
           <section className="shiftCurrentPanel">
@@ -2995,7 +3124,7 @@ export function Shifts() {
             <div>
               <h2>Riwayat shift</h2>
               <p className="muted">
-                Pilih shift untuk melihat kas, produk, dan sumber dana.
+                Pilih shift untuk lihat rekap kas, produk, dan sumber dana.
               </p>
             </div>
           </div>
@@ -3017,7 +3146,11 @@ export function Shifts() {
               {
                 label: 'Tindakan',
                 render: (s) => (
-                  <button onClick={() => setSelectedShiftId(s.id)}>
+                  <button
+                    type="button"
+                    className="tableActionLink"
+                    onClick={() => setSelectedShiftId(s.id)}
+                  >
                     Lihat detail
                   </button>
                 ),
@@ -3027,95 +3160,12 @@ export function Shifts() {
         </section>
       )}
       {modal && (
-        <Modal
-          title={
-            modal === 'open'
-              ? 'Buka shift'
-              : modal === 'cash'
-                ? 'Catat kas masuk atau keluar'
-                : 'Tutup shift'
-          }
+        <ShiftActionModal
+          mode={modal as Exclude<ShiftModalMode, ''>}
+          shift={modalShift}
           onClose={() => setModal('')}
-        >
-          <Form
-            onDone={done}
-            label={
-              modal === 'close'
-                ? 'Tutup shift'
-                : modal === 'open'
-                  ? 'Buka shift'
-                  : 'Simpan pergerakan kas'
-            }
-            submit={(d) =>
-              api(
-                modal === 'open'
-                  ? '/shifts'
-                  : `/shifts/${modalShift!.id}/${modal === 'close' ? 'close' : 'cash'}`,
-                'POST',
-                Object.fromEntries(
-                  Object.entries(d).map(([k, v]) => [
-                    k,
-                    ['openingCash', 'closingCash', 'amount'].includes(k)
-                      ? Number(v) *
-                        (k === 'amount' && d.direction === 'out' ? -1 : 1)
-                      : v,
-                  ]),
-                ),
-              )
-            }
-          >
-            {modal === 'open' ? (
-              <CurrencyField
-                label="Kas awal laci (Rp)"
-                name="openingCash"
-                min={0}
-              />
-            ) : modal === 'cash' ? (
-              <>
-                <Field
-                  label="Jenis pergerakan kas"
-                  name="direction"
-                  value="in"
-                  options={[
-                    { value: 'in', label: 'Kas masuk' },
-                    { value: 'out', label: 'Kas keluar' },
-                  ]}
-                />
-                <CurrencyField label="Nominal (Rp)" name="amount" min={1} />
-                <Field label="Alasan" name="reason" />
-              </>
-            ) : (
-              <>
-                {Number(modalShift?.pending_tabs) > 0 && (
-                  <Notice tone="info">
-                    Ada {modalShift!.pending_tabs} tagihan dengan pembayaran
-                    sebagian. Lunasi di Kasir sebelum menutup shift.
-                  </Notice>
-                )}
-                <p className="muted">
-                  Hitung uang di laci. Saldo seharusnya{' '}
-                  {rupiah(
-                    Number(modalShift!.opening_cash) +
-                      Number(modalShift!.cash_sales) +
-                      Number(modalShift!.cash_movements),
-                  )}
-                  .
-                </p>
-                <CurrencyField
-                  label="Kas aktual di laci (Rp)"
-                  name="closingCash"
-                  min={0}
-                />
-                <Field
-                  label="Catatan penutupan"
-                  name="note"
-                  type="textarea"
-                  required={false}
-                />
-              </>
-            )}
-          </Form>
-        </Modal>
+          onDone={done}
+        />
       )}
       {selectedShiftId && (
         <ShiftDetail

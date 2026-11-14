@@ -15,11 +15,20 @@
   padding: 10px 16px;
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-full);
-  background: var(--white);
+  background: var(--color-background-surface);
   background-image: none;
-  color: var(--ink);
+  color: var(--color-text-primary);
   text-align: left;
   font-size: var(--text-body);
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover:not(:disabled) {
+    background: var(--color-background-workspace);
+    border-color: var(--color-border-control);
+  }
 }
 .trigger > span {
   overflow: hidden;
@@ -30,11 +39,7 @@
 .trigger > svg {
   width: 18px;
   height: 18px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--color-text-secondary);
   flex: none;
 }
 .trigger[aria-invalid='true'] {
@@ -58,10 +63,10 @@
   inset: auto;
   margin: 0;
   padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--white);
-  box-shadow: var(--shadow-float);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-background-popover);
+  box-shadow: none;
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 1000;
@@ -90,10 +95,69 @@
   background: var(--primary-soft);
   color: var(--primary-deep);
 }
+@media (hover: hover) and (pointer: fine) {
+  .options button:hover:not(:disabled) {
+    background: var(--color-background-well);
+  }
+}
 .options button:focus-visible {
   outline-offset: -3px;
 }
 .options button:active:not(:disabled),
 .trigger:active:not(:disabled) {
   transform: none;
+}
+.sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(68dvh, var(--visual-viewport-height, 68dvh));
+  border-radius: 22px 22px 0 0;
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: none;
+}
+.sheet::backdrop {
+  background: rgb(17 17 17 / 32%);
+}
+.sheetHeader {
+  display: grid;
+  gap: 8px;
+  padding: 2px 2px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.sheetHandle {
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  opacity: 0.45;
+}
+.sheetHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheetTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.sheetClose {
+  flex: none;
+  width: auto !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+  border-radius: var(--radius-full) !important;
+  background: var(--color-background-well) !important;
+  color: var(--color-text-secondary) !important;
+  font-size: 13px !important;
+}
+.sheet button[role='option'] {
+  min-height: 48px;
+  font-size: 15px;
+  padding: 10px 14px;
 }

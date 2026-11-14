@@ -14,6 +14,7 @@ import { applyOperationalReset } from './operational-reset';
 import {
   api,
   date,
+  resolveProductImage,
   Row,
   rupiah,
   setReauthenticationHandler,
@@ -32,29 +33,57 @@ import { brandTheme, applyBrandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
+import { createPortal } from 'react-dom';
 import {
   AccountControl,
   ConnectionStatus,
   TopbarClock,
+  TopbarDownloadButton,
+  downloadCsvFile,
+  useTopbarActions,
 } from './workspace-header';
 import {
+  ShiftActionModal,
+  ShiftStatusPill,
+  type ShiftModalMode,
+} from './shift-control';
+import { MotionConfig } from 'motion/react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Banknote,
+  Bell,
+  BellOff,
+  BellRing,
   BookOpen,
   ChartColumn,
+  CheckCircle2,
   Clock,
+  FileText,
   History,
+  Hourglass,
   LayoutDashboard,
   LogOut,
   Menu,
+  MoreHorizontal,
   Package,
+  PanelLeftClose,
+  PlayCircle,
+  Printer,
   ReceiptText,
+  RotateCcw,
   Settings as SettingsIcon,
   ShoppingBag,
   Users,
+  Volume2,
+  VolumeX,
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { useOverlayBack } from '../lib/overlay-back';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
+import { Cashier, Orders, Shifts } from './sales';
 import {
   dashboardPeriodKey,
   dashboardPeriodStorage,
@@ -85,15 +114,6 @@ const Inventory = dynamic(
   () => import('./inventory').then((mod) => mod.Inventory),
   { loading: PageLoading },
 );
-const Cashier = dynamic(() => import('./sales').then((mod) => mod.Cashier), {
-  loading: PageLoading,
-});
-const Orders = dynamic(() => import('./sales').then((mod) => mod.Orders), {
-  loading: PageLoading,
-});
-const Shifts = dynamic(() => import('./sales').then((mod) => mod.Shifts), {
-  loading: PageLoading,
-});
 const Audit = dynamic(() => import('./settings').then((mod) => mod.Audit), {
   loading: PageLoading,
 });
@@ -185,11 +205,31 @@ function prepareOperationalContext(context: Row) {
 }
 
 function preloadTab(tab: string) {
-  if (['cashier', 'orders', 'shifts'].includes(tab)) void import('./sales');
   if (tab === 'catalog') void import('./stock');
   if (tab === 'inventory') void import('./inventory');
   if (['reports', 'team', 'settings', 'audit'].includes(tab))
     void import('./settings');
+}
+
+const prewarmedCatalogUrls = new Set<string>();
+
+function prewarmProductImages(products: unknown) {
+  if (typeof Image === 'undefined' || !Array.isArray(products)) return;
+  let warmed = 0;
+  for (const product of products) {
+    if (warmed >= 24) break;
+    if (!product || product.active === false) continue;
+    const url = resolveProductImage(
+      typeof product.name === 'string' ? product.name : undefined,
+      typeof product.image_url === 'string' ? product.image_url : null,
+    );
+    warmed++;
+    if (prewarmedCatalogUrls.has(url)) continue;
+    prewarmedCatalogUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }
 }
 
 function warmPageData(tab: string, me: Row) {
@@ -222,7 +262,12 @@ function warmPageData(tab: string, me: Row) {
     pendingRequests.set(key, request);
     void request
       .then((data) => {
-        if (generation === dataCacheGeneration) writeCachedData(key, data);
+        if (generation === dataCacheGeneration) {
+          writeCachedData(key, data);
+          if (path === '/catalog?sellable=true') {
+            prewarmProductImages(data?.products);
+          }
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -243,6 +288,9 @@ type Context = {
   offlineQueue: OfflineQueueSummary;
   refreshOfflineQueue: () => void;
   syncOfflineQueue: () => Promise<void>;
+  openNavigation?: () => void;
+  navigationExpanded?: boolean;
+  shiftControl?: ReactNode;
 };
 export const AppContext = createContext<Context>(null!);
 export const useApp = () => useContext(AppContext);
@@ -443,6 +491,39 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   settings: SettingsIcon,
   audit: History,
 };
+const navCompactLabels: Record<NavIconName, string> = {
+  dashboard: 'Ringkasan',
+  cashier: 'Kasir',
+  orders: 'Pesanan',
+  shifts: 'Shift',
+  catalog: 'Menu',
+  inventory: 'Stok',
+  reports: 'Laporan',
+  team: 'Tim',
+  settings: 'Aturan',
+  audit: 'Jejak',
+};
+function mobilePrimaryNav(
+  items: ReadonlyArray<(typeof nav)[number]>,
+  role: string,
+) {
+  const priority =
+    role === 'cashier'
+      ? ['cashier', 'orders', 'shifts', 'dashboard']
+      : role === 'waiter' || role === 'staff'
+        ? ['orders', 'cashier']
+        : ['dashboard', 'cashier', 'orders', 'shifts'];
+  const picked: Array<(typeof nav)[number]> = [];
+  for (const id of priority) {
+    const match = items.find((item) => item[0] === id);
+    if (match) picked.push(match);
+  }
+  for (const item of items) {
+    if (picked.length >= 4) break;
+    if (!picked.some((existing) => existing[0] === item[0])) picked.push(item);
+  }
+  return picked.slice(0, 4);
+}
 function NavIcon({ name }: { name: NavIconName }) {
   const Icon = navIcons[name];
   return <Icon aria-hidden="true" focusable="false" />;
@@ -464,74 +545,40 @@ function NotificationGlyph({
   category: string;
   kind: string;
 }) {
-  let path: ReactNode;
-  if (kind === 'order_new')
-    path = <path d="M7 3.5h10v17H7v-17Zm3 4h4m-4 4h4m-2 3v4m-2-2h4" />;
-  else if (kind === 'order_ready')
-    path = <path d="M4 15.5h16M6 15.5a6 6 0 0 1 12 0M12 7V5m-8 14h16" />;
-  else if (kind === 'order_served')
-    path = (
-      <path d="m7.5 12.5 3 3 6-7M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
-    );
-  else if (kind === 'payment_partial')
-    path = <path d="M4 7h16v10H4V7Zm8 0v10M7 12h2m6 0h2" />;
-  else if (kind === 'payment_paid')
-    path = (
-      <path d="M3.5 7.5h17v10h-17v-10Zm3 3a2 2 0 0 0 0 4m11-4a2 2 0 0 1 0 4M12 10v5m-1.5-4h2.25a1 1 0 0 1 0 2H11.5a1 1 0 0 0 0 2H14" />
-    );
-  else if (kind === 'stock_expiry')
-    path = (
-      <path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 2 5 4 6.5 2-1.5 4-2.5 4-6.5m-8 17c0-4 2-5 4-6.5 2 1.5 4 2.5 4 6.5" />
-    );
-  else if (kind === 'stock_low')
-    path = <path d="M12 3.5 21 20H3L12 3.5Zm0 5v5m0 3.25v.25" />;
-  else if (kind === 'print_agent_offline')
-    path = (
-      <path d="M7 8V4h10v4M6 17H4V9h16v8h-2m-11-4h10v7H7v-7Zm9-2 4 4m0-4-4 4" />
-    );
-  else if (kind === 'print_failed' || category === 'device')
-    path = <path d="M7 8V4h10v4M6 17H4V9h16v8h-2m-11-4h10v7H7v-7Zm10-2h.01" />;
-  else if (kind === 'shift.opened')
-    path = (
-      <path d="M12 4v8l4.5 2.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Zm7-2 4 2-4 2v-4Z" />
-    );
-  else if (kind === 'shift.closed')
-    path = <path d="M12 4v8l4.5 2.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z" />;
-  else if (kind === 'shift.cash_movement')
-    path = <path d="M7 7h10M7 17h10m-7-13L7 7l3 3m4 4 3 3-3 3" />;
-  else if (kind === 'sale_reversal')
-    path = <path d="M8 7H4v-4m.5 4.5A8 8 0 1 1 4 15m8-7v5l3 2" />;
-  else path = <path d="M7 4h10v16H7V4Zm3 4h4m-4 4h4m-4 4h3" />;
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {path}
-    </svg>
-  );
+  const iconProps = { size: 18, strokeWidth: 1.75, 'aria-hidden': true as const };
+  if (kind === 'order_new') return <ReceiptText {...iconProps} />;
+  if (kind === 'order_ready') return <BellRing {...iconProps} />;
+  if (kind === 'order_served') return <CheckCircle2 {...iconProps} />;
+  if (kind === 'payment_partial' || kind === 'payment_paid')
+    return <Banknote {...iconProps} />;
+  if (kind === 'stock_expiry') return <Hourglass {...iconProps} />;
+  if (kind === 'stock_low') return <AlertTriangle {...iconProps} />;
+  if (
+    kind === 'print_agent_offline' ||
+    kind === 'print_failed' ||
+    category === 'device'
+  )
+    return <Printer {...iconProps} />;
+  if (kind === 'shift.opened') return <PlayCircle {...iconProps} />;
+  if (kind === 'shift.closed') return <Clock {...iconProps} />;
+  if (kind === 'shift.cash_movement') return <ArrowLeftRight {...iconProps} />;
+  if (kind === 'sale_reversal') return <RotateCcw {...iconProps} />;
+  return <FileText {...iconProps} />;
 }
 
 function SoundIcon({ enabled }: { enabled: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M5 10v4h3l4 3V7l-4 3H5Z" />
-      {enabled ? (
-        <path d="M15 9.5a4 4 0 0 1 0 5m2-7a7 7 0 0 1 0 9" />
-      ) : (
-        <path d="m15 10 5 5m0-5-5 5" />
-      )}
-    </svg>
+  return enabled ? (
+    <Volume2 size={18} strokeWidth={1.75} aria-hidden="true" />
+  ) : (
+    <VolumeX size={18} strokeWidth={1.75} aria-hidden="true" />
   );
 }
 
 function DeviceNotificationIcon({ enabled }: { enabled: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Zm2.5 14h3" />
-      {enabled ? (
-        <path d="M10 10a2 2 0 0 1 4 0v2l1 1.5H9l1-1.5v-2Z" />
-      ) : (
-        <path d="m9.5 9.5 5 5m0-5-5 5" />
-      )}
-    </svg>
+  return enabled ? (
+    <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+  ) : (
+    <BellOff size={18} strokeWidth={1.75} aria-hidden="true" />
   );
 }
 
@@ -696,9 +743,7 @@ function NotificationCenter() {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3V9Zm4 11h4" />
-        </svg>
+        <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="notificationBadge" aria-hidden="true">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -787,9 +832,7 @@ function NotificationCenter() {
                 title="Tutup"
                 onClick={() => setOpen(false)}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m7 7 10 10M17 7 7 17" />
-                </svg>
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </header>
@@ -898,7 +941,10 @@ export default function Home() {
       conflict: 0,
       total: 0,
     }),
-    [mobileMenu, setMobileMenu] = useState(false);
+    [mobileMenu, setMobileMenu] = useState(false),
+    [sidebarCollapsed, setSidebarCollapsed] = useState(false),
+    [isDesktopWide, setIsDesktopWide] = useState(true),
+    [visitedCashier, setVisitedCashier] = useState(false);
   const activeAccent =
     me?.organization?.settings?.accentColor ?? brand?.accentColor;
   useEffect(() => {
@@ -944,6 +990,88 @@ export default function Home() {
     };
     window.addEventListener('halmit:back', back);
     return () => window.removeEventListener('halmit:back', back);
+  }, []);
+  useOverlayBack(mobileMenu, () => setMobileMenu(false));
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(
+        localStorage.getItem('halmit:sidebar-collapsed') === '1',
+      );
+    } catch {}
+  }, []);
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('halmit:sidebar-collapsed', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia('(min-width: 1200px)');
+    const syncDesktop = () => setIsDesktopWide(media.matches);
+    syncDesktop();
+    media.addEventListener('change', syncDesktop);
+    return () => media.removeEventListener('change', syncDesktop);
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    const editableFocused = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      if (el.tagName === 'TEXTAREA') return true;
+      if (el.tagName === 'INPUT') {
+        const type = (el as HTMLInputElement).type;
+        return !['checkbox', 'radio', 'range', 'file', 'button', 'submit', 'reset'].includes(type);
+      }
+      return el.isContentEditable;
+    };
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        root.style.removeProperty('--visual-viewport-height');
+        delete root.dataset.keyboardOpen;
+        return;
+      }
+      root.style.setProperty('--visual-viewport-height', `${Math.round(vv.height)}px`);
+      const shrunk =
+        window.innerHeight - vv.height > 140 ||
+        (vv.height < window.screen.height * 0.72 && editableFocused());
+      if (window.innerWidth < 1024 && shrunk && editableFocused()) {
+        root.dataset.keyboardOpen = 'true';
+      } else {
+        delete root.dataset.keyboardOpen;
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      updateViewport();
+      const target = event.target as HTMLElement | null;
+      if (window.innerWidth < 768 && target && editableFocused()) {
+        window.requestAnimationFrame(() => {
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+      }
+    };
+    const onFocusOut = () => {
+      window.setTimeout(updateViewport, 80);
+    };
+    updateViewport();
+    window.visualViewport?.addEventListener('resize', updateViewport);
+    window.addEventListener('resize', updateViewport);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      window.visualViewport?.removeEventListener('resize', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      root.style.removeProperty('--visual-viewport-height');
+      delete root.dataset.keyboardOpen;
+    };
   }, []);
   useEffect(() => {
     const dialog = navigationDialog.current;
@@ -1012,7 +1140,7 @@ export default function Home() {
     setSigningOut(true);
     authGeneration.current++;
     reauthResolve.current?.reject(
-      new Error('Anda telah keluar. Masuk kembali untuk melanjutkan.'),
+      new Error('Kamu sudah keluar. Masuk lagi untuk lanjut.'),
     );
     reauthResolve.current = null;
     setReauthOpen(false);
@@ -1054,9 +1182,9 @@ export default function Home() {
     confirm({
       title: 'Keluar dan hapus draft?',
       description:
-        'Pesanan yang belum dikirim akan dihapus. Pembayaran yang belum terkonfirmasi tetap disimpan untuk diperiksa saat akun ini masuk kembali.',
+        'Pesanan yang belum dikirim bakal dihapus, ya. Pembayaran yang belum dikonfirmasi tetap aman tersimpan.',
       actionLabel: 'Keluar',
-      successMessage: 'Anda telah keluar.',
+      successMessage: 'Kamu sudah keluar.',
       action: signOut,
     });
   };
@@ -1161,7 +1289,7 @@ export default function Home() {
         if (generation !== authGeneration.current) return;
         if ((e as Error & { status?: number }).status === 401) {
           setMe(null);
-          setError('Sesi Anda berakhir. Silakan masuk kembali.');
+          setError('Sesimu habis. Yuk masuk kembali.');
         }
       } finally {
         checking = false;
@@ -1189,6 +1317,47 @@ export default function Home() {
       (me?.user.role !== 'waiter' || n[0] === 'cashier' || n[0] === 'orders'),
   );
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
+  const canAccessCashier = accessible.some((n) => n[0] === 'cashier');
+  const keepCashierMounted =
+    Boolean(me) &&
+    canAccessCashier &&
+    (visitedCashier || active?.[0] === 'cashier');
+  useEffect(() => {
+    if (!me || !canAccessCashier) {
+      setVisitedCashier(false);
+      return;
+    }
+    if (active?.[0] === 'cashier') setVisitedCashier(true);
+  }, [me?.user.sub, me?.user.outletId, canAccessCashier, active?.[0]]);
+  useEffect(() => {
+    if (!me || !canAccessCashier || visitedCashier) return;
+    let cancelled = false;
+    const mountWarm = () => {
+      if (!cancelled) setVisitedCashier(true);
+    };
+    const idleId =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? (
+            window as unknown as {
+              requestIdleCallback: (
+                cb: () => void,
+                opts?: { timeout: number },
+              ) => number;
+            }
+          ).requestIdleCallback(mountWarm, { timeout: 1200 })
+        : undefined;
+    const timer =
+      idleId === undefined ? window.setTimeout(mountWarm, 600) : undefined;
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && 'cancelIdleCallback' in window) {
+        (
+          window as unknown as { cancelIdleCallback: (id: number) => void }
+        ).cancelIdleCallback(idleId);
+      }
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [me?.user.sub, me?.user.outletId, canAccessCashier, visitedCashier]);
   const preloadPlan = accessible
     .map((item) => item[0])
     .filter((item) => item !== active?.[0])
@@ -1218,7 +1387,14 @@ export default function Home() {
     .slice(0, 3)
     .join('|');
   useEffect(() => {
-    if (!me || !preloadPlan) return;
+    if (!me) return;
+    if (
+      me.user.permissions?.includes('sales.create') &&
+      me.user.features?.includes('sales')
+    ) {
+      warmPageData('cashier', me);
+    }
+    if (!preloadPlan) return;
     const connection = (
       navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
@@ -1235,7 +1411,7 @@ export default function Home() {
       ),
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [Boolean(me), preloadPlan]);
+  }, [Boolean(me), me?.user.sub, me?.user.outletId, preloadPlan]);
   if (!me)
     return (
       <PinLogin
@@ -1306,17 +1482,169 @@ export default function Home() {
     offlineQueue,
     refreshOfflineQueue,
     syncOfflineQueue,
+    openNavigation: () => setMobileMenu(true),
+    navigationExpanded: mobileMenu,
+    shiftControl: <ShiftHeaderControl />,
   };
+  const currentOutletName =
+    me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
+    me.organization.name;
+  const switchOutlet = async (outletId: string) => {
+    await api('/auth/switch', 'POST', { outletId });
+    await refresh();
+    setVersion((v) => v + 1);
+  };
+  const renderNavItems = (compact: boolean, closeDrawerOnClick = false) =>
+    accessible.map((n) => {
+      const fullLabel =
+        me.user.role === 'waiter' && n[0] === 'cashier' ? 'Pesanan baru' : n[1];
+      const shortLabel =
+        me.user.role === 'waiter' && n[0] === 'cashier'
+          ? 'Pesan'
+          : navCompactLabels[n[0]];
+      const isCurrent = active?.[0] === n[0];
+      return (
+        <button
+          key={n[0]}
+          type="button"
+          className={`navItem ${isCurrent ? 'active' : ''}`}
+          aria-current={isCurrent ? 'page' : undefined}
+          aria-label={compact ? fullLabel : undefined}
+          title={compact ? fullLabel : undefined}
+          onPointerEnter={() => {
+            preloadTab(n[0]);
+            warmPageData(n[0], me);
+          }}
+          onPointerDown={() => {
+            preloadTab(n[0]);
+            warmPageData(n[0], me);
+          }}
+          onFocus={() => {
+            preloadTab(n[0]);
+            warmPageData(n[0], me);
+          }}
+          onClick={() => {
+            navigateTo(n[0]);
+            if (closeDrawerOnClick) setMobileMenu(false);
+          }}
+        >
+          <span className="navIcon">
+            <NavIcon name={n[0]} />
+          </span>
+          {compact ? (
+            <>
+              <span className="navTextFull">{fullLabel}</span>
+              <span className="navTextCompact" aria-hidden="true">
+                {shortLabel}
+              </span>
+            </>
+          ) : (
+            <span>{fullLabel}</span>
+          )}
+        </button>
+      );
+    });
+  const mobilePrimary = mobilePrimaryNav(accessible, me.user.role);
+  const mobileMoreActive =
+    !!active && !mobilePrimary.some((item) => item[0] === active[0]);
   return (
     <AppContext.Provider value={context}>
-      <main
-        className={`shell ${active?.[0] === 'cashier' ? 'cashierShell' : ''}`}
+      <MotionConfig reducedMotion="user">
+        <main
+        className={`shell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${sidebarCollapsed ? 'sidebarCollapsed' : ''}`}
         style={
           brandTheme(
             me.organization.settings?.accentColor,
           ) as React.CSSProperties
         }
       >
+        <aside
+          className={`appSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
+          aria-label="Navigasi samping"
+        >
+          <div className="sidebarHeader">
+            {sidebarCollapsed || !isDesktopWide ? (
+              <button
+                type="button"
+                className="sidebarLogoExpandBtn"
+                aria-label={
+                  isDesktopWide
+                    ? 'Perluas menu samping'
+                    : 'Buka menu lengkap dan outlet'
+                }
+                title={
+                  isDesktopWide ? 'Perluas menu samping' : 'Buka menu lengkap'
+                }
+                aria-controls={!isDesktopWide ? 'drawer-navigation' : undefined}
+                aria-expanded={!isDesktopWide ? mobileMenu : undefined}
+                onClick={() => {
+                  if (isDesktopWide) {
+                    toggleSidebarCollapsed();
+                  } else {
+                    setMobileMenu(true);
+                  }
+                }}
+              >
+                <BrandLogo
+                  src={me.organization.settings?.logoUrl}
+                  name={me.organization.name}
+                  color={me.organization.settings?.accentColor}
+                />
+              </button>
+            ) : (
+              <>
+                <div className="drawerBrandInline">
+                  <BrandLogo
+                    src={me.organization.settings?.logoUrl}
+                    name={me.organization.name}
+                    color={me.organization.settings?.accentColor}
+                  />
+                  <span className="drawerOrgName">{me.organization.name}</span>
+                </div>
+                <button
+                  type="button"
+                  className="iconButton sidebarCollapseBtn"
+                  aria-label="Ciutkan menu samping"
+                  title="Ciutkan menu samping"
+                  onClick={toggleSidebarCollapsed}
+                >
+                  <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+          <div className="drawerOutletRow sidebarOutletRow">
+            <OutletPicker
+              outlets={me.outlets}
+              value={me.user.outletId}
+              onChange={switchOutlet}
+            />
+          </div>
+          <nav id="main-navigation" aria-label="Menu utama">
+            {renderNavItems(true, false)}
+          </nav>
+          <div className="drawerFooter sidebarFooter">
+            <div className="drawerUserBar">
+              <div className="drawerAccountSummary">
+                <AccountControl
+                  name={me.user.displayName}
+                  role={roleLabels[me.user.role] ?? me.user.role}
+                  outlet={currentOutletName}
+                  onSignOut={requestSignOut}
+                />
+              </div>
+              <button
+                type="button"
+                className="drawerLogoutIconBtn"
+                aria-label="Keluar"
+                title="Keluar"
+                onClick={requestSignOut}
+              >
+                <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </aside>
         <dialog
           className="navDrawer"
           ref={navigationDialog}
@@ -1330,166 +1658,185 @@ export default function Home() {
           }}
         >
           <aside className="rail">
+            <div className="drawerSheetHandle" aria-hidden="true" />
             <div className="drawerHeading">
-              <div className="wordmark">
+              <div className="drawerBrandInline">
                 <BrandLogo
                   src={me.organization.settings?.logoUrl}
                   name={me.organization.name}
                   color={me.organization.settings?.accentColor}
                 />
-                <span>
-                  {me.organization.name}
-                  <small>Ruang kerja tim</small>
-                </span>
+                <span className="drawerOrgName">{me.organization.name}</span>
               </div>
               <button
                 type="button"
-                className="iconButton"
+                className="iconButton drawerCloseButton"
                 aria-label="Tutup menu"
                 onClick={() => setMobileMenu(false)}
               >
                 <X aria-hidden="true" />
               </button>
             </div>
-            <OutletPicker
-              outlets={me.outlets}
-              value={me.user.outletId}
-              onChange={async (outletId) => {
-                await api('/auth/switch', 'POST', {
-                  outletId,
-                });
-                await refresh();
-                setVersion((v) => v + 1);
-              }}
-            />
-            <nav id="main-navigation" aria-label="Menu utama">
-              {accessible.map((n) => (
-                <button
-                  key={n[0]}
-                  className={`navItem ${active?.[0] === n[0] ? 'active' : ''}`}
-                  aria-current={active?.[0] === n[0] ? 'page' : undefined}
-                  onPointerEnter={() => {
-                    preloadTab(n[0]);
-                    warmPageData(n[0], me);
-                  }}
-                  onPointerDown={() => {
-                    preloadTab(n[0]);
-                    warmPageData(n[0], me);
-                  }}
-                  onFocus={() => {
-                    preloadTab(n[0]);
-                    warmPageData(n[0], me);
-                  }}
-                  onClick={() => {
-                    navigateTo(n[0]);
-                    setMobileMenu(false);
-                  }}
-                >
-                  <span className="navIcon">
-                    <NavIcon name={n[0]} />
-                  </span>
-                  <span>
-                    {me.user.role === 'waiter' && n[0] === 'cashier'
-                      ? 'Pesanan baru'
-                      : n[1]}
-                  </span>
-                </button>
-              ))}
+            <div className="drawerOutletRow">
+              <OutletPicker
+                outlets={me.outlets}
+                value={me.user.outletId}
+                onChange={switchOutlet}
+              />
+            </div>
+            <nav id="drawer-navigation" aria-label="Semua menu">
+              {renderNavItems(false, true)}
             </nav>
-            <div className="identity">
-              <span className="avatar">
-                {me.user.displayName.slice(0, 1).toUpperCase()}
-              </span>
-              <span>
-                {me.user.displayName}
-                <small>{roleLabels[me.user.role] ?? me.user.role}</small>
-              </span>
-              <button
-                className="logout"
-                aria-label="Keluar"
-                title="Keluar"
-                onClick={requestSignOut}
-              >
-                <LogOut aria-hidden="true" />
-              </button>
+            <div className="drawerFooter">
+              <div className="drawerUserBar">
+                <div className="drawerAccountSummary">
+                  <AccountControl
+                    name={me.user.displayName}
+                    role={roleLabels[me.user.role] ?? me.user.role}
+                    outlet={currentOutletName}
+                    onSignOut={requestSignOut}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="drawerLogoutIconBtn"
+                  aria-label="Keluar"
+                  title="Keluar"
+                  onClick={requestSignOut}
+                >
+                  <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </aside>
         </dialog>
         <section className="workspace">
-          <header className="topbar">
-            <div className="topbarStart">
-              <button
-                type="button"
-                className="navigationToggle"
-                aria-label="Buka menu"
-                aria-controls="main-navigation"
-                aria-expanded={mobileMenu}
-                onClick={() => setMobileMenu(true)}
-              >
-                <Menu aria-hidden="true" />
-              </button>
-              <span className="topbarIdentity">
-                <span className="topbarTitle">
-                  {me.user.role === 'waiter' && active?.[0] === 'cashier'
-                    ? 'Pesanan baru'
-                    : active?.[1]}
+          {active?.[0] !== 'cashier' && (
+            <header className="topbar">
+              <div className="topbarStart">
+                <button
+                  type="button"
+                  className="navigationToggle"
+                  aria-label="Buka menu"
+                  aria-controls="drawer-navigation"
+                  aria-expanded={mobileMenu}
+                  onClick={() => setMobileMenu(true)}
+                >
+                  <Menu aria-hidden="true" />
+                </button>
+                <span className="topbarIdentity">
+                  <h1 className="topbarTitle">{active?.[1]}</h1>
+                  <small className="topbarOutlet">
+                    {
+                      me.outlets.find((o: Row) => o.id === me.user.outletId)
+                        ?.name
+                    }
+                  </small>
                 </span>
-                <small className="topbarOutlet">
-                  {me.outlets.find((o: Row) => o.id === me.user.outletId)?.name}
-                </small>
-              </span>
-            </div>
-            <div className="topbarMeta">
-              <TopbarClock />
-              {false && <NotificationCenter />}
-              <ConnectionStatus online={online} queue={offlineQueue} />
-              <AccountControl
-                name={me.user.displayName}
-                role={roleLabels[me.user.role] ?? me.user.role}
-                outlet={
-                  me.outlets.find((o: Row) => o.id === me.user.outletId)
-                    ?.name ?? 'Outlet aktif'
-                }
-                onSignOut={requestSignOut}
-              />
-            </div>
-          </header>
+              </div>
+              <div className="topbarMeta">
+                <div id="topbar-actions" className="topbarActions" />
+                <TopbarClock showTime={false} />
+                <ConnectionStatus
+                  online={online}
+                  queue={offlineQueue}
+                  hideWhenHealthy
+                />
+                <ShiftHeaderControl />
+              </div>
+            </header>
+          )}
           <ErrorLine error={error} />
-          <div
-            className={`pageContent ${active?.[0] === 'cashier' ? 'cashierContent' : ''}`}
-            key={`${active?.[0]}-${me.user.sub}-${me.user.outletId}`}
-          >
-            {active?.[0] === 'dashboard' ? (
-              <Dashboard />
-            ) : active?.[0] === 'cashier' ? (
-              <Cashier />
-            ) : active?.[0] === 'orders' ? (
-              <Orders />
-            ) : active?.[0] === 'shifts' ? (
-              <Shifts />
-            ) : active?.[0] === 'catalog' ? (
-              <Catalog />
-            ) : active?.[0] === 'inventory' ? (
-              <Inventory />
-            ) : active?.[0] === 'reports' ? (
-              <Reports />
-            ) : active?.[0] === 'team' ? (
-              <Team />
-            ) : active?.[0] === 'settings' ? (
-              <Settings />
-            ) : active?.[0] === 'audit' ? (
-              <Audit />
-            ) : (
-              <Empty title="Belum ada menu yang bisa diakses" illustration="empty-data">
-                Hubungi pemilik kedai untuk mengatur aksesmu.
-              </Empty>
-            )}
-          </div>
+          {keepCashierMounted && (
+            <div
+              className="pageContent cashierContent"
+              hidden={active?.[0] !== 'cashier'}
+              key={`cashier-${me.user.sub}-${me.user.outletId}`}
+            >
+              <Cashier isActive={active?.[0] === 'cashier'} />
+            </div>
+          )}
+          {active?.[0] !== 'cashier' && (
+            <div
+              className="pageContent"
+              key={`${active?.[0]}-${me.user.sub}-${me.user.outletId}`}
+            >
+              {active?.[0] === 'dashboard' ? (
+                <Dashboard />
+              ) : active?.[0] === 'orders' ? (
+                <Orders />
+              ) : active?.[0] === 'shifts' ? (
+                <Shifts />
+              ) : active?.[0] === 'catalog' ? (
+                <Catalog />
+              ) : active?.[0] === 'inventory' ? (
+                <Inventory />
+              ) : active?.[0] === 'reports' ? (
+                <Reports />
+              ) : active?.[0] === 'team' ? (
+                <Team />
+              ) : active?.[0] === 'settings' ? (
+                <Settings />
+              ) : active?.[0] === 'audit' ? (
+                <Audit />
+              ) : (
+                <Empty title="Belum ada menu yang bisa diakses" illustration="empty-data">
+                  Hubungi pemilik kedai untuk mengatur aksesmu.
+                </Empty>
+              )}
+            </div>
+          )}
         </section>
+        <nav className="mobileBottomNav" aria-label="Navigasi utama">
+          {mobilePrimary.map((n) => {
+            const isCurrent = active?.[0] === n[0];
+            const label =
+              me.user.role === 'waiter' && n[0] === 'cashier'
+                ? 'Pesan'
+                : navCompactLabels[n[0]];
+            return (
+              <button
+                key={n[0]}
+                type="button"
+                className={`bottomNavItem ${isCurrent ? 'active' : ''}`}
+                aria-current={isCurrent ? 'page' : undefined}
+                onPointerDown={() => {
+                  preloadTab(n[0]);
+                  warmPageData(n[0], me);
+                }}
+                onClick={() => {
+                  navigateTo(n[0]);
+                  setMobileMenu(false);
+                }}
+              >
+                <span className="bottomNavIcon">
+                  <NavIcon name={n[0]} />
+                </span>
+                <span className="bottomNavLabel">{label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className={`bottomNavItem ${mobileMoreActive || mobileMenu ? 'active' : ''}`}
+            aria-label="Lainnya"
+            aria-controls="drawer-navigation"
+            aria-haspopup="dialog"
+            aria-expanded={mobileMenu}
+            onClick={() => setMobileMenu(true)}
+          >
+            <span className="bottomNavIcon">
+              <MoreHorizontal size={20} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <span className="bottomNavLabel">Lainnya</span>
+          </button>
+        </nav>
       </main>
       {reauthOpen && (
         <Modal
           title="Konfirmasi kata sandi"
+          mobileMode="sheet"
+          dismissibleByBackdrop={false}
           onClose={() => {
             reauthResolve.current?.reject(
               new Error('Konfirmasi dibatalkan. Perubahan belum disimpan.'),
@@ -1516,27 +1863,63 @@ export default function Home() {
           </Form>
         </Modal>
       )}
+      </MotionConfig>
     </AppContext.Provider>
   );
 }
+export function ShiftHeaderControl() {
+  const { can, has, changed } = useApp();
+  const canQueryShift = has('shifts') && can('sales.create');
+  const { data } = useData(canQueryShift ? '/shifts' : '', 15000);
+  const [modal, setModal] = useState<ShiftModalMode>('');
+  if (!has('shifts')) return null;
+  const activeShift = data?.shifts?.find((s: Row) => !s.closed_at) ?? null;
+  const loading = canQueryShift && !data;
+
+  return (
+    <>
+      <ShiftStatusPill
+        activeShift={activeShift}
+        loading={loading}
+        canManage={canQueryShift}
+        onAction={() => setModal(activeShift ? 'close' : 'open')}
+      />
+      {modal && (
+        <ShiftActionModal
+          mode={modal}
+          shift={activeShift}
+          onClose={() => setModal('')}
+          onDone={() => {
+            setModal('');
+            changed(['/shifts', '/dashboard', '/sales']);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function Heading({
   eyebrow,
-  title,
   description,
   children,
 }: {
   eyebrow?: string;
-  title: string;
+  title?: string;
   description?: string;
   children?: ReactNode;
 }) {
+  if (!eyebrow && !description && !children) return null;
   return (
-    <div className="pageHeading">
-      <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1>{title}</h1>
-        {description && <p className="muted">{description}</p>}
-      </div>
+    <div
+      className={`pageHeading${!eyebrow && !description ? ' actionsOnly' : ''}`}
+    >
+      {(eyebrow || description) && (
+        <div>
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {description && <p className="muted">{description}</p>}
+        </div>
+      )}
       {children && <div className="headingActions">{children}</div>}
     </div>
   );
@@ -1547,6 +1930,7 @@ function Dashboard() {
   const [period, setPeriod] = useState(() =>
     readDashboardPeriod(dashboardPeriodStorage(), periodKey),
   );
+  const topbarActionsEl = useTopbarActions();
   const { days, customRange } = period;
   const updatePeriod = (next: DashboardPeriod) => {
     setPeriod(next);
@@ -1561,12 +1945,32 @@ function Dashboard() {
   );
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
+  const exportTrend = () => {
+    const activeDays = Number(data?.periodDays ?? days);
+    const rows: Row[] = (data?.trend ?? []).slice(-activeDays);
+    downloadCsvFile(
+      `ringkasan-${today()}.csv`,
+      ['Tanggal', 'Penjualan lunas', 'Tagihan lunas', 'Laba kotor'],
+      rows.map((r) => [
+        String(r.day ?? ''),
+        Number(r.revenue ?? 0),
+        Number(r.orders ?? 0),
+        Number(r.profit ?? 0),
+      ]),
+    );
+  };
   return (
     <>
+      {topbarActionsEl &&
+        data &&
+        createPortal(
+          <TopbarDownloadButton label="Unduh" onClick={exportTrend} />,
+          topbarActionsEl,
+        )}
       {!data && (
-        <div className="dashboardHeading">
-          <h1>Ringkasan kedai</h1>
-        </div>
+        <p className="muted" role="status">
+          Memuat ringkasan kedai…
+        </p>
       )}
       <ErrorLine error={error} />
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
@@ -1589,13 +1993,6 @@ function Dashboard() {
             }}
             onCustomRangeChange={(from, to) =>
               updatePeriod({ days, customRange: { from, to } })
-            }
-            action={
-              allowed('sales.create', 'catalog') ? (
-                <button className="primary" onClick={() => goTo('cashier')}>
-                  Buka kasir
-                </button>
-              ) : undefined
             }
             operations={
               <DashboardOperations

@@ -1,5 +1,6 @@
 'use client';
 import { DataTransfer } from './data-transfer';
+import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, date, number, Row, today } from './lib';
@@ -12,8 +13,14 @@ import {
   unitCost,
   usableStock,
 } from './inventory-fields';
-import { CurrencyField, Empty, Field, Modal } from './components';
-import { ErrorLine, Form, Heading, useApp, useData } from './page';
+import {
+  CurrencyField,
+  Empty,
+  ExpandableSearch,
+  Field,
+  Modal,
+} from './components';
+import { ErrorLine, Form, useApp, useData } from './page';
 
 const areas = preparationAreas.filter((a) => a.value !== 'unassigned');
 const types: Record<string, string> = {
@@ -99,6 +106,15 @@ export function Inventory() {
           ? Number(i.expired_balance) > 0
           : stockCondition(i).value === condition)),
   );
+  const lowCount = ingredients.filter(
+    (i) => stockCondition(i).value === 'low',
+  ).length;
+  const emptyCount = ingredients.filter(
+    (i) => stockCondition(i).value === 'empty',
+  ).length;
+  const expiredCount = ingredients.filter(
+    (i) => Number(i.expired_balance) > 0,
+  ).length;
   const filtered = Boolean(search || area || condition !== 'all');
   function reset() {
     setArea('');
@@ -119,64 +135,125 @@ export function Inventory() {
   const chosen = ingredients.filter((i) => selectedIds.includes(i.id));
   return (
     <section className="inventoryPage">
-      <Heading
-        title="Persediaan"
-        description="Pantau stok dan catat bahan yang masuk."
-      >
-        <DataTransfer kind="inventory" canImport={manage} onDone={changed} />
-        {manage && (
-          <>
-            <button onClick={() => open('ingredient')}>Tambah bahan</button>
-            <button className="primary" onClick={() => open('receiving')}>
-              Stok masuk
-            </button>
-          </>
-        )}
-      </Heading>
-      <div className="tabs inventoryTabs" aria-label="Tampilan persediaan">
-        <button
-          aria-pressed={view === 'stock'}
-          className={view === 'stock' ? 'selected' : ''}
-          onClick={() => setView('stock')}
+      <div className="pageToolbarRow">
+        <div
+          className="tabs statusFilter inventoryTabs"
+          aria-label="Tampilan persediaan"
         >
-          Stok bahan
-        </button>
-        <button
-          aria-pressed={view === 'history'}
-          className={view === 'history' ? 'selected' : ''}
-          onClick={() => setView('history')}
-        >
-          Riwayat bahan baku
-        </button>
+          <button
+            aria-pressed={view === 'stock'}
+            className={view === 'stock' ? 'selected' : ''}
+            onClick={() => setView('stock')}
+          >
+            Stok bahan
+          </button>
+          <button
+            aria-pressed={view === 'history'}
+            className={view === 'history' ? 'selected' : ''}
+            onClick={() => setView('history')}
+          >
+            Riwayat bahan baku
+          </button>
+        </div>
+        <div className="headingActions">
+          <DataTransfer
+            kind="inventory"
+            primary
+            canImport={manage}
+            onDone={changed}
+            leadingItems={
+              manage ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => open('receiving')}
+                  >
+                    Stok masuk
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => open('ingredient')}
+                  >
+                    Tambah bahan
+                  </button>
+                </>
+              ) : undefined
+            }
+          />
+        </div>
       </div>
       <ErrorLine error={error} />
       {!data && !error && <p role="status">Memuat persediaan…</p>}
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
       {view === 'stock' && data && (
         <>
+          <div className="inventoryAlertGrid" aria-label="Ringkasan kondisi stok">
+            <button
+              type="button"
+              className={`inventoryAlertCard ${condition === 'all' ? 'selected' : ''}`}
+              aria-pressed={condition === 'all'}
+              onClick={() => setCondition('all')}
+            >
+              <span>Total bahan</span>
+              <strong>{number(ingredients.length)}</strong>
+            </button>
+            <button
+              type="button"
+              className={`inventoryAlertCard warning ${condition === 'low' ? 'selected' : ''}`}
+              aria-pressed={condition === 'low'}
+              onClick={() =>
+                setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
+              }
+            >
+              <span>Stok menipis</span>
+              <strong>{number(lowCount)}</strong>
+            </button>
+            <button
+              type="button"
+              className={`inventoryAlertCard danger ${condition === 'empty' ? 'selected' : ''}`}
+              aria-pressed={condition === 'empty'}
+              onClick={() =>
+                setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
+              }
+            >
+              <span>Stok habis</span>
+              <strong>{number(emptyCount)}</strong>
+            </button>
+            <button
+              type="button"
+              className={`inventoryAlertCard danger ${condition === 'expired' ? 'selected' : ''}`}
+              aria-pressed={condition === 'expired'}
+              onClick={() =>
+                setCondition((prev) => (prev === 'expired' ? 'all' : 'expired'))
+              }
+            >
+              <span>Kedaluwarsa</span>
+              <strong>{number(expiredCount)}</strong>
+            </button>
+          </div>
           <div className="inventoryToolbar">
-            <input
-              aria-label="Cari bahan"
-              placeholder="Cari bahan atau SKU…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <AreaFilter value={area} onChange={setArea} />
-            <label className="inventoryFilter">
-              <span className="srOnly">Kondisi stok</span>
-              <SelectControl
-                aria-label="Kondisi stok"
-                value={condition}
-                onChange={(e) => setCondition(e.target.value)}
-              >
-                <option value="all">Semua kondisi</option>
-                <option value="low">Menipis</option>
-                <option value="empty">Habis</option>
-                <option value="expired">Kedaluwarsa</option>
-                <option value="archived">Diarsipkan</option>
-              </SelectControl>
-            </label>
-            {filtered && <button onClick={reset}>Reset filter</button>}
+            <div className="toolbarLeftGroup">
+              <AreaFilter value={area} onChange={setArea} />
+            </div>
+            <div className="toolbarRightGroup">
+              <ExpandableSearch
+                value={search}
+                onChange={setSearch}
+                label="Cari bahan"
+                placeholder="Cari bahan atau SKU…"
+              />
+              {filtered && (
+                <button
+                  type="button"
+                  className="toolbarResetBtn"
+                  onClick={reset}
+                >
+                  Reset filter
+                </button>
+              )}
+            </div>
           </div>
           {!!unassigned && manage && (
             <div className="inventorySetup">
@@ -196,7 +273,11 @@ export function Inventory() {
             <div className="inventorySelection" role="status">
               <strong>{number(selectedIds.length)} bahan dipilih</strong>
               <button onClick={() => setModal('area')}>Ubah area</button>
-              <button onClick={() => setSelectedIds([])}>
+              <button
+                type="button"
+                className="ghostAction"
+                onClick={() => setSelectedIds([])}
+              >
                 Batalkan pilihan
               </button>
             </div>
@@ -247,10 +328,18 @@ export function Inventory() {
                       </label>
                     </th>
                   )}
-                  <th>Bahan</th>
-                  <th className="inventoryNumeric">Stok siap pakai</th>
-                  <th>Kondisi</th>
-                  <th className="inventoryAction">Tindakan</th>
+                  <th>
+                    <span className="thPill">Bahan</span>
+                  </th>
+                  <th className="inventoryNumeric">
+                    <span className="thPill">Stok siap pakai</span>
+                  </th>
+                  <th>
+                    <span className="thPill">Kondisi</span>
+                  </th>
+                  <th className="inventoryAction">
+                    <span className="thPill">Tindakan</span>
+                  </th>
                 </tr>
               }
             >
@@ -304,6 +393,8 @@ export function Inventory() {
                     </td>
                     <td className="inventoryAction">
                       <button
+                        type="button"
+                        className="tableActionLink"
                         aria-label={`Rincian ${i.name}`}
                         onClick={() => open('detail', i)}
                       >
@@ -325,7 +416,11 @@ export function Inventory() {
         <InventoryHistory area={area} onAreaChange={setArea} />
       )}
       {modal === 'detail' && ingredient && (
-        <Modal title={ingredient.name} onClose={() => setModal('')}>
+        <Modal
+          title={ingredient.name}
+          mobileMode="fullscreen"
+          onClose={() => setModal('')}
+        >
           <dl className="inventoryDetails">
             <div>
               <dt>Area pengelola</dt>
@@ -412,7 +507,12 @@ export function Inventory() {
         />
       )}
       {modal === 'receiving' && (
-        <Modal title="Catat stok masuk" onClose={() => setModal('')}>
+        <Modal
+          title="Catat stok masuk"
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
+          onClose={() => setModal('')}
+        >
           <Form
             label="Simpan penerimaan"
             successMessage="Stok masuk berhasil dicatat."
@@ -521,7 +621,12 @@ export function Inventory() {
         </Modal>
       )}
       {modal === 'movement' && (
-        <Modal title="Koreksi stok" onClose={() => setModal('')}>
+        <Modal
+          title="Koreksi stok"
+          mobileMode="fullscreen"
+          dismissibleByBackdrop={false}
+          onClose={() => setModal('')}
+        >
           <p className="muted">
             Catat bahan terbuang, hasil hitung stok, atau penyesuaian. Untuk
             penerimaan, gunakan Stok masuk.
@@ -605,7 +710,12 @@ function IngredientForm({
   onDone: () => void;
 }) {
   return (
-    <Modal title={ingredient ? 'Ubah bahan' : 'Tambah bahan'} onClose={onClose}>
+    <Modal
+      title={ingredient ? 'Ubah bahan' : 'Tambah bahan'}
+      mobileMode="fullscreen"
+      dismissibleByBackdrop={false}
+      onClose={onClose}
+    >
       <Form
         label="Simpan bahan"
         submit={(d) =>
@@ -775,107 +885,64 @@ function InventoryHistory({
   return (
     <section className="inventoryHistory" aria-label="Riwayat bahan baku">
       <div className="inventoryToolbar">
-        <input
-          aria-label="Cari riwayat bahan"
-          placeholder="Cari bahan, menu, atau pesanan…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <AreaFilter
-          value={area}
-          onChange={(value) => {
-            onAreaChange(value);
-            setPage(1);
-          }}
-        />
-        <SelectControl
-          aria-label="Jenis aktivitas"
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua aktivitas</option>
-          {Object.entries(types).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectControl>
-        {isFiltered && <button onClick={reset}>Reset filter</button>}
-      </div>
-      <div className="inventoryPeriod">
-        <details>
-          <summary>
-            Periode:{' '}
-            {from && to
-              ? `${stockDate(from)} – ${stockDate(to)}`
-              : 'Semua tanggal'}
-          </summary>
-          <div className="inventoryPeriodOptions">
-            <button
-              type="button"
-              onClick={() => {
-                setFrom(daysAgo(7, today()));
-                setTo(today());
+        <div className="toolbarLeftGroup">
+          <AreaFilter
+            value={area}
+            onChange={(value) => {
+              onAreaChange(value);
+              setPage(1);
+            }}
+          />
+          <DateRangePicker
+            from={from}
+            to={to}
+            maxDate={today()}
+            maxSpanDays={366}
+            label="Semua tanggal"
+            allowClear
+            onClear={() => {
+              setFrom('');
+              setTo('');
+              setPage(1);
+            }}
+            onApply={({ from: nextFrom, to: nextTo }) => {
+              setFrom(nextFrom);
+              setTo(nextTo);
+              setPage(1);
+            }}
+          />
+        </div>
+        <div className="toolbarRightGroup">
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari riwayat bahan"
+            placeholder="Cari bahan, menu, atau pesanan…"
+          />
+          <label className="inventoryFilter">
+            <span className="srOnly">Jenis aktivitas</span>
+            <SelectControl
+              aria-label="Jenis aktivitas"
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value);
                 setPage(1);
               }}
             >
-              7 hari
+              <option value="all">Semua aktivitas</option>
+              {Object.entries(types).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectControl>
+          </label>
+          {isFiltered && (
+            <button type="button" className="toolbarResetBtn" onClick={reset}>
+              Reset filter
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFrom(daysAgo(30, today()));
-                setTo(today());
-                setPage(1);
-              }}
-            >
-              30 hari
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFrom('');
-                setTo('');
-                setPage(1);
-              }}
-            >
-              Semua tanggal
-            </button>
-          </div>
-          <div className="formGrid">
-            <label className="field">
-              <span>Dari tanggal</span>
-              <input
-                aria-label="Riwayat dari tanggal"
-                type="date"
-                value={from}
-                max={to || today()}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label className="field">
-              <span>Sampai tanggal</span>
-              <input
-                aria-label="Riwayat sampai tanggal"
-                type="date"
-                value={to}
-                min={from}
-                max={today()}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-          </div>
-        </details>
-        <span>Stok masuk, pemakaian, dan koreksi.</span>
+          )}
+        </div>
       </div>
       <ErrorLine error={error} />
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
@@ -913,18 +980,30 @@ function InventoryHistory({
           label="Riwayat pergerakan stok"
           head={
             <tr>
-              <th>Waktu</th>
-              <th>Bahan</th>
-              <th>Aktivitas</th>
-              <th className="inventoryNumeric">Perubahan</th>
-              <th className="inventoryNumeric">Saldo akhir</th>
-              <th className="inventoryAction">Rincian</th>
+              <th>
+                <span className="thPill">Waktu</span>
+              </th>
+              <th>
+                <span className="thPill">Bahan</span>
+              </th>
+              <th>
+                <span className="thPill">Aktivitas</span>
+              </th>
+              <th className="inventoryNumeric">
+                <span className="thPill">Perubahan</span>
+              </th>
+              <th className="inventoryNumeric">
+                <span className="thPill">Saldo akhir</span>
+              </th>
+              <th className="inventoryAction">
+                <span className="thPill">Rincian</span>
+              </th>
             </tr>
           }
         >
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>
+              <td data-label="Waktu">
                 <time dateTime={r.occurred_at}>
                   {new Date(r.occurred_at).toLocaleDateString('id-ID', {
                     day: 'numeric',
@@ -939,11 +1018,11 @@ function InventoryHistory({
                   </small>
                 </time>
               </td>
-              <td>
+              <td data-label="Bahan">
                 <strong>{r.name}</strong>
               </td>
-              <td>{types[r.type] ?? r.type}</td>
-              <td className="inventoryNumeric">
+              <td data-label="Aktivitas">{types[r.type] ?? r.type}</td>
+              <td className="inventoryNumeric" data-label="Perubahan">
                 <span
                   className={Number(r.quantity) < 0 ? 'inventoryWarning' : ''}
                 >
@@ -951,10 +1030,10 @@ function InventoryHistory({
                   {number(r.quantity)} {r.base_unit}
                 </span>
               </td>
-              <td className="inventoryNumeric">
+              <td className="inventoryNumeric" data-label="Saldo akhir">
                 {number(r.balance_after)} {r.base_unit}
               </td>
-              <td className="inventoryAction">
+              <td className="inventoryAction" data-label="Rincian">
                 <button
                   aria-label={`Rincian riwayat ${r.name}`}
                   onClick={() => setDetail(r)}
@@ -986,7 +1065,11 @@ function InventoryHistory({
         </div>
       )}
       {detail && (
-        <Modal title={`Riwayat ${detail.name}`} onClose={() => setDetail(null)}>
+        <Modal
+          title={`Riwayat ${detail.name}`}
+          mobileMode="fullscreen"
+          onClose={() => setDetail(null)}
+        >
           <dl className="inventoryDetails">
             <div>
               <dt>Aktivitas</dt>
