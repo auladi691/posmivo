@@ -134,13 +134,15 @@ export function PinLogin({
             <p className={styles.intro}>
               {initialized === false
                 ? 'Buat akun pemilik dan outlet pertamamu.'
-                : pinMode
-                  ? 'Masukkan PIN 6 digit untuk mulai bekerja.'
-                  : terminal && !terminal.has_pins
-                    ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
-                    : !terminal && initialized
-                      ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
-                      : 'Masukkan email dan kata sandi akunmu.'}
+                : loading
+                  ? 'Menyiapkan akses masuk…'
+                  : pinMode
+                    ? 'Masukkan PIN 6 digit untuk mulai bekerja.'
+                    : !terminal && pinError
+                      ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan email.'
+                      : terminal && !terminal.has_pins
+                        ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
+                        : 'Masukkan email dan kata sandi akunmu.'}
             </p>
             <ErrorLine error={error} />
             {initialized === null && error && (
