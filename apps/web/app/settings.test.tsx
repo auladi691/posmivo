@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Settings } from './settings';
 import { FeedbackProvider } from './feedback';
 
+const deviceRows = vi.hoisted(() => ({ rows: [] as Record<string, any>[] }));
 const calls = vi.hoisted(() => ({
   api: vi.fn(),
   read: vi.fn(),
@@ -31,6 +32,7 @@ let root: Root;
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.clearAllMocks();
+  deviceRows.rows = [];
   calls.api.mockResolvedValue({});
   calls.refresh.mockResolvedValue(undefined);
   calls.read.mockImplementation((path: string) => ({
@@ -50,7 +52,9 @@ beforeEach(async () => {
             },
             flags: [],
           }
-        : {},
+        : path === '/devices'
+          ? { devices: deviceRows.rows }
+          : {},
     error: '',
     reload: vi.fn().mockResolvedValue(true),
   }));
@@ -139,4 +143,171 @@ it('submits the edited combined ticket title through the complete settings form'
       staffTicketTitle: 'JUDUL BARU',
     }),
   );
+});
+
+it('shows Owner offline release and deletion with an explicit synchronization confirmation', async () => {
+  deviceRows.rows = [
+    {
+      id: 'device-test',
+      name: 'Tablet lama',
+      platform: 'android',
+      last_seen_at: new Date().toISOString(),
+      offline_workspaces: 1,
+      offline_revision: 'a'.repeat(32),
+    },
+  ];
+  await act(async () => {
+    root.render(
+      <FeedbackProvider>
+        <Settings />
+      </FeedbackProvider>,
+    );
+  });
+  const tab = [...container.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Outlet & Perangkat',
+  )!;
+  await act(async () => tab.click());
+  expect(container.textContent).toContain('Terhubung');
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Lainnya: Tablet lama"]')!
+      .click(),
+  );
+  const remove = [...document.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Hapus perangkat',
+  )!;
+  expect(remove.disabled).toBe(true);
+  const release = [...document.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Lepaskan offline',
+  )!;
+  await act(async () => release.click());
+  expect(document.body.textContent).toContain(
+    'Server tidak bisa memeriksa antrean lokal',
+  );
+  const confirm = [...document.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Sudah sinkron, lepaskan offline',
+  )!;
+  await act(async () => confirm.click());
+  expect(calls.api).toHaveBeenCalledWith(
+    '/devices/device-test/offline/release',
+    'POST',
+    { confirmedSynced: true, offlineRevision: 'a'.repeat(32) },
+  );
+});
+
+it('removes an unbound device only after Owner confirms synchronization', async () => {
+  deviceRows.rows = [
+    {
+      id: 'device-delete',
+      name: 'Tablet lama',
+      platform: 'android',
+      last_seen_at: new Date().toISOString(),
+      offline_workspaces: 0,
+      offline_revision: 'a'.repeat(32),
+    },
+  ];
+  await act(async () =>
+    root.render(
+      <FeedbackProvider>
+        <Settings />
+      </FeedbackProvider>,
+    ),
+  );
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Outlet & Perangkat')!
+      .click(),
+  );
+  const remove = [...container.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Hapus perangkat',
+  )!;
+  expect(remove.disabled).toBe(false);
+  await act(async () => remove.click());
+  expect(calls.api).not.toHaveBeenCalledWith(
+    '/devices/device-delete/delete',
+    'POST',
+    expect.anything(),
+  );
+  await act(async () =>
+    [...document.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Sudah sinkron, hapus perangkat')!
+      .click(),
+  );
+  expect(calls.api).toHaveBeenCalledWith(
+    '/devices/device-delete/delete',
+    'POST',
+    { confirmedSynced: true },
+  );
+});
+
+it('uses the safe existing native release when Owner is managing this same APK', async () => {
+  deviceRows.rows = [
+    {
+      id: 'device-self',
+      name: 'Perangkat ini',
+      platform: 'android',
+      last_seen_at: new Date().toISOString(),
+      offline_workspaces: 1,
+      offline_revision: 'a'.repeat(32),
+    },
+  ];
+  const originalNative = window.__halmitNative,
+    originalStatus = window.__halmitOfflineStatus;
+  window.__halmitNative = { version: '0.3.6', offline: true };
+  window.__halmitOfflineStatus = {
+    ready: true,
+    online: true,
+    pending: 0,
+    review: 0,
+    printIssues: 0,
+    lastSync: '',
+    message: '',
+  };
+  calls.api.mockImplementation(async (path: string) =>
+    path === '/devices'
+      ? { id: 'device-self' }
+      : path === '/offline/status'
+        ? { offlineDeviceControls: true }
+        : {},
+  );
+  try {
+    await act(async () =>
+      root.render(
+        <FeedbackProvider>
+          <Settings />
+        </FeedbackProvider>,
+      ),
+    );
+    await act(async () =>
+      [...container.querySelectorAll('button')]
+        .find((b) => b.textContent === 'Outlet & Perangkat')!
+        .click(),
+    );
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>(
+          '[aria-label="Lainnya: Perangkat ini"]',
+        )!
+        .click(),
+    );
+    await act(async () =>
+      [...document.querySelectorAll('button')]
+        .find((b) => b.textContent === 'Lepaskan offline')!
+        .click(),
+    );
+    await act(async () =>
+      [...document.querySelectorAll('button')]
+        .find((b) => b.textContent === 'Sudah sinkron, lepaskan offline')!
+        .click(),
+    );
+    expect(calls.api).toHaveBeenCalledWith('/offline/disconnect', 'POST', {});
+    expect(calls.api).not.toHaveBeenCalledWith(
+      '/devices/device-self/offline/release',
+      'POST',
+      expect.anything(),
+    );
+  } finally {
+    window.__halmitNative = originalNative;
+    window.__halmitOfflineStatus = originalStatus;
+  }
 });

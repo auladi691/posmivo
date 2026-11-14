@@ -498,4 +498,112 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
       await db.client`select id from audit_logs where action='offline.released'`,
     ).toHaveLength(2);
   });
+  it('lets only the Owner release centrally and remove a device without deleting history', async () => {
+    const listed = await request('/devices');
+    const row = listed.json().devices.find((d: any) => d.id === device);
+    expect(row.offline_workspaces).toBeGreaterThan(0);
+    const payload = {
+      confirmedSynced: true,
+      offlineRevision: row.offline_revision,
+    };
+    expect(
+      (
+        await request(`/devices/${device}/offline/release`, {
+          offlineRevision: row.offline_revision,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await request(`/devices/${device}/offline/release`, {
+          ...payload,
+          offlineRevision: '0'.repeat(32),
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await request(`/devices/${device}/delete`, { confirmedSynced: true }))
+        .statusCode,
+    ).toBe(409);
+    const [membership] =
+      await db.client`select * from memberships where user_id=${state.snapshot.me.user.sub} and organization_id=${state.snapshot.me.user.organizationId} and (outlet_id is null or outlet_id=${state.snapshot.me.user.outletId}) limit 1`;
+    const [manager] =
+      await db.client`select id from roles where key='manager' limit 1`;
+    await db.client`update memberships set role_id=${manager!.id} where id=${membership!.id}`;
+    try {
+      expect(
+        (await request(`/devices/${device}/offline/release`, payload))
+          .statusCode,
+      ).toBe(403);
+      expect(
+        (await request(`/devices/${device}/delete`, { confirmedSynced: true }))
+          .statusCode,
+      ).toBe(403);
+    } finally {
+      await db.client`update memberships set role_id=${membership!.role_id} where id=${membership!.id}`;
+    }
+    expect(
+      (await request(`/devices/${randomUUID()}/offline/release`, payload))
+        .statusCode,
+    ).toBe(404);
+    const key = randomUUID();
+    const released = await request(
+      `/devices/${device}/offline/release`,
+      payload,
+      key,
+    );
+    expect(released.statusCode, released.body).toBe(200);
+    expect(
+      (await request(`/devices/${device}/offline/release`, payload, key))
+        .statusCode,
+    ).toBe(200);
+    const active = (await request('/devices'))
+      .json()
+      .devices.find((d: any) => d.id === device);
+    expect(active.offline_workspaces).toBe(0);
+    expect(active.revoked_at).toBeNull();
+    const replacement = randomUUID();
+    await request('/devices', {
+      id: replacement,
+      name: 'Owner replacement',
+      platform: 'android',
+    });
+    expect(
+      (await request('/offline/workspace', { deviceId: replacement }))
+        .statusCode,
+    ).toBe(200);
+    const [count] = await db.client`select count(*)::int as count from orders`;
+    const printId = randomUUID();
+    await db.client`insert into print_jobs(id,organization_id,outlet_id,target,kind,payload,status,delivery_state,idempotency_key,claimed_by_device_id) values (${printId},${state.snapshot.me.user.organizationId},${state.snapshot.me.user.outletId},'customer','receipt','{}','processing','unknown',${randomUUID()},${device})`;
+    expect(
+      (await request(`/devices/${device}/delete`, { confirmedSynced: true }))
+        .statusCode,
+    ).toBe(409);
+    await db.client`update print_jobs set status='printed',delivery_state='sent' where id=${printId}`;
+    const removed = await request(`/devices/${device}/delete`, {
+      confirmedSynced: true,
+    });
+    expect(removed.statusCode, removed.body).toBe(200);
+    expect(
+      (await request('/devices'))
+        .json()
+        .devices.some((d: any) => d.id === device),
+    ).toBe(false);
+    expect(
+      (await db.client`select revoked_at from devices where id=${device}`)[0]!
+        .revoked_at,
+    ).not.toBeNull();
+    expect(
+      (await db.client`select count(*)::int as count from orders`)[0]!.count,
+    ).toBe(count!.count);
+    expect(
+      (
+        await request('/devices', {
+          id: device,
+          name: 'Removed',
+          platform: 'android',
+        })
+      ).statusCode,
+    ).toBe(409);
+  });
 });

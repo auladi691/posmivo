@@ -49,6 +49,8 @@ const auditLabels: Record<string, string> = {
   'outlet.created': 'Outlet ditambahkan',
   'outlet.updated': 'Nama outlet diubah',
   'device.revoked': 'Perangkat dinonaktifkan',
+  'device.deleted': 'Perangkat dihapus dari daftar',
+  'offline.released_by_owner': 'Offline dilepas oleh Owner',
   'offline.released': 'Offline perangkat dilepas',
   'category.created': 'Kategori ditambahkan',
   'category.updated': 'Kategori diubah',
@@ -3092,7 +3094,7 @@ export function Settings() {
               <div>
                 <h2>Perangkat kasir</h2>
                 <p className="muted">
-                  Perangkat yang pernah dipakai transaksi.
+                  Perangkat terdaftar dan ikatan offline outlet ini. Hapus perangkat tidak menghapus riwayat transaksi.
                 </p>
               </div>
             </div>
@@ -3103,6 +3105,7 @@ export function Settings() {
               columns={[
                 { label: 'Nama', render: (d) => d.name },
                 { label: 'Platform', render: (d) => d.platform },
+                { label: 'Offline', render: (d) => d.offline_workspaces > 0 ? 'Terhubung' : 'Tidak terhubung' },
                 { label: 'Terakhir aktif', render: (d) => date(d.last_seen_at) },
                 {
                   label: 'Status',
@@ -3111,6 +3114,34 @@ export function Settings() {
                 {
                   label: 'Tindakan',
                   render: (d) =>
+                    me.user.role === 'owner' ? (
+                      <div className="rowActions">
+                        {d.offline_workspaces > 0 && <button type="button" className="tableActionLink" onClick={() => confirm({
+                          title: `Lepaskan offline ${d.name}?`,
+                          description: 'Pastikan perangkat lama sudah berhenti dipakai dan semua transaksi sudah disinkronkan. Server tidak bisa memeriksa antrean lokal perangkat lain. Transaksi yang belum terkirim akan tertahan jika offline dilepas. Perangkat tidak dihapus. Jangan gunakan perangkat lama kembali sebelum memeriksa status Data perangkat.',
+                          actionLabel: 'Sudah sinkron, lepaskan offline',
+                          successMessage: 'Offline sudah dilepas. Hubungkan perangkat baru melalui Data perangkat.',
+                          action: async () => {try {
+                            if (window.__halmitNative?.offline && window.__halmitOfflineStatus?.ready) {
+                              const current = await api('/devices','POST',{});
+                              if (current.id === d.id) {
+                                const status = await api('/offline/status');
+                                if (!status.offlineDeviceControls) throw new Error('Perbarui ke APK 0.3.6 untuk melepas offline pada perangkat ini.');
+                                await api('/offline/disconnect','POST',{});
+                                return;
+                              }
+                            }
+                            await api(`/devices/${d.id}/offline/release`,'POST',{confirmedSynced:true,offlineRevision:d.offline_revision});
+                          } finally {await devices.reload();}},
+                        })}>Lepaskan offline</button>}
+                        <button type="button" className="tableActionLink danger" disabled={d.offline_workspaces > 0} title={d.offline_workspaces > 0 ? 'Lepaskan offline terlebih dahulu' : undefined} onClick={() => confirm({
+                          title: `Hapus perangkat ${d.name}?`,
+                          description: 'Pastikan semua transaksi perangkat ini sudah disinkronkan dan perangkat tidak dipakai lagi. Perangkat akan hilang dari daftar dan pendaftarannya dinonaktifkan. Riwayat transaksi tetap disimpan.',
+                          actionLabel: 'Sudah sinkron, hapus perangkat', successMessage: 'Perangkat dihapus dari daftar.',
+                          action: async () => {await api(`/devices/${d.id}/delete`,'POST',{confirmedSynced:true});await devices.reload();},
+                        })}>Hapus perangkat</button>
+                      </div>
+                    ) :
                     !d.revoked_at ? (
                       <button
                         type="button"

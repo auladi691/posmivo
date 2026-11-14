@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import argon2 from 'argon2';
 import { featureKeys, permissions, roles } from '@pos/contracts';
@@ -15,6 +16,16 @@ import {
   settingsSchema,
 } from '../core.js';
 
+async function deviceOfflineState(
+  sql: Sql,
+  organizationId: string,
+  outletId: string,
+  deviceId: string,
+) {
+  const [state] =
+    await sql`select count(*)::int as offline_workspaces, md5(coalesce(string_agg(w.id::text || ':' || coalesce(w.state->>'lastEventId','') || ':' || w.updated_at::text, '|' order by w.id),'')) as offline_revision from offline_workspaces w where w.organization_id=${organizationId} and w.outlet_id=${outletId} and w.device_id=${deviceId} and w.revoked_at is null`;
+  return state!;
+}
 export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', async (req, reply) => {
@@ -370,10 +381,88 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   });
   app.get('/devices', async (req) => {
     permission(req, 'settings.manage');
+    const devices =
+      await app.sql`select * from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null order by created_at desc`;
     return {
-      devices:
-        await app.sql`select * from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc`,
+      devices: await Promise.all(
+        devices.map(async (device) => ({
+          ...device,
+          ...(await deviceOfflineState(
+            app.sql,
+            req.user.organizationId,
+            req.user.outletId,
+            device.id,
+          )),
+        })),
+      ),
     };
+  });
+  app.post('/devices/:id/offline/release', async (req) => {
+    permission(req, 'settings.manage');
+    if (req.user.role !== 'owner')
+      fail(403, 'Hanya Owner yang dapat melepas offline perangkat lain.');
+    const input = z
+      .object({
+        confirmedSynced: z.literal(true),
+        offlineRevision: z.string().regex(/^[a-f0-9]{32}$/),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const deviceId = routeId(req);
+      const [device] =
+        await tx`select id from devices where id=${deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      if (!device) fail(404, 'Perangkat tidak ditemukan.');
+      const state = await deviceOfflineState(
+        tx,
+        req.user.organizationId,
+        req.user.outletId,
+        deviceId,
+      );
+      if (state.offline_revision !== input.offlineRevision)
+        fail(
+          409,
+          'Data offline berubah. Muat ulang daftar, pastikan perangkat lama sudah sinkron dan tidak digunakan, lalu coba lagi.',
+        );
+      if (!state.offline_workspaces) return { released: true };
+      await tx`update offline_workspaces set revoked_at=now(),updated_at=now() where device_id=${deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      await audit(tx, req, 'offline.released_by_owner', 'device', deviceId, {
+        confirmedSynced: true,
+        workspaces: state.offline_workspaces,
+      });
+      return { released: true };
+    });
+  });
+  app.post('/devices/:id/delete', async (req) => {
+    permission(req, 'settings.manage');
+    if (req.user.role !== 'owner')
+      fail(403, 'Hanya Owner yang dapat menghapus perangkat.');
+    z.object({ confirmedSynced: z.literal(true) }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const deviceId = routeId(req);
+      const [device] =
+        await tx`select id from devices where id=${deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}`;
+      if (!device) fail(404, 'Perangkat tidak ditemukan.');
+      const state = await deviceOfflineState(
+        tx,
+        req.user.organizationId,
+        req.user.outletId,
+        deviceId,
+      );
+      if (state.offline_workspaces)
+        fail(409, 'Lepaskan offline perangkat ini terlebih dahulu.');
+      const [printing] =
+        await tx`select id from print_jobs where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and claimed_by_device_id=${deviceId} and (status='processing' or delivery_state in ('sending','unknown')) limit 1`;
+      if (printing)
+        fail(
+          409,
+          'Masih ada cetakan yang perlu dipastikan. Periksa hasil cetak sebelum menghapus perangkat.',
+        );
+      await tx`update devices set revoked_at=coalesce(revoked_at,now()),updated_at=now() where id=${deviceId}`;
+      await audit(tx, req, 'device.deleted', 'device', deviceId, {
+        confirmedSynced: true,
+      });
+      return { deleted: true };
+    });
   });
   app.post('/devices/:id/revoke', async (req) => {
     permission(req, 'settings.manage');
