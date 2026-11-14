@@ -32,6 +32,8 @@ Satu perangkat offline per outlet tetap berlaku. Pelepasan dilakukan dari perang
 
 ## Status rilis
 
+**Pembaruan final:** API/web sudah live dari `132d617`; APK 0.3.6 / 14 sudah dibangun, ditandatangani dan diverifikasi. Lihat [laporan rilis](RELEASE_NAVIGATION_OFFLINE_2026-11-15.md). Paragraf berikut merekam kondisi sebelum rilis.
+
 APK 0.3.5 yang sebelumnya diberikan hanya mencakup orientasi dan **belum memuat fitur pelepasan ini**. Penggunaan oleh client membutuhkan rilis API + web + APK baru bersama-sama. Metadata APK berikutnya sudah diselaraskan ke 0.3.6 / 14 pada app.json, package.json, build.gradle dan APP_VERSION; signing resmi serta host dipertahankan. Tidak mengirim atau mengaktifkan perubahan ini pada live tanpa izin eksplisit.
 
 Perubahan lokal dari pekerjaan sebelumnya tetap dipertahankan, termasuk sesi API dan perbaikan navigasi. Rollback fitur baru harus membalik patch fitur ini saja; jangan reset/clean atau mencabut workspace nyata sebagai percobaan.

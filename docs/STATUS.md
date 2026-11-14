@@ -1,3 +1,9 @@
+# Status terbaru — 15 November 2026 (Live + APK 0.3.6)
+
+Seluruh perbaikan navigasi/sidebar center, layout tablet/ponsel landscape pendek, kembali ke katalog, pengelolaan hubungkan/lepas offline dan sesi 14 jam sudah di-commit/push serta live dari `132d617`. APK signed **0.3.6 / code 14** siap dipasang sebagai update. HTTPS/API readiness dan 26 hash aset offline lulus; 101 menu aktif, schema dan 24 migration identik sebelum/sesudah. Tanpa migration/seed/impor/reset. 494 tes lulus. [Laporan rilis dan APK](RELEASE_NAVIGATION_OFFLINE_2026-11-15.md).
+
+Bagian berikut adalah riwayat dan tidak menggantikan status rilis di atas.
+
 # Status terbaru — 14 November 2026 (UI Sudah Live)
 
 Perbaikan pesan gagal memuat akses PIN sudah live dari `0d7ba7f`;180 tes web dan build lokal/VPS lulus. Loading/gagal koneksi tidak lagi disebut sebagai PIN belum diatur.101 menu aktif, hash data/struktur dan foto tetap identik; tanpa update database/API/APK. Cache build lama lokal dibersihkan dengan mempertahankan .next-dev. [Rincian rilis PIN](RELEASE_PIN_COPY_2026-11-14.md).

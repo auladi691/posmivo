@@ -15,10 +15,22 @@ Implementasi pergantian perangkat dijelaskan di [catatan fitur](OFFLINE_DEVICE_T
 - Aset Next ber-hash dipertahankan pada direktori static bersama agar sesi lama tidak kehilangan file.
 - `output/`, log, snapshot operasional, credentials dan generated `next-env.d.ts` tidak masuk commit.
 
-Status aktivasi dan APK final dicatat setelah verifikasi live selesai; bagian ini bukan klaim bahwa deploy telah selesai.
+Status final: **LIVE**, kode aplikasi `132d617`, GitHub main sudah di-push. API dan web aktif dari `/home/ubuntu/releases/nav-offline-132d617` dengan dist `.next-release-132d617`; rollback tidak diperlukan.
 
 ## APK terverifikasi
 
 Signed APK 0.3.6 / code 14: 98.994.324 byte, SHA-256 `06ab79c70e5a61450c146ebc8d286437c5ac6f890bb833db57313e0976ea089d`. Sertifikat sama dengan 0.3.4/0.3.5; orientasi unspecified dan kode hubungkan/lepas offline ada dalam bundle final. Keempat ABI dipertahankan. File lokal `~/Downloads/Halmit-POS-0.3.6.apk`; jangan mengganti APK 0.3.5 yang sudah dibagikan.
 
 Preflight ulang: TypeScript ketiga aplikasi lulus; tes API/web/mobile/contracts lulus dengan satu worker. Percobaan awal tes API printer timeout 5 detik bersamaan build APK; rerun penuh lulus tanpa mengubah assertion atau timeout.
+
+
+## Verifikasi setelah aktivasi
+
+- HTTPS halaman, `/api/health`, `/api/ready`: HTTP 200. Endpoint pelepasan offline tanpa login: HTTP 401.
+- Semua 26 aset manifest offline lolos HTTP dan SHA-256. Generation `26fde4c9f46b1cd265597866d066847dc31870750592f187dbf985958d07af30`.
+- Kedua proses PM2 online pada direktori rilis baru, restart count 0 setelah aktivasi. Environment rahasia existing dipertahankan; mode offline server tetap aktif.
+- Snapshot produk/schema/migration identik sebelum/sesudah: 101 menu aktif dan 24 migration. Tidak menjalankan migration/seed/impor/reset atau pelepasan offline perangkat nyata.
+- Seluruh 167 file gambar nyata identik dengan rilis sebelumnya; lima file metadata AppleDouble `._*` dari paket lama tidak dibawa. Tidak ada foto menu yang dihapus atau diganti.
+- Canary API/web terpisah lulus sebelum aktivasi. Browser publik mencapai layar PIN; belum login ke halaman internal produksi, tidak membuat transaksi atau menguji pelepasan nyata. Pemeriksaan UI internal sebelumnya dilakukan lokal, termasuk bridge simulasi untuk kontrol native.
+- Preflight akhir: 111 tes API, 185 web, 88 mobile, 110 contracts: **494 lulus**. TypeScript/lint dan build server API/web lulus. APK signed Gradle lulus dalam 1m33s dan sertifikat cocok.
+- APK 0.3.6 siap di Downloads untuk dipasang sebagai update. APK 0.3.5 belum memuat pengelolaan perangkat offline; gunakan 0.3.6 untuk fitur tersebut. UAT Redmi/printer fisik tetap dilakukan pengguna; tidak diklaim lulus oleh rilis ini.

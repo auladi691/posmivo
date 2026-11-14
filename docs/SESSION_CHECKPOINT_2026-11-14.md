@@ -123,3 +123,8 @@ Dokumen ini merangkum seluruh implementasi lokal di atas commit baseline `c1fc87
 1. Review menyeluruh `git diff` dan pastikan cakupan berkas yang ingin di-commit (pisahkan atau kecualikan `.agents/skills/` / `skills-lock.json` bila tidak ingin ikut ke commit produksi).
 2. Saat akan tes integrasi penuh API, jalankan `@pos/api` test terhadap database uji lokal terisolasi sebelum `git commit`, `git push`, maupun deploy VPS.
 3. Jangan mengubah atau mereset data operasional produksi maupun menghentikan proses pada port `3001` / `:4000` selama pengguna masih meninjau tampilan lokal.
+
+
+## Checkpoint lanjutan 15 November 2026 — rilis selesai
+
+Pemilik mengizinkan commit/push/deploy seluruh perubahan. Kode `132d617` sudah di GitHub main dan live dari `/home/ubuntu/releases/nav-offline-132d617` untuk API dan web. APK signed 0.3.6 / 14 ada di `~/Downloads/Halmit-POS-0.3.6.apk`; SHA-256 `06ab79c70e5a61450c146ebc8d286437c5ac6f890bb833db57313e0976ea089d`. Signing sama; orientasi unspecified; bundle memuat connect/disconnect offline. 494 tes dan build lulus, HTTPS/readiness 200, 26 hash aset cocok, 101 menu aktif/schema/24 migration identik. Tanpa migration/seed/reset atau pemutusan perangkat nyata. Rincian dan rollback di RELEASE_NAVIGATION_OFFLINE_2026-11-15.md. Working tree tersisa generated next-env.d.ts dan output bukti lokal; tidak perlu menghapus pekerjaan pengguna. Pengujian perangkat/printer fisik dan halaman internal live terautentikasi belum dilakukan.
