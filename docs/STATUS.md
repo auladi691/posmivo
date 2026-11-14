@@ -1,4 +1,8 @@
-# Status terbaru — 14 November 2026 (Lokal Belum Commit / Push / Live)
+# Status terbaru — 14 November 2026 (UI Sudah Live)
+
+Modernisasi UI, perbaikan audit, login dengan copy/logo baru dan susunan email center-left, serta style foto kartu menu tanpa zoom sudah di-commit/push dan dirilis dari `d5e1ece`. HTTPS, API readiness dan26 aset offline lulus.101 menu tetap aktif, hash menu/struktur database identik,95 foto menu-book tetap ada. Tidak ada migration/seed/sinkronisasi data, restart API atau update APK. Perubahan durasi sesi API12→14 jam tetap lokal dan tidak ikut rilis. [Laporan rilis dan rollback](RELEASE_UI_2026-11-14.md).
+
+# Riwayat sebelum rilis — 14 November 2026 (Lokal)
 
 Di working tree lokal (`http://localhost:3001` & API `:4000`, di atas baseline `c1fc872`), modernisasi UI lintas halaman **Tahap 5–6** serta rangkaian revisi terbaru (kalender `DateRangePicker`, penipisan border & nol bayangan, search langsung terbuka dengan lebar ringkas, halaman Login full-bleed + logo diperbesar + anti-flash warna tema saat refresh, Kasir *keep-alive* bebas kedip, dan perpanjangan durasi sesi login `12 jam` → `14 jam`) **telah diimplementasikan dan diverifikasi lokal**. **Belum di-commit, belum di-push, dan produksi VPS (`pos.43.173.41.177.sslip.io`) belum diubah (tetap pada rilis live sebelumnya).** Lihat [checkpoint lengkap 14 November](SESSION_CHECKPOINT_2026-11-14.md).
 
