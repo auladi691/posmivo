@@ -1,5 +1,7 @@
 # Status terbaru — 15 November 2026 (Live + APK 0.3.6)
 
+Pengelolaan Owner dari Pengaturan sudah live di API/web `835598c`: status offline per perangkat, Lepaskan offline dengan konfirmasi sinkronisasi, dan Hapus perangkat dari daftar dengan riwayat tetap tersimpan. APK 0.3.6 tetap digunakan, tanpa update APK baru. 112 tes API/191 tes web dan build lulus; katalog/schema identik. Lihat laporan rilis untuk batas konfirmasi manual perangkat lain.
+
 Hotfix umpan balik **Hubungkan offline** sudah live dari `37f6260`: popup gagal/sukses eksplisit, 188 tes web dan build lulus. API tetap pada `132d617`; APK 0.3.6 tetap digunakan. Tidak memutus ikatan perangkat otomatis.
 
 Seluruh perbaikan navigasi/sidebar center, layout tablet/ponsel landscape pendek, kembali ke katalog, pengelolaan hubungkan/lepas offline dan sesi 14 jam sudah di-commit/push serta live dari `132d617`. APK signed **0.3.6 / code 14** siap dipasang sebagai update. HTTPS/API readiness dan 26 hash aset offline lulus; 101 menu aktif, schema dan 24 migration identik sebelum/sesudah. Tanpa migration/seed/impor/reset. 494 tes lulus. [Laporan rilis dan APK](RELEASE_NAVIGATION_OFFLINE_2026-11-15.md).
