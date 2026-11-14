@@ -88,6 +88,8 @@ async function harness() {
     loseAck = false,
     prints = 0,
     uncertain = false,
+    released = false,
+    releases = 0,
     status: TerminalStatus | undefined;
   let server = state();
   const results = new Map<string, unknown>();
@@ -99,7 +101,30 @@ async function harness() {
   ): Promise<any> => {
     if (!online) throw Error('Network unavailable');
     if (path === '/auth/me') return structuredClone(server.snapshot.me);
-    if (path === '/offline/workspace') return structuredClone(server);
+    if (path === '/offline/workspace') {
+      if (released && !body.reconnect)
+        throw Object.assign(Error('Offline dilepas'), { status: 409 });
+      if (released) {
+        released = false;
+        server.snapshot.id = id();
+        server.lastEventId = null;
+      }
+      return structuredClone(server);
+    }
+    if (path === '/offline/release') {
+      if (results.has(key!)) return results.get(key!);
+      if (!server.snapshot.me.user.permissions.includes('settings.manage'))
+        throw Object.assign(Error('Tidak berizin'), { status: 403 });
+      released = true;
+      releases++;
+      const response = { released: true };
+      results.set(key!, response);
+      if (loseAck) {
+        loseAck = false;
+        throw Error('ACK lost');
+      }
+      return response;
+    }
     if (path === '/offline/replay') {
       if (results.has(key!)) return results.get(key!);
       const applied = applyOfflineEvent(server, body.event);
@@ -178,6 +203,7 @@ async function harness() {
     server: () => server,
     saved: () => saved,
     prints: () => prints,
+    releases: () => releases,
     status: () => status,
   };
 }
@@ -317,7 +343,8 @@ describe('durable Android terminal coordinator', () => {
   it('accepts offline qris_static when configured in snapshot and replays without adding cash sales', async () => {
     const h = await harness();
     h.server().snapshot.me.user.features.push('payments.qris_static');
-    h.server().snapshot.settings.qrisImageUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    h.server().snapshot.settings.qrisImageUrl =
+      'data:image/png;base64,iVBORw0KGgo=';
     h.server().snapshot.settings.qrisLabel = 'QRIS Resmi';
     await h.terminal.prepare(h.server().snapshot.me);
     h.setOnline(false);
@@ -349,4 +376,146 @@ describe('durable Android terminal coordinator', () => {
     });
     expect(h.server().shifts[0]?.cash_sales ?? 0).toBe(0);
   });
+});
+
+describe('offline device handoff', () => {
+  const grant = async (h: Awaited<ReturnType<typeof harness>>) => {
+    h.server().snapshot.me.user.permissions.push('settings.manage');
+    await h.terminal.request({ path: '/auth/me', method: 'GET' });
+  };
+  it('releases without deleting history, stays disconnected across login/restart and reconnects explicitly', async () => {
+    const h = await harness();
+    await grant(h);
+    await h.terminal.request({ path: '/offline/disconnect', method: 'POST' });
+    expect(h.releases()).toBe(1);
+    expect(h.terminal.summary().released).toBe(true);
+    expect(h.status()?.ready).toBe(false);
+    const restarted = new OfflineTerminal(h.deps);
+    await restarted.request({ path: '/auth/me', method: 'GET' });
+    await restarted.tick();
+    expect(restarted.summary().released).toBe(true);
+    expect(restarted.summary().ready).toBe(false);
+    expect(h.saved()!.value.length).toBeGreaterThan(0);
+    await restarted.request({ path: '/offline/connect', method: 'POST' });
+    expect(restarted.summary().ready).toBe(true);
+    expect(restarted.summary().released).toBe(false);
+  });
+  it('keeps a durable release intent after a lost ACK and retries exactly once after restart', async () => {
+    const h = await harness();
+    await grant(h);
+    h.loseNextAck();
+    await expect(
+      h.terminal.request({ path: '/offline/disconnect', method: 'POST' }),
+    ).rejects.toThrow('ACK lost');
+    expect(h.terminal.summary().releasing).toBe(true);
+    await expect(
+      h.terminal.request({
+        path: '/shifts',
+        method: 'POST',
+        body: { openingCash: 0 },
+      }),
+    ).rejects.toThrow('Selesaikan pelepasan');
+    const restarted = new OfflineTerminal(h.deps);
+    await restarted.request({ path: '/auth/me', method: 'GET' });
+    await restarted.request({ path: '/offline/disconnect', method: 'POST' });
+    expect(h.releases()).toBe(1);
+    expect(restarted.summary().released).toBe(true);
+  });
+  it('denies release without management permission and while disconnected from the network', async () => {
+    const h = await harness();
+    await expect(
+      h.terminal.request({ path: '/offline/disconnect', method: 'POST' }),
+    ).rejects.toThrow('Hanya pengelola');
+    expect(h.releases()).toBe(0);
+    await grant(h);
+    h.setOnline(false);
+    await expect(
+      h.terminal.request({ path: '/offline/disconnect', method: 'POST' }),
+    ).rejects.toThrow('Network');
+    expect(h.terminal.summary().ready).toBe(true);
+    expect(h.releases()).toBe(0);
+  });
+  it('rejects unresolved physical prints and retains the offline workspace', async () => {
+    const h = await harness();
+    await grant(h);
+    h.setUncertain(true);
+    await h.terminal.request({
+      path: '/sales',
+      method: 'POST',
+      body: h.cart(),
+      key: id(),
+    });
+    await h.terminal.sync();
+    await expect(
+      h.terminal.request({ path: '/offline/disconnect', method: 'POST' }),
+    ).rejects.toThrow('transaksi atau cetakan');
+    expect(h.releases()).toBe(0);
+    expect(h.terminal.summary().ready).toBe(true);
+  });
+  it('blocks concurrent sales while disconnect is waiting for authentication', async () => {
+    const h = await harness();
+    await grant(h);
+    const remote = h.deps.remote;
+    let proceed!: () => void;
+    const gate = new Promise<void>((r) => {
+      proceed = r;
+    });
+    h.deps.remote = async (...args: Parameters<typeof remote>) => {
+      if (args[0] === '/auth/me') await gate;
+      return remote(...args);
+    };
+    const release = h.terminal.request({
+      path: '/offline/disconnect',
+      method: 'POST',
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    await expect(
+      h.terminal.request({
+        path: '/sales',
+        method: 'POST',
+        body: h.cart(),
+        key: id(),
+      }),
+    ).rejects.toThrow('Selesaikan pelepasan');
+    proceed();
+    await release;
+    expect(h.releases()).toBe(1);
+  });
+  it('recovers from a disk failure after the server accepted release', async () => {
+    const h = await harness();
+    await grant(h);
+    const remote = h.deps.remote;
+    h.deps.remote = async (...args: Parameters<typeof remote>) => {
+      const result = await remote(...args);
+      if (args[0] === '/offline/release') h.setFail(true);
+      return result;
+    };
+    await expect(
+      h.terminal.request({ path: '/offline/disconnect', method: 'POST' }),
+    ).rejects.toThrow('Penyimpanan');
+    h.setFail(false);
+    h.deps.remote = remote;
+    const restarted = new OfflineTerminal(h.deps);
+    await restarted.request({ path: '/auth/me', method: 'GET' });
+    expect(restarted.summary().releasing).toBe(true);
+    await restarted.request({ path: '/offline/disconnect', method: 'POST' });
+    expect(h.releases()).toBe(1);
+    expect(restarted.summary().released).toBe(true);
+  });
+  it('refuses to release when a transaction needs server review', async () => {
+    const h = await harness(); await grant(h);
+    h.setOnline(false);
+    await h.terminal.request({path:'/sales',method:'POST',body:h.cart(),key:id()});
+    await h.terminal.sync(); h.setOnline(true);
+    const remote = h.deps.remote;
+    h.deps.remote = async (...args:Parameters<typeof remote>) => {
+      if (args[0] === '/offline/replay') throw Object.assign(Error('Perlu ditinjau'), {status:409});
+      return remote(...args);
+    };
+    await h.terminal.sync();
+    expect(h.status()?.review).toBe(1);
+    await expect(h.terminal.request({path:'/offline/disconnect',method:'POST'})).rejects.toThrow('transaksi atau cetakan');
+    expect(h.releases()).toBe(0); expect(h.terminal.summary().ready).toBe(true);
+  });
+
 });

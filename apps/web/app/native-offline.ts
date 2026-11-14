@@ -2,6 +2,8 @@
 import { useSyncExternalStore } from 'react';
 export type NativeOfflineStatus = {
   supported?: boolean;
+  released?: boolean;
+  releasing?: boolean;
   ready: boolean;
   blocked?: boolean;
   online: boolean;

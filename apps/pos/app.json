@@ -2,14 +2,14 @@
   "expo": {
     "name": "Halmit POS",
     "slug": "coffee-shop-pos",
-    "version": "0.3.4",
+    "version": "0.3.6",
     "icon": "../web/public/images/halmit-logo.png",
-    "orientation": "landscape",
+    "orientation": "default",
     "scheme": "coffeeshoppos",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.coffeeshop.pos",
-      "versionCode": 12,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "../web/public/images/halmit-logo.png",
         "backgroundColor": "#F7F5EF"

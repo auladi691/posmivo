@@ -5,9 +5,11 @@ import { api, date, rupiah, type Row } from './lib';
 import { useNativeOffline } from './native-offline';
 import { printTargetLabels, type PrintTarget } from '@pos/contracts';
 import { Illustration } from './ui-illustration';
+import { useFeedback } from './feedback';
 
 export function OfflineStatusControl() {
   const status = useNativeOffline();
+  const { confirm } = useFeedback();
   const [open, setOpen] = useState(false),
     [data, setData] = useState<Row | null>(null),
     [error, setError] = useState(''),
@@ -31,6 +33,21 @@ export function OfflineStatusControl() {
     load,
   ]);
   if (!status.supported) return null;
+  const deviceAction = async (path: string) => {
+    setBusy(true);
+    setError('');
+    try {
+      await api(path, 'POST', {});
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const released = status.released || data?.released;
+  const releasing = status.releasing || data?.releasing;
   const issues = status.review + status.printIssues + (status.blocked ? 1 : 0);
   return (
     <>
@@ -44,7 +61,9 @@ export function OfflineStatusControl() {
       >
         <i aria-hidden="true" />
         {!status.ready
-          ? 'Offline belum siap'
+          ? released
+            ? 'Offline dilepas'
+            : 'Offline belum siap'
           : issues
             ? 'Perlu diperiksa'
             : !status.online
@@ -55,7 +74,7 @@ export function OfflineStatusControl() {
       </button>
       {open && (
         <Modal
-          title="Data tablet"
+          title="Data perangkat"
           onClose={() => setOpen(false)}
           className="connectionModal"
         >
@@ -65,13 +84,15 @@ export function OfflineStatusControl() {
             </div>
 
             <div
-              className={`connectionStatusCard ${issues ? 'attention' : !status.online ? 'offline' : status.pending ? 'pending' : 'online'}`}
+              className={`connectionStatusCard ${issues || !status.ready ? 'attention' : !status.online ? 'offline' : status.pending ? 'pending' : 'online'}`}
             >
               <div className="connectionStatusHeader">
                 <span className="statusDot" aria-hidden="true" />
                 <strong>
                   {!status.ready
-                    ? 'Offline Belum Siap'
+                    ? released
+                      ? 'Offline Dilepas'
+                      : 'Offline Belum Siap'
                     : issues
                       ? 'Perlu Pemeriksaan'
                       : !status.online
@@ -83,7 +104,10 @@ export function OfflineStatusControl() {
               </div>
               <p className="connectionStatusDesc">
                 {!status.ready
-                  ? 'Hubungkan tablet ke Wi-Fi toko untuk menyimpan menu dan menyiapkan transaksi offline.'
+                  ? released
+                    ? 'Perangkat ini tetap bisa digunakan saat online. Untuk mengaktifkan offline kembali, pilih Hubungkan offline.'
+                    : status.message ||
+                      'Hubungkan internet dan pilih Coba sinkronkan untuk menyiapkan data offline.'
                   : !status.online
                     ? 'Operasional tunai dan QRIS statis tetap berjalan dari data lokal yang tersimpan di tablet.'
                     : status.pending
@@ -113,7 +137,11 @@ export function OfflineStatusControl() {
 
             {status.blocked && (
               <div className="connectionAlert" role="alert">
-                <strong>Pembayaran Perlu Dipastikan</strong>
+                <strong>
+                  {releasing
+                    ? 'Pelepasan Belum Selesai'
+                    : 'Pembayaran Perlu Dipastikan'}
+                </strong>
                 <p>{status.message}</p>
               </div>
             )}
@@ -194,13 +222,13 @@ export function OfflineStatusControl() {
               </div>
             )}
 
-            {!status.ready && status.message && (
+            {status.ready && !status.blocked && status.message && (
               <div className="connectionAlert" role="alert">
                 <p>{status.message}</p>
               </div>
             )}
 
-            {error && (
+            {error && error !== status.message && (
               <div className="connectionErrorAlert" role="alert">
                 <p>{error}</p>
               </div>
@@ -216,24 +244,70 @@ export function OfflineStatusControl() {
                   Atur printer tablet
                 </button>
               )}
-              <button
-                type="button"
-                className="button primary connectionActionBtn"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await api('/offline/retry', 'POST', {});
-                    await load();
-                  } catch (e) {
-                    setError((e as Error).message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {busy ? 'Memeriksa…' : 'Coba sinkronkan'}
-              </button>
+              {data?.offlineDeviceControls &&
+                data.canManageOffline &&
+                (status.ready || releasing) && (
+                  <button
+                    type="button"
+                    className="button secondary connectionActionBtn"
+                    disabled={busy || !status.online}
+                    onClick={() => {
+                      if (releasing) {
+                        void deviceAction('/offline/disconnect').catch(
+                          () => {},
+                        );
+                        return;
+                      }
+                      confirm({
+                        title: 'Lepaskan offline perangkat ini?',
+                        description:
+                          'Semua transaksi harus tersinkron dan cetakan selesai. Setelah dilepas, perangkat ini hanya bisa digunakan saat online. Perangkat baru dapat dihubungkan dari menu Data perangkat.',
+                        actionLabel: 'Lepaskan offline',
+                        successMessage: 'Offline perangkat ini sudah dilepas.',
+                        action: () => deviceAction('/offline/disconnect'),
+                      });
+                    }}
+                  >
+                    {releasing
+                      ? 'Selesaikan pelepasan offline'
+                      : 'Lepaskan offline'}
+                  </button>
+                )}
+              {data?.offlineDeviceControls &&
+                data.canManageOffline &&
+                !status.ready &&
+                !releasing && (
+                  <button
+                    type="button"
+                    className="button primary connectionActionBtn"
+                    disabled={busy || !status.online}
+                    onClick={() =>
+                      void deviceAction('/offline/connect').catch(() => {})
+                    }
+                  >
+                    {busy ? 'Menyiapkan…' : 'Hubungkan offline'}
+                  </button>
+                )}
+              {!released && !releasing && (
+                <button
+                  type="button"
+                  className={`button ${data?.offlineDeviceControls && data.canManageOffline && !status.ready ? 'secondary' : 'primary'} connectionActionBtn`}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api('/offline/retry', 'POST', {});
+                      await load();
+                    } catch (e) {
+                      setError((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? 'Memeriksa…' : 'Coba sinkronkan'}
+                </button>
+              )}
             </div>
           </div>
         </Modal>

@@ -49,6 +49,7 @@ const auditLabels: Record<string, string> = {
   'outlet.created': 'Outlet ditambahkan',
   'outlet.updated': 'Nama outlet diubah',
   'device.revoked': 'Perangkat dinonaktifkan',
+  'offline.released': 'Offline perangkat dilepas',
   'category.created': 'Kategori ditambahkan',
   'category.updated': 'Kategori diubah',
   'category.deleted': 'Kategori dihapus',

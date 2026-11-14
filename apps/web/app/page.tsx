@@ -68,6 +68,7 @@ import {
   MoreHorizontal,
   Package,
   PanelLeftClose,
+  PanelLeftOpen,
   PlayCircle,
   Printer,
   ReceiptText,
@@ -1498,10 +1499,6 @@ export default function Home() {
     accessible.map((n) => {
       const fullLabel =
         me.user.role === 'waiter' && n[0] === 'cashier' ? 'Pesanan baru' : n[1];
-      const shortLabel =
-        me.user.role === 'waiter' && n[0] === 'cashier'
-          ? 'Pesan'
-          : navCompactLabels[n[0]];
       const isCurrent = active?.[0] === n[0];
       return (
         <button
@@ -1534,9 +1531,6 @@ export default function Home() {
           {compact ? (
             <>
               <span className="navTextFull">{fullLabel}</span>
-              <span className="navTextCompact" aria-hidden="true">
-                {shortLabel}
-              </span>
             </>
           ) : (
             <span>{fullLabel}</span>
@@ -1585,11 +1579,7 @@ export default function Home() {
                   }
                 }}
               >
-                <BrandLogo
-                  src={me.organization.settings?.logoUrl}
-                  name={me.organization.name}
-                  color={me.organization.settings?.accentColor}
-                />
+                <PanelLeftOpen size={22} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : (
               <>

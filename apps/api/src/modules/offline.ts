@@ -134,6 +134,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
     const input = z
       .object({
         deviceId: id,
+        reconnect: z.boolean().default(false),
         previousWorkspaceId: id.optional(),
         previousLastEventId: id.nullable().optional(),
         receiptOrderIds: z.array(id).max(100).default([]),
@@ -145,6 +146,16 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from devices where id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and platform='android'`;
       if (!device)
         fail(403, 'Daftarkan tablet Android sebelum menyiapkan data offline.');
+      const [released] =
+        await tx`select id from offline_workspaces where device_id=${input.deviceId} and outlet_id=${req.user.outletId} and revoked_at is not null and not exists (select 1 from offline_workspaces where device_id=${input.deviceId} and outlet_id=${req.user.outletId} and revoked_at is null) limit 1`;
+      if (released) {
+        if (!input.reconnect)
+          fail(
+            409,
+            'Offline perangkat ini sudah dilepas. Pilih Hubungkan offline untuk mengaktifkannya kembali.',
+          );
+        permission(req, 'settings.manage');
+      }
       const [otherTablet] =
         await tx`select w.id from offline_workspaces w join devices d on d.id=w.device_id where w.outlet_id=${req.user.outletId} and w.device_id<>${input.deviceId} and w.revoked_at is null and d.revoked_at is null`;
       if (otherTablet)
@@ -286,9 +297,68 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
     // Persist only the pointer in the idempotency record; photos/catalog are
     // already stored in the immutable workspace and must not be duplicated.
     const [workspace] =
-      await app.sql`select state from offline_workspaces where id=${prepared.workspaceId} and organization_id=${req.user.organizationId} and user_id=${req.user.sub}`;
+      await app.sql`select state from offline_workspaces where id=${prepared.workspaceId} and organization_id=${req.user.organizationId} and user_id=${req.user.sub} and revoked_at is null`;
     if (!workspace) fail(409, 'Data tablet perlu disiapkan kembali.');
     return workspace.state;
+  });
+  app.post('/offline/release', async (req) => {
+    permission(req, 'settings.manage');
+    const input = z
+      .object({
+        deviceId: id,
+        checkpoints: z
+          .array(z.object({ workspaceId: id, lastEventId: id.nullable() }))
+          .min(1)
+          .max(100),
+      })
+      .parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [device] =
+        await tx`select id from devices where id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and platform='android'`;
+      if (!device)
+        fail(403, 'Perangkat aktif tidak ditemukan pada outlet ini.');
+      const workspaces =
+        await tx`select id,state,activated_at from offline_workspaces where device_id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null for update`;
+
+      for (const checkpoint of input.checkpoints) {
+        const workspace =
+          workspaces.find((w) => w.id === checkpoint.workspaceId) ??
+          (
+            await tx`select state from offline_workspaces where id=${checkpoint.workspaceId} and device_id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is not null`
+          )[0];
+        if (
+          !workspace ||
+          workspace.state.lastEventId !== checkpoint.lastEventId
+        )
+          fail(
+            409,
+            'Data offline berubah. Sinkronkan perangkat lama sebelum melepas offline.',
+          );
+      }
+      if (!workspaces.length) return { released: true };
+      if (
+        !input.checkpoints.some((c) =>
+          workspaces.some((w) => w.id === c.workspaceId),
+        )
+      )
+        fail(
+          409,
+          'Ikatan offline sudah berubah. Jangan hapus data perangkat; hubungi Pemilik.',
+        );
+      for (const workspace of workspaces) {
+        if (
+          workspace.activated_at &&
+          !input.checkpoints.some((c) => c.workspaceId === workspace.id)
+        )
+          fail(
+            409,
+            'Masih ada data offline akun lain. Sinkronkan semua akun di perangkat lama terlebih dahulu.',
+          );
+      }
+      await tx`update offline_workspaces set revoked_at=now(),updated_at=now() where device_id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+      await audit(tx, req, 'offline.released', 'device', input.deviceId);
+      return { released: true };
+    });
   });
   app.post('/offline/replay', async (req) => {
     permission(req, 'sales.create');

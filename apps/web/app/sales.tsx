@@ -293,6 +293,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const paying = useRef(false);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
+  const catalogPanel = useRef<HTMLElement>(null);
   const cartCheckoutRef = useRef<HTMLDivElement>(null);
   const menuTab = useRef<HTMLButtonElement>(null);
   const [cartCheckoutInView, setCartCheckoutInView] = useState(false);
@@ -1216,6 +1217,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             </button>
           </div>
           <section
+            ref={catalogPanel}
+            tabIndex={-1}
             className="catalogPane"
             aria-label="Katalog kasir"
             hidden={browseArea !== 'menu'}
@@ -1544,6 +1547,20 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           className="cart"
           aria-label="Pesanan saat ini"
         >
+          <button
+            type="button"
+            className="cartReturnToCatalog"
+            onClick={() => {
+              setBrowseArea('menu');
+              requestAnimationFrame(() => {
+                catalogPanel.current?.scrollIntoView({ block: 'start' });
+                catalogPanel.current?.focus({ preventScroll: true });
+              });
+            }}
+          >
+            <ChevronLeft size={18} aria-hidden="true" />
+            Kembali ke menu
+          </button>
           <div className="cartHeader">
             <div className="cartHeaderIdentity">
               <h2>{customerName.trim() || 'Nama pelanggan'}</h2>

@@ -47,9 +47,13 @@ type Store = {
   activeKey: string;
   workspaces: Record<string, Workspace>;
   preparing?: { key: string; request: OfflineRow };
+  disabledOutlets?: string[];
+  releasing?: { key: string; outletId: string; body: OfflineRow };
 };
 export type TerminalStatus = {
   supported?: boolean;
+  released?: boolean;
+  releasing?: boolean;
   ready: boolean;
   blocked?: boolean;
   online: boolean;
@@ -126,6 +130,8 @@ export class OfflineTerminal {
   private online = true;
   private lastSync = '';
   private message = '';
+  private disconnecting = false;
+  private currentMe?: OfflineRow;
   constructor(private d: Dependencies) {}
   private async load() {
     if (!this.loaded)
@@ -161,6 +167,12 @@ export class OfflineTerminal {
     return next;
   }
   private workspace() {
+    const outletId = this.data.activeKey.split(':')[1];
+    if (
+      this.data.disabledOutlets?.includes(outletId) ||
+      this.data.releasing?.outletId === outletId
+    )
+      return undefined;
     return this.data.workspaces[this.data.activeKey];
   }
   private async save() {
@@ -182,8 +194,12 @@ export class OfflineTerminal {
     const w = this.workspace();
     this.d.status({
       supported: true,
+      released: this.data.disabledOutlets?.includes(this.data.activeKey.split(':')[1]) ?? false,
+      releasing: Boolean(this.data.releasing),
       ready: Boolean(w),
-      blocked: Boolean(w?.refreshRequired || this.storageFailed),
+      blocked: Boolean(
+        w?.refreshRequired || this.storageFailed || this.data.releasing,
+      ),
       online: this.online,
       pending: w?.entries.filter((e) => e.status === 'pending').length ?? 0,
       review: w?.entries.filter((e) => e.status === 'review').length ?? 0,
@@ -225,6 +241,14 @@ export class OfflineTerminal {
       !['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)
     )
       throw failure('Permintaan aplikasi tidak valid.', 400);
+    if (
+      request.method !== 'GET' &&
+      (this.disconnecting || this.data.releasing) &&
+      request.path !== '/offline/disconnect'
+    )
+      throw failure(
+        'Selesaikan pelepasan offline sebelum melanjutkan. Pilih Lepaskan offline kembali.',
+      );
     if (request.path === '/auth/setup' && this.workspace())
       return {
         initialized: true,
@@ -233,6 +257,7 @@ export class OfflineTerminal {
     if (request.path === '/auth/me') {
       try {
         const me = await this.remote(request);
+        this.currentMe = me;
         const key = `${me.user.sub}:${me.user.outletId}`;
         await this.serialized(async () => {
           const active = this.workspace();
@@ -275,6 +300,26 @@ export class OfflineTerminal {
         }
         throw error;
       }
+    }
+    if (request.path === '/offline/disconnect') {
+      if (request.method !== 'POST') throw failure('Metode tidak sesuai.', 405);
+      return this.disconnectOffline();
+    }
+    if (request.path === '/offline/connect') {
+      if (request.method !== 'POST') throw failure('Metode tidak sesuai.', 405);
+      const me = await this.remote({ path: '/auth/me', method: 'GET' });
+      if (!me.user.permissions.includes('settings.manage'))
+        throw failure(
+          'Hanya pengelola perangkat yang dapat menghubungkan offline.',
+          403,
+        );
+      this.currentMe = me;
+      await this.prepare(me, true);
+      if (!this.workspace())
+        throw failure(
+          'Penyiapan offline belum selesai. Coba kembali setelah sinkronisasi.',
+        );
+      return this.summary();
     }
     if (request.path === '/offline/status') {
       this.publish();
@@ -371,6 +416,10 @@ export class OfflineTerminal {
       )
         return this.onlinePayment(request);
       const result = await this.serialized(async () => {
+        if (this.disconnecting || this.data.releasing)
+          throw failure(
+            'Pelepasan offline sedang diproses. Tunggu sampai selesai.',
+          );
         const w = this.workspace()!;
         if (w.refreshRequired || w.remotePending)
           throw failure(
@@ -531,18 +580,24 @@ export class OfflineTerminal {
       error: '',
     }));
   }
-  async prepare(me: OfflineRow) {
+  async prepare(me: OfflineRow, reconnect = false) {
+    const disabled = this.data.disabledOutlets?.includes(me.user.outletId);
+    if (this.disconnecting || this.data.releasing || (disabled && !reconnect))
+      return;
     if (this.preparing || !me.user.permissions.includes('sales.create')) return;
     this.preparing = true;
     try {
       await this.sync();
       const contextKey = `${me.user.sub}:${me.user.outletId}`,
-        w = await this.serialized(() => this.data.workspaces[contextKey]);
+        w = await this.serialized(() =>
+          disabled ? undefined : this.data.workspaces[contextKey],
+        );
       if (w?.entries.some((e) => e.status !== 'synced') || w?.remotePending)
         return;
       const deviceId = await this.d.device(me.user.outletId);
       const body = {
         deviceId,
+        ...(reconnect ? { reconnect: true } : {}),
         receiptOrderIds: [
           ...new Set(
             w?.jobs
@@ -582,11 +637,14 @@ export class OfflineTerminal {
       await this.d.shell(state);
       await this.serialized(async () => {
         const current = this.data.workspaces[contextKey];
-        if (current?.state.lastEventId !== w?.state.lastEventId) {
+        if (!disabled && current?.state.lastEventId !== w?.state.lastEventId) {
           this.data.preparing = undefined;
           await this.save();
           return;
         }
+        this.data.disabledOutlets = this.data.disabledOutlets?.filter(
+          (id) => id !== me.user.outletId,
+        );
         this.data.workspaces[contextKey] = {
           state,
           entries:
@@ -611,6 +669,101 @@ export class OfflineTerminal {
       this.preparing = false;
     }
   }
+  private async disconnectOffline() {
+    if (this.disconnecting || this.preparing)
+      throw failure('Tunggu penyiapan data selesai, lalu coba lagi.');
+    this.disconnecting = true;
+    try {
+      const me = await this.remote({ path: '/auth/me', method: 'GET' });
+      this.currentMe = me;
+      if (!me.user.permissions.includes('settings.manage'))
+        throw failure(
+          'Hanya pengelola perangkat yang dapat melepas offline.',
+          403,
+        );
+      const outletId = me.user.outletId;
+      if (this.data.releasing && this.data.releasing.outletId !== outletId)
+        throw failure('Selesaikan pelepasan dari outlet sebelumnya.');
+      if (!this.data.releasing) {
+        await this.sync();
+        if (this.printWork) await this.printWork;
+        const deviceId = await this.d.device(outletId);
+        await this.serialized(async () => {
+          if (this.data.preparing)
+            throw failure(
+              'Penyiapan data belum selesai. Coba sinkronkan dahulu.',
+            );
+          const workspaces = Object.values(this.data.workspaces).filter(
+            (w) => w.state.snapshot.me.user.outletId === outletId,
+          );
+          if (!workspaces.length)
+            throw failure('Perangkat ini belum terhubung ke mode offline.');
+          if (
+            workspaces.some(
+              (w) =>
+                w.state.snapshot.deviceId !== deviceId ||
+                w.remotePending ||
+                w.entries.some((e) => e.status !== 'synced') ||
+                w.jobs.some((j) =>
+                  ['pending', 'sending', 'failed', 'unknown'].includes(j.state),
+                ),
+            )
+          )
+            throw failure(
+              'Masih ada transaksi atau cetakan yang perlu diselesaikan. Sinkronkan dan periksa semua akun di perangkat ini dahulu.',
+            );
+          const checkpoints = new Map<string, string | null>();
+          for (const w of workspaces) {
+            if (w.state.snapshot.parentWorkspaceId)
+              checkpoints.set(
+                w.state.snapshot.parentWorkspaceId,
+                w.state.snapshot.parentLastEventId ?? null,
+              );
+            checkpoints.set(w.state.snapshot.id, w.state.lastEventId);
+          }
+          this.data.releasing = {
+            key: this.d.uuid(),
+            outletId,
+            body: {
+              deviceId,
+              checkpoints: [...checkpoints].map(
+                ([workspaceId, lastEventId]) => ({ workspaceId, lastEventId }),
+              ),
+            },
+          };
+          await this.save();
+        });
+      }
+      const intent = this.data.releasing!;
+      const response = await this.remote({
+        path: '/offline/release',
+        method: 'POST',
+        body: intent.body,
+        key: intent.key,
+      });
+      if (response.released !== true)
+        throw failure(
+          'Konfirmasi pelepasan belum diterima. Coba Lepaskan offline kembali.',
+        );
+      await this.serialized(async () => {
+        this.data.disabledOutlets = [
+          ...new Set([...(this.data.disabledOutlets ?? []), outletId]),
+        ];
+        this.data.releasing = undefined;
+        await this.save();
+      });
+      this.message =
+        'Offline sudah dilepas. Perangkat ini tetap dapat digunakan saat online.';
+      return this.summary();
+    } catch (error) {
+      // Keep the durable intent until the server confirms release, even after restart.
+      this.message = (error as Error).message;
+      throw error;
+    } finally {
+      this.disconnecting = false;
+      this.publish();
+    }
+  }
   private async onlinePayment(request: Request) {
     const w = this.workspace()!;
     if (w.entries.some((e) => e.status !== 'synced'))
@@ -619,6 +772,10 @@ export class OfflineTerminal {
         503,
       );
     await this.serialized(async () => {
+      if (this.disconnecting || this.data.releasing)
+        throw failure(
+          'Pelepasan offline sedang diproses. Tunggu sampai selesai.',
+        );
       if (
         w.remotePending &&
         fingerprint(w.remotePending) !== fingerprint(request)
@@ -714,6 +871,10 @@ export class OfflineTerminal {
   }
   private async manualPrint(orderId: string, body: OfflineRow, key: string) {
     const result = await this.serialized(async () => {
+      if (this.disconnecting || this.data.releasing)
+        throw failure(
+          'Pelepasan offline sedang diproses. Tunggu sampai selesai.',
+        );
       const w = this.workspace()!,
         target = body.target as PrintTarget;
       if (!w.state.snapshot.me.user.features.includes('receipts'))
@@ -836,6 +997,10 @@ export class OfflineTerminal {
   }
   async tick() {
     await this.load();
+    if (this.disconnecting || this.data.releasing) {
+      this.publish();
+      return;
+    }
     await this.sync();
     void this.drainPrints().catch(() => {});
     const w = this.workspace();
@@ -867,10 +1032,19 @@ export class OfflineTerminal {
     const w = this.workspace();
     return {
       ready: Boolean(w),
+      offlineDeviceControls: true,
+      released:
+        this.data.disabledOutlets?.includes(
+          this.data.activeKey.split(':')[1],
+        ) ?? false,
+      releasing: Boolean(this.data.releasing),
+      canManageOffline: Boolean(
+        this.currentMe?.user.permissions.includes('settings.manage'),
+      ),
       canConfigurePrinter: canManagePrinterSettings(
         w?.state.snapshot.me ?? null,
       ),
-      pending: w?.entries
+      pending: (w?.entries ?? [])
         .filter((e) => e.status !== 'synced')
         .map((e) => ({
           id: e.event.id,
@@ -898,7 +1072,7 @@ export class OfflineTerminal {
           error: e.error,
           total: e.result.total ?? e.result.grand_total,
         })),
-      prints: w?.jobs
+      prints: (w?.jobs ?? [])
         .filter((j) => ['pending', 'failed', 'unknown'].includes(j.state))
         .map((j) => ({
           id: j.id,

@@ -413,4 +413,89 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     await db.client`delete from role_permissions where permission_key='sales.create' and role_id in (select id from roles where key=${role})`;
     expect((await replay(e)).statusCode).toBe(403);
   });
+  it('releases only matching checkpoints and makes handoff explicit and idempotent', async () => {
+    // The preceding permission-revocation case removes this grant deliberately.
+    const me = (await request('/auth/me')).json();
+    await db.client`insert into role_permissions(role_id,permission_key) select id,'sales.create' from roles where key=${me.user.role} on conflict do nothing`;
+    const rows =
+      await db.client`select id,state from offline_workspaces where device_id=${device} and revoked_at is null`;
+    const checkpoints = rows.map((w) => ({
+      workspaceId: w.id,
+      lastEventId: w.state.lastEventId,
+    }));
+    const input = { deviceId: device, checkpoints };
+    const roles =
+      await db.client`delete from role_permissions where permission_key='settings.manage' returning role_id`;
+    expect((await request('/offline/release', input)).statusCode).toBe(403);
+    for (const r of roles)
+      await db.client`insert into role_permissions(role_id,permission_key) values (${r.role_id},'settings.manage')`;
+    const mismatched = await request('/offline/release', {
+      ...input,
+      checkpoints: [
+        { workspaceId: checkpoints[0]!.workspaceId, lastEventId: randomUUID() },
+      ],
+    });
+    expect(mismatched.statusCode, mismatched.body).toBe(409);
+    const stale = await request('/offline/release', {
+      ...input,
+      checkpoints: [{ workspaceId: randomUUID(), lastEventId: null }],
+    });
+    expect(stale.statusCode, stale.body).toBe(409);
+    const key = randomUUID();
+    const release = await request('/offline/release', input, key);
+    expect(release.statusCode, release.body).toBe(200);
+    expect((await request('/offline/release', input, key)).json()).toEqual({
+      released: true,
+    });
+    expect(
+      await db.client`select id from offline_workspaces where device_id=${device} and revoked_at is null`,
+    ).toHaveLength(0);
+    expect(
+      (await request('/offline/workspace', { deviceId: device })).statusCode,
+    ).toBe(409);
+    const next = randomUUID();
+    await request('/devices', {
+      id: next,
+      name: 'Replacement',
+      platform: 'android',
+    });
+    const connected = await request('/offline/workspace', { deviceId: next });
+    expect(connected.statusCode, connected.body).toBe(200);
+    expect(
+      (
+        await request('/offline/workspace', {
+          deviceId: device,
+          reconnect: true,
+        })
+      ).statusCode,
+    ).toBe(409);
+    // A lost response remains recoverable after the idempotency record expires.
+    await db.client`delete from idempotency_records where key=${key}`;
+    expect((await request('/offline/release', input, key)).statusCode).toBe(
+      200,
+    );
+    expect(
+      await db.client`select id from offline_workspaces where device_id=${next} and revoked_at is null`,
+    ).toHaveLength(1);
+    const workspace = connected.json();
+    const replacementRelease = await request('/offline/release', {
+      deviceId: next,
+      checkpoints: [
+        {
+          workspaceId: workspace.snapshot.id,
+          lastEventId: workspace.lastEventId,
+        },
+      ],
+    });
+    expect(replacementRelease.statusCode, replacementRelease.body).toBe(200);
+    const reconnected = await request('/offline/workspace', {
+      deviceId: device,
+      reconnect: true,
+    });
+    expect(reconnected.statusCode, reconnected.body).toBe(200);
+    state = reconnected.json();
+    expect(
+      await db.client`select id from audit_logs where action='offline.released'`,
+    ).toHaveLength(2);
+  });
 });

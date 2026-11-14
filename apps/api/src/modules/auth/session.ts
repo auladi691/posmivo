@@ -18,13 +18,13 @@ export async function issueSession(
         ? null
         : new Date().toISOString()
       : passwordVerifiedAt;
-  await sql`insert into sessions (id,user_id,token_hash,expires_at,pin_terminal_id,password_verified_at) values (${sid},${userId},'jwt-session',now()+interval '12 hours',${terminalId},${verifiedAt})`;
+  await sql`insert into sessions (id,user_id,token_hash,expires_at,pin_terminal_id,password_verified_at) values (${sid},${userId},'jwt-session',now()+interval '14 hours',${terminalId},${verifiedAt})`;
   return {
     accessToken: app.jwt.sign(
       { sub: userId, sid, organizationId, outletId },
-      { expiresIn: '12h' },
+      { expiresIn: '14h' },
     ),
-    expiresIn: 43200,
+    expiresIn: 50400,
   };
 }
 

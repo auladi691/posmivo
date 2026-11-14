@@ -9506,10 +9506,10 @@ th,
     transition: width var(--motion-fast) var(--ease-out);
   }
   .appSidebar.collapsed {
-    flex: 0 0 84px;
-    width: 84px;
-    min-width: 84px;
-    max-width: 84px;
+    flex: 0 0 72px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
     padding: 12px 8px;
     align-items: center;
   }
@@ -9679,10 +9679,10 @@ th,
 @media (min-width: 768px) and (max-width: 1199px) {
   .appSidebar,
   .appSidebar.collapsed {
-    flex: 0 0 84px;
-    width: 84px;
-    min-width: 84px;
-    max-width: 84px;
+    flex: 0 0 72px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
     padding: 12px 8px;
     align-items: center;
   }
@@ -11041,5 +11041,151 @@ td > button.tableActionLink.danger {
   .mobileBottomNav,
   .printReportBtn {
     display: none !important;
+  }
+}
+
+/* Compact navigation retains full accessible names; the drawer carries labels. */
+@media (min-width: 768px) {
+  .appSidebar.collapsed .navTextCompact,
+  .appSidebar.collapsed .navTextFull {
+    display: none;
+  }
+  .appSidebar.collapsed .navItem {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .appSidebar.collapsed .navIcon {
+    width: 44px;
+    height: 44px;
+  }
+  .appSidebar .navIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .sidebarLogoExpandBtn {
+    color: var(--color-text-primary);
+    background: var(--color-background-subtle);
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .appSidebar .navTextFull,
+  .appSidebar .navTextCompact {
+    display: none;
+  }
+  .appSidebar .navItem {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .appSidebar .navIcon {
+    width: 44px;
+    height: 44px;
+  }
+  .navDrawer {
+    width: 280px;
+    max-width: 90vw;
+  }
+  .navDrawer .navItem {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+}
+.cartReturnToCatalog {
+  display: none;
+}
+@media (max-width: 767px), (max-height: 500px) {
+  .cartReturnToCatalog {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 44px;
+    margin: 8px 12px;
+    padding: 8px 12px;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    border-radius: var(--radius-full);
+    box-shadow: none;
+    font-size: 0.875rem;
+  }
+}
+/* A wide phone in landscape has little vertical space: scroll the document. */
+@media (max-height: 500px) and (max-width: 1199px) {
+  .inventoryTableFrame,
+  .inventoryHistory .inventoryTableFrame {
+    max-height: none;
+    overflow: visible;
+  }
+  .posLayout {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalogPane,
+  .posLayout .cart {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .cashierContent .posLayout > .cart {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .appSidebar nav {
+    flex: 1 1 auto;
+    min-height: 44px;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) and (max-height: 500px) {
+  .mobileCartBar {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    left: calc(84px + env(safe-area-inset-left));
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 28;
+    padding: 8px 12px;
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 16px;
+  }
+  .mobileCartBar > span {
+    display: flex;
+    flex-direction: column;
+  }
+  .mobileCartBar small {
+    color: var(--color-text-secondary);
+  }
+  body:has(.mobileCartBar) .pageContent.cashierContent {
+    padding-bottom: 92px;
+  }
+}
+
+/* Center the compact destinations when space permits; preserve scroll access. */
+@media (min-width: 768px) {
+  .appSidebar.collapsed nav {
+    justify-content: safe center;
+    gap: 6px;
+  }
+  .sidebarLogoExpandBtn {
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .appSidebar nav {
+    justify-content: safe center;
+    gap: 6px;
+  }
+  .navDrawer .rail > nav {
+    align-content: safe center;
   }
 }

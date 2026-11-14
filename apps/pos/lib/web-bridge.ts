@@ -8,7 +8,7 @@ export const WEB_URL = (
   process.env.EXPO_PUBLIC_WEB_URL ?? 'https://pos.43.173.41.177.sslip.io'
 ).replace(/\/$/, '');
 
-export const APP_VERSION = '0.3.4';
+export const APP_VERSION = '0.3.6';
 
 export type BridgeMessage =
   | {
