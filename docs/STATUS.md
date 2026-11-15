@@ -1,5 +1,7 @@
 # Status terbaru — 15 November 2026 (Live + APK 0.3.6)
 
+Pendaftaran ulang perangkat sudah live dari API/web `5c588d5`: Owner dapat membuka Pengaturan → Outlet & Perangkat → Perangkat yang dihapus → Aktifkan kembali. Pendaftaran dipulihkan tanpa mengaktifkan offline lama otomatis; buka ulang APK lalu periksa Data perangkat. 113 tes API, 196 tes web, TypeScript/lint dan build lulus. Tanpa APK baru atau perubahan schema/menu. [Rincian dan batas pengujian](RELEASE_NAVIGATION_OFFLINE_2026-11-15.md).
+
 Top bar jaringan sudah live dari web `71ce961`: indikator Online/Menghubungkan/Offline dengan detail; ekspor CSV dipindah ke konten Ringkasan/Pesanan. 195 tes web, TypeScript/lint dan build lokal/VPS lulus; HTTPS/readiness dan 26 hash aset cocok. API tetap pada Owner `835598c`, tanpa restart/update database/APK. [Laporan top bar](RELEASE_TOPBAR_NETWORK_2026-11-15.md).
 
 Pengelolaan Owner dari Pengaturan sudah live di API/web `835598c`: status offline per perangkat, Lepaskan offline dengan konfirmasi sinkronisasi, dan Hapus perangkat dari daftar dengan riwayat tetap tersimpan. APK 0.3.6 tetap digunakan, tanpa update APK baru. 112 tes API/191 tes web dan build lulus; katalog/schema identik. Lihat laporan rilis untuk batas konfirmasi manual perangkat lain.
