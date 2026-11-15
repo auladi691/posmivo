@@ -606,4 +606,97 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
       ).statusCode,
     ).toBe(409);
   });
+  it('restores a deleted registration only for the Owner without restoring offline or deleting history', async () => {
+    const user = state.snapshot.me.user;
+    const before = (await request('/devices')).json();
+    expect(before.removedDevices.some((d: any) => d.id === device)).toBe(true);
+    expect(before.devices.some((d: any) => d.id === device)).toBe(false);
+    const [membership] =
+      await db.client`select * from memberships where user_id=${user.sub} and organization_id=${user.organizationId} limit 1`;
+    const [manager] =
+      await db.client`select id from roles where organization_id=${user.organizationId} and key='manager'`;
+    const [existingGrant] =
+      await db.client`select role_id from role_permissions where role_id=${manager!.id} and permission_key='settings.manage'`;
+    if (!existingGrant)
+      await db.client`insert into role_permissions(role_id,permission_key) values (${manager!.id},'settings.manage')`;
+    await db.client`update memberships set role_id=${manager!.id} where id=${membership!.id}`;
+    try {
+      expect((await request('/devices')).json().removedDevices).toEqual([]);
+      expect(
+        (await request(`/devices/${device}/restore`, { confirmed: true }))
+          .statusCode,
+      ).toBe(403);
+    } finally {
+      await db.client`update memberships set role_id=${membership!.role_id} where id=${membership!.id}`;
+      if (!existingGrant)
+        await db.client`delete from role_permissions where role_id=${manager!.id} and permission_key='settings.manage'`;
+    }
+    expect((await request(`/devices/${device}/restore`, {})).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await request(`/devices/${randomUUID()}/restore`, { confirmed: true }))
+        .statusCode,
+    ).toBe(404);
+    const otherOutlet = randomUUID(),
+      otherDevice = randomUUID();
+    await db.client`insert into outlets(id,organization_id,name,code,timezone) values (${otherOutlet},${user.organizationId},'Other restore outlet','RESTORE_OTHER','Asia/Jakarta')`;
+    await db.client`insert into devices(id,organization_id,outlet_id,name,platform,revoked_at) values (${otherDevice},${user.organizationId},${otherOutlet},'Other device','android',now())`;
+    expect(
+      (await request(`/devices/${otherDevice}/restore`, { confirmed: true }))
+        .statusCode,
+    ).toBe(404);
+    const legacy = randomUUID();
+    await db.client`insert into offline_workspaces(id,organization_id,outlet_id,device_id,user_id,state) values (${legacy},${user.organizationId},${user.outletId},${device},${user.sub},${db.client.json(state as never)})`;
+    expect(
+      (await request(`/devices/${device}/restore`, { confirmed: true }))
+        .statusCode,
+    ).toBe(409);
+    await db.client`update offline_workspaces set revoked_at=now() where id=${legacy}`;
+    const [ordersBefore] =
+      await db.client`select count(*)::int as count from orders`;
+    const key = randomUUID();
+    const restored = await request(
+      `/devices/${device}/restore`,
+      { confirmed: true },
+      key,
+    );
+    expect(restored.statusCode, restored.body).toBe(200);
+    expect(
+      (await request(`/devices/${device}/restore`, { confirmed: true }, key))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await request(`/devices/${device}/restore`, { confirmed: true }))
+        .statusCode,
+    ).toBe(200);
+    const after = (await request('/devices')).json();
+    expect(after.removedDevices.some((d: any) => d.id === device)).toBe(false);
+    const current = after.devices.find((d: any) => d.id === device);
+    expect(current.offline_workspaces).toBe(0);
+    expect(current.revoked_at).toBeNull();
+    expect(
+      (
+        await request('/devices', {
+          id: device,
+          name: 'Registered again',
+          platform: 'android',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await request('/offline/workspace', {
+          deviceId: device,
+          reconnect: true,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await db.client`select count(*)::int as count from orders`)[0]!.count,
+    ).toBe(ordersBefore!.count);
+    expect(
+      await db.client`select id from audit_logs where action='device.restored' and entity_id=${device}`,
+    ).toHaveLength(1);
+  });
 });

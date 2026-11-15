@@ -5,7 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Settings } from './settings';
 import { FeedbackProvider } from './feedback';
 
-const deviceRows = vi.hoisted(() => ({ rows: [] as Record<string, any>[] }));
+const deviceRows = vi.hoisted(() => ({
+  rows: [] as Record<string, any>[],
+  removed: [] as Record<string, any>[],
+}));
 const calls = vi.hoisted(() => ({
   api: vi.fn(),
   read: vi.fn(),
@@ -33,6 +36,7 @@ beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.clearAllMocks();
   deviceRows.rows = [];
+  deviceRows.removed = [];
   calls.api.mockResolvedValue({});
   calls.refresh.mockResolvedValue(undefined);
   calls.read.mockImplementation((path: string) => ({
@@ -53,7 +57,7 @@ beforeEach(async () => {
             flags: [],
           }
         : path === '/devices'
-          ? { devices: deviceRows.rows }
+          ? { devices: deviceRows.rows, removedDevices: deviceRows.removed }
           : {},
     error: '',
     reload: vi.fn().mockResolvedValue(true),
@@ -310,4 +314,54 @@ it('uses the safe existing native release when Owner is managing this same APK',
     window.__halmitNative = originalNative;
     window.__halmitOfflineStatus = originalStatus;
   }
+});
+
+it('shows deleted devices and restores their registration only after Owner confirms', async () => {
+  deviceRows.removed = [
+    {
+      id: 'device-restore',
+      name: 'Redmi test',
+      platform: 'android',
+      revoked_at: new Date().toISOString(),
+    },
+  ];
+  await act(async () =>
+    root.render(
+      <FeedbackProvider>
+        <Settings />
+      </FeedbackProvider>,
+    ),
+  );
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Outlet & Perangkat')!
+      .click(),
+  );
+  expect(container.textContent).toContain('Belum ada perangkat aktif');
+  expect(container.textContent).toContain('Perangkat yang dihapus');
+  expect(container.textContent).toContain('Redmi test');
+  await act(async () =>
+    [...container.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Aktifkan kembali')!
+      .click(),
+  );
+  expect(calls.api).not.toHaveBeenCalledWith(
+    '/devices/device-restore/restore',
+    'POST',
+    expect.anything(),
+  );
+  expect(document.body.textContent).toContain(
+    'Ikatan offline lama tidak diaktifkan otomatis',
+  );
+  const dialog = document.querySelector('dialog[open]')!;
+  await act(async () =>
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Aktifkan kembali')!
+      .click(),
+  );
+  expect(calls.api).toHaveBeenCalledWith(
+    '/devices/device-restore/restore',
+    'POST',
+    { confirmed: true },
+  );
 });

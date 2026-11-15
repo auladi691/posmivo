@@ -50,6 +50,7 @@ const auditLabels: Record<string, string> = {
   'outlet.updated': 'Nama outlet diubah',
   'device.revoked': 'Perangkat dinonaktifkan',
   'device.deleted': 'Perangkat dihapus dari daftar',
+  'device.restored': 'Pendaftaran perangkat diaktifkan kembali',
   'offline.released_by_owner': 'Offline dilepas oleh Owner',
   'offline.released': 'Offline perangkat dilepas',
   'category.created': 'Kategori ditambahkan',
@@ -3094,14 +3095,14 @@ export function Settings() {
               <div>
                 <h2>Perangkat kasir</h2>
                 <p className="muted">
-                  Perangkat terdaftar dan ikatan offline outlet ini. Hapus perangkat tidak menghapus riwayat transaksi.
+                  Perangkat baru terdaftar otomatis. Perangkat yang pernah dihapus dapat diaktifkan kembali melalui daftar di bawah.
                 </p>
               </div>
             </div>
             <ErrorLine error={devices.error} />
             <Table
               rows={devices.data?.devices ?? []}
-              empty="Perangkat akan terdaftar saat transaksi pertama"
+              empty="Belum ada perangkat aktif"
               columns={[
                 { label: 'Nama', render: (d) => d.name },
                 { label: 'Platform', render: (d) => d.platform },
@@ -3170,6 +3171,25 @@ export function Settings() {
               ]}
             />
           </section>
+          {me.user.role === 'owner' && Boolean(devices.data?.removedDevices?.length) && (
+            <section className="settingsGroupCard">
+              <div className="sectionTitle">
+                <div><h2>Perangkat yang dihapus</h2><p className="muted">Aktifkan kembali perangkat yang akan dipakai. Riwayat transaksi tetap tersimpan.</p></div>
+              </div>
+              <Table rows={devices.data?.removedDevices ?? []} columns={[
+                { label: 'Nama', render: d => d.name },
+                { label: 'Platform', render: d => d.platform },
+                { label: 'Dihapus', render: d => date(d.revoked_at) },
+                { label: 'Tindakan', render: d => <button type="button" className="tableActionLink" onClick={() => confirm({
+                  title: `Aktifkan kembali ${d.name}?`,
+                  description: 'Pendaftaran perangkat ini akan diaktifkan kembali. Ikatan offline lama tidak diaktifkan otomatis. Setelah membuka APK, periksa Data perangkat untuk menghubungkan offline.',
+                  actionLabel: 'Aktifkan kembali',
+                  successMessage: 'Perangkat aktif kembali. Buka ulang APK dan periksa Data perangkat untuk mode offline.',
+                  action: async () => {await api(`/devices/${d.id}/restore`, 'POST', {confirmed:true});await devices.reload();},
+                })}>Aktifkan kembali</button> },
+              ]}/>
+            </section>
+          )}
         </div>
       )}
       {editingOutlet && (

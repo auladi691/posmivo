@@ -383,7 +383,12 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'settings.manage');
     const devices =
       await app.sql`select * from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null order by created_at desc`;
+    const removedDevices =
+      req.user.role === 'owner'
+        ? await app.sql`select id,name,platform,last_seen_at,revoked_at from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is not null order by revoked_at desc,id`
+        : [];
     return {
+      removedDevices,
       devices: await Promise.all(
         devices.map(async (device) => ({
           ...device,
@@ -462,6 +467,33 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         confirmedSynced: true,
       });
       return { deleted: true };
+    });
+  });
+  app.post('/devices/:id/restore', async (req) => {
+    permission(req, 'settings.manage');
+    if (req.user.role !== 'owner')
+      fail(403, 'Hanya Owner yang dapat mengaktifkan kembali perangkat.');
+    z.object({ confirmed: z.literal(true) }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const deviceId = routeId(req);
+      const [device] =
+        await tx`select id,revoked_at from devices where id=${deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} for update`;
+      if (!device) fail(404, 'Perangkat tidak ditemukan.');
+      if (!device.revoked_at) return { restored: true };
+      const state = await deviceOfflineState(
+        tx,
+        req.user.organizationId,
+        req.user.outletId,
+        deviceId,
+      );
+      if (state.offline_workspaces)
+        fail(
+          409,
+          'Masih ada ikatan offline lama yang perlu diperiksa. Pendaftaran belum diaktifkan kembali.',
+        );
+      await tx`update devices set revoked_at=null,updated_at=now() where id=${deviceId}`;
+      await audit(tx, req, 'device.restored', 'device', deviceId);
+      return { restored: true };
     });
   });
   app.post('/devices/:id/revoke', async (req) => {
