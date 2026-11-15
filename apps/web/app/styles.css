@@ -11189,3 +11189,13 @@ td > button.tableActionLink.danger {
     align-content: safe center;
   }
 }
+
+/* The top bar carries connectivity; page content owns CSV export actions. */
+.topbar .topbarMeta button.connection {
+  padding: 0 14px;
+  gap: 8px;
+  min-height: 44px;
+}
+button.connection > svg {
+  flex: none;
+}

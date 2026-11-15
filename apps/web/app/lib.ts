@@ -92,10 +92,9 @@ export async function api(
       status: response.status,
     });
   }
-  finishServerRequest(
-    connectionRequest,
-    !localResponse && response.status < 500,
-  );
+  // A successful offline response does not prove the server is unreachable.
+  if (!localResponse)
+    finishServerRequest(connectionRequest, response.status < 500);
   if (data.code === 'REAUTH_REQUIRED' && reauthenticate && !retried) {
     if (!reauthentication)
       reauthentication = reauthenticate().finally(() => {

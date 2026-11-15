@@ -135,24 +135,58 @@ describe('offline device controls', () => {
   });
   it('announces a repeated binding failure even when the panel already has the same message', async () => {
     mock.status.ready = false;
-    mock.status.message = 'Mode offline outlet ini sudah terikat ke tablet lain. Hubungi Pemilik.';
+    mock.status.message =
+      'Mode offline outlet ini sudah terikat ke tablet lain. Hubungi Pemilik.';
     await open();
     mock.api.mockRejectedValueOnce(Error(mock.status.message));
     await act(async () => button('Hubungkan offline').click());
-    expect(mock.notify).toHaveBeenCalledWith(expect.stringContaining('Di perangkat lama'), 'error', undefined, {title:'Offline belum terhubung'});
-    expect(mock.notify).not.toHaveBeenCalledWith(expect.any(String), 'success', expect.anything(), expect.anything());
+    expect(mock.notify).toHaveBeenCalledWith(
+      expect.stringContaining('Di perangkat lama'),
+      'error',
+      undefined,
+      { title: 'Offline belum terhubung' },
+    );
+    expect(mock.notify).not.toHaveBeenCalledWith(
+      expect.any(String),
+      'success',
+      expect.anything(),
+      expect.anything(),
+    );
   });
   it('announces success only after the native coordinator confirms readiness', async () => {
-    mock.status.ready = false; await open();
-    mock.api.mockResolvedValueOnce({ready:true});
+    mock.status.ready = false;
+    await open();
+    mock.api.mockResolvedValueOnce({ ready: true });
     await act(async () => button('Hubungkan offline').click());
-    expect(mock.notify).toHaveBeenCalledWith(expect.any(String), 'success', undefined, {title:'Offline siap'});
+    expect(mock.notify).toHaveBeenCalledWith(
+      expect.any(String),
+      'success',
+      undefined,
+      { title: 'Offline siap' },
+    );
   });
   it('announces incomplete preparation as an error instead of success', async () => {
-    mock.status.ready = false; await open();
-    mock.api.mockResolvedValueOnce({ready:false});
+    mock.status.ready = false;
+    await open();
+    mock.api.mockResolvedValueOnce({ ready: false });
     await act(async () => button('Hubungkan offline').click());
-    expect(mock.notify).toHaveBeenCalledWith(expect.stringContaining('belum selesai'), 'error', undefined, {title:'Offline belum terhubung'});
+    expect(mock.notify).toHaveBeenCalledWith(
+      expect.stringContaining('belum selesai'),
+      'error',
+      undefined,
+      { title: 'Offline belum terhubung' },
+    );
   });
 
+  it('shows Online separately from offline readiness and keeps a single network trigger', async () => {
+    mock.status.ready = false;
+    await open();
+    const trigger =
+      container.querySelector<HTMLButtonElement>('button.connection')!;
+    expect(trigger.textContent).toBe('Online');
+    expect(container.querySelectorAll('button.connection')).toHaveLength(1);
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Offline Belum Siap',
+    );
+  });
 });

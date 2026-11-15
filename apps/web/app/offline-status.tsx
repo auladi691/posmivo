@@ -6,8 +6,11 @@ import { useNativeOffline } from './native-offline';
 import { printTargetLabels, type PrintTarget } from '@pos/contracts';
 import { Illustration } from './ui-illustration';
 import { useFeedback } from './feedback';
+import { AlertCircle, Wifi, WifiOff } from 'lucide-react';
 
-export function OfflineStatusControl() {
+export function OfflineStatusControl({
+  network,
+}: { network?: { text: string; className: string; detail: string } } = {}) {
   const status = useNativeOffline();
   const { confirm, notify } = useFeedback();
   const [open, setOpen] = useState(false),
@@ -50,28 +53,39 @@ export function OfflineStatusControl() {
   const released = status.released || data?.released;
   const releasing = status.releasing || data?.releasing;
   const issues = status.review + status.printIssues + (status.blocked ? 1 : 0);
+  const connection =
+    network ??
+    (status.online
+      ? {
+          text: 'Online',
+          className: '',
+          detail: 'Perangkat terhubung ke server.',
+        }
+      : {
+          text: 'Offline',
+          className: 'offline',
+          detail: 'Perangkat tidak tersambung ke internet.',
+        });
   return (
     <>
       <button
         type="button"
-        className={`connection ${issues ? 'attention' : !status.online ? 'offline' : status.pending ? 'pending' : ''}`}
-        onClick={() => {
-          setOpen(true);
-        }}
-        aria-label="Lihat status data dan cetak tablet"
+        className={`connection ${connection.className}`}
+        onClick={() => setOpen(true)}
+        aria-label={`Jaringan ${connection.text}. Lihat status data perangkat${issues > 0 || status.pending > 0 ? '. Ada data yang perlu diperiksa' : ''}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={connection.detail}
       >
-        <i aria-hidden="true" />
-        {!status.ready
-          ? released
-            ? 'Offline dilepas'
-            : 'Offline belum siap'
-          : issues
-            ? 'Perlu diperiksa'
-            : !status.online
-              ? 'Mode offline'
-              : status.pending
-                ? `${status.pending} menunggu sinkronisasi`
-                : 'Tersinkron'}
+        {connection.className === 'offline' ? (
+          <WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />
+        ) : (
+          <Wifi size={18} strokeWidth={1.75} aria-hidden="true" />
+        )}
+        <span aria-live="polite">{connection.text}</span>
+        {(issues > 0 || status.pending > 0) && (
+          <AlertCircle size={16} aria-hidden="true" />
+        )}
       </button>
       {open && (
         <Modal
@@ -100,7 +114,7 @@ export function OfflineStatusControl() {
                         ? 'Mode Offline Aktif'
                         : status.pending
                           ? `${status.pending} Menunggu Sinkronisasi`
-                          : 'Tablet Terhubung ke Server'}
+                          : 'Offline Siap'}
                 </strong>
               </div>
               <p className="connectionStatusDesc">
@@ -113,7 +127,7 @@ export function OfflineStatusControl() {
                     ? 'Operasional tunai dan QRIS statis tetap berjalan dari data lokal yang tersimpan di tablet.'
                     : status.pending
                       ? `${status.pending} transaksi lokal belum tersinkron. Uang yang diterima kasir tetap tercatat aman.`
-                      : 'Semua transaksi dan katalog menu tersinkronisasi stabil secara real-time.'}
+                      : 'Data untuk penggunaan offline sudah tersimpan di perangkat ini.'}
               </p>
             </div>
 
@@ -123,15 +137,17 @@ export function OfflineStatusControl() {
                 <strong
                   className={`connectionMetaVal ${status.online ? 'valOnline' : 'valOffline'}`}
                 >
-                  {status.online ? 'Online' : 'Offline'}
+                  {connection.text}
                 </strong>
               </div>
               <div className="connectionMetaItem">
                 <span className="connectionMetaLabel">Antrean Data</span>
                 <strong className="connectionMetaVal">
-                  {status.pending > 0
-                    ? `${status.pending} transaksi`
-                    : 'Tersinkron'}
+                  {status.review > 0
+                    ? `${status.review} perlu ditinjau`
+                    : status.pending > 0
+                      ? `${status.pending} transaksi`
+                      : 'Tersinkron'}
                 </strong>
               </div>
             </div>
@@ -286,15 +302,24 @@ export function OfflineStatusControl() {
                       try {
                         const result = await deviceAction('/offline/connect');
                         if (!result?.ready)
-                          throw new Error('Penyiapan offline belum selesai. Coba hubungkan kembali.');
-                        notify('Perangkat ini siap digunakan saat internet terputus.', 'success', undefined, { title: 'Offline siap' });
+                          throw new Error(
+                            'Penyiapan offline belum selesai. Coba hubungkan kembali.',
+                          );
+                        notify(
+                          'Perangkat ini siap digunakan saat internet terputus.',
+                          'success',
+                          undefined,
+                          { title: 'Offline siap' },
+                        );
                       } catch (e) {
                         const message = (e as Error).message;
                         notify(
                           message.includes('terikat ke tablet')
                             ? 'Outlet masih terhubung ke perangkat lain. Di perangkat lama, buka Data perangkat, sinkronkan data, lalu pilih Lepaskan offline. Setelah itu hubungkan perangkat ini kembali.'
                             : message,
-                          'error', undefined, { title: 'Offline belum terhubung' },
+                          'error',
+                          undefined,
+                          { title: 'Offline belum terhubung' },
                         );
                       }
                     }}

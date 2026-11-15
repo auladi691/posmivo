@@ -33,14 +33,12 @@ import { brandTheme, applyBrandTheme } from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
-import { createPortal } from 'react-dom';
 import {
   AccountControl,
   ConnectionStatus,
   TopbarClock,
   TopbarDownloadButton,
   downloadCsvFile,
-  useTopbarActions,
 } from './workspace-header';
 import {
   ShiftActionModal,
@@ -1730,7 +1728,6 @@ export default function Home() {
                 <ConnectionStatus
                   online={online}
                   queue={offlineQueue}
-                  hideWhenHealthy
                 />
                 <ShiftHeaderControl />
               </div>
@@ -1920,7 +1917,6 @@ function Dashboard() {
   const [period, setPeriod] = useState(() =>
     readDashboardPeriod(dashboardPeriodStorage(), periodKey),
   );
-  const topbarActionsEl = useTopbarActions();
   const { days, customRange } = period;
   const updatePeriod = (next: DashboardPeriod) => {
     setPeriod(next);
@@ -1951,12 +1947,6 @@ function Dashboard() {
   };
   return (
     <>
-      {topbarActionsEl &&
-        data &&
-        createPortal(
-          <TopbarDownloadButton label="Unduh" onClick={exportTrend} />,
-          topbarActionsEl,
-        )}
       {!data && (
         <p className="muted" role="status">
           Memuat ringkasan kedai…
@@ -1967,6 +1957,7 @@ function Dashboard() {
       {data ? (
         <>
           <DashboardAnalytics
+            action={<TopbarDownloadButton label="Ekspor CSV" onClick={exportTrend} />}
             trend={data.trend}
             products={data.topProducts}
             days={Number(data.periodDays ?? days)}

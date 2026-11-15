@@ -13,7 +13,14 @@ import {
   connectionPresentation,
 } from './server-connection';
 import type { OfflineQueueSummary } from './offline-queue';
-import { CalendarDays, Clock3, Download } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarDays,
+  Clock3,
+  Download,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 
 const clockZone = 'Asia/Jakarta';
 
@@ -131,7 +138,7 @@ export function useTopbarActions() {
   return target;
 }
 
-/** Tombol aksi unduh CSV kontekstual pada top bar Ringkasan & Pesanan. */
+/** Tombol ekspor CSV kontekstual untuk area konten halaman. */
 export function TopbarDownloadButton({
   label = 'Unduh',
   onClick,
@@ -229,13 +236,12 @@ export function AccountControl({
 export function ConnectionStatus({
   online,
   queue,
-  hideWhenHealthy = false,
 }: {
   online: boolean;
   queue: OfflineQueueSummary;
-  hideWhenHealthy?: boolean;
 }) {
   const nativeOffline = useNativeOffline();
+  const [open, setOpen] = useState(false);
   const server = useSyncExternalStore(
     subscribeServer,
     serverSnapshot,
@@ -302,28 +308,84 @@ export function ConnectionStatus({
       window.removeEventListener('online', reconnected);
     };
   }, []);
-  if (nativeOffline.supported) return <OfflineStatusControl />;
-  if (
-    hideWhenHealthy &&
-    online &&
-    queue.total === 0 &&
-    server.state === 'connected'
-  ) {
-    return null;
-  }
   const presentation = connectionPresentation(online, server, queue);
   const last = server.lastSuccess
     ? ` Pemeriksaan berhasil terakhir ${new Date(server.lastSuccess).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}.`
     : '';
+  const reachable =
+    online && (!nativeOffline.supported || nativeOffline.online);
+  const network = !reachable
+    ? {
+        text: 'Offline',
+        className: 'offline',
+        detail: 'Perangkat tidak tersambung ke internet.',
+      }
+    : server.state === 'checking'
+      ? {
+          text: 'Menghubungkan…',
+          className: 'pending',
+          detail: 'Sedang memeriksa koneksi ke server.',
+        }
+      : server.state === 'unavailable'
+        ? {
+            text: 'Server terputus',
+            className: 'offline',
+            detail: 'Jaringan tersedia, tetapi server belum dapat dihubungi.',
+          }
+        : {
+            text: 'Online',
+            className: '',
+            detail: 'Perangkat terhubung ke server.',
+          };
+  if (nativeOffline.supported)
+    return <OfflineStatusControl network={network} />;
   return (
-    <span
-      className={`connection ${presentation.className}`}
-      role="status"
-      aria-label={presentation.detail}
-      title={presentation.detail + last}
-    >
-      <i aria-hidden="true" />
-      {presentation.text}
-    </span>
+    <>
+      <button
+        type="button"
+        className={`connection ${network.className}`}
+        onClick={() => setOpen(true)}
+        aria-label={`Jaringan ${network.text}. Lihat detail koneksi${queue.total > 0 ? '. Ada data yang perlu diperiksa' : ''}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={network.detail + last}
+      >
+        {reachable && server.state !== 'unavailable' ? (
+          <Wifi size={18} strokeWidth={1.75} aria-hidden="true" />
+        ) : (
+          <WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />
+        )}
+        <span aria-live="polite">{network.text}</span>
+        {queue.total > 0 && <AlertCircle size={16} aria-hidden="true" />}
+      </button>
+      {open && (
+        <Modal
+          title="Koneksi perangkat"
+          onClose={() => setOpen(false)}
+          className="connectionModal"
+        >
+          <p role="status">{network.detail}</p>
+          <dl className="accountDetails">
+            <div>
+              <dt>Jaringan</dt>
+              <dd>{network.text}</dd>
+            </div>
+            <div>
+              <dt>Sinkronisasi</dt>
+              <dd>{presentation.detail}</dd>
+            </div>
+            <div>
+              <dt>Pesanan menunggu</dt>
+              <dd>{queue.pending}</dd>
+            </div>
+            <div>
+              <dt>Perlu ditinjau</dt>
+              <dd>{queue.failed + queue.conflict}</dd>
+            </div>
+          </dl>
+          {last && <p className="muted">{last.trim()}</p>}
+        </Modal>
+      )}
+    </>
   );
 }

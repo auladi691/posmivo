@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountControl, ConnectionStatus } from './workspace-header';
 import {
   beginServerRequest,
+  markServerChecking,
   finishServerRequest,
   serverSnapshot,
 } from './server-connection';
@@ -96,7 +97,7 @@ describe('top bar tablet', () => {
     await act(async () => {
       await expect(api('/dashboard')).rejects.toThrow('Tidak diizinkan');
     });
-    expect(container.textContent).toContain('Terhubung');
+    expect(container.textContent).toContain('Online');
     expect(serverSnapshot().state).toBe('connected');
     await act(async () =>
       root.render(<ConnectionStatus online={false} queue={queue} />),
@@ -131,6 +132,48 @@ describe('top bar tablet', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0]?.[0]).toBe('/api/ready');
-    expect(container.textContent).toContain('Terhubung');
+    expect(container.textContent).toContain('Online');
+  });
+  it('keeps the healthy network visible and opens its detail dialog', async () => {
+    await act(async () =>
+      root.render(<ConnectionStatus online queue={queue} />),
+    );
+    const trigger =
+      container.querySelector<HTMLButtonElement>('button.connection')!;
+    expect(trigger.textContent).toContain('Online');
+    expect(container.querySelectorAll('.connection')).toHaveLength(1);
+    await act(async () => trigger.click());
+    expect(container.querySelector('dialog')?.textContent).toContain(
+      'Koneksi perangkat',
+    );
+    expect(container.querySelector('dialog')?.textContent).toContain(
+      'Pesanan menunggu',
+    );
+  });
+  it('does not treat a successful local offline response as a failed server request', async () => {
+    window.__halmitNative = { version: '0.3.6', offline: true };
+    window.__halmitOfflineApi = async () => ({
+      status: 200,
+      data: { items: [] },
+      offline: true,
+    });
+    try {
+      finishServerRequest(beginServerRequest(), true);
+      await api('/catalog');
+      expect(serverSnapshot().state).toBe('connected');
+    } finally {
+      delete window.__halmitNative;
+      delete window.__halmitOfflineApi;
+    }
+  });
+
+  it('shows the checking state without claiming the device is already online', async () => {
+    markServerChecking(beginServerRequest());
+    await act(async () =>
+      root.render(<ConnectionStatus online queue={queue} />),
+    );
+    expect(container.querySelector('button.connection')?.textContent).toContain(
+      'Menghubungkan…',
+    );
   });
 });

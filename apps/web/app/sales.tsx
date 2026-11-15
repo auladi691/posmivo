@@ -6,7 +6,6 @@ import {
   type Temperature,
 } from './product-temperature';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -38,7 +37,6 @@ import {
   TopbarClock,
   TopbarDownloadButton,
   downloadCsvFile,
-  useTopbarActions,
 } from './workspace-header';
 import { ShiftActionModal, type ShiftModalMode } from './shift-control';
 import { SummaryCard } from './summary-card';
@@ -1187,7 +1185,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               <ConnectionStatus
                 online={online}
                 queue={offlineQueue}
-                hideWhenHealthy
               />
               {shiftControl}
             </div>
@@ -2397,7 +2394,6 @@ export function Orders() {
         )}
     </div>
   );
-  const topbarActionsEl = useTopbarActions();
   async function openDetail(order: Row) {
     setDetail(order);
     setDetailData(null);
@@ -2425,13 +2421,11 @@ export function Orders() {
   };
   return (
     <>
-      {topbarActionsEl &&
-        !operational &&
-        data &&
-        createPortal(
-          <TopbarDownloadButton label="Unduh" onClick={exportOrders} />,
-          topbarActionsEl,
-        )}
+      {!operational && data && (
+        <div className="headingActions">
+          <TopbarDownloadButton label="Ekspor pesanan (CSV)" onClick={exportOrders} />
+        </div>
+      )}
       <ErrorLine error={error || message} />
       <div className="statusFilter" role="group" aria-label="Filter status pesanan">
         {[
