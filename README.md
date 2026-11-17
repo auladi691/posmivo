@@ -11,7 +11,7 @@ Diperbarui 17 November 2026.
 | Bagian           | Status                                                                           |
 | ---------------- | -------------------------------------------------------------------------------- |
 | Web live         | [Halmit POS](https://pos.43.173.41.177.sslip.io/)                                |
-| Rilis UI terbaru | Commit `d3bc08f`; [hasil verifikasi dan rollback](docs/RELEASE_UI_2026-11-17.md) |
+| Rilis UI terbaru | Commit `077df3b`; [hasil verifikasi dan rollback](docs/RELEASE_UI_2026-11-17.md) |
 | Android          | Versi `0.3.6`, versionCode `14`, package `com.coffeeshop.pos`                    |
 | Hosting aktif    | VPS, reverse proxy Nginx, proses web dan API terpisah melalui PM2                |
 | Pembaruan UI web | Tidak memerlukan APK baru selama kontrak native/bridge tetap kompatibel          |
@@ -198,6 +198,8 @@ UI web dapat diperbarui tanpa APK baru bila bridge/native tidak berubah. Perubah
 - `.gitignore` melindungi environment privat, material signing, dump database, `output/`, serta screenshot operasional lokal. Berkas yang sudah tracked tetap perlu diperiksa; ignore tidak menghapus riwayat Git.
 - Fixture test dan konfigurasi Docker development bukan credential produksi dan tidak boleh dipakai untuk live.
 - Jika secret nyata pernah ter-push, hapus literal dari source dan rotasi credential terkait. Penghapusan pada commit baru tidak menghilangkan versi lama; pembersihan riwayat memerlukan koordinasi dan izin pemilik.
+
+[Pemeliharaan keamanan 17 November](docs/SECURITY_MAINTENANCE_2026-11-17.md) mencatat rotasi kredensial dan sanitasi riwayat. Setelah sanitasi, gunakan clone baru untuk pekerjaan di salinan lain; jangan menggabungkan kembali riwayat lama. Hash pada laporan rilis lama dapat berbeda dari hash GitHub saat ini.
 
 Pemeriksaan pola otomatis dan telaah temuan membantu mendeteksi kebocoran; keduanya tidak menjamin seluruh secret yang mungkin ada terdeteksi. Jangan membagikan nilai temuan saat melaporkan hasil audit.
 

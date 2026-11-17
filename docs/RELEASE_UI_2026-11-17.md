@@ -1,6 +1,8 @@
 # Rilis UI — 17 November 2026
 
-Pemilik menyetujui commit, push, dan update live. Commit aplikasi `d3bc08f` sudah di-push ke origin/main dan aktif di https://pos.43.173.41.177.sslip.io/. Perubahan mencakup penyelarasan toolbar/daftar/filter halaman existing, date-range picker satu pemicu, kapsul pembanding, penghapusan titik dekoratif dan pencarian Menu terlaris, serta transisi kanvas grafik saja. Tidak ada perubahan sumber API, database, Android, bridge, printer, dependency, atau lockfile.
+Catatan sanitasi Git 17 November: identitas commit aplikasi pada GitHub kini `077df3b`. Label direktori/dist VPS tetap memakai identitas rilis awal; berkas web yang disajikan tidak diganti pada pemeliharaan kredensial. [Catatan keamanan](SECURITY_MAINTENANCE_2026-11-17.md).
+
+Pemilik menyetujui commit, push, dan update live. Commit aplikasi `077df3b` sudah di-push ke origin/main dan aktif di https://pos.43.173.41.177.sslip.io/. Perubahan mencakup penyelarasan toolbar/daftar/filter halaman existing, date-range picker satu pemicu, kapsul pembanding, penghapusan titik dekoratif dan pencarian Menu terlaris, serta transisi kanvas grafik saja. Tidak ada perubahan sumber API, database, Android, bridge, printer, dependency, atau lockfile.
 
 ## Pengujian
 
