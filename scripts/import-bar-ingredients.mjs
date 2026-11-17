@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '../packages/database/dist/index.js';
 
-const databaseUrl = process.env.DATABASE_URL || 'postgresql://definiteuxd@localhost:5432/coffee_pos';
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required');
 
 function automaticSku(label) {
   const prefix = label

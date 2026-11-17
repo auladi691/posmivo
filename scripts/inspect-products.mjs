@@ -1,7 +1,7 @@
 import { createDatabase } from '../packages/database/dist/index.js';
 
-const databaseUrl =
-  process.env.DATABASE_URL || 'REMOVED_DATABASE_CREDENTIAL';
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required');
 
 const { client: sql, close } = createDatabase(databaseUrl);
 

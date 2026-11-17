@@ -15,3 +15,21 @@ coverage
 .DS_Store
 docs/flow-screenshots/
 docs/penjualan/
+
+# Private environments, signing material, database backups and local audit output
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+keystore.properties
+*.dump
+*.backup
+*.sql.gz
+/output/
+/docs/ui-screenshots-*/
+/docs/ui-screenshots-*.zip

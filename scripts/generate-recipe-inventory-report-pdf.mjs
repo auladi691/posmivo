@@ -7,8 +7,8 @@ import { createDatabase } from '../packages/database/dist/index.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-const databaseUrl =
-  process.env.DATABASE_URL || 'postgresql://definiteuxd@localhost:5432/coffee_pos';
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required');
 
 const logoPath = path.join(rootDir, 'apps/web/public/images/halmit-logo.png');
 let logoDataUri = '';
