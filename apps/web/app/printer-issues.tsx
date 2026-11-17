@@ -78,7 +78,9 @@ function orderLabel(job: Row) {
   if (job.kind === 'test') return 'Tes printer';
   const service =
     job.order_type === 'dine_in'
-      ? `Meja ${job.table_number || '—'}`
+      ? job.table_number
+        ? `Meja ${job.table_number}`
+        : 'Meja belum tercatat'
       : job.order_type
         ? orderTypeLabel(job.order_type)
         : 'Pesanan sebelumnya';

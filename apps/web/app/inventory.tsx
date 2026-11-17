@@ -155,22 +155,14 @@ export function Inventory() {
             Riwayat bahan baku
           </button>
         </div>
-        <div className="headingActions">
-          <DataTransfer
-            kind="inventory"
-            primary
-            canImport={manage}
-            onDone={changed}
-            leadingItems={
-              manage ? (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => open('receiving')}
-                  >
-                    Stok masuk
-                  </button>
+        {view === 'stock' && (
+          <div className="headingActions">
+            <DataTransfer
+              kind="inventory"
+              canImport={manage}
+              onDone={changed}
+              leadingItems={
+                manage ? (
                   <button
                     type="button"
                     role="menuitem"
@@ -178,11 +170,20 @@ export function Inventory() {
                   >
                     Tambah bahan
                   </button>
-                </>
-              ) : undefined
-            }
-          />
-        </div>
+                ) : undefined
+              }
+            />
+            {manage && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => open('receiving')}
+              >
+                Stok masuk
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <ErrorLine error={error} />
       {!data && !error && <p role="status">Memuat persediaan…</p>}
@@ -292,8 +293,8 @@ export function Inventory() {
               illustration={filtered ? 'search' : 'inventory'}
             >
               {filtered
-                ? 'Coba nama lain atau reset filter, ya.'
-                : 'Yuk, tambah bahan untuk mulai mencatat stok.'}
+                ? 'Coba kata kunci lain atau reset filter yang aktif.'
+                : 'Tambahkan bahan baku untuk mulai mencatat stok.'}
             </Empty>
           ) : (
             <InventoryTable
@@ -328,16 +329,16 @@ export function Inventory() {
                       </label>
                     </th>
                   )}
-                  <th>
+                  <th scope="col">
                     <span className="thPill">Bahan</span>
                   </th>
-                  <th className="inventoryNumeric">
+                  <th scope="col" className="inventoryNumeric tableColRight">
                     <span className="thPill">Stok siap pakai</span>
                   </th>
-                  <th>
+                  <th scope="col">
                     <span className="thPill">Kondisi</span>
                   </th>
-                  <th className="inventoryAction">
+                  <th scope="col" className="inventoryAction">
                     <span className="thPill">Tindakan</span>
                   </th>
                 </tr>
@@ -911,14 +912,6 @@ function InventoryHistory({
               setPage(1);
             }}
           />
-        </div>
-        <div className="toolbarRightGroup">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari riwayat bahan"
-            placeholder="Cari bahan, menu, atau pesanan…"
-          />
           <label className="inventoryFilter">
             <span className="srOnly">Jenis aktivitas</span>
             <SelectControl
@@ -937,6 +930,14 @@ function InventoryHistory({
               ))}
             </SelectControl>
           </label>
+        </div>
+        <div className="toolbarRightGroup">
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari riwayat bahan"
+            placeholder="Cari bahan atau pesanan…"
+          />
           {isFiltered && (
             <button type="button" className="toolbarResetBtn" onClick={reset}>
               Reset filter
@@ -960,7 +961,7 @@ function InventoryHistory({
           >
             {area
               ? `Belum ada pergerakan stok ${area === 'bar' ? 'Bar' : area === 'kitchen' ? 'Dapur' : 'Belum diatur'} pada periode ini.`
-              : 'Coba periode lain atau reset filter, ya.'}
+              : 'Coba rentang tanggal lain atau reset filter yang aktif.'}
           </Empty>
           <div className="inventoryEmptyActions">
             <button onClick={reset}>Reset filter</button>

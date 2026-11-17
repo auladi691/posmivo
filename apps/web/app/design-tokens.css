@@ -18,7 +18,7 @@
   --color-background-hover: #f0f0f0;
   --color-text-primary: #111111;
   --color-text-secondary: #5e5e5e;
-  --color-text-tertiary: #737373;
+  --color-text-tertiary: #6a6a6a;
   --color-border-subtle: #efefef;
   --color-border-dashed: #e8e8e8;
   --color-border-control: #858d86;
@@ -78,6 +78,7 @@
   --text-badge: 0.75rem;
   --weight-regular: 400;
   --weight-medium: 500;
+  --weight-semibold: 500;
   --control-height: 48px;
   --control-compact-height: 48px;
   --touch-target: 44px;
@@ -96,7 +97,8 @@
   --shadow-card: none;
   --shadow-control: none;
   --shadow-navigation: none;
-  --shadow-float: none;
+  --shadow-float:
+    0 12px 32px rgb(17 17 17 / 10%), 0 2px 8px rgb(17 17 17 / 6%);
   --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--primary);
   --glass-fill: rgb(255 255 255 / 86%);
   --glass-fill-strong: rgb(255 255 255 / 94%);

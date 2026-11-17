@@ -63,10 +63,10 @@
   inset: auto;
   margin: 0;
   padding: 5px;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-card);
   background: var(--color-background-popover);
-  box-shadow: none;
+  box-shadow: var(--shadow-float);
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 1000;
@@ -113,8 +113,9 @@
   max-width: 100%;
   max-height: min(68dvh, var(--visual-viewport-height, 68dvh));
   border-radius: 22px 22px 0 0;
+  border-top: 1px solid var(--color-border-control);
   padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
-  box-shadow: none;
+  box-shadow: var(--shadow-float);
 }
 .sheet::backdrop {
   background: rgb(17 17 17 / 32%);
@@ -132,8 +133,8 @@
   height: 4px;
   margin: 0 auto;
   border-radius: var(--radius-full);
-  background: var(--color-border-strong);
-  opacity: 0.45;
+  background: var(--color-border-control);
+  opacity: 0.55;
 }
 .sheetHeadRow {
   display: flex;
@@ -143,14 +144,14 @@
 }
 .sheetTitle {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--color-text-primary);
 }
 .sheetClose {
   flex: none;
   width: auto !important;
-  min-height: 36px !important;
-  padding: 6px 12px !important;
+  min-height: var(--touch-target) !important;
+  padding: 6px 14px !important;
   border-radius: var(--radius-full) !important;
   background: var(--color-background-well) !important;
   color: var(--color-text-secondary) !important;

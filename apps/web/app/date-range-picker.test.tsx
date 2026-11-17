@@ -39,6 +39,40 @@ const clickText = async (text: string) => {
 };
 
 describe('DateRangePicker', () => {
+  it('keeps the single-trigger mobile range unchanged on cancel and applies presets separately', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })));
+    const onApply = vi.fn(), onPreset = vi.fn();
+    await act(async () => root.render(
+      <DateRangePicker
+        singleTrigger
+        from="2026-10-10"
+        to="2026-10-12"
+        onApply={onApply}
+        presets={[{ label: '7 hari', selected: true, onSelect: onPreset }]}
+      />,
+    ));
+    const triggers = container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]');
+    expect(triggers).toHaveLength(1);
+    const trigger = triggers[0]!;
+    const originalLabel = trigger.getAttribute('aria-label');
+    await act(async () => trigger.click());
+    await act(async () => dayButton('2026-10-15')!.click());
+    expect(onApply).not.toHaveBeenCalled();
+    await act(async () => container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
+    expect(trigger.getAttribute('aria-label')).toBe(originalLabel);
+    expect(document.activeElement).toBe(trigger);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onPreset).not.toHaveBeenCalled();
+    await act(async () => trigger.click());
+    await clickText('7 hari');
+    expect(onPreset).toHaveBeenCalledTimes(1);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('moves keyboard focus without applying a date or focusing disabled days', async () => {
     const onApply = vi.fn();
     await act(async () => root.render(

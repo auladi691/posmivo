@@ -18,6 +18,22 @@ const render = (previous: number, current: number, orders = 1) =>
     />,
   );
 describe('ringkasan periode', () => {
+  it('meringkas pembanding satu bulan tanpa menghilangkan bulan atau tahun lintas periode', () => {
+    const html = renderToStaticMarkup(
+      <DashboardAnalytics
+        days={2}
+        trend={[
+          { day: '2026-11-03', orders: 1, revenue: 10 },
+          { day: '2026-11-09', orders: 1, revenue: 10 },
+          { day: '2026-11-10', orders: 1, revenue: 10 },
+          { day: '2026-11-16', orders: 1, revenue: 10 },
+        ]}
+        onPeriodChange={() => {}}
+      />,
+    );
+    expect(html).toContain('3–9 Nov');
+    expect(html).not.toContain('3 Nov – 9 Nov');
+  });
   it('tidak menggambar grafik fiktif ketika tidak ada penjualan', () => {
     const html = render(0, 0, 0);
     expect(html).toContain('Belum ada penjualan pada periode ini');
@@ -99,17 +115,16 @@ describe('ringkasan periode', () => {
       />,
     );
 
-    expect(html).toContain('Hari ini');
-    expect(html).toContain('7 hari');
-    expect(html).toContain('30 hari');
+    expect(html).not.toContain('aria-label="Pilihan periode cepat"');
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(1);
     expect(html).toContain('1 Okt – 14 Okt 2026');
     expect(html).toContain('Rentang tanggal: 1 Okt – 14 Okt 2026');
   });
 
-  it('menampilkan input pencarian menu terlaris langsung terbuka tanpa klik ikon', () => {
+  it('tidak menampilkan input pencarian pada kartu Menu terlaris', () => {
     const html = render(100, 150);
-    expect(html).toContain('type="search"');
-    expect(html).toContain('aria-label="Filter menu terlaris"');
+    expect(html).not.toContain('type="search"');
+    expect(html).not.toContain('aria-label="Filter menu terlaris"');
     expect(html).not.toContain('aria-label="Cari menu terlaris"');
   });
 });

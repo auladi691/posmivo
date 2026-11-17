@@ -56,10 +56,23 @@ export function brandTheme(accent?: string) {
     color === DEFAULT_ACCENT
       ? '#f0f5ff'
       : hexColor(rgb.map((value) => 255 * 0.96 + value * 0.04));
-  const border =
-    color === DEFAULT_ACCENT
-      ? '#93b8fb'
-      : hexColor(rgb.map((value) => 255 * 0.65 + value * 0.35));
+  const softLum = luminance(channels(soft));
+  const actionRgb = channels(action);
+  // Keep accented interactive borders at >= 3.1:1 against soft and surface tones (WCAG 1.4.11).
+  let border = hexColor(actionRgb);
+  for (let whiteWeight = 0.65; whiteWeight >= 0; whiteWeight -= 0.03) {
+    const candidate = hexColor(
+      actionRgb.map(
+        (value) => 255 * whiteWeight + value * (1 - whiteWeight),
+      ),
+    );
+    const borderLum = luminance(channels(candidate));
+    const ratioVsSoft = (softLum + 0.05) / (borderLum + 0.05);
+    if (ratioVsSoft >= 3.2) {
+      border = candidate;
+      break;
+    }
+  }
 
   return {
     '--brand-accent': color,

@@ -1,8 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
-import { Row, rupiah } from './lib';
+import { ChevronDown } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { MOTION_EASE } from './motion-presets';
+import { Row, categoryTagBucket, rupiah } from './lib';
 import styles from './dashboard.module.css';
 import { SummaryCard } from './summary-card';
 import { Illustration } from './ui-illustration';
@@ -49,16 +51,12 @@ const formatRange = (rows: Row[], withYear = false) => {
   const start = rows[0]?.day;
   const end = rows.at(-1)?.day;
   if (!start) return '';
+  if (start !== end && end && start.slice(0, 7) === end.slice(0, 7)) {
+    return `${Number(start.slice(8, 10))}–${shortDate(end, withYear)}`;
+  }
   return start === end
     ? shortDate(start, withYear)
     : `${shortDate(start, withYear)} – ${shortDate(end, withYear)}`;
-};
-const categoryTagBucket = (category: string) => {
-  let hash = 0;
-  for (let i = 0; i < category.length; i += 1) {
-    hash = (hash * 31 + category.charCodeAt(i)) % 5;
-  }
-  return hash + 1;
 };
 
 export function DashboardAnalytics({
@@ -89,8 +87,12 @@ export function DashboardAnalytics({
   const [metric, setMetric] = useState('revenue');
   const [metricMenuOpen, setMetricMenuOpen] = useState(false);
   const [showGraph, setShowGraph] = useState(true);
-  const [productQuery, setProductQuery] = useState('');
+  const [animateGraphPanel, setAnimateGraphPanel] = useState(false);
+  const reducedMotion = useReducedMotion();
   const metricMenuRef = useRef<HTMLDivElement>(null);
+  const metricTriggerRef = useRef<HTMLButtonElement>(null);
+  const metricOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const metricListboxId = useId();
   useEffect(() => {
     if (!metricMenuOpen) return;
     const onPointer = (event: PointerEvent) => {
@@ -102,6 +104,7 @@ export function DashboardAnalytics({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMetricMenuOpen(false);
+        metricTriggerRef.current?.focus();
       }
     };
     document.addEventListener('pointerdown', onPointer);
@@ -159,70 +162,51 @@ export function DashboardAnalytics({
   ] as const;
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
-  const filteredProducts = productQuery.trim()
-    ? products.filter((p) =>
-        String(p.name ?? '')
-          .toLowerCase()
-          .includes(productQuery.trim().toLowerCase()),
-      )
-    : products;
   return (
     <div className={styles.analytics}>
       <div className={styles.toolbar}>
         <div className={styles.periodControls}>
-          <div
-            className={`reportPresets ${styles.periodPresets}`}
-            role="group"
-            aria-label="Pilihan periode cepat"
-          >
-            {presetOptions.map(([value, label]) => {
-              const presetRange = recentRangeForDays(value);
-              const selected = customRange
-                ? customRange.from === presetRange.from &&
-                  customRange.to === presetRange.to
-                : days === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className={selected ? 'selected' : ''}
-                  aria-pressed={selected}
-                  onClick={() => onPeriodChange(value)}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className={styles.dateControls}>
+            <DateRangePicker
+              singleTrigger
+              presets={presetOptions.map(([value, label]) => {
+                const presetRange = recentRangeForDays(value);
+                return {
+                  label,
+                  selected: customRange
+                    ? customRange.from === presetRange.from &&
+                      customRange.to === presetRange.to
+                    : days === value,
+                  onSelect: () => onPeriodChange(value),
+                };
+              })}
+              from={activeRangeFrom}
+              to={activeRangeTo}
+              maxDate={today}
+              maxSpanDays={90}
+              label="Rentang tanggal"
+              onApply={(range) => onCustomRangeChange(range.from, range.to)}
+            />
           </div>
-          <DateRangePicker
-            from={activeRangeFrom}
-            to={activeRangeTo}
-            maxDate={today}
-            maxSpanDays={90}
-            label="Rentang tanggal"
-            onApply={(range) => onCustomRangeChange(range.from, range.to)}
-          />
-        </div>
-        {current.length > 0 && (
-          <div className={styles.periodMeta}>
-            <span className={styles.dateRangeChip}>
-              {formatRange(current, showYear)}
-            </span>
-            {previous.length > 0 && (
+          {current.length > 0 && previous.length > 0 && (
+            <div className={styles.periodMeta} aria-live="polite">
               <span className={styles.comparisonChip}>
                 <span className={styles.comparisonBadge}>vs</span>
                 <span>{formatRange(previous, showYear)}</span>
               </span>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
         <div className={styles.toolbarActions}>
           <button
             type="button"
             role="switch"
             aria-checked={showGraph}
             className={styles.graphSwitch}
-            onClick={() => setShowGraph((v) => !v)}
+            onClick={() => {
+              setAnimateGraphPanel(true);
+              setShowGraph((v) => !v);
+            }}
           >
             <span>Tampilkan grafik</span>
             <span className={styles.switchTrack} aria-hidden="true">
@@ -262,17 +246,15 @@ export function DashboardAnalytics({
               prefix={card.key === 'orders' ? undefined : 'Rp'}
               value={number(now)}
             >
-              <div
-                className={styles.cardFooter}
-                title={
-                  prior > 0
-                    ? `Dibanding periode lalu: ${fullValue(card.key, prior)}`
-                    : 'Persentase tidak tersedia karena nilai pembanding nol atau negatif'
-                }
-              >
+              <div className={styles.cardFooter}>
                 <span className={toneClass}>{deltaText}</span>
                 <span className={prior > 0 ? toneClass : styles.previous}>
                   {percentText}
+                </span>
+                <span className="srOnly">
+                  {prior > 0
+                    ? `, dibanding periode lalu: ${fullValue(card.key, prior)}`
+                    : ', persentase tidak tersedia karena nilai pembanding nol atau negatif'}
                 </span>
               </div>
             </SummaryCard>
@@ -282,9 +264,23 @@ export function DashboardAnalytics({
       <div
         className={`${styles.contentGrid} ${!showGraph ? styles.noGraph : ''}`}
       >
-        {showGraph && (
-          <div className={styles.mainColumn}>
-            <section className={styles.chartPanel}>
+        <AnimatePresence>
+          {showGraph && (
+            <motion.div
+              key="dashboard-chart-column"
+              className={styles.mainColumn}
+              initial={
+                animateGraphPanel
+                  ? reducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 10 }
+                  : false
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: reducedMotion ? 0.12 : 0.24, ease: MOTION_EASE }}
+            >
+              <section className={styles.chartPanel}>
               <svg
                 width="0"
                 height="0"
@@ -299,13 +295,19 @@ export function DashboardAnalytics({
                     patternTransform="rotate(38)"
                     patternUnits="userSpaceOnUse"
                   >
-                    <rect width="8" height="8" fill="rgba(44, 114, 247, 0.05)" />
+                    <rect
+                      width="8"
+                      height="8"
+                      fill="var(--primary)"
+                      fillOpacity={0.05}
+                    />
                     <line
                       x1="0"
                       y1="0"
                       x2="0"
                       y2="8"
-                      stroke="rgba(44, 114, 247, 0.16)"
+                      stroke="var(--primary)"
+                      strokeOpacity={0.18}
                       strokeWidth="3"
                     />
                   </pattern>
@@ -328,16 +330,64 @@ export function DashboardAnalytics({
                 </div>
                 <div className={styles.dropdownWrap} ref={metricMenuRef}>
                   <button
+                    ref={metricTriggerRef}
                     type="button"
                     className={styles.dropdownTrigger}
                     role="combobox"
                     aria-label="Metrik grafik"
                     aria-expanded={metricMenuOpen}
                     aria-haspopup="listbox"
+                    aria-controls={metricMenuOpen ? metricListboxId : undefined}
+                    aria-activedescendant={
+                      metricMenuOpen ? `${metricListboxId}-${metric}` : undefined
+                    }
                     onClick={() => setMetricMenuOpen((open) => !open)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && metricMenuOpen) {
+                        e.preventDefault();
+                        setMetricMenuOpen(false);
+                        return;
+                      }
+                      if (
+                        e.key === 'ArrowDown' ||
+                        e.key === 'ArrowUp' ||
+                        e.key === 'Home' ||
+                        e.key === 'End'
+                      ) {
+                        e.preventDefault();
+                        const idx = metricOptions.findIndex(
+                          ([k]) => k === metric,
+                        );
+                        const targetIdx =
+                          e.key === 'Home'
+                            ? 0
+                            : e.key === 'End'
+                              ? metricOptions.length - 1
+                              : !metricMenuOpen
+                                ? Math.max(0, idx)
+                                : e.key === 'ArrowDown'
+                                  ? (idx + 1) % metricOptions.length
+                                  : (idx - 1 + metricOptions.length) %
+                                    metricOptions.length;
+                        if (!metricMenuOpen) {
+                          setMetricMenuOpen(true);
+                          requestAnimationFrame(() =>
+                            metricOptionRefs.current[targetIdx]?.focus(),
+                          );
+                          return;
+                        }
+                        const nextOpt = metricOptions[targetIdx];
+                        if (nextOpt) setMetric(nextOpt[0]);
+                        metricOptionRefs.current[targetIdx]?.focus();
+                      }
+                    }}
                   >
                     <span>{activeMetricLabel}</span>
-                    <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </button>
                   {metricMenuOpen && (
                     <div
@@ -348,12 +398,53 @@ export function DashboardAnalytics({
                   )}
                   {metricMenuOpen && (
                     <div
+                      id={metricListboxId}
                       className={styles.dropdownMenu}
                       role="listbox"
                       aria-label="Pilih metrik grafik"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Tab') {
+                          setMetricMenuOpen(false);
+                          return;
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setMetricMenuOpen(false);
+                          metricTriggerRef.current?.focus();
+                          return;
+                        }
+                        const focusedIdx = metricOptionRefs.current.findIndex(
+                          (el) => el === document.activeElement,
+                        );
+                        if (
+                          e.key === 'ArrowDown' ||
+                          e.key === 'ArrowUp' ||
+                          e.key === 'Home' ||
+                          e.key === 'End'
+                        ) {
+                          e.preventDefault();
+                          const nextIdx =
+                            e.key === 'Home'
+                              ? 0
+                              : e.key === 'End'
+                                ? metricOptions.length - 1
+                                : e.key === 'ArrowDown'
+                                  ? (Math.max(0, focusedIdx) + 1) %
+                                    metricOptions.length
+                                  : (Math.max(0, focusedIdx) -
+                                      1 +
+                                      metricOptions.length) %
+                                    metricOptions.length;
+                          metricOptionRefs.current[nextIdx]?.focus();
+                        }
+                      }}
                     >
-                      {metricOptions.map(([key, label]) => (
+                      {metricOptions.map(([key, label], optIndex) => (
                         <button
+                          ref={(el) => {
+                            metricOptionRefs.current[optIndex] = el;
+                          }}
+                          id={`${metricListboxId}-${key}`}
                           key={key}
                           type="button"
                           role="option"
@@ -364,6 +455,7 @@ export function DashboardAnalytics({
                           onClick={() => {
                             setMetric(key);
                             setMetricMenuOpen(false);
+                            metricTriggerRef.current?.focus();
                           }}
                         >
                           {label}
@@ -387,11 +479,14 @@ export function DashboardAnalytics({
                     <div>
                       <strong>Belum ada penjualan pada periode ini</strong>
                       <p>
-                        Grafik muncul setelah ada tagihan lunas. Coba pilih
-                        periode lain, ya.
+                        Grafik muncul setelah ada tagihan lunas. Silakan pilih
+                        periode lain.
                       </p>
                       {days !== 30 && (
-                        <button type="button" onClick={() => onPeriodChange(30)}>
+                        <button
+                          type="button"
+                          onClick={() => onPeriodChange(30)}
+                        >
                           Lihat 30 hari terakhir
                         </button>
                       )}
@@ -461,13 +556,13 @@ export function DashboardAnalytics({
                         <th>
                           <span className="thPill">Tanggal</span>
                         </th>
-                        <th>
+                        <th className="num">
                           <span className="thPill">Penjualan lunas</span>
                         </th>
-                        <th>
+                        <th className="num">
                           <span className="thPill">Tagihan lunas</span>
                         </th>
-                        <th>
+                        <th className="num">
                           <span className="thPill">Laba kotor</span>
                         </th>
                       </tr>
@@ -486,8 +581,9 @@ export function DashboardAnalytics({
                 </div>
               </details>
             </section>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className={styles.operationsSlot}>{operations}</div>
         <div className={styles.ordersSlot}>{orders}</div>
         <section className={styles.productsPanel}>
@@ -497,82 +593,50 @@ export function DashboardAnalytics({
               <p className={styles.caption}>Terlaris di periode ini</p>
             </div>
           </div>
-          <div role="search" className={styles.productSearchRow}>
-            <div className={styles.productSearchField}>
-              <Search
-                size={15}
-                strokeWidth={1.85}
-                className={styles.productSearchIcon}
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="search"
-                value={productQuery}
-                onChange={(e) => setProductQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape' && productQuery) {
-                    e.preventDefault();
-                    setProductQuery('');
-                  }
-                }}
-                placeholder="Cari menu…"
-                aria-label="Filter menu terlaris"
-              />
-              {productQuery && (
-                <button
-                  type="button"
-                  className={styles.productSearchClear}
-                  aria-label="Hapus pencarian menu terlaris"
-                  onClick={() => setProductQuery('')}
-                >
-                  <X size={14} strokeWidth={2} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className={styles.productHeader}>
+          <div className={styles.productHeader} aria-hidden="true">
             <span>Foto</span>
             <span>Menu</span>
             <span>Terjual</span>
           </div>
-          {filteredProducts.length ? (
-            filteredProducts.slice(0, 3).map((product, i) => (
-              <div
-                className={styles.productRow}
-                aria-label={`Urutan ${i + 1}`}
-                key={`${product.product_id}-${i}`}
-              >
-                <div className={styles.productImage}>
-                  <ProductImage
-                    name={product.name}
-                    imageUrl={product.image_url}
-                  />
-                </div>
-                <div className={styles.productName}>
-                  <strong>{product.name}</strong>
-                  {product.category && (
-                    <span
-                      className={`${styles.productCategoryTag} productTag tag-${categoryTagBucket(String(product.category))}`}
-                    >
-                      {product.category}
+          {products.length ? (
+            <ol className={styles.productList}>
+              {products.slice(0, 3).map((product, i) => (
+                <li
+                  className={styles.productRow}
+                  aria-label={`Urutan ${i + 1}`}
+                  key={`${product.product_id}-${i}`}
+                >
+                  <div className={styles.productThumbCell}>
+                    <span className={styles.productRank} aria-hidden="true">
+                      {i + 1}
                     </span>
-                  )}
-                </div>
-                <span className={styles.productQuantity}>
-                  {number(Number(product.quantity))}
-                  <small> porsi</small>
-                </span>
-              </div>
-            ))
+                    <div className={styles.productImage}>
+                      <ProductImage
+                        name={product.name}
+                        imageUrl={product.image_url}
+                      />
+                    </div>
+                  </div>
+                  <div className={styles.productName}>
+                    <strong>{product.name}</strong>
+                    {product.category && (
+                      <span
+                        className={`${styles.productCategoryTag} productTag tag-${categoryTagBucket(String(product.category))}`}
+                      >
+                        {product.category}
+                      </span>
+                    )}
+                  </div>
+                  <span className={styles.productQuantity}>
+                    {number(Number(product.quantity))}
+                    <small> porsi</small>
+                  </span>
+                </li>
+              ))}
+            </ol>
           ) : (
             <p className={styles.empty}>
-              {productQuery.trim()
-                ? 'Menu terlaris tidak ditemukan.'
-                : 'Menu terlaris muncul setelah ada tagihan lunas pada periode ini.'}
+              Menu terlaris muncul setelah ada tagihan lunas pada periode ini.
             </p>
           )}
         </section>

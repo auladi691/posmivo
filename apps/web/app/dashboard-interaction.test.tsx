@@ -66,16 +66,21 @@ describe('Ringkasan sesuai referensi', () => {
         />,
       ),
     );
+    const startTrigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Rentang tanggal:"]',
+    )!;
+    expect(container.querySelectorAll('button[aria-haspopup="dialog"]')).toHaveLength(1);
+    expect(container.querySelector('[aria-label="Pilihan periode cepat"]')).toBeNull();
+    await act(async () => startTrigger.click());
     const activePreset = container.querySelector<HTMLButtonElement>(
       'button[aria-pressed="true"]',
     );
     expect(activePreset?.textContent).toBe('7 hari');
     await click('30 hari');
     expect(change).toHaveBeenCalledWith(30);
-
-    const startTrigger = container.querySelector<HTMLButtonElement>(
-      'button[aria-label^="Rentang tanggal:"]',
-    )!;
+    expect(range).not.toHaveBeenCalled();
+    expect(startTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(startTrigger);
     await act(async () => startTrigger.click());
     expect(
       container.querySelector('[role="group"][aria-label="Tanggal"]'),

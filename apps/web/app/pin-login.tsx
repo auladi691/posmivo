@@ -222,6 +222,7 @@ export function PinLogin({
             )}
             {!terminal && !loading && pinError && (
               <button
+                type="button"
                 className={styles.alternate}
                 onClick={() => void loadTerminal()}
               >

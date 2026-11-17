@@ -1,5 +1,11 @@
 'use client';
-import { ChevronDown, Eye, EyeOff, Search, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Search,
+  X,
+} from 'lucide-react';
 import { ActionMenu } from './action-menu';
 import { DatePickerField } from './date-range-picker';
 import { SelectControl } from './select-control';
@@ -739,6 +745,12 @@ function TableActions({
     children
   );
 }
+export type TableColumn = {
+  label: string;
+  align?: 'left' | 'right' | 'center';
+  render: (row: any) => ReactNode;
+};
+
 export function Table({
   columns,
   rows,
@@ -749,7 +761,7 @@ export function Table({
   className,
   mobileLayout = 'cards',
 }: {
-  columns: { label: string; render: (row: any) => ReactNode }[];
+  columns: TableColumn[];
   rows: any[];
   empty?: string;
   loading?: boolean;
@@ -765,6 +777,7 @@ export function Table({
         {emptyDescription}
       </Empty>
     );
+
   return (
     <div
       className={`tableWrap${className ? ` ${className}` : ''}`}
@@ -776,29 +789,49 @@ export function Table({
       <table>
         <thead>
           <tr>
-            {columns.map((c) => (
-              <th key={c.label}>
-                <span className="thPill">{c.label}</span>
-              </th>
-            ))}
+            {columns.map((c) => {
+              const alignClass =
+                c.align === 'right'
+                  ? 'tableColRight'
+                  : c.align === 'center'
+                    ? 'tableColCenter'
+                    : undefined;
+              return (
+                <th
+                  key={c.label}
+                  scope="col"
+                  className={alignClass}
+                >
+                  <span className="thPill">{c.label}</span>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.id ?? i}>
-              {columns.map((c) => (
-                <td key={c.label} data-label={c.label}>
-                  {c.label === 'Tindakan' ? (
-                    <TableActions
-                      context={r.name || r.display_name || r.order_number || ''}
-                    >
-                      {c.render(r)}
-                    </TableActions>
-                  ) : (
-                    c.render(r)
-                  )}
-                </td>
-              ))}
+              {columns.map((c) => {
+                const alignClass =
+                  c.align === 'right'
+                    ? 'tableColRight'
+                    : c.align === 'center'
+                      ? 'tableColCenter'
+                      : undefined;
+                return (
+                  <td key={c.label} data-label={c.label} className={alignClass}>
+                    {c.label === 'Tindakan' ? (
+                      <TableActions
+                        context={r.name || r.display_name || r.order_number || ''}
+                      >
+                        {c.render(r)}
+                      </TableActions>
+                    ) : (
+                      c.render(r)
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

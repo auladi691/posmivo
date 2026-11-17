@@ -92,7 +92,11 @@ export function ActionMenu({
                 items.length;
         items[next]?.focus();
       }
-      if (e.key === 'Tab') setOpen(false);
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        setOpen(false);
+        trigger.current?.focus();
+      }
     };
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', key);

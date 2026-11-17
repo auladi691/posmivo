@@ -4,9 +4,17 @@ import { ActionMenu } from './action-menu';
 import { DatePickerField, DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { api, date, number, Row, rupiah, today } from './lib';
-import { badge, BrandLogo, Field, Modal, Switch, Table } from './components';
+import { ReportTrendSection } from './report-trend-chart';
+import {
+  badge,
+  BrandLogo,
+  ExpandableSearch,
+  Field,
+  Modal,
+  Switch,
+  Table,
+} from './components';
 import { brandTheme, accentPresets, applyBrandTheme } from './brand-theme';
 
 const accentSwatches = accentPresets;
@@ -20,7 +28,6 @@ import {
 } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, useApp, useData } from './page';
-import { useTopbarActions } from './workspace-header';
 import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
@@ -310,6 +317,12 @@ export function Reports() {
                   <small>Tidak dihitung ke penjualan lunas</small>
                 </div>
               </section>
+              <ReportTrendSection
+                rows={data.rows ?? []}
+                from={applied.from}
+                to={applied.to}
+                timezone={data.timezone || 'Asia/Jakarta'}
+              />
               <div className="reportGrid">
                 <section className="reportSection paymentBreakdown">
                   <div className="sectionTitle">
@@ -325,11 +338,23 @@ export function Reports() {
                     rows={data.payments}
                     empty="Belum ada pembayaran"
                     columns={[
-                      { label: 'Sumber dana', render: paymentSource },
-                      { label: 'Pembayaran', render: (r) => r.count },
-                      { label: 'Diterima', render: (r) => rupiah(r.total) },
+                      {
+                        label: 'Sumber dana',
+                        render: paymentSource,
+                      },
+                      {
+                        label: 'Pembayaran',
+                        align: 'right',
+                        render: (r) => r.count,
+                      },
+                      {
+                        label: 'Diterima',
+                        align: 'right',
+                        render: (r) => rupiah(r.total),
+                      },
                       {
                         label: 'Refund',
+                        align: 'right',
                         render: (r) => rupiah(r.refundedTotal),
                       },
                     ]}
@@ -352,10 +377,18 @@ export function Reports() {
                 rows={data.products}
                 empty="Belum ada menu terjual"
                 columns={[
-                  { label: 'Menu', render: (r) => r.name },
-                  { label: 'Jumlah', render: (r) => Number(r.quantity) },
+                  {
+                    label: 'Menu',
+                    render: (r) => r.name,
+                  },
+                  {
+                    label: 'Jumlah',
+                    align: 'right',
+                    render: (r) => Number(r.quantity),
+                  },
                   {
                     label: 'Penjualan sebelum diskon',
+                    align: 'right',
                     render: (r) => rupiah(r.total),
                   },
                   ...(data.materialAccess
@@ -413,9 +446,13 @@ export function Reports() {
                     rows={data.usage ?? []}
                     empty="Belum ada pemakaian bahan dari tagihan lunas"
                     columns={[
-                      { label: 'Bahan', render: (r) => r.name },
+                      {
+                        label: 'Bahan',
+                        render: (r) => r.name,
+                      },
                       {
                         label: 'Jumlah terpakai',
+                        align: 'right',
                         render: (r) => `${number(r.quantity)} ${r.base_unit}`,
                       },
                     ]}
@@ -435,13 +472,18 @@ export function Reports() {
                   rows={data.waste}
                   empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
                   columns={[
-                    { label: 'Bahan', render: (r) => r.name },
+                    {
+                      label: 'Bahan',
+                      render: (r) => r.name,
+                    },
                     {
                       label: 'Jumlah',
+                      align: 'right',
                       render: (r) => `${number(r.quantity)} ${r.base_unit}`,
                     },
                     {
                       label: 'Estimasi biaya saat ini',
+                      align: 'right',
                       render: (r) => rupiah(r.estimated_cost),
                     },
                   ]}
@@ -462,20 +504,39 @@ export function Reports() {
               <Table
                 rows={data.rows}
                 columns={[
-                  { label: 'Nomor', render: (r) => r.order_number },
-                  { label: 'Waktu', render: (r) => date(r.created_at) },
-                  { label: 'Jenis pesanan', render: (r) => orderTypeLabel(r.order_type) },
+                  {
+                    label: 'Nomor',
+                    render: (r) => r.order_number,
+                  },
+                  {
+                    label: 'Waktu',
+                    render: (r) => date(r.created_at),
+                  },
+                  {
+                    label: 'Jenis pesanan',
+                    render: (r) => orderTypeLabel(r.order_type),
+                  },
                   {
                     label: 'Atas nama',
                     render: (r) => r.customer_name || 'Tanpa nama',
                   },
-                  { label: 'Kasir', render: (r) => r.display_name },
-                  { label: 'Status', render: (r) => badge(r.status) },
+                  {
+                    label: 'Kasir',
+                    render: (r) => r.display_name,
+                  },
+                  {
+                    label: 'Status',
+                    render: (r) => badge(r.status),
+                  },
                   {
                     label: 'Sumber dana',
                     render: (r) => r.payment_sources || 'Belum tercatat',
                   },
-                  { label: 'Total', render: (r) => rupiah(r.grand_total) },
+                  {
+                    label: 'Total',
+                    align: 'right',
+                    render: (r) => rupiah(r.grand_total),
+                  },
                 ]}
               />
             </section>
@@ -493,9 +554,10 @@ export function Team() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/team');
   const { me, refresh, changed, can } = useApp();
-  const topbarActionsEl = useTopbarActions();
   const [modal, setModal] = useState(''),
-    [selected, setSelected] = useState<Row | null>(null);
+    [selected, setSelected] = useState<Row | null>(null),
+    [search, setSearch] = useState(''),
+    [roleFilter, setRoleFilter] = useState('all');
   const done = async () => {
     setModal('');
     setSelected(null);
@@ -504,6 +566,23 @@ export function Team() {
     changed();
     notify('Perubahan anggota tim tersimpan.');
   };
+  const q = search.trim().toLowerCase();
+  const users: Row[] = data?.users ?? [];
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+    if (!q) return true;
+    const text = [
+      u.display_name,
+      u.email,
+      u.role,
+      roleLabels[u.role] ?? u.role,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return text.includes(q);
+  });
+  const isFiltered = roleFilter !== 'all' || Boolean(q);
   const createButton = (
     <button
       type="button"
@@ -515,18 +594,62 @@ export function Team() {
   );
   return (
     <>
-      {topbarActionsEl
-        ? createPortal(createButton, topbarActionsEl)
-        : (
-            <div className="pageHeading actionsOnly">
-              <div className="headingActions">{createButton}</div>
-            </div>
-          )}
       <ErrorLine error={error} />
+      <div className="catalogControlBar">
+        <div className="catalogLeftControls">
+          <label className="catalogStatusFilter">
+            <span className="srOnly">Filter peran anggota</span>
+            <SelectControl
+              aria-label="Filter peran anggota"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+            >
+              <option value="all">Semua peran</option>
+              {Object.entries(roleLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectControl>
+          </label>
+          <span className="catalogCountPill" aria-live="polite">
+            {filteredUsers.length} anggota
+          </span>
+        </div>
+        <div className="catalogToolbarActions">
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari anggota tim"
+            placeholder="Cari nama atau email…"
+          />
+          {isFiltered && (
+            <button
+              type="button"
+              className="toolbarResetBtn"
+              onClick={() => {
+                setRoleFilter('all');
+                setSearch('');
+              }}
+            >
+              Reset
+            </button>
+          )}
+          <div className="headingActions">{createButton}</div>
+        </div>
+      </div>
       <Table
-        rows={data?.users ?? []}
+        rows={filteredUsers}
         loading={!data && !error}
-        empty="Belum ada anggota tim yang tercatat"
+        illustration={isFiltered ? 'search' : 'welcome'}
+        empty={
+          isFiltered
+            ? 'Anggota tim belum ditemukan'
+            : 'Belum ada anggota tim yang tercatat'
+        }
+        emptyDescription={
+          isFiltered ? 'Coba kata kunci atau pilih filter peran lain.' : undefined
+        }
         columns={[
           {
             label: 'Nama',
@@ -537,7 +660,10 @@ export function Team() {
               </>
             ),
           },
-          { label: 'Peran', render: (u) => roleLabels[u.role] ?? u.role },
+          {
+            label: 'Peran',
+            render: (u) => roleLabels[u.role] ?? u.role,
+          },
           {
             label: 'PIN',
             render: (u) => (
@@ -591,7 +717,7 @@ export function Team() {
                       confirm({
                         title: `Hapus akses ${u.display_name}?`,
                         description:
-                          'Akun ini nggak bakal bisa masuk lagi, tapi riwayat transaksinya tetap tersimpan rapi.',
+                          'Akun ini tidak dapat masuk lagi ke sistem, sedangkan riwayat transaksinya tetap tersimpan.',
                         actionLabel: 'Hapus akses',
                         successMessage: 'Akses anggota tim berhasil dihapus.',
                         action: async () => {
@@ -609,7 +735,7 @@ export function Team() {
           },
         ]}
       />
-      <h2 className="spaced">Izin per peran</h2>
+      <h2 className="spaced teamSectionHeading">Izin per peran</h2>
       <Table
         rows={data?.roles ?? []}
         loading={!data && !error}
@@ -633,7 +759,6 @@ export function Team() {
               can('roles.manage') && r.key !== 'owner' ? (
                 <button
                   type="button"
-                  className="tableActionLink"
                   onClick={() => {
                     setSelected(r);
                     setModal('role');
@@ -3246,16 +3371,100 @@ export function Settings() {
 }
 export function Audit() {
   const { data, error } = useData('/audit', 15000);
+  const [search, setSearch] = useState('');
+  const [actionFilter, setActionFilter] = useState('all');
+  const events: Row[] = data?.events ?? [];
+  const availableActions = Array.from(
+    new Set(events.map((e) => String(e.action ?? '')).filter(Boolean)),
+  ).sort((a, b) =>
+    (auditLabels[a] ?? a).localeCompare(auditLabels[b] ?? b, 'id-ID'),
+  );
+  const q = search.trim().toLowerCase();
+  const filteredEvents = events.filter((e) => {
+    if (actionFilter !== 'all' && e.action !== actionFilter) return false;
+    if (!q) return true;
+    const text = [
+      e.display_name ?? 'Sistem',
+      e.action,
+      auditLabels[e.action] ?? e.action,
+      e.entity_type,
+      entityLabels[e.entity_type] ?? e.entity_type,
+      e.entity_id,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return text.includes(q);
+  });
+  const isFiltered = actionFilter !== 'all' || Boolean(q);
   return (
     <>
       <ErrorLine error={error} />
+      <div className="catalogControlBar">
+        <div className="catalogLeftControls">
+          <label className="catalogStatusFilter">
+            <span className="srOnly">Filter jenis tindakan</span>
+            <SelectControl
+              aria-label="Filter jenis tindakan"
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+            >
+              <option value="all">Semua tindakan</option>
+              {availableActions.map((action) => (
+                <option key={action} value={action}>
+                  {auditLabels[action] ?? action}
+                </option>
+              ))}
+            </SelectControl>
+          </label>
+          <span className="catalogCountPill" aria-live="polite">
+            {filteredEvents.length} aktivitas
+          </span>
+        </div>
+        <div className="catalogToolbarActions">
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari jejak aktivitas"
+            placeholder="Cari petugas atau objek…"
+          />
+          {isFiltered && (
+            <button
+              type="button"
+              className="toolbarResetBtn"
+              onClick={() => {
+                setActionFilter('all');
+                setSearch('');
+              }}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
       <Table
-        rows={data?.events ?? []}
+        rows={filteredEvents}
         loading={!data && !error}
-        empty="Belum ada aktivitas tim yang tercatat"
+        illustration={isFiltered ? 'search' : 'no-activity'}
+        empty={
+          isFiltered
+            ? 'Aktivitas tidak ditemukan'
+            : 'Belum ada aktivitas tim yang tercatat'
+        }
+        emptyDescription={
+          isFiltered
+            ? 'Coba kata kunci lain atau pilih filter Semua tindakan.'
+            : undefined
+        }
         columns={[
-          { label: 'Waktu', render: (e) => date(e.created_at) },
-          { label: 'Petugas', render: (e) => e.display_name ?? 'Sistem' },
+          {
+            label: 'Waktu',
+            render: (e) => date(e.created_at),
+          },
+          {
+            label: 'Petugas',
+            render: (e) => e.display_name ?? 'Sistem',
+          },
           {
             label: 'Tindakan',
             render: (e) => auditLabels[e.action] ?? e.action,
@@ -3265,7 +3474,14 @@ export function Audit() {
             render: (e) => (
               <>
                 <span>{entityLabels[e.entity_type] ?? e.entity_type}</span>
-                <small className="cellSub monospace">{e.entity_id}</small>
+                {e.entity_id && (
+                  <small
+                    className="cellSub monospace"
+                    title={String(e.entity_id)}
+                  >
+                    #{String(e.entity_id).slice(0, 8)}
+                  </small>
+                )}
               </>
             ),
           },
@@ -3274,7 +3490,13 @@ export function Audit() {
             render: (e) => (
               <details className="auditDetails">
                 <summary>Lihat catatan</summary>
-                <pre>{JSON.stringify(e.metadata, null, 2)}</pre>
+                <pre>
+                  {JSON.stringify(
+                    { id_objek: e.entity_id, ...(e.metadata ?? {}) },
+                    null,
+                    2,
+                  )}
+                </pre>
               </details>
             ),
           },

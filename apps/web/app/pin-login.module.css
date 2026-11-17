@@ -165,7 +165,7 @@
   display: grid;
   place-items: center;
   justify-self: center;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-full);
   overflow: hidden;
   background: var(--color-background-well);

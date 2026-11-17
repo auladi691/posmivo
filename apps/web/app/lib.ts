@@ -36,6 +36,37 @@ export const rupiah = (n: unknown) => rupiahFormatter.format(Number(n ?? 0));
 export const number = (n: unknown) => numberFormatter.format(Number(n ?? 0));
 export const date = (n: unknown) => dateFormatter.format(new Date(String(n)));
 export const today = () => todayFormatter.format(new Date());
+
+const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Converts an ISO timestamp to `YYYY-MM-DD` in the specified outlet timezone. */
+export function formatLocalDayKey(
+  iso: string | Date | unknown,
+  timeZone = 'Asia/Jakarta',
+): string {
+  const parsed = iso instanceof Date ? iso : new Date(String(iso ?? ''));
+  if (Number.isNaN(parsed.getTime())) return '';
+  let fmt = dayKeyFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    dayKeyFormatters.set(timeZone, fmt);
+  }
+  return fmt.format(parsed);
+}
+
+/** Deterministic pastel color slot (1-5) matching category badges across Ringkasan and Menu. */
+export function categoryTagBucket(category: string): number {
+  let hash = 0;
+  for (let i = 0; i < category.length; i += 1) {
+    hash = (hash * 31 + category.charCodeAt(i)) % 5;
+  }
+  return hash + 1;
+}
 export async function api(
   path: string,
   method = 'GET',

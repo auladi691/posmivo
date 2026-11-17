@@ -34,8 +34,8 @@ export function ShiftStatusPill({
   const ariaLabel = loading
     ? 'Memeriksa status shift'
     : isOpen
-      ? 'Shift aktif — Tutup shift'
-      : 'Shift belum dibuka — Buka shift';
+      ? 'Shift aktif, tutup shift'
+      : 'Shift belum dibuka, buka shift';
 
   const content = (
     <>

@@ -156,9 +156,9 @@ export function DashboardOperations({
           </div>
           <p className={styles.conditionBody}>
             {Number(menu.drafts)
-              ? 'Lengkapi resep biar menu bisa dipesan di kasir.'
+              ? 'Lengkapi resep agar menu dapat dipesan di kasir.'
               : Number(menu.active) === 0
-                ? 'Yuk tambah menu dan resep untuk mulai jualan.'
+                ? 'Tambahkan menu dan resep untuk mulai berjualan.'
                 : `${menu.ready} menu siap dengan resep aktif.`}
           </p>
         </section>

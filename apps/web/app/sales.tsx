@@ -26,11 +26,29 @@ import {
   printTargetLabels,
   type PrintTarget,
 } from '@pos/contracts';
-import { api, date, number, resolveProductImage, Row, rupiah } from './lib';
+import {
+  api,
+  date,
+  formatLocalDayKey,
+  number,
+  resolveProductImage,
+  Row,
+  rupiah,
+  today,
+} from './lib';
+import { DateRangePicker } from './date-range-picker';
 import { ProductImage } from './product-image';
 import productCardStyles from './cashier-product-card.module.css';
 import { ActionMenu } from './action-menu';
-import { badge, CurrencyField, Empty, Field, Modal, Table } from './components';
+import {
+  badge,
+  CurrencyField,
+  Empty,
+  ExpandableSearch,
+  Field,
+  Modal,
+  Table,
+} from './components';
 import { ErrorLine, Form, useApp, useData } from './page';
 import {
   ConnectionStatus,
@@ -2305,18 +2323,45 @@ export function Orders() {
     [detailError, setDetailError] = useState(''),
     [message, setMessage] = useState(''),
     [filter, setFilter] = useState(operational ? 'active' : 'all'),
+    [dateRange, setDateRange] = useState<{ from: string; to: string }>({
+      from: '',
+      to: '',
+    }),
+    [search, setSearch] = useState(''),
     [updating, setUpdating] = useState('');
   const activeOrder = (order: Row) =>
     order.status === 'paid' ||
     (order.status === 'open' && order.order_type === 'dine_in');
-  const visibleOrders: Row[] = (data?.orders ?? []).filter(
-    (order: Row) =>
+  const q = search.trim().toLowerCase();
+  const defaultFilter = operational ? 'active' : 'all';
+  const hasDateFilter = !operational && Boolean(dateRange.from || dateRange.to);
+  const isFiltered = filter !== defaultFilter || Boolean(q) || hasDateFilter;
+  const visibleOrders: Row[] = (data?.orders ?? []).filter((order: Row) => {
+    const matchesFilter =
       filter === 'all' ||
       (activeOrder(order) &&
         (filter === 'active'
           ? order.fulfillment !== 'served'
-          : order.fulfillment === filter)),
-  );
+          : order.fulfillment === filter));
+    if (!matchesFilter) return false;
+    if (hasDateFilter) {
+      const orderDay = formatLocalDayKey(order.created_at);
+      if (dateRange.from && orderDay < dateRange.from) return false;
+      if (dateRange.to && orderDay > dateRange.to) return false;
+    }
+    if (!q) return true;
+    const haystack = [
+      order.order_number,
+      order.customer_name,
+      order.table_number ? `Meja ${order.table_number}` : '',
+      order.display_name,
+      orderTypeLabel(order.order_type),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
   async function advanceFulfillment(o: Row) {
     if (updating === o.id) return;
     setUpdating(o.id);
@@ -2330,7 +2375,7 @@ export function Orders() {
       });
       changed();
       notify(
-        `${o.table_number ? `Pesanan Meja ${o.table_number}` : o.customer_name ? `Pesanan ${o.customer_name}` : 'Pesanan'} ${o.fulfillment === 'queued' ? 'mulai disiapkan nih' : o.fulfillment === 'preparing' ? 'siap disajikan!' : 'sudah diserahkan ke pelanggan ya'}.`,
+        `${o.table_number ? `Pesanan Meja ${o.table_number}` : o.customer_name ? `Pesanan ${o.customer_name}` : 'Pesanan'} ${o.fulfillment === 'queued' ? 'sedang disiapkan.' : o.fulfillment === 'preparing' ? 'siap diambil.' : 'sudah diserahkan ke pelanggan.'}`,
       );
     } catch (e) {
       setMessage((e as Error).message);
@@ -2421,36 +2466,75 @@ export function Orders() {
   };
   return (
     <>
-      {!operational && data && (
-        <div className="headingActions">
-          <TopbarDownloadButton label="Ekspor pesanan (CSV)" onClick={exportOrders} />
-        </div>
-      )}
       <ErrorLine error={error || message} />
-      <div className="statusFilter" role="group" aria-label="Filter status pesanan">
-        {[
-          ...(operational ? [['active', 'Berjalan']] : []),
-          ['all', 'Semua'],
-          ['queued', 'Menunggu'],
-          ['preparing', 'Disiapkan'],
-          ['ready', 'Siap diambil'],
-        ].map(([v, t]) => (
-          <button
-            className={filter === v ? 'selected' : ''}
-            key={v}
-            aria-pressed={filter === v}
-            onClick={() => setFilter(v!)}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="ordersToolbar">
+        <div
+          className="statusFilter"
+          role="group"
+          aria-label="Filter status pesanan"
+        >
+          {[
+            ...(operational ? [['active', 'Berjalan']] : []),
+            ['all', 'Semua'],
+            ['queued', 'Menunggu'],
+            ['preparing', 'Disiapkan'],
+            ['ready', 'Siap diambil'],
+          ].map(([v, t]) => (
+            <button
+              type="button"
+              className={filter === v ? 'selected' : ''}
+              key={v}
+              aria-pressed={filter === v}
+              onClick={() => setFilter(v!)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="ordersToolbarActions">
+          <ExpandableSearch
+            value={search}
+            onChange={setSearch}
+            label="Cari pesanan"
+            placeholder="Cari pesanan, meja, nama…"
+          />
+          {!operational && (
+            <DateRangePicker
+              from={dateRange.from}
+              to={dateRange.to}
+              maxDate={today()}
+              maxSpanDays={366}
+              label="Semua tanggal"
+              singleTrigger
+              allowClear
+              onClear={() => setDateRange({ from: '', to: '' })}
+              onApply={({ from, to }) => setDateRange({ from, to })}
+            />
+          )}
+          {isFiltered && (
+            <button
+              type="button"
+              className="toolbarResetBtn"
+              onClick={() => {
+                setFilter(defaultFilter);
+                setSearch('');
+                setDateRange({ from: '', to: '' });
+              }}
+            >
+              Reset
+            </button>
+          )}
+          {!operational && data && (
+            <TopbarDownloadButton label="Ekspor CSV" onClick={exportOrders} />
+          )}
+        </div>
       </div>
       {operational ? (
         !data && !error ? (
           <p role="status">Memuat pesanan…</p>
         ) : !visibleOrders.length ? (
-          <Empty title="Belum ada pesanan di tahap ini, nih" illustration="orders">
-            Pesanan yang masuk bakal otomatis tampil rapi di sini, ya.
+          <Empty title="Belum ada pesanan pada tahap ini" illustration="orders">
+            Pesanan yang masuk akan langsung ditampilkan di sini.
           </Empty>
         ) : (
           <section className="orderQueue" aria-label="Antrean pesanan">
@@ -2499,17 +2583,19 @@ export function Orders() {
         <Table
           className="ordersTable"
           loading={!data && !error}
-          illustration={filter === 'all' ? 'orders' : 'search'}
+          illustration={isFiltered ? 'search' : 'orders'}
           rows={visibleOrders}
           empty={
-            filter === 'all'
-              ? 'Belum ada pesanan'
-              : 'Tidak ada pesanan dengan status ini'
+            q
+              ? 'Pesanan tidak ditemukan'
+              : filter === 'all'
+                ? 'Belum ada pesanan'
+                : 'Tidak ada pesanan dengan status ini'
           }
           emptyDescription={
-            filter === 'all'
-              ? 'Pesanan muncul setelah transaksi di kasir.'
-              : 'Pilih Semua untuk melihat pesanan lainnya.'
+            q || filter !== 'all'
+              ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
+              : 'Pesanan muncul setelah transaksi di kasir.'
           }
           columns={[
             {
@@ -2548,6 +2634,7 @@ export function Orders() {
             },
             {
               label: 'Total',
+              align: 'right',
               render: (o) => (
                 <strong className="orderTotalCell">
                   {rupiah(o.grand_total)}
@@ -2762,7 +2849,7 @@ export function Orders() {
         >
           <p className="muted">
             Ini hanya mencatat koreksi transaksi. Pengembalian dana (termasuk
-            QRIS) tetap diproses terpisah ke pelanggan, ya.
+            QRIS) tetap diproses terpisah ke pelanggan.
           </p>
           <Form
             label="Catat koreksi transaksi"
@@ -2850,7 +2937,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
               : ' · Sedang berjalan'}
           </p>
         </div>
-        <button type="button" className="primary printReportBtn" onClick={print}>
+        <button type="button" className="printReportBtn" onClick={print}>
           Cetak rekap
         </button>
       </div>
@@ -2886,7 +2973,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
 
       <div className="shiftDetailGrid">
         <section className="shiftDetailSection">
-          <h3>Detail shift</h3>
+          <h2>Detail shift</h2>
           <dl className="valueList">
             <div>
               <dt>Petugas</dt>
@@ -2913,7 +3000,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
           </dl>
         </section>
         <section className="shiftDetailSection">
-          <h3>Rekonsiliasi tunai</h3>
+          <h2>Rekonsiliasi tunai</h2>
           <dl className="valueList">
             <div>
               <dt>Kas awal</dt>
@@ -2946,7 +3033,9 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
             <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
               <dt>Selisih</dt>
               <dd>
-                {summary.variance === null ? '—' : rupiah(summary.variance)}
+                {summary.variance === null
+                  ? 'Belum dihitung'
+                  : rupiah(summary.variance)}
               </dd>
             </div>
           </dl>
@@ -2956,7 +3045,7 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
       <section className="shiftDetailSection spaced">
         <div className="sectionTitle">
           <div>
-            <h3>Sumber pembayaran</h3>
+            <h2>Sumber pembayaran</h2>
             <p className="muted">
               Dipisahkan per akun tujuan, termasuk QRIS dan EDC.
             </p>
@@ -2966,11 +3055,29 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
           rows={data.payments}
           empty="Belum ada pembayaran pada shift ini"
           columns={[
-            { label: 'Kanal', render: (p) => badge(p.method) },
-            { label: 'Sumber dana', render: shiftPaymentSource },
-            { label: 'Transaksi', render: (p) => p.count },
-            { label: 'Penerimaan', render: (p) => rupiah(p.total) },
-            { label: 'Refund', render: (p) => rupiah(p.refunded_total) },
+            {
+              label: 'Kanal',
+              render: (p) => badge(p.method),
+            },
+            {
+              label: 'Sumber dana',
+              render: shiftPaymentSource,
+            },
+            {
+              label: 'Transaksi',
+              align: 'right',
+              render: (p) => p.count,
+            },
+            {
+              label: 'Penerimaan',
+              align: 'right',
+              render: (p) => rupiah(p.total),
+            },
+            {
+              label: 'Refund',
+              align: 'right',
+              render: (p) => rupiah(p.refunded_total),
+            },
           ]}
         />
       </section>
@@ -2981,16 +3088,25 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
           rows={data.products}
           empty="Belum ada produk terjual pada shift ini"
           columns={[
-            { label: 'Menu', render: (p) => p.name },
+            {
+              label: 'Menu',
+              render: (p) => p.name,
+            },
             {
               label: 'Terjual',
+              align: 'right',
               render: (p) => Number(p.sold_quantity),
             },
             {
               label: 'Direfund',
+              align: 'right',
               render: (p) => Number(p.refunded_quantity),
             },
-            { label: 'Nilai', render: (p) => rupiah(p.total) },
+            {
+              label: 'Nilai',
+              align: 'right',
+              render: (p) => rupiah(p.total),
+            },
           ]}
         />
       </section>
@@ -3001,10 +3117,20 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
           rows={data.cashMovements}
           empty="Tidak ada kas masuk atau keluar"
           columns={[
-            { label: 'Waktu', render: (m) => date(m.created_at) },
-            { label: 'Petugas', render: (m) => m.display_name },
+            {
+              label: 'Waktu',
+              render: (m) => date(m.created_at),
+            },
+            {
+              label: 'Petugas',
+              render: (m) => m.display_name,
+            },
             { label: 'Alasan', render: (m) => m.reason },
-            { label: 'Nominal', render: (m) => rupiah(m.amount) },
+            {
+              label: 'Nominal',
+              align: 'right',
+              render: (m) => rupiah(m.amount),
+            },
           ]}
         />
       </section>
@@ -3104,8 +3230,8 @@ export function Shifts() {
       {active && shiftOpenedOnEarlierDay(active.opened_at) && (
         <div className="shiftAgeNotice">
           <Notice tone="info">
-            Shift dibuka {date(active.opened_at)} dan belum ditutup. Cek kas
-            sebelum tutup shift, ya.
+            Shift dibuka {date(active.opened_at)} dan belum ditutup. Periksa
+            jumlah kas sebelum menutup shift.
           </Notice>
         </div>
       )}
@@ -3116,7 +3242,7 @@ export function Shifts() {
           </section>
         ) : (
           <Empty
-            title="Belum ada shift aktif nih"
+            title="Belum ada shift aktif"
             illustration="sales"
             action={
               has('shifts') ? (
@@ -3126,7 +3252,7 @@ export function Shifts() {
               ) : undefined
             }
           >
-            Yuk buka shift dulu buat mulai catat pesanan dan hitung kas hari ini.
+            Buka shift untuk mulai mencatat pesanan dan menghitung kas hari ini.
           </Empty>
         )
       ) : (
@@ -3145,12 +3271,26 @@ export function Shifts() {
             empty="Belum ada shift yang ditutup"
             emptyDescription="Shift yang selesai akan muncul di sini."
             columns={[
-              { label: 'Petugas', render: (s) => s.display_name },
-              { label: 'Mulai', render: (s) => date(s.opened_at) },
-              { label: 'Selesai', render: (s) => date(s.closed_at) },
-              { label: 'Kas aktual', render: (s) => rupiah(s.closing_cash) },
+              {
+                label: 'Petugas',
+                render: (s) => s.display_name,
+              },
+              {
+                label: 'Mulai',
+                render: (s) => date(s.opened_at),
+              },
+              {
+                label: 'Selesai',
+                render: (s) => date(s.closed_at),
+              },
+              {
+                label: 'Kas aktual',
+                align: 'right',
+                render: (s) => rupiah(s.closing_cash),
+              },
               {
                 label: 'Selisih',
+                align: 'right',
                 render: (s) =>
                   rupiah(Number(s.closing_cash) - Number(s.expected_cash)),
               },

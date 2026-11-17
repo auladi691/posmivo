@@ -75,18 +75,22 @@ export function DashboardActivity({
                       </span>
                       <span className={styles.activityIdentity}>
                         <strong>{label}</strong>
+                        <span className="srOnly">, </span>
                         <small>{row.customer_name || 'Tanpa nama'}</small>
                       </span>
                     </span>
                     <span className={styles.activityTypeCell}>
+                      <span className="srOnly">, </span>
                       {kindLabel}
                     </span>
                     <span className={styles.activityTimeCell}>
+                      <span className="srOnly">, </span>
                       <time dateTime={row.created_at}>
                         {date(row.created_at)}
                       </time>
                     </span>
                     <span className={styles.activityStatusCell}>
+                      <span className="srOnly">, </span>
                       <span
                         className={`${styles.activityStatus} ${row.status === 'paid' ? styles.positive : row.status === 'open' || row.status === 'voided' || row.status === 'refunded' ? styles.negative : styles.neutral}`}
                       >
@@ -94,6 +98,7 @@ export function DashboardActivity({
                       </span>
                     </span>
                     <span className={styles.activityAmount}>
+                      <span className="srOnly">, </span>
                       <strong>{rupiah(row.grand_total)}</strong>
                     </span>
                     <span
@@ -181,7 +186,9 @@ function ActivityDetail({
           <div className={styles.detailContext}>
             <strong>
               {order.order_type === 'dine_in'
-                ? `Meja ${order.table_number || '—'}`
+                ? order.table_number
+                  ? `Meja ${order.table_number}`
+                  : 'Makan di sini'
                 : orderTypeLabel(order.order_type)}
             </strong>
             <span>

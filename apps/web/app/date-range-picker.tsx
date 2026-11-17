@@ -15,6 +15,11 @@ import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import styles from './date-range-picker.module.css';
 
 export type DateRangeValue = { from: string; to: string };
+type DateRangePreset = {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+};
 
 const weekdayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const monthNames = [
@@ -232,11 +237,30 @@ function useAdaptiveCalendarLayer({
     };
 
     place();
+    const opener = anchorRef.current;
     if (popoverEl && typeof popoverEl.showPopover === 'function') {
       try {
         if (!popoverEl.matches?.(':popover-open')) popoverEl.showPopover();
       } catch {}
     }
+
+    const getFocusable = () =>
+      Array.from(
+        popoverRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+
+    const rafId = requestAnimationFrame(() => {
+      const containerEl = popoverRef.current;
+      if (!containerEl || containerEl.contains(document.activeElement)) return;
+      const initialTarget =
+        containerEl.querySelector<HTMLElement>('button[aria-pressed="true"]:not(:disabled)') ??
+        containerEl.querySelector<HTMLElement>('button[data-calendar-focus]:not(:disabled)') ??
+        containerEl.querySelector<HTMLElement>('button[data-date]:not(:disabled)') ??
+        getFocusable()[0];
+      initialTarget?.focus({ preventScroll: true });
+    });
 
     const outside = (e: PointerEvent) => {
       const target = e.target as Node;
@@ -253,7 +277,24 @@ function useAdaptiveCalendarLayer({
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
-        anchorRef.current?.focus();
+        opener?.focus({ preventScroll: true });
+        return;
+      }
+      if (e.key === 'Tab' && popoverRef.current?.contains(document.activeElement)) {
+        const focusables = getFocusable();
+        if (!focusables.length) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
       }
     };
     window.addEventListener('resize', place);
@@ -262,6 +303,10 @@ function useAdaptiveCalendarLayer({
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', onKey, true);
     return () => {
+      cancelAnimationFrame(rafId);
+      const focusInsidePopover = popoverRef.current?.contains(
+        document.activeElement,
+      );
       try {
         if (popoverEl && typeof popoverEl.hidePopover === 'function') {
           if (popoverEl.matches?.(':popover-open')) popoverEl.hidePopover();
@@ -272,6 +317,9 @@ function useAdaptiveCalendarLayer({
       window.visualViewport?.removeEventListener('resize', place);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', onKey, true);
+      if (focusInsidePopover && opener?.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [open, isMobile, align, anchorRef, secondaryAnchorRef, setOpen]);
 
@@ -672,6 +720,8 @@ export function DateRangePicker({
   onClear,
   onApply,
   align = 'start',
+  singleTrigger = false,
+  presets = [],
 }: {
   from?: string;
   to?: string;
@@ -683,6 +733,8 @@ export function DateRangePicker({
   onClear?: () => void;
   onApply: (range: DateRangeValue) => void;
   align?: 'start' | 'end';
+  singleTrigger?: boolean;
+  presets?: DateRangePreset[];
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [activeEndpoint, setActiveEndpoint] = useState<'from' | 'to'>('from');
@@ -701,7 +753,8 @@ export function DateRangePicker({
 
   const startText = formatSingleDate(from, 'Tanggal mulai');
   const endText = formatSingleDate(to, 'Tanggal akhir');
-  const chipText = from || to ? formatRangeChip(from, to) : (label ?? 'Pilih tanggal');
+  const chipText =
+    from || to ? formatRangeChip(from, to) : (label ?? 'Pilih tanggal');
 
   const toggleEndpoint = (endpoint: 'from' | 'to') => {
     if (open && activeEndpoint === endpoint) {
@@ -712,7 +765,7 @@ export function DateRangePicker({
     setOpen(true);
   };
 
-  const renderPanel = (sheet: boolean) => (
+  const renderCalendar = (sheet: boolean) => (
     <DateRangeCalendarPanel
       from={from}
       to={to}
@@ -729,37 +782,87 @@ export function DateRangePicker({
       onApply={(range) => {
         onApply(range);
         setOpen(false);
+        if (singleTrigger) startRef.current?.focus();
       }}
     />
   );
 
+  const renderPanel = (sheet: boolean) =>
+    presets.length ? (
+      <div
+        className={sheet ? styles.periodSheet : styles.periodPopover}
+        style={
+          sheet
+            ? undefined
+            : {
+                maxHeight: `calc(100dvh - ${Number(overlay.position.top ?? overlay.position.bottom ?? 8) + 8}px)`,
+              }
+        }
+      >
+        <div
+          className={styles.pickerPresets}
+          role="group"
+          aria-label="Pilihan periode cepat"
+        >
+          {presets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              aria-pressed={preset.selected}
+              onClick={() => {
+                preset.onSelect();
+                setOpen(false);
+                startRef.current?.focus();
+              }}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        {renderCalendar(sheet)}
+      </div>
+    ) : (
+      renderCalendar(sheet)
+    );
+
   return (
     <div className={styles.pickerRoot}>
-      <div
-        className={styles.rangeGroup}
-        role="group"
-        aria-label={label ?? 'Rentang tanggal'}
-      >
+      {singleTrigger ? (
         <DatePillButton
           ref={startRef}
-          text={startText}
-          isPlaceholder={!from}
-          isOpen={open && activeEndpoint === 'from'}
-          ariaLabel={`${label ? `${label}: ${chipText}` : `Rentang tanggal: ${chipText}`} — Tanggal mulai: ${startText}`}
+          text={chipText}
+          isPlaceholder={!from && !to}
+          isOpen={open}
+          ariaLabel={`${label ?? 'Rentang tanggal'}: ${chipText}`}
           onClick={() => toggleEndpoint('from')}
         />
-        <span className={styles.rangeDash} aria-hidden="true">
-          –
-        </span>
-        <DatePillButton
-          ref={endRef}
-          text={endText}
-          isPlaceholder={!to}
-          isOpen={open && activeEndpoint === 'to'}
-          ariaLabel={`Tanggal akhir: ${endText}`}
-          onClick={() => toggleEndpoint('to')}
-        />
-      </div>
+      ) : (
+        <div
+          className={styles.rangeGroup}
+          role="group"
+          aria-label={label ?? 'Rentang tanggal'}
+        >
+          <DatePillButton
+            ref={startRef}
+            text={startText}
+            isPlaceholder={!from}
+            isOpen={open && activeEndpoint === 'from'}
+            ariaLabel={`${label ? `${label}: ${chipText}` : `Rentang tanggal: ${chipText}`}, tanggal mulai ${startText}`}
+            onClick={() => toggleEndpoint('from')}
+          />
+          <span className={styles.rangeDash} aria-hidden="true">
+            –
+          </span>
+          <DatePillButton
+            ref={endRef}
+            text={endText}
+            isPlaceholder={!to}
+            isOpen={open && activeEndpoint === 'to'}
+            ariaLabel={`Tanggal akhir: ${endText}`}
+            onClick={() => toggleEndpoint('to')}
+          />
+        </div>
+      )}
 
       <AdaptiveCalendarOverlay
         open={open}

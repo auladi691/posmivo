@@ -3294,27 +3294,27 @@ dialog.pos-feedback[open]::backdrop {
   box-shadow: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 20px;
+  gap: 12px 14px;
   justify-content: space-between;
   margin-bottom: 20px;
-  padding: 16px 20px;
+  padding: 14px 18px;
 }
 .reportFilterGroup {
   display: grid;
   gap: 8px;
   min-width: 0;
-  flex: 1 1 380px;
+  flex: 0 1 auto;
 }
 .reportFilterLabel {
   color: var(--muted);
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 .reportFilterRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .reportPresets {
   display: flex;
@@ -3325,15 +3325,15 @@ dialog.pos-feedback[open]::backdrop {
 .reportPresets button {
   height: var(--touch-target);
   min-height: var(--touch-target);
-  padding: 0 14px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
   font-size: var(--text-small);
-  background: var(--color-background-well);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-control);
+  color: var(--color-text-primary);
 }
 @media (hover: hover) and (pointer: fine) {
   .reportPresets button:hover:not(:disabled):not([aria-pressed='true']):not(.selected) {
@@ -3345,7 +3345,7 @@ dialog.pos-feedback[open]::backdrop {
 .reportPresets button.selected,
 .reportPresets button[aria-pressed='true'] {
   background: var(--primary-soft);
-  border-color: var(--primary-border);
+  border: 1.5px solid var(--primary-deep);
   color: var(--primary-deep);
   font-weight: var(--weight-medium);
 }
@@ -3353,8 +3353,8 @@ dialog.pos-feedback[open]::backdrop {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 210px;
-  flex: 0 1 240px;
+  min-width: 195px;
+  flex: 0 1 215px;
 }
 .reportKpiGrid {
   margin-bottom: 18px;
@@ -4830,7 +4830,7 @@ h2 {
   width: 100%;
   max-width: none;
   box-sizing: border-box;
-  padding: 14px clamp(16px, 2.5vw, 36px) 32px;
+  padding: 14px clamp(16px, 2.5vw, 36px) 20px;
 }
 .pageHeading {
   margin-bottom: 24px;
@@ -5348,7 +5348,7 @@ tbody tr:hover {
     padding-inline: 16px;
   }
   .pageContent {
-    padding: 14px 18px 36px;
+    padding: 14px 18px 20px;
   }
   .cashierContent {
     padding: 10px;
@@ -6110,8 +6110,8 @@ tbody tr:hover {
 }
 .inventoryTableFrame {
   overflow: auto;
-  max-height: calc(100dvh - 340px);
-  min-height: 120px;
+  max-height: none;
+  min-height: 0;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -6320,7 +6320,7 @@ small.inventoryWarning {
     padding: 10px;
   }
   .inventoryTable .inventoryNumeric {
-    width: 124px;
+    width: 142px;
   }
   .inventoryTable .inventoryAction {
     width: 92px;
@@ -6332,7 +6332,7 @@ small.inventoryWarning {
     width: 108px;
   }
   .inventoryHistory .inventoryTable .inventoryNumeric {
-    width: 105px;
+    width: 118px;
   }
 }
 @media (max-width: 600px) {
@@ -6350,7 +6350,7 @@ small.inventoryWarning {
     min-width: 580px;
   }
   .inventoryTableFrame {
-    max-height: 60dvh;
+    max-height: none;
   }
   .inventoryDetails {
     grid-template-columns: minmax(0, 1fr);
@@ -6364,7 +6364,7 @@ small.inventoryWarning {
 }
 
 .inventoryHistory .inventoryTableFrame {
-  max-height: calc(100dvh - 440px);
+  max-height: none;
 }
 .inventoryHistory .inventoryTable td:first-child {
   font-size: 13px;
@@ -6715,11 +6715,11 @@ small.inventoryWarning {
   background: var(--color-background-subtle, #f0f2ef);
 }
 
-/* Bounded table viewport: shared by orders, reports, staff and catalog. */
+/* Table viewport: expands cleanly with page unless viewport-locked below. */
 .tableWrap {
-  max-height: clamp(300px, calc(100dvh - 300px), 560px);
+  max-height: none;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
   -webkit-overflow-scrolling: touch;
 }
 .tableWrap th {
@@ -6727,11 +6727,6 @@ small.inventoryWarning {
   top: 0;
   z-index: 3;
   background: var(--color-background-surface);
-}
-@media (max-width: 1199px) {
-  .tableWrap {
-    max-height: clamp(280px, calc(100dvh - 320px), 500px);
-  }
 }
 .tableWrap td[data-label='Tindakan'] {
   white-space: nowrap;
@@ -7347,7 +7342,7 @@ svg.lucide {
   gap: 10px;
   min-height: var(--control-height);
   padding: 0 6px 0 16px;
-  border: 0;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-full);
   background: var(--color-background-surface);
   box-shadow: var(--shadow-control);
@@ -7472,10 +7467,12 @@ svg.lucide {
 .topbarMeta .connection.offline,
 .topbarMeta .connection.attention {
   background: var(--color-critical-background);
+  border-color: var(--color-critical-foreground);
   color: var(--color-critical-foreground);
 }
 .topbarMeta .connection.pending {
   background: var(--color-warning-background);
+  border-color: var(--color-warning-foreground);
   color: var(--color-warning-foreground);
 }
 .accountControl {
@@ -7590,15 +7587,37 @@ svg.lucide {
     height: 28px;
     flex: 0 0 28px;
   }
-  .accountControl {
+  .topbar .accountControl {
     padding: 2px;
     min-height: 44px;
   }
   .accountInitial {
     display: grid;
   }
-  .accountIdentity {
+  .topbar .accountControl .accountIdentity {
     display: none;
+  }
+}
+@media (max-width: 400px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .topbarTitle {
+    font-size: 16px;
+  }
+  .topbarMeta {
+    gap: 4px;
+  }
+  .topbar .topbarMeta button.connection {
+    padding: 0 10px;
+    gap: 5px;
+    font-size: var(--text-caption);
+  }
+  .topbar .shiftStatusPill {
+    padding: 0 4px 0 10px;
+    gap: 5px;
+    font-size: var(--text-caption);
   }
 }
 .pageContent[hidden],
@@ -7700,7 +7719,7 @@ svg.lucide {
 }
 .drawerOrgName {
   font-size: 16px;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -7799,6 +7818,15 @@ svg.lucide {
   border-radius: var(--radius-full);
   background: transparent;
   box-shadow: none;
+}
+.drawerUserBar .drawerAccountSummary .accountIdentity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.drawerUserBar .drawerAccountSummary .accountIdentity small {
+  display: block;
 }
 .drawerLogoutIconBtn {
   position: relative;
@@ -8783,11 +8811,11 @@ td {
 .statusFilter {
   display: flex;
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
   margin: 0 0 12px;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
-  background: var(--color-background-well);
+  background: var(--color-background-subtle);
   align-items: stretch;
   width: fit-content;
   max-width: 100%;
@@ -8801,8 +8829,8 @@ td {
 .statusFilter button {
   flex: none;
   min-height: var(--touch-target);
-  padding: 8px 18px;
-  border: 0;
+  padding: 8px 15px;
+  border: 1.5px solid transparent;
   border-radius: var(--radius-full);
   background: transparent;
   box-shadow: none;
@@ -8812,12 +8840,14 @@ td {
   white-space: nowrap;
 }
 @media (hover: hover) and (pointer: fine) {
-  .statusFilter button:hover:not(:disabled) {
+  .statusFilter button:hover:not(:disabled):not(.selected):not([aria-pressed='true']) {
     background: var(--color-background-hover);
     color: var(--color-text-primary);
   }
 }
-.statusFilter button.selected {
+.statusFilter button.selected,
+.statusFilter button[aria-pressed='true'] {
+  border-color: var(--primary-deep);
   background: var(--color-background-surface);
   color: var(--primary-deep);
   font-weight: var(--weight-medium);
@@ -8887,27 +8917,6 @@ td {
 }
 
 @media (max-width: 767px) {
-  /* Layar sempit: well dilepas, tiap filter jadi pil sendiri agar tidak
-     terpotong atau jadi satu pil raksasa dua baris. */
-  .statusFilter {
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    overflow-x: visible;
-  }
-  .statusFilter button {
-    flex: 0 1 auto;
-    padding-inline: 14px;
-    border: 1px solid var(--color-border-subtle);
-    background: var(--color-background-surface);
-  }
-  .statusFilter button.selected {
-    border-color: var(--primary-border);
-    background: var(--primary-soft);
-  }
   .orderQueueCard {
     padding: var(--space-3);
   }
@@ -8954,7 +8963,7 @@ td {
   padding: 12px 16px;
   min-height: 52px;
   border-radius: var(--radius-card);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border-control);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -8970,7 +8979,7 @@ td {
 .inventoryAlertCard.selected,
 .inventoryAlertCard[aria-pressed='true'] {
   background: var(--primary-soft);
-  border-color: var(--primary-border);
+  border: 1.5px solid var(--primary-deep);
 }
 .inventoryAlertCard > span {
   font-size: var(--text-small);
@@ -8996,12 +9005,12 @@ td {
 .inventoryAlertCard.warning.selected,
 .inventoryAlertCard.warning[aria-pressed='true'] {
   background: var(--color-warning-background);
-  border-color: rgb(180 120 20 / 28%);
+  border: 1.5px solid var(--color-warning-foreground);
 }
 .inventoryAlertCard.danger.selected,
 .inventoryAlertCard.danger[aria-pressed='true'] {
   background: var(--coral-soft);
-  border-color: rgb(196 60 45 / 28%);
+  border: 1.5px solid var(--color-critical-foreground);
 }
 .inventoryAlertCard.danger.selected > span,
 .inventoryAlertCard.danger[aria-pressed='true'] > span {
@@ -9196,9 +9205,27 @@ td {
   color: var(--color-text-secondary);
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   white-space: nowrap;
+}
+.catalogCategoryTag.tag-1 {
+  background: var(--tag-1-bg);
+  color: var(--tag-1-ink);
+}
+.catalogCategoryTag.tag-2 {
+  background: var(--tag-2-bg);
+  color: var(--tag-2-ink);
+}
+.catalogCategoryTag.tag-3 {
+  background: var(--tag-3-bg);
+  color: var(--tag-3-ink);
+}
+.catalogCategoryTag.tag-4 {
+  background: var(--tag-4-bg);
+  color: var(--tag-4-ink);
+}
+.catalogCategoryTag.tag-5 {
+  background: var(--tag-5-bg);
+  color: var(--tag-5-ink);
 }
 .tableWrap .productCell .productThumb {
   width: 44px;
@@ -9218,11 +9245,16 @@ td {
     flex-basis: 100%;
   }
   .inventoryAlertGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
     gap: 8px;
   }
   .inventoryAlertCard {
     padding: 10px 12px;
+    min-width: 0;
+  }
+  .inventoryAlertCard > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -9390,8 +9422,10 @@ dialog {
 }
 
 /* Umpan balik tekan sentuh pada kontrol tombol (kecuali kontrol tersegmentasi/select). */
-button:not(:disabled):active {
-  transform: scale(0.97);
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active {
+    transform: scale(0.96);
+  }
 }
 .segmented button:not(:disabled):active,
 [role='tab']:not(:disabled):active,
@@ -9498,7 +9532,7 @@ th,
     flex-direction: column;
     gap: 10px;
     height: 100dvh;
-    width: 244px;
+    width: 258px;
     padding: 14px 12px;
     overflow: hidden;
     background: var(--color-background-surface);
@@ -9869,7 +9903,7 @@ th,
     box-shadow: none;
     color: var(--color-text-secondary);
     font-size: 11px;
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-regular);
     line-height: 1.1;
   }
   .bottomNavItem:active:not(:disabled) {
@@ -10301,7 +10335,7 @@ th,
     gap: 10px;
   }
   .tableWrap[data-mobile-layout='scroll'] {
-    max-height: clamp(260px, calc(100dvh - 280px), 460px);
+    max-height: none;
   }
   .pageContent :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
   .modalDialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
@@ -10646,7 +10680,7 @@ td > button.tableActionLink.danger {
   gap: 8px;
   flex: 0 0 auto;
   min-height: 48px;
-  width: clamp(188px, 19vw, 232px);
+  width: clamp(205px, 17vw, 240px);
   max-width: 100%;
   padding: 0 1px 0 12px;
   border: 1px solid var(--color-border-control);
@@ -10733,10 +10767,10 @@ td > button.tableActionLink.danger {
   min-width: 0;
 }
 .catalogLeftControls [role='combobox'] {
-  min-width: 190px;
+  min-width: 152px;
 }
 .toolbarLeftGroup [role='combobox'] {
-  min-width: 170px;
+  min-width: 160px;
 }
 .catalogToolbarActions,
 .toolbarRightGroup {
@@ -10749,9 +10783,9 @@ td > button.tableActionLink.danger {
   min-width: 0;
 }
 .toolbarRightGroup [role='combobox'] {
-  min-width: 155px;
+  min-width: 150px;
 }
-:is(.catalogControlBar, .inventoryToolbar)
+:is(.catalogControlBar, .inventoryToolbar, .ordersToolbar)
   :is(
     [role='combobox'],
     .searchToggleBtn,
@@ -10768,7 +10802,7 @@ td > button.tableActionLink.danger {
 .catalogCountPill {
   display: inline-flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
@@ -10965,6 +10999,12 @@ td > button.tableActionLink.danger {
 .pageToolbarRow .shiftTabs,
 .pageToolbarRow .inventoryTabs {
   margin: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+.pageToolbarRow .headingActions {
+  margin-left: auto;
+  justify-content: flex-end;
 }
 .topbarActions :is(button, a.button, .button, .actionMenuTrigger):not(.topbarPill):not(.iconOnly) {
   min-height: var(--control-height);
@@ -10988,6 +11028,12 @@ td > button.tableActionLink.danger {
     padding: 0 14px;
   }
 }
+@media (max-width: 1023px) {
+  .pageToolbarRow .headingActions {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+}
 .reportActions {
   margin-left: auto;
   flex: 0 0 auto;
@@ -11006,6 +11052,60 @@ td > button.tableActionLink.danger {
 .settingsNavTabs {
   margin-bottom: 14px;
 }
+@media (min-width: 768px) and (max-width: 1359px) {
+  .reportControlPanel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px 16px;
+  }
+  .reportFilterGroup {
+    grid-column: 1 / -1;
+  }
+  .reportMethodField {
+    grid-column: 1;
+    justify-self: start;
+    width: min(240px, 100%);
+  }
+  .reportActions {
+    grid-column: 2;
+    justify-self: end;
+    margin-left: 0;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .catalogControlBar:has(.catalogCategoryFilter) .catalogLeftControls {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .catalogControlBar:has(.catalogCategoryFilter) .catalogCountPill {
+    margin-left: auto;
+  }
+  .catalogControlBar:has(.catalogCategoryFilter) .catalogToolbarActions {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .catalogControlBar:has(.catalogCategoryFilter) .catalogToolbarActions .toolbarSearchPill.isExpanded {
+    flex: 1 1 220px;
+    width: auto;
+    max-width: 340px;
+    margin-right: auto;
+  }
+  .ordersToolbar .ordersToolbarActions {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .ordersToolbar .ordersToolbarActions .toolbarSearchPill.isExpanded {
+    flex: 1 1 220px;
+    width: auto;
+    max-width: 340px;
+    margin-right: auto;
+  }
+}
 @media (max-width: 767px) {
   .pageToolbarRow {
     align-items: stretch;
@@ -11018,6 +11118,7 @@ td > button.tableActionLink.danger {
     justify-content: flex-end;
   }
   .reportControlPanel {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
@@ -11029,10 +11130,17 @@ td > button.tableActionLink.danger {
     min-width: 0;
   }
   .reportActions {
-    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    justify-content: flex-end;
+    gap: 8px;
     margin-left: 0;
+  }
+  .reportActions > * {
+    width: 100%;
+  }
+  .reportActions :is(button, .actionMenuTrigger) {
+    width: 100%;
   }
 }
 
@@ -11194,8 +11302,472 @@ td > button.tableActionLink.danger {
 .topbar .topbarMeta button.connection {
   padding: 0 14px;
   gap: 8px;
-  min-height: 44px;
+  min-height: var(--control-height);
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .topbar .topbarMeta button.connection {
+    min-height: var(--touch-target);
+  }
 }
 button.connection > svg {
   flex: none;
+}
+
+/* ==========================================================================
+   Halmit Audit UI/UX Alignment:
+   - Single-row CSV export button (`TopbarDownloadButton`) inside page toolbars
+   - Right-aligned numeric columns (plain non-sortable `.thPill` headers)
+   - Full-viewport table scroll fit on desktop/tablet (`>= 768px`, `>= 620px` h)
+   - Unified `ordersToolbar` & mobile full-width filter/search stacking
+   - Comfortable >= 44px touch targets & >= 24px checkbox controls
+   - Single-row horizontal scroll tabs (< 1024px) & 320px/T200 overflow fixes
+   ========================================================================== */
+
+/* Page-inline CSV export pill (`Ringkasan`, `Pesanan`): single-line 44px height */
+.topbarDownloadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0 6px 0 16px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.topbar .topbarDownloadButton {
+  border: 0;
+  box-shadow: var(--shadow-control);
+}
+
+/* Secondary `Cetak rekap` & `Cetak / PDF` sizing */
+.printReportBtn {
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+.printReportBtn:not(.primary) {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-deep);
+}
+
+/* Unified Orders toolbar (`Pesanan`) */
+.ordersToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+.ordersToolbar .statusFilter {
+  margin-bottom: 0;
+}
+.ordersToolbarActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+.ordersToolbarActions .toolbarResetBtn {
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+}
+
+/* Right-aligned numeric columns & centered action columns */
+th.tableColRight,
+td.tableColRight {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+th.tableColRight .thPill {
+  justify-content: flex-end;
+}
+td.tableColRight .catalogPriceStack {
+  justify-items: end;
+  text-align: right;
+}
+th.tableColCenter,
+td.tableColCenter {
+  text-align: center;
+}
+th.tableColCenter .thPill {
+  justify-content: center;
+}
+@media screen and (max-width: 767px) {
+  @container (width < 640px) {
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td.tableColRight {
+      text-align: left;
+    }
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td.tableColRight .catalogPriceStack {
+      justify-items: start;
+      text-align: left;
+    }
+  }
+}
+
+/* Full-viewport table scroll containers across desktop & tablet (`>= 768px`) */
+@media (min-width: 768px) and (min-height: 620px) {
+  .shell:has(.pageContent:not([hidden]) > .catalogControlBar):has(.pageContent:not([hidden]) > .tableWrap):not(:has(.pageContent:not([hidden]) > .tableWrap ~ .tableWrap)),
+  .shell:has(.pageContent:not([hidden]) > .ordersToolbar):has(.pageContent:not([hidden]) > .ordersTable),
+  .shell:has(.pageContent:not([hidden]) > .inventoryPage .inventoryTableFrame),
+  .shell:has(.pageContent:not([hidden]) > .shiftHistoryPanel .tableWrap) {
+    margin: 0;
+    border-radius: 0;
+    min-height: 0;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .workspace:has(.pageContent:not([hidden]) > .catalogControlBar):has(.pageContent:not([hidden]) > .tableWrap):not(:has(.pageContent:not([hidden]) > .tableWrap ~ .tableWrap)),
+  .workspace:has(.pageContent:not([hidden]) > .ordersToolbar):has(.pageContent:not([hidden]) > .ordersTable),
+  .workspace:has(.pageContent:not([hidden]) > .inventoryPage .inventoryTableFrame),
+  .workspace:has(.pageContent:not([hidden]) > .shiftHistoryPanel .tableWrap) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+  .workspace:has(.pageContent:not([hidden]) > .catalogControlBar):has(.pageContent:not([hidden]) > .tableWrap):not(:has(.pageContent:not([hidden]) > .tableWrap ~ .tableWrap)) > .topbar,
+  .workspace:has(.pageContent:not([hidden]) > .ordersToolbar):has(.pageContent:not([hidden]) > .ordersTable) > .topbar,
+  .workspace:has(.pageContent:not([hidden]) > .inventoryPage .inventoryTableFrame) > .topbar,
+  .workspace:has(.pageContent:not([hidden]) > .shiftHistoryPanel .tableWrap) > .topbar {
+    flex-shrink: 0;
+  }
+  .pageContent:not([hidden]):has(> .catalogControlBar):has(> .tableWrap):not(:has(> .tableWrap ~ .tableWrap)),
+  .pageContent:not([hidden]):has(> .ordersToolbar):has(> .ordersTable),
+  .pageContent:not([hidden]):has(> .inventoryPage .inventoryTableFrame),
+  .pageContent:not([hidden]):has(> .shiftHistoryPanel .tableWrap) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 18px;
+  }
+  .pageContent:not([hidden]):has(> .catalogControlBar):has(> .tableWrap):not(:has(> .tableWrap ~ .tableWrap)) > *,
+  .pageContent:not([hidden]):has(> .ordersToolbar):has(> .ordersTable) > *,
+  .pageContent:not([hidden]):has(> .inventoryPage .inventoryTableFrame) > *,
+  .pageContent:not([hidden]):has(> .shiftHistoryPanel .tableWrap) > *,
+  .inventoryPage > *,
+  .inventoryHistory > *,
+  .shiftHistoryPanel > * {
+    flex-shrink: 0;
+  }
+  .inventoryPage:has(.inventoryTableFrame),
+  .inventoryHistory:has(.inventoryTableFrame),
+  .shiftHistoryPanel:has(> .tableWrap) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .pageContent:not([hidden]):has(> .catalogControlBar):has(> .tableWrap):not(:has(> .tableWrap ~ .tableWrap)) > .tableWrap,
+  .pageContent:not([hidden]):has(> .ordersToolbar):has(> .ordersTable) > .ordersTable,
+  .shiftHistoryPanel > .tableWrap,
+  .inventoryPage .inventoryTableFrame,
+  .inventoryHistory .inventoryTableFrame {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
+/* Comfortable >= 44px touch targets & >= 24px checkbox input */
+.inventoryCheckbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: -4px;
+  cursor: pointer;
+}
+.receiptCheckItem {
+  min-height: var(--touch-target);
+  padding-block: 4px;
+}
+.inventoryPick input[type='checkbox'],
+.inventoryCheckbox input[type='checkbox'],
+.receiptCheckItem input[type='checkbox'],
+.checkRow input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex: none;
+  margin: 0;
+}
+.itemNoteButton {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+.cartEditCustomer {
+  flex: 0 0 var(--touch-target);
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+.tableActionLink,
+.rowActions button.tableActionLink,
+td > button.tableActionLink {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 8px 10px;
+}
+.drawerLogoutIconBtn,
+.appSidebar .drawerUserBar .drawerLogoutIconBtn {
+  flex: 0 0 var(--touch-target);
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+.accountControl,
+.topbar .accountControl,
+.drawerUserBar .drawerAccountSummary .accountControl,
+.drawerAccountSummary .accountControl {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+}
+.outletTrigger,
+.navDrawer .outletTrigger {
+  min-height: var(--touch-target);
+}
+@media (min-width: 768px) {
+  .sidebarCollapseBtn {
+    flex: 0 0 var(--touch-target);
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+.srOnly > input[type='range'] {
+  min-width: 140px;
+  min-height: var(--touch-target);
+}
+
+/* Single-row horizontal scrollable tabs on tablet & mobile (< 1024px) */
+@media (max-width: 1023px) {
+  .settingsNavTabs,
+  .statusFilter,
+  .reportViewTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    width: fit-content;
+    max-width: 100%;
+    justify-content: flex-start;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-background-subtle);
+  }
+  .settingsNavTabs,
+  .reportViewTabs {
+    width: 100%;
+  }
+  .settingsNavTabs::-webkit-scrollbar,
+  .statusFilter::-webkit-scrollbar,
+  .reportViewTabs::-webkit-scrollbar {
+    display: none;
+  }
+  .settingsNavTabs > button,
+  .statusFilter > button,
+  .reportViewTabs > button {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    min-height: var(--touch-target);
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    padding: 8px 16px;
+  }
+  .settingsNavTabs > button.selected,
+  .settingsNavTabs > button[aria-pressed='true'],
+  .statusFilter > button.selected,
+  .statusFilter > button[aria-pressed='true'],
+  .reportViewTabs > button.selected,
+  .reportViewTabs > button[aria-pressed='true'] {
+    border-color: var(--primary-deep);
+    background: var(--color-background-surface);
+    color: var(--primary-deep);
+    font-weight: var(--weight-medium);
+  }
+}
+@media (max-width: 600px) {
+  .statusFilter > button,
+  .reportViewTabs > button {
+    padding: 8px 12px;
+    font-size: var(--text-caption);
+  }
+}
+@media (max-width: 359px) {
+  .ordersToolbar .statusFilter {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .ordersToolbar .statusFilter > button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Mobile full-width filter/search alignment (`<= 767px`) */
+@media (max-width: 767px) {
+  .ordersToolbarActions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .ordersToolbarActions > div[class*='pickerRoot'] {
+    width: auto;
+    max-width: 100%;
+    margin-right: auto;
+  }
+  .ordersToolbarActions > div[class*='pickerRoot'] > button {
+    padding-left: 12px;
+  }
+  .catalogLeftControls {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .catalogLeftControls > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .catalogLeftControls [role='combobox'],
+  .toolbarLeftGroup [role='combobox'],
+  .toolbarRightGroup [role='combobox'] {
+    min-width: 0;
+    width: 100%;
+  }
+  .catalogLeftControls > .catalogCountPill {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .toolbarLeftGroup > * {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .catalogLeftControls > label {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 767px) {
+  .catalogToolbarActions,
+  .toolbarRightGroup {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .catalogToolbarActions .toolbarSearchPill.isExpanded,
+  .toolbarRightGroup .toolbarSearchPill.isExpanded,
+  .ordersToolbarActions .toolbarSearchPill.isExpanded {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .reportControlPanel,
+  .reportFilterGroup,
+  .reportFilterRow,
+  .reportPresets {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .reportFilterRow,
+  .reportPresets {
+    flex-wrap: wrap;
+  }
+}
+
+/* Laporan daily Recharts chart (tanpa titik dekoratif pada judul seksi/kartu) */
+.reportChartSection {
+  margin-bottom: 20px;
+}
+.reportChartCanvas {
+  width: 100%;
+  height: 220px;
+  margin-top: 8px;
+}
+.reportChartSkeleton {
+  width: 100%;
+  height: 220px;
+  border-radius: var(--radius-thumb);
+  background: var(--color-background-well);
+}
+.reportChartReadout {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-background-well);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.reportChartReadout span,
+.reportChartReadout small {
+  color: var(--color-text-secondary);
+}
+
+/* Fix `.receiptModeSwitch` overflow at 320px */
+.receiptModeSyncBanner {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.receiptModeSwitch {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .receiptModeSwitch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .receiptModeSwitch > button {
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+    padding-inline: 8px;
+  }
 }

@@ -3,7 +3,7 @@ import { DataTransfer } from './data-transfer';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
-import { api, date, number, Row, rupiah, today } from './lib';
+import { api, categoryTagBucket, date, number, Row, rupiah, today } from './lib';
 import {
   CurrencyField,
   Empty,
@@ -161,22 +161,33 @@ export function Catalog() {
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
     [search, setSearch] = useState(''),
-    [categoryFilter, setCategoryFilter] = useState('');
+    [categoryFilter, setCategoryFilter] = useState(''),
+    [statusFilter, setStatusFilter] = useState<
+      'all' | 'active' | 'archived' | 'unready'
+    >('all');
   const done = () => {
     setModal('');
     setSelected(null);
     changed();
   };
+  const hasUnsetRecipe = (p: Row) => !p.temperature_variants && !p.recipe_id;
   const products =
     data?.products.filter((p: Row) => {
       const matchesSearch = `${p.name} ${p.sku}`
         .toLowerCase()
         .includes(search.toLowerCase());
       if (!matchesSearch) return false;
-      if (categoryFilter === '__none__') return !p.category_id;
-      if (categoryFilter) return p.category_id === categoryFilter;
+      if (categoryFilter === '__none__' && p.category_id) return false;
+      if (categoryFilter && categoryFilter !== '__none__' && p.category_id !== categoryFilter)
+        return false;
+      if (statusFilter === 'active' && !p.active) return false;
+      if (statusFilter === 'archived' && p.active) return false;
+      if (statusFilter === 'unready' && !hasUnsetRecipe(p)) return false;
       return true;
     }) ?? [];
+  const isFiltered = Boolean(
+    search || categoryFilter || statusFilter !== 'all',
+  );
   return (
     <>
       <ErrorLine error={error} />
@@ -198,27 +209,47 @@ export function Catalog() {
               <option value="__none__">Tanpa kategori</option>
             </SelectControl>
           </label>
-          <span className="catalogCountPill">{products.length} menu</span>
+          <label className="catalogStatusFilter">
+            <span className="srOnly">Filter status menu</span>
+            <SelectControl
+              aria-label="Filter status menu"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as 'all' | 'active' | 'archived' | 'unready',
+                )
+              }
+            >
+              <option value="all">Semua status</option>
+              <option value="active">Aktif</option>
+              <option value="archived">Diarsipkan</option>
+              <option value="unready">Resep belum diatur</option>
+            </SelectControl>
+          </label>
+          <span className="catalogCountPill" aria-live="polite">
+            {products.length} menu
+          </span>
         </div>
         <div className="catalogToolbarActions">
-          {(search || categoryFilter) && (
-            <button
-              type="button"
-              className="toolbarResetBtn"
-              onClick={() => {
-                setSearch('');
-                setCategoryFilter('');
-              }}
-            >
-              Reset
-            </button>
-          )}
           <ExpandableSearch
             value={search}
             onChange={setSearch}
             label="Cari menu"
             placeholder="Cari nama atau SKU…"
           />
+          {isFiltered && (
+            <button
+              type="button"
+              className="toolbarResetBtn"
+              onClick={() => {
+                setSearch('');
+                setCategoryFilter('');
+                setStatusFilter('all');
+              }}
+            >
+              Reset
+            </button>
+          )}
           {can('catalog.manage') && (
             <div className="headingActions">
               <DataTransfer
@@ -250,15 +281,13 @@ export function Catalog() {
       </div>
       <Table
         rows={products}
-        illustration={search || categoryFilter ? 'search' : 'welcome'}
+        illustration={isFiltered ? 'search' : 'welcome'}
         loading={!data && !error}
-        empty={
-          search || categoryFilter ? 'Menu tidak ditemukan' : 'Belum ada menu'
-        }
+        empty={isFiltered ? 'Menu tidak ditemukan' : 'Belum ada menu'}
         emptyDescription={
-          search || categoryFilter
-            ? 'Coba kata kunci atau kategori lain, ya.'
-            : 'Yuk tambah menu pertamamu untuk mulai atur resep.'
+          isFiltered
+            ? 'Ubah kata kunci atau reset filter untuk melihat menu lain.'
+            : 'Tambahkan menu pertama untuk mulai mengatur resep dan harga jual.'
         }
         columns={[
           {
@@ -280,11 +309,19 @@ export function Catalog() {
           {
             label: 'Kategori',
             render: (p) => {
-              const cat = data?.categories.find(
+              const categories = data?.categories ?? [];
+              const catIndex = categories.findIndex(
                 (c: Row) => c.id === p.category_id,
-              )?.name;
+              );
+              const cat = catIndex >= 0 ? categories[catIndex]?.name : '';
+              const tagSlot =
+                catIndex >= 0
+                  ? (catIndex % 5) + 1
+                  : categoryTagBucket(String(cat));
               return cat ? (
-                <span className="catalogCategoryTag">{cat}</span>
+                <span className={`catalogCategoryTag tag-${tagSlot}`}>
+                  {cat}
+                </span>
               ) : (
                 <span className="muted">Tanpa kategori</span>
               );
@@ -292,6 +329,7 @@ export function Catalog() {
           },
           {
             label: 'Harga',
+            align: 'right',
             render: (p) =>
               p.temperature_variants ? (
                 <span className="catalogPriceStack">
@@ -705,8 +743,8 @@ function RecipeEditor({
         onDone={onClose}
       >
         {!items.length && (
-          <Empty title="Belum ada bahan baku, nih" illustration="inventory">
-            Yuk, tambahkan bahan di bawah buat menyusun resep menu ini.
+          <Empty title="Belum ada bahan dalam resep" illustration="inventory">
+            Pilih bahan di bawah untuk menyusun resep menu ini.
           </Empty>
         )}
         {items.map((item, index) => (

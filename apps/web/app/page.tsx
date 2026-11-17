@@ -1529,6 +1529,9 @@ export default function Home() {
           {compact ? (
             <>
               <span className="navTextFull">{fullLabel}</span>
+              <span className="navTextCompact">
+                {navCompactLabels[n[0]] ?? fullLabel}
+              </span>
             </>
           ) : (
             <span>{fullLabel}</span>
@@ -1947,13 +1950,12 @@ function Dashboard() {
   };
   return (
     <>
-      {!data && (
-        <p className="muted" role="status">
-          Memuat ringkasan kedai…
-        </p>
-      )}
       <ErrorLine error={error} />
-      {error && <button onClick={() => void reload()}>Coba lagi</button>}
+      {error && (
+        <button type="button" onClick={() => void reload()}>
+          Coba lagi
+        </button>
+      )}
       {data ? (
         <>
           <DashboardAnalytics
@@ -1999,7 +2001,11 @@ function Dashboard() {
           />
         </>
       ) : (
-        !error && <p role="status">Memuat penjualan dan kondisi kedai…</p>
+        !error && (
+          <p className="muted" role="status">
+            Memuat ringkasan kedai…
+          </p>
+        )
       )}
     </>
   );
