@@ -1,3 +1,7 @@
+# Rilis live — 17 November 2026
+
+Perubahan UI pada checkpoint 17 November sudah di-commit dan di-push sebagai `d3bc08f`, lalu di-deploy sebagai web saja ke live. [Laporan rilis dan rollback](docs/RELEASE_UI_2026-11-17.md) adalah status terbaru; keterangan “belum di-commit/deploy” di bawah merupakan riwayat sebelum rilis. API tetap pada proses/build sebelumnya. Tidak ada perubahan database atau APK. Seluruh hash menu, bahan, resep, item resep, stok masuk, dan struktur database identik sebelum/sesudah; 171 aset publik dipertahankan. TypeScript/lint/build lokal dan build VPS lulus, 198 tes web lulus pada pengujian ulang dengan dua worker (run awal dua timeout). HTTPS halaman/API/manifest 200 dan 44 hash aset offline cocok. Pemeriksaan live Ringkasan dan kalender pada ponsel/tablet/desktop lulus smoke check; transaksi, printer, dan Android fisik tidak diuji. Generated next-env, screenshot operasional, dan output privat tetap lokal.
+
 # Sesi tersimpan (17 November 2026)
 
 [Checkpoint terbaru](docs/SESSION_CHECKPOINT_2026-11-17.md) merangkum seluruh perubahan lokal di atas commit `a5ec611` (belum di-commit, belum di-push, dan belum di-deploy; halaman **Kasir** dan **Pengaturan** serta API/database/auth/bridge/printer dipertahankan). Perubahan utama setelah penyelarasan toolbar sebelumnya:
