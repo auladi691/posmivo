@@ -56,6 +56,7 @@ describe('Login access copy', () => {
     await renderLogin();
     expect(container.textContent).toContain('Akses PIN belum bisa dimuat.');
     expect(container.textContent).not.toContain('PIN tim belum diatur.');
+    expect(container.querySelector('[data-login-mode="pin"]')).toBeNull();
     expect(
       container.querySelector('[aria-label="Alamat email"]'),
     ).not.toBeNull();
@@ -66,6 +67,7 @@ describe('Login access copy', () => {
     )!;
     await act(async () => retry.click());
     expect(container.textContent).toContain('Masuk dengan PIN');
+    expect(container.querySelector('[data-login-mode="pin"]')).not.toBeNull();
     expect(container.textContent).not.toContain('Akses PIN belum bisa dimuat.');
     expect(
       container.querySelector('[aria-label="PIN 6 digit"]'),

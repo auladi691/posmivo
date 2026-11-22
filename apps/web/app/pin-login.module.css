@@ -78,6 +78,14 @@
   gap: 10px;
 }
 
+.access[data-login-mode='pin'] .brand {
+  justify-content: center;
+}
+
+.access[data-login-mode='pin'] :is(h1, .intro, .outlet) {
+  text-align: center;
+}
+
 .brand :global(.brandLogo) {
   width: 42px;
   height: 42px;
@@ -172,7 +180,7 @@
 .digits span {
   width: 14px;
   height: 14px;
-  border: 1.5px solid var(--color-border-control);
+  border: 1.5px solid var(--color-border-emphasis);
   border-radius: 50%;
   background: var(--color-background-surface);
   transition:

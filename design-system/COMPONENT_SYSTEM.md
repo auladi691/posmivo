@@ -5,9 +5,9 @@ Aturan ini berlaku untuk komponen web Posmivo saat ini. Gunakan token yang sama 
 ## Spesifikasi visual aktif
 
 - **Tombol**. Radius pill penuh, tinggi interaksi minimal 44 px, jarak label dan ikon 8–10 px. Tombol utama memakai `--primary` dengan label putih. Tombol sekunder memakai permukaan putih atau tint dan garis 1 px `--color-border-button`. Tombol ikon memakai ukuran sentuh yang sama dan nama aksesibel.
-- **Border**. Default tombol memakai `--color-border-button` yang mengikuti `--color-border-subtle` (light `#D8DCE8`). Gunakan `--color-border-control` untuk batas field yang memerlukan kontras lebih kuat. Pertahankan ring fokus, teks label, state disabled, dan tanda error.
+- **Border**. Default tombol memakai `--color-border-button` yang mengikuti `--color-border-subtle` (light `#D8DCE8`). Gunakan `--color-border-control` (`#C9D1E0`) untuk batas field dan `--color-border-emphasis` untuk indikator seperti titik PIN atau mode kontras tinggi. Search yang terbuka memakai radius pill. Pertahankan ring fokus, teks label, state disabled, dan tanda error.
 - **Panel dan dialog**. Pilih radius panel dari token. Susun CTA berjarak, gunakan label eksplisit, dan biarkan baris aksi membungkus pada lebar sempit. Batasi blur ke permukaan navigasi yang dirancang untuknya.
-- **Login**. Foto kopi memenuhi panel kiri dengan `object-fit: cover`. Teks putih satu kalimat ditempatkan di bagian atas foto di atas lapisan gelap. Form tetap di kanan pada layar lebar dan berpindah ke bawah foto kompak pada lebar ≤700 px. Tombol PIN berbentuk lingkaran.
+- **Login**. Foto kopi memenuhi panel kiri dengan `object-fit: cover`. Teks putih satu kalimat ditempatkan di bagian atas foto di atas lapisan gelap. Form tetap di kanan pada layar lebar dan berpindah ke bawah foto kompak pada lebar ≤700 px. Tombol PIN berbentuk lingkaran. Pusatkan logo, judul, nama outlet, dan petunjuk pada mode PIN.
 - **Aset**. Gunakan `public/images/illustrations` untuk ilustrasi status dan `navigation-icon.tsx` untuk ikon tujuan. Rendering foto produk Kasir mengikuti pembekuan aset. Fokus, sentuhan, dan reflow mengikuti panduan aksesibilitas.
 
 ## Prinsip disetujui

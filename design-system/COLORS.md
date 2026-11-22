@@ -10,7 +10,7 @@ Palet web aktif mengacu ke [tiket.design Solid Color](https://tiket.design/syste
 | Latar pilihan aktif (B100), border aksen (B200) | `#E7F2FF`, `#A3CFFF` |
 | Kanvas (N100), kartu (N0) | `#F4F7FE`, `#FFFFFF` |
 | Teks utama (N800), teks sekunder (N700) | `#303135`, `#4D4F56` |
-| Garis pemisah (N200) dan border tombol, border input | `#D8DCE8`, `#78839B` |
+| Garis pemisah (N200) dan border tombol, border input | `#D8DCE8`, `#C9D1E0` |
 | Sukses | Label `#08723D` di `#E2FBED` |
 | Peringatan | Label `#7A5300` di `#FEF8D0` |
 | Error | Label `#A2222B` di `#FFDFDF` |

@@ -12,7 +12,7 @@ Pengguna utama: Pemilik/Manajer (dashboard, laporan, pengaturan), Kasir (kasir, 
 
 ## 2. Prinsip desain & kualitas
 
-- **Arah visual aktif**. Palet terang beraksen biru mengacu ke tiket.design. Gunakan kanvas `#F4F7FE`, kartu putih, teks `#303135`, tombol biru `#005FCC`, garis halus `#D8DCE8`, dan radius pill untuk kontrol. Dock berisi ikon siluet dengan tint biru untuk tujuan aktif. [DESIGN.md](../DESIGN.md) dan [design-system](../design-system/COMPONENT_SYSTEM.md) menjadi acuan bersama.
+- **Arah visual aktif**. Palet terang beraksen biru mengacu ke tiket.design. Gunakan kanvas `#F4F7FE`, kartu putih, teks `#303135`, tombol biru `#005FCC`, garis halus `#D8DCE8`, dan radius pill untuk kontrol. Dock berisi ikon outline Pulso dengan tint biru untuk tujuan aktif. [DESIGN.md](../DESIGN.md) dan [design-system](../design-system/COMPONENT_SYSTEM.md) menjadi acuan bersama.
 - **Apple HIG sebagai disiplin**: hierarki lewat ukuran/berat, satu aksi primer per layar, feedback tiap aksi, Escape/klik-luar menutup panel, focus ring selalu terlihat, Dynamic Type via `meta text-scale` (tipografi rem penuh).
 - **Filter antislop** (`.agents/skills/`): tanpa em dash, tanpa statistik/testimoni palsu, kontras WCAG AA terukur, state empty/loading/error wajib, nol overflow di seluruh matriks viewport.
 - **Matriks uji wajib**: 320px, 360/390px, 768×1024, 834×1194, 1024×768, 1194×834, 1440×900, zoom 200%, fokus keyboard, target sentuh ≥44px, safe area, light+dark, ID+EN.
@@ -142,7 +142,7 @@ Aturan API: validasi Zod dari `@pos/contracts`, pemeriksaan permission per tinda
 - **Popover non-modal** untuk koneksi/printer/notifikasi (tutup via klik-luar/Escape); mobile menempel di bawah top bar.
 - **Katalog komponen V8** (13 modul): Button/IconButton/QuantityControl, Badge/Chip, Card/KPI (varian aksen), DataTable responsif, FormControls, Select/Dropdown, Tabs, Navigasi adaptif, Dialog/Sheet, Toast, Skeleton/Empty/Error/Offline. Showcase live `/dev/design-system`.
 - **Tema dan warna**. Web dikunci ke tema terang dengan palet biru acuan tiket.design. Pemilih tema dan aksen outlet dinonaktifkan sementara. Bahasa ID/EN bisa dipilih di Pengaturan. Dynamic Type memakai `meta text-scale` dengan tipografi rem.
-- **Navigasi**. Sidebar desktop memiliki sela antartombol dan grup. Dock tablet dan ponsel memakai material semi-transparan dengan fallback solid. Semua tujuan memakai ikon siluet berisi dengan label dan penanda aktif.
+- **Navigasi**. Sidebar desktop memiliki sela antartombol dan grup. Dock tablet dan ponsel memakai material semi-transparan dengan fallback solid. Semua tujuan memakai ikon outline Pulso dengan label dan penanda aktif.
 - **Kontrol**. Tombol sekunder dan outline memakai border netral halus. Input, ring fokus, dan error punya token tersendiri.
 - **Login**. Foto memenuhi panel kiri dengan teks di atasnya. Panel PIN atau email di kanan pada layar lebar dan di bawah foto kompak pada ponsel. Keypad PIN berbentuk bulat.
 - Acuan implementasi lanjutan ada di [DESIGN.md](../DESIGN.md), [sistem komponen](../design-system/COMPONENT_SYSTEM.md), [navigasi](../design-system/NAVIGATION.md), dan [palet](../design-system/COLORS.md).

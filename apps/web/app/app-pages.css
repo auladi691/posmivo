@@ -793,10 +793,14 @@ button.primary:disabled {
 }
 
 .topbarDownloadButton,
-.printReportBtn,
-.toolbarSearchPill,
-.toolbarSearchPill.isExpanded {
+.printReportBtn {
   border-radius: var(--radius-control);
+}
+
+.toolbarSearchPill,
+.toolbarSearchPill.isExpanded,
+:where(input[type='search']) {
+  border-radius: var(--radius-pill);
 }
 
 :where(.toolbarSearchPill.isExpanded > input) {
@@ -807,7 +811,6 @@ button.primary:disabled {
 }
 
 .toolbarSearchPill {
-  border-radius: var(--radius-control);
   border-color: var(--color-border-control);
   background-color: var(--color-background-surface);
   box-shadow: var(--shadow-card);

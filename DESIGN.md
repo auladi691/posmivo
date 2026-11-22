@@ -24,7 +24,7 @@ Plus Jakarta Sans (judul & angka keuangan), Inter (teks operasional); skala sema
 ## Shell dan login
 
 - Desktop mulai 1200 px memakai sidebar bergrup dengan sela 4 px antar-item dan 12 px setelah pemisah grup.
-- Tablet dan ponsel memakai dock kapsul mengambang dengan material putih semi-transparan, ikon siluet berisi, label, dan tint biru untuk tujuan aktif.
+- Tablet dan ponsel memakai dock kapsul mengambang dengan material putih semi-transparan, ikon outline Pulso, label, dan tint biru untuk tujuan aktif.
 - Login memakai foto penuh dan teks di atas foto. Form PIN dan email berada di kanan pada layar lebar dan di bawah foto kompak pada ponsel.
 - Gunakan [navigasi](design-system/NAVIGATION.md), [komponen](design-system/COMPONENT_SYSTEM.md), [warna](design-system/COLORS.md), [tipografi](design-system/TYPOGRAPHY.md), dan [aksesibilitas](design-system/ACCESSIBILITY.md) sebagai acuan penambahan layar.
 

@@ -111,7 +111,7 @@ export function PinLogin({
             </p>
           </div>
         </div>
-        <div className={styles.access}>
+        <div className={styles.access} data-login-mode={pinMode ? 'pin' : undefined}>
           <header className={styles.brand}>
             <BrandLogo
               src={brand?.logoUrl ?? posmivoBrand.logoUrl}

@@ -206,7 +206,8 @@
 
   --color-border-subtle: #d8dce8;
   --color-border-dashed: #d8dce8;
-  --color-border-control: #78839b;
+  --color-border-control: #c9d1e0;
+  --color-border-emphasis: #78839b;
   --color-border-button: var(--color-border-subtle);
   --color-border-strong: #aeb2be;
 
@@ -254,7 +255,7 @@
   --destructive: #b4232c;
   --destructive-foreground: #ffffff;
   --border: #d8dce8;
-  --input: #78839b;
+  --input: var(--color-border-control);
   --ring: #007cff;
   --radius: 0.625rem;
   --sidebar: #ffffff;
@@ -402,6 +403,7 @@
   --color-border-subtle: #242d35;
   --color-border-dashed: #333f48;
   --color-border-control: #42515d;
+  --color-border-emphasis: #778998;
   --color-border-strong: #333f48;
 
   --color-success-foreground: #4ade80;
@@ -558,6 +560,7 @@
     --color-border-subtle: #242d35;
     --color-border-dashed: #333f48;
     --color-border-control: #42515d;
+    --color-border-emphasis: #778998;
     --color-border-strong: #333f48;
 
     --color-success-foreground: #4ade80;
@@ -732,7 +735,8 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --color-border-subtle: var(--color-border-control);
+    --color-border-control: var(--color-border-emphasis);
+    --color-border-subtle: var(--color-border-emphasis);
     --nav-glass-fill: var(--nav-glass-fill-solid);
     --nav-glass-border: var(--color-border-strong);
     --v8-glass-floating-fill: var(--v8-glass-floating-solid);

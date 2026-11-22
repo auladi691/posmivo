@@ -10,7 +10,7 @@
 
 ## Ikon dan keadaan
 
-- Gunakan satu ikon siluet berisi dari `apps/web/app/navigation-icon.tsx` untuk tujuan yang sama di dock, sidebar, dan Semua menu. Gunakan ruang gambar 24×24. Ikon tampil bersama label dan disembunyikan dari pembaca layar.
+- Gunakan satu ikon outline Pulso dari `apps/web/app/navigation-icon.tsx` untuk tujuan yang sama di dock, sidebar, dan Semua menu. Gunakan ruang gambar 24×24. Ikon tampil bersama label dan disembunyikan dari pembaca layar. Geometri statis bersumber dari [PulsoIcon 6.2.0](https://github.com/CityPulso/PulsoIcon) dengan lisensi di `apps/web/public/third-party/pulsoicon-LICENSE.txt`.
 - Item aktif pada dock memakai tint biru `--primary-soft`, ikon biru `--primary`, dan label `--primary-deep` dengan bobot 700. Sidebar memakai tint aktif dan ikon putih di lingkaran biru. `aria-current="page"` menandai tujuan yang aktif.
 - Urutan tujuan mengikuti peran. Semua menu menyediakan tujuan sekunder. Akses dan izin tetap mengikuti guard aplikasi dan API. Pertahankan fokus keyboard, label, dan status aktif saat menambah tujuan.
 
