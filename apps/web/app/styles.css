@@ -1,4 +1,3 @@
-@import './design-tokens.css';
 * {
   box-sizing: border-box;
 }
@@ -26,7 +25,7 @@ button,
   -webkit-tap-highlight-color: transparent;
   align-items: center;
   background: var(--white);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-button);
   border-radius: var(--radius-control);
   color: var(--ink);
   cursor: pointer;
@@ -49,7 +48,7 @@ button,
   button:hover:not(:disabled),
   .button:hover {
     background: var(--color-background-well);
-    border-color: var(--color-border-strong);
+    border-color: var(--color-border-button);
   }
 }
 button:active:not(:disabled),
@@ -59,29 +58,31 @@ button:active:not(:disabled),
 }
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.52;
+  /* Floor keeps disabled controls legible; explicit primary/submit disabled
+     styles below still carry the stronger visual signal. */
+  opacity: 0.72;
 }
 .primary {
-  background: var(--primary-deep);
-  border-color: var(--primary-deep);
-  color: var(--color-on-accent, #ffffff);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
 }
 .primary:focus-visible {
-  background: var(--primary-deep);
-  border-color: var(--primary-deep);
-  color: var(--color-on-accent, #ffffff);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
 }
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
-    background: var(--primary-deep);
-    border-color: var(--primary-deep);
-    color: var(--color-on-accent, #ffffff);
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground, var(--color-on-accent, #ffffff));
     filter: brightness(0.93);
   }
 }
 .primary:active:not(:disabled) {
-  background: var(--primary-deep);
-  color: var(--color-on-accent, #ffffff);
+  background: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
   filter: brightness(0.86);
 }
 a {
@@ -111,11 +112,11 @@ textarea {
     background-color var(--motion-fast) ease;
 }
 textarea {
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
 }
 select {
   appearance: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   padding-right: 48px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686b72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -163,7 +164,7 @@ summary:focus-visible {
 .eyebrow,
 .kicker {
   color: var(--primary-deep);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0;
   margin: 0 0 8px;
@@ -189,7 +190,7 @@ h2 {
   margin-bottom: 16px;
 }
 h3 {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 strong {
@@ -208,7 +209,7 @@ strong {
   gap: 12px;
   padding: 14px 16px;
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -304,7 +305,7 @@ strong {
 .field .fieldError,
 .fieldError {
   color: var(--coral-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 [aria-invalid='true'] {
   border-color: var(--coral-text);
@@ -328,7 +329,7 @@ strong {
   min-height: calc(100dvh - 32px);
 }
 .rail {
-  background: #fff;
+  background: var(--color-background-surface);
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -372,7 +373,7 @@ strong {
   color: var(--brand-accent);
   display: grid;
   flex: 0 0 auto;
-  font-size: 20px;
+  font-size: 1.25rem;
   height: 40px;
   place-items: center;
   width: 40px;
@@ -389,7 +390,7 @@ strong {
   margin-bottom: 8px;
 }
 .outletTrigger {
-  background: #fff;
+  background: var(--color-background-surface);
   border-color: var(--color-border-control);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-control);
@@ -420,7 +421,7 @@ strong {
   position: absolute;
   inset: calc(100% + 8px) 0 auto;
   z-index: 5;
-  background: #fff;
+  background: var(--color-background-popover);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
@@ -460,7 +461,7 @@ strong {
   background: #fff;
   color: var(--ink);
   overflow: hidden;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 .brandLogo img {
@@ -473,7 +474,7 @@ strong {
   object-fit: contain;
   padding: 6px;
 }
-.brandLogo .halmitLogo {
+.brandLogo .posmivoLogo {
   width: 100%;
   height: 100%;
   max-width: 100%;
@@ -510,12 +511,12 @@ strong {
 .brandPreview small {
   display: block;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .brandActionPreview {
   flex: 0 0 auto;
-  background: var(--primary-deep);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
   border-radius: 999px;
   padding: 10px 18px;
   font-weight: 500;
@@ -530,7 +531,7 @@ strong {
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
   justify-content: flex-start;
   min-height: 52px;
@@ -630,9 +631,9 @@ strong {
 }
 @media (hover: hover) and (pointer: fine) {
   .logout:hover {
-    background: #fce8e8;
-    border-color: rgba(175, 48, 48, 0.28);
-    color: #8c1e1e;
+    background: var(--color-critical-background);
+    border-color: var(--color-critical-border);
+    color: var(--color-critical-foreground);
     transform: translateY(-1px);
   }
 }
@@ -671,7 +672,7 @@ strong {
   min-width: 0;
 }
 .navigationToggle {
-  background: #fff;
+  background: var(--color-background-surface);
   border: 0;
   box-shadow: var(--shadow-control);
   color: var(--primary-deep);
@@ -695,20 +696,20 @@ strong {
   font-size: var(--text-small);
 }
 .topbarTitle {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 650;
   line-height: 1.15;
 }
 .topbarOutlet {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .separator {
-  color: #a3adbd;
+  color: var(--color-text-tertiary);
   margin: 0 10px;
 }
 .topbarMeta {
@@ -735,7 +736,7 @@ strong {
   border-radius: 50%;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 .accountIdentity {
@@ -751,12 +752,12 @@ strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .accountIdentity small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
   line-height: 1.3;
@@ -774,7 +775,7 @@ strong {
   gap: 4px;
 }
 .accountDetails dt {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .accountDetails dd {
@@ -804,7 +805,7 @@ strong {
 .dashboardMenuStatus summary {
   min-height: 44px;
   padding: 12px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 .dashboardMenuStatus p {
@@ -812,7 +813,7 @@ strong {
 }
 .topbarMeta > time {
   align-items: center;
-  background: #fff;
+  background: var(--color-background-surface);
   border-radius: 999px;
   color: var(--ink);
   display: flex;
@@ -826,11 +827,11 @@ strong {
 }
 .connection {
   align-items: center;
-  background: #fff;
+  background: var(--color-background-surface);
   border-radius: 999px;
   color: var(--green-text);
   display: inline-flex;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   gap: 7px;
   min-height: 44px;
@@ -873,7 +874,7 @@ strong {
   min-width: 0;
 }
 .pageHeading .muted {
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 0;
   max-width: 660px;
 }
@@ -986,7 +987,7 @@ strong {
 }
 .stockEmpty {
   background: var(--coral-soft);
-  color: #a23131;
+  color: var(--color-critical-foreground);
 }
 .stockLow {
   background: var(--color-warning-background);
@@ -1088,7 +1089,7 @@ th {
   background: var(--color-background-subtle);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   padding: 16px;
   text-transform: none;
@@ -1102,7 +1103,7 @@ th:last-child {
 }
 td {
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 16px;
   vertical-align: middle;
 }
@@ -1124,7 +1125,7 @@ td strong {
 .cellSub {
   color: var(--muted);
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.45;
   margin-top: 4px;
 }
@@ -1134,7 +1135,7 @@ td strong {
   gap: 11px;
 }
 .productThumb {
-  background: #eff3f8;
+  background: var(--color-background-well);
   border-radius: 10px;
   flex: 0 0 auto;
   height: 44px;
@@ -1143,12 +1144,12 @@ td strong {
 }
 .menuImage[data-fallback='true'] {
   object-fit: contain;
-  background: #fff;
+  background: var(--color-background-subtle);
 }
 .productFallback {
   color: var(--primary-deep);
   display: grid;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   place-items: center;
 }
@@ -1174,7 +1175,7 @@ td strong {
 .compactRowActions button,
 .compactRowActions .button {
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   min-height: 36px;
   padding: 6px 10px;
@@ -1182,7 +1183,7 @@ td strong {
 }
 .compactRowActions .cancelOrderBtn {
   background: var(--coral-soft);
-  border-color: rgb(196 41 41 / 32%);
+  border-color: color-mix(in srgb, var(--color-critical-foreground) 32%, transparent);
   color: var(--coral-text);
 }
 .compactRowActions .cancelOrderBtn:hover:not(:disabled) {
@@ -1219,7 +1220,7 @@ td strong {
 .printSelect {
   background-color: var(--white);
   border-radius: var(--radius-full);
-  font-size: 13px;
+  font-size: 0.8125rem;
   max-width: 112px;
   min-height: 44px;
   padding-block: 8px;
@@ -1236,19 +1237,19 @@ td strong {
 }
 .movementContext p {
   margin: 4px 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .rowActions button,
 .rowActions .button,
 td > button {
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: 44px;
   padding: 8px 14px;
 }
 .danger {
   background: var(--coral-soft);
-  border-color: rgb(196 41 41 / 32%);
+  border-color: color-mix(in srgb, var(--color-critical-foreground) 32%, transparent);
   color: var(--coral-text);
 }
 .danger:hover:not(:disabled) {
@@ -1273,7 +1274,7 @@ td > button {
 .badge.refunded,
 .badge.voided {
   background: var(--coral-soft);
-  color: #af3030;
+  color: var(--color-critical-foreground);
 }
 .badge.ready {
   background: var(--primary-soft);
@@ -1292,7 +1293,7 @@ td > button {
 .emptyMark {
   color: var(--color-text-tertiary);
   display: block;
-  font-size: 25px;
+  font-size: 1.5625rem;
   margin-bottom: 9px;
 }
 .empty h3 {
@@ -1331,10 +1332,10 @@ td > button {
 }
 .error {
   background: var(--coral-soft);
-  border: 1px solid #f2c2c2;
+  border: 1px solid var(--color-critical-border);
   border-radius: var(--radius-sm);
-  color: #9d2e2e;
-  font-size: 13px;
+  color: var(--color-critical-foreground);
+  font-size: 0.8125rem;
   line-height: 1.45;
   margin: 0 0 18px;
   padding: 14px 16px;
@@ -1342,9 +1343,9 @@ td > button {
 .success {
   align-items: center;
   background: var(--green-soft);
-  border: 1px solid #b9e3d7;
+  border: 1px solid var(--color-success-border);
   border-radius: var(--radius-md);
-  color: #176b5b;
+  color: var(--color-success-foreground);
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
@@ -1396,7 +1397,7 @@ td > button {
   align-items: center;
   border-bottom: 1px solid var(--line);
   display: flex;
-  font-size: 13px;
+  font-size: 0.8125rem;
   gap: 12px;
   min-height: 52px;
   padding: 9px 0;
@@ -1474,7 +1475,7 @@ td > button {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: #fff;
+  background: var(--color-background-surface);
 }
 .settingsGrid .formFooter {
   position: static;
@@ -1506,11 +1507,11 @@ td > button {
   gap: 12px;
 }
 .tableDiscountPresetBadge strong {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-foreground);
 }
 .tableDiscountPresetBadge span {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--primary-deep);
   background: var(--primary-soft);
@@ -1528,7 +1529,7 @@ td > button {
   border-top: 1px solid var(--line);
 }
 .settingsGroupCard {
-  background: #fbfcfc;
+  background: var(--color-background-subtle);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   margin-bottom: 20px;
@@ -1541,13 +1542,13 @@ td > button {
 }
 .settingsGroupHeader h3 {
   color: var(--color-foreground);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   margin: 0 0 4px;
 }
 .settingsGroupHeader p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.45;
   margin: 0;
 }
@@ -1556,7 +1557,7 @@ td > button {
 }
 .featureSectionTitle {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.5px;
   margin: 18px 0 8px;
@@ -1697,8 +1698,12 @@ dialog {
   padding: var(--space-5);
   width: min(560px, calc(100dvw - 28px));
 }
+/* Tailwind preflight zeroes dialog margin, which disables native modal centering; sheets opt out in the components layer. */
+dialog:modal {
+  margin: auto;
+}
 dialog::backdrop {
-  background: rgb(37 41 35 / 42%);
+  background: var(--color-overlay);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -1830,7 +1835,7 @@ dialog.pos-feedback[open]::backdrop {
   color: var(--muted);
   cursor: pointer;
   display: flex;
-  font-size: 16px;
+  font-size: 1rem;
   height: 44px;
   justify-content: center;
   position: absolute;
@@ -1840,7 +1845,7 @@ dialog.pos-feedback[open]::backdrop {
   width: 44px;
 }
 .pos-feedback .feedbackClose:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   color: var(--ink);
 }
 .pos-feedback .feedbackClose:focus-visible {
@@ -1856,41 +1861,44 @@ dialog.pos-feedback[open]::backdrop {
 }
 .pos-feedback-actions > * {
   align-items: center;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   display: inline-flex;
-  flex: 1;
+  flex: 1 1 7rem;
   font-size: 0.9375rem;
   font-weight: 500;
   justify-content: center;
   min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
   padding: 10px 16px;
   text-decoration: none;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .pos-feedback-actions .primary {
-  background: var(--primary-deep);
+  background: var(--primary);
   border: 1px solid transparent;
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .pos-feedback-actions .primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary-deep) 88%, black);
+  background: color-mix(in srgb, var(--primary) 88%, var(--primary-foreground));
 }
 .pos-feedback-actions .secondary {
-  background: var(--canvas, #f3f4f6);
-  border: 1px solid var(--line, #e5e7eb);
-  color: var(--ink, #111827);
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--ink);
 }
 .pos-feedback-actions .secondary:hover:not(:disabled) {
-  background: #e5e7eb;
+  background: var(--color-background-hover);
 }
 .pos-feedback-actions .danger {
-  background: var(--coral-text, #dc2626);
+  background: var(--color-critical-action);
   border: 1px solid transparent;
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .pos-feedback-actions .danger:hover:not(:disabled) {
-  background: #b91c1c;
+  background: color-mix(in srgb, var(--color-critical-action) 86%, black);
 }
 .pos-feedback-actions .actionLink {
   background: var(--canvas, #f3f4f6);
@@ -1933,7 +1941,7 @@ dialog.pos-feedback[open]::backdrop {
   padding-bottom: 14px;
 }
 .modalHeader h2 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   margin: 0;
 }
 .modalDialog[open] {
@@ -1969,11 +1977,11 @@ dialog.pos-feedback[open]::backdrop {
   z-index: 1;
 }
 .iconButton {
-  background: #f7f7f7;
+  background: var(--color-background-well);
   border: 0;
   border-radius: 50%;
   color: var(--muted);
-  font-size: 22px;
+  font-size: 1.375rem;
   height: 44px;
   min-height: 44px;
   padding: 0;
@@ -1990,7 +1998,7 @@ dialog.pos-feedback[open]::backdrop {
   width: 340px;
 }
 .navDrawer::backdrop {
-  background: rgba(48, 63, 89, 0.16);
+  background: rgb(0 0 0 / 16%);
 }
 .navDrawer[open] {
   animation-name: drawer-enter;
@@ -2040,13 +2048,13 @@ dialog.pos-feedback[open]::backdrop {
 }
 .categoryTiles button {
   align-items: center;
-  background: #fff;
+  background: var(--color-background-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-card);
   flex: 0 0 auto;
   display: inline-flex;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   justify-content: center;
   min-height: 42px;
@@ -2066,9 +2074,9 @@ dialog.pos-feedback[open]::backdrop {
   }
 }
 .categoryTiles button.selected {
-  background: var(--primary-soft);
+  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
   font-weight: 600;
   box-shadow: none;
 }
@@ -2091,7 +2099,7 @@ dialog.pos-feedback[open]::backdrop {
   order: 1;
   flex: none;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .categoryToolbar > div {
   display: flex;
@@ -2101,7 +2109,7 @@ dialog.pos-feedback[open]::backdrop {
   min-width: 48px;
   min-height: 48px;
   padding: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   border-radius: 50%;
 }
 .mobileCartBar {
@@ -2124,7 +2132,7 @@ dialog.pos-feedback[open]::backdrop {
   background: transparent;
   border: 0;
   flex: 1;
-  font-size: 16px;
+  font-size: 1rem;
   min-width: 0;
 }
 .catalogSearch:focus-within {
@@ -2245,8 +2253,8 @@ dialog.pos-feedback[open]::backdrop {
   width: 100%;
 }
 .productIndex {
-  color: #71809a;
-  font-size: 9px;
+  color: var(--color-text-tertiary);
+  font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.055em;
   margin-bottom: 6px;
@@ -2287,7 +2295,7 @@ dialog.pos-feedback[open]::backdrop {
   border-radius: 50%;
   color: var(--primary);
   display: inline-flex;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-style: normal;
   height: 26px;
   justify-content: center;
@@ -2315,13 +2323,13 @@ dialog.pos-feedback[open]::backdrop {
   flex-shrink: 0;
 }
 .cartHeader h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   margin: 0;
 }
 .orderReceiptIcon {
   align-items: center;
-  background: #f7f7f7;
+  background: var(--color-background-well);
   border-radius: 50%;
   display: flex;
   flex: 0 0 42px;
@@ -2330,7 +2338,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .cartHeader > span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .orderTypes {
   background: var(--color-background-subtle);
@@ -2346,16 +2354,14 @@ dialog.pos-feedback[open]::backdrop {
   border-radius: 999px;
   color: var(--muted);
   flex: 1;
-  font-size: 14px;
+  font-size: 0.875rem;
   min-height: 44px;
   padding: 7px 6px;
 }
 .orderTypes .selected {
-  background: var(--white);
-  box-shadow: var(--shadow-control);
-  color: var(--primary-deep);
-  outline: 1px solid var(--primary);
-  outline-offset: -1px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
 }
 .onlineOrderConfirmation {
   display: flex;
@@ -2390,13 +2396,13 @@ dialog.pos-feedback[open]::backdrop {
   border-bottom: 1px solid var(--line);
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  font-size: 14px;
+  font-size: 0.875rem;
   gap: 8px;
   padding: 8px 0;
 }
 .cartThumbnail {
   aspect-ratio: 1;
-  background: #f6f6f6;
+  background: var(--color-background-well);
   border-radius: var(--radius-sm);
   object-fit: cover;
   width: 56px;
@@ -2418,7 +2424,7 @@ dialog.pos-feedback[open]::backdrop {
   overflow-wrap: anywhere;
 }
 .cartLineTitle strong:last-child {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
@@ -2427,7 +2433,7 @@ dialog.pos-feedback[open]::backdrop {
 .cartLine small {
   color: var(--muted);
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-top: 4px;
 }
 .quantity {
@@ -2441,7 +2447,7 @@ dialog.pos-feedback[open]::backdrop {
   content: '';
   position: absolute;
   inset: 6px 2px;
-  border: 1px solid var(--color-border-control);
+  border: 1px solid var(--color-border-button);
   border-radius: var(--radius-full);
   background: var(--color-background-subtle);
   pointer-events: none;
@@ -2451,7 +2457,7 @@ dialog.pos-feedback[open]::backdrop {
   background: transparent;
   border: 0;
   border-radius: var(--radius-full);
-  font-size: 16px;
+  font-size: 1rem;
   height: 44px;
   min-height: 44px;
   padding: 0;
@@ -2493,7 +2499,7 @@ dialog.pos-feedback[open]::backdrop {
   align-items: center;
   border-top: 1px solid var(--line);
   display: flex;
-  font-size: 13px;
+  font-size: 0.8125rem;
   justify-content: space-between;
   padding: 15px 0;
 }
@@ -2513,7 +2519,7 @@ dialog.pos-feedback[open]::backdrop {
   border: 0;
   background: transparent;
   color: var(--primary-deep);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2668,7 +2674,7 @@ dialog.pos-feedback[open]::backdrop {
 .printerCategoryName {
   flex: 1 1 auto;
   min-width: 140px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.4;
@@ -2689,7 +2695,7 @@ dialog.pos-feedback[open]::backdrop {
   min-height: 42px;
   height: 42px;
   padding: 8px 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: var(--white);
   border-radius: var(--radius-full);
 }
@@ -2699,7 +2705,7 @@ dialog.pos-feedback[open]::backdrop {
     gap: 10px;
   }
   .printerCategoryName {
-    font-size: 14px;
+    font-size: 0.875rem;
     min-width: 100px;
   }
   .printerCategorySelect {
@@ -2709,7 +2715,7 @@ dialog.pos-feedback[open]::backdrop {
   }
   .printerCategorySelect [class*='trigger'] {
     padding: 6px 10px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 }
 .printerDestination,
@@ -2795,7 +2801,7 @@ dialog.pos-feedback[open]::backdrop {
   gap: var(--space-1);
   padding: 12px 16px;
   min-height: 56px;
-  border-color: var(--color-border-control);
+  border-color: var(--color-border-button);
   border-radius: var(--radius-sm);
   text-align: left;
   overflow-wrap: anywhere;
@@ -2834,7 +2840,7 @@ dialog.pos-feedback[open]::backdrop {
   width: 48px;
   height: 48px;
   padding: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .guestStepper input {
   flex: 1;
@@ -2855,9 +2861,9 @@ dialog.pos-feedback[open]::backdrop {
 }
 .guestPresets button[aria-pressed='true'],
 .tableChoice[aria-pressed='true'] {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
-  color: var(--primary-deep);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
   box-shadow: none;
 }
 .cart .orderExtras[open] {
@@ -2872,7 +2878,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .cartCheckout .totalLine {
   border-top: 0;
-  font-size: 16px;
+  font-size: 1rem;
   gap: var(--space-2);
   padding: 4px 0 8px;
 }
@@ -2921,10 +2927,10 @@ dialog.pos-feedback[open]::backdrop {
   white-space: normal;
 }
 .namedDiscountPresets button[aria-pressed='true'] {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
+  background: var(--primary);
+  border-color: var(--primary);
   box-shadow: none;
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
 }
 .namedDiscountPresets small {
   color: var(--muted);
@@ -2954,7 +2960,7 @@ dialog.pos-feedback[open]::backdrop {
   border-radius: var(--radius-full);
   color: var(--muted);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   min-height: 36px;
   padding: 4px 12px;
@@ -2963,11 +2969,9 @@ dialog.pos-feedback[open]::backdrop {
     color 120ms ease;
 }
 .discountTypeSelector button.selected {
-  background: var(--white);
-  box-shadow: var(--shadow-control);
-  color: var(--primary-deep);
-  outline: 1px solid var(--primary);
-  outline-offset: -1px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
 }
 .discountPercentSection {
   display: flex;
@@ -2986,7 +2990,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .percentSuffix {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   pointer-events: none;
   position: absolute;
@@ -3005,7 +3009,7 @@ dialog.pos-feedback[open]::backdrop {
   border-radius: var(--radius-full);
   color: var(--color-text-primary);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   min-height: 36px;
   padding: 4px 12px;
@@ -3026,10 +3030,10 @@ dialog.pos-feedback[open]::backdrop {
   }
 }
 .percentPresetBtn.active {
-  background: var(--primary-soft);
-  border-color: var(--primary-border);
+  background: var(--primary);
+  border-color: var(--primary);
   box-shadow: none;
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 .discountCalculatedPreview {
@@ -3043,7 +3047,7 @@ dialog.pos-feedback[open]::backdrop {
   padding: 8px 12px;
 }
 .discountCalculatedPreview span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 .discountCalculatedPreview strong {
@@ -3051,10 +3055,10 @@ dialog.pos-feedback[open]::backdrop {
 }
 .discountCalculatedPreview small {
   color: var(--primary);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .tableTabs {
-  background: #fff;
+  background: var(--color-background-surface);
   border: 0;
   border-radius: var(--radius-md);
   grid-column: 1;
@@ -3067,14 +3071,14 @@ dialog.pos-feedback[open]::backdrop {
 .tableTabs summary {
   color: var(--primary-deep);
   cursor: pointer;
-  font-size: 16px;
+  font-size: 1rem;
   min-height: 52px;
   padding: 14px 0;
 }
 .tableTabs summary span {
   color: var(--muted);
   float: right;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .tableTabs .cartHeader {
   margin-bottom: 10px;
@@ -3105,14 +3109,14 @@ dialog.pos-feedback[open]::backdrop {
 }
 .receiptTotals > div {
   display: flex;
-  font-size: 13px;
+  font-size: 0.8125rem;
   gap: 15px;
   justify-content: space-between;
   padding: 7px 0;
 }
 .grandTotal {
   border-top: 1px solid var(--line);
-  font-size: 16px !important;
+  font-size: 1rem !important;
   margin-top: 9px;
   padding-top: 14px !important;
 }
@@ -3144,7 +3148,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .qrisAmount strong {
   color: var(--ink);
-  font-size: clamp(24px, 4vw, 32px);
+  font-size: clamp(1.5rem, 4vw, 2rem);
   font-variant-numeric: tabular-nums;
 }
 .qrisSettingsPreview {
@@ -3238,7 +3242,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .qrisActionButtons .button {
   font-size: var(--text-small);
-  min-height: var(--control-compact-height);
+  min-height: var(--touch-target);
   padding: 8px 16px;
 }
 .qrisDeleteBtn {
@@ -3250,7 +3254,7 @@ dialog.pos-feedback[open]::backdrop {
   .qrisDeleteBtn:hover:not(:disabled) {
     background: var(--surface);
     border-color: var(--line);
-    color: var(--color-danger, #b3261e);
+    color: var(--color-critical-foreground);
   }
 }
 .orderDetail h3 {
@@ -3294,10 +3298,10 @@ dialog.pos-feedback[open]::backdrop {
   box-shadow: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 14px;
+  gap: 10px;
   justify-content: space-between;
   margin-bottom: 20px;
-  padding: 14px 18px;
+  padding: 14px;
 }
 .reportFilterGroup {
   display: grid;
@@ -3314,22 +3318,22 @@ dialog.pos-feedback[open]::backdrop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .reportPresets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
 }
 .reportPresets button {
   height: var(--touch-target);
   min-height: var(--touch-target);
-  padding: 0 12px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-small);
   background: var(--color-background-surface);
   border: 1px solid var(--color-border-control);
@@ -3344,17 +3348,17 @@ dialog.pos-feedback[open]::backdrop {
 }
 .reportPresets button.selected,
 .reportPresets button[aria-pressed='true'] {
-  background: var(--primary-soft);
-  border: 1.5px solid var(--primary-deep);
-  color: var(--primary-deep);
-  font-weight: var(--weight-medium);
+  background: var(--primary);
+  border: 1.5px solid var(--primary);
+  color: var(--primary-foreground);
+  font-weight: var(--weight-semibold);
 }
 .reportMethodField {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 195px;
-  flex: 0 1 215px;
+  min-width: 192px;
+  flex: 0 1 200px;
 }
 .reportKpiGrid {
   margin-bottom: 18px;
@@ -3396,12 +3400,12 @@ dialog.pos-feedback[open]::backdrop {
   font-weight: 500;
 }
 .reportReconciliation strong {
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 .reportReconciliation small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 .reportGrid {
@@ -3596,7 +3600,7 @@ dialog.pos-feedback[open]::backdrop {
   display: flex;
   flex-direction: column;
   padding: 0;
-  background: #232f22;
+  background: #0a0a0a;
   position: relative;
   isolation: isolate;
   min-height: 580px;
@@ -3628,7 +3632,7 @@ dialog.pos-feedback[open]::backdrop {
   margin: 0 auto;
 }
 .authForm h1 {
-  font-size: clamp(26px, 2.4vw, 34px);
+  font-size: clamp(1.625rem, 2.4vw, 2.125rem);
   line-height: 1.25;
   letter-spacing: -0.025em;
   margin: 7px 0 12px;
@@ -3644,12 +3648,12 @@ dialog.pos-feedback[open]::backdrop {
 }
 .authForm .field > span,
 .passwordField > label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .authForm input {
   min-height: 52px;
-  background: #fff;
+  background: var(--color-background-surface);
   border: 1px solid var(--color-border-control);
   box-shadow: none;
   padding: 12px 18px;
@@ -3699,12 +3703,12 @@ dialog.pos-feedback[open]::backdrop {
 }
 .dashboardHeading h1 {
   margin: 0 0 8px;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 600;
 }
 .dashboardHeading p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 0;
 }
 .dashboardHeading button {
@@ -3712,7 +3716,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .dashboardOperations,
 .dashboardOrders {
-  background: #fff;
+  background: var(--color-background-surface);
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -3743,7 +3747,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .dashboardOperations p,
 .dashboardOrders > p {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
   margin: 0 0 12px;
 }
@@ -3763,7 +3767,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .dashboardOperations button,
 .dashboardOrders button {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboardOperations button {
   min-height: 44px;
@@ -3781,7 +3785,7 @@ dialog.pos-feedback[open]::backdrop {
   align-items: flex-start;
   gap: 4px;
   padding: 4px 0 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboardOperations .briefRow strong {
   font-weight: 500;
@@ -3799,7 +3803,7 @@ dialog.pos-feedback[open]::backdrop {
 .dashboardOrders th,
 .dashboardOrders td {
   padding: 14px 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboardOrders th:last-child,
 .dashboardOrders td:last-child {
@@ -3822,7 +3826,7 @@ dialog.pos-feedback[open]::backdrop {
     gap: 12px;
   }
   .dashboardHeading h1 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .dashboardOperations,
   .dashboardOrders {
@@ -3856,7 +3860,7 @@ dialog.pos-feedback[open]::backdrop {
   display: block;
   color: var(--muted);
   font-weight: 400;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-top: 4px;
 }
 .authLocation {
@@ -3864,7 +3868,7 @@ dialog.pos-feedback[open]::backdrop {
   align-items: center;
   min-height: 44px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 @media (max-width: 900px) {
   .authShell {
@@ -3909,22 +3913,32 @@ dialog.pos-feedback[open]::backdrop {
   margin-bottom: 30px;
 }
 .receipt {
-  background: #fff;
-  color: #111;
+  --canvas: #f5f7fa;
+  --color-background-subtle: #f1f5f9;
+  --color-border-subtle: #d4d4d8;
+  --color-obsidian: #111111;
+  --color-text-primary: #111111;
+  --color-text-secondary: #4a5562;
+  --color-text-muted: #4a5562;
+  --ink: #111111;
+  --muted: #4a5562;
+  --line: #d4d4d8;
+  background: #ffffff;
+  color: #111111;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0 auto;
   padding: 20px 0;
   width: 300px;
 }
 .receipt > h1 {
   font-family: inherit;
-  font-size: 22px;
+  font-size: 1.375rem;
   letter-spacing: 0;
   text-align: center;
 }
 .receipt > h2 {
-  font-size: 14px;
+  font-size: 0.875rem;
   text-align: center;
 }
 .receipt > p {
@@ -3953,7 +3967,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 .receiptItem small {
   display: block;
-  font-size: 10px;
+  font-size: 0.625rem;
   margin-top: 5px;
   text-align: left;
 }
@@ -3996,14 +4010,14 @@ dialog.pos-feedback[open]::backdrop {
     margin-bottom: 12px;
   }
   .cartHeader h2 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .cartLines {
     margin: 8px 0;
   }
   .catalogSearch input,
   .cart input {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 @media (min-width: 768px) and (min-height: 501px) {
@@ -4083,13 +4097,13 @@ dialog.pos-feedback[open]::backdrop {
     gap: 12px;
   }
   .topbarTitle {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .topbarMeta > time {
     display: none;
   }
   .connection {
-    font-size: 12px;
+    font-size: 0.75rem;
     min-height: 44px;
     padding: 10px 12px;
   }
@@ -4197,7 +4211,7 @@ dialog.pos-feedback[open]::backdrop {
     min-height: 52px;
   }
   .catalogSearch input {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .productGrid {
     gap: 12px;
@@ -4207,14 +4221,14 @@ dialog.pos-feedback[open]::backdrop {
     padding: 12px;
   }
   .product > strong {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .productMeta {
     align-items: flex-start;
     flex-direction: column;
   }
   .productMeta > span {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .cart {
     min-height: 380px;
@@ -4244,7 +4258,7 @@ dialog.pos-feedback[open]::backdrop {
   }
   .mobileCartBar small {
     display: block;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .mobileCartBar button {
@@ -4324,14 +4338,14 @@ dialog.pos-feedback[open]::backdrop {
     width: calc(100dvw - 24px);
   }
   .topbarTitle {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .navigationToggle {
     padding-inline: 8px;
     gap: 6px;
   }
   .navigationToggle span {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .navigationToggle svg {
     width: 20px;
@@ -4402,7 +4416,7 @@ dialog.pos-feedback[open]::backdrop {
     overflow: visible;
   }
   table {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   tr {
     break-inside: avoid;
@@ -4525,7 +4539,7 @@ dialog.pos-feedback[open]::backdrop {
   font-weight: 500;
 }
 .checkoutDiscountLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   font-weight: normal;
 }
@@ -4534,7 +4548,7 @@ dialog.pos-feedback[open]::backdrop {
   color: var(--primary-deep);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-full);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 3px 10px;
   cursor: pointer;
@@ -4551,7 +4565,7 @@ dialog.pos-feedback[open]::backdrop {
   }
 }
 .checkoutDiscountLocked {
-  font-size: 11px;
+  font-size: 0.6875rem;
   background: var(--canvas);
   padding: 2px 8px;
   border-radius: var(--radius-full);
@@ -4749,7 +4763,7 @@ dialog.pos-feedback[open]::backdrop {
   min-width: 0;
 }
 
-/* Apple-inspired Halmit layer: glass is reserved for navigation and overlays. */
+/* Apple-inspired Posmivo layer: glass is reserved for navigation and overlays. */
 html {
   min-width: 320px;
   background: var(--color-background-page);
@@ -4771,7 +4785,7 @@ select {
 }
 textarea {
   border-color: var(--color-border-control);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
 }
 .primary {
   box-shadow: none;
@@ -4804,14 +4818,12 @@ h2 {
   border-bottom: 1px solid var(--glass-separator);
   background: var(--glass-fill);
   box-shadow: var(--shadow-navigation);
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .navigationToggle,
 .topbarMeta > time,
 .connection {
   border: 1px solid var(--glass-border);
-  background: rgb(255 255 255 / 72%);
+  background: var(--color-background-surface);
   box-shadow: var(--shadow-control);
 }
 .navigationToggle {
@@ -4843,15 +4855,11 @@ h2 {
   box-shadow: var(--shadow-float);
 }
 .navDrawer::backdrop {
-  background: rgb(19 26 21 / 24%);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / 28%);
 }
 .rail {
   background: var(--glass-fill-strong);
   border-right: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .wordmark {
   align-items: center;
@@ -4873,8 +4881,6 @@ h2 {
 dialog {
   border: 1px solid var(--glass-border);
   background: var(--glass-fill-strong);
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .outletTrigger {
   border-color: var(--color-border-subtle);
@@ -4885,9 +4891,7 @@ dialog {
   border-radius: var(--radius-lg);
 }
 dialog::backdrop {
-  background: rgb(19 26 21 / 32%);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: var(--color-overlay);
 }
 .modalHeader {
   margin-bottom: 18px;
@@ -4934,11 +4938,13 @@ tbody tr {
 tbody tr:hover {
   background: var(--brand-wash, var(--color-background-subtle));
 }
-.badge,
+.badge {
+  border-radius: var(--radius-full);
+}
 .tabs button,
 .brandActionPreview,
 .percentPresetBtn {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
 }
 .settingsGrid {
   align-items: start;
@@ -5013,14 +5019,10 @@ tbody tr:hover {
 }
 .mobileCartBar {
   background: var(--glass-fill-strong);
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .toast {
   background: var(--glass-fill-strong);
   border-color: var(--glass-border);
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 
 /* Split Bill & Automatic Category Discount Styles */
@@ -5102,14 +5104,14 @@ tbody tr:hover {
   padding: 8px 14px;
   font-size: var(--text-caption);
   background: var(--color-background-surface);
-  border: 1px solid var(--color-border-control);
+  border: 1px solid var(--color-border-button);
   color: var(--color-text-secondary);
 }
 .discountCategoryPills button.selected,
 .discountCategoryPills button[aria-pressed='true'] {
-  background: var(--primary-soft);
+  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
 }
 .discountActiveBanner {
   align-items: center;
@@ -5226,16 +5228,16 @@ tbody tr:hover {
 .splitModeSelector button {
   background: transparent;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   color: var(--color-text-secondary);
   font-size: var(--text-caption);
-  min-height: var(--control-compact-height);
+  min-height: var(--touch-target);
   padding: 8px 10px;
 }
 .splitModeSelector button.selected,
 .splitModeSelector button[aria-checked='true'] {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .splitItemPicker,
 .splitEqualPicker,
@@ -5321,9 +5323,9 @@ tbody tr:hover {
 }
 .splitCountPills button.selected,
 .splitCountPills button[aria-pressed='true'] {
-  background: var(--primary-soft);
+  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
 }
 .badge.open {
   background: var(--color-critical-background);
@@ -5450,7 +5452,7 @@ tbody tr:hover {
   }
   .product > strong,
   .productMeta > span {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 
@@ -5493,9 +5495,9 @@ tbody tr:hover {
 }
 .notificationTrigger {
   align-items: center;
-  background: rgb(255 255 255 / 72%);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow-control);
   color: var(--primary-deep);
   display: inline-flex;
@@ -5506,17 +5508,17 @@ tbody tr:hover {
   position: relative;
 }
 .notificationTrigger svg {
-  height: 20px;
-  width: 20px;
+  height: 19px;
+  width: 19px;
 }
 .notificationBadge {
   align-items: center;
-  background: var(--coral);
-  border: 1.5px solid #fff;
+  background: var(--color-critical-action);
+  border: 1.5px solid var(--color-background-surface);
   border-radius: 999px;
-  color: #fff;
+  color: #ffffff;
   display: inline-flex;
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 750;
   height: 20px;
   justify-content: center;
@@ -5553,8 +5555,6 @@ tbody tr:hover {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100%;
   overflow: hidden;
-  -webkit-backdrop-filter: saturate(150%) blur(var(--glass-blur));
-  backdrop-filter: saturate(150%) blur(var(--glass-blur));
 }
 .notificationPanel > header {
   align-items: center;
@@ -5571,7 +5571,7 @@ tbody tr:hover {
   margin: 0;
 }
 .notificationPanel h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
 }
 .notificationHeaderActions {
@@ -5640,13 +5640,13 @@ tbody tr:hover {
 }
 .notificationTabs button {
   border-radius: var(--radius-full);
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding: 7px 12px;
   white-space: nowrap;
 }
 .notificationTabs button[aria-pressed='true'] {
-  background: var(--primary-soft);
-  color: var(--primary-deep);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .notificationList {
   min-height: 0;
@@ -5659,7 +5659,7 @@ tbody tr:hover {
 }
 .notificationGroup > h3 {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 650;
   letter-spacing: 0.03em;
   margin: 0;
@@ -5761,12 +5761,12 @@ tbody tr:hover {
   width: 6px;
 }
 .notificationItem strong {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 .notificationItem small {
   color: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 .notificationItem time {
@@ -5834,12 +5834,12 @@ tbody tr:hover {
   gap: 4px;
 }
 .printerQueueStats dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .printerQueueStats dd {
   margin: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -5860,10 +5860,10 @@ tbody tr:hover {
   color: var(--primary-deep);
 }
 .printerAttention.hasIssues .statusIcon {
-  color: var(--danger, #b32f35);
+  color: var(--color-critical-foreground);
 }
 .printerAttention strong {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .printerHistoryLink {
   display: flex;
@@ -5892,12 +5892,12 @@ tbody tr:hover {
   color: var(--muted);
 }
 .printerIssueTabs button.selected {
-  background: var(--white);
-  color: var(--primary-deep);
-  box-shadow: var(--shadow-card);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
 }
 .printerIssueDescription {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
   line-height: 1.5;
   margin-block: 16px;
@@ -5923,21 +5923,21 @@ tbody tr:hover {
   min-width: 0;
 }
 .printerIssueIdentity strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 .printerIssueIdentity small,
 .printerIssueActions small {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   line-height: 1.5;
 }
 .printerIssueState {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .printerIssueState.uncertain {
-  color: #956326;
+  color: var(--color-warning-foreground);
 }
 .printerIssueActions {
   display: flex;
@@ -5950,12 +5950,12 @@ tbody tr:hover {
 }
 .printerIssueActions button {
   min-height: 44px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding-inline: 14px;
 }
 .printerErrorDetail {
   padding-top: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .printerErrorDetail summary {
@@ -5976,7 +5976,7 @@ tbody tr:hover {
   padding: 14px;
 }
 .printerRetryCheck p {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   margin: 0 0 12px;
 }
@@ -6003,7 +6003,7 @@ tbody tr:hover {
 }
 .printerIssuePagination button {
   min-height: 44px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .printerIssueEmpty {
   display: grid;
@@ -6015,7 +6015,7 @@ tbody tr:hover {
 .printerIssueEmpty p {
   color: var(--muted);
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 @media (max-width: 620px) {
   .printerIssuesDialog {
@@ -6032,13 +6032,13 @@ tbody tr:hover {
   }
   .printerIssueTabs button {
     padding-inline: 8px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .printerIssuePagination {
     flex-wrap: wrap;
   }
   .printerQueueStats dt {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 .printerIssueActions .textButton {
@@ -6095,10 +6095,12 @@ tbody tr:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   margin-bottom: 12px;
   border-radius: var(--radius-md);
-  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  background: var(--color-background-elevated);
+  box-shadow: none;
 }
 .inventorySetup > span,
 .inventorySelection > strong {
@@ -6136,7 +6138,7 @@ tbody tr:hover {
 }
 .inventoryTable td strong {
   font-weight: 600;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .inventoryTable .inventoryNumeric {
   text-align: right;
@@ -6181,7 +6183,7 @@ tbody tr:hover {
   align-items: center;
   padding: 5px 10px;
   border-radius: var(--radius-full);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   background: var(--primary-soft);
   color: var(--primary-deep);
@@ -6204,7 +6206,7 @@ small.inventoryWarning {
 }
 .inventoryCount {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 10px 0 0;
 }
 .inventoryDetails {
@@ -6215,12 +6217,12 @@ small.inventoryWarning {
 }
 .inventoryDetails dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-bottom: 4px;
 }
 .inventoryDetails dd {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -6236,7 +6238,7 @@ small.inventoryWarning {
 }
 .inventoryFormHeading {
   margin: 4px 0 12px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .inventoryOptional {
   border-top: 1px solid var(--line);
@@ -6259,7 +6261,7 @@ small.inventoryWarning {
   justify-content: space-between;
   color: var(--muted);
   margin: -4px 0 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .inventoryPeriod details {
   min-width: 230px;
@@ -6294,7 +6296,7 @@ small.inventoryWarning {
   flex-wrap: wrap;
   margin-top: 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .inventoryPagination > div,
 .inventoryEmptyActions {
@@ -6367,7 +6369,7 @@ small.inventoryWarning {
   max-height: none;
 }
 .inventoryHistory .inventoryTable td:first-child {
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -6404,7 +6406,7 @@ small.inventoryWarning {
     gap: 8px;
   }
   .topbarTitle {
-    font-size: 16px;
+    font-size: 1rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6431,14 +6433,14 @@ small.inventoryWarning {
   }
   .accountIdentity strong {
     max-width: 80px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .accountIdentity small {
     display: none;
   }
   .connection {
     padding-inline: 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 
@@ -6455,14 +6457,14 @@ small.inventoryWarning {
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .cartCheckout .discountLine {
   margin: 4px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .cartCheckout .discountLine .subtotalCaption {
   min-width: 0;
@@ -6476,7 +6478,7 @@ small.inventoryWarning {
 }
 .cartCheckout .discountLine strong {
   flex: none;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* Offline operational details use the same compact rows as the cashier. */
@@ -6496,17 +6498,17 @@ small.inventoryWarning {
 }
 .offlineStatusRowAmount {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--primary-deep);
 }
 .offlineStatusRowTime {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .offlineStatusRowError {
   margin: 4px 0 0;
   color: var(--color-critical-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* Connection & Tablet Data Modal */
@@ -6547,17 +6549,17 @@ small.inventoryWarning {
 }
 .connectionStatusCard.offline {
   background: var(--color-warning-background, #fff5df);
-  border: 1px solid #eed8a1;
+  border: 1px solid var(--color-warning-border, #e8bf68);
   color: var(--color-warning-foreground, #775013);
 }
 .connectionStatusCard.pending {
   background: var(--color-warning-background, #fff5df);
-  border: 1px solid #eed8a1;
+  border: 1px solid var(--color-warning-border, #e8bf68);
   color: var(--color-warning-foreground, #775013);
 }
 .connectionStatusCard.attention {
   background: var(--color-critical-background, #fff2f2);
-  border: 1px solid #f2c2c2;
+  border: 1px solid var(--color-critical-border, #f0b3b7);
   color: var(--color-critical-foreground, #af3030);
 }
 .connectionStatusHeader {
@@ -6567,7 +6569,7 @@ small.inventoryWarning {
   margin-bottom: 4px;
 }
 .connectionStatusHeader strong {
-  font-size: 14.5px;
+  font-size: 0.9062rem;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -6578,23 +6580,23 @@ small.inventoryWarning {
   flex: none;
 }
 .connectionStatusCard.online .statusDot {
-  background: #10b981;
+  background: var(--color-success-foreground);
   box-shadow: none;
 }
 .connectionStatusCard.offline .statusDot {
-  background: #f59e0b;
+  background: var(--color-warning-foreground);
   box-shadow: none;
 }
 .connectionStatusCard.pending .statusDot {
-  background: #f59e0b;
+  background: var(--color-warning-foreground);
   box-shadow: none;
 }
 .connectionStatusCard.attention .statusDot {
-  background: #ef4444;
+  background: var(--color-critical-foreground);
   box-shadow: none;
 }
 .connectionStatusDesc {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   margin: 0;
   opacity: 0.9;
@@ -6615,14 +6617,14 @@ small.inventoryWarning {
   gap: 2px;
 }
 .connectionMetaLabel {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--color-text-secondary, #616862);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 550;
 }
 .connectionMetaVal {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: var(--color-text-primary, #1f2420);
 }
@@ -6634,11 +6636,11 @@ small.inventoryWarning {
 }
 .connectionAlert {
   background: var(--color-critical-background, #fff2f2);
-  border: 1px solid #f2c2c2;
+  border: 1px solid var(--color-critical-border, #f0b3b7);
   border-radius: var(--radius-sm, 12px);
   padding: 10px 14px;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-critical-foreground, #af3030);
 }
 .connectionAlert strong {
@@ -6650,11 +6652,11 @@ small.inventoryWarning {
 }
 .connectionErrorAlert {
   background: var(--color-critical-background, #fff2f2);
-  border: 1px solid #f2c2c2;
+  border: 1px solid var(--color-critical-border, #f0b3b7);
   border-radius: var(--radius-sm, 12px);
   padding: 8px 12px;
   color: var(--color-critical-foreground, #af3030);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   margin-bottom: 12px;
 }
 .connectionErrorAlert p {
@@ -6667,18 +6669,18 @@ small.inventoryWarning {
   padding-top: 12px;
 }
 .connectionSectionTitle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   margin: 0 0 6px;
   color: var(--color-text-primary);
 }
 .connectionSectionSub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   margin: 0 0 8px;
 }
 .connectionMoreHint {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   margin: 8px 0 0;
   text-align: center;
@@ -6692,22 +6694,22 @@ small.inventoryWarning {
 .connectionActionBtn {
   flex: 1;
   min-height: 46px;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: var(--radius-full);
 }
 .connectionActionBtn.primary {
-  background: var(--primary-deep);
-  color: #fff;
-  border-color: var(--primary-deep);
+  background: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+  border-color: var(--primary);
   font-weight: 600;
 }
 .connectionActionBtn.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary-deep) 88%, black);
-  border-color: color-mix(in srgb, var(--primary-deep) 88%, black);
+  background: color-mix(in srgb, var(--primary) 88%, var(--primary-foreground));
+  border-color: color-mix(in srgb, var(--primary) 88%, var(--primary-foreground));
 }
 .connectionActionBtn.secondary {
   background: var(--white);
-  border: 1px solid var(--color-border-control, #858d86);
+  border: 1px solid var(--color-border-button);
   color: var(--ink);
   font-weight: 500;
 }
@@ -6785,7 +6787,7 @@ small.inventoryWarning {
   box-shadow: none;
   color: var(--color-text-primary);
   text-align: left;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
   white-space: normal;
@@ -6809,7 +6811,7 @@ small.inventoryWarning {
 }
 .actionMenuPanel [aria-label^='Hapus'],
 .actionMenuPanel .danger {
-  color: #b5232b;
+  color: var(--color-critical-foreground);
 }
 @media print {
   .tableWrap {
@@ -6858,9 +6860,7 @@ small.inventoryWarning {
 }
 
 
-/* ==========================================================================
-   Settings 5-Tab Navigation, Swatches & Receipt Template Editor
-   ========================================================================== */
+/* Settings tab navigation, swatches, and receipt template editor */
 .settingsNavTabs {
   width: 100%;
   display: flex;
@@ -6933,7 +6933,7 @@ small.inventoryWarning {
   margin: 0 0 4px;
 }
 .settingsGroupHeader p {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--color-text-secondary);
   margin: 0;
   line-height: 1.5;
@@ -6995,12 +6995,12 @@ small.inventoryWarning {
   background: var(--canvas);
 }
 .featureSectionTitle {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, black);
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 /* Palet Warna Cepat (Swatches) */
@@ -7065,7 +7065,7 @@ small.inventoryWarning {
   flex: 1 1 auto;
   justify-content: center;
   min-height: 36px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   border: 0;
   border-radius: var(--radius-sm);
@@ -7102,7 +7102,7 @@ small.inventoryWarning {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--ink);
   cursor: pointer;
   user-select: none;
@@ -7127,7 +7127,7 @@ small.inventoryWarning {
   margin-bottom: 14px;
 }
 .receiptPreviewHeader strong {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -7142,26 +7142,36 @@ small.inventoryWarning {
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--white);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--muted);
   cursor: pointer;
 }
 .receiptPreviewPills button.active {
-  background: var(--primary-soft);
-  border-color: var(--primary-border, var(--primary));
-  color: var(--primary-deep);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 .receiptPaperMock {
-  background: var(--white);
-  border: 1px solid var(--line);
+  --canvas: #f5f7fa;
+  --color-background-subtle: #f1f5f9;
+  --color-border-subtle: #d4d4d8;
+  --color-obsidian: #111111;
+  --color-text-primary: #111111;
+  --color-text-secondary: #4a5562;
+  --color-text-muted: #4a5562;
+  --ink: #111111;
+  --muted: #4a5562;
+  --line: #d4d4d8;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
   border-radius: 10px;
   padding: 18px 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--ink);
+  color: #111111;
   box-shadow: none;
 }
 .receiptMockLogo {
@@ -7174,20 +7184,20 @@ small.inventoryWarning {
 .receiptPaperMock h4 {
   margin: 0;
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .receiptPaperMock h5 {
   margin: 0 0 6px;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 .receiptMockSub {
   margin: 3px 0 0;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--muted);
 }
 .receiptPaperMock hr {
@@ -7197,7 +7207,7 @@ small.inventoryWarning {
 }
 .receiptMockMeta {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--muted);
 }
 .receiptMockItems {
@@ -7212,16 +7222,16 @@ small.inventoryWarning {
 }
 .receiptMockItem strong {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .receiptMockItem small {
   display: block;
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   color: var(--muted);
 }
 .receiptMockNote {
   margin: 8px 0 0;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   padding: 6px 8px;
   background: var(--canvas);
   border-radius: 6px;
@@ -7229,7 +7239,7 @@ small.inventoryWarning {
 .receiptMockTotals {
   display: grid;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .receiptMockTotals > div {
   display: flex;
@@ -7238,26 +7248,23 @@ small.inventoryWarning {
 }
 .receiptMockBold {
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   padding-top: 4px;
   border-top: 1px dotted #e0e0e0;
 }
 .receiptMockSplitLabel {
   margin: 0 0 4px;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .receiptMockFooter {
   margin: 0;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--muted);
 }
 
-/* ==========================================================================
-   Halmit foundation 2026-11: Astryx-style tokens, Apple HIG behavior.
-   Tone separates surfaces; one green accent; pills for single-line controls.
-   ========================================================================== */
+/* Posmivo foundation tokens and Apple HIG behavior. */
 body {
   background: var(--color-background-page);
 }
@@ -7342,7 +7349,7 @@ svg.lucide {
   gap: 10px;
   min-height: var(--control-height);
   padding: 0 6px 0 16px;
-  border: 1px solid var(--color-border-control);
+  border: 1px solid var(--color-border-button);
   border-radius: var(--radius-full);
   background: var(--color-background-surface);
   box-shadow: var(--shadow-control);
@@ -7377,10 +7384,10 @@ svg.lucide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 9px;
   background: var(--primary);
   color: var(--color-on-accent);
 }
@@ -7411,10 +7418,10 @@ svg.lucide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 9px;
   background: var(--color-background-well);
   color: var(--color-text-secondary);
 }
@@ -7439,9 +7446,9 @@ svg.lucide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   border-radius: 50%;
   background: var(--primary-soft);
   color: var(--primary);
@@ -7539,7 +7546,7 @@ svg.lucide {
     min-width: 0;
   }
   .topbarTitle {
-    font-size: 18px;
+    font-size: 1.125rem;
     max-width: none;
   }
   .topbar .topbarMeta > time.topbarTime,
@@ -7551,7 +7558,7 @@ svg.lucide {
     display: none;
   }
 }
-@media (max-width: 1023px), (pointer: coarse) {
+@media (max-width: 1199px), (pointer: coarse) {
   .topbar .navigationToggle {
     width: var(--touch-target);
     height: var(--touch-target);
@@ -7604,7 +7611,7 @@ svg.lucide {
     gap: 6px;
   }
   .topbarTitle {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .topbarMeta {
     gap: 4px;
@@ -7672,7 +7679,7 @@ svg.lucide {
   min-height: 40px;
   padding: 3px 12px 3px 4px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--color-background-well);
   box-shadow: none;
 }
@@ -7718,7 +7725,7 @@ svg.lucide {
   padding: 3px;
 }
 .drawerOrgName {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: var(--weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -7745,7 +7752,7 @@ svg.lucide {
   min-height: var(--touch-target);
   padding: 4px 12px 4px 5px;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-small);
   font-weight: var(--weight-regular);
 }
@@ -7801,7 +7808,7 @@ svg.lucide {
   min-height: 44px;
   padding: 3px 4px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: 16px;
   background: var(--color-background-well);
   box-shadow: none;
 }
@@ -7815,7 +7822,7 @@ svg.lucide {
   min-height: 36px;
   padding: 2px 8px 2px 2px;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: transparent;
   box-shadow: none;
 }
@@ -7868,7 +7875,7 @@ svg.lucide {
   min-height: 40px;
   padding: 5px 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--color-background-well);
   box-shadow: none;
   font-size: var(--text-small);
@@ -8020,9 +8027,7 @@ dialog::backdrop {
   background: var(--color-background-surface);
 }
 
-/* ==========================================================================
-   Halmit foundation 2026-11, bagian 2: chips & tabel kapsul.
-   ========================================================================== */
+/* Chips and table header containers */
 
 /* Segmented control (Periode & Metrik grafik) tetap pill. */
 .segmented button {
@@ -8110,11 +8115,7 @@ td {
   letter-spacing: -0.015em;
 }
 
-/* ==========================================================================
-   Tahap 2 — Halaman Kasir (POS).
-   Referensi: docs/references/halmit-primary-ui/01Kasir.webp, 02Kasir.webp.
-   Presentasi saja: markup, state, dan alur transaksi tidak berubah.
-   ========================================================================== */
+/* Cashier POS workbench layout */
 
 /* Pencarian kasir: pill putih dengan ikon di depan. */
 .catalogSearch {
@@ -8179,11 +8180,11 @@ td {
   }
 }
 .categoryTiles button.selected {
-  background: #f5f9ff;
-  border-color: var(--brand-accent);
+  background: var(--primary);
+  border-color: var(--primary);
   box-shadow: none;
-  color: var(--primary);
-  font-weight: var(--weight-medium);
+  color: var(--primary-foreground);
+  font-weight: var(--weight-semibold);
 }
 .categoryToolbar button {
   background: var(--color-background-surface);
@@ -8455,7 +8456,7 @@ td {
   min-height: var(--touch-target);
   padding: 6px 10px;
   border: 1px solid var(--primary-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--primary-soft);
   box-shadow: none;
   color: var(--primary-deep);
@@ -8500,11 +8501,10 @@ td {
   min-height: 44px;
 }
 .orderTypes .selected {
-  background: var(--primary-soft);
+  background: var(--primary);
   box-shadow: none;
-  color: var(--primary-deep);
+  color: var(--primary-foreground);
   font-weight: var(--weight-medium);
-  outline: 0;
 }
 .cartLines {
   flex: 1 1 auto;
@@ -8655,7 +8655,7 @@ td {
   min-height: 44px;
   padding: 6px 8px 6px 14px;
   border: 1px solid var(--primary-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--primary-soft);
   color: var(--primary-deep);
   font-size: var(--text-badge);
@@ -8704,8 +8704,8 @@ td {
     text-decoration: none;
   }
   .orderDetailsTrigger.promoPill.active:hover:not(:disabled) {
-    background: #e3f5ef;
-    color: var(--green-text);
+    background: var(--color-success-background);
+    color: var(--color-success-foreground);
   }
 }
 .orderDetailsTrigger.active {
@@ -8801,11 +8801,7 @@ td {
   }
 }
 
-/* ==========================================================================
-   Tahap 3 — Pesanan & Tagihan Terbuka
-   Filter status sebagai satu kontrol pil di dalam well; kartu antrean lembut;
-   baris tabel memakai pemisah tipis tanpa kotak tambahan.
-   ========================================================================== */
+/* Orders and open bills queue */
 
 /* Filter status: satu well, pil aktif putih, bisa digeser di layar sempit. */
 .statusFilter {
@@ -8814,7 +8810,7 @@ td {
   padding: 3px;
   margin: 0 0 12px;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
+  border-radius: 14px;
   background: var(--color-background-subtle);
   align-items: stretch;
   width: fit-content;
@@ -8831,7 +8827,7 @@ td {
   min-height: var(--touch-target);
   padding: 8px 15px;
   border: 1.5px solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: 10px;
   background: transparent;
   box-shadow: none;
   color: var(--color-text-secondary);
@@ -8894,7 +8890,7 @@ td {
 .ordersTable .compactRowActions button,
 .ordersTable .compactRowActions .button,
 .tableWrap .actionMenuTrigger {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
   min-height: var(--touch-target);
@@ -8922,9 +8918,7 @@ td {
   }
 }
 
-/* ==========================================================================
-   Halmit Tahap 5: Persediaan, Menu & Resep.
-   ========================================================================== */
+/* Inventory and catalog management */
 
 .toolbarSearchPill {
   position: relative;
@@ -8963,7 +8957,7 @@ td {
   padding: 12px 16px;
   min-height: 52px;
   border-radius: var(--radius-card);
-  border: 1px solid var(--color-border-control);
+  border: 1px solid var(--color-border-button);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -8979,7 +8973,7 @@ td {
 .inventoryAlertCard.selected,
 .inventoryAlertCard[aria-pressed='true'] {
   background: var(--primary-soft);
-  border: 1.5px solid var(--primary-deep);
+  border: 1px solid var(--primary-deep);
 }
 .inventoryAlertCard > span {
   font-size: var(--text-small);
@@ -9005,12 +8999,12 @@ td {
 .inventoryAlertCard.warning.selected,
 .inventoryAlertCard.warning[aria-pressed='true'] {
   background: var(--color-warning-background);
-  border: 1.5px solid var(--color-warning-foreground);
+  border: 1px solid var(--color-warning-foreground);
 }
 .inventoryAlertCard.danger.selected,
 .inventoryAlertCard.danger[aria-pressed='true'] {
   background: var(--coral-soft);
-  border: 1.5px solid var(--color-critical-foreground);
+  border: 1px solid var(--color-critical-foreground);
 }
 .inventoryAlertCard.danger.selected > span,
 .inventoryAlertCard.danger[aria-pressed='true'] > span {
@@ -9030,7 +9024,7 @@ td {
 }
 .inventorySetup button,
 .inventorySelection button {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
 }
 
 /* Persediaan: tabel kapsul (.thPill) di atas panel putih datar + header lengket. */
@@ -9090,7 +9084,7 @@ td {
   color: var(--coral-text);
 }
 .inventoryAction button {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   border: 1px solid var(--primary-border);
   background: var(--primary-soft);
   box-shadow: none;
@@ -9120,8 +9114,8 @@ td {
   gap: 8px;
   min-height: var(--touch-target);
   padding: 6px 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-button);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -9153,7 +9147,7 @@ td {
 .inventoryPeriodOptions button {
   min-height: 38px;
   padding: 6px 14px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-badge);
 }
 
@@ -9258,9 +9252,7 @@ td {
   }
 }
 
-/* ==========================================================================
-   Halmit Tahap 6: Laporan, Shift & Kas, Jejak Aktivitas.
-   ========================================================================== */
+/* Reports, shifts, and activity audit log */
 
 .reportViewTabs,
 .shiftTabs {
@@ -9272,7 +9264,7 @@ td {
   gap: 6px;
   min-height: var(--touch-target);
   padding: 8px 14px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   border: 1px solid var(--primary-border);
   background: var(--primary-soft);
   color: var(--primary-deep);
@@ -9291,9 +9283,9 @@ td {
   }
 }
 .auditDetails[open] > summary {
-  background: var(--primary-deep);
-  border-color: var(--primary-deep);
-  color: var(--color-on-accent, #ffffff);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
 }
 .auditDetails > pre {
   margin: 10px 0 0;
@@ -9301,15 +9293,11 @@ td {
   border-radius: var(--radius-card);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-well);
-  font-size: 12px;
+  font-size: 0.75rem;
   overflow-x: auto;
 }
 
-/* ==========================================================================
-   Halmit Craft Pass — build-design / better-colors / better-ui / a11y
-   Permukaan terkalibrasi, kedalaman halus, radius konsentris, garis gambar
-   netral, target sentuh >=44px, serta interaksi pointer/sentuh yang rapi.
-   ========================================================================== */
+/* Surface calibration, touch target floors (>= 44px), and focus states */
 
 /* Gambar menu & lampiran: sumur bersih tanpa bingkai hitam keras. */
 .tableWrap .productCell .productThumb {
@@ -9338,7 +9326,7 @@ td {
   border-radius: 10px;
 }
 .navDrawer .drawerOrgName {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .navDrawer .outletTrigger {
   min-height: 36px;
@@ -9470,7 +9458,7 @@ th,
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,
   textarea {
-    font-size: max(1rem, 16px);
+    font-size: max(1rem, 1rem);
   }
 }
 
@@ -9494,10 +9482,7 @@ th,
   }
 }
 
-/* ==========================================================================
-   Halmit Adaptive Architecture — Fase A: Shell, Sidebar Putih, Tablet Rail,
-   Mobile Bottom Nav, Overlay Drawer & Keyboard Avoidance
-   ========================================================================== */
+/* Adaptive navigation shell (sidebar, tablet rail, bottom nav, keyboard avoidance) */
 
 .mobileBottomNav,
 .drawerSheetHandle {
@@ -9658,7 +9643,7 @@ th,
   .appSidebar.collapsed .navTextCompact {
     display: block;
     max-width: 100%;
-    font-size: 10.5px;
+    font-size: 0.6562rem;
     font-weight: var(--weight-medium);
     line-height: 1.15;
     letter-spacing: -0.01em;
@@ -9754,7 +9739,7 @@ th,
   .appSidebar .navTextCompact {
     display: block;
     max-width: 100%;
-    font-size: 10.5px;
+    font-size: 0.6562rem;
     font-weight: var(--weight-medium);
     line-height: 1.15;
     letter-spacing: -0.01em;
@@ -9796,7 +9781,7 @@ th,
     padding: 10px 8px;
   }
   .appSidebar .navItem {
-    min-height: 43px;
+    min-height: 44px;
     padding: 4px;
   }
 }
@@ -9819,7 +9804,7 @@ th,
   gap: 8px;
   min-height: 44px;
   padding: 8px 14px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   color: var(--primary-deep);
@@ -9851,7 +9836,7 @@ th,
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  font-size: max(1rem, 16px);
+  font-size: max(1rem, 1rem);
 }
 .reportControlFields.isSheetForm > button[type='submit'] {
   width: 100%;
@@ -9902,7 +9887,7 @@ th,
     background: transparent;
     box-shadow: none;
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: var(--weight-regular);
     line-height: 1.1;
   }
@@ -10134,7 +10119,7 @@ th,
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: var(--weight-semibold);
     color: var(--color-text-primary);
   }
@@ -10164,7 +10149,7 @@ th,
   .actionMenuPanel.isSheet a {
     min-height: 48px;
     padding: 12px 14px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   dialog.pos-feedback.confirmationDialog,
   dialog.pos-feedback.feedbackPopupDialog {
@@ -10339,7 +10324,7 @@ th,
   }
   .pageContent :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
   .modalDialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    font-size: max(1rem, 16px);
+    font-size: max(1rem, 1rem);
     scroll-margin-bottom: 120px;
   }
   .formFooter {
@@ -10523,7 +10508,7 @@ th,
   min-height: var(--touch-target);
   height: var(--touch-target);
   padding: 0 18px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   line-height: 1;
@@ -10583,7 +10568,7 @@ th,
 .qrisDeleteBtn,
 .discountPresetDeleteBtn {
   background: var(--coral-soft);
-  border-color: rgb(196 41 41 / 32%);
+  border-color: color-mix(in srgb, var(--color-critical-foreground) 32%, transparent);
   color: var(--coral-text);
 }
 
@@ -10611,7 +10596,7 @@ td > button.tableActionLink {
   background: transparent;
   box-shadow: none;
   color: var(--primary-deep);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: var(--weight-semibold);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--primary-deep) 35%, transparent);
@@ -10637,7 +10622,7 @@ td > button.tableActionLink.danger {
   .tableActionLink.danger:hover:not(:disabled),
   .rowActions button.tableActionLink.danger:hover:not(:disabled),
   td > button.tableActionLink.danger:hover:not(:disabled) {
-    background: var(--coral-bg);
+    background: var(--coral-soft);
     color: var(--coral-text);
     text-decoration-color: var(--coral-text);
   }
@@ -10660,7 +10645,7 @@ td > button.tableActionLink.danger {
   min-width: var(--touch-target);
   min-height: var(--touch-target);
   padding: 0;
-  border: 1px solid var(--color-border-control);
+  border: 1px solid var(--color-border-button);
   border-radius: var(--radius-full);
   background: var(--color-background-surface);
   color: var(--color-text-secondary);
@@ -10679,12 +10664,12 @@ td > button.tableActionLink.danger {
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  min-height: 48px;
+  min-height: 44px;
   width: clamp(205px, 17vw, 240px);
   max-width: 100%;
-  padding: 0 1px 0 12px;
+  padding: 0 4px 0 12px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   background: var(--color-background-surface);
   box-shadow: none;
 }
@@ -10791,7 +10776,6 @@ td > button.tableActionLink.danger {
     .searchToggleBtn,
     .toolbarSearchPill.isExpanded,
     .toolbarResetBtn,
-    .catalogCountPill,
     [class*='triggerBtn']
   ) {
   height: var(--touch-target);
@@ -10802,10 +10786,11 @@ td > button.tableActionLink.danger {
 .catalogCountPill {
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  min-height: 28px;
+  padding: 4px 11px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
+  background: var(--color-background-well);
   color: var(--color-text-secondary);
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
@@ -10816,8 +10801,8 @@ td > button.tableActionLink.danger {
   align-items: center;
   justify-content: center;
   padding: 0 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-button);
   background: var(--color-background-surface);
   color: var(--color-text-secondary);
   font-size: var(--text-badge);
@@ -10932,12 +10917,12 @@ td > button.tableActionLink.danger {
 }
 .receiptModeSyncBanner strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--primary-deep);
 }
 .receiptModeSyncBanner p {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--color-text-secondary);
 }
 .receiptModeSwitch {
@@ -10958,7 +10943,7 @@ td > button.tableActionLink.danger {
   background: var(--primary-soft);
   color: var(--primary-deep);
   border: 1px solid var(--primary-border);
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: var(--weight-semibold);
 }
 .receiptLivePreviewPane {
@@ -11010,7 +10995,7 @@ td > button.tableActionLink.danger {
   min-height: var(--control-height);
   height: var(--control-height);
   padding: 0 18px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   line-height: 1;
@@ -11021,7 +11006,7 @@ td > button.tableActionLink.danger {
   white-space: nowrap;
   box-shadow: none;
 }
-@media (max-width: 1023px), (pointer: coarse) {
+@media (max-width: 1199px), (pointer: coarse) {
   .topbarActions :is(button, a.button, .button, .actionMenuTrigger):not(.topbarPill):not(.iconOnly) {
     min-height: var(--touch-target);
     height: var(--touch-target);
@@ -11304,7 +11289,7 @@ td > button.tableActionLink.danger {
   gap: 8px;
   min-height: var(--control-height);
 }
-@media (max-width: 1023px), (pointer: coarse) {
+@media (max-width: 1199px), (pointer: coarse) {
   .topbar .topbarMeta button.connection {
     min-height: var(--touch-target);
   }
@@ -11313,15 +11298,7 @@ button.connection > svg {
   flex: none;
 }
 
-/* ==========================================================================
-   Halmit Audit UI/UX Alignment:
-   - Single-row CSV export button (`TopbarDownloadButton`) inside page toolbars
-   - Right-aligned numeric columns (plain non-sortable `.thPill` headers)
-   - Full-viewport table scroll fit on desktop/tablet (`>= 768px`, `>= 620px` h)
-   - Unified `ordersToolbar` & mobile full-width filter/search stacking
-   - Comfortable >= 44px touch targets & >= 24px checkbox controls
-   - Single-row horizontal scroll tabs (< 1024px) & 320px/T200 overflow fixes
-   ========================================================================== */
+/* Toolbar export buttons, numeric columns, responsive scroll fit, and touch targets */
 
 /* Page-inline CSV export pill (`Ringkasan`, `Pesanan`): single-line 44px height */
 .topbarDownloadButton {
@@ -11331,9 +11308,9 @@ button.connection > svg {
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 0 6px 0 16px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--color-border-button);
+  border-radius: var(--radius-control);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -11353,7 +11330,7 @@ button.connection > svg {
   min-height: var(--touch-target);
   height: var(--touch-target);
   padding: 0 16px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 .printReportBtn:not(.primary) {
@@ -11584,10 +11561,10 @@ td > button.tableActionLink {
     width: fit-content;
     max-width: 100%;
     justify-content: flex-start;
-    padding: 3px;
-    gap: 2px;
+    padding: 4px;
+    gap: 4px;
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-full);
+    border-radius: 14px;
     background: var(--color-background-subtle);
   }
   .settingsNavTabs,
@@ -11607,7 +11584,7 @@ td > button.tableActionLink {
     white-space: nowrap;
     min-height: var(--touch-target);
     border: 1.5px solid transparent;
-    border-radius: var(--radius-full);
+    border-radius: 10px;
     background: transparent;
     color: var(--color-text-secondary);
     padding: 8px 16px;
@@ -11618,10 +11595,10 @@ td > button.tableActionLink {
   .statusFilter > button[aria-pressed='true'],
   .reportViewTabs > button.selected,
   .reportViewTabs > button[aria-pressed='true'] {
-    border-color: var(--primary-deep);
-    background: var(--color-background-surface);
-    color: var(--primary-deep);
-    font-weight: var(--weight-medium);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: var(--weight-semibold);
   }
 }
 @media (max-width: 600px) {
@@ -11770,4 +11747,489 @@ td > button.tableActionLink {
     text-align: center;
     padding-inline: 8px;
   }
+}
+
+/* V8.2 — honest printer status pill (cashier topbar, settings.manage only). */
+.topbarMeta .printerStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.topbarMeta .printerStatusPill .topbarPillIcon {
+  display: inline-flex;
+  background: none;
+  width: auto;
+  height: auto;
+}
+.topbarMeta .printerStatusPill.online {
+  color: var(--green-text);
+}
+.topbarMeta .printerStatusPill.warning {
+  background: var(--color-warning-background);
+  border-color: transparent;
+  color: var(--color-warning-foreground);
+}
+.topbarMeta .printerStatusPill:focus-visible {
+  outline: 2px solid var(--ring, #000000);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .topbarMeta .printerStatusPill:hover {
+    border-color: var(--color-border-strong, var(--color-border-subtle));
+    color: var(--color-text-primary);
+  }
+}
+.printerModalBody {
+  display: grid;
+  gap: 16px;
+}
+.printerModalBody .text-success {
+  color: var(--green-text);
+}
+.printerModalBody .text-muted {
+  color: var(--color-text-secondary);
+}
+.printerDeviceSectionTitle {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.printerDeviceItems {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.printerDeviceItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-background-surface);
+}
+.printerDeviceItem + .printerDeviceItem {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.printerLiveDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  opacity: 0.55;
+}
+.printerLiveDot.online {
+  background: var(--green-text);
+  opacity: 1;
+}
+.printerDeviceMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.printerDeviceMeta strong {
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.printerDeviceMeta small {
+  font-size: 0.7812rem;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 1599px) {
+  .cashierTopbar .topbarMeta .printerStatusPill > span:last-child {
+    display: none;
+  }
+  .cashierTopbar .topbarMeta .printerStatusPill {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 1199px) {
+  .topbarMeta .printerStatusPill > span:last-child {
+    display: none;
+  }
+  .topbarMeta .printerStatusPill {
+    padding: 8px 12px;
+  }
+}
+
+/* ===== Pill Shell (feat/revamp-pill-2026-11) =====
+   Sidebar, drawer and topbar controls adopt the pill tier: one tap target,
+   one capsule. The active destination is an ink fill, not a tint, so the
+   current page is marked by shape and contrast as well as color (R-11/R-31
+   reason). Containers (outlet card, user card) keep the document radius. */
+.navItem,
+.navDrawer .navItem,
+.appSidebar .navItem,
+.appSidebar.collapsed .navItem {
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--motion-control) var(--ease-out),
+    color var(--motion-control) var(--ease-out);
+}
+
+.navItem.active,
+.navDrawer .navItem.active,
+.appSidebar .navItem.active,
+.appSidebar.collapsed .navItem.active {
+  background: var(--mobile-nav-active-bg);
+  color: var(--mobile-nav-active-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navItem.active:hover:not(:disabled),
+  .navDrawer .navItem.active:hover:not(:disabled),
+  .appSidebar .navItem.active:hover:not(:disabled),
+  .appSidebar.collapsed .navItem.active:hover:not(:disabled) {
+    background: var(--mobile-nav-active-bg);
+    color: var(--mobile-nav-active-fg);
+  }
+}
+
+.navItem.active .navIcon,
+.navDrawer .navItem.active .navIcon,
+.appSidebar .navItem.active .navIcon,
+.appSidebar.collapsed .navItem.active .navIcon {
+  background: var(--primary-soft);
+  color: var(--mobile-nav-active-fg);
+}
+
+.notificationTrigger,
+.drawerLogoutIconBtn {
+  border-radius: var(--radius-pill);
+}
+
+/* Badge inside an ink active pill stays readable in both themes */
+.navItem.active .navBadge {
+  background: var(--primary-soft);
+  color: var(--mobile-nav-active-fg);
+}
+
+/* View toggle + order card totals (ref: order management card grid) */
+.viewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-background-well);
+}
+
+.viewToggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.orderQueueMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.orderQueueTotal {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-obsidian);
+}
+
+/* Order age ring (ref: work-time ring) — marks open queue age, color
+   steps carry the urgency threshold */
+.orderQueueSide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.orderAgeRing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.orderAgeRing svg {
+  position: absolute;
+  inset: 0;
+}
+
+.orderAgeRing strong {
+  font-size: 0.6562rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+/* ===== Topbar popover panels (koneksi, printer, notifikasi) =====
+   Panel anchored di bawah trigger: non-modal, tutup saat klik luar atau
+   Escape. Satu bahasa untuk semua info topbar agar konsisten. */
+.topbarPopoverWrap {
+  position: relative;
+}
+
+.topbarPopover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: var(--z-popover);
+  width: min(384px, calc(100vw - 24px));
+  max-height: min(70dvh, 560px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--color-background-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+  padding: var(--v8-dialog-pad);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .topbarPopover {
+    animation: topbarPopoverIn var(--motion-control) var(--ease-out);
+  }
+}
+
+@keyframes topbarPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .topbarPopover {
+    position: fixed;
+    top: calc(60px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 140px);
+  }
+}
+
+.topbarPopoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.topbarPopoverHeader h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.topbarPopoverClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.topbarPopoverClose:hover {
+  background: var(--color-background-hover);
+  color: var(--color-text-primary);
+}
+
+.topbarPopoverClose:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Printer pill: label konsisten "Printer" + dot status + hitungan antrean */
+.printerStatusPill .topbarPillDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-neutral-border);
+  flex: none;
+}
+
+.printerStatusPill.online .topbarPillDot {
+  background: var(--color-success-foreground);
+}
+
+.printerStatusPill.offline .topbarPillDot {
+  background: var(--color-critical-foreground);
+}
+
+.printerStatusPill.warning .topbarPillDot {
+  background: var(--color-warning-foreground);
+}
+
+.printerQueueBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.printerInfoSection + .printerInfoSection {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.printerInfoTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+}
+
+.printerInfoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: var(--text-small);
+  color: var(--color-text-secondary);
+}
+
+.printerInfoRow strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.printerLiveDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-neutral-border);
+  flex: none;
+}
+
+.printerLiveDot.online {
+  background: var(--color-success-foreground);
+}
+
+.printerLiveDot.offline {
+  background: var(--color-critical-foreground);
+}
+
+/* Varian notifikasi: panelnya sendiri yang jadi surface, wrapper transparan */
+.topbarPopover.notificationPopover {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+  width: min(400px, calc(100vw - 28px));
+  max-height: none;
+}
+
+.topbarPopover.notificationPopover .notificationPanel {
+  height: min(560px, calc(100dvh - 160px));
+}
+
+@media (max-width: 767px) {
+  .topbarPopover.notificationPopover .notificationPanel {
+    height: min(480px, calc(100dvh - 180px));
+  }
+}
+
+/* Pill sweep: semua tombol aksi baris, toolbar, chip filter, dan reset
+   memakai radius pill penuh di setiap perangkat (R-11: kontrol = pill) */
+.rowActions button,
+.rowActions .button,
+td > button:not(.tableActionLink),
+.compactRowActions button,
+.compactRowActions .button,
+.ordersToolbar button,
+.catalogControlBar button,
+.viewToggle button,
+.toolbarResetBtn,
+.statusFilter button,
+.actionBtn,
+.mtaSubTabs button {
+  border-radius: var(--radius-pill);
+}
+
+.compactRowActions button,
+.compactRowActions .button {
+  border-radius: var(--radius-pill);
+}
+
+/* Outlet dropdown: container dokumen + opsi pill */
+.outletOptions {
+  border-radius: var(--radius-card);
+  border-color: var(--color-border-subtle);
+  padding: 8px;
+}
+
+.outletOptions button {
+  border-radius: var(--radius-pill);
+}
+
+.outletOptions button[aria-selected='true'] {
+  background: var(--primary-soft);
 }

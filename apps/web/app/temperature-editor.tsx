@@ -44,6 +44,8 @@ export function TemperatureEditor({
   return (
     <Modal
       title={`Hot / Ice · ${product.name}`}
+      subtitle="Atur varian suhu, harga, dan resep per varian"
+      headerVariant="focused"
       mobileMode="fullscreen"
       dismissibleByBackdrop={false}
       onClose={onClose}

@@ -21,7 +21,7 @@ export function applyOperationalReset(
     !Number.isFinite(Date.parse(revision))
   )
     return false;
-  const marker = `halmit:operational-reset:${organizationId}`;
+  const marker = `posmivo:operational-reset:${organizationId}`;
   if (local.getItem(marker) === revision) return false;
   const outlets = context.outlets?.map((outlet) => outlet.id) ?? [];
   if (!outlets.length) return false;
@@ -36,7 +36,7 @@ export function applyOperationalReset(
       const key = storage.key(i);
       if (
         key &&
-        (key.startsWith('halmit:data:v1:') ||
+        (key.startsWith('posmivo:data:v1:') ||
           (prefixes.some((prefix) => key.startsWith(prefix)) &&
             outlets.some((id) => key.endsWith(`-${id}`))))
       ) {

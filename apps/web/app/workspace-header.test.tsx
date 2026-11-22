@@ -48,7 +48,7 @@ describe('top bar tablet', () => {
         <AccountControl
           name="Aldi Cashier"
           role="Kasir"
-          outlet="Halmit Signature"
+          outlet="Posmivo Signature"
           onSignOut={logout}
         />,
       ),
@@ -63,7 +63,7 @@ describe('top bar tablet', () => {
       (container.querySelector('.accountControl') as HTMLButtonElement).click(),
     );
     expect(container.querySelector('dialog')?.textContent).toContain(
-      'Halmit Signature',
+      'Posmivo Signature',
     );
     expect(container.querySelector('dialog')?.textContent).toContain(
       'Aldi Cashier',
@@ -143,16 +143,16 @@ describe('top bar tablet', () => {
     expect(trigger.textContent).toContain('Online');
     expect(container.querySelectorAll('.connection')).toHaveLength(1);
     await act(async () => trigger.click());
-    expect(container.querySelector('dialog')?.textContent).toContain(
-      'Koneksi perangkat',
-    );
-    expect(container.querySelector('dialog')?.textContent).toContain(
-      'Pesanan menunggu',
-    );
+    expect(
+      container.querySelector('.topbarPopover')?.textContent,
+    ).toContain('Koneksi perangkat');
+    expect(
+      container.querySelector('.topbarPopover')?.textContent,
+    ).toContain('Pesanan menunggu');
   });
   it('does not treat a successful local offline response as a failed server request', async () => {
-    window.__halmitNative = { version: '0.3.6', offline: true };
-    window.__halmitOfflineApi = async () => ({
+    window.__posmivoNative = { version: '0.3.6', offline: true };
+    window.__posmivoOfflineApi = async () => ({
       status: 200,
       data: { items: [] },
       offline: true,
@@ -162,8 +162,8 @@ describe('top bar tablet', () => {
       await api('/catalog');
       expect(serverSnapshot().state).toBe('connected');
     } finally {
-      delete window.__halmitNative;
-      delete window.__halmitOfflineApi;
+      delete window.__posmivoNative;
+      delete window.__posmivoOfflineApi;
     }
   });
 

@@ -57,10 +57,29 @@ export default function ReportAreaChart({
         }}
       >
         <defs>
-          <linearGradient id="reportAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.12} />
-            <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-          </linearGradient>
+          <pattern
+            id="reportAreaStripe"
+            width="8"
+            height="8"
+            patternTransform="rotate(38)"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect
+              width="8"
+              height="8"
+              fill="var(--brand-vivid, #007cff)"
+              fillOpacity={0.06}
+            />
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="8"
+              stroke="var(--brand-vivid, #007cff)"
+              strokeOpacity={0.22}
+              strokeWidth="3"
+            />
+          </pattern>
         </defs>
         <CartesianGrid
           vertical={false}
@@ -86,7 +105,7 @@ export default function ReportAreaChart({
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="var(--primary)"
+            stroke="var(--brand-vivid, #007cff)"
             strokeOpacity={0.35}
             strokeDasharray="3 5"
           />
@@ -94,9 +113,9 @@ export default function ReportAreaChart({
         <Area
           type="monotone"
           dataKey="revenue"
-          stroke="var(--primary)"
-          strokeWidth={2}
-          fill="url(#reportAreaFill)"
+          stroke="var(--brand-vivid, #007cff)"
+          strokeWidth={2.25}
+          fill="url(#reportAreaStripe)"
           dot={false}
           activeDot={false}
           isAnimationActive={!reducedMotion}
@@ -108,7 +127,7 @@ export default function ReportAreaChart({
             x={active.label}
             y={active.revenue}
             r={5}
-            fill="var(--primary)"
+            fill="var(--brand-vivid, #007cff)"
             stroke="var(--color-background-surface)"
             strokeWidth={2}
           />

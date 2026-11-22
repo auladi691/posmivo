@@ -1,21 +1,50 @@
 'use client';
 import { nativeOfflineReady } from './native-offline';
+import { useOptionalI18n } from '../lib/v8/i18n';
 import {
   TemperatureChoices,
   temperatureProduct,
   type Temperature,
 } from './product-temperature';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+  BellRing,
+  ChefHat,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Download,
+  LayoutGrid,
   Menu,
   Minus,
   Pencil,
   Plus,
+  Power,
+  Receipt,
+  ReceiptText,
+  Rows3,
   Search,
+  ShoppingBag,
+  SlidersHorizontal,
   Tag,
+  Wifi,
+  WifiOff,
+  X,
 } from 'lucide-react';
+import {
+  buildDateRangePresets,
+  MobileActiveFilterStrip,
+  MobileBottomSheet,
+  MobileDateFilterGroup,
+  MobileRadioFilterGroup,
+  MobileSearchSheet,
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+  MobileTopAppBarPill,
+  MobileTopBarPortal,
+  useIsPhoneViewport,
+} from './mobile-primitives';
+import { useOverlayBack } from '../lib/overlay-back';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   canAdvanceFulfillment,
@@ -52,6 +81,7 @@ import {
 import { ErrorLine, Form, useApp, useData } from './page';
 import {
   ConnectionStatus,
+  PrinterStatusControl,
   TopbarClock,
   TopbarDownloadButton,
   downloadCsvFile,
@@ -61,7 +91,8 @@ import { SummaryCard } from './summary-card';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
 import { OrderTypePicker } from './order-type-picker';
-import { OpenBills } from './open-bills';
+import { OpenBills, useOpenBillClock } from './open-bills';
+import { openBillDuration } from './open-bill-duration';
 import billStyles from './open-bills.module.css';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import {
@@ -249,7 +280,82 @@ function TableDiscount({
   );
 }
 
+function CashierActiveBills({
+  orders,
+  onOpen,
+  onViewAll,
+}: {
+  orders: Row[];
+  onOpen: (order: Row) => void;
+  onViewAll: () => void;
+}) {
+  const titleId = useId();
+  const now = useOpenBillClock(orders.length > 0);
+  if (!orders.length) return null;
+
+  const featured = [...orders]
+    .sort((a, b) => Number(b.grand_total ?? 0) - Number(a.grand_total ?? 0))
+    .slice(0, 5);
+
+  return (
+    <section className="cashierOrderCarousel" aria-labelledby={titleId}>
+      <div className="trackOrderHeader">
+        <h2 id={titleId}>Tagihan aktif</h2>
+        <span className="trackOrderCount">{orders.length}</span>
+        <button
+          type="button"
+          className="trackOrderViewAll"
+          aria-label="Lihat semua tagihan aktif"
+          onClick={onViewAll}
+        >
+          Lihat semua
+        </button>
+      </div>
+      <ul
+        className="trackOrderStrip"
+        aria-label="Tagihan dengan total terbesar"
+      >
+        {featured.map((order) => (
+          <li key={order.id}>
+            <button
+              type="button"
+              className="trackOrderMiniCard"
+              aria-haspopup="dialog"
+              onClick={() => onOpen(order)}
+            >
+              <span className="trackOrderMiniHead">
+                <strong>
+                  {order.customer_name ||
+                    (order.table_number
+                      ? `Meja ${order.table_number}`
+                      : order.order_number)}
+                </strong>
+                <span className="badge trackOrderMiniTotal">
+                  <span className="srOnly">Total tagihan: </span>
+                  {rupiah(order.grand_total)}
+                </span>
+              </span>
+              <span className="trackOrderMiniMeta">
+                <span>
+                  {order.table_number
+                    ? `Meja ${order.table_number}`
+                    : orderTypeLabel(order.order_type)}
+                </span>
+                <span className="trackOrderMiniDuration">
+                  {openBillDuration(order.created_at, now)}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { confirm, notify } = useFeedback();
   const { send: sendDirectPrint, busy: directPrintBusy } = useDirectPrint();
   const { data, error } = useData('/catalog?sellable=true', isActive ? 15000 : 0);
@@ -270,7 +376,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     openNavigation,
     navigationExpanded,
     shiftControl,
+    openShiftModal,
+    notificationsControl,
+    themeControl,
+    goTo,
   } = useApp();
+  const currentOutletName =
+    me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
+    me.organization.name;
   const isWaiter = me.user.role === 'waiter';
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
@@ -306,17 +419,56 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     [busy, setBusy] = useState(false);
   const [draftError, setDraftError] = useState('');
   const [browseArea, setBrowseArea] = useState<'menu' | 'bills'>('menu');
+  const [isWideCashier, setIsWideCashier] = useState(true);
+  const [cartSheetOpen, setCartSheetOpen] = useState(false);
+  const isPhone = useIsPhoneViewport();
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileCategorySheetOpen, setMobileCategorySheetOpen] = useState(false);
+  const [sortOrder, setSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
+  const [draftCategory, setDraftCategory] = useState('');
+  const [draftSortOrder, setDraftSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
   const paying = useRef(false);
+  const prevCartLen = useRef(0);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
   const catalogPanel = useRef<HTMLElement>(null);
   const cartCheckoutRef = useRef<HTMLDivElement>(null);
   const menuTab = useRef<HTMLButtonElement>(null);
   const [cartCheckoutInView, setCartCheckoutInView] = useState(false);
-  const [categoryEdges, setCategoryEdges] = useState({
-    start: true,
-    end: true,
-  });
+  const [trackDetailOrder, setTrackDetailOrder] = useState<Row | null>(null);
+  useOverlayBack(!isWideCashier && cartSheetOpen, () =>
+    setCartSheetOpen(false),
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia('(min-width: 960px)');
+    const syncWide = () => setIsWideCashier(media.matches);
+    syncWide();
+    media.addEventListener('change', syncWide);
+    return () => media.removeEventListener('change', syncWide);
+  }, []);
+  useEffect(() => {
+    if (!isActive || isWideCashier) setCartSheetOpen(false);
+  }, [isActive, isWideCashier]);
+  useEffect(() => {
+    if (prevCartLen.current > 0 && cart.length === 0) {
+      setCartSheetOpen(false);
+    }
+    prevCartLen.current = cart.length;
+  }, [cart.length]);
+  useEffect(() => {
+    if (isWideCashier || !cartSheetOpen) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCartSheetOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isWideCashier, cartSheetOpen]);
   useEffect(() => {
     const target = cartCheckoutRef.current;
     if (!target || typeof IntersectionObserver === 'undefined') {
@@ -335,30 +487,15 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   useEffect(() => {
     const list = categoryList.current;
     if (!list) return;
-    const update = () => {
-      const edges = {
-        start: list.scrollLeft <= 1,
-        end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1,
-      };
-      setCategoryEdges((previous) =>
-        previous.start === edges.start && previous.end === edges.end
-          ? previous
-          : edges,
-      );
-    };
     const observer = new ResizeObserver(() => {
       list.querySelector('[aria-pressed="true"]')?.scrollIntoView({
         block: 'nearest',
         inline: 'nearest',
       });
-      update();
     });
     observer.observe(list);
-    list.addEventListener('scroll', update, { passive: true });
-    update();
     return () => {
       observer.disconnect();
-      list.removeEventListener('scroll', update);
     };
   }, [data?.categories.length]);
   const draftReady = useRef(false);
@@ -560,11 +697,26 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   }
   const activeProducts: Row[] =
     data?.products.filter((product: Row) => product.active) ?? [];
-  const visibleProducts = activeProducts.filter(
+  const effectiveProductPrice = (p: Row) =>
+    p.temperature_variants
+      ? Math.min(
+          Number(p.temperature_variants.hot.price),
+          Number(p.temperature_variants.ice.price),
+        )
+      : Number(p.price ?? 0);
+  const filteredProducts = activeProducts.filter(
     (product) =>
       (!category || product.category_id === category) &&
       product.name.toLowerCase().includes(search.toLowerCase()),
   );
+  const visibleProducts =
+    sortOrder === 'default'
+      ? filteredProducts
+      : [...filteredProducts].sort((a, b) =>
+          sortOrder === 'price_asc'
+            ? effectiveProductPrice(a) - effectiveProductPrice(b)
+            : effectiveProductPrice(b) - effectiveProductPrice(a),
+        );
   const categoryIndexById = new Map<string, number>(
     (data?.categories ?? []).map((c: Row, index: number) => [
       String(c.id),
@@ -740,7 +892,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         return;
       }
       await registerDevice();
-      const order = window.__halmitNative?.offline
+      const order = window.__posmivoNative?.offline
         ? await submitDurableAttempt('/table-orders', orderBody, true, 'order')
         : await api('/table-orders', 'POST', orderBody);
       clearOpenOrderDraft();
@@ -753,7 +905,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       );
       changed();
     } catch (e) {
-      if (window.__halmitNative?.offline) {
+      if (window.__posmivoNative?.offline) {
         if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
           setPending(null);
           localStorage.removeItem(pendingStorage);
@@ -1098,9 +1250,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   }
   return (
     <>
-      <h1 className="srOnly">
-        {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
-      </h1>
+      {!isPhone && (
+        <h1 className="srOnly">
+          {isWaiter ? 'Pesanan baru' : 'Kasir: pesanan baru'}
+        </h1>
+      )}
       <ErrorLine error={error || message} />
       <ErrorLine error={draftError} />
       <ErrorLine error={tableError} />
@@ -1180,8 +1334,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         </Notice>
       )}
       <div className={`posLayout ${billStyles.workspace}`}>
-        <div className={billStyles.browse}>
-          <header className="topbar cashierTopbar">
+        <div
+          className={billStyles.browse}
+          inert={!isWideCashier && cartSheetOpen ? true : undefined}
+        >
+          <header className="topbar cashierTopbar desktopTabletTopbar">
             <div className="topbarStart">
               {openNavigation && (
                 <button
@@ -1195,6 +1352,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <Menu aria-hidden="true" />
                 </button>
               )}
+              <span className="mobileCashierTitle">
+                {isWaiter ? 'Pesanan baru' : 'Kasir'}
+              </span>
               <div className="cashierClockGroup">
                 <TopbarClock showTime withSeparator iconPosition="left" />
               </div>
@@ -1204,33 +1364,172 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 online={online}
                 queue={offlineQueue}
               />
+              {can('settings.manage') && (
+                <PrinterStatusControl
+                  canManageSettings
+                  onOpenSettings={() =>
+                    window.__posmivoOpenPrinterSettings
+                      ? window.__posmivoOpenPrinterSettings()
+                      : goTo('settings')
+                  }
+                />
+              )}
+              {themeControl}
+              {notificationsControl}
               {shiftControl}
             </div>
           </header>
-          <div
-            className={billStyles.switcher}
-            role="group"
-            aria-label="Tampilan kasir"
-          >
-            <button
-              type="button"
-              ref={menuTab}
-              aria-pressed={browseArea === 'menu'}
-              onClick={() => setBrowseArea('menu')}
-            >
-              Daftar menu
-            </button>
-            <button
-              type="button"
-              aria-pressed={browseArea === 'bills'}
-              onClick={() => setBrowseArea('bills')}
-            >
-              Tagihan aktif{' '}
-              <span className={billStyles.count}>
-                {tableData ? tableData.orders.length : '…'}
-              </span>
-            </button>
-          </div>
+          {browseArea === 'bills' && (
+            <div className="cashierControlBar">
+              <button
+                type="button"
+                ref={!isPhone ? menuTab : undefined}
+                className="cashierBackToMenuBtn"
+                onClick={() => setBrowseArea('menu')}
+              >
+                <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Kembali ke Daftar Menu</span>
+              </button>
+            </div>
+          )}
+          {isPhone && isActive && (
+            <MobileTopBarPortal active>
+              <MobileTopAppBar
+                variant="main"
+                title={
+                  isWaiter
+                    ? tx('shell.navWaiterOrder', 'Pesanan baru')
+                    : tx('shell.navCashier', 'Kasir')
+                }
+                subtitle={
+                  browseArea === 'menu' ? (
+                    <>
+                      {visibleProducts.length} menu
+                      <span className="mtaSubtitleOutlet">
+                        {' '}
+                        · {currentOutletName}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {tableData
+                        ? `${tableData.orders.length} tagihan aktif`
+                        : 'Memuat tagihan'}
+                      <span className="mtaSubtitleOutlet">
+                        {' '}
+                        · {currentOutletName}
+                      </span>
+                    </>
+                  )
+                }
+                trailing={
+                  <>
+                    {browseArea === 'menu' && (
+                      <>
+                        <MobileTopAppBarAction
+                          icon={
+                            <Search size={18} strokeWidth={2.1} aria-hidden="true" />
+                          }
+                          label="Cari produk kasir"
+                          active={Boolean(search.trim())}
+                          onClick={() => setMobileSearchOpen(true)}
+                        />
+                        <MobileTopAppBarAction
+                          icon={
+                            <SlidersHorizontal
+                              size={18}
+                              strokeWidth={2.1}
+                              aria-hidden="true"
+                            />
+                          }
+                          label="Filter kategori & urutan"
+                          badgeCount={
+                            (category ? 1 : 0) + (sortOrder !== 'default' ? 1 : 0)
+                          }
+                          active={Boolean(category || sortOrder !== 'default')}
+                          onClick={() => {
+                            setDraftCategory(category);
+                            setDraftSortOrder(sortOrder);
+                            setMobileCategorySheetOpen(true);
+                          }}
+                        />
+                      </>
+                    )}
+                    {notificationsControl}
+                    {has('shifts') && can('sales.create') && (
+                      <MobileTopAppBarAction
+                        icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
+                        label="Kelola shift kasir"
+                        onClick={() => openShiftModal?.('auto')}
+                      />
+                    )}
+                  </>
+                }
+                secondaryContent={
+                  <div
+                    className={`mtaSegmentedBar ${billStyles.switcher}`}
+                    role="group"
+                    aria-label="Tampilan kasir"
+                  >
+                    <button
+                      type="button"
+                      ref={isPhone ? menuTab : undefined}
+                      aria-pressed={browseArea === 'menu'}
+                      onClick={() => setBrowseArea('menu')}
+                    >
+                      Daftar menu
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={browseArea === 'bills'}
+                      onClick={() => setBrowseArea('bills')}
+                    >
+                      Tagihan aktif{' '}
+                      <span className={billStyles.count}>
+                        {tableData ? tableData.orders.length : '…'}
+                      </span>
+                    </button>
+                  </div>
+                }
+              />
+            </MobileTopBarPortal>
+          )}
+          {isPhone && browseArea === 'menu' && (
+            <MobileActiveFilterStrip
+              searchValue={search}
+              onClearSearch={() => setSearch('')}
+              summaries={[
+                ...(category
+                  ? [
+                      {
+                        id: 'category',
+                        label:
+                          data?.categories.find((c: Row) => c.id === category)
+                            ?.name ?? 'Kategori',
+                        onRemove: () => setCategory(''),
+                      },
+                    ]
+                  : []),
+                ...(sortOrder !== 'default'
+                  ? [
+                      {
+                        id: 'sort',
+                        label:
+                          sortOrder === 'price_asc'
+                            ? 'Termurah dulu'
+                            : 'Termahal dulu',
+                        onRemove: () => setSortOrder('default'),
+                      },
+                    ]
+                  : []),
+              ]}
+              onResetAll={() => {
+                setSearch('');
+                setCategory('');
+                setSortOrder('default');
+              }}
+            />
+          )}
           <section
             ref={catalogPanel}
             tabIndex={-1}
@@ -1238,31 +1537,45 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             aria-label="Katalog kasir"
             hidden={browseArea !== 'menu'}
           >
-            <div className="categoryNavigation">
-              <div className="categoryToolbar">
-                <div>
+            {browseArea === 'menu' && (
+              <CashierActiveBills
+                orders={tableData?.orders ?? []}
+                onOpen={setTrackDetailOrder}
+                onViewAll={() => setBrowseArea('bills')}
+              />
+            )}
+            <div className="cashierControlBar cashierSearchRow">
+              <div className="catalogSearch cashierTopSearch">
+                <Search
+                  className="catalogSearchIcon"
+                  size={18}
+                  strokeWidth={1.85}
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  aria-label="Cari produk kasir"
+                  placeholder="Cari menu yang ingin dipesan…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && (
                   <button
                     type="button"
-                    aria-label="Kategori sebelumnya"
-                    disabled={categoryEdges.start}
-                    onClick={() =>
-                      categoryList.current?.scrollBy({ left: -240 })
-                    }
+                    className="catalogSearchClear"
+                    aria-label="Hapus pencarian"
+                    onClick={() => setSearch('')}
                   >
-                    <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+                    <X size={16} strokeWidth={2} aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    aria-label="Kategori berikutnya"
-                    disabled={categoryEdges.end}
-                    onClick={() =>
-                      categoryList.current?.scrollBy({ left: 240 })
-                    }
-                  >
-                    <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </div>
+                )}
               </div>
+            </div>
+            <div className="categoryNavigation">
               <div
                 ref={categoryList}
                 className="categoryTiles"
@@ -1270,7 +1583,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 aria-label="Kategori menu"
               >
                 <button
-                  className={!category ? 'selected' : ''}
+                  className={`categoryCardBtn${!category ? ' selected' : ''}`}
                   aria-pressed={!category}
                   onClick={(event) => {
                     setCategory('');
@@ -1280,44 +1593,36 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     });
                   }}
                 >
-                  <span>Semua menu</span>
+                  <span className="categoryCardName">Semua menu</span>
+                  <small className="categoryCardCount">
+                    {number(activeProducts.length)} Menu
+                  </small>
                 </button>
-                {data?.categories.map((c: Row) => (
-                  <button
-                    key={c.id}
-                    className={category === c.id ? 'selected' : ''}
-                    aria-pressed={category === c.id}
-                    onClick={(event) => {
-                      setCategory(c.id);
-                      event.currentTarget.scrollIntoView({
-                        block: 'nearest',
-                        inline: 'nearest',
-                      });
-                    }}
-                  >
-                    <span>{c.name}</span>
-                  </button>
-                ))}
+                {data?.categories.map((c: Row) => {
+                  const categoryCount = activeProducts.filter(
+                    (p: Row) => p.category_id === c.id,
+                  ).length;
+                  return (
+                    <button
+                      key={c.id}
+                      className={`categoryCardBtn${category === c.id ? ' selected' : ''}`}
+                      aria-pressed={category === c.id}
+                      onClick={(event) => {
+                        setCategory(c.id);
+                        event.currentTarget.scrollIntoView({
+                          block: 'nearest',
+                          inline: 'nearest',
+                        });
+                      }}
+                    >
+                      <span className="categoryCardName">{c.name}</span>
+                      <small className="categoryCardCount">
+                        {number(categoryCount)} Menu
+                      </small>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-            <div className="catalogSearch">
-              <Search
-                className="catalogSearchIcon"
-                size={20}
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="search"
-                aria-label="Cari produk kasir"
-                placeholder="Cari menu yang ingin dipesan…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
             </div>
             {!data && !error && (
               <p className="loadingState" role="status">
@@ -1325,44 +1630,60 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               </p>
             )}
             <div className={`productGrid ${productCardStyles.grid}`}>
-              {visibleProducts.map((p: Row, index: number) => (
-                <button
-                  className={`product ${productCardStyles.card}`}
-                  data-card-tone={tagFor(p.category_id)}
-                  aria-label={`Tambah ${p.name}`}
-                  disabled={!!pending}
-                  key={p.id}
-                  onClick={() =>
-                    p.options.length || p.temperature_variants
-                      ? (setOptionTemperature(''), setOptionProduct(p))
-                      : add(p)
-                  }
-                >
-                  <span className={productCardStyles.category}>
-                    {data?.categories.find((c: Row) => c.id === p.category_id)
-                      ?.name ?? 'Menu'}
-                  </span>
-                  <span className={productCardStyles.media}>
-                    <ProductImage
-                      className={productCardStyles.image}
-                      name={p.name}
-                      imageUrl={resolveProductImage(p.name, p.image_url)}
-                      eager={index < 24}
-                    />
-                  </span>
-                  <strong className={productCardStyles.name}>{p.name}</strong>
-                  <span className={productCardStyles.footer}>
-                    <span className={productCardStyles.price}>
-                      {p.temperature_variants
-                        ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
-                        : rupiah(p.price)}
+              {visibleProducts.map((p: Row, index: number) => {
+                const inCartQty = cart
+                  .filter((line) => line.product.id === p.id)
+                  .reduce((sumQty, line) => sumQty + line.quantity, 0);
+                return (
+                  <button
+                    className={`product ${productCardStyles.card}`}
+                    data-card-tone={tagFor(p.category_id)}
+                    data-in-cart={inCartQty > 0 ? 'true' : undefined}
+                    aria-label={`Tambah ${p.name}`}
+                    disabled={!!pending}
+                    key={p.id}
+                    onClick={() =>
+                      p.options.length || p.temperature_variants
+                        ? (setOptionTemperature(''), setOptionProduct(p))
+                        : add(p)
+                    }
+                  >
+                    <span className={productCardStyles.cardTopRow}>
+                      <span className={productCardStyles.category}>
+                        {data?.categories.find((c: Row) => c.id === p.category_id)
+                          ?.name ?? 'Menu'}
+                      </span>
+                      {inCartQty > 0 && (
+                        <span
+                          className={productCardStyles.inCartPill}
+                          aria-label={`${inCartQty} di keranjang`}
+                        >
+                          {inCartQty}×
+                        </span>
+                      )}
                     </span>
-                    <span className={productCardStyles.add} aria-hidden="true">
-                      <Plus size={18} strokeWidth={2} />
+                    <span className={productCardStyles.media}>
+                      <ProductImage
+                        className={productCardStyles.image}
+                        name={p.name}
+                        imageUrl={resolveProductImage(p.name, p.image_url)}
+                        eager={index < 24}
+                      />
                     </span>
-                  </span>
-                </button>
-              ))}
+                    <strong className={productCardStyles.name}>{p.name}</strong>
+                    <span className={productCardStyles.footer}>
+                      <span className={productCardStyles.price}>
+                        {p.temperature_variants
+                          ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
+                          : rupiah(p.price)}
+                      </span>
+                      <span className={productCardStyles.add} aria-hidden="true">
+                        <Plus size={18} strokeWidth={2.2} />
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {data && visibleProducts.length === 0 && (
               <Empty
@@ -1555,28 +1876,46 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             />
           )}
         </div>
+        {!isWideCashier && cartSheetOpen && (
+          <div
+            className="cartSheetBackdrop"
+            aria-hidden="true"
+            onClick={() => setCartSheetOpen(false)}
+          />
+        )}
         <aside
           ref={cartPanel}
           id="cashier-cart"
           tabIndex={-1}
           className="cart"
+          data-cart-open={isWideCashier || cartSheetOpen ? 'true' : 'false'}
+          inert={!isWideCashier && !cartSheetOpen ? true : undefined}
+          role={!isWideCashier && cartSheetOpen ? 'dialog' : undefined}
+          aria-modal={!isWideCashier && cartSheetOpen ? true : undefined}
           aria-label="Pesanan saat ini"
         >
-          <button
-            type="button"
-            className="cartReturnToCatalog"
-            onClick={() => {
-              setBrowseArea('menu');
-              requestAnimationFrame(() => {
-                catalogPanel.current?.scrollIntoView({ block: 'start' });
-                catalogPanel.current?.focus({ preventScroll: true });
-              });
-            }}
-          >
-            <ChevronLeft size={18} aria-hidden="true" />
-            Kembali ke menu
-          </button>
+          {!isWideCashier && cartSheetOpen && (
+            <button
+              type="button"
+              className="cartExternalCloseBtn"
+              aria-label="Tutup keranjang"
+              onClick={() => setCartSheetOpen(false)}
+            >
+              <X size={20} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          )}
+          <div className="cartSheetHandle" aria-hidden="true" />
           <div className="cartHeader">
+            <button
+              type="button"
+              className={`cartReceiptButton${cart.length > 0 ? ' hasItems' : ''}`}
+              aria-label="Lihat tagihan aktif"
+              title="Tagihan aktif"
+              onClick={() => setBrowseArea(browseArea === 'bills' ? 'menu' : 'bills')}
+            >
+              <ReceiptText size={17} strokeWidth={1.85} aria-hidden="true" />
+              {cart.length > 0 && <span className="cartReceiptDot" aria-hidden="true" />}
+            </button>
             <div className="cartHeaderIdentity">
               <h2>{customerName.trim() || 'Nama pelanggan'}</h2>
               <small>
@@ -1597,9 +1936,17 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             >
               <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              className="cartSheetCloseBtn"
+              aria-label="Tutup keranjang"
+              onClick={() => setCartSheetOpen(false)}
+            >
+              <X size={18} strokeWidth={2} aria-hidden="true" />
+            </button>
           </div>
           <div
-            className={`cartPickers${orderType !== 'dine_in' ? ' singlePicker' : ''}`}
+            className={`cartPickers${orderType === 'dine_in' ? ' isDineIn' : ' singlePicker'}`}
           >
             <OrderTypePicker
               value={orderType}
@@ -1642,9 +1989,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             tabIndex={0}
           >
             {!cart.length ? (
-              <Empty title="Keranjangmu masih kosong nih" illustration="orders">
-                Pilih menu di samping buat mulai catat pesanan ya.
-              </Empty>
+              <div className="cartEmptyState">
+                <p>Belum Ada Item Dipilih</p>
+                <span className="cartEmptyRule" aria-hidden="true" />
+              </div>
             ) : (
               <AnimatePresence initial={false}>
                 {cart.map((c) => {
@@ -1753,6 +2101,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           </div>
           {cart.length > 0 && (
             <div ref={cartCheckoutRef} className="cartCheckout">
+              <div className="totalLine cartSubLine">
+                <span>Subtotal</span>
+                <span>{rupiah(subtotal)}</span>
+              </div>
               {discount > 0 && (
                 <div className="totalLine discountLine">
                   <span className="subtotalCaption">
@@ -1767,13 +2119,13 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               )}
               <div className="totalLine totalSummaryLine">
                 <span className="subtotalCaption">
-                  <strong>{discount > 0 ? 'TOTAL' : 'Subtotal'}</strong>
-                  <small>Sebelum pajak & layanan</small>
+                  <strong>TOTAL</strong>
+                  <small>Sebelum pajak &amp; layanan</small>
                 </span>
                 <strong>{rupiah(Math.max(0, subtotal - discount))}</strong>
               </div>
-              {can('sales.discount') && (
-                <div className="cartUtilityActions">
+              <div className="cartUtilityActions">
+                {can('sales.discount') && (
                   <button
                     type="button"
                     className={`orderDetailsTrigger promoPill${discount > 0 ? ' active' : ''}`}
@@ -1781,14 +2133,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     onClick={() => setDiscountOpen(true)}
                   >
                     <span>
-                      {discount > 0 ? `Diskon · ${rupiah(discount)}` : 'Tambah promo'}
+                      {discount > 0 ? 'Promo Terpasang' : 'Tambah Promo'}
                     </span>
                     <span className="promoPillIcon" aria-hidden="true">
                       <Tag size={14} strokeWidth={1.9} />
                     </span>
                   </button>
-                </div>
-              )}
+                )}
+              </div>
               {orderDetailsOpen && (
                 <Modal
                   title="Detail pesanan"
@@ -1898,10 +2250,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           )}
           {!cart.length && (
             <div className="cartCheckout">
+              <div className="totalLine cartSubLine">
+                <span>Subtotal</span>
+                <span>{rupiah(0)}</span>
+              </div>
               <div className="totalLine totalSummaryLine">
                 <span className="subtotalCaption">
                   <strong>TOTAL</strong>
-                  <small>Sebelum pajak & layanan</small>
+                  <small>Sebelum pajak &amp; layanan</small>
                 </span>
                 <strong>{rupiah(0)}</strong>
               </div>
@@ -1912,7 +2268,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     className="orderDetailsTrigger promoPill"
                     disabled
                   >
-                    <span>Tambah promo</span>
+                    <span>Tambah Promo</span>
                     <span className="promoPillIcon" aria-hidden="true">
                       <Tag size={14} strokeWidth={1.9} />
                     </span>
@@ -1920,38 +2276,223 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 </div>
               )}
               <button className="primary full" disabled>
-                Pilih menu terlebih dahulu
+                Proses Pesanan
               </button>
             </div>
           )}
         </aside>
-        {isActive && cart.length > 0 && !cartCheckoutInView && (
-          <div className="mobileCartBar">
-            <span>
-              <strong>{rupiah(subtotal)}</strong>
-              <small>
-                {cart.reduce((n, c) => n + c.quantity, 0)} item · sebelum pajak
-                & layanan
-              </small>
-            </span>
+        {isActive && !isWideCashier && !cartSheetOpen && (
+          <div
+            className="mobileCartBar"
+            role="region"
+            aria-label="Ringkasan keranjang"
+          >
+            <div className="mobileCartBarSummary">
+              <span className="mobileCartBarBadge" aria-hidden="true">
+                {cart.length > 0 ? (
+                  cart.reduce((n, c) => n + c.quantity, 0)
+                ) : (
+                  <ShoppingBag size={16} strokeWidth={2} />
+                )}
+              </span>
+              <span className="mobileCartBarMeta">
+                <strong>
+                  {cart.length > 0
+                    ? rupiah(Math.max(0, subtotal - discount))
+                    : 'Keranjang kosong'}
+                </strong>
+                <small>
+                  {cart.length > 0
+                    ? `${cart.reduce((n, c) => n + c.quantity, 0)} item${tableNumber ? ` · Meja ${tableNumber}` : ' · Siap diproses'}`
+                    : tableNumber
+                      ? `Meja ${tableNumber} dipilih · Pilih menu`
+                      : 'Pilih menu untuk mulai pesanan'}
+                </small>
+              </span>
+            </div>
             <button
               type="button"
-              className="primary"
+              className={cart.length > 0 ? 'primary' : ''}
+              aria-expanded={cartSheetOpen}
+              aria-controls="cashier-cart"
               onClick={() => {
-                cartPanel.current?.scrollIntoView({ block: 'start' });
-                cartPanel.current?.focus({ preventScroll: true });
+                setCartSheetOpen(true);
+                requestAnimationFrame(() =>
+                  cartPanel.current?.focus({ preventScroll: true }),
+                );
               }}
             >
-              Lihat pesanan
+              {cart.length > 0 ? 'Lihat keranjang' : 'Keranjang'}
             </button>
           </div>
         )}
       </div>
+      {trackDetailOrder && (() => {
+        const order = trackDetailOrder;
+        const items = (Array.isArray(order.items) ? order.items : []) as Row[];
+        const paidAmt = Number(order.paid_total ?? 0);
+        const remainingAmt = Math.max(0, Number(order.grand_total ?? 0) - paidAmt);
+        const title = order.table_number
+          ? `Meja ${order.table_number}${order.customer_name ? ` · ${order.customer_name}` : ''}`
+          : order.customer_name || order.order_number || 'Detail tagihan';
+        return (
+          <Modal
+            title={title}
+            onClose={() => setTrackDetailOrder(null)}
+          >
+            <div className="trackDetailMeta">
+              <div className="trackDetailMetaRow">
+                <span>Nomor pesanan</span>
+                <strong>#{order.order_number}</strong>
+              </div>
+              <div className="trackDetailMetaRow">
+                <span>Tipe pesanan</span>
+                <strong>
+                  {order.table_number
+                    ? `${orderTypeLabel(order.order_type)} · Meja ${order.table_number}${order.guest_count ? ` (${order.guest_count} tamu)` : ''}`
+                    : orderTypeLabel(order.order_type)}
+                </strong>
+              </div>
+              <div className="trackDetailMetaRow">
+                <span>Status</span>
+                <span>{badge(order.fulfillment || order.status)}</span>
+              </div>
+              <div className="trackDetailMetaRow">
+                <span>Waktu</span>
+                <span>{date(order.created_at)}</span>
+              </div>
+            </div>
+            <div className="trackDetailItems" role="list" aria-label="Daftar item tagihan">
+              {items.length > 0 ? (
+                items.map((item, idx) => (
+                  <div key={item.id ?? idx} className="trackDetailItemRow" role="listitem">
+                    <span className="trackDetailItemQty">{Number(item.quantity)}×</span>
+                    <div className="trackDetailItemBody">
+                      <strong>{item.product_name_snapshot ?? item.name}</strong>
+                      {item.note && <small>{item.note}</small>}
+                    </div>
+                    <span className="trackDetailItemPrice">
+                      {rupiah(
+                        Number(
+                          item.line_total ??
+                            Number(item.unit_price ?? 0) * Number(item.quantity ?? 1),
+                        ),
+                      )}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="muted">Tidak ada rincian item.</p>
+              )}
+            </div>
+            <dl className="detailTotals">
+              {Number(order.discount_total ?? 0) > 0 && (
+                <div>
+                  <dt>Diskon</dt>
+                  <dd>− {rupiah(order.discount_total)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Total tagihan</dt>
+                <dd><strong>{rupiah(order.grand_total)}</strong></dd>
+              </div>
+              {paidAmt > 0 && (
+                <div>
+                  <dt>Sudah dibayar</dt>
+                  <dd>{rupiah(paidAmt)}</dd>
+                </div>
+              )}
+              {paidAmt > 0 && (
+                <div>
+                  <dt>Sisa tagihan</dt>
+                  <dd><strong>{rupiah(remainingAmt)}</strong></dd>
+                </div>
+              )}
+            </dl>
+            <div className="formFooter">
+              {order.order_type === 'dine_in' && order.table_number && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderType('dine_in');
+                    setTableNumber(String(order.table_number));
+                    setGuestCount(Number(order.guest_count ?? 1));
+                    setCustomerName(order.customer_name ?? '');
+                    setTrackDetailOrder(null);
+                    setBrowseArea('menu');
+                    notify(`Menambah pesanan untuk Meja ${order.table_number}.`);
+                  }}
+                >
+                  Tambah menu
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setTrackDetailOrder(null);
+                  setBrowseArea('bills');
+                }}
+              >
+                Semua tagihan
+              </button>
+              {can('sales.create') && (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={busy || !!pending}
+                  onClick={() => {
+                    setTrackDetailOrder(null);
+                    payTable(order);
+                  }}
+                >
+                  Bayar
+                </button>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
       {optionProduct && (
         <Modal
-          title={optionProduct.name}
+          title="Detail Menu"
+          className="detailMenuModal"
           onClose={() => setOptionProduct(null)}
         >
+          <div className="detailMenuHero">
+            <div className="detailMenuImageWell">
+              <ProductImage
+                className="detailMenuImage"
+                name={optionProduct.name}
+                imageUrl={resolveProductImage(
+                  optionProduct.name,
+                  optionProduct.image_url,
+                )}
+              />
+            </div>
+            <div className="detailMenuMeta">
+              <span
+                className={`detailMenuCategory productTag ${tagFor(optionProduct.category_id)}`}
+              >
+                {data?.categories.find((c: Row) => c.id === optionProduct.category_id)
+                  ?.name ?? 'Menu'}
+              </span>
+              <h3 className="detailMenuTitle">{optionProduct.name}</h3>
+              <strong className="detailMenuPrice">
+                {optionProduct.temperature_variants
+                  ? rupiah(
+                      optionTemperature === 'ice'
+                        ? Number(optionProduct.temperature_variants.ice.price)
+                        : optionTemperature === 'hot'
+                          ? Number(optionProduct.temperature_variants.hot.price)
+                          : Math.min(
+                              Number(optionProduct.temperature_variants.hot.price),
+                              Number(optionProduct.temperature_variants.ice.price),
+                            ),
+                    )
+                  : rupiah(optionProduct.price)}
+              </strong>
+            </div>
+          </div>
           <Form
             label="Tambah ke pesanan"
             submit={async (d) => {
@@ -2057,6 +2598,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   ? 'Periksa pesanan online'
                   : 'Terima pembayaran'
           }
+          subtitle={
+            pending
+              ? 'Verifikasi status tagihan sebelum mencoba lagi'
+              : tablePayment
+                ? tablePayment.customer_name || 'Selesaikan pembayaran tagihan aktif'
+                : isDeliveryOrder(orderType)
+                  ? 'Konfirmasi rincian platform dan total pesanan'
+                  : 'Periksa rincian tagihan dan selesaikan transaksi'
+          }
+          headerVariant="transaction"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           locked={busy}
@@ -2309,40 +2860,188 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           )}
         </Modal>
       )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={mobileSearchOpen}
+            onClose={() => setMobileSearchOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="cashier"
+            label="Cari produk kasir"
+            placeholder="Ketik nama menu…"
+            suggestions={(data?.categories ?? [])
+              .slice(0, 6)
+              .map((c: Row) => String(c.name))}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && visibleProducts.length === 0
+                ? 'Menu belum ditemukan. Coba kata kunci lain.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${visibleProducts.length} menu cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          >
+            <div className="mobileSearchPreviewGrid">
+              {visibleProducts.slice(0, 8).map((p: Row) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="mobileSearchPreviewCard"
+                  disabled={!!pending}
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    if (p.options.length || p.temperature_variants) {
+                      setOptionTemperature('');
+                      setOptionProduct(p);
+                    } else {
+                      add(p);
+                    }
+                  }}
+                >
+                  <ProductImage
+                    className="mobileSearchPreviewThumb"
+                    name={p.name}
+                    imageUrl={resolveProductImage(p.name, p.image_url)}
+                  />
+                  <strong>{p.name}</strong>
+                  <span>{rupiah(effectiveProductPrice(p))}</span>
+                </button>
+              ))}
+            </div>
+          </MobileSearchSheet>
+          <MobileBottomSheet
+            open={mobileCategorySheetOpen}
+            onClose={() => setMobileCategorySheetOpen(false)}
+            title="Kategori & Urutkan"
+            subtitle="Pilih kategori menu dan urutan tampil di kasir"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="mbsBtnSecondary"
+                  disabled={!draftCategory && draftSortOrder === 'default'}
+                  onClick={() => {
+                    setDraftCategory('');
+                    setDraftSortOrder('default');
+                  }}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="mbsBtnPrimary"
+                  onClick={() => {
+                    setCategory(draftCategory);
+                    setSortOrder(draftSortOrder);
+                    setMobileCategorySheetOpen(false);
+                  }}
+                >
+                  Terapkan
+                </button>
+              </>
+            }
+          >
+            <MobileRadioFilterGroup
+              title="Kategori menu"
+              name="cashier-category"
+              value={draftCategory}
+              onChange={setDraftCategory}
+              options={[
+                { value: '', label: 'Semua menu' },
+                ...(data?.categories ?? []).map((c: Row) => ({
+                  value: String(c.id),
+                  label: String(c.name),
+                })),
+              ]}
+            />
+            <MobileRadioFilterGroup
+              title="Urutkan menu"
+              name="cashier-sort"
+              value={draftSortOrder}
+              onChange={(next) =>
+                setDraftSortOrder(
+                  next as 'default' | 'price_asc' | 'price_desc',
+                )
+              }
+              options={[
+                { value: 'default', label: 'Bawaan kedai (A–Z)' },
+                { value: 'price_asc', label: 'Harga paling murah' },
+                { value: 'price_desc', label: 'Harga paling mahal' },
+              ]}
+            />
+          </MobileBottomSheet>
+        </>
+      )}
     </>
   );
 }
 export function Orders() {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 10000);
-  const { can, has, changed, me } = useApp();
+  const { can, has, changed, me, notificationsControl, goTo } = useApp();
   const operational = ['staff', 'waiter'].includes(me.user.role);
+  const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
     [detail, setDetail] = useState<Row | null>(null),
     [detailData, setDetailData] = useState<Row | null>(null),
     [detailError, setDetailError] = useState(''),
     [message, setMessage] = useState(''),
+    [subQueueMode, setSubQueueMode] = useState<'queue' | 'tables' | 'history'>('queue'),
     [filter, setFilter] = useState(operational ? 'active' : 'all'),
     [dateRange, setDateRange] = useState<{ from: string; to: string }>({
       from: '',
       to: '',
     }),
     [search, setSearch] = useState(''),
+    [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>(
+      'newest',
+    ),
+    [filterSheetOpen, setFilterSheetOpen] = useState(false),
+    [searchSheetOpen, setSearchSheetOpen] = useState(false),
+    [viewMode, setViewMode] = useState<'cards' | 'table'>('cards'),
+    [draftFilter, setDraftFilter] = useState(filter),
+    [draftDateRange, setDraftDateRange] = useState(dateRange),
+    [draftSortBy, setDraftSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>(
+      'newest',
+    ),
     [updating, setUpdating] = useState('');
+  const trackStripRef = useRef<HTMLDivElement>(null);
+  const [trackSearchOpen, setTrackSearchOpen] = useState(false);
+  const [trackSearch, setTrackSearch] = useState('');
   const activeOrder = (order: Row) =>
     order.status === 'paid' ||
     (order.status === 'open' && order.order_type === 'dine_in');
   const q = search.trim().toLowerCase();
   const defaultFilter = operational ? 'active' : 'all';
   const hasDateFilter = !operational && Boolean(dateRange.from || dateRange.to);
-  const isFiltered = filter !== defaultFilter || Boolean(q) || hasDateFilter;
-  const visibleOrders: Row[] = (data?.orders ?? []).filter((order: Row) => {
-    const matchesFilter =
+  const isFiltered =
+    subQueueMode !== 'queue' ||
+    filter !== defaultFilter ||
+    Boolean(q) ||
+    hasDateFilter ||
+    sortBy !== 'newest';
+  const filteredOrders: Row[] = (data?.orders ?? []).filter((order: Row) => {
+    if (subQueueMode === 'tables' && !order.table_number && order.order_type !== 'dine_in') {
+      return false;
+    }
+    if (subQueueMode === 'history' && order.status === 'open') {
+      return false;
+    }
+      const matchesFilter =
       filter === 'all' ||
-      (activeOrder(order) &&
-        (filter === 'active'
-          ? order.fulfillment !== 'served'
-          : order.fulfillment === filter));
+      (filter === 'closed'
+        ? order.status === 'paid' && order.fulfillment === 'served'
+        : activeOrder(order) &&
+          (filter === 'active'
+            ? order.fulfillment !== 'served'
+            : order.fulfillment === filter));
     if (!matchesFilter) return false;
     if (hasDateFilter) {
       const orderDay = formatLocalDayKey(order.created_at);
@@ -2362,6 +3061,16 @@ export function Orders() {
       .toLowerCase();
     return haystack.includes(q);
   });
+  const visibleOrders: Row[] =
+    sortBy === 'newest'
+      ? filteredOrders
+      : sortBy === 'oldest'
+        ? [...filteredOrders].reverse()
+        : [...filteredOrders].sort((a, b) =>
+            sortBy === 'highest'
+              ? Number(b.grand_total ?? 0) - Number(a.grand_total ?? 0)
+              : Number(a.grand_total ?? 0) - Number(b.grand_total ?? 0),
+          );
   async function advanceFulfillment(o: Row) {
     if (updating === o.id) return;
     setUpdating(o.id);
@@ -2439,6 +3148,120 @@ export function Orders() {
         )}
     </div>
   );
+  /* Kartu antrean gaya referensi order management: header + status pill,
+     daftar item, meta, total, lalu tombol aksi berpasangan. */
+  const effectiveView: 'cards' | 'table' = isPhone ? 'cards' : viewMode;
+  /* Umur pesanan terbuka: dirender ulang tiap 30 detik agar angka tetap hidup.
+     Hanya tampil untuk pesanan yang belum lunas (R-19: menandai antrean yang
+     perlu ditindak, bukan dekorasi). */
+  const [ageTick, setAgeTick] = useState(0);
+  useEffect(() => {
+    if (!visibleOrders.some((order) => order.status === 'open')) return;
+    const timer = window.setInterval(() => setAgeTick((t) => t + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, [visibleOrders]);
+  const orderAge = (order: Row) => {
+    void ageTick;
+    if (order.status !== 'open') return null;
+    const created = new Date(String(order.created_at)).getTime();
+    if (Number.isNaN(created)) return null;
+    return Math.max(0, Math.floor((Date.now() - created) / 60_000));
+  };
+  const renderOrderCard = (order: Row) => {
+    const ageMin = orderAge(order);
+    const ageTone =
+      ageMin === null
+        ? null
+        : ageMin <= 20
+          ? 'var(--primary)'
+          : ageMin <= 45
+            ? 'var(--color-warning-foreground)'
+            : 'var(--color-critical-foreground)';
+    const circumference = 2 * Math.PI * 19;
+    const ageLabel =
+      ageMin === null
+        ? ''
+        : ageMin >= 60
+          ? `${Math.floor(ageMin / 60)}j`
+          : `${ageMin}m`;
+    // Ring hanya bermakna untuk pesanan hari ini; umur lebih lama sudah
+    // terbaca di baris tanggal dan dibiarkan tanpa ring.
+    const showRing = ageMin !== null && ageMin < 24 * 60;
+    return (
+    <article className="orderQueueCard" key={order.id}>
+      <header>
+        <div>
+          <h2>
+            {order.table_number
+              ? `Meja ${order.table_number}`
+              : order.customer_name || orderTypeLabel(order.order_type)}
+          </h2>
+          <p>
+            {order.table_number
+              ? order.customer_name || 'Tanpa nama'
+              : orderTypeLabel(order.order_type)}{' '}
+            · {date(order.created_at)} · {order.order_number}
+          </p>
+        </div>
+        <div className="orderQueueSide">
+          {showRing && ageTone && (
+            <span
+              className="orderAgeRing"
+              role="img"
+              aria-label={`Umur pesanan ${ageLabel}`}
+            >
+              <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="19"
+                  fill="none"
+                  stroke="var(--color-background-muted)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="19"
+                  fill="none"
+                  stroke={ageTone}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={circumference * (1 - Math.min(ageMin, 60) / 60)}
+                  transform="rotate(-90 22 22)"
+                />
+              </svg>
+              <strong>{ageLabel}</strong>
+            </span>
+          )}
+          {badge(order.fulfillment)}
+        </div>
+      </header>
+      <ul>
+        {(order.items ?? []).map((item: Row, index: number) => (
+          <li key={index}>
+            <strong>
+              {number(item.quantity)} × {item.name}
+            </strong>
+            {item.note && <span>{item.note}</span>}
+          </li>
+        ))}
+      </ul>
+      {order.note && <p className="orderQueueNote">Catatan: {order.note}</p>}
+      <footer>
+        <div className="orderQueueMeta">
+          <small>
+            {order.status === 'open' ? 'Belum lunas' : 'Sudah dibayar'} ·{' '}
+            Petugas: {order.display_name}
+          </small>
+          <strong className="orderQueueTotal">{rupiah(order.grand_total)}</strong>
+        </div>
+        {actions(order)}
+      </footer>
+    </article>
+    );
+  };
   async function openDetail(order: Row) {
     setDetail(order);
     setDetailData(null);
@@ -2464,127 +3287,645 @@ export function Orders() {
       ]),
     );
   };
+  const allOrders: Row[] = data?.orders ?? [];
+  const queuedCount = allOrders.filter(
+    (o) => activeOrder(o) && o.fulfillment === 'queued',
+  ).length;
+  const preparingCount = allOrders.filter(
+    (o) => activeOrder(o) && o.fulfillment === 'preparing',
+  ).length;
+  const readyCount = allOrders.filter(
+    (o) => activeOrder(o) && o.fulfillment === 'ready',
+  ).length;
+  const mobileOrderFilterCount =
+    (filter !== defaultFilter ? 1 : 0) +
+    (hasDateFilter ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0);
+  const orderFilterLabelMap: Record<string, string> = {
+    active: 'Berjalan',
+    all: 'Semua status',
+    queued: 'Menunggu',
+    preparing: 'Disiapkan',
+    ready: 'Siap diambil',
+  };
+  const orderSortLabelMap: Record<string, string> = {
+    newest: 'Terbaru',
+    oldest: 'Terlama',
+    highest: 'Total tertinggi',
+    lowest: 'Total terendah',
+  };
   return (
     <>
       <ErrorLine error={error || message} />
-      <div className="ordersToolbar">
-        <div
-          className="statusFilter"
-          role="group"
-          aria-label="Filter status pesanan"
-        >
-          {[
-            ...(operational ? [['active', 'Berjalan']] : []),
-            ['all', 'Semua'],
-            ['queued', 'Menunggu'],
-            ['preparing', 'Disiapkan'],
-            ['ready', 'Siap diambil'],
-          ].map(([v, t]) => (
-            <button
-              type="button"
-              className={filter === v ? 'selected' : ''}
-              key={v}
-              aria-pressed={filter === v}
-              onClick={() => setFilter(v!)}
-            >
-              {t}
-            </button>
+      {isPhone ? (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navOrders', 'Pesanan')}
+              subtitle={`${filteredOrders.length} pesanan${isFiltered ? ' · difilter' : ''}`}
+              trailing={
+                <>
+                  <MobileTopAppBarAction
+                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
+                    label="Cari pesanan"
+                    active={Boolean(search.trim())}
+                    onClick={() => setSearchSheetOpen(true)}
+                  />
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter status, tanggal & urutan"
+                    badgeCount={mobileOrderFilterCount}
+                    active={mobileOrderFilterCount > 0}
+                    onClick={() => {
+                      setDraftFilter(filter);
+                      setDraftDateRange(dateRange);
+                      setDraftSortBy(sortBy);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                  {notificationsControl}
+                  {!operational && data && (
+                    <MobileTopAppBarAction
+                      icon={
+                        <Download size={18} strokeWidth={2.1} aria-hidden="true" />
+                      }
+                      label="Ekspor CSV pesanan"
+                      onClick={exportOrders}
+                    />
+                  )}
+                </>
+              }
+              secondaryContent={
+                <div
+                  className="statusFilter mtaSubTabs"
+                  role="group"
+                  aria-label="Filter status pesanan"
+                >
+                  {[
+                    ...(operational ? [['active', 'Berjalan']] : []),
+                    ['all', `Semua (${allOrders.length})`],
+                    ['queued', `Menunggu (${queuedCount})`],
+                    ['preparing', `Disiapkan (${preparingCount})`],
+                    ['ready', `Siap (${readyCount})`],
+                  ].map(([v, t]) => (
+                    <button
+                      type="button"
+                      className={filter === v ? 'selected' : ''}
+                      key={v}
+                      aria-pressed={filter === v}
+                      onClick={() => setFilter(v!)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              }
+            />
+          </MobileTopBarPortal>
+          <MobileActiveFilterStrip
+            searchValue={search}
+            onClearSearch={() => setSearch('')}
+            summaries={[
+              ...(filter !== defaultFilter
+                ? [
+                    {
+                      id: 'status',
+                      label: orderFilterLabelMap[filter] ?? filter,
+                      onRemove: () => setFilter(defaultFilter),
+                    },
+                  ]
+                : []),
+              ...(hasDateFilter
+                ? [
+                    {
+                      id: 'date',
+                      label:
+                        dateRange.from && dateRange.to
+                          ? `${dateRange.from} s.d. ${dateRange.to}`
+                          : dateRange.from || dateRange.to,
+                      onRemove: () => setDateRange({ from: '', to: '' }),
+                    },
+                  ]
+                : []),
+              ...(sortBy !== 'newest'
+                ? [
+                    {
+                      id: 'sort',
+                      label: orderSortLabelMap[sortBy] ?? sortBy,
+                      onRemove: () => setSortBy('newest'),
+                    },
+                  ]
+                : []),
+            ]}
+            onResetAll={() => {
+              setFilter(defaultFilter);
+              setDateRange({ from: '', to: '' });
+              setSortBy('newest');
+              setSearch('');
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <div className="activitySplitLayout">
+          <aside className="activitySubSidebar" aria-label="Kategori tampilan pesanan">
+            <div className="activitySubTop">
+              <div className="activitySubSearchBox">
+                <Search size={16} strokeWidth={2} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Cari pesanan"
+                  placeholder="Cari pesanan…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    className="activitySubSearchClear"
+                    aria-label="Hapus pencarian"
+                    onClick={() => setSearch('')}
+                  >
+                    <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <nav className="activitySubNav" aria-label="Filter jalur pesanan">
+                <button
+                  type="button"
+                  className={`activitySubNavBtn${subQueueMode === 'queue' ? ' active' : ''}`}
+                  aria-pressed={subQueueMode === 'queue'}
+                  onClick={() => setSubQueueMode('queue')}
+                >
+                  <span>Antrean Tagihan</span>
+                </button>
+                <button
+                  type="button"
+                  className={`activitySubNavBtn${subQueueMode === 'tables' ? ' active' : ''}`}
+                  aria-pressed={subQueueMode === 'tables'}
+                  onClick={() => setSubQueueMode('tables')}
+                >
+                  <span>Meja &amp; Dine-In</span>
+                </button>
+                <button
+                  type="button"
+                  className={`activitySubNavBtn${subQueueMode === 'history' ? ' active' : ''}`}
+                  aria-pressed={subQueueMode === 'history'}
+                  onClick={() => setSubQueueMode('history')}
+                >
+                  <span>Riwayat Pesanan</span>
+                </button>
+              </nav>
+            </div>
+            <div className="activityBrandCard">
+              <div className="activityBrandTitle">
+                <strong>posmivo</strong>
+                <span>• POS System</span>
+              </div>
+              <p>
+                Operasional kasir, antrean meja, dan laporan penjualan dalam satu
+                layar terpadu.
+              </p>
+              <div className="activityBrandMeta">
+                <span className="activityBrandChip">© 2026 posmivo</span>
+                {has('cashier') && (
+                  <button
+                    type="button"
+                    className="activityBrandChip"
+                    onClick={() => goTo('cashier')}
+                  >
+                    Kasir
+                  </button>
+                )}
+                {has('reports') && (
+                  <button
+                    type="button"
+                    className="activityBrandChip"
+                    onClick={() => goTo('reports')}
+                  >
+                    Laporan
+                  </button>
+                )}
+              </div>
+            </div>
+          </aside>
+          <div className="activityMainSheet">
+            <section className="activityQueueCard" aria-label="Daftar antrean tagihan">
+              <div className="activityQueueHeader">
+                <div
+                  className="statusFilter"
+                  role="group"
+                  aria-label="Filter status pesanan"
+                >
+                  {[
+                    ['all', 'Semua'],
+                    ['active', 'Aktif'],
+                    ['closed', 'Selesai'],
+                    ...(operational
+                      ? [
+                          ['queued', 'Menunggu'],
+                          ['preparing', 'Disiapkan'],
+                          ['ready', 'Siap'],
+                        ]
+                      : []),
+                  ].map(([v, t]) => (
+                    <button
+                      type="button"
+                      className={filter === v ? 'selected' : ''}
+                      key={v}
+                      aria-pressed={filter === v}
+                      onClick={() => setFilter(v!)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <div className="ordersToolbarActions">
+                  <span className="activeQueueBadge">
+                    {number(queuedCount + preparingCount + readyCount)} Antrean Aktif
+                  </span>
+                  {!operational && (
+                    <DateRangePicker
+                      from={dateRange.from}
+                      to={dateRange.to}
+                      maxDate={today()}
+                      maxSpanDays={366}
+                      label="Tanggal"
+                      singleTrigger
+                      allowClear
+                      onClear={() => setDateRange({ from: '', to: '' })}
+                      onApply={({ from, to }) => setDateRange({ from, to })}
+                    />
+                  )}
+                  {isFiltered && (
+                    <button
+                      type="button"
+                      className="toolbarResetBtn"
+                      onClick={() => {
+                        setSubQueueMode('queue');
+                        setFilter(defaultFilter);
+                        setSearch('');
+                        setDateRange({ from: '', to: '' });
+                      }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                  {!operational && data && (
+                    <div className="ordersViewActions">
+                      <TopbarDownloadButton label="Ekspor" onClick={exportOrders} />
+                      <div
+                        className="viewToggle"
+                        role="group"
+                        aria-label="Tampilan pesanan"
+                      >
+                        <button
+                          type="button"
+                          aria-label="Daftar"
+                          title="Daftar"
+                          aria-pressed={effectiveView === 'cards'}
+                          onClick={() => setViewMode('cards')}
+                        >
+                          <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Tabel"
+                          title="Tabel"
+                          aria-pressed={effectiveView === 'table'}
+                          onClick={() => setViewMode('table')}
+                        >
+                          <Rows3 size={18} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {effectiveView === 'cards' || operational ? (
+                !data && !error ? (
+                  <p className="muted" role="status">Memuat pesanan…</p>
+                ) : !visibleOrders.length ? (
+                  <Empty
+                    title={
+                      q
+                        ? 'Pesanan tidak ditemukan'
+                        : filter === 'all'
+                          ? 'Belum ada pesanan'
+                          : 'Tidak ada pesanan pada filter ini'
+                    }
+                    illustration={isFiltered ? 'search' : 'orders'}
+                  >
+                    {q || filter !== 'all'
+                      ? 'Coba kata kunci lain atau pilih Semua untuk melihat pesanan lainnya.'
+                      : 'Pesanan muncul setelah transaksi di kasir.'}
+                  </Empty>
+                ) : (
+                  <div className="activityQueueList" role="list">
+                    {visibleOrders.map((order) => {
+                      const isActiveQueue =
+                        activeOrder(order) && order.fulfillment !== 'served';
+                      return (
+                        <article
+                          className="activityQueueRow"
+                          role="listitem"
+                          key={order.id}
+                        >
+                          <div className="activityQueueRowLeft">
+                            <h3>
+                              {order.customer_name ||
+                                (order.table_number
+                                  ? `Meja ${order.table_number}`
+                                  : orderTypeLabel(order.order_type))}
+                            </h3>
+                            <p className="activityQueueMetaLine">
+                              <span>Nomor Pesanan: <strong>#{order.order_number}</strong></span>
+                            </p>
+                            <p className="activityQueueMetaLine">
+                              <span>
+                                {order.table_number ? (
+                                  <>Meja: <strong>{order.table_number}</strong></>
+                                ) : (
+                                  <>Tipe: <strong>{orderTypeLabel(order.order_type)}</strong></>
+                                )}
+                              </span>
+                            </p>
+                            <time className="activityQueueTime" dateTime={order.created_at}>
+                              {date(order.created_at)}
+                            </time>
+                          </div>
+                          <div className="activityQueueRowRight">
+                            <strong className="activityQueuePrice">
+                              {rupiah(order.grand_total)}
+                            </strong>
+                            <div className="activityQueueBadges">
+                              <span
+                                className={`activityStatePill ${isActiveQueue ? 'isActive' : 'isClosed'}`}
+                              >
+                                {isActiveQueue ? 'Aktif' : 'Selesai'}
+                              </span>
+                              {actions(order)}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )
+              ) : (
+                <Table
+                  className="ordersTable"
+                  loading={!data && !error}
+                  illustration={isFiltered ? 'search' : 'orders'}
+                  rows={visibleOrders}
+                  empty={
+                    q
+                      ? 'Pesanan tidak ditemukan'
+                      : filter === 'all'
+                        ? 'Belum ada pesanan'
+                        : 'Tidak ada pesanan dengan status ini'
+                  }
+                  emptyDescription={
+                    q || filter !== 'all'
+                      ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
+                      : 'Pesanan muncul setelah transaksi di kasir.'
+                  }
+                  columns={[
+                    {
+                      label: 'Pesanan',
+                      render: (o) => (
+                        <div className="orderCellMain">
+                          <strong>
+                            {o.table_number
+                              ? `Meja ${o.table_number}`
+                              : orderTypeLabel(o.order_type)}{' '}
+                            · {o.customer_name || 'Tanpa nama'}
+                          </strong>
+                          <small className="cellSub">
+                            {date(o.created_at)} · {o.order_number} · Petugas:{' '}
+                            {o.display_name}
+                          </small>
+                          {o.note && (
+                            <small className="cellSub noteSub">Catatan: {o.note}</small>
+                          )}
+                        </div>
+                      ),
+                    },
+                    {
+                      label: 'Status',
+                      render: (o) => (
+                        <div className="orderStatusStack">
+                          <div className="statusBadges">
+                            {badge(o.status)} {badge(o.method)}
+                            {o.sync_status === 'pending' && (
+                              <span className="badge pending">Belum sinkron</span>
+                            )}
+                          </div>
+                          <div className="statusBadges">{badge(o.fulfillment)}</div>
+                        </div>
+                      ),
+                    },
+                    {
+                      label: 'Total',
+                      align: 'right',
+                      render: (o) => (
+                        <strong className="orderTotalCell">
+                          {rupiah(o.grand_total)}
+                        </strong>
+                      ),
+                    },
+                    {
+                      label: 'Tindakan',
+                      render: actions,
+                    },
+                  ]}
+                />
+              )}
+            </section>
+
+            <section className="activityTrackCard" aria-label="Lacak pesanan berjalan">
+              <div className="activityTrackHeader">
+                <h2>Lacak Pesanan</h2>
+                <div className="activityTrackControls">
+                  {trackSearchOpen && (
+                    <input
+                      type="search"
+                      className="activityTrackSearchInput"
+                      aria-label="Filter kartu lacak pesanan"
+                      placeholder="Cari nama / meja…"
+                      value={trackSearch}
+                      onChange={(e) => setTrackSearch(e.target.value)}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="activityCircleBtn"
+                    aria-label="Cari di lacak pesanan"
+                    aria-pressed={trackSearchOpen}
+                    onClick={() => setTrackSearchOpen((v) => !v)}
+                  >
+                    <Search size={15} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="activityCircleBtn"
+                    aria-label="Geser lacak pesanan ke kiri"
+                    onClick={() =>
+                      trackStripRef.current?.scrollBy({ left: -260, behavior: 'smooth' })
+                    }
+                  >
+                    <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="activityCircleBtn isPrimary"
+                    aria-label="Geser lacak pesanan ke kanan"
+                    onClick={() =>
+                      trackStripRef.current?.scrollBy({ left: 260, behavior: 'smooth' })
+                    }
+                  >
+                    <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div ref={trackStripRef} className="activityTrackStrip" role="list">
+                {allOrders
+                  .filter((o) => {
+                    if (!trackSearch.trim()) return true;
+                    const tq = trackSearch.trim().toLowerCase();
+                    return `${o.customer_name ?? ''} ${o.table_number ?? ''} ${o.order_number ?? ''}`
+                      .toLowerCase()
+                      .includes(tq);
+                  })
+                  .slice(0, 12)
+                  .map((order) => {
+                    const orderItems: Row[] = order.items ?? [];
+                    const totalQty = orderItems.reduce(
+                      (acc, item) => acc + Number(item.quantity ?? 1),
+                      0,
+                    );
+                    const done = order.fulfillment === 'served' || order.fulfillment === 'ready';
+                    return (
+                      <article
+                        className="activityTrackTicket"
+                        role="listitem"
+                        key={`track-${order.id}`}
+                      >
+                        <div className="activityTrackTicketTop">
+                          <strong>
+                            {order.customer_name ||
+                              (order.table_number
+                                ? `Meja ${order.table_number}`
+                                : `#${order.order_number}`)}
+                          </strong>
+                          <span
+                            className={`activityTrackBadge ${done ? 'isDone' : 'isCooking'}`}
+                          >
+                            {order.fulfillment === 'ready'
+                              ? 'Siap Diambil'
+                              : order.fulfillment === 'served'
+                                ? 'Selesai'
+                                : order.fulfillment === 'preparing'
+                                  ? 'Di Dapur'
+                                  : 'Antrean'}
+                          </span>
+                        </div>
+                        <p className="activityTrackMeta">
+                          {order.table_number
+                            ? `Meja: ${order.table_number} • ${orderTypeLabel(order.order_type)}`
+                            : orderTypeLabel(order.order_type)}
+                        </p>
+                        <time className="activityTrackTime" dateTime={order.created_at}>
+                          {new Date(order.created_at).toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            timeZone: 'Asia/Jakarta',
+                          })}
+                        </time>
+                        <ul className="activityTrackItems">
+                          {orderItems.slice(0, 3).map((item, idx) => (
+                            <li key={idx}>
+                              {number(item.quantity)}× {item.name}
+                            </li>
+                          ))}
+                        </ul>
+                        {orderItems.length > 3 && (
+                          <button
+                            type="button"
+                            className="activityTrackSeeMore"
+                            onClick={() => void openDetail(order)}
+                          >
+                            Lihat selengkapnya
+                          </button>
+                        )}
+                        <div className="activityTrackFooter">
+                          <span>Total Pesanan:</span>
+                          <strong>{number(totalQty || orderItems.length)} Item</strong>
+                        </div>
+                      </article>
+                    );
+                  })}
+                {allOrders.length === 0 && (
+                  <p className="muted">Belum ada pesanan untuk dilacak.</p>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+        </>
+      )}
+      {isPhone && data && visibleOrders.length > 0 && (
+        <div className="mobileConsumerCards" role="region" aria-label="Daftar pesanan">
+          {visibleOrders.map((o) => (
+            <article className="mobileConsumerCard" key={o.id}>
+              <div className="mobileCardTopRow">
+                <div className="mobileCardMain">
+                  <strong className="mobileCardTitle">
+                    {o.table_number
+                      ? `Meja ${o.table_number}`
+                      : orderTypeLabel(o.order_type)}{' '}
+                    · {o.customer_name || 'Tanpa nama'}
+                  </strong>
+                  <span className="mobileCardSub">
+                    {date(o.created_at)} · {o.order_number}
+                  </span>
+                  {o.note && (
+                    <span className="mobileCardSub">Catatan: {o.note}</span>
+                  )}
+                </div>
+                <div className="mobileCardPriceCol">
+                  <strong className="mobileCardPrice">
+                    {rupiah(o.grand_total)}
+                  </strong>
+                  <span className="mobileCardSub">{o.display_name}</span>
+                </div>
+              </div>
+              <div className="mobileCardFooterRow">
+                <div className="mobileCardBadges">
+                  {badge(o.status)} {badge(o.method)} {badge(o.fulfillment)}
+                  {o.sync_status === 'pending' && (
+                    <span className="badge pending">Belum sinkron</span>
+                  )}
+                </div>
+                <div className="mobileCardActionRow">{actions(o)}</div>
+              </div>
+            </article>
           ))}
         </div>
-        <div className="ordersToolbarActions">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari pesanan"
-            placeholder="Cari pesanan, meja, nama…"
-          />
-          {!operational && (
-            <DateRangePicker
-              from={dateRange.from}
-              to={dateRange.to}
-              maxDate={today()}
-              maxSpanDays={366}
-              label="Semua tanggal"
-              singleTrigger
-              allowClear
-              onClear={() => setDateRange({ from: '', to: '' })}
-              onApply={({ from, to }) => setDateRange({ from, to })}
-            />
-          )}
-          {isFiltered && (
-            <button
-              type="button"
-              className="toolbarResetBtn"
-              onClick={() => {
-                setFilter(defaultFilter);
-                setSearch('');
-                setDateRange({ from: '', to: '' });
-              }}
-            >
-              Reset
-            </button>
-          )}
-          {!operational && data && (
-            <TopbarDownloadButton label="Ekspor CSV" onClick={exportOrders} />
-          )}
-        </div>
-      </div>
-      {operational ? (
-        !data && !error ? (
-          <p role="status">Memuat pesanan…</p>
-        ) : !visibleOrders.length ? (
-          <Empty title="Belum ada pesanan pada tahap ini" illustration="orders">
-            Pesanan yang masuk akan langsung ditampilkan di sini.
-          </Empty>
-        ) : (
-          <section className="orderQueue" aria-label="Antrean pesanan">
-            {visibleOrders.map((order) => (
-              <article className="orderQueueCard" key={order.id}>
-                <header>
-                  <div>
-                    <h2>
-                      {order.table_number
-                        ? `Meja ${order.table_number}`
-                        : order.customer_name ||
-                          orderTypeLabel(order.order_type)}
-                    </h2>
-                    <p>
-                      {order.table_number
-                        ? order.customer_name || 'Tanpa nama'
-                        : orderTypeLabel(order.order_type)}{' '}
-                      · {date(order.created_at)}
-                    </p>
-                  </div>
-                  {badge(order.fulfillment)}
-                </header>
-                <ul>
-                  {(order.items ?? []).map((item: Row, index: number) => (
-                    <li key={index}>
-                      <strong>
-                        {number(item.quantity)} × {item.name}
-                      </strong>
-                      {item.note && <span>{item.note}</span>}
-                    </li>
-                  ))}
-                </ul>
-                {order.note && <p className="orderQueueNote">{order.note}</p>}
-                <footer>
-                  <small>
-                    {order.status === 'open' ? 'Belum lunas' : 'Sudah dibayar'}{' '}
-                    · Petugas: {order.display_name}
-                  </small>
-                  {actions(order)}
-                </footer>
-              </article>
-            ))}
-          </section>
-        )
-      ) : (
+      )}
+      {isPhone && !operational && (!data || visibleOrders.length === 0) && (
         <Table
           className="ordersTable"
           loading={!data && !error}
           illustration={isFiltered ? 'search' : 'orders'}
-          rows={visibleOrders}
+          rows={[]}
           empty={
             q
               ? 'Pesanan tidak ditemukan'
@@ -2597,60 +3938,18 @@ export function Orders() {
               ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
               : 'Pesanan muncul setelah transaksi di kasir.'
           }
-          columns={[
-            {
-              label: 'Pesanan',
-              render: (o) => (
-                <div className="orderCellMain">
-                  <strong>
-                    {o.table_number
-                      ? `Meja ${o.table_number}`
-                      : orderTypeLabel(o.order_type)}{' '}
-                    · {o.customer_name || 'Tanpa nama'}
-                  </strong>
-                  <small className="cellSub">
-                    {date(o.created_at)} · {o.order_number} · Petugas:{' '}
-                    {o.display_name}
-                  </small>
-                  {o.note && (
-                    <small className="cellSub noteSub">Catatan: {o.note}</small>
-                  )}
-                </div>
-              ),
-            },
-            {
-              label: 'Status',
-              render: (o) => (
-                <div className="orderStatusStack">
-                  <div className="statusBadges">
-                    {badge(o.status)} {badge(o.method)}
-                    {o.sync_status === 'pending' && (
-                      <span className="badge pending">Belum sinkron</span>
-                    )}
-                  </div>
-                  <div className="statusBadges">{badge(o.fulfillment)}</div>
-                </div>
-              ),
-            },
-            {
-              label: 'Total',
-              align: 'right',
-              render: (o) => (
-                <strong className="orderTotalCell">
-                  {rupiah(o.grand_total)}
-                </strong>
-              ),
-            },
-            {
-              label: 'Tindakan',
-              render: actions,
-            },
-          ]}
+          columns={[{ label: 'Pesanan', render: () => null }]}
         />
       )}
       {detail && (
         <Modal
           title={`Detail ${detail.order_number}`}
+          subtitle={
+            detail.table_number
+              ? `Meja ${detail.table_number} · ${detail.customer_name || 'Dine-in'}`
+              : orderTypeLabel(detail.order_type)
+          }
+          headerVariant="detail"
           mobileMode="fullscreen"
           onClose={() => {
             setDetail(null);
@@ -2663,6 +3962,18 @@ export function Orders() {
           ) : (
             detailData && (
               <div className="orderDetail">
+                {isPhone && (
+                  <div className="mobileOrderDetailHero">
+                    <span className="mobileOrderDetailIconBadge" aria-hidden="true">
+                      <Receipt size={22} strokeWidth={2} />
+                    </span>
+                    {badge(detailData.order.status)}
+                    <strong>{rupiah(detailData.order.grand_total)}</strong>
+                    <small>
+                      {detailData.order.order_number} · {date(detailData.order.created_at)}
+                    </small>
+                  </div>
+                )}
                 <p className="muted">
                   {detailData.order.order_type === 'dine_in'
                     ? `Makan di sini · Meja ${detailData.order.table_number} · ${detailData.order.guest_count} tamu`
@@ -2703,8 +4014,8 @@ export function Orders() {
                     <h3>Rincian pembayaran</h3>
                     <div className="detailList">
                       {detailData.payments.map((payment: Row, idx: number) => (
-                        <div key={payment.id || idx}>
-                          <div>
+                        <div key={payment.id || idx} className="orderPaymentRow">
+                          <div className="orderPaymentMeta">
                             <strong>
                               {paymentSourceLabel(
                                 payment.method,
@@ -2715,20 +4026,22 @@ export function Orders() {
                               <small>{payment.split_note}</small>
                             )}
                           </div>
-                          <strong>{rupiah(payment.amount)}</strong>
-                          {can('sales.create') &&
-                            has('receipts') &&
-                            paymentGroups<{
-                              id: string;
-                              idempotency_key?: string;
-                            }>(detailData.payments).some(
-                              (group) => group[0]?.id === payment.id,
-                            ) && (
-                              <PaymentReceiptActions
-                                orderId={detail!.id}
-                                paymentId={payment.id}
-                              />
-                            )}
+                          <div className="orderPaymentAside">
+                            <strong>{rupiah(payment.amount)}</strong>
+                            {can('sales.create') &&
+                              has('receipts') &&
+                              paymentGroups<{
+                                id: string;
+                                idempotency_key?: string;
+                              }>(detailData.payments).some(
+                                (group) => group[0]?.id === payment.id,
+                              ) && (
+                                <PaymentReceiptActions
+                                  orderId={detail!.id}
+                                  paymentId={payment.id}
+                                />
+                              )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -2843,6 +4156,8 @@ export function Orders() {
       {selected && (
         <Modal
           title={`Koreksi ${selected.order_number}`}
+          subtitle="Catat pembatalan atau pengembalian dana transaksi"
+          headerVariant="focused"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           onClose={() => setSelected(null)}
@@ -2902,6 +4217,125 @@ export function Orders() {
           </Form>
         </Modal>
       )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="orders"
+            label="Cari pesanan"
+            placeholder="Nomor pesanan, meja, nama pelanggan…"
+            suggestions={Array.from(
+              new Set(
+                allOrders
+                  .flatMap((o) => [
+                    o.table_number ? `Meja ${o.table_number}` : '',
+                    String(o.customer_name ?? '').trim(),
+                  ])
+                  .filter(Boolean),
+              ),
+            ).slice(0, 6)}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && visibleOrders.length === 0
+                ? 'Pesanan belum ditemukan untuk kata kunci ini.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${visibleOrders.length} pesanan cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          />
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter & Urutkan Pesanan"
+            subtitle="Pilih status antrean, tanggal, dan urutan daftar"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="mbsBtnSecondary"
+                  disabled={
+                    draftFilter === defaultFilter &&
+                    !draftDateRange.from &&
+                    !draftDateRange.to &&
+                    draftSortBy === 'newest'
+                  }
+                  onClick={() => {
+                    setDraftFilter(defaultFilter);
+                    setDraftDateRange({ from: '', to: '' });
+                    setDraftSortBy('newest');
+                  }}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="mbsBtnPrimary"
+                  onClick={() => {
+                    setFilter(draftFilter);
+                    setDateRange(draftDateRange);
+                    setSortBy(draftSortBy);
+                    setFilterSheetOpen(false);
+                  }}
+                >
+                  Terapkan
+                </button>
+              </>
+            }
+          >
+            <MobileRadioFilterGroup
+              title="Status pesanan"
+              name="orders-status"
+              value={draftFilter}
+              onChange={setDraftFilter}
+              options={[
+                ...(operational
+                  ? [{ value: 'active', label: 'Sedang berjalan' }]
+                  : []),
+                { value: 'all', label: `Semua (${allOrders.length})` },
+                { value: 'queued', label: `Menunggu (${queuedCount})` },
+                { value: 'preparing', label: `Disiapkan (${preparingCount})` },
+                { value: 'ready', label: `Siap diambil (${readyCount})` },
+              ]}
+            />
+            {!operational && (
+              <MobileDateFilterGroup
+                title="Rentang tanggal"
+                from={draftDateRange.from}
+                to={draftDateRange.to}
+                maxDate={today()}
+                presets={buildDateRangePresets(today(), {
+                  includeAll: true,
+                  includeToday: true,
+                })}
+                onChange={setDraftDateRange}
+              />
+            )}
+            <MobileRadioFilterGroup
+              title="Urutkan pesanan"
+              name="orders-sort"
+              value={draftSortBy}
+              onChange={(next) =>
+                setDraftSortBy(
+                  next as 'newest' | 'oldest' | 'highest' | 'lowest',
+                )
+              }
+              options={[
+                { value: 'newest', label: 'Terbaru lebih dulu' },
+                { value: 'oldest', label: 'Terlama lebih dulu' },
+                { value: 'highest', label: 'Nominal tertinggi' },
+                { value: 'lowest', label: 'Nominal terendah' },
+              ]}
+            />
+          </MobileBottomSheet>
+        </>
+      )}
     </>
   );
 }
@@ -2924,10 +4358,10 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
 
   return (
     <div className="shiftPrintArea">
-      <div className="shiftPrintHeading">
+      <div className="shiftPrintHeading shiftSpotlightHero">
         <div>
           <span className="eyebrow">
-            Rekap shift {shift.closed_at ? '' : 'aktif'}
+            Rekap shift {shift.closed_at ? 'selesai' : 'aktif'}
           </span>
           <h2>{shift.display_name}</h2>
           <p className="muted">
@@ -2937,9 +4371,15 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
               : ' · Sedang berjalan'}
           </p>
         </div>
-        <button type="button" className="printReportBtn" onClick={print}>
-          Cetak rekap
-        </button>
+        <div className="shiftSpotlightActions">
+          <div className="shiftSpotlightStat">
+            <small>Kas seharusnya</small>
+            <strong>{rupiah(summary.expectedCash)}</strong>
+          </div>
+          <button type="button" className="printReportBtn" onClick={print}>
+            Cetak rekap
+          </button>
+        </div>
       </div>
 
       <div className="shiftSummaryGrid">
@@ -3149,6 +4589,8 @@ function ShiftDetail({
   return (
     <Modal
       title="Detail shift"
+      subtitle="Rincian kas, pemasukan, dan rekap penjualan shift"
+      headerVariant="detail"
       mobileMode="fullscreen"
       className="shiftDetailModal"
       onClose={onClose}
@@ -3159,8 +4601,17 @@ function ShiftDetail({
 }
 
 export function Shifts() {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { data, error } = useData('/shifts', 10000);
-  const { has, changed } = useApp();
+  const {
+    has,
+    changed,
+    online,
+    offlineQueue,
+    openConnectionInfo,
+    notificationsControl,
+  } = useApp();
   const [modal, setModal] = useState('');
   const [modalShift, setModalShift] = useState<Row | null>(null);
   const [view, setView] = useState<'current' | 'history'>('current');
@@ -3173,10 +4624,79 @@ export function Shifts() {
   };
   return (
     <>
+      <MobileTopBarPortal active>
+        <MobileTopAppBar
+          variant="main"
+          title={tx('shell.navShifts', 'Shift & kas')}
+          subtitle={
+            active ? 'Shift kasir sedang aktif' : 'Belum ada shift yang dibuka'
+          }
+          trailing={
+            <>
+              <MobileTopAppBarAction
+                icon={
+                  online ? (
+                    <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
+                  ) : (
+                    <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
+                  )
+                }
+                label={
+                  online
+                    ? 'Koneksi dan status perangkat'
+                    : 'Sedang offline'
+                }
+                badgeCount={offlineQueue.total}
+                statusDot={online ? 'online' : 'offline'}
+                onClick={openConnectionInfo}
+              />
+              {notificationsControl}
+              {active ? (
+                <MobileTopAppBarPill
+                  label="Tutup shift"
+                  onClick={() => {
+                    setModalShift(active);
+                    setModal('close');
+                  }}
+                />
+              ) : has('shifts') ? (
+                <MobileTopAppBarPill
+                  label="Buka shift"
+                  onClick={() => setModal('open')}
+                />
+              ) : null}
+            </>
+          }
+          secondaryContent={
+            <div
+              className="tabs statusFilter shiftTabs mtaSubTabs"
+              role="group"
+              aria-label="Tampilan shift"
+            >
+              <button
+                type="button"
+                aria-pressed={view === 'current'}
+                className={view === 'current' ? 'selected' : ''}
+                onClick={() => setView('current')}
+              >
+                Shift saat ini
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'history'}
+                className={view === 'history' ? 'selected' : ''}
+                onClick={() => setView('history')}
+              >
+                Riwayat shift
+              </button>
+            </div>
+          }
+        />
+      </MobileTopBarPortal>
       <ErrorLine error={error} />
       <div className="pageToolbarRow">
         <div
-          className="tabs statusFilter shiftTabs"
+          className="tabs statusFilter shiftTabs desktopTabletTopTabs"
           role="group"
           aria-label="Tampilan shift"
         >
@@ -3198,7 +4718,7 @@ export function Shifts() {
           </button>
         </div>
         {(active || has('shifts')) && (
-          <div className="headingActions">
+          <div className="headingActions mobileShiftActionBar">
             {active ? (
               <>
                 <button
@@ -3210,7 +4730,7 @@ export function Shifts() {
                   Kas masuk / keluar
                 </button>
                 <button
-                  className="primary"
+                  className="primary desktopTabletOnlyAction"
                   onClick={() => {
                     setModalShift(active);
                     setModal('close');
@@ -3220,7 +4740,10 @@ export function Shifts() {
                 </button>
               </>
             ) : (
-              <button className="primary" onClick={() => setModal('open')}>
+              <button
+                className="primary desktopTabletOnlyAction"
+                onClick={() => setModal('open')}
+              >
                 Buka shift
               </button>
             )}

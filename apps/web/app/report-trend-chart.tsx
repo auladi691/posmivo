@@ -111,12 +111,15 @@ export function ReportTrendSection({
       notation: 'compact',
       maximumFractionDigits: 1,
     }).format(value);
+  const totalSeriesRevenue = series.reduce((sum, pt) => sum + pt.revenue, 0);
+  const totalSeriesOrders = series.reduce((sum, pt) => sum + pt.orders, 0);
+  const avgDailyRevenue = series.length ? totalSeriesRevenue / series.length : 0;
 
   return (
     <section className="reportSection reportChartSection">
       <div className="sectionTitle">
         <div>
-          <h2>Tren penjualan harian</h2>
+          <h2>Grafik Laporan</h2>
           <p className="muted">
             Berdasarkan tagihan lunas dalam periode terpilih.
           </p>
@@ -145,7 +148,7 @@ export function ReportTrendSection({
             : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }
         }
         transition={{
-          duration: reducedMotion ? 0.14 : 0.52,
+          duration: reducedMotion ? 0 : 0.52,
           delay: reducedMotion ? 0 : 0.06,
           ease: MOTION_EASE,
         }}
@@ -157,6 +160,29 @@ export function ReportTrendSection({
           formatTick={formatTick}
         />
       </motion.div>
+      <div className="reportChartSummaryStrip">
+        <div className="reportChartStatBox">
+          <span>Total Penjualan</span>
+          <div className="reportChartStatRow">
+            <strong>{number(totalSeriesRevenue)}</strong>
+            <small>IDR</small>
+          </div>
+        </div>
+        <div className="reportChartStatBox">
+          <span>Total Pesanan</span>
+          <div className="reportChartStatRow">
+            <strong>{number(totalSeriesOrders)}</strong>
+            <small>Transaksi</small>
+          </div>
+        </div>
+        <div className="reportChartStatBox">
+          <span>Rata-rata / Hari</span>
+          <div className="reportChartStatRow">
+            <strong>{number(Math.round(avgDailyRevenue))}</strong>
+            <small>IDR</small>
+          </div>
+        </div>
+      </div>
       <label className="srOnly">
         Tanggal pada grafik laporan
         <input

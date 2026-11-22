@@ -1,6 +1,264 @@
 .analytics {
   margin-bottom: var(--space-5);
 }
+/* Welcome hero band (ref: Lumio) — full-width gradient band, copy left,
+   CTA pills right; the revenue insight card lives in the side column. */
+.heroStage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  align-items: stretch;
+}
+.heroEditorial {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px 24px;
+  padding: 26px 30px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-border-subtle);
+  /* Hero leads the screen, so it carries the one warm gradient accent
+     (R-01/R-31 reason); every other panel stays flat. */
+  background: var(--gradient-hero);
+  box-shadow: var(--shadow-card);
+}
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: min(100%, 420px);
+  flex: 1 1 340px;
+}
+.heroEyebrowRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.heroTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--surface-tint-foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.heroShiftBadge,
+.heroAlertChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.heroShiftActive {
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+.heroShiftIdle {
+  background: var(--color-background-well);
+  color: var(--color-text-secondary);
+}
+.heroAlertChip {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.heroGreeting {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  color: var(--color-obsidian);
+  text-wrap: balance;
+}
+.heroAccent {
+  color: var(--primary-deep);
+}
+.heroSubtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9062rem;
+  line-height: 1.5;
+  max-width: 52ch;
+}
+.heroQuickActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.heroPrimaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.heroSecondaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-well);
+  color: var(--color-obsidian);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-control);
+}
+/* Insight card (ref: Lumio "Revenue is accelerating") — the ink gradient
+   marks this as the one speaking card beside the chart (R-01 reason) */
+.heroSpotlight {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: var(--radius-card);
+  background: var(--gradient-insight);
+  border: 1px solid transparent;
+  color: var(--gradient-insight-foreground);
+  box-shadow: none;
+}
+.spotlightTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.spotlightLabel {
+  display: block;
+  color: var(--gradient-insight-muted);
+  font-size: 0.7812rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.spotlightAmount {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: clamp(1.625rem, 2.3vw, 2.0625rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--gradient-insight-foreground);
+}
+.spotlightBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  color: var(--gradient-insight-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.spotlightMeterWrap {
+  display: grid;
+  gap: 8px;
+}
+.spotlightMeterTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  overflow: hidden;
+}
+.spotlightMeterFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-blue-light);
+}
+.spotlightMeterLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7812rem;
+  color: var(--gradient-insight-muted);
+}
+.spotlightMeterLegend strong {
+  color: var(--gradient-insight-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.spotlightFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+}
+.spotlightFooter small {
+  display: block;
+  font-size: 0.7188rem;
+  color: var(--gradient-insight-muted);
+}
+.spotlightFooter strong {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gradient-insight-foreground);
+}
+.spotlightAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--pill-pad-x);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter var(--motion-fast) var(--ease-out);
+}
+.spotlightAction:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.spotlightAction:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.spotlightCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--hero-spotlight-border);
+  border-radius: 999px;
+  background: var(--hero-spotlight-cta-bg);
+  color: var(--hero-spotlight-cta-fg);
+}
 .toolbar {
   display: flex;
   align-items: center;
@@ -15,9 +273,10 @@
 }
 .pageTitle {
   margin: 0 0 2px;
-  font-size: clamp(18px, 1.5vw, 21px);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.02em;
+  font-family: var(--font-heading);
+  font-size: clamp(1.1875rem, 1.6vw, 1.375rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.025em;
   line-height: 1.25;
 }
 .periodControls {
@@ -34,6 +293,10 @@
 }
 .dateControls button[aria-haspopup='dialog'] {
   max-width: 100%;
+  border-radius: var(--radius-pill) !important;
+  border: 0 !important;
+  background: var(--color-background-surface) !important;
+  box-shadow: var(--shadow-card) !important;
 }
 .periodMeta {
   display: inline-flex;
@@ -44,9 +307,10 @@
   height: var(--touch-target);
   max-width: 100%;
   padding: 4px 16px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
-  background: var(--color-background-well);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
@@ -101,11 +365,11 @@
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 4px 14px 4px 16px;
+  padding: 4px 14px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-background-surface);
-  box-shadow: none;
+  box-shadow: var(--shadow-control);
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
@@ -114,12 +378,12 @@
 @media (hover: hover) and (pointer: fine) {
   .dropdownTrigger:hover:not(:disabled) {
     background: var(--color-background-workspace);
-    border-color: var(--color-border-control);
+    border-color: var(--color-border-strong);
   }
 }
 .dropdownTrigger svg:last-child {
   margin-right: 0;
-  color: var(--primary);
+  color: var(--primary-deep);
 }
 .dropdownMenu {
   position: absolute;
@@ -157,8 +421,8 @@
 }
 .dropdownMenu button.dropdownSelected {
   background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: var(--weight-medium);
+  color: var(--primary-deep);
+  font-weight: var(--weight-semibold);
 }
 .graphSwitch {
   display: inline-flex;
@@ -166,14 +430,14 @@
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  padding: 6px 10px 6px 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: var(--color-background-surface);
-  box-shadow: none;
+  box-shadow: var(--shadow-card);
   color: var(--color-text-primary);
   font-size: var(--text-small);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -194,7 +458,7 @@
   transition: background-color var(--motion-fast) ease;
 }
 .graphSwitch[aria-checked='true'] .switchTrack {
-  background: var(--primary);
+  background: var(--brand-vivid, #007cff);
 }
 .switchThumb {
   width: 18px;
@@ -218,7 +482,7 @@
   fill: url(#chartAreaStripe) !important;
 }
 .chartStage :global(.recharts-area-curve) {
-  stroke: var(--primary) !important;
+  stroke: var(--brand-vivid, #007cff) !important;
 }
 .dateRange {
   margin: 0;
@@ -228,19 +492,19 @@
 }
 .segmented {
   display: inline-flex;
-  padding: 4px;
+  padding: 3px;
   gap: 2px;
   align-items: stretch;
   background: var(--color-background-well);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   min-width: 0;
 }
 .segmented button {
   min-height: var(--touch-target);
-  padding: 8px 16px;
+  padding: 8px 14px;
   border: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-pill);
   margin: 0;
   line-height: 1.25;
   box-shadow: none;
@@ -253,10 +517,10 @@
   transform: none;
 }
 .segmented button[aria-pressed='true'] {
-  background: var(--color-background-surface);
-  color: var(--primary-deep);
-  box-shadow: none;
-  font-weight: var(--weight-medium);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-control);
+  font-weight: var(--weight-semibold);
 }
 @media (hover: hover) and (pointer: fine) {
   .segmented button:hover:not(:disabled) {
@@ -267,12 +531,28 @@
 .metricControl button {
   padding-inline: 12px;
 }
-/* Kartu KPI memakai gaya `summary-card.module.css`; di sini cukup tinggi kartu. */
+/* Bento KPI Cards (Card 4 uses soft Sky-Blue highlight per Moodboard 02) */
 .cards .kpiCard {
   height: 100%;
   border-color: var(--color-border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+.cards .kpiTinted {
+  background: var(--hero-spotlight-bg);
+  border-color: var(--hero-spotlight-border);
+}
+.cards .kpiTinted h2 {
+  color: var(--surface-tint-foreground);
+}
+.cards .kpiTinted svg {
+  background: var(--hero-spotlight-badge-bg);
+  border-color: var(--hero-spotlight-border);
+  stroke: var(--hero-spotlight-badge-fg);
+}
+.sideBentoColumn .operationsGrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 .period {
   display: flex;
@@ -345,8 +625,8 @@
   .dropdownMenu button {
     min-height: 48px;
     padding: 12px 14px;
-    font-size: 15px;
-    border-radius: 12px;
+    font-size: 0.9375rem;
+    border-radius: var(--radius-pill);
   }
 }
 .cards {
@@ -415,11 +695,11 @@
 }
 .contentGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
   grid-template-areas:
     'chart products'
     'orders orders'
-    'operations operations';
+    'side side';
   gap: var(--space-4);
   margin-top: var(--space-4);
   align-items: stretch;
@@ -429,26 +709,48 @@
   grid-template-areas:
     'products'
     'orders'
-    'operations';
+    'side';
 }
 .mainColumn {
-  display: grid;
-  gap: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   min-width: 0;
-  align-items: start;
-  align-content: start;
   grid-area: chart;
 }
+.sideBentoColumn {
+  grid-area: side;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  align-content: start;
+}
 .operationsSlot {
-  grid-area: operations;
   min-width: 0;
 }
 .ordersSlot {
   grid-area: orders;
   min-width: 0;
 }
-.productsPanel {
+.contentGrid > .productsPanel {
   grid-area: products;
+  min-width: 0;
+  align-self: stretch;
+}
+.chartHeroStatRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin-top: 6px;
+}
+.chartHeroValue {
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-obsidian);
+  font-variant-numeric: tabular-nums;
 }
 .updated {
   font-size: var(--text-badge);
@@ -461,9 +763,9 @@
 .operationsPanel {
   min-width: 0;
   background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-panel);
-  padding: var(--space-5);
+  border: 0;
+  border-radius: 22px;
+  padding: 20px 22px;
   box-shadow: var(--shadow-card);
 }
 @media (forced-colors: active) {
@@ -490,10 +792,14 @@
   flex: 1;
 }
 .panelTitle h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-heading);
   font-size: var(--text-title);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1.35;
 }
 .caption {
@@ -514,21 +820,16 @@
 .chartSkeleton {
   height: 100%;
   border-radius: var(--radius-thumb);
-  background: linear-gradient(
-    100deg,
-    var(--color-background-well) 30%,
-    var(--color-background-hover) 50%,
-    var(--color-background-well) 70%
-  );
-  background-size: 240% 100%;
+  background: var(--color-background-well);
   animation: chartSkeleton 1.4s ease-in-out infinite;
 }
 @keyframes chartSkeleton {
-  from {
-    background-position: 160% 0;
+  0%,
+  100% {
+    opacity: 0.65;
   }
-  to {
-    background-position: -60% 0;
+  50% {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -542,27 +843,30 @@
 }
 .chartTooltip {
   position: absolute;
-  z-index: 1;
-  top: 0;
+  z-index: 2;
+  top: 4px;
   right: 12px;
   display: grid;
   gap: 2px;
-  min-width: 104px;
-  padding: 8px 12px;
+  min-width: 112px;
+  padding: 9px 14px;
   text-align: right;
   font-size: var(--text-badge);
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-thumb);
+  background: var(--color-background-popover);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 14px;
   box-shadow: var(--shadow-float);
   pointer-events: none;
 }
 .chartTooltip span {
   color: var(--color-text-secondary);
-  font-size: var(--text-badge);
+  font-size: 0.7188rem;
 }
 .chartTooltip strong {
-  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .chartSummaryStrip {
@@ -584,8 +888,9 @@
   color: var(--color-text-secondary);
 }
 .chartStatBox strong {
+  font-family: var(--font-heading);
   font-size: var(--text-body);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
 }
@@ -628,7 +933,7 @@
   min-height: var(--touch-target);
   padding: 0;
   border: 1px solid var(--color-border-control);
-  border-radius: 50%;
+  border-radius: var(--radius-control);
   background: var(--color-background-surface);
   box-shadow: var(--shadow-control);
   color: var(--color-text-secondary);
@@ -642,8 +947,9 @@
 .productHeader {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 8px;
   margin-top: 16px;
+  margin-bottom: 6px;
 }
 .productList {
   list-style: none;
@@ -653,21 +959,22 @@
 .productHeader span {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 34px;
   padding: 6px 12px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-well);
+  background: var(--color-background-surface);
   color: var(--color-text-secondary);
-  font-size: var(--text-badge);
-  font-weight: var(--weight-medium);
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
 }
 .productHeader span:first-child {
   justify-content: center;
 }
 .productHeader span:last-child {
-  justify-content: flex-end;
-  min-width: 78px;
+  justify-content: center;
+  min-width: 82px;
 }
 .productRow {
   display: grid;
@@ -678,9 +985,10 @@
   border-bottom: 1px solid var(--line);
 }
 .productThumbCell {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 100%;
 }
 .productRow:last-child {
   border-bottom: 0;
@@ -716,6 +1024,53 @@
 .productName {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.productSearchWrap {
+  margin-top: 12px;
+}
+.productSearchInput {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill) !important;
+  border: 0 !important;
+  background: var(--color-background-subtle) !important;
+  font-size: 0.8125rem;
+}
+.productSearchTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+}
+.chartStatValueRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chartStatUnit {
+  font-size: 0.7188rem;
+  color: var(--color-text-tertiary);
+  font-weight: 500;
+}
+.periodLabel {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 .productName strong {
   font-size: var(--text-small);
@@ -724,10 +1079,14 @@
   overflow-wrap: anywhere;
 }
 .productCategoryTag {
-  display: inline-block;
-  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  margin-top: 5px;
+  margin-inline: auto;
   margin-bottom: 0;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: var(--radius-full);
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
@@ -843,7 +1202,7 @@
   height: 34px;
   flex: none;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 50%;
+  border-radius: 10px;
   background: var(--color-background-well);
   color: var(--color-text-primary);
 }
@@ -903,8 +1262,8 @@
 .activityDetailLink {
   text-align: right;
   font-size: var(--text-badge);
-  font-weight: var(--weight-medium);
-  color: var(--primary);
+  font-weight: var(--weight-semibold);
+  color: var(--primary-deep);
   padding-right: 4px;
 }
 .activityPanel .panelTitle button,
@@ -914,7 +1273,7 @@
   min-height: var(--touch-target);
   padding: 8px 16px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-background-surface);
   box-shadow: var(--shadow-control);
   color: var(--primary-deep);
@@ -935,10 +1294,11 @@
   display: flex;
   gap: 8px;
   margin: 0;
+  font-family: var(--font-heading);
   font-size: var(--text-title);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
   line-height: 1.35;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .operationsGrid {
   display: grid;
@@ -966,42 +1326,6 @@
   color: var(--color-warning-foreground);
   background: var(--color-warning-background);
 }
-.liveIndicator {
-  position: relative;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: none;
-}
-.liveIndicator::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  border: 1px solid currentColor;
-  animation: conditionPulse 2.4s ease-out infinite;
-}
-@keyframes conditionPulse {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(0.65);
-  }
-  25% {
-    opacity: 0.4;
-  }
-  75% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .liveIndicator::after {
-    animation: none;
-    display: none;
-  }
-}
 .conditionSection {
   padding: 14px 16px;
   border: 1px solid var(--color-border-subtle);
@@ -1028,9 +1352,9 @@
 .conditionIcon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   color: var(--primary-deep);
   background: var(--primary-soft);
   flex: none;
@@ -1150,13 +1474,23 @@
   }
 }
 @media (max-width: 900px) {
+  .heroStage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .heroEditorial {
+    padding: 20px;
+  }
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .contentGrid,
   .contentGrid.noGraph {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'operations' 'chart' 'orders' 'products';
+    grid-template-areas:
+      'chart'
+      'side'
+      'orders'
+      'products';
   }
   .activityTableHeader {
     display: none;
@@ -1299,8 +1633,18 @@
     padding: 16px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+/* Chart empty state & activity rows */
+.chartEmpty button {
+  border-radius: var(--radius-pill);
+}
+
+.activityRow {
+  border-radius: var(--radius-card);
 }

@@ -700,6 +700,8 @@ export function PaymentForm({
                       className="qris"
                       src={selected?.imageUrl}
                       alt={`QRIS ${selected?.label}`}
+                      width={220}
+                      height={220}
                       referrerPolicy="no-referrer"
                       onError={() => {
                         setFailedImage(selected!.imageUrl);

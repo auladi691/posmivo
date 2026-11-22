@@ -15,12 +15,14 @@ export function ActionMenu({
   label = 'Lainnya',
   context = '',
   iconOnly = false,
+  icon,
   triggerClassName = '',
 }: {
   children: ReactNode;
   label?: string;
   context?: string;
   iconOnly?: boolean;
+  icon?: ReactNode;
   triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -121,12 +123,14 @@ export function ActionMenu({
         onClick={() => setOpen(!open)}
       >
         {!iconOnly && <span>{label}</span>}
-        <Ellipsis
-          size={20}
-          strokeWidth={1.75}
-          aria-hidden="true"
-          fill="none"
-        />
+        {icon ?? (
+          <Ellipsis
+            size={20}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            fill="none"
+          />
+        )}
       </button>
       {open &&
         createPortal(

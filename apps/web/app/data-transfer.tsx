@@ -11,6 +11,9 @@ export function DataTransfer({
   canImport,
   onDone,
   primary = false,
+  iconOnly = false,
+  icon,
+  triggerClassName = '',
   leadingItems,
   children,
 }: {
@@ -18,6 +21,9 @@ export function DataTransfer({
   canImport: boolean;
   onDone: () => void;
   primary?: boolean;
+  iconOnly?: boolean;
+  icon?: React.ReactNode;
+  triggerClassName?: string;
   leadingItems?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -87,7 +93,11 @@ export function DataTransfer({
       <ActionMenu
         label="Kelola data"
         context={title}
-        triggerClassName={primary ? 'primary' : ''}
+        iconOnly={iconOnly}
+        icon={icon}
+        triggerClassName={
+          triggerClassName || (primary ? 'primary' : '')
+        }
       >
         {leadingItems}
         <a href={`/api/data-transfer/${kind}/template`} download>
@@ -114,6 +124,8 @@ export function DataTransfer({
       {open && (
         <Modal
           title={`Impor ${title}`}
+          subtitle="Unggah dan tinjau berkas sebelum menyimpan perubahan"
+          headerVariant="focused"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           locked={busy}

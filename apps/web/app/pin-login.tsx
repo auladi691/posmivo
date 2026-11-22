@@ -1,9 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { halmitBrand } from '@pos/contracts';
+import { posmivoBrand } from '@pos/contracts';
 import { api, type Row } from './lib';
-import { brandTheme, applyBrandTheme } from './brand-theme';
+import {
+  brandTheme,
+  applyBrandTheme,
+  resolveShellBrandAccent,
+} from './brand-theme';
 import { BrandLogo, Field, PasswordField } from './components';
+import { useOptionalTheme } from '../lib/v8/theme';
 import { Form, ErrorLine } from './page';
 import { PinPad } from './pin-pad';
 import styles from './pin-login.module.css';
@@ -31,9 +36,12 @@ export function PinLogin({
   const [seconds, setSeconds] = useState(0);
   const sending = useRef(false);
 
+  const theme = useOptionalTheme();
+  const resolvedTheme = theme?.resolvedTheme ?? 'light';
+
   useEffect(() => {
-    applyBrandTheme(brand?.accentColor);
-  }, [brand?.accentColor]);
+    applyBrandTheme(resolveShellBrandAccent(brand?.accentColor), resolvedTheme);
+  }, [brand?.accentColor, resolvedTheme]);
   async function loadTerminal() {
     setLoading(true);
     try {
@@ -80,48 +88,44 @@ export function PinLogin({
     }
   }
   const pinMode = !!terminal?.has_pins && !password && initialized !== false;
+  const authAccent = resolveShellBrandAccent(brand?.accentColor);
   return (
     <main
       className={styles.scene}
-      style={
-        brand?.accentColor
-          ? (brandTheme(brand.accentColor) as React.CSSProperties)
-          : undefined
-      }
+      style={brandTheme(authAccent, resolvedTheme) as React.CSSProperties}
     >
       <div className={styles.body}>
-        <aside className={styles.caption}>
+        <div className={styles.caption}>
           <div className={styles.photoFrame}>
             <img
-              src={halmitBrand.loginImage}
+              src={posmivoBrand.loginImage}
               className={styles.photo}
-              alt={brand?.name ?? halmitBrand.name}
+              alt=""
+              width={960}
+              height={960}
               fetchPriority="high"
               decoding="async"
             />
-            <div className={styles.benefit}>
-              <h2>Pesanan tertata. Kedai lebih terkendali.</h2>
-              <p>
-                Catat pesanan, kelola stok, dan pantau penjualan dalam satu
-                aplikasi.
-              </p>
-            </div>
+            <p className={styles.photoTitle}>
+              Kasir dan operasional kedai dalam satu tempat.
+            </p>
           </div>
-        </aside>
-        <div className={`${styles.access} ${pinMode ? '' : styles.emailAccess}`}>
-          <div className={styles.brand}>
+        </div>
+        <div className={styles.access}>
+          <header className={styles.brand}>
             <BrandLogo
-              src={brand?.logoUrl ?? halmitBrand.logoUrl}
-              name={brand?.name ?? halmitBrand.name}
-              color={brand?.accentColor}
+              src={brand?.logoUrl ?? posmivoBrand.logoUrl}
+              name={brand?.name ?? posmivoBrand.name}
+              color={authAccent}
             />
-          </div>
+            <span className={styles.brandWordmark}>{posmivoBrand.name}</span>
+          </header>
           <section
-            className={`${styles.card} ${pinMode ? styles.pinCard : ''}`}
+            className={styles.card}
             aria-label="Masuk ke kedai"
           >
             {terminal &&
-              terminal.outlet_name !== (brand?.name ?? halmitBrand.name) && (
+              terminal.outlet_name !== (brand?.name ?? posmivoBrand.name) && (
                 <p className={styles.outlet}>{terminal.outlet_name}</p>
               )}
             <h1>
@@ -137,7 +141,7 @@ export function PinLogin({
                 : loading
                   ? 'Menyiapkan akses masuk…'
                   : pinMode
-                    ? 'Masukkan PIN 6 digit untuk mulai bekerja.'
+                    ? 'Masukkan PIN 6 digit.'
                     : !terminal && pinError
                       ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan email.'
                       : terminal && !terminal.has_pins
@@ -146,14 +150,21 @@ export function PinLogin({
             </p>
             <ErrorLine error={error} />
             {initialized === null && error && (
-              <button type="button" onClick={() => window.location.reload()}>
+              <button
+                type="button"
+                className={styles.retryAction}
+                onClick={() => window.location.reload()}
+              >
                 Muat ulang halaman
               </button>
             )}
             {loading || initialized === null || signingOut ? (
-              <p role="status">
-                {signingOut ? 'Mengakhiri sesi…' : 'Menyiapkan akses…'}
-              </p>
+              <div className={styles.statusBox} role="status">
+                <span className={styles.statusDot} aria-hidden="true" />
+                <span>
+                  {signingOut ? 'Mengakhiri sesi…' : 'Menyiapkan akses…'}
+                </span>
+              </div>
             ) : pinMode ? (
               <>
                 <PinPad
@@ -230,7 +241,6 @@ export function PinLogin({
               </button>
             )}
           </section>
-          <p className={styles.accessFooter}>Ruang kerja tim kedai</p>
         </div>
       </div>
     </main>

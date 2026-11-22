@@ -1,39 +1,111 @@
+/* Posmivo primitives: type, spacing, radii and legacy aliases.
+   Semantic colours live in v8-tokens.css, imported right after this file.
+   Ownership rule: primitives, radii, spacing, type and legacy aliases here;
+   every semantic token (--color-*, --primary-*, --mobile-nav-*, --gradient-*)
+   belongs to v8-tokens.css, which wins the cascade because it is imported later
+   in the same `base` layer. Do not add semantic tokens to this file.
+   Brand Blue (#007cff) × tinted canvas (#f4f7fe / #FFFFFF) × Onyx (#303135)
+   × Graphite (#4d4f56) × Dark Azure (#4d4f56). */
 :root {
-  color-scheme: light;
-  --font-ui:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --primary: #2764d9;
-  --primary-deep: #2764d9;
-  --primary-soft: #f0f5ff;
-  --primary-border: #d6e4fd;
-  --brand-accent: #2c72f7;
-  --color-background-page: #fafafa;
-  --color-background-workspace: #f9f9f9;
+  color-scheme: light dark;
+  --font-display: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-editorial: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* Core palette primitives */
+  --azure-900: #0054b3;
+  --azure-800: #005fcc;
+  --azure-700: #007cff;
+  --azure-500: #4d4f56;
+  --azure-300: #a3cfff;
+  --azure-200: #d8dce8;
+  --azure-100: #e7f2ff;
+  --slate-200: #eceeef;
+  --slate-100: #f4f7fe;
+  --canvas-50: #f4f7fe;
+  --ink-900: #303135;
+  --dark-azure: #4d4f56;
+  --graphite: #4d4f56;
+  --onyx: #303135;
+  --brand-blue: #007cff;
+  --brand-blue-deep: #0054b3;
+  --brand-blue-light: #a3cfff;
+
+  /* Legacy primitive names map to semantic tokens so both themes stay correct */
+  --forest-900: var(--azure-900);
+  --forest-800: var(--azure-800);
+  --forest-700: var(--azure-700);
+  --mint-100: var(--azure-100);
+  --oat-200: var(--slate-200);
+  --oat-100: var(--slate-100);
+  --ivory-50: var(--canvas-50);
+  --obsidian-900: var(--ink-900);
+  --gray-10: var(--color-text-primary);
+  --gray-85: var(--color-border-strong);
+  --gray-90: var(--color-border-subtle);
+  --gray-95: var(--color-background-subtle);
+  --gray-99: var(--color-background-workspace);
+  --gray-100: var(--color-background-surface);
+
+  --brand-accent: #007cff;
+  --brand-vivid: #007cff;
+  --primary: #005fcc;
+  --primary-deep: #0054b3;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e7f2ff;
+  --primary-border: #a3cfff;
+  --surface-tint: #e7f2ff;
+  --surface-tint-foreground: #0054b3;
+  --tinted-label: #0054b3;
+
+  /* Supporting status hues */
+  --posmivo-yellow: #d97706;
+  --posmivo-red: #f15c59;
+  --posmivo-green: #0bae54;
+  --posmivo-sky: #4d4f56;
+  --posmivo-tosca: #0f766e;
+  --posmivo-orange: #d97706;
+
+  /* Surfaces: tinted canvas #FFFFFF over #f4f7fe canvas */
+  --color-background-page: #f4f7fe;
+  --color-background-workspace: #f4f7fe;
   --color-background-surface: #ffffff;
   --color-background-elevated: #ffffff;
-  --color-background-subtle: #f5f5f5;
-  --color-background-well: #f7f7f7;
-  --color-background-muted: #eeeeee;
-  --color-background-hover: #f0f0f0;
-  --color-text-primary: #111111;
-  --color-text-secondary: #5e5e5e;
-  --color-text-tertiary: #6a6a6a;
-  --color-border-subtle: #efefef;
-  --color-border-dashed: #e8e8e8;
-  --color-border-control: #858d86;
-  --color-border-strong: #e5e7eb;
-  --color-success-foreground: #12735f;
-  --color-success-background: #eefaf7;
-  --color-critical-foreground: #c42929;
-  --color-critical-background: #fff5f4;
-  --color-warning-foreground: #8a5009;
-  --color-warning-background: #fff6e5;
-  --color-neutral-foreground: #4a4a4a;
-  --color-neutral-background: #f3f3f3;
-  --color-illustration-paper: #ede7da;
+  --color-background-subtle: #f4f7fe;
+  --color-background-well: #edf2fc;
+  --color-background-muted: #e4ebf9;
+  --color-background-hover: #edf4ff;
 
-  /* Semantic aliases named after Astryx tokens; aligned with reference palette. */
+  --gradient-ambient-main: var(--color-background-page);
+  --gradient-blue-ambient: none;
+  --gradient-insight-soft: #e7f2ff;
+  --gradient-header-subtle: #ffffff;
+
+  --color-obsidian: #303135;
+  --color-obsidian-soft: #4d4f56;
+  --color-sky-soft: #f4f7fe;
+  --color-sky-tint: #d0e6ff;
+
+  --color-text-primary: #303135;
+  --color-text-secondary: #4d4f56;
+  --color-text-tertiary: #4d4f56;
+
+  --color-border-subtle: #d8dce8;
+  --color-border-dashed: #d8dce8;
+  --color-border-control: #78839b;
+  --color-border-strong: #aeb2be;
+
+  --color-success-foreground: #08723d;
+  --color-success-background: #e2fbed;
+  --color-critical-foreground: #a2222b;
+  --color-critical-background: #ffdfdf;
+  --color-warning-foreground: #7a5300;
+  --color-warning-background: #fef8d0;
+  --color-neutral-foreground: #4d4f56;
+  --color-neutral-background: #f4f7fe;
+  --color-illustration-paper: #f4f7fe;
+
+  /* Legacy semantic aliases */
   --color-accent: var(--primary);
   --color-accent-muted: var(--primary-soft);
   --color-on-accent: #ffffff;
@@ -47,20 +119,21 @@
   --color-error-muted: var(--color-critical-background);
   --color-warning: var(--color-warning-foreground);
   --color-warning-muted: var(--color-warning-background);
-  --color-overlay: rgb(17 17 17 / 32%);
+  --color-overlay: rgb(48 49 53 / 44%);
 
-  /* Category tags: reference pastel tint + high-contrast ink. */
-  --tag-1-bg: #fff4ec;
-  --tag-1-ink: #a64a12;
-  --tag-2-bg: #eaf9f5;
-  --tag-2-ink: #126b58;
-  --tag-3-bg: #fbf5ea;
-  --tag-3-ink: #7d561b;
-  --tag-4-bg: #fff0f6;
-  --tag-4-ink: #a32659;
-  --tag-5-bg: #edf6ff;
-  --tag-5-ink: #1b56a0;
+  /* Pastel category tags matching Bakehouse POS product chips (all WCAG AA >= 5:1) */
+  --tag-1-bg: #e7f2ff;
+  --tag-1-ink: #0054b3;
+  --tag-2-bg: #e6f7f5;
+  --tag-2-ink: #0f6e65;
+  --tag-3-bg: #fcebf3;
+  --tag-3-ink: #a32963;
+  --tag-4-bg: #edf3fa;
+  --tag-4-ink: #2a4b6c;
+  --tag-5-bg: #fef8d0;
+  --tag-5-ink: #7a5300;
 
+  /* Spacing & Type scale (14-16px operational default, tight heading tracking) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -71,48 +144,122 @@
   --space-8: 64px;
   --text-caption: 0.8125rem;
   --text-small: 0.875rem;
-  --text-body: 1rem;
+  --text-body: 0.9375rem;
   --text-title: 1.25rem;
-  --text-heading: clamp(1.5rem, 2vw, 1.75rem);
-  --text-metric: clamp(1.75rem, 3vw, 2.375rem);
+  --text-heading: clamp(1.4375rem, 1.8vw, 1.75rem);
+  --text-metric: clamp(1.625rem, 2.5vw, 2.125rem);
   --text-badge: 0.75rem;
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-semibold: 500;
-  --control-height: 48px;
-  --control-compact-height: 48px;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Controls & radii: phone baseline; tablet/desktop widen in v8-tokens.css */
+  --control-height: 44px;
+  --control-compact-height: 44px;
   --touch-target: 44px;
-  --icon-size: 20px;
+  --icon-size: 18px;
   --icon-stroke: 1.75;
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 22px;
-  --radius-xl: 28px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 999px;
-  --radius-control: var(--radius-full);
-  --radius-thumb: 12px;
+  --radius-pill: 999px;
+  --radius-control: var(--radius-md);
+  --radius-thumb: var(--radius-sm);
   --radius-card: 16px;
-  --radius-panel: 24px;
-  --shadow-card: none;
-  --shadow-control: none;
-  --shadow-navigation: none;
-  --shadow-float:
-    0 12px 32px rgb(17 17 17 / 10%), 0 2px 8px rgb(17 17 17 / 6%);
-  --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--primary);
-  --glass-fill: rgb(255 255 255 / 86%);
-  --glass-fill-strong: rgb(255 255 255 / 94%);
-  --glass-border: rgb(255 255 255 / 76%);
-  --glass-separator: rgb(17 17 17 / 9%);
-  --glass-blur: 22px;
+  --radius-panel: 16px;
+
+  /* Hairline borders carry hierarchy; shadows stay whisper-thin */
+  --shadow-card: 0 1px 2px rgb(25 25 25 / 4%);
+  --shadow-control: 0 1px 2px rgb(25 25 25 / 6%);
+  --shadow-navigation: 0 6px 18px rgb(25 25 25 / 8%), 0 0 0 1px #e6e5e3;
+  --shadow-float: 0 16px 36px rgb(25 25 25 / 12%), 0 2px 6px rgb(25 25 25 / 6%);
+  --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--ring, #195ea7);
+
+  /* Overlay surfaces stay opaque */
+  --glass-fill: #ffffff;
+  --glass-fill-strong: #ffffff;
+  --glass-border: #e6e5e3;
+  --glass-separator: #e6e5e3;
+  --glass-blur: 0px;
+
+  /* The one navigation shell per viewport: solid warm surfaces */
+  --nav-glass-fill: rgb(249 248 247 / 94%);
+  --nav-glass-fill-solid: #f9f8f7;
+  --nav-glass-border: var(--color-border-subtle);
+  --nav-glass-border-solid: #e6e5e3;
+  --nav-glass-blur: 0px;
+  --nav-glass-saturate: 100%;
+  --nav-glass-edge: none;
+  --nav-glass-shadow: 0 10px 28px rgb(25 25 25 / 8%), 0 1px 2px rgb(25 25 25 / 4%);
+
   --motion-fast: 120ms;
   --motion-control: 180ms;
-  --motion-panel: 240ms;
+  --motion-panel: 300ms;
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --green: #1c8370;
+  --v8-ease-spring-fallback: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --v8-ease-spring: linear(
+    0,
+    0.016 0.5%,
+    0.06 1%,
+    0.226 2%,
+    1.116 5.4%,
+    1.375 6.6%,
+    1.527 7.7%,
+    1.565 8.2%,
+    1.585 8.8%,
+    1.581 9.3%,
+    1.559 9.8%,
+    1.458 10.9%,
+    0.937 14.3%,
+    0.784 15.5%,
+    0.693 16.6%,
+    0.67 17.1%,
+    0.657 17.7%,
+    0.671 18.7%,
+    0.729 19.8%,
+    1.042 23.3%,
+    1.13 24.5%,
+    1.182 25.6%,
+    1.201 26.7%,
+    1.192 27.7%,
+    1.156 28.8%,
+    0.977 32.2%,
+    0.925 33.4%,
+    0.894 34.5%,
+    0.882 35.6%,
+    0.887 36.6%,
+    0.907 37.7%,
+    1.045 42.4%,
+    1.069 44.5%,
+    1.059 46.3%,
+    0.979 50.9%,
+    0.96 53.4%,
+    0.966 55.3%,
+    1.013 59.9%,
+    1.024 62.3%,
+    0.986 71.2%,
+    1.008 79.9%,
+    0.995 88.9%,
+    1
+  );
+  /* Accent surface gradients, derived from the Brand Blue brand palette */
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  --gradient-hero: linear-gradient(135deg, #e7f2ff 0%, #ffffff 55%, #f4f7fe 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight-foreground: #ffffff;
+  --gradient-insight-muted: #d9ebff;
+  --gradient-success: linear-gradient(135deg, #e2fbed 0%, #ffffff 82%);
+  --gradient-info: linear-gradient(135deg, #e7f2ff 0%, #ffffff 82%);
+  --gradient-amber: linear-gradient(140deg, #fef8d0 0%, #ffffff 78%);
+
+  --green: var(--color-success-foreground);
   --green-text: var(--color-success-foreground);
   --green-soft: var(--color-success-background);
-  --coral: #fc4a4a;
+  --coral: var(--color-critical-foreground);
   --coral-text: var(--color-critical-foreground);
   --coral-soft: var(--color-critical-background);
   --ink: var(--color-text-primary);

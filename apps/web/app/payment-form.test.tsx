@@ -27,7 +27,7 @@ describe('PaymentForm', () => {
       root.render(
         <PaymentForm
           total={100000}
-          qrisLabel="QRIS Halmit"
+          qrisLabel="QRIS Posmivo"
           qrisUrl="/images/qris.png"
           accounts={[
             {
@@ -111,7 +111,7 @@ describe('PaymentForm', () => {
       root.render(
         <PaymentForm
           total={50000}
-          qrisLabel="QRIS Halmit"
+          qrisLabel="QRIS Posmivo"
           qrisUrl="/images/qris.png"
           hasCash
           hasQris
@@ -134,7 +134,7 @@ describe('PaymentForm', () => {
     )!;
     expect(destination.required).toBe(false);
     expect(destination.value).toBe('');
-    expect(destination.selectedOptions[0]!.text).toBe('QRIS Halmit');
+    expect(destination.selectedOptions[0]!.text).toBe('QRIS Posmivo');
 
     const confirmations = container.querySelectorAll<HTMLInputElement>(
       '.checkRow input[type="checkbox"]',
@@ -219,7 +219,7 @@ describe('PaymentForm', () => {
           paidTotal={0}
           allowSplit
           splitItems={items}
-          qrisLabel="QRIS Halmit"
+          qrisLabel="QRIS Posmivo"
           qrisUrl="/images/qris.png"
           hasCash
           hasQris

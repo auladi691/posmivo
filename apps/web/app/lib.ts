@@ -12,19 +12,50 @@ export function announceAuthChange() {
     localStorage.setItem('pos-auth-event', crypto.randomUUID());
   } catch {}
 }
-const rupiahFormatter = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
-const numberFormatter = new Intl.NumberFormat('id-ID', {
-  maximumFractionDigits: 4,
-});
-const dateFormatter = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Jakarta',
-});
+type PosLocale = 'id' | 'en';
+
+/** Reads the active locale from the document, which the server sets from the cookie. */
+function currentLocale(): PosLocale {
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang;
+    if (lang === 'en' || lang === 'en-US') return 'en';
+  }
+  return 'id';
+}
+
+const formatterCache = new Map<
+  PosLocale,
+  {
+    rupiah: Intl.NumberFormat;
+    number: Intl.NumberFormat;
+    date: Intl.DateTimeFormat;
+  }
+>();
+
+function formattersFor(locale: PosLocale) {
+  let cached = formatterCache.get(locale);
+  if (!cached) {
+    const intl = locale === 'en' ? 'en-US' : 'id-ID';
+    cached = {
+      rupiah: new Intl.NumberFormat(intl, {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+      }),
+      number: new Intl.NumberFormat(intl, {
+        maximumFractionDigits: 4,
+      }),
+      date: new Intl.DateTimeFormat(intl, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Jakarta',
+      }),
+    };
+    formatterCache.set(locale, cached);
+  }
+  return cached;
+}
+
 const todayFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Jakarta',
   year: 'numeric',
@@ -32,9 +63,12 @@ const todayFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-export const rupiah = (n: unknown) => rupiahFormatter.format(Number(n ?? 0));
-export const number = (n: unknown) => numberFormatter.format(Number(n ?? 0));
-export const date = (n: unknown) => dateFormatter.format(new Date(String(n)));
+export const rupiah = (n: unknown) =>
+  formattersFor(currentLocale()).rupiah.format(Number(n ?? 0));
+export const number = (n: unknown) =>
+  formattersFor(currentLocale()).number.format(Number(n ?? 0));
+export const date = (n: unknown) =>
+  formattersFor(currentLocale()).date.format(new Date(String(n)));
 export const today = () => todayFormatter.format(new Date());
 
 const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -83,11 +117,11 @@ export async function api(
   try {
     if (
       typeof window !== 'undefined' &&
-      window.__halmitNative?.offline &&
-      window.__halmitOfflineApi
+      window.__posmivoNative?.offline &&
+      window.__posmivoOfflineApi
     ) {
       nativeResponse = true;
-      const native = await window.__halmitOfflineApi(
+      const native = await window.__posmivoOfflineApi(
         path,
         method,
         body,
@@ -149,7 +183,7 @@ export async function api(
   return data;
 }
 
-export const DEFAULT_PRODUCT_IMAGE = '/images/halmit-logo.png';
+export const DEFAULT_PRODUCT_IMAGE = '/images/posmivo-logo.png';
 
 export function resolveProductImage(
   name?: string,

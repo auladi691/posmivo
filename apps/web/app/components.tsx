@@ -1,5 +1,6 @@
 'use client';
 import {
+  ArrowLeft,
   ChevronDown,
   Eye,
   EyeOff,
@@ -7,8 +8,10 @@ import {
   X,
 } from 'lucide-react';
 import { ActionMenu } from './action-menu';
+import { resolveShellBrandAccent } from './brand-theme';
 import { DatePickerField } from './date-range-picker';
 import { SelectControl } from './select-control';
+import { useIsPhoneViewport } from './mobile-primitives';
 import {
   Children,
   isValidElement,
@@ -18,11 +21,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ReactNode } from 'react';
-import { halmitBrand, isBrandLogoUrl } from '@pos/contracts';
+import type { ReactElement, ReactNode } from 'react';
+import { posmivoBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
 import { Illustration, type IllustrationKind } from './ui-illustration';
 import { keepDialogFocus } from './dialog-focus';
+import { keepControlAboveStickyFooter } from '@/lib/v8/scroll';
 import { useOverlayBack } from '../lib/overlay-back';
 import {
   currencyError,
@@ -418,7 +422,7 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
 export function BrandLogo({
   src,
   name,
-  color = halmitBrand.accentColor,
+  color = posmivoBrand.accentColor,
 }: {
   src?: string;
   name: string;
@@ -426,16 +430,21 @@ export function BrandLogo({
 }) {
   const [failedUrl, setFailedUrl] = useState('');
   const valid = !!src && isBrandLogoUrl(src) && failedUrl !== src;
+  // Aksen legacy toko (hijau/biru/forest) dimigrasi ke ink seperti shell,
+  // agar identitas kedai lama tetap konsisten dengan arah Warm Document.
+  const resolvedColor = resolveShellBrandAccent(color);
   return (
     <span
       className={`brandLogo${valid ? '' : ' brandLogoFallback'}`}
       style={{
-        color: /^#[0-9a-f]{6}$/i.test(color) ? color : halmitBrand.accentColor,
+        color: /^#[0-9a-f]{6}$/i.test(resolvedColor)
+          ? resolvedColor
+          : posmivoBrand.accentColor,
       }}
     >
       {valid ? (
         <img
-          className={src === halmitBrand.logoUrl ? 'halmitLogo' : undefined}
+          className={src === posmivoBrand.logoUrl ? 'posmivoLogo' : undefined}
           src={src}
           alt={`Logo ${name}`}
           width={88}
@@ -462,10 +471,12 @@ export function OutletPicker({
   outlets,
   value,
   onChange,
+  leading,
 }: {
   outlets: { id: string; name: string; code?: string }[];
   value: string;
   onChange: (id: string) => Promise<void>;
+  leading?: ReactNode;
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -502,7 +513,7 @@ export function OutletPicker({
   }
   return (
     <div
-      className="outletPicker"
+      className={leading ? 'outletPicker isWithLogo' : 'outletPicker'}
       ref={root}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -535,7 +546,7 @@ export function OutletPicker({
         }
       }}
     >
-      <span className="outletCaption">Outlet aktif</span>
+      {!leading && <span className="outletCaption">Outlet aktif</span>}
       <button
         ref={trigger}
         type="button"
@@ -553,8 +564,16 @@ export function OutletPicker({
           }
         }}
       >
-        <span>
-          {outlets.find((o) => o.id === value)?.name ?? 'Pilih outlet'}
+        {leading && (
+          <span className="outletTriggerLogo" aria-hidden="true">
+            {leading}
+          </span>
+        )}
+        <span className="outletTriggerCopy">
+          {leading && <span className="outletCaption">Outlet aktif</span>}
+          <span className="outletTriggerValue">
+            {outlets.find((o) => o.id === value)?.name ?? 'Pilih outlet'}
+          </span>
         </span>
         <ChevronDown className="chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -595,21 +614,30 @@ export function OutletPicker({
   );
 }
 export type ModalMobileMode = 'sheet' | 'fullscreen' | 'dialog';
+export type ModalHeaderVariant = 'detail' | 'transaction' | 'focused';
 
 export function Modal({
   title,
+  subtitle,
   children,
   onClose,
   className = '',
   mobileMode = 'sheet',
+  headerVariant,
+  headerAction,
+  backLabel = 'Kembali',
   dismissibleByBackdrop = true,
   locked = false,
 }: {
   title: string;
+  subtitle?: string;
   children: ReactNode;
   onClose: () => void;
   className?: string;
   mobileMode?: ModalMobileMode;
+  headerVariant?: ModalHeaderVariant;
+  headerAction?: ReactNode;
+  backLabel?: string;
   dismissibleByBackdrop?: boolean;
   locked?: boolean;
 }) {
@@ -617,6 +645,11 @@ export function Modal({
   const dragStartY = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
   const titleId = useId();
+  const isPhone = useIsPhoneViewport();
+  const useFullscreenMobileBar = isPhone && mobileMode === 'fullscreen';
+  const resolvedVariant: ModalHeaderVariant =
+    headerVariant ??
+    (className.includes('paymentDialog') ? 'transaction' : 'detail');
   useOverlayBack(true, onClose, locked);
   useEffect(() => {
     const opener =
@@ -627,7 +660,9 @@ export function Modal({
     dialog?.showModal();
     return () => {
       dialog?.close();
-      if (opener?.isConnected) opener.focus();
+      if (opener && opener.isConnected && opener !== document.body) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, []);
   const canSwipeDismiss =
@@ -637,6 +672,7 @@ export function Modal({
       ref={ref}
       className={`modalDialog ${className}`}
       data-mobile-mode={mobileMode}
+      data-header-variant={useFullscreenMobileBar ? resolvedVariant : undefined}
       style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       aria-labelledby={titleId}
       onKeyDown={keepDialogFocus}
@@ -651,7 +687,7 @@ export function Modal({
       }}
     >
       <div
-        className={`modalHeader${canSwipeDismiss ? ' modalSheetDragZone' : ''}`}
+        className={`modalHeader${canSwipeDismiss ? ' modalSheetDragZone' : ''}${useFullscreenMobileBar ? ' isMobileAppBarHeader' : ''}`}
         onPointerDown={(e) => {
           if (
             !canSwipeDismiss ||
@@ -682,20 +718,58 @@ export function Modal({
         {mobileMode === 'sheet' && (
           <div className="modalSheetHandle" aria-hidden="true" />
         )}
-        <div className="modalHeaderRow">
-          <h2 id={titleId}>{title}</h2>
-          <button
-            type="button"
-            className="iconButton"
-            aria-label="Tutup dialog"
-            disabled={locked}
-            onClick={onClose}
-          >
-            <X aria-hidden="true" />
-          </button>
-        </div>
+        {useFullscreenMobileBar ? (
+          <div className={`mtaBarRow isModalVariant is-${resolvedVariant}`}>
+            <div className="mtaStart">
+              <button
+                type="button"
+                className="mtaActionBtn is-surface"
+                aria-label={backLabel}
+                title={backLabel}
+                disabled={locked}
+                onClick={onClose}
+              >
+                <span className="mtaActionIconWrap" aria-hidden="true">
+                  <ArrowLeft size={20} strokeWidth={2.1} />
+                </span>
+              </button>
+              <div className="mtaTitleGroup">
+                <h2 id={titleId} className="mtaTitle">
+                  {title}
+                </h2>
+                {subtitle && <p className="mtaSubtitle">{subtitle}</p>}
+              </div>
+            </div>
+            {headerAction && <div className="mtaTrailing">{headerAction}</div>}
+          </div>
+        ) : (
+          <div className="modalHeaderRow">
+            <h2 id={titleId}>{title}</h2>
+            <button
+              type="button"
+              className="iconButton"
+              aria-label="Tutup dialog"
+              disabled={locked}
+              onClick={onClose}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
-      <div className="modalBody">{children}</div>
+      <div
+        className="modalBody"
+        onFocusCapture={(e) => {
+          if (
+            e.target instanceof HTMLElement &&
+            e.target.matches('input, select, textarea')
+          ) {
+            keepControlAboveStickyFooter(e.target);
+          }
+        }}
+      >
+        {children}
+      </div>
     </dialog>
   );
 }
@@ -726,28 +800,48 @@ function TableActions({
   children: ReactNode;
   context: string;
 }) {
-  function count(nodes: ReactNode): number {
-    let result = 0;
+  /* Pola referensi tabel: 1-2 aksi tampil sebagai pill setara; lebih dari itu
+     aksi terpenting (kelas "primary", atau yang pertama) tetap terlihat dan
+     sisanya masuk menu kebab agar baris mudah dipindai. */
+  function flatten(
+    nodes: ReactNode,
+    acc: ReactElement<{ className?: string; children?: ReactNode }>[],
+  ): ReactElement<{ className?: string; children?: ReactNode }>[] {
     Children.forEach(nodes, (node) => {
-      if (!isValidElement<{ children?: ReactNode }>(node)) return;
-      result +=
-        node.type === 'button' || node.type === 'a'
-          ? 1
-          : count(node.props.children);
+      if (
+        !isValidElement<{ className?: string; children?: ReactNode }>(node)
+      )
+        return;
+      if (node.type === 'button' || node.type === 'a') {
+        acc.push(node);
+        return;
+      }
+      flatten(node.props.children, acc);
     });
-    return result;
+    return acc;
   }
-  return count(children) > 1 ? (
-    <ActionMenu label="Lainnya" context={context}>
-      {children}
-    </ActionMenu>
-  ) : (
-    children
+  const controls = flatten(children, []);
+  if (controls.length <= 2) return children;
+  const primaryIdx = controls.findIndex(
+    (n) =>
+      typeof n.props.className === 'string' &&
+      n.props.className.includes('primary'),
+  );
+  const primary = primaryIdx >= 0 ? controls[primaryIdx] : controls[0];
+  const rest = controls.filter((n) => n !== primary);
+  return (
+    <div className="rowActions tableRowActions">
+      {primary}
+      <ActionMenu label="Lainnya" context={context}>
+        {rest}
+      </ActionMenu>
+    </div>
   );
 }
 export type TableColumn = {
   label: string;
   align?: 'left' | 'right' | 'center';
+  isActions?: boolean;
   render: (row: any) => ReactNode;
 };
 
@@ -820,7 +914,7 @@ export function Table({
                       : undefined;
                 return (
                   <td key={c.label} data-label={c.label} className={alignClass}>
-                    {c.label === 'Tindakan' ? (
+                    {c.isActions || c.label === 'Tindakan' ? (
                       <TableActions
                         context={r.name || r.display_name || r.order_number || ''}
                       >

@@ -1,5 +1,27 @@
 'use client';
-import { Upload } from 'lucide-react';
+import {
+  Download,
+  Plus,
+  Printer,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import {
+  buildDateRangePresets,
+  MobileActiveFilterStrip,
+  MobileBottomSheet,
+  MobileDateFilterGroup,
+  MobileRadioFilterGroup,
+  MobileSearchSheet,
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+  MobileTopAppBarPill,
+  MobileTopBarPortal,
+  useIsPhoneViewport,
+} from './mobile-primitives';
 import { ActionMenu } from './action-menu';
 import { DatePickerField, DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
@@ -15,11 +37,20 @@ import {
   Switch,
   Table,
 } from './components';
-import { brandTheme, accentPresets, applyBrandTheme } from './brand-theme';
+import {
+  APPEARANCE_CUSTOMIZATION_ENABLED,
+  brandTheme,
+  accentPresets,
+  applyBrandTheme,
+  resolveShellBrandAccent,
+} from './brand-theme';
+import { useOptionalTheme } from '../lib/v8/theme';
+import { useOptionalI18n } from '../lib/v8/i18n';
+import { LocaleSwitcher, ThemeSwitcher } from '../components/v8';
 
 const accentSwatches = accentPresets;
 import {
-  halmitBrand,
+  posmivoBrand,
   maxTableCount,
   printerStations,
   printTargetLabels,
@@ -117,6 +148,10 @@ const currencyValue = (value: unknown) => {
 };
 
 export function Reports() {
+  const { notificationsControl } = useApp();
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const isPhone = useIsPhoneViewport();
   const [applied, setApplied] = useState({
     from: today(),
     to: today(),
@@ -125,6 +160,26 @@ export function Reports() {
   const [view, setView] = useState<
     'summary' | 'products' | 'transactions' | 'inventory'
   >('summary');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [draftRange, setDraftRange] = useState({
+    from: today(),
+    to: today(),
+  });
+  const [draftMethod, setDraftMethod] = useState('');
+  const reportMethodLabels: Record<string, string> = {
+    '': 'Semua pembayaran',
+    cash: 'Tunai',
+    qris_static: 'QRIS',
+    edc: 'EDC',
+    gofood: 'GoFood',
+    grabfood: 'GrabFood',
+  };
+  const formatPeriodLabel = () => {
+    const t = today();
+    if (applied.from === t && applied.to === t) return 'Hari ini';
+    if (applied.from === applied.to) return applied.from;
+    return `${applied.from} s.d. ${applied.to}`;
+  };
 
   const recentRangeForDays = (days: number) => {
     const end = new Date(`${today()}T00:00:00Z`);
@@ -174,59 +229,173 @@ export function Reports() {
   const { data, error } = useData(`/reports?${query}`);
   return (
     <>
-      <section className="reportControlPanel" aria-label="Filter laporan">
-        <div className="reportFilterGroup">
-          <span className="reportFilterLabel">Periode laporan</span>
-          <div className="reportFilterRow">
-            {renderPresetButtons()}
-            <DateRangePicker
-              from={applied.from}
-              to={applied.to}
-              maxDate={today()}
-              maxSpanDays={366}
-              label="Pilih tanggal laporan"
-              onApply={({ from, to }) =>
-                setApplied((prev) => ({ ...prev, from, to }))
-              }
-            />
-          </div>
-        </div>
-        <label className="reportMethodField">
-          <span className="reportFilterLabel">Metode pada tagihan</span>
-          <SelectControl
-            aria-label="Filter metode pembayaran"
-            value={applied.method}
-            onChange={(e) =>
-              setApplied((prev) => ({ ...prev, method: e.target.value }))
+      {isPhone ? (
+        <MobileTopBarPortal active>
+          <MobileTopAppBar
+            variant="main"
+            title={tx('shell.navReports', 'Laporan')}
+            subtitle={
+              applied.method
+                ? `${formatPeriodLabel()} · ${reportMethodLabels[applied.method] ?? applied.method}`
+                : formatPeriodLabel()
             }
-          >
-            <option value="">Semua pembayaran</option>
-            <option value="cash">Tunai</option>
-            <option value="qris_static">QRIS</option>
-            <option value="edc">EDC</option>
-            <option value="gofood">GoFood</option>
-            <option value="grabfood">GrabFood</option>
-          </SelectControl>
-        </label>
-        <div className="reportActions headingActions">
-          <ActionMenu label="Unduh data">
-            <a role="menuitem" href={`/api/reports?${query}&format=csv`}>
-              Unduh CSV
-            </a>
-            <a role="menuitem" href={`/api/reports?${query}&format=xlsx`}>
-              Unduh Excel
-            </a>
-          </ActionMenu>
-          <button
-            type="button"
-            className="primary printReportBtn"
-            onClick={() => window.print()}
-          >
-            Cetak / PDF
-          </button>
-        </div>
-      </section>
+            trailing={
+              <>
+                {notificationsControl}
+                <MobileTopAppBarAction
+                  icon={
+                    <SlidersHorizontal
+                      size={18}
+                      strokeWidth={2.1}
+                      aria-hidden="true"
+                    />
+                  }
+                  label="Filter periode & metode pembayaran"
+                  badgeCount={applied.method ? 1 : 0}
+                  active={Boolean(applied.method)}
+                  onClick={() => {
+                    setDraftRange({ from: applied.from, to: applied.to });
+                    setDraftMethod(applied.method);
+                    setFilterSheetOpen(true);
+                  }}
+                />
+                <ActionMenu
+                  label="Unduh data"
+                  iconOnly
+                  icon={
+                    <Download
+                      size={18}
+                      strokeWidth={2.1}
+                      aria-hidden="true"
+                    />
+                  }
+                  triggerClassName="mtaActionBtn"
+                >
+                  <a role="menuitem" href={`/api/reports?${query}&format=csv`}>
+                    Unduh CSV
+                  </a>
+                  <a role="menuitem" href={`/api/reports?${query}&format=xlsx`}>
+                    Unduh Excel
+                  </a>
+                </ActionMenu>
+                <MobileTopAppBarAction
+                  icon={
+                    <Printer size={18} strokeWidth={2.1} aria-hidden="true" />
+                  }
+                  label="Cetak atau simpan PDF laporan"
+                  onClick={() => window.print()}
+                />
+              </>
+            }
+            secondaryContent={
+              data ? (
+                <div
+                  className="tabs statusFilter reportViewTabs mtaSubTabs"
+                  role="group"
+                  aria-label="Bagian laporan"
+                >
+                  {[
+                    ['summary', 'Ringkasan'],
+                    ['products', 'Menu terjual'],
+                    ['inventory', 'Bahan baku'],
+                    ['transactions', 'Transaksi'],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={view === key}
+                      className={view === key ? 'selected' : ''}
+                      onClick={() =>
+                        setView(
+                          key as
+                            | 'summary'
+                            | 'products'
+                            | 'transactions'
+                            | 'inventory',
+                        )
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : undefined
+            }
+          />
+        </MobileTopBarPortal>
+      ) : (
+        <section className="reportControlPanel" aria-label="Filter laporan">
+          <div className="reportFilterGroup">
+            <span className="reportFilterLabel">Periode laporan</span>
+            <div className="reportFilterRow">
+              <DateRangePicker
+                singleTrigger
+                presets={[
+                  { days: 1, label: 'Hari ini' },
+                  { days: 7, label: '7 hari' },
+                  { days: 30, label: '30 hari' },
+                ].map((preset) => {
+                  const range = recentRangeForDays(preset.days);
+                  return {
+                    label: preset.label,
+                    selected:
+                      applied.from === range.from && applied.to === range.to,
+                    onSelect: () => chooseRecentDays(preset.days),
+                  };
+                })}
+                from={applied.from}
+                to={applied.to}
+                maxDate={today()}
+                maxSpanDays={366}
+                label="Pilih tanggal laporan"
+                onApply={({ from, to }) =>
+                  setApplied((prev) => ({ ...prev, from, to }))
+                }
+              />
+            </div>
+          </div>
+          <label className="reportMethodField">
+            <span className="reportFilterLabel">Metode pada tagihan</span>
+            <SelectControl
+              aria-label="Filter metode pembayaran"
+              value={applied.method}
+              onChange={(e) =>
+                setApplied((prev) => ({ ...prev, method: e.target.value }))
+              }
+            >
+              <option value="">Semua pembayaran</option>
+              <option value="cash">Tunai</option>
+              <option value="qris_static">QRIS</option>
+              <option value="edc">EDC</option>
+              <option value="gofood">GoFood</option>
+              <option value="grabfood">GrabFood</option>
+            </SelectControl>
+          </label>
+          <div className="reportActions headingActions">
+            <ActionMenu label="Unduh data">
+              <a role="menuitem" href={`/api/reports?${query}&format=csv`}>
+                Unduh CSV
+              </a>
+              <a role="menuitem" href={`/api/reports?${query}&format=xlsx`}>
+                Unduh Excel
+              </a>
+            </ActionMenu>
+            <button
+              type="button"
+              className="primary printReportBtn"
+              onClick={() => window.print()}
+            >
+              Cetak / PDF
+            </button>
+          </div>
+        </section>
+      )}
       <ErrorLine error={error} />
+      {!data && !error && (
+        <p className="muted" role="status">
+          Memuat laporan…
+        </p>
+      )}
       {applied.method && (
         <p className="footnote">
           Nilai penjualan mencakup seluruh tagihan yang memakai metode ini.
@@ -235,31 +404,43 @@ export function Reports() {
       )}
       {data && (
         <>
-          <div className="metrics reportKpiGrid">
+          <div className="metrics reportKpiGrid reportKpiGrid4">
             <SummaryCard
               title="Penjualan lunas"
               icon="revenue"
-              prefix="Rp"
               value={currencyValue(data.totals.revenue)}
+              unit="IDR"
               detail={`${number(data.totals.orders)} pesanan · termasuk pajak & layanan`}
+            />
+            <SummaryCard
+              title="Produk terjual"
+              icon="orders"
+              value={number(
+                (data.products ?? []).reduce(
+                  (sumQty: number, item: Row) => sumQty + Number(item.quantity ?? 0),
+                  0,
+                ),
+              )}
+              unit="Porsi"
+              detail={`${number((data.products ?? []).length)} jenis menu terjual`}
             />
             <SummaryCard
               title="Penjualan bersih"
               icon="net"
-              prefix="Rp"
               value={currencyValue(data.totals.net)}
+              unit="IDR"
               detail="Omzet setelah diskon, sebelum pajak & layanan"
             />
             <SummaryCard
-              title="Laba kotor penjualan"
+              title="Laba kotor"
               icon="profit"
-              prefix="Rp"
               value={currencyValue(data.totals.grossProfit)}
+              unit="IDR"
               detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
           <div
-            className="tabs statusFilter reportViewTabs"
+            className="tabs statusFilter reportViewTabs desktopTabletReportTabs"
             role="group"
             aria-label="Bagian laporan"
           >
@@ -317,12 +498,46 @@ export function Reports() {
                   <small>Tidak dihitung ke penjualan lunas</small>
                 </div>
               </section>
-              <ReportTrendSection
-                rows={data.rows ?? []}
-                from={applied.from}
-                to={applied.to}
-                timezone={data.timezone || 'Asia/Jakarta'}
-              />
+              <div className="reportSplitGrid">
+                <ReportTrendSection
+                  rows={data.rows ?? []}
+                  from={applied.from}
+                  to={applied.to}
+                  timezone={data.timezone || 'Asia/Jakarta'}
+                />
+                <section className="reportSection reportTopProductsCard">
+                  <div className="sectionTitle">
+                    <div>
+                      <h2>Produk Unggulan</h2>
+                      <p className="muted">Menu paling banyak terjual di periode ini.</p>
+                    </div>
+                  </div>
+                  <div className="reportFavHeader" aria-hidden="true">
+                    <span className="thPill">#</span>
+                    <span className="thPill">Nama Menu</span>
+                    <span className="thPill">Terjual</span>
+                  </div>
+                  {(data.products ?? []).length > 0 ? (
+                    <ol className="reportFavList">
+                      {(data.products ?? []).slice(0, 5).map((item: Row, idx: number) => (
+                        <li key={`${item.name}-${idx}`} className="reportFavRow">
+                          <span className="reportFavRank">{idx + 1}</span>
+                          <div className="reportFavName">
+                            <strong>{item.name}</strong>
+                            <small>{rupiah(item.total)}</small>
+                          </div>
+                          <span className="reportFavQty">
+                            <strong>{number(Number(item.quantity))}</strong>
+                            <small> porsi</small>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="muted">Belum ada menu terjual pada periode ini.</p>
+                  )}
+                </section>
+              </div>
               <div className="reportGrid">
                 <section className="reportSection paymentBreakdown">
                   <div className="sectionTitle">
@@ -547,17 +762,93 @@ export function Reports() {
           </p>
         </>
       )}
+      {isPhone && (
+        <MobileBottomSheet
+          open={filterSheetOpen}
+          onClose={() => setFilterSheetOpen(false)}
+          title="Filter Laporan"
+          subtitle="Pilih rentang tanggal dan metode pembayaran"
+          footer={
+            <>
+              <button
+                type="button"
+                className="mbsBtnSecondary"
+                disabled={
+                  draftRange.from === today() &&
+                  draftRange.to === today() &&
+                  !draftMethod
+                }
+                onClick={() => {
+                  const t = today();
+                  setDraftRange({ from: t, to: t });
+                  setDraftMethod('');
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className="mbsBtnPrimary"
+                onClick={() => {
+                  const t = today();
+                  setApplied({
+                    from: draftRange.from || t,
+                    to: draftRange.to || draftRange.from || t,
+                    method: draftMethod,
+                  });
+                  setFilterSheetOpen(false);
+                }}
+              >
+                Terapkan
+              </button>
+            </>
+          }
+        >
+          <MobileDateFilterGroup
+            title="Periode laporan"
+            from={draftRange.from}
+            to={draftRange.to}
+            maxDate={today()}
+            presets={buildDateRangePresets(today(), { includeToday: true })}
+            onChange={setDraftRange}
+          />
+          <MobileRadioFilterGroup
+            title="Metode pembayaran"
+            name="report-method"
+            value={draftMethod}
+            onChange={setDraftMethod}
+            options={[
+              { value: '', label: 'Semua pembayaran' },
+              { value: 'cash', label: 'Tunai' },
+              { value: 'qris_static', label: 'QRIS' },
+              { value: 'edc', label: 'EDC' },
+              { value: 'gofood', label: 'GoFood' },
+              { value: 'grabfood', label: 'GrabFood' },
+            ]}
+          />
+        </MobileBottomSheet>
+      )}
     </>
   );
 }
 export function Team() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/team');
-  const { me, refresh, changed, can } = useApp();
+  const { me, refresh, changed, can, notificationsControl } = useApp();
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
     [search, setSearch] = useState(''),
-    [roleFilter, setRoleFilter] = useState('all');
+    [roleFilter, setRoleFilter] = useState('all'),
+    [sortBy, setSortBy] = useState<'default' | 'name_asc' | 'role'>('default'),
+    [searchSheetOpen, setSearchSheetOpen] = useState(false),
+    [filterSheetOpen, setFilterSheetOpen] = useState(false),
+    [draftRole, setDraftRole] = useState('all'),
+    [draftSortBy, setDraftSortBy] = useState<'default' | 'name_asc' | 'role'>(
+      'default',
+    );
   const done = async () => {
     setModal('');
     setSelected(null);
@@ -582,7 +873,23 @@ export function Team() {
       .toLowerCase();
     return text.includes(q);
   });
-  const isFiltered = roleFilter !== 'all' || Boolean(q);
+  const visibleUsers =
+    sortBy === 'default'
+      ? filteredUsers
+      : [...filteredUsers].sort((a, b) => {
+          if (sortBy === 'name_asc') {
+            return String(a.display_name ?? '').localeCompare(
+              String(b.display_name ?? ''),
+              'id',
+            );
+          }
+          return String(roleLabels[a.role] ?? a.role).localeCompare(
+            String(roleLabels[b.role] ?? b.role),
+            'id',
+          );
+        });
+  const isFiltered =
+    roleFilter !== 'all' || Boolean(q) || sortBy !== 'default';
   const createButton = (
     <button
       type="button"
@@ -592,54 +899,281 @@ export function Team() {
       Tambah anggota
     </button>
   );
+  const activeMembersCount = users.filter((u) => u.active).length;
+  const readyPinsCount = users.filter((u) => u.has_pin).length;
+  const missingPinsCount = users.filter((u) => u.active && !u.has_pin).length;
+  const teamSortLabels: Record<string, string> = {
+    default: 'Urutan bawaan',
+    name_asc: 'Nama A–Z',
+    role: 'Peran',
+  };
+  const userInitials = (name: string) =>
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('') || 'U';
   return (
     <>
       <ErrorLine error={error} />
-      <div className="catalogControlBar">
-        <div className="catalogLeftControls">
-          <label className="catalogStatusFilter">
-            <span className="srOnly">Filter peran anggota</span>
-            <SelectControl
-              aria-label="Filter peran anggota"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-            >
-              <option value="all">Semua peran</option>
-              {Object.entries(roleLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectControl>
-          </label>
-          <span className="catalogCountPill" aria-live="polite">
-            {filteredUsers.length} anggota
-          </span>
-        </div>
-        <div className="catalogToolbarActions">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari anggota tim"
-            placeholder="Cari nama atau email…"
+      {isPhone ? (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navTeam', 'Tim & akses')}
+              subtitle={`${users.length} anggota`}
+              trailing={
+                <>
+                  {notificationsControl}
+                  {can('users.manage') && (
+                    <MobileTopAppBarPill
+                      icon={
+                        <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
+                      }
+                      label="Anggota"
+                      onClick={() => setModal('create')}
+                    />
+                  )}
+                </>
+              }
+              secondaryContent={
+                <div className="mtaSecondaryToolRow">
+                  <button
+                    type="button"
+                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+                    onClick={() => setSearchSheetOpen(true)}
+                  >
+                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                    <span>
+                      {search.trim()
+                        ? `Cari: ${search.trim()}`
+                        : 'Cari nama atau email tim…'}
+                    </span>
+                  </button>
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter peran & urutan tim"
+                    badgeCount={
+                      (roleFilter !== 'all' ? 1 : 0) +
+                      (sortBy !== 'default' ? 1 : 0)
+                    }
+                    active={roleFilter !== 'all' || sortBy !== 'default'}
+                    onClick={() => {
+                      setDraftRole(roleFilter);
+                      setDraftSortBy(sortBy);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                </div>
+              }
+            />
+          </MobileTopBarPortal>
+          <div className="mobileCompactStrip" role="group" aria-label="Ringkasan anggota tim">
+            <div className="mobileStatChip isActive">
+              <span>Total</span>
+              <strong>{number(users.length)}</strong>
+            </div>
+            <div className="mobileStatChip isOk">
+              <span>Aktif</span>
+              <strong>{number(activeMembersCount)}</strong>
+            </div>
+            <div className="mobileStatChip">
+              <span>PIN siap / atur</span>
+              <strong>
+                {number(readyPinsCount)} / {number(missingPinsCount)}
+              </strong>
+            </div>
+          </div>
+          <MobileActiveFilterStrip
+            searchValue={search}
+            onClearSearch={() => setSearch('')}
+            summaries={[
+              ...(roleFilter !== 'all'
+                ? [
+                    {
+                      id: 'role',
+                      label: roleLabels[roleFilter] ?? roleFilter,
+                      onRemove: () => setRoleFilter('all'),
+                    },
+                  ]
+                : []),
+              ...(sortBy !== 'default'
+                ? [
+                    {
+                      id: 'sort',
+                      label: teamSortLabels[sortBy] ?? sortBy,
+                      onRemove: () => setSortBy('default'),
+                    },
+                  ]
+                : []),
+            ]}
+            onResetAll={() => {
+              setRoleFilter('all');
+              setSortBy('default');
+              setSearch('');
+            }}
           />
-          {isFiltered && (
-            <button
-              type="button"
-              className="toolbarResetBtn"
-              onClick={() => {
-                setRoleFilter('all');
-                setSearch('');
-              }}
-            >
-              Reset
-            </button>
-          )}
-          <div className="headingActions">{createButton}</div>
+        </>
+      ) : (
+        <>
+          <section className="rexoraMetricStrip isCompact3" aria-label="Ringkasan anggota tim">
+            <div className="rexoraMetricTile isStatic">
+              <span>Total anggota</span>
+              <strong>{number(users.length)}</strong>
+            </div>
+            <div className="rexoraMetricTile isStatic isSuccess">
+              <span>Akun aktif</span>
+              <strong>{number(activeMembersCount)}</strong>
+            </div>
+            <div className="rexoraMetricTile isStatic isInfo">
+              <span>PIN siap / perlu atur</span>
+              <strong>
+                {number(readyPinsCount)} / {number(missingPinsCount)}
+              </strong>
+            </div>
+          </section>
+          <div className="catalogControlBar">
+            <div className="catalogLeftControls">
+              <label className="catalogStatusFilter">
+                <span className="srOnly">Filter peran anggota</span>
+                <SelectControl
+                  aria-label="Filter peran anggota"
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                >
+                  <option value="all">Semua peran</option>
+                  {Object.entries(roleLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </SelectControl>
+              </label>
+              <span className="catalogCountPill" aria-live="polite">
+                {visibleUsers.length} anggota
+              </span>
+            </div>
+            <div className="catalogToolbarActions">
+              <ExpandableSearch
+                value={search}
+                onChange={setSearch}
+                label="Cari anggota tim"
+                placeholder="Cari nama atau email…"
+              />
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="toolbarResetBtn"
+                  onClick={() => {
+                    setRoleFilter('all');
+                    setSortBy('default');
+                    setSearch('');
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+              <div className="headingActions">{createButton}</div>
+            </div>
+          </div>
+        </>
+      )}
+      {isPhone && data && visibleUsers.length > 0 ? (
+        <div className="mobileConsumerCards" role="region" aria-label="Daftar anggota tim">
+          {visibleUsers.map((u) => {
+            const outletText = u.outlet_id
+              ? (me.outlets.find((o: Row) => o.id === u.outlet_id)?.name ??
+                'Outlet terpilih')
+              : 'Semua outlet';
+            return (
+              <article className="mobileConsumerCard" key={u.id}>
+                <div className="mobileCardTopRow">
+                  <div className="mobileCardMediaRow">
+                    <span className="mobileCardAvatar" aria-hidden="true">
+                      {userInitials(String(u.display_name ?? ''))}
+                    </span>
+                    <div className="mobileCardMain">
+                      <strong className="mobileCardTitle">{u.display_name}</strong>
+                      <span className="mobileCardSub">
+                        {u.email} · {outletText}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mobileCardFooterRow">
+                  <div className="mobileCardBadges">
+                    <span className="badge neutral">
+                      {roleLabels[u.role] ?? u.role}
+                    </span>
+                    <span className={`badge ${u.active ? 'paid' : 'voided'}`}>
+                      {u.active ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                    <span className="badge">
+                      PIN: {u.has_pin ? 'Siap' : 'Belum diatur'}
+                    </span>
+                  </div>
+                  <div className="mobileCardActionRow">
+                    {me.user.role === 'owner' && u.active && (
+                      <button
+                        type="button"
+                        className="actionBtn"
+                        onClick={() => {
+                          setSelected(u);
+                          setModal('pin');
+                        }}
+                      >
+                        {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="actionBtn"
+                      onClick={() => {
+                        setSelected(u);
+                        setModal('edit');
+                      }}
+                    >
+                      {u.user_id === me.user.sub ? 'Ubah profil' : 'Ubah akses'}
+                    </button>
+                    {u.user_id !== me.user.sub && me.user.role === 'owner' && (
+                      <button
+                        type="button"
+                        className="actionBtn danger"
+                        onClick={() =>
+                          confirm({
+                            title: `Hapus akses ${u.display_name}?`,
+                            description:
+                              'Akun ini tidak dapat masuk lagi ke sistem, sedangkan riwayat transaksinya tetap tersimpan.',
+                            actionLabel: 'Hapus akses',
+                            successMessage:
+                              'Akses anggota tim berhasil dihapus.',
+                            action: async () => {
+                              await api(`/team/${u.id}`, 'DELETE');
+                              changed();
+                            },
+                          })
+                        }
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </div>
-      <Table
-        rows={filteredUsers}
+      ) : (
+        <Table
+          rows={visibleUsers}
         loading={!data && !error}
         illustration={isFiltered ? 'search' : 'welcome'}
         empty={
@@ -735,6 +1269,7 @@ export function Team() {
           },
         ]}
       />
+      )}
       <h2 className="spaced teamSectionHeading">Izin per peran</h2>
       <Table
         rows={data?.roles ?? []}
@@ -775,6 +1310,8 @@ export function Team() {
       {(modal === 'create' || modal === 'edit') && (
         <Modal
           mobileMode="fullscreen"
+          headerVariant="focused"
+          subtitle="Atur profil, peran akses, outlet penugasan, dan keamanan akun"
           dismissibleByBackdrop={false}
           title={
             modal === 'create'
@@ -899,6 +1436,118 @@ export function Team() {
             ))}
           </Form>
         </Modal>
+      )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="team"
+            label="Cari anggota tim"
+            placeholder="Ketik nama, peran, atau email…"
+            suggestions={['Owner', 'Manajer', 'Kasir', 'Staf dapur', 'Pelayan']}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && visibleUsers.length === 0
+                ? 'Anggota tim tidak ditemukan.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${visibleUsers.length} anggota cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          >
+            <div className="mobileSearchResultList">
+              {visibleUsers.slice(0, 8).map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  className="mobileSearchResultItem"
+                  onClick={() => {
+                    setSearchSheetOpen(false);
+                    if (can('users.manage') || u.user_id === me.user.sub) {
+                      setSelected(u);
+                      setModal('edit');
+                    }
+                  }}
+                >
+                  <div>
+                    <strong>{u.display_name}</strong>
+                    <small>
+                      {roleLabels[u.role] ?? u.role} · {u.email}
+                    </small>
+                  </div>
+                  <span className="mobileSearchResultAmount">
+                    {u.active ? 'Aktif' : 'Nonaktif'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </MobileSearchSheet>
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter & Urutkan Tim"
+            subtitle="Pilih peran anggota dan urutan tampil"
+            footer={
+            <>
+              <button
+                type="button"
+                className="mbsBtnSecondary"
+                disabled={draftRole === 'all' && draftSortBy === 'default'}
+                onClick={() => {
+                  setDraftRole('all');
+                  setDraftSortBy('default');
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className="mbsBtnPrimary"
+                onClick={() => {
+                  setRoleFilter(draftRole);
+                  setSortBy(draftSortBy);
+                  setFilterSheetOpen(false);
+                }}
+              >
+                Terapkan
+              </button>
+            </>
+          }
+        >
+          <MobileRadioFilterGroup
+            title="Peran anggota"
+            name="team-role"
+            value={draftRole}
+            onChange={setDraftRole}
+            options={[
+              { value: 'all', label: `Semua peran (${users.length})` },
+              ...Object.entries(roleLabels).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
+          <MobileRadioFilterGroup
+            title="Urutkan anggota"
+            name="team-sort"
+            value={draftSortBy}
+            onChange={(next) =>
+              setDraftSortBy(next as 'default' | 'name_asc' | 'role')
+            }
+            options={[
+              { value: 'default', label: 'Urutan bawaan' },
+              { value: 'name_asc', label: 'Nama (A–Z)' },
+              { value: 'role', label: 'Berdasarkan peran' },
+            ]}
+          />
+        </MobileBottomSheet>
+        </>
       )}
     </>
   );
@@ -2066,6 +2715,8 @@ function ReceiptTemplateEditor({
             <img
               src={logoUrl}
               alt="Logo pratinjau"
+              width={52}
+              height={52}
               className="receiptMockLogo"
             />
           )}
@@ -2290,7 +2941,21 @@ export function Settings() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
-  const { me, refresh, changed, can } = useApp();
+  const {
+    me,
+    refresh,
+    changed,
+    can,
+    online,
+    offlineQueue,
+    openConnectionInfo,
+    notificationsControl,
+  } = useApp();
+  const theme = useOptionalTheme();
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const resolvedTheme = theme?.resolvedTheme ?? 'light';
+  const isPhone = useIsPhoneViewport();
   const catalog = useData(
     can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
   );
@@ -2319,9 +2984,12 @@ export function Settings() {
 
   useEffect(() => {
     return () => {
-      applyBrandTheme(data?.settings?.accentColor);
+      applyBrandTheme(
+        resolveShellBrandAccent(data?.settings?.accentColor),
+        resolvedTheme,
+      );
     };
-  }, [data?.settings?.accentColor]);
+  }, [data?.settings?.accentColor, resolvedTheme]);
 
   async function handleLogoFileChange(file: File) {
     setLogoUploadError('');
@@ -2376,8 +3044,87 @@ export function Settings() {
     changed();
     notify('Pengaturan kedaimu berhasil disimpan.');
   }
+  const settingsTabItems: readonly [
+    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
+    string,
+  ][] = [
+    ['identitas', 'Profil & Identitas'],
+    ['struk', 'Template Struk & Printer'],
+    ['pembayaran', 'Pembayaran, Pajak & Diskon'],
+    ['fitur', 'Fitur Operasional'],
+    ['outlet', 'Outlet & Perangkat'],
+  ];
+  const settingsTabShortLabels: Record<
+    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
+    string
+  > = {
+    identitas: 'Profil & identitas kedai',
+    struk: 'Template struk & printer',
+    pembayaran: 'Pembayaran, pajak & diskon',
+    fitur: 'Fitur operasional aktif',
+    outlet: 'Daftar outlet & perangkat',
+  };
   return (
     <>
+      {isPhone && (
+        <MobileTopBarPortal active>
+          <MobileTopAppBar
+            variant="main"
+            title={tx('shell.navSettings', 'Pengaturan')}
+            subtitle={settingsTabShortLabels[settingsTab]}
+            trailing={
+              <>
+                <MobileTopAppBarAction
+                  icon={
+                    online ? (
+                      <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
+                    ) : (
+                      <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
+                    )
+                  }
+                  label={
+                    online
+                      ? 'Koneksi dan status perangkat'
+                      : 'Sedang offline'
+                  }
+                  badgeCount={offlineQueue.total}
+                  statusDot={online ? 'online' : 'offline'}
+                  onClick={openConnectionInfo}
+                />
+                {notificationsControl}
+                {data && settingsTab !== 'fitur' && settingsTab !== 'outlet' && (
+                  <MobileTopAppBarPill
+                    label="Simpan"
+                    type="submit"
+                    form="settings-main-form"
+                  />
+                )}
+              </>
+            }
+            secondaryContent={
+              data ? (
+                <div
+                  className="tabs settingsNavTabs mtaSubTabs"
+                  role="group"
+                  aria-label="Kategori pengaturan kedai"
+                >
+                  {settingsTabItems.map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={settingsTab === key}
+                      className={settingsTab === key ? 'selected' : ''}
+                      onClick={() => setSettingsTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : undefined
+            }
+          />
+        </MobileTopBarPortal>
+      )}
       <ErrorLine error={error || message} />
       {!data && !error && <p role="status">Memuat pengaturan kedai…</p>}
       {error && (
@@ -2386,19 +3133,11 @@ export function Settings() {
       {data && (
         <>
           <div
-            className="tabs settingsNavTabs"
+            className="tabs settingsNavTabs desktopTabletSettingsTabs"
             role="group"
             aria-label="Kategori pengaturan kedai"
           >
-            {(
-              [
-                ['identitas', 'Profil & Identitas'],
-                ['struk', 'Template Struk & Printer'],
-                ['pembayaran', 'Pembayaran, Pajak & Diskon'],
-                ['fitur', 'Fitur Operasional'],
-                ['outlet', 'Outlet & Perangkat'],
-              ] as const
-            ).map(([key, label]) => (
+            {settingsTabItems.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -2428,6 +3167,7 @@ export function Settings() {
             }}
           >
             <Form
+              id="settings-main-form"
               successMessage={null}
               label="Simpan pengaturan kedai"
               submit={async (d) => {
@@ -2450,6 +3190,9 @@ export function Settings() {
                   );
                 await api('/settings', 'PUT', {
                   ...d,
+                  accentColor: APPEARANCE_CUSTOMIZATION_ENABLED
+                    ? d.accentColor
+                    : data.settings.accentColor,
                   qrisImageUrl,
                   paymentAccounts: JSON.parse(
                     String(d.paymentAccounts || '[]'),
@@ -2523,11 +3266,37 @@ export function Settings() {
                     required={false}
                     pattern="https://.*"
                   />
+                  <div className="mt-4 flex flex-col gap-3 border-t border-[var(--color-border-subtle)] pt-4">
+                    {APPEARANCE_CUSTOMIZATION_ENABLED && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                            {tx('shell.settingsThemeTitle', 'Tema tampilan perangkat ini')}
+                          </strong>
+                          <small className="text-xs text-[var(--color-text-secondary)]">
+                            {tx('shell.settingsThemeHint', 'Ikuti sistem, mode terang, atau mode gelap nyaman mata.')}
+                          </small>
+                        </div>
+                        <ThemeSwitcher />
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                          {tx('shell.settingsLocaleTitle', 'Bahasa antarmuka')}
+                        </strong>
+                        <small className="text-xs text-[var(--color-text-secondary)]">
+                          {tx('shell.settingsLocaleHint', 'Disimpan di perangkat tanpa memengaruhi data transaksi.')}
+                        </small>
+                      </div>
+                      <LocaleSwitcher />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
-                    <h3>Logo & warna identitas</h3>
+                    <h3>{APPEARANCE_CUSTOMIZATION_ENABLED ? 'Logo & warna identitas' : 'Logo kedai'}</h3>
                     <p>
                       Tampil di halaman masuk, navigasi samping, dan kepala
                       struk.
@@ -2537,7 +3306,10 @@ export function Settings() {
                     className="brandPreview"
                     style={
                       brandTheme(
-                        colorDraft ?? data.settings.accentColor,
+                        resolveShellBrandAccent(
+                          colorDraft ?? data.settings.accentColor,
+                        ),
+                        resolvedTheme,
                       ) as React.CSSProperties
                     }
                   >
@@ -2552,7 +3324,9 @@ export function Settings() {
                         Pratinjau identitas. Simpan untuk menerapkan.
                       </small>
                     </span>
-                    <span className="brandActionPreview">Aksi utama</span>
+                    <span className="brandActionPreview" aria-hidden="true">
+                      Contoh tombol
+                    </span>
                   </div>
                   <div className="field">
                     <span>Logo kedai</span>
@@ -2586,7 +3360,7 @@ export function Settings() {
                           <div className="logoControlInner" aria-live="polite">
                             <div className="qrisPreviewContent">
                               <strong>
-                                {currentLogo === halmitBrand.logoUrl
+                                {currentLogo === posmivoBrand.logoUrl
                                   ? 'Logo bawaan kedai'
                                   : currentLogo
                                     ? 'Logo kustom kedai'
@@ -2613,13 +3387,13 @@ export function Settings() {
                                       ? 'Unggah logo baru'
                                       : 'Unggah berkas logo'}
                                 </button>
-                                {currentLogo !== halmitBrand.logoUrl && (
+                                {currentLogo !== posmivoBrand.logoUrl && (
                                   <button
                                     type="button"
                                     className="button"
                                     disabled={logoUploading}
                                     onClick={() => {
-                                      setLogoDraft(halmitBrand.logoUrl);
+                                      setLogoDraft(posmivoBrand.logoUrl);
                                       setLogoStatusNote(
                                         'Logo bawaan dipilih.',
                                       );
@@ -2657,63 +3431,67 @@ export function Settings() {
                       </small>
                     )}
                   </div>
-                  <div className="field">
-                    <span>Warna identitas cepat</span>
-                    <div
-                      className="accentSwatches"
-                      role="group"
-                      aria-label="Warna identitas cepat"
-                    >
-                      {accentSwatches.map(({ hex, name }) => {
-                        const active =
-                          (colorDraft ?? data.settings.accentColor ?? '')
-                            .toLowerCase() === hex;
-                        return (
-                          <button
-                            key={hex}
-                            type="button"
-                            className={`accentSwatch${active ? ' selected' : ''}`}
-                            style={{ background: hex }}
-                            aria-label={name}
-                            aria-pressed={active}
-                            onClick={() => {
-                              setColorDraft(hex);
-                              applyBrandTheme(hex);
-                              const input =
-                                document.querySelector<HTMLInputElement>(
-                                  'input[name="accentColor"]',
-                                );
-                              if (input) {
-                                const setter = Object.getOwnPropertyDescriptor(
-                                  window.HTMLInputElement.prototype,
-                                  'value',
-                                )?.set;
-                                setter?.call(input, hex);
-                                input.dispatchEvent(
-                                  new Event('input', { bubbles: true }),
-                                );
-                              }
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <Field
-                    label="Warna identitas"
-                    name="accentColor"
-                    type="color"
-                    value={colorDraft ?? data.settings.accentColor}
-                    onChange={(val) => {
-                      setColorDraft(val);
-                      applyBrandTheme(val);
-                    }}
-                  />
-                  <p className="footnote">
-                    Diterapkan pada tombol utama, pilihan aktif, sakelar, dan
-                    bingkai logo. Warna yang terlalu terang disesuaikan pada
-                    kontrol agar teks tetap terbaca.
-                  </p>
+                  {APPEARANCE_CUSTOMIZATION_ENABLED && (
+                    <>
+                      <div className="field">
+                        <span>Warna identitas cepat</span>
+                        <div
+                          className="accentSwatches"
+                          role="group"
+                          aria-label="Warna identitas cepat"
+                        >
+                          {accentSwatches.map(({ hex, name }) => {
+                            const active =
+                              (colorDraft ?? data.settings.accentColor ?? '')
+                                .toLowerCase() === hex;
+                            return (
+                              <button
+                                key={hex}
+                                type="button"
+                                className={`accentSwatch${active ? ' selected' : ''}`}
+                                style={{ background: hex }}
+                                aria-label={name}
+                                aria-pressed={active}
+                                onClick={() => {
+                                  setColorDraft(hex);
+                                  applyBrandTheme(hex);
+                                  const input =
+                                    document.querySelector<HTMLInputElement>(
+                                      'input[name="accentColor"]',
+                                    );
+                                  if (input) {
+                                    const setter = Object.getOwnPropertyDescriptor(
+                                      window.HTMLInputElement.prototype,
+                                      'value',
+                                    )?.set;
+                                    setter?.call(input, hex);
+                                    input.dispatchEvent(
+                                      new Event('input', { bubbles: true }),
+                                    );
+                                  }
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <Field
+                        label="Warna identitas"
+                        name="accentColor"
+                        type="color"
+                        value={colorDraft ?? data.settings.accentColor}
+                        onChange={(val) => {
+                          setColorDraft(val);
+                          applyBrandTheme(val);
+                        }}
+                      />
+                      <p className="footnote">
+                        Diterapkan pada tombol utama, pilihan aktif, sakelar, dan
+                        bingkai logo. Warna yang terlalu terang disesuaikan pada
+                        kontrol agar teks tetap terbaca.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -2902,6 +3680,8 @@ export function Settings() {
                             <img
                               src={url}
                               alt="Pratinjau QRIS merchant"
+                              width={96}
+                              height={96}
                               referrerPolicy="no-referrer"
                               onError={() => setFailedQrisUrl(url)}
                               onLoad={() => setLoadedQrisUrl(url)}
@@ -3070,7 +3850,7 @@ export function Settings() {
                         <small>
                           {unavailable
                             ? key === 'offline_sales'
-                              ? 'Memerlukan pembaruan server dan APK Halmit untuk menyiapkan transaksi offline.'
+                              ? 'Memerlukan pembaruan server dan APK Posmivo untuk menyiapkan transaksi offline.'
                               : 'Belum tersedia'
                             : qrisImageUnavailable && flag?.enabled
                               ? 'Gambar QRIS belum bisa dimuat nih. Nonaktifkan fitur atau unggah ulang berkasnya ya.'
@@ -3248,7 +4028,7 @@ export function Settings() {
                           actionLabel: 'Sudah sinkron, lepaskan offline',
                           successMessage: 'Offline sudah dilepas. Hubungkan perangkat baru melalui Data perangkat.',
                           action: async () => {try {
-                            if (window.__halmitNative?.offline && window.__halmitOfflineStatus?.ready) {
+                            if (window.__posmivoNative?.offline && window.__posmivoOfflineStatus?.ready) {
                               const current = await api('/devices','POST',{});
                               if (current.id === d.id) {
                                 const status = await api('/offline/status');
@@ -3370,9 +4150,24 @@ export function Settings() {
   );
 }
 export function Audit() {
+  const { notificationsControl } = useApp();
   const { data, error } = useData('/audit', 15000);
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const isPhone = useIsPhoneViewport();
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [visibleCount, setVisibleCount] = useState(30);
+  const [searchSheetOpen, setSearchSheetOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [draftAction, setDraftAction] = useState('all');
+  const [draftSortOrder, setDraftSortOrder] = useState<'newest' | 'oldest'>(
+    'newest',
+  );
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [search, actionFilter, sortOrder]);
   const events: Row[] = data?.events ?? [];
   const availableActions = Array.from(
     new Set(events.map((e) => String(e.action ?? '')).filter(Boolean)),
@@ -3396,54 +4191,216 @@ export function Audit() {
       .toLowerCase();
     return text.includes(q);
   });
-  const isFiltered = actionFilter !== 'all' || Boolean(q);
+  const visibleEvents =
+    sortOrder === 'newest' ? filteredEvents : [...filteredEvents].reverse();
+  const paginatedEvents = visibleEvents.slice(0, visibleCount);
+  const hasMoreEvents = visibleEvents.length > visibleCount;
+  const isFiltered =
+    actionFilter !== 'all' || Boolean(q) || sortOrder !== 'newest';
+  const uniqueActorsCount = new Set(
+    events.map((e) => String(e.display_name ?? 'Sistem')).filter(Boolean),
+  ).size;
   return (
     <>
       <ErrorLine error={error} />
-      <div className="catalogControlBar">
-        <div className="catalogLeftControls">
-          <label className="catalogStatusFilter">
-            <span className="srOnly">Filter jenis tindakan</span>
-            <SelectControl
-              aria-label="Filter jenis tindakan"
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-            >
-              <option value="all">Semua tindakan</option>
-              {availableActions.map((action) => (
-                <option key={action} value={action}>
-                  {auditLabels[action] ?? action}
-                </option>
-              ))}
-            </SelectControl>
-          </label>
-          <span className="catalogCountPill" aria-live="polite">
-            {filteredEvents.length} aktivitas
-          </span>
-        </div>
-        <div className="catalogToolbarActions">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari jejak aktivitas"
-            placeholder="Cari petugas atau objek…"
+      {isPhone ? (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navAudit', 'Jejak aktivitas')}
+              subtitle={`${visibleEvents.length} aktivitas tercatat`}
+              trailing={notificationsControl}
+              secondaryContent={
+                <div className="mtaSecondaryToolRow">
+                  <button
+                    type="button"
+                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+                    onClick={() => setSearchSheetOpen(true)}
+                  >
+                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                    <span>
+                      {search.trim()
+                        ? `Cari: ${search.trim()}`
+                        : 'Cari petugas, tindakan, atau objek…'}
+                    </span>
+                  </button>
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter jenis & urutan aktivitas"
+                    badgeCount={
+                      (actionFilter !== 'all' ? 1 : 0) +
+                      (sortOrder !== 'newest' ? 1 : 0)
+                    }
+                    active={actionFilter !== 'all' || sortOrder !== 'newest'}
+                    onClick={() => {
+                      setDraftAction(actionFilter);
+                      setDraftSortOrder(sortOrder);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                </div>
+              }
+            />
+          </MobileTopBarPortal>
+          <div className="mobileCompactStrip" role="group" aria-label="Ringkasan jejak aktivitas">
+            <div className="mobileStatChip isActive">
+              <span>Total</span>
+              <strong>{number(events.length)}</strong>
+            </div>
+            <div className="mobileStatChip">
+              <span>Jenis</span>
+              <strong>{number(availableActions.length)}</strong>
+            </div>
+            <div className="mobileStatChip isOk">
+              <span>Petugas</span>
+              <strong>{number(uniqueActorsCount)}</strong>
+            </div>
+          </div>
+          <MobileActiveFilterStrip
+            searchValue={search}
+            onClearSearch={() => setSearch('')}
+            summaries={[
+              ...(actionFilter !== 'all'
+                ? [
+                    {
+                      id: 'action',
+                      label: auditLabels[actionFilter] ?? actionFilter,
+                      onRemove: () => setActionFilter('all'),
+                    },
+                  ]
+                : []),
+              ...(sortOrder !== 'newest'
+                ? [
+                    {
+                      id: 'sort',
+                      label: 'Terlama lebih dulu',
+                      onRemove: () => setSortOrder('newest'),
+                    },
+                  ]
+                : []),
+            ]}
+            onResetAll={() => {
+              setActionFilter('all');
+              setSortOrder('newest');
+              setSearch('');
+            }}
           />
-          {isFiltered && (
-            <button
-              type="button"
-              className="toolbarResetBtn"
-              onClick={() => {
-                setActionFilter('all');
-                setSearch('');
-              }}
+        </>
+      ) : (
+        <>
+          <section className="rexoraMetricStrip isCompact3" aria-label="Ringkasan jejak aktivitas">
+            <div className="rexoraMetricTile isStatic">
+              <span>Total aktivitas</span>
+              <strong>{number(events.length)}</strong>
+            </div>
+            <div className="rexoraMetricTile isStatic isInfo">
+              <span>Jenis tindakan</span>
+              <strong>{number(availableActions.length)}</strong>
+            </div>
+            <div className="rexoraMetricTile isStatic isSuccess">
+              <span>Petugas tercatat</span>
+              <strong>{number(uniqueActorsCount)}</strong>
+            </div>
+          </section>
+          <div className="catalogControlBar">
+            <div className="catalogLeftControls">
+              <label className="catalogStatusFilter">
+                <span className="srOnly">Filter jenis tindakan</span>
+                <SelectControl
+                  aria-label="Filter jenis tindakan"
+                  value={actionFilter}
+                  onChange={(e) => setActionFilter(e.target.value)}
+                >
+                  <option value="all">Semua tindakan</option>
+                  {availableActions.map((action) => (
+                    <option key={action} value={action}>
+                      {auditLabels[action] ?? action}
+                    </option>
+                  ))}
+                </SelectControl>
+              </label>
+              <span className="catalogCountPill" aria-live="polite">
+                {visibleEvents.length} aktivitas
+              </span>
+            </div>
+            <div className="catalogToolbarActions">
+              <ExpandableSearch
+                value={search}
+                onChange={setSearch}
+                label="Cari jejak aktivitas"
+                placeholder="Cari petugas atau objek…"
+              />
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="toolbarResetBtn"
+                  onClick={() => {
+                    setActionFilter('all');
+                    setSortOrder('newest');
+                    setSearch('');
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {isPhone && data && visibleEvents.length > 0 ? (
+        <div className="mobileConsumerCards" role="region" aria-label="Daftar jejak aktivitas">
+          {paginatedEvents.map((e, idx) => (
+            <article
+              className="mobileConsumerCard"
+              key={e.id || `${e.created_at}-${idx}`}
             >
-              Reset
-            </button>
-          )}
+              <div className="mobileCardTopRow">
+                <div className="mobileCardMain">
+                  <strong className="mobileCardTitle">
+                    {auditLabels[e.action] ?? e.action}
+                  </strong>
+                  <span className="mobileCardSub">
+                    {e.display_name ?? 'Sistem'} · {date(e.created_at)}
+                  </span>
+                </div>
+              </div>
+              <div className="mobileCardFooterRow">
+                <div className="mobileCardBadges">
+                  <span className="badge neutral">
+                    {entityLabels[e.entity_type] ?? e.entity_type}
+                  </span>
+                  {e.entity_id && (
+                    <span className="badge monospace">
+                      #{String(e.entity_id).slice(0, 8)}
+                    </span>
+                  )}
+                </div>
+                <div className="mobileCardActionRow">
+                  <details className="auditDetails">
+                    <summary>Lihat catatan</summary>
+                    <pre>
+                      {JSON.stringify(
+                        { id_objek: e.entity_id, ...(e.metadata ?? {}) },
+                        null,
+                        2,
+                      )}
+                    </pre>
+                  </details>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
-      </div>
-      <Table
-        rows={filteredEvents}
+      ) : (
+        <Table
+          rows={paginatedEvents}
         loading={!data && !error}
         illustration={isFiltered ? 'search' : 'no-activity'}
         empty={
@@ -3502,6 +4459,118 @@ export function Audit() {
           },
         ]}
       />
+      )}
+      {hasMoreEvents && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            className="button max-w-full whitespace-normal text-center"
+            onClick={() => setVisibleCount((count) => count + 30)}
+          >
+            Tampilkan 30 aktivitas lagi ({visibleEvents.length - visibleCount}{' '}
+            tersisa)
+          </button>
+        </div>
+      )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="audit"
+            label="Cari jejak aktivitas"
+            placeholder="Ketik nama petugas, tindakan, atau detail…"
+            suggestions={availableActions
+              .slice(0, 6)
+              .map((a) => auditLabels[a] ?? a)}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && visibleEvents.length === 0
+                ? 'Aktivitas tidak ditemukan.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${visibleEvents.length} aktivitas cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          >
+            <div className="mobileSearchResultList">
+              {visibleEvents.slice(0, 8).map((e, idx) => (
+                <div key={e.id ?? idx} className="mobileSearchResultItem isStatic">
+                  <div>
+                    <strong>{auditLabels[e.action] ?? e.action}</strong>
+                    <small>
+                      {e.display_name || 'Sistem'} · {date(e.created_at)}
+                    </small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </MobileSearchSheet>
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter & Urutkan Aktivitas"
+            subtitle="Pilih jenis tindakan dan urutan kronologi"
+            footer={
+            <>
+              <button
+                type="button"
+                className="mbsBtnSecondary"
+                disabled={draftAction === 'all' && draftSortOrder === 'newest'}
+                onClick={() => {
+                  setDraftAction('all');
+                  setDraftSortOrder('newest');
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className="mbsBtnPrimary"
+                onClick={() => {
+                  setActionFilter(draftAction);
+                  setSortOrder(draftSortOrder);
+                  setFilterSheetOpen(false);
+                }}
+              >
+                Terapkan
+              </button>
+            </>
+          }
+        >
+          <MobileRadioFilterGroup
+            title="Jenis tindakan"
+            name="audit-action"
+            value={draftAction}
+            onChange={setDraftAction}
+            options={[
+              { value: 'all', label: `Semua tindakan (${events.length})` },
+              ...availableActions.map((action) => ({
+                value: action,
+                label: auditLabels[action] ?? action,
+              })),
+            ]}
+          />
+          <MobileRadioFilterGroup
+            title="Urutkan waktu"
+            name="audit-sort"
+            value={draftSortOrder}
+            onChange={(next) =>
+              setDraftSortOrder(next as 'newest' | 'oldest')
+            }
+            options={[
+              { value: 'newest', label: 'Terbaru lebih dulu' },
+              { value: 'oldest', label: 'Terlama lebih dulu' },
+            ]}
+          />
+        </MobileBottomSheet>
+        </>
+      )}
     </>
   );
 }

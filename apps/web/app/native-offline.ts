@@ -20,10 +20,10 @@ export type NativeOfflineResponse = {
 };
 declare global {
   interface Window {
-    __halmitOpenPrinterSettings?: () => void;
-    __halmitNative?: { version: string; offline?: boolean };
-    __halmitOfflineStatus?: NativeOfflineStatus;
-    __halmitOfflineApi?: (
+    __posmivoOpenPrinterSettings?: () => void;
+    __posmivoNative?: { version: string; offline?: boolean };
+    __posmivoOfflineStatus?: NativeOfflineStatus;
+    __posmivoOfflineApi?: (
       path: string,
       method: string,
       body?: unknown,
@@ -43,10 +43,10 @@ const initial: NativeOfflineStatus = {
 const snapshot = () =>
   typeof window === 'undefined'
     ? initial
-    : (window.__halmitOfflineStatus ?? initial);
+    : (window.__posmivoOfflineStatus ?? initial);
 const subscribe = (listener: () => void) => {
-  window.addEventListener('halmit:offline-status', listener);
-  return () => window.removeEventListener('halmit:offline-status', listener);
+  window.addEventListener('posmivo:offline-status', listener);
+  return () => window.removeEventListener('posmivo:offline-status', listener);
 };
 export function useNativeOffline() {
   return useSyncExternalStore(subscribe, snapshot, () => initial);
@@ -54,7 +54,7 @@ export function useNativeOffline() {
 export function nativeOfflineReady() {
   return (
     typeof window !== 'undefined' &&
-    window.__halmitOfflineStatus?.ready === true &&
-    !window.__halmitOfflineStatus?.blocked
+    window.__posmivoOfflineStatus?.ready === true &&
+    !window.__posmivoOfflineStatus?.blocked
   );
 }

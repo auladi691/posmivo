@@ -22,6 +22,12 @@ import {
 import { StateIllustration, type IllustrationState } from './ui-illustration';
 import { useOverlayBack } from '../lib/overlay-back';
 import { keepDialogFocus } from './dialog-focus';
+import {
+  V8ToastViewport,
+  type V8ToastItem,
+  type V8ToastTone,
+} from '@/components/v8/toast';
+import { useOptionalI18n } from '@/lib/v8/i18n';
 
 export type Tone = 'success' | 'error' | 'info' | 'warning';
 export type PopupAction = { label: string; href?: string; onClick?: () => void };
@@ -37,6 +43,12 @@ export type NotifyOptions = {
   illustration?: IllustrationState;
   onDismiss?: () => void;
 };
+export type ToastOptions = {
+  title?: string;
+  tone?: V8ToastTone;
+  durationMs?: number;
+  action?: { label: string; onClick: () => void };
+};
 export type Feedback = {
   notify: (
     message: string,
@@ -45,6 +57,8 @@ export type Feedback = {
     options?: NotifyOptions,
   ) => void;
   confirm: (options: Confirmation) => void;
+  toast?: (message: string, options?: ToastOptions) => string;
+  dismissToast?: (id: string) => void;
 };
 type Message = {
   kind: 'message';
@@ -132,8 +146,31 @@ export function Notice({
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<Item[]>([]);
+  const [toasts, setToasts] = useState<V8ToastItem[]>([]);
   const sequence = useRef(0);
+  const toastSequence = useRef(0);
   const generation = useRef(0);
+  const i18n = useOptionalI18n();
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const toast = useCallback((message: string, options?: ToastOptions) => {
+    const id = `v8-toast-${++toastSequence.current}`;
+    setToasts((prev) => [
+      ...prev.slice(-3),
+      {
+        id,
+        message,
+        title: options?.title,
+        tone: options?.tone ?? 'info',
+        durationMs: options?.durationMs,
+        action: options?.action,
+      },
+    ]);
+    return id;
+  }, []);
 
   const notify = useCallback<Feedback['notify']>(
     (message, tone = 'success', action, options) => {
@@ -197,7 +234,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     };
   }, [notify]);
 
-  const value = useMemo(() => ({ notify, confirm }), [notify, confirm]);
+  const value = useMemo(
+    () => ({ notify, confirm, toast, dismissToast }),
+    [notify, confirm, toast, dismissToast],
+  );
   const active = queue[0];
 
   function close() {
@@ -216,6 +256,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   return (
     <FeedbackContext.Provider value={value}>
       {children}
+      {!active && (
+        <V8ToastViewport
+          toasts={toasts}
+          onDismiss={dismissToast}
+          regionLabel={i18n?.t('feedback.toastRegionLabel')}
+          dismissLabel={i18n?.t('feedback.dismissToast')}
+        />
+      )}
       {active?.kind === 'message' ? (
         <FeedbackPopup key={active.id} item={active} onClose={close} />
       ) : active?.kind === 'confirmation' ? (

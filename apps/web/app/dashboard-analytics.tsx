@@ -1,9 +1,22 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { MOTION_EASE } from './motion-presets';
+import {
+  BarChart3,
+  BookOpen,
+  Boxes,
+  ChevronDown,
+  ClipboardList,
+  Clock,
+  Power,
+  Settings as SettingsIcon,
+  ShoppingBag,
+  Store,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { useOptionalI18n } from '../lib/v8/i18n';
 import { Row, categoryTagBucket, rupiah } from './lib';
 import styles from './dashboard.module.css';
 import { SummaryCard } from './summary-card';
@@ -11,6 +24,12 @@ import { Illustration } from './ui-illustration';
 import { DashboardChart } from './dashboard-chart';
 import { ProductImage } from './product-image';
 import { DateRangePicker } from './date-range-picker';
+import {
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+  MobileTopBarPortal,
+  useIsPhoneViewport,
+} from './mobile-primitives';
 
 const metrics = [
   { key: 'revenue', label: 'Penjualan lunas' },
@@ -71,6 +90,21 @@ export function DashboardAnalytics({
   action,
   updatedAt: _updatedAt,
   timezone = 'Asia/Jakarta',
+  outletName,
+  userName,
+  online = true,
+  offlineQueue = 0,
+  multiOutlet = false,
+  openShiftsCount,
+  lowStockCount,
+  onOpenCashier,
+  onOpenShifts,
+  onOpenOutletPicker,
+  onOpenConnectionInfo,
+  onOpenShiftAction,
+  quickActions = [],
+  onNavigateTab,
+  notificationTrigger,
 }: {
   trend?: Row[];
   products?: Row[];
@@ -83,12 +117,27 @@ export function DashboardAnalytics({
   action?: ReactNode;
   updatedAt?: string;
   timezone?: string;
+  outletName?: string;
+  userName?: string;
+  online?: boolean;
+  offlineQueue?: number;
+  multiOutlet?: boolean;
+  openShiftsCount?: number;
+  lowStockCount?: number;
+  onOpenCashier?: () => void;
+  onOpenShifts?: () => void;
+  onOpenOutletPicker?: () => void;
+  onOpenConnectionInfo?: () => void;
+  onOpenShiftAction?: () => void;
+  quickActions?: { id: string; label: string }[];
+  onNavigateTab?: (tab: string) => void;
+  notificationTrigger?: ReactNode;
 }) {
+  const isPhone = useIsPhoneViewport();
   const [metric, setMetric] = useState('revenue');
   const [metricMenuOpen, setMetricMenuOpen] = useState(false);
-  const [showGraph, setShowGraph] = useState(true);
-  const [animateGraphPanel, setAnimateGraphPanel] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const metricMenuRef = useRef<HTMLDivElement>(null);
   const metricTriggerRef = useRef<HTMLButtonElement>(null);
   const metricOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -155,6 +204,13 @@ export function DashboardAnalytics({
   const metricChange = metricNow - metricPrior;
   const metricPercent =
     metricPrior > 0 ? (metricChange / metricPrior) * 100 : null;
+  const totalRevenue = amount(current, 'revenue');
+  const totalOrders = amount(current, 'orders');
+  const totalProfit = amount(current, 'profit');
+  const grossMarginRatio =
+    totalRevenue > 0
+      ? Math.max(0, Math.min(100, (totalProfit / totalRevenue) * 100))
+      : 0;
   const metricOptions = [
     ['revenue', 'Penjualan'],
     ['orders', 'Tagihan'],
@@ -162,8 +218,146 @@ export function DashboardAnalytics({
   ] as const;
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
+  const hasEditorialContext = Boolean(outletName || userName || onOpenCashier);
+  const quickIcon = (id: string) => {
+    switch (id) {
+      case 'cashier':
+        return <ShoppingBag size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'orders':
+        return <ClipboardList size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'shifts':
+        return <Clock size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'catalog':
+        return <BookOpen size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'inventory':
+        return <Boxes size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'reports':
+        return <BarChart3 size={18} strokeWidth={2} aria-hidden="true" />;
+      case 'team':
+        return <Users size={18} strokeWidth={2} aria-hidden="true" />;
+      default:
+        return <SettingsIcon size={18} strokeWidth={2} aria-hidden="true" />;
+    }
+  };
   return (
     <div className={styles.analytics}>
+      {hasEditorialContext && isPhone && (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="home"
+              leading={
+                onOpenOutletPicker && multiOutlet ? (
+                  <button
+                    type="button"
+                    className="mtaOutletPill"
+                    onClick={onOpenOutletPicker}
+                    aria-label={`Outlet aktif: ${outletName || 'posmivo'}. Ketuk untuk ganti outlet`}
+                  >
+                    <Store size={15} strokeWidth={2.2} aria-hidden="true" />
+                    <span>{outletName || 'posmivo'}</span>
+                    <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="mtaOutletPill"
+                    onClick={onOpenConnectionInfo}
+                    aria-label={`Outlet aktif: ${outletName || 'posmivo'}`}
+                  >
+                    <Store size={15} strokeWidth={2.2} aria-hidden="true" />
+                    <span>{outletName || 'posmivo'}</span>
+                  </button>
+                )
+              }
+              trailing={
+                <>
+                  {onOpenConnectionInfo && (
+                    <MobileTopAppBarAction
+                      icon={
+                        online ? (
+                          <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
+                        ) : (
+                          <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
+                        )
+                      }
+                      label={
+                        online
+                          ? offlineQueue > 0
+                            ? `Online, ${offlineQueue} antrean offline`
+                            : 'Koneksi dan info perangkat'
+                          : 'Sedang offline'
+                      }
+                      tone="glass"
+                      badgeCount={offlineQueue}
+                      statusDot={online ? 'online' : 'offline'}
+                      onClick={onOpenConnectionInfo}
+                    />
+                  )}
+                  {notificationTrigger}
+                  {(onOpenShiftAction || onOpenShifts) && (
+                    <MobileTopAppBarAction
+                      icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
+                      label={
+                        typeof openShiftsCount === 'number' && openShiftsCount > 0
+                          ? `${openShiftsCount} ${tx('shell.heroShiftActiveLabel', 'shift aktif')}. ${tx('shell.heroShiftActiveBody', 'Ketuk untuk kelola')}`
+                          : 'Buka shift kasir'
+                      }
+                      tone="glass"
+                      statusDot={
+                        typeof openShiftsCount === 'number' && openShiftsCount > 0
+                          ? 'online'
+                          : undefined
+                      }
+                      onClick={onOpenShiftAction ?? onOpenShifts}
+                    />
+                  )}
+                </>
+              }
+            >
+              <h1 className="srOnly">Beranda: {outletName || 'posmivo'}</h1>
+            </MobileTopAppBar>
+          </MobileTopBarPortal>
+          <section
+            className="mobileHomeShellHero"
+            aria-label="Sorotan operasional hari ini"
+          >
+            <div className="mobileHomeGreeting">
+              <h2>Halo, {userName || 'Tim Kedai'}</h2>
+              <p>
+                {lowStockCount && lowStockCount > 0
+                  ? `${lowStockCount} ${tx('shell.heroLowStockLabel', 'bahan menipis')} ${tx('shell.heroLowStockBody', 'perlu dipantau hari ini.')}`
+                  : 'Semua jalur transaksi dan stok siap beroperasi.'}
+              </p>
+            </div>
+            <div className="mobileHomeSummaryGlass">
+              <div className="mobileHomeSummaryCell">
+                <span>Omzet periode</span>
+                <strong>{rupiah(totalRevenue)}</strong>
+              </div>
+              <div className="mobileHomeSummaryCell">
+                <span>Laba kotor · {number(totalOrders)} tagihan</span>
+                <strong>{rupiah(totalProfit)}</strong>
+              </div>
+            </div>
+          </section>
+          {quickActions.length > 0 && onNavigateTab && (
+            <nav className="mobileQuickGrid" aria-label="Akses cepat operasional">
+              {quickActions.map((qa) => (
+                <button
+                  key={qa.id}
+                  type="button"
+                  className="mobileQuickTile"
+                  onClick={() => onNavigateTab(qa.id)}
+                >
+                  <span className="mobileQuickTileIcon">{quickIcon(qa.id)}</span>
+                  <span>{qa.label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+        </>
+      )}
       <div className={styles.toolbar}>
         <div className={styles.periodControls}>
           <div className={styles.dateControls}>
@@ -197,25 +391,9 @@ export function DashboardAnalytics({
             </div>
           )}
         </div>
-        <div className={styles.toolbarActions}>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={showGraph}
-            className={styles.graphSwitch}
-            onClick={() => {
-              setAnimateGraphPanel(true);
-              setShowGraph((v) => !v);
-            }}
-          >
-            <span>Tampilkan grafik</span>
-            <span className={styles.switchTrack} aria-hidden="true">
-              <span className={styles.switchThumb} />
-            </span>
-          </button>
-          {action}
-        </div>
+        {action && <div className={styles.toolbarActions}>{action}</div>}
       </div>
+
       <div className={styles.cards}>
         {metrics.map((card) => {
           const now = amount(current, card.key),
@@ -243,8 +421,8 @@ export function DashboardAnalytics({
               className={styles.kpiCard}
               title={card.label}
               icon={card.key}
-              prefix={card.key === 'orders' ? undefined : 'Rp'}
               value={number(now)}
+              unit={card.key === 'orders' ? 'Tagihan' : 'IDR'}
             >
               <div className={styles.cardFooter}>
                 <span className={toneClass}>{deltaText}</span>
@@ -261,161 +439,82 @@ export function DashboardAnalytics({
           );
         })}
       </div>
-      <div
-        className={`${styles.contentGrid} ${!showGraph ? styles.noGraph : ''}`}
-      >
-        <AnimatePresence>
-          {showGraph && (
-            <motion.div
-              key="dashboard-chart-column"
-              className={styles.mainColumn}
-              initial={
-                animateGraphPanel
-                  ? reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, y: 10 }
-                  : false
-              }
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={{ duration: reducedMotion ? 0.12 : 0.24, ease: MOTION_EASE }}
-            >
+
+      <div className={styles.contentGrid}>
+        <div className={styles.mainColumn}>
               <section className={styles.chartPanel}>
-              <svg
-                width="0"
-                height="0"
-                aria-hidden="true"
-                className={styles.chartPatternDefs}
-              >
-                <defs>
-                  <pattern
-                    id="chartAreaStripe"
-                    width="8"
-                    height="8"
-                    patternTransform="rotate(38)"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect
+                <svg
+                  width="0"
+                  height="0"
+                  aria-hidden="true"
+                  className={styles.chartPatternDefs}
+                >
+                  <defs>
+                    <pattern
+                      id="chartAreaStripe"
                       width="8"
                       height="8"
-                      fill="var(--primary)"
-                      fillOpacity={0.05}
-                    />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="8"
-                      stroke="var(--primary)"
-                      strokeOpacity={0.18}
-                      strokeWidth="3"
-                    />
-                  </pattern>
-                </defs>
-              </svg>
-              <div className={styles.panelTitle}>
-                <div className={styles.panelHeading}>
-                  <h2>
-                    {metric === 'profit'
-                      ? 'Tren laba kotor'
-                      : metric === 'orders'
-                        ? 'Tren tagihan lunas'
-                        : 'Tren penjualan'}
-                  </h2>
-                  <p className={styles.caption}>
-                    {metric === 'profit'
-                      ? 'Setelah diskon dan biaya bahan; sebelum biaya operasional.'
-                      : 'Tagihan lunas berdasarkan tanggal pesanan.'}
-                  </p>
-                </div>
-                <div className={styles.dropdownWrap} ref={metricMenuRef}>
-                  <button
-                    ref={metricTriggerRef}
-                    type="button"
-                    className={styles.dropdownTrigger}
-                    role="combobox"
-                    aria-label="Metrik grafik"
-                    aria-expanded={metricMenuOpen}
-                    aria-haspopup="listbox"
-                    aria-controls={metricMenuOpen ? metricListboxId : undefined}
-                    aria-activedescendant={
-                      metricMenuOpen ? `${metricListboxId}-${metric}` : undefined
-                    }
-                    onClick={() => setMetricMenuOpen((open) => !open)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape' && metricMenuOpen) {
-                        e.preventDefault();
-                        setMetricMenuOpen(false);
-                        return;
+                      patternTransform="rotate(38)"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <rect
+                        width="8"
+                        height="8"
+                        fill="var(--brand-vivid, #007cff)"
+                        fillOpacity={0.06}
+                      />
+                      <line
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="8"
+                        stroke="var(--brand-vivid, #007cff)"
+                        strokeOpacity={0.22}
+                        strokeWidth="3"
+                      />
+                    </pattern>
+                  </defs>
+                </svg>
+                <div className={styles.panelTitle}>
+                  <div className={styles.panelHeading}>
+                    <h2>
+                      {metric === 'profit'
+                        ? 'Tren laba kotor'
+                        : metric === 'orders'
+                          ? 'Tren tagihan lunas'
+                          : 'Tren penjualan'}
+                    </h2>
+                    <div className={styles.chartHeroStatRow}>
+                      <strong className={styles.chartHeroValue}>
+                        {fullValue(metric, metricNow)}
+                      </strong>
+                      <p className={styles.caption}>
+                        {metric === 'profit'
+                          ? 'Setelah diskon dan biaya bahan; sebelum biaya operasional.'
+                          : 'Tagihan lunas berdasarkan tanggal pesanan.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.dropdownWrap} ref={metricMenuRef}>
+                    <button
+                      ref={metricTriggerRef}
+                      type="button"
+                      className={styles.dropdownTrigger}
+                      role="combobox"
+                      aria-label="Metrik grafik"
+                      aria-expanded={metricMenuOpen}
+                      aria-haspopup="listbox"
+                      aria-controls={metricMenuOpen ? metricListboxId : undefined}
+                      aria-activedescendant={
+                        metricMenuOpen ? `${metricListboxId}-${metric}` : undefined
                       }
-                      if (
-                        e.key === 'ArrowDown' ||
-                        e.key === 'ArrowUp' ||
-                        e.key === 'Home' ||
-                        e.key === 'End'
-                      ) {
-                        e.preventDefault();
-                        const idx = metricOptions.findIndex(
-                          ([k]) => k === metric,
-                        );
-                        const targetIdx =
-                          e.key === 'Home'
-                            ? 0
-                            : e.key === 'End'
-                              ? metricOptions.length - 1
-                              : !metricMenuOpen
-                                ? Math.max(0, idx)
-                                : e.key === 'ArrowDown'
-                                  ? (idx + 1) % metricOptions.length
-                                  : (idx - 1 + metricOptions.length) %
-                                    metricOptions.length;
-                        if (!metricMenuOpen) {
-                          setMetricMenuOpen(true);
-                          requestAnimationFrame(() =>
-                            metricOptionRefs.current[targetIdx]?.focus(),
-                          );
-                          return;
-                        }
-                        const nextOpt = metricOptions[targetIdx];
-                        if (nextOpt) setMetric(nextOpt[0]);
-                        metricOptionRefs.current[targetIdx]?.focus();
-                      }
-                    }}
-                  >
-                    <span>{activeMetricLabel}</span>
-                    <ChevronDown
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {metricMenuOpen && (
-                    <div
-                      className={styles.dropdownBackdrop}
-                      aria-hidden="true"
-                      onClick={() => setMetricMenuOpen(false)}
-                    />
-                  )}
-                  {metricMenuOpen && (
-                    <div
-                      id={metricListboxId}
-                      className={styles.dropdownMenu}
-                      role="listbox"
-                      aria-label="Pilih metrik grafik"
+                      onClick={() => setMetricMenuOpen((open) => !open)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Tab') {
-                          setMetricMenuOpen(false);
-                          return;
-                        }
-                        if (e.key === 'Escape') {
+                        if (e.key === 'Escape' && metricMenuOpen) {
                           e.preventDefault();
                           setMetricMenuOpen(false);
-                          metricTriggerRef.current?.focus();
                           return;
                         }
-                        const focusedIdx = metricOptionRefs.current.findIndex(
-                          (el) => el === document.activeElement,
-                        );
                         if (
                           e.key === 'ArrowDown' ||
                           e.key === 'ArrowUp' ||
@@ -423,179 +522,259 @@ export function DashboardAnalytics({
                           e.key === 'End'
                         ) {
                           e.preventDefault();
-                          const nextIdx =
+                          const idx = metricOptions.findIndex(
+                            ([k]) => k === metric,
+                          );
+                          const targetIdx =
                             e.key === 'Home'
                               ? 0
                               : e.key === 'End'
                                 ? metricOptions.length - 1
-                                : e.key === 'ArrowDown'
-                                  ? (Math.max(0, focusedIdx) + 1) %
-                                    metricOptions.length
-                                  : (Math.max(0, focusedIdx) -
-                                      1 +
-                                      metricOptions.length) %
-                                    metricOptions.length;
-                          metricOptionRefs.current[nextIdx]?.focus();
+                                : !metricMenuOpen
+                                  ? Math.max(0, idx)
+                                  : e.key === 'ArrowDown'
+                                    ? (idx + 1) % metricOptions.length
+                                    : (idx - 1 + metricOptions.length) %
+                                      metricOptions.length;
+                          if (!metricMenuOpen) {
+                            setMetricMenuOpen(true);
+                            requestAnimationFrame(() =>
+                              metricOptionRefs.current[targetIdx]?.focus(),
+                            );
+                            return;
+                          }
+                          const nextOpt = metricOptions[targetIdx];
+                          if (nextOpt) setMetric(nextOpt[0]);
+                          metricOptionRefs.current[targetIdx]?.focus();
                         }
                       }}
                     >
-                      {metricOptions.map(([key, label], optIndex) => (
-                        <button
-                          ref={(el) => {
-                            metricOptionRefs.current[optIndex] = el;
-                          }}
-                          id={`${metricListboxId}-${key}`}
-                          key={key}
-                          type="button"
-                          role="option"
-                          aria-selected={metric === key}
-                          className={
-                            metric === key ? styles.dropdownSelected : undefined
+                      <span>{activeMetricLabel}</span>
+                      <ChevronDown
+                        size={16}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {metricMenuOpen && (
+                      <div
+                        className={styles.dropdownBackdrop}
+                        aria-hidden="true"
+                        onClick={() => setMetricMenuOpen(false)}
+                      />
+                    )}
+                    {metricMenuOpen && (
+                      <div
+                        id={metricListboxId}
+                        className={styles.dropdownMenu}
+                        role="listbox"
+                        aria-label="Pilih metrik grafik"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Tab') {
+                            setMetricMenuOpen(false);
+                            return;
                           }
-                          onClick={() => {
-                            setMetric(key);
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
                             setMetricMenuOpen(false);
                             metricTriggerRef.current?.focus();
-                          }}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                            return;
+                          }
+                          const focusedIdx = metricOptionRefs.current.findIndex(
+                            (el) => el === document.activeElement,
+                          );
+                          if (
+                            e.key === 'ArrowDown' ||
+                            e.key === 'ArrowUp' ||
+                            e.key === 'Home' ||
+                            e.key === 'End'
+                          ) {
+                            e.preventDefault();
+                            const nextIdx =
+                              e.key === 'Home'
+                                ? 0
+                                : e.key === 'End'
+                                  ? metricOptions.length - 1
+                                  : e.key === 'ArrowDown'
+                                    ? (Math.max(0, focusedIdx) + 1) %
+                                      metricOptions.length
+                                    : (Math.max(0, focusedIdx) -
+                                        1 +
+                                        metricOptions.length) %
+                                      metricOptions.length;
+                            metricOptionRefs.current[nextIdx]?.focus();
+                          }
+                        }}
+                      >
+                        {metricOptions.map(([key, label], optIndex) => (
+                          <button
+                            ref={(el) => {
+                              metricOptionRefs.current[optIndex] = el;
+                            }}
+                            id={`${metricListboxId}-${key}`}
+                            key={key}
+                            type="button"
+                            role="option"
+                            aria-selected={metric === key}
+                            className={
+                              metric === key ? styles.dropdownSelected : undefined
+                            }
+                            onClick={() => {
+                              setMetric(key);
+                              setMetricMenuOpen(false);
+                              metricTriggerRef.current?.focus();
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.chartStage}>
+                  {sum(current, 'orders') > 0 ? (
+                    <DashboardChart
+                      rows={current}
+                      metric={metric}
+                      formatValue={(value) => fullValue(metric, value)}
+                    />
+                  ) : (
+                    <div className={styles.chartEmpty}>
+                      <Illustration kind="sales" compact />
+                      <div>
+                        <strong>Belum ada penjualan pada periode ini</strong>
+                        <p>
+                          Grafik muncul setelah ada tagihan lunas. Silakan pilih
+                          periode lain.
+                        </p>
+                        {days !== 30 && (
+                          <button
+                            type="button"
+                            onClick={() => onPeriodChange(30)}
+                          >
+                            Lihat 30 hari terakhir
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
-              </div>
-
-              <div className={styles.chartStage}>
-                {sum(current, 'orders') > 0 ? (
-                  <DashboardChart
-                    rows={current}
-                    metric={metric}
-                    formatValue={(value) => fullValue(metric, value)}
-                  />
-                ) : (
-                  <div className={styles.chartEmpty}>
-                    <Illustration kind="sales" compact />
-                    <div>
-                      <strong>Belum ada penjualan pada periode ini</strong>
-                      <p>
-                        Grafik muncul setelah ada tagihan lunas. Silakan pilih
-                        periode lain.
-                      </p>
-                      {days !== 30 && (
-                        <button
-                          type="button"
-                          onClick={() => onPeriodChange(30)}
-                        >
-                          Lihat 30 hari terakhir
-                        </button>
-                      )}
+                <div className={styles.chartSummaryStrip}>
+                  <div className={styles.chartStatBox}>
+                    <span>
+                      {metric === 'profit'
+                        ? 'Laba periode'
+                        : metric === 'orders'
+                          ? 'Tagihan periode'
+                          : 'Total periode'}
+                    </span>
+                    <div className={styles.chartStatValueRow}>
+                      <strong>{number(metricNow)}</strong>
+                      <small className={styles.chartStatUnit}>
+                        {metric === 'orders' ? 'Tagihan' : 'IDR'}
+                      </small>
                     </div>
                   </div>
-                )}
-              </div>
-              <div className={styles.chartSummaryStrip}>
-                <div className={styles.chartStatBox}>
-                  <span>
-                    {metric === 'profit'
-                      ? 'Laba periode'
-                      : metric === 'orders'
-                        ? 'Tagihan periode'
-                        : 'Penjualan periode'}
-                  </span>
-                  <strong>{fullValue(metric, metricNow)}</strong>
+                  <div className={styles.chartStatBox}>
+                    <span>Pertumbuhan</span>
+                    <div className={styles.chartStatValueRow}>
+                      <strong
+                        className={
+                          metricPrior <= 0
+                            ? undefined
+                            : metricChange > 0
+                              ? styles.upText
+                              : metricChange < 0
+                                ? styles.downText
+                                : undefined
+                        }
+                      >
+                        {metricPrior > 0
+                          ? `${metricChange > 0 ? '+ ' : metricChange < 0 ? '− ' : ''}${number(Math.abs(metricChange))}`
+                          : '0'}
+                      </strong>
+                      <small className={styles.chartStatUnit}>
+                        {metric === 'orders' ? 'Tagihan' : 'IDR'}
+                      </small>
+                    </div>
+                  </div>
+                  <div className={styles.chartStatBox}>
+                    <span>Persentase</span>
+                    <div className={styles.chartStatValueRow}>
+                      <strong
+                        className={
+                          metricPercent === null
+                            ? undefined
+                            : metricChange > 0
+                              ? styles.upText
+                              : metricChange < 0
+                                ? styles.downText
+                                : undefined
+                        }
+                      >
+                        {metricPercent !== null
+                          ? `${metricChange > 0 ? '↑ ' : metricChange < 0 ? '↓ ' : ''}${Math.abs(metricPercent).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+                          : 'Belum terukur'}
+                      </strong>
+                      <small className={styles.chartStatUnit}>Persen (%)</small>
+                    </div>
+                  </div>
                 </div>
-                <div className={styles.chartStatBox}>
-                  <span>Selisih periode lalu</span>
-                  <strong
-                    className={
-                      metricPrior <= 0
-                        ? undefined
-                        : metricChange > 0
-                          ? styles.upText
-                          : metricChange < 0
-                            ? styles.downText
-                            : undefined
-                    }
+                <details className={styles.details}>
+                  <summary>Rincian grafik per hari</summary>
+                  <div
+                    className={styles.tableScroll}
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Rincian grafik per hari, dapat digeser mendatar"
                   >
-                    {metricPrior > 0
-                      ? `${metricChange > 0 ? '+' : metricChange < 0 ? '−' : ''}${fullValue(metric, Math.abs(metricChange))}`
-                      : 'Belum terukur'}
-                  </strong>
-                </div>
-                <div className={styles.chartStatBox}>
-                  <span>Pertumbuhan</span>
-                  <strong
-                    className={
-                      metricPercent === null
-                        ? undefined
-                        : metricChange > 0
-                          ? styles.upText
-                          : metricChange < 0
-                            ? styles.downText
-                            : undefined
-                    }
-                  >
-                    {metricPercent !== null
-                      ? `${metricChange > 0 ? '↑' : metricChange < 0 ? '↓' : ''} ${Math.abs(metricPercent).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
-                      : 'Belum terukur'}
-                  </strong>
-                </div>
-              </div>
-              <details className={styles.details}>
-                <summary>Rincian grafik per hari</summary>
-                <div
-                  className={styles.tableScroll}
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Rincian grafik per hari, dapat digeser mendatar"
-                >
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>
-                          <span className="thPill">Tanggal</span>
-                        </th>
-                        <th className="num">
-                          <span className="thPill">Penjualan lunas</span>
-                        </th>
-                        <th className="num">
-                          <span className="thPill">Tagihan lunas</span>
-                        </th>
-                        <th className="num">
-                          <span className="thPill">Laba kotor</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {current.map((row) => (
-                        <tr key={row.day}>
-                          <td>{shortDate(row.day, showYear)}</td>
-                          <td>{rupiah(row.revenue)}</td>
-                          <td>{row.orders}</td>
-                          <td>{rupiah(row.profit)}</td>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>
+                            <span className="thPill">Tanggal</span>
+                          </th>
+                          <th className="num">
+                            <span className="thPill">Penjualan lunas</span>
+                          </th>
+                          <th className="num">
+                            <span className="thPill">Tagihan lunas</span>
+                          </th>
+                          <th className="num">
+                            <span className="thPill">Laba kotor</span>
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </section>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <div className={styles.operationsSlot}>{operations}</div>
-        <div className={styles.ordersSlot}>{orders}</div>
+                      </thead>
+                      <tbody>
+                        {current.map((row) => (
+                          <tr key={row.day}>
+                            <td>{shortDate(row.day, showYear)}</td>
+                            <td>{rupiah(row.revenue)}</td>
+                            <td>{row.orders}</td>
+                            <td>{rupiah(row.profit)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+        </div>
+
+        <div className={styles.sideBentoColumn}>
+          <div className={styles.operationsSlot}>{operations}</div>
+        </div>
         <section className={styles.productsPanel}>
           <div className={styles.panelTitle}>
             <div className={styles.panelHeading}>
               <h2>Menu terlaris</h2>
-              <p className={styles.caption}>Terlaris di periode ini</p>
             </div>
           </div>
           <div className={styles.productHeader} aria-hidden="true">
             <span>Foto</span>
-            <span>Menu</span>
+            <span>Nama Menu</span>
             <span>Terjual</span>
           </div>
           {products.length ? (
@@ -607,9 +786,6 @@ export function DashboardAnalytics({
                   key={`${product.product_id}-${i}`}
                 >
                   <div className={styles.productThumbCell}>
-                    <span className={styles.productRank} aria-hidden="true">
-                      {i + 1}
-                    </span>
                     <div className={styles.productImage}>
                       <ProductImage
                         name={product.name}
@@ -640,6 +816,7 @@ export function DashboardAnalytics({
             </p>
           )}
         </section>
+        <div className={styles.ordersSlot}>{orders}</div>
       </div>
       <p className={styles.note}>
         Penjualan lunas termasuk pajak dan layanan. Laba kotor belum dikurangi

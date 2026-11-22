@@ -53,12 +53,6 @@ export default function DashboardAreaChart({
           if (point?.day) onSelect(String(point.day));
         }}
       >
-        <defs>
-          <linearGradient id="dashboardAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.16} />
-            <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <CartesianGrid
           vertical={false}
           stroke="var(--color-border-subtle)"
@@ -83,17 +77,18 @@ export default function DashboardAreaChart({
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="var(--primary)"
-            strokeOpacity={0.25}
+            stroke="var(--brand-vivid, #007cff)"
+            strokeOpacity={0.35}
             strokeDasharray="3 5"
           />
         )}
         <Area
           type="monotone"
           dataKey="value"
-          stroke="var(--primary)"
-          strokeWidth={2}
-          fill="url(#dashboardAreaFill)"
+          stroke="var(--brand-vivid, #007cff)"
+          strokeWidth={2.25}
+          fill="var(--brand-vivid, #007cff)"
+          fillOpacity={0.14}
           dot={false}
           activeDot={false}
           isAnimationActive={false}

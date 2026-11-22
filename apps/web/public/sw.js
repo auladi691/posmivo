@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'halmit-static-v2';
-const IMAGE_CACHE = 'halmit-images-v2';
+const STATIC_CACHE = 'posmivo-static-v1';
+const IMAGE_CACHE = 'posmivo-images-v1';
 const MANAGED_CACHES = new Set([STATIC_CACHE, IMAGE_CACHE]);
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -12,7 +12,7 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           names
             .filter(
-              (name) => name.startsWith('halmit-') && !MANAGED_CACHES.has(name),
+              (name) => name.startsWith('posmivo-') && !MANAGED_CACHES.has(name),
             )
             .map((name) => caches.delete(name)),
         ),

@@ -1,8 +1,30 @@
 'use client';
 import { DataTransfer } from './data-transfer';
+import { useOptionalI18n } from '../lib/v8/i18n';
+import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import {
+  Archive,
+  ChefHat,
+  CircleCheck,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  UtensilsCrossed,
+} from 'lucide-react';
+import {
+  MobileActiveFilterStrip,
+  MobileBottomSheet,
+  MobileRadioFilterGroup,
+  MobileSearchSheet,
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+  MobileTopAppBarPill,
+  MobileTopBarPortal,
+  useIsPhoneViewport,
+} from './mobile-primitives';
 import { api, categoryTagBucket, date, number, Row, rupiah, today } from './lib';
 import {
   CurrencyField,
@@ -111,6 +133,8 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
             <img
               src={imageUrl}
               alt="Pratinjau foto produk"
+              width={96}
+              height={96}
               referrerPolicy="no-referrer"
               onError={() => setFailedUrl(imageUrl)}
             />
@@ -155,23 +179,45 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
 }
 
 export function Catalog() {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { confirm } = useFeedback();
   const { data, error } = useData('/catalog');
-  const { can, has, changed } = useApp();
+  const { can, has, changed, notificationsControl } = useApp();
+  const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
     [search, setSearch] = useState(''),
     [categoryFilter, setCategoryFilter] = useState(''),
     [statusFilter, setStatusFilter] = useState<
       'all' | 'active' | 'archived' | 'unready'
-    >('all');
+    >('all'),
+    [sortBy, setSortBy] = useState<
+      'default' | 'name_asc' | 'price_asc' | 'price_desc'
+    >('default'),
+    [searchSheetOpen, setSearchSheetOpen] = useState(false),
+    [filterSheetOpen, setFilterSheetOpen] = useState(false),
+    [draftCategory, setDraftCategory] = useState(''),
+    [draftStatus, setDraftStatus] = useState<
+      'all' | 'active' | 'archived' | 'unready'
+    >('all'),
+    [draftSortBy, setDraftSortBy] = useState<
+      'default' | 'name_asc' | 'price_asc' | 'price_desc'
+    >('default');
   const done = () => {
     setModal('');
     setSelected(null);
     changed();
   };
   const hasUnsetRecipe = (p: Row) => !p.temperature_variants && !p.recipe_id;
-  const products =
+  const catalogUnitPrice = (p: Row) =>
+    p.temperature_variants
+      ? Math.min(
+          Number(p.temperature_variants.hot?.price ?? p.price ?? 0),
+          Number(p.temperature_variants.ice?.price ?? p.price ?? 0),
+        )
+      : Number(p.price ?? 0);
+  const filteredProducts: Row[] =
     data?.products.filter((p: Row) => {
       const matchesSearch = `${p.name} ${p.sku}`
         .toLowerCase()
@@ -185,101 +231,515 @@ export function Catalog() {
       if (statusFilter === 'unready' && !hasUnsetRecipe(p)) return false;
       return true;
     }) ?? [];
+  const products: Row[] =
+    sortBy === 'default'
+      ? filteredProducts
+      : [...filteredProducts].sort((a, b) => {
+          if (sortBy === 'name_asc') {
+            return String(a.name ?? '').localeCompare(
+              String(b.name ?? ''),
+              'id',
+            );
+          }
+          if (sortBy === 'price_asc') {
+            return catalogUnitPrice(a) - catalogUnitPrice(b);
+          }
+          return catalogUnitPrice(b) - catalogUnitPrice(a);
+        });
   const isFiltered = Boolean(
-    search || categoryFilter || statusFilter !== 'all',
+    search || categoryFilter || statusFilter !== 'all' || sortBy !== 'default',
   );
+  const allProducts: Row[] = data?.products ?? [];
+  const categoriesList: Row[] = data?.categories ?? [];
+  const activeCount = allProducts.filter((p) => p.active).length;
+  const unreadyCount = allProducts.filter((p) => hasUnsetRecipe(p)).length;
+  const archivedCount = allProducts.filter((p) => !p.active).length;
+  const catalogFilterCount =
+    (categoryFilter ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'default' ? 1 : 0);
+  const categoryNameOf = (id: string) => {
+    if (id === '__none__') return 'Tanpa kategori';
+    return String(
+      categoriesList.find((c) => c.id === id)?.name ?? 'Kategori dipilih',
+    );
+  };
+  const catalogStatusLabels: Record<string, string> = {
+    all: 'Semua status',
+    active: 'Menu aktif',
+    unready: 'Resep belum diatur',
+    archived: 'Diarsipkan',
+  };
+  const catalogSortLabels: Record<string, string> = {
+    default: 'Urutan bawaan',
+    name_asc: 'Nama A–Z',
+    price_asc: 'Harga terendah',
+    price_desc: 'Harga tertinggi',
+  };
   return (
     <>
       <ErrorLine error={error} />
-      <div className="catalogControlBar">
-        <div className="catalogLeftControls">
-          <label className="catalogCategoryFilter">
-            <span className="srOnly">Filter kategori menu</span>
-            <SelectControl
-              aria-label="Filter kategori menu"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              <option value="">Semua kategori</option>
-              {(data?.categories ?? []).map((c: Row) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              <option value="__none__">Tanpa kategori</option>
-            </SelectControl>
-          </label>
-          <label className="catalogStatusFilter">
-            <span className="srOnly">Filter status menu</span>
-            <SelectControl
-              aria-label="Filter status menu"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(
-                  e.target.value as 'all' | 'active' | 'archived' | 'unready',
-                )
+      {isPhone ? (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navCatalog', 'Menu & resep')}
+              subtitle={
+                products.length === allProducts.length
+                  ? `${allProducts.length} menu`
+                  : `${products.length} dari ${allProducts.length} menu`
               }
-            >
-              <option value="all">Semua status</option>
-              <option value="active">Aktif</option>
-              <option value="archived">Diarsipkan</option>
-              <option value="unready">Resep belum diatur</option>
-            </SelectControl>
-          </label>
-          <span className="catalogCountPill" aria-live="polite">
-            {products.length} menu
-          </span>
-        </div>
-        <div className="catalogToolbarActions">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari menu"
-            placeholder="Cari nama atau SKU…"
-          />
-          {isFiltered && (
-            <button
-              type="button"
-              className="toolbarResetBtn"
-              onClick={() => {
-                setSearch('');
-                setCategoryFilter('');
-                setStatusFilter('all');
-              }}
-            >
-              Reset
-            </button>
-          )}
-          {can('catalog.manage') && (
-            <div className="headingActions">
-              <DataTransfer
-                kind="menu"
-                canImport={can('catalog.manage')}
-                onDone={changed}
-                leadingItems={
+              trailing={
+                <>
+                  {notificationsControl}
+                  {can('catalog.manage') && (
+                    <MobileTopAppBarPill
+                      icon={
+                        <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
+                      }
+                      label="Menu"
+                      onClick={() => {
+                        setSelected(null);
+                        setModal('product');
+                      }}
+                    />
+                  )}
+                </>
+              }
+              secondaryContent={
+                <div className="mtaSecondaryToolRow">
                   <button
                     type="button"
-                    role="menuitem"
-                    onClick={() => setModal('category')}
+                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+                    onClick={() => setSearchSheetOpen(true)}
                   >
-                    Kelola kategori ({data?.categories.length ?? 0})
+                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                    <span>
+                      {search.trim()
+                        ? `Cari: ${search.trim()}`
+                        : 'Cari menu atau kategori…'}
+                    </span>
                   </button>
-                }
-              />
-              <button
-                className="primary"
-                onClick={() => {
-                  setSelected(null);
-                  setModal('product');
-                }}
-              >
-                Tambah menu
-              </button>
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter kategori & status menu"
+                    badgeCount={catalogFilterCount}
+                    active={catalogFilterCount > 0}
+                    onClick={() => {
+                      setDraftCategory(categoryFilter);
+                      setDraftStatus(statusFilter);
+                      setDraftSortBy(sortBy);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                  {can('catalog.manage') && (
+                    <DataTransfer
+                      kind="menu"
+                      canImport={can('catalog.manage')}
+                      onDone={changed}
+                      iconOnly
+                      triggerClassName="mtaActionBtn"
+                      leadingItems={
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setModal('category')}
+                        >
+                          Kelola kategori ({categoriesList.length})
+                        </button>
+                      }
+                    />
+                  )}
+                </div>
+              }
+            />
+          </MobileTopBarPortal>
+          <div className="mobileCompactStrip" role="group" aria-label="Ringkasan status menu">
+            <button
+              type="button"
+              className={`mobileStatChip ${statusFilter === 'all' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'all'}
+              onClick={() => setStatusFilter('all')}
+            >
+              <span>Total</span>
+              <strong>{allProducts.length.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`mobileStatChip isOk ${statusFilter === 'active' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'active'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'active' ? 'all' : 'active')
+              }
+            >
+              <span>Aktif</span>
+              <strong>{activeCount.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`mobileStatChip isWarn ${statusFilter === 'unready' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'unready'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'unready' ? 'all' : 'unready')
+              }
+            >
+              <span>Resep kosong</span>
+              <strong>{unreadyCount.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`mobileStatChip isDanger ${statusFilter === 'archived' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'archived'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'archived' ? 'all' : 'archived')
+              }
+            >
+              <span>Arsip</span>
+              <strong>{archivedCount.toLocaleString('id-ID')}</strong>
+            </button>
+          </div>
+          <MobileActiveFilterStrip
+            searchValue={search}
+            onClearSearch={() => setSearch('')}
+            summaries={[
+              ...(categoryFilter
+                ? [
+                    {
+                      id: 'cat',
+                      label: categoryNameOf(categoryFilter),
+                      onRemove: () => setCategoryFilter(''),
+                    },
+                  ]
+                : []),
+              ...(statusFilter !== 'all'
+                ? [
+                    {
+                      id: 'status',
+                      label: catalogStatusLabels[statusFilter] ?? statusFilter,
+                      onRemove: () => setStatusFilter('all'),
+                    },
+                  ]
+                : []),
+              ...(sortBy !== 'default'
+                ? [
+                    {
+                      id: 'sort',
+                      label: catalogSortLabels[sortBy] ?? sortBy,
+                      onRemove: () => setSortBy('default'),
+                    },
+                  ]
+                : []),
+            ]}
+            onResetAll={() => {
+              setSearch('');
+              setCategoryFilter('');
+              setStatusFilter('all');
+              setSortBy('default');
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <section className="rexoraMetricStrip" aria-label="Ringkasan status menu">
+            <button
+              type="button"
+              className={`rexoraMetricTile ${statusFilter === 'all' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'all'}
+              onClick={() => setStatusFilter('all')}
+            >
+              <span className="rexoraMetricHead">
+                <span className="rexoraMetricIcon" aria-hidden="true">
+                  <UtensilsCrossed />
+                </span>
+                <span>Total menu</span>
+              </span>
+              <strong>{allProducts.length.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`rexoraMetricTile isSuccess ${statusFilter === 'active' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'active'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'active' ? 'all' : 'active')
+              }
+            >
+              <span className="rexoraMetricHead">
+                <span className="rexoraMetricIcon" aria-hidden="true">
+                  <CircleCheck />
+                </span>
+                <span>Menu aktif</span>
+              </span>
+              <strong>{activeCount.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`rexoraMetricTile isWarning ${statusFilter === 'unready' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'unready'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'unready' ? 'all' : 'unready')
+              }
+            >
+              <span className="rexoraMetricHead">
+                <span className="rexoraMetricIcon" aria-hidden="true">
+                  <ChefHat />
+                </span>
+                <span>Resep belum diatur</span>
+              </span>
+              <strong>{unreadyCount.toLocaleString('id-ID')}</strong>
+            </button>
+            <button
+              type="button"
+              className={`rexoraMetricTile isCritical ${statusFilter === 'archived' ? 'isActive' : ''}`}
+              aria-pressed={statusFilter === 'archived'}
+              onClick={() =>
+                setStatusFilter(statusFilter === 'archived' ? 'all' : 'archived')
+              }
+            >
+              <span className="rexoraMetricHead">
+                <span className="rexoraMetricIcon" aria-hidden="true">
+                  <Archive />
+                </span>
+                <span>Diarsipkan</span>
+              </span>
+              <strong>{archivedCount.toLocaleString('id-ID')}</strong>
+            </button>
+          </section>
+          <div className="catalogControlBar">
+            <div className="catalogLeftControls">
+              <label className="catalogCategoryFilter">
+                <span className="srOnly">Filter kategori menu</span>
+                <SelectControl
+                  aria-label="Filter kategori menu"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                >
+                  <option value="">Semua kategori</option>
+                  {(data?.categories ?? []).map((c: Row) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="__none__">Tanpa kategori</option>
+                </SelectControl>
+              </label>
+              <label className="catalogStatusFilter">
+                <span className="srOnly">Filter status menu</span>
+                <SelectControl
+                  aria-label="Filter status menu"
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(
+                      e.target.value as 'all' | 'active' | 'archived' | 'unready',
+                    )
+                  }
+                >
+                  <option value="all">Semua status</option>
+                  <option value="active">Aktif</option>
+                  <option value="archived">Diarsipkan</option>
+                  <option value="unready">Resep belum diatur</option>
+                </SelectControl>
+              </label>
+              <span className="catalogCountPill" aria-live="polite">
+                {products.length} menu
+              </span>
             </div>
-          )}
+            <div className="catalogToolbarActions">
+              <ExpandableSearch
+                value={search}
+                onChange={setSearch}
+                label="Cari menu"
+                placeholder="Cari nama atau SKU…"
+              />
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="toolbarResetBtn"
+                  onClick={() => {
+                    setSearch('');
+                    setCategoryFilter('');
+                    setStatusFilter('all');
+                    setSortBy('default');
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+              {can('catalog.manage') && (
+                <div className="headingActions">
+                  <DataTransfer
+                    kind="menu"
+                    canImport={can('catalog.manage')}
+                    onDone={changed}
+                    leadingItems={
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => setModal('category')}
+                      >
+                        Kelola kategori ({data?.categories.length ?? 0})
+                      </button>
+                    }
+                  />
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      setSelected(null);
+                      setModal('product');
+                    }}
+                  >
+                    Tambah menu
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {isPhone && data && products.length > 0 ? (
+        <div className="mobileConsumerCards" role="region" aria-label="Daftar menu">
+          {products.map((p: Row) => {
+            const catIndex = categoriesList.findIndex(
+              (c: Row) => c.id === p.category_id,
+            );
+            const catName = catIndex >= 0 ? categoriesList[catIndex]?.name : '';
+            const tagSlot =
+              catIndex >= 0
+                ? (catIndex % 5) + 1
+                : categoryTagBucket(String(catName));
+            return (
+              <article className="mobileConsumerCard" key={p.id}>
+                <div className="mobileCardTopRow">
+                  <div className="mobileCardMediaRow">
+                    <ProductImage
+                      className="mobileCardThumb"
+                      name={p.name}
+                      imageUrl={p.image_url}
+                    />
+                    <div className="mobileCardMain">
+                      <strong className="mobileCardTitle">{p.name}</strong>
+                      <span className="mobileCardSub">
+                        {p.sku || 'Tanpa SKU'} ·{' '}
+                        {p.temperature_variants
+                          ? 'Resep Hot & Ice'
+                          : p.recipe_id
+                            ? `v${p.recipe_version} · ${p.recipe.length} bahan`
+                            : 'Resep belum diatur'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mobileCardPriceCol">
+                    {p.temperature_variants ? (
+                      <>
+                        <strong className="mobileCardPrice">
+                          Hot {rupiah(p.temperature_variants.hot.price)}
+                        </strong>
+                        <span className="mobileCardSub">
+                          Ice {rupiah(p.temperature_variants.ice.price)}
+                        </span>
+                      </>
+                    ) : (
+                      <strong className="mobileCardPrice">
+                        {rupiah(p.price)}
+                      </strong>
+                    )}
+                  </div>
+                </div>
+                <div className="mobileCardFooterRow">
+                  <div className="mobileCardBadges">
+                    {catName ? (
+                      <span className={`catalogCategoryTag tag-${tagSlot}`}>
+                        {catName}
+                      </span>
+                    ) : (
+                      <span className="badge neutral">Tanpa kategori</span>
+                    )}
+                    <span className={`badge ${p.active ? 'paid' : 'voided'}`}>
+                      {p.active ? 'Aktif' : 'Arsip'}
+                    </span>
+                  </div>
+                  {can('catalog.manage') && (
+                    <div className="mobileCardActionRow">
+                      <button
+                        type="button"
+                        className="actionBtn"
+                        aria-label={`Edit menu ${p.name}`}
+                        onClick={() => {
+                          setSelected(p);
+                          setModal('product');
+                        }}
+                      >
+                        Edit menu
+                      </button>
+                      {has('recipes') && (
+                        <button
+                          type="button"
+                          className="actionBtn"
+                          aria-label={`Resep ${p.name}`}
+                          onClick={() => {
+                            setSelected(p);
+                            setModal('recipe');
+                          }}
+                        >
+                          Resep
+                        </button>
+                      )}
+                      <ActionMenu label="Lainnya" context={p.name}>
+                        {has('recipes') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(p);
+                              setModal('temperature');
+                            }}
+                          >
+                            Hot / Ice
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelected(p);
+                            setModal('option');
+                          }}
+                        >
+                          Pilihan ({p.options.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() =>
+                            confirm({
+                              title: `Hapus menu ${p.name}?`,
+                              description:
+                                'Menu yang belum pernah dipakai pada transaksi akan dihapus permanen beserta resep dan pilihannya.',
+                              actionLabel: 'Hapus menu',
+                              successMessage: 'Menu dihapus.',
+                              action: async () => {
+                                await api(`/products/${p.id}`, 'DELETE', {});
+                                changed();
+                              },
+                            })
+                          }
+                        >
+                          Hapus menu
+                        </button>
+                      </ActionMenu>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </div>
-      <Table
+      ) : (
+        <Table
         rows={products}
         illustration={isFiltered ? 'search' : 'welcome'}
         loading={!data && !error}
@@ -367,9 +827,12 @@ export function Catalog() {
             label: 'Tindakan',
             render: (p) =>
               can('catalog.manage') ? (
+                /* Pola referensi tabel dokumen: satu aksi primer pill + sisanya
+                   di menu kebab agar baris tetap lega dan mudah dipindai. */
                 <div className="rowActions catalogRowActions">
                   <button
                     type="button"
+                    className="actionBtn"
                     aria-label={`Edit menu ${p.name}`}
                     onClick={() => {
                       setSelected(p);
@@ -378,59 +841,60 @@ export function Catalog() {
                   >
                     Edit menu
                   </button>
-                  {has('recipes') && (
+                  <ActionMenu label="Lainnya" context={p.name}>
+                    {has('recipes') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelected(p);
+                          setModal('recipe');
+                        }}
+                      >
+                        Resep
+                      </button>
+                    )}
+                    {has('recipes') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelected(p);
+                          setModal('temperature');
+                        }}
+                      >
+                        Hot / Ice
+                      </button>
+                    )}
                     <button
                       type="button"
-                      aria-label={`Resep ${p.name}`}
+                      aria-label={`Pilihan tambahan ${p.name} (${p.options.length})`}
                       onClick={() => {
                         setSelected(p);
-                        setModal('recipe');
+                        setModal('option');
                       }}
                     >
-                      Resep
+                      Pilihan ({p.options.length})
                     </button>
-                  )}
-                  {has('recipes') && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelected(p);
-                        setModal('temperature');
-                      }}
+                      className="danger"
+                      aria-label={`Hapus menu ${p.name}`}
+                      onClick={() =>
+                        confirm({
+                          title: `Hapus menu ${p.name}?`,
+                          description:
+                            'Menu yang belum pernah dipakai pada transaksi akan dihapus permanen beserta resep dan pilihannya.',
+                          actionLabel: 'Hapus menu',
+                          successMessage: 'Menu dihapus.',
+                          action: async () => {
+                            await api(`/products/${p.id}`, 'DELETE', {});
+                            changed();
+                          },
+                        })
+                      }
                     >
-                      Hot / Ice
+                      Hapus menu
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label={`Pilihan tambahan ${p.name} (${p.options.length})`}
-                    onClick={() => {
-                      setSelected(p);
-                      setModal('option');
-                    }}
-                  >
-                    Pilihan ({p.options.length})
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    aria-label={`Hapus menu ${p.name}`}
-                    onClick={() =>
-                      confirm({
-                        title: `Hapus menu ${p.name}?`,
-                        description:
-                          'Menu yang belum pernah dipakai pada transaksi akan dihapus permanen beserta resep dan pilihannya.',
-                        actionLabel: 'Hapus menu',
-                        successMessage: 'Menu dihapus.',
-                        action: async () => {
-                          await api(`/products/${p.id}`, 'DELETE', {});
-                          changed();
-                        },
-                      })
-                    }
-                  >
-                    Hapus menu
-                  </button>
+                  </ActionMenu>
                 </div>
               ) : (
                 'Tidak tersedia'
@@ -438,6 +902,7 @@ export function Catalog() {
           },
         ]}
       />
+      )}
       {modal === 'category' && (
         <CategoriesModal
           categories={data?.categories ?? []}
@@ -449,6 +914,8 @@ export function Catalog() {
       {modal === 'product' && (
         <Modal
           title={selected ? 'Edit menu' : 'Tambah menu'}
+          subtitle="Lengkapi detail menu, harga jual, dan foto produk"
+          headerVariant="focused"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           onClose={() => setModal('')}
@@ -536,6 +1003,149 @@ export function Catalog() {
       {modal === 'option' && selected && (
         <Options product={selected} onClose={done} />
       )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="catalog"
+            label="Cari menu"
+            placeholder="Ketik nama menu atau SKU…"
+            suggestions={categoriesList
+              .slice(0, 6)
+              .map((c: Row) => String(c.name))}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && products.length === 0
+                ? 'Menu tidak ditemukan untuk kata kunci ini.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${products.length} menu cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          >
+            {products.length > 0 && (
+              <div className="mobileSearchPreviewGrid">
+                {products.slice(0, 8).map((p: Row) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="mobileSearchPreviewCard"
+                    onClick={() => {
+                      setSearchSheetOpen(false);
+                      if (can('catalog.manage')) {
+                        setSelected(p);
+                        setModal('product');
+                      }
+                    }}
+                  >
+                    <ProductImage
+                      className="mobileSearchPreviewThumb"
+                      name={p.name}
+                      imageUrl={p.image_url}
+                    />
+                    <strong>{p.name}</strong>
+                    <span>{rupiah(catalogUnitPrice(p))}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </MobileSearchSheet>
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter & Urutkan Menu"
+            subtitle="Atur kategori, status resep, dan urutan daftar"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="mbsBtnSecondary"
+                  disabled={
+                    !draftCategory &&
+                    draftStatus === 'all' &&
+                    draftSortBy === 'default'
+                  }
+                  onClick={() => {
+                    setDraftCategory('');
+                    setDraftStatus('all');
+                    setDraftSortBy('default');
+                  }}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="mbsBtnPrimary"
+                  onClick={() => {
+                    setCategoryFilter(draftCategory);
+                    setStatusFilter(draftStatus);
+                    setSortBy(draftSortBy);
+                    setFilterSheetOpen(false);
+                  }}
+                >
+                  Terapkan
+                </button>
+              </>
+            }
+          >
+            <MobileRadioFilterGroup
+              title="Kategori menu"
+              name="catalog-category"
+              value={draftCategory}
+              onChange={setDraftCategory}
+              options={[
+                { value: '', label: 'Semua kategori' },
+                ...categoriesList.map((c: Row) => ({
+                  value: String(c.id),
+                  label: String(c.name),
+                })),
+                { value: '__none__', label: 'Tanpa kategori' },
+              ]}
+            />
+            <MobileRadioFilterGroup
+              title="Status & resep"
+              name="catalog-status"
+              value={draftStatus}
+              onChange={(next) =>
+                setDraftStatus(
+                  next as 'all' | 'active' | 'archived' | 'unready',
+                )
+              }
+              options={[
+                { value: 'all', label: `Semua status (${allProducts.length})` },
+                { value: 'active', label: `Aktif (${activeCount})` },
+                {
+                  value: 'unready',
+                  label: `Resep belum diatur (${unreadyCount})`,
+                },
+                { value: 'archived', label: `Diarsipkan (${archivedCount})` },
+              ]}
+            />
+            <MobileRadioFilterGroup
+              title="Urutkan menu"
+              name="catalog-sort"
+              value={draftSortBy}
+              onChange={(next) =>
+                setDraftSortBy(
+                  next as 'default' | 'name_asc' | 'price_asc' | 'price_desc',
+                )
+              }
+              options={[
+                { value: 'default', label: 'Urutan bawaan' },
+                { value: 'name_asc', label: 'Nama (A–Z)' },
+                { value: 'price_asc', label: 'Harga paling murah' },
+                { value: 'price_desc', label: 'Harga paling mahal' },
+              ]}
+            />
+          </MobileBottomSheet>
+        </>
+      )}
     </>
   );
 }
@@ -581,6 +1191,8 @@ function CategoriesModal({
   return (
     <Modal
       title="Kelola kategori menu"
+      subtitle="Tambah, edit, atau hapus kategori pengelompokan menu"
+      headerVariant="detail"
       mobileMode="fullscreen"
       onClose={onClose}
     >
@@ -721,6 +1333,8 @@ function RecipeEditor({
   return (
     <Modal
       title={`Resep · ${product.name}`}
+      subtitle="Atur komposisi bahan baku untuk setiap porsi"
+      headerVariant="focused"
       mobileMode="fullscreen"
       dismissibleByBackdrop={false}
       onClose={onClose}
@@ -835,6 +1449,8 @@ function Options({ product, onClose }: { product: Row; onClose: () => void }) {
   return (
     <Modal
       title={`Pilihan tambahan · ${product.name}`}
+      subtitle="Atur add-on ukuran, topping, dan harga tambahan"
+      headerVariant="focused"
       mobileMode="fullscreen"
       onClose={onClose}
     >

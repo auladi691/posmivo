@@ -1,8 +1,23 @@
 'use client';
 import { DataTransfer } from './data-transfer';
+import { useOptionalI18n } from '../lib/v8/i18n';
 import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AlertTriangle, CalendarX2, Package, PackageX, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  buildDateRangePresets,
+  MobileActiveFilterStrip,
+  MobileBottomSheet,
+  MobileDateFilterGroup,
+  MobileRadioFilterGroup,
+  MobileSearchSheet,
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+  MobileTopAppBarPill,
+  MobileTopBarPortal,
+  useIsPhoneViewport,
+} from './mobile-primitives';
 import { api, date, number, Row, today } from './lib';
 import {
   daysAgo,
@@ -79,12 +94,25 @@ function InventoryTable({
   );
 }
 export function Inventory() {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { data, error, reload } = useData('/inventory?view=stock', 20000);
-  const { me, can, changed } = useApp();
+  const { me, can, changed, notificationsControl } = useApp();
+  const isPhone = useIsPhoneViewport();
   const [view, setView] = useState('stock'),
     [area, setArea] = useState(''),
     [search, setSearch] = useState(''),
-    [condition, setCondition] = useState('all');
+    [condition, setCondition] = useState('all'),
+    [sortBy, setSortBy] = useState<
+      'default' | 'name_asc' | 'stock_asc' | 'stock_desc'
+    >('default'),
+    [searchSheetOpen, setSearchSheetOpen] = useState(false),
+    [filterSheetOpen, setFilterSheetOpen] = useState(false),
+    [draftArea, setDraftArea] = useState(''),
+    [draftCondition, setDraftCondition] = useState('all'),
+    [draftSortBy, setDraftSortBy] = useState<
+      'default' | 'name_asc' | 'stock_asc' | 'stock_desc'
+    >('default');
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
     [selectedIds, setSelectedIds] = useState<string[]>([]),
@@ -97,7 +125,7 @@ export function Inventory() {
   const unassigned = ingredients.filter(
     (i) => !['bar', 'kitchen'].includes(i.preparation_area),
   ).length;
-  const rows = ingredients.filter(
+  const filteredRows = ingredients.filter(
     (i) =>
       matchesPreparationArea(i.preparation_area, area) &&
       `${i.name} ${i.sku}`.toLowerCase().includes(search.toLowerCase()) &&
@@ -106,6 +134,21 @@ export function Inventory() {
           ? Number(i.expired_balance) > 0
           : stockCondition(i).value === condition)),
   );
+  const rows =
+    sortBy === 'default'
+      ? filteredRows
+      : [...filteredRows].sort((a, b) => {
+          if (sortBy === 'name_asc') {
+            return String(a.name ?? '').localeCompare(
+              String(b.name ?? ''),
+              'id',
+            );
+          }
+          if (sortBy === 'stock_asc') {
+            return usableStock(a) - usableStock(b);
+          }
+          return usableStock(b) - usableStock(a);
+        });
   const lowCount = ingredients.filter(
     (i) => stockCondition(i).value === 'low',
   ).length;
@@ -115,12 +158,36 @@ export function Inventory() {
   const expiredCount = ingredients.filter(
     (i) => Number(i.expired_balance) > 0,
   ).length;
-  const filtered = Boolean(search || area || condition !== 'all');
+  const filtered = Boolean(
+    search || area || condition !== 'all' || sortBy !== 'default',
+  );
   function reset() {
     setArea('');
     setSearch('');
     setCondition('all');
+    setSortBy('default');
   }
+  const inventoryFilterCount =
+    (area ? 1 : 0) +
+    (condition !== 'all' ? 1 : 0) +
+    (sortBy !== 'default' ? 1 : 0);
+  const areaLabelMap: Record<string, string> = {
+    bar: 'Area Bar',
+    kitchen: 'Area Dapur',
+    unassigned: 'Belum diatur',
+  };
+  const conditionLabelMap: Record<string, string> = {
+    all: 'Semua kondisi',
+    low: 'Stok menipis',
+    empty: 'Stok habis',
+    expired: 'Kedaluwarsa',
+  };
+  const sortLabelMap: Record<string, string> = {
+    default: 'Urutan bawaan',
+    name_asc: 'Nama A–Z',
+    stock_asc: 'Stok tersedikit',
+    stock_desc: 'Stok terbanyak',
+  };
   function open(kind: string, item: Row | null = null) {
     setSelected(item);
     setReceivingId(item?.id ?? '');
@@ -135,7 +202,109 @@ export function Inventory() {
   const chosen = ingredients.filter((i) => selectedIds.includes(i.id));
   return (
     <section className="inventoryPage">
-      <div className="pageToolbarRow">
+      {isPhone && view === 'stock' && (
+        <MobileTopBarPortal active>
+          <MobileTopAppBar
+            variant="main"
+            title={tx('shell.navInventory', 'Persediaan')}
+            subtitle={
+              data
+                ? rows.length === ingredients.length
+                  ? `${ingredients.length} bahan`
+                  : `${rows.length} dari ${ingredients.length} bahan`
+                : 'Memuat stok'
+            }
+            trailing={
+              <>
+                {notificationsControl}
+                {manage && (
+                  <MobileTopAppBarPill
+                    icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
+                    label="Stok"
+                    onClick={() => open('receiving')}
+                  />
+                )}
+              </>
+            }
+            secondaryContent={
+              <div className="mtaSecondaryStack">
+                <div
+                  className="tabs statusFilter inventoryTabs mtaSubTabs"
+                  role="group"
+                  aria-label="Tampilan persediaan"
+                >
+                  <button
+                    type="button"
+                    aria-pressed
+                    className="selected"
+                    onClick={() => setView('stock')}
+                  >
+                    Stok bahan
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={false}
+                    onClick={() => setView('history')}
+                  >
+                    Riwayat bahan baku
+                  </button>
+                </div>
+                <div className="mtaSecondaryToolRow">
+                  <button
+                    type="button"
+                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+                    onClick={() => setSearchSheetOpen(true)}
+                  >
+                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                    <span>
+                      {search.trim()
+                        ? `Cari: ${search.trim()}`
+                        : 'Cari bahan persediaan…'}
+                    </span>
+                  </button>
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter area & kondisi stok"
+                    badgeCount={inventoryFilterCount}
+                    active={inventoryFilterCount > 0}
+                    onClick={() => {
+                      setDraftArea(area);
+                      setDraftCondition(condition);
+                      setDraftSortBy(sortBy);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                  <DataTransfer
+                    kind="inventory"
+                    canImport={manage}
+                    onDone={changed}
+                    iconOnly
+                    triggerClassName="mtaActionBtn"
+                    leadingItems={
+                      manage ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => open('ingredient')}
+                        >
+                          Tambah bahan
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                </div>
+              </div>
+            }
+          />
+        </MobileTopBarPortal>
+      )}
+      <div className="pageToolbarRow desktopTabletToolbarRow">
         <div
           className="tabs statusFilter inventoryTabs"
           aria-label="Tampilan persediaan"
@@ -190,72 +359,185 @@ export function Inventory() {
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
       {view === 'stock' && data && (
         <>
-          <div className="inventoryAlertGrid" aria-label="Ringkasan kondisi stok">
-            <button
-              type="button"
-              className={`inventoryAlertCard ${condition === 'all' ? 'selected' : ''}`}
-              aria-pressed={condition === 'all'}
-              onClick={() => setCondition('all')}
-            >
-              <span>Total bahan</span>
-              <strong>{number(ingredients.length)}</strong>
-            </button>
-            <button
-              type="button"
-              className={`inventoryAlertCard warning ${condition === 'low' ? 'selected' : ''}`}
-              aria-pressed={condition === 'low'}
-              onClick={() =>
-                setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
-              }
-            >
-              <span>Stok menipis</span>
-              <strong>{number(lowCount)}</strong>
-            </button>
-            <button
-              type="button"
-              className={`inventoryAlertCard danger ${condition === 'empty' ? 'selected' : ''}`}
-              aria-pressed={condition === 'empty'}
-              onClick={() =>
-                setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
-              }
-            >
-              <span>Stok habis</span>
-              <strong>{number(emptyCount)}</strong>
-            </button>
-            <button
-              type="button"
-              className={`inventoryAlertCard danger ${condition === 'expired' ? 'selected' : ''}`}
-              aria-pressed={condition === 'expired'}
-              onClick={() =>
-                setCondition((prev) => (prev === 'expired' ? 'all' : 'expired'))
-              }
-            >
-              <span>Kedaluwarsa</span>
-              <strong>{number(expiredCount)}</strong>
-            </button>
-          </div>
-          <div className="inventoryToolbar">
-            <div className="toolbarLeftGroup">
-              <AreaFilter value={area} onChange={setArea} />
-            </div>
-            <div className="toolbarRightGroup">
-              <ExpandableSearch
-                value={search}
-                onChange={setSearch}
-                label="Cari bahan"
-                placeholder="Cari bahan atau SKU…"
-              />
-              {filtered && (
+          {isPhone ? (
+            <>
+              <div
+                className="mobileCompactStrip"
+                role="group"
+                aria-label="Ringkasan kondisi stok"
+              >
                 <button
                   type="button"
-                  className="toolbarResetBtn"
-                  onClick={reset}
+                  className={`mobileStatChip ${condition === 'all' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'all'}
+                  onClick={() => setCondition('all')}
                 >
-                  Reset filter
+                  <span>Total</span>
+                  <strong>{number(ingredients.length)}</strong>
                 </button>
-              )}
-            </div>
-          </div>
+                <button
+                  type="button"
+                  className={`mobileStatChip isWarn ${condition === 'low' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'low'}
+                  onClick={() =>
+                    setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
+                  }
+                >
+                  <span>Menipis</span>
+                  <strong>{number(lowCount)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`mobileStatChip isDanger ${condition === 'empty' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'empty'}
+                  onClick={() =>
+                    setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
+                  }
+                >
+                  <span>Habis</span>
+                  <strong>{number(emptyCount)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`mobileStatChip isDanger ${condition === 'expired' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'expired'}
+                  onClick={() =>
+                    setCondition((prev) =>
+                      prev === 'expired' ? 'all' : 'expired',
+                    )
+                  }
+                >
+                  <span>Kedaluwarsa</span>
+                  <strong>{number(expiredCount)}</strong>
+                </button>
+              </div>
+              <MobileActiveFilterStrip
+                searchValue={search}
+                onClearSearch={() => setSearch('')}
+                summaries={[
+                  ...(area
+                    ? [
+                        {
+                          id: 'area',
+                          label: areaLabelMap[area] ?? area,
+                          onRemove: () => setArea(''),
+                        },
+                      ]
+                    : []),
+                  ...(condition !== 'all'
+                    ? [
+                        {
+                          id: 'condition',
+                          label: conditionLabelMap[condition] ?? condition,
+                          onRemove: () => setCondition('all'),
+                        },
+                      ]
+                    : []),
+                  ...(sortBy !== 'default'
+                    ? [
+                        {
+                          id: 'sort',
+                          label: sortLabelMap[sortBy] ?? sortBy,
+                          onRemove: () => setSortBy('default'),
+                        },
+                      ]
+                    : []),
+                ]}
+                onResetAll={reset}
+              />
+            </>
+          ) : (
+            <>
+              <section className="rexoraMetricStrip" aria-label="Ringkasan kondisi stok">
+                <button
+                  type="button"
+                  className={`rexoraMetricTile ${condition === 'all' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'all'}
+                  onClick={() => setCondition('all')}
+                >
+                  <span className="rexoraMetricHead">
+                    <span className="rexoraMetricIcon" aria-hidden="true">
+                      <Package />
+                    </span>
+                    <span>Total bahan</span>
+                  </span>
+                  <strong>{number(ingredients.length)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`rexoraMetricTile isWarning ${condition === 'low' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'low'}
+                  onClick={() =>
+                    setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
+                  }
+                >
+                  <span className="rexoraMetricHead">
+                    <span className="rexoraMetricIcon" aria-hidden="true">
+                      <AlertTriangle />
+                    </span>
+                    <span>Stok menipis</span>
+                  </span>
+                  <strong>{number(lowCount)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`rexoraMetricTile isCritical ${condition === 'empty' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'empty'}
+                  onClick={() =>
+                    setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
+                  }
+                >
+                  <span className="rexoraMetricHead">
+                    <span className="rexoraMetricIcon" aria-hidden="true">
+                      <PackageX />
+                    </span>
+                    <span>Stok habis</span>
+                  </span>
+                  <strong>{number(emptyCount)}</strong>
+                </button>
+                <button
+                  type="button"
+                  className={`rexoraMetricTile isCritical ${condition === 'expired' ? 'isActive' : ''}`}
+                  aria-pressed={condition === 'expired'}
+                  onClick={() =>
+                    setCondition((prev) =>
+                      prev === 'expired' ? 'all' : 'expired',
+                    )
+                  }
+                >
+                  <span className="rexoraMetricHead">
+                    <span className="rexoraMetricIcon" aria-hidden="true">
+                      <CalendarX2 />
+                    </span>
+                    <span>Kedaluwarsa</span>
+                  </span>
+                  <strong>{number(expiredCount)}</strong>
+                </button>
+              </section>
+              <div className="inventoryToolbar">
+                <div className="toolbarLeftGroup">
+                  <AreaFilter value={area} onChange={setArea} />
+                </div>
+                <div className="toolbarRightGroup">
+                  <ExpandableSearch
+                    value={search}
+                    onChange={setSearch}
+                    label="Cari bahan"
+                    placeholder="Cari bahan atau SKU…"
+                  />
+                  {filtered && (
+                    <button
+                      type="button"
+                      className="toolbarResetBtn"
+                      onClick={reset}
+                    >
+                      Reset filter
+                    </button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
           {!!unassigned && manage && (
             <div className="inventorySetup">
               <span>{number(unassigned)} bahan belum memiliki area.</span>
@@ -296,6 +578,75 @@ export function Inventory() {
                 ? 'Coba kata kunci lain atau reset filter yang aktif.'
                 : 'Tambahkan bahan baku untuk mulai mencatat stok.'}
             </Empty>
+          ) : isPhone ? (
+            <div className="mobileConsumerCards" role="region" aria-label="Daftar stok bahan">
+              {rows.map((i) => {
+                const state = stockCondition(i);
+                const areaText =
+                  preparationAreas.find((a) => a.value === i.preparation_area)
+                    ?.label ?? 'Belum diatur';
+                return (
+                  <article className="mobileConsumerCard" key={i.id}>
+                    <div className="mobileCardTopRow">
+                      <div className="mobileCardMediaRow">
+                        {manage && (
+                          <label className="inventoryCheckbox">
+                            <input
+                              type="checkbox"
+                              aria-label={`Pilih ${i.name}`}
+                              checked={selectedIds.includes(i.id)}
+                              onChange={(e) =>
+                                setSelectedIds(
+                                  e.target.checked
+                                    ? [...selectedIds, i.id]
+                                    : selectedIds.filter((id) => id !== i.id),
+                                )
+                              }
+                            />
+                          </label>
+                        )}
+                        <div className="mobileCardMain">
+                          <strong className="mobileCardTitle">{i.name}</strong>
+                          <span className="mobileCardSub">
+                            {areaText}
+                            {i.sku ? ` · ${i.sku}` : ''} · Min.{' '}
+                            {number(i.reorder_point)} {i.base_unit}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mobileCardPriceCol">
+                        <strong className="mobileCardPrice">
+                          {number(usableStock(i))} {i.base_unit}
+                        </strong>
+                      </div>
+                    </div>
+                    <div className="mobileCardFooterRow">
+                      <div className="mobileCardBadges">
+                        <span className={`inventoryStatus ${state.value}`}>
+                          {state.label}
+                        </span>
+                        {Number(i.expired_balance) > 0 && (
+                          <span className="badge danger">
+                            Kedaluwarsa {number(i.expired_balance)}{' '}
+                            {i.base_unit}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mobileCardActionRow">
+                        <button
+                          type="button"
+                          className="actionBtn"
+                          aria-label={`Rincian ${i.name}`}
+                          onClick={() => open('detail', i)}
+                        >
+                          Rincian
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           ) : (
             <InventoryTable
               label="Daftar stok bahan"
@@ -414,11 +765,19 @@ export function Inventory() {
         </>
       )}
       {view === 'history' && (
-        <InventoryHistory area={area} onAreaChange={setArea} />
+        <InventoryHistory
+          area={area}
+          onAreaChange={setArea}
+          view={view}
+          onSwitchView={setView}
+          notificationsControl={notificationsControl}
+        />
       )}
       {modal === 'detail' && ingredient && (
         <Modal
           title={ingredient.name}
+          subtitle="Rincian stok, area pengelola, dan batch kedaluwarsa"
+          headerVariant="detail"
           mobileMode="fullscreen"
           onClose={() => setModal('')}
         >
@@ -510,6 +869,8 @@ export function Inventory() {
       {modal === 'receiving' && (
         <Modal
           title="Catat stok masuk"
+          subtitle="Catat penerimaan barang dan harga beli batch baru"
+          headerVariant="focused"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           onClose={() => setModal('')}
@@ -624,6 +985,8 @@ export function Inventory() {
       {modal === 'movement' && (
         <Modal
           title="Koreksi stok"
+          subtitle="Catat bahan terbuang, opname, atau penyesuaian saldo"
+          headerVariant="focused"
           mobileMode="fullscreen"
           dismissibleByBackdrop={false}
           onClose={() => setModal('')}
@@ -698,6 +1061,111 @@ export function Inventory() {
           </Form>
         </Modal>
       )}
+      {isPhone && view === 'stock' && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={setSearch}
+            storageKey="inventory"
+            label="Cari bahan baku"
+            placeholder="Ketik nama bahan atau SKU…"
+            suggestions={ingredients.slice(0, 6).map((i) => String(i.name))}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && rows.length === 0
+                ? 'Bahan baku tidak ditemukan.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${rows.length} bahan cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          />
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter & Urutkan Stok"
+            subtitle="Pilih area persiapan, kondisi stok, dan urutan"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="mbsBtnSecondary"
+                  disabled={
+                    !draftArea &&
+                    draftCondition === 'all' &&
+                    draftSortBy === 'default'
+                  }
+                  onClick={() => {
+                    setDraftArea('');
+                    setDraftCondition('all');
+                    setDraftSortBy('default');
+                  }}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="mbsBtnPrimary"
+                  onClick={() => {
+                    setArea(draftArea);
+                    setCondition(draftCondition);
+                    setSortBy(draftSortBy);
+                    setFilterSheetOpen(false);
+                  }}
+                >
+                  Terapkan
+                </button>
+              </>
+            }
+          >
+            <MobileRadioFilterGroup
+              title="Area persiapan"
+              name="inventory-area"
+              value={draftArea}
+              onChange={setDraftArea}
+              options={[
+                { value: '', label: 'Semua area' },
+                { value: 'bar', label: 'Bar' },
+                { value: 'kitchen', label: 'Dapur' },
+                { value: 'unassigned', label: 'Belum diatur' },
+              ]}
+            />
+            <MobileRadioFilterGroup
+              title="Kondisi stok"
+              name="inventory-condition"
+              value={draftCondition}
+              onChange={setDraftCondition}
+              options={[
+                { value: 'all', label: `Semua (${ingredients.length})` },
+                { value: 'low', label: `Stok menipis (${lowCount})` },
+                { value: 'empty', label: `Stok habis (${emptyCount})` },
+                { value: 'expired', label: `Kedaluwarsa (${expiredCount})` },
+              ]}
+            />
+            <MobileRadioFilterGroup
+              title="Urutkan bahan"
+              name="inventory-sort"
+              value={draftSortBy}
+              onChange={(next) =>
+                setDraftSortBy(
+                  next as 'default' | 'name_asc' | 'stock_asc' | 'stock_desc',
+                )
+              }
+              options={[
+                { value: 'default', label: 'Urutan bawaan' },
+                { value: 'name_asc', label: 'Nama (A–Z)' },
+                { value: 'stock_asc', label: 'Stok paling sedikit' },
+                { value: 'stock_desc', label: 'Stok paling banyak' },
+              ]}
+            />
+          </MobileBottomSheet>
+        </>
+      )}
     </section>
   );
 }
@@ -713,6 +1181,8 @@ function IngredientForm({
   return (
     <Modal
       title={ingredient ? 'Ubah bahan' : 'Tambah bahan'}
+      subtitle="Atur nama bahan, satuan, area persiapan, dan batas minimum"
+      headerVariant="focused"
       mobileMode="fullscreen"
       dismissibleByBackdrop={false}
       onClose={onClose}
@@ -841,17 +1311,34 @@ function IngredientForm({
 function InventoryHistory({
   area,
   onAreaChange,
+  view = 'history',
+  onSwitchView,
+  notificationsControl,
 }: {
   area: string;
   onAreaChange: (area: string) => void;
+  view?: 'stock' | 'history';
+  onSwitchView?: (next: 'stock' | 'history') => void;
+  notificationsControl?: ReactNode;
 }) {
+  const i18n = useOptionalI18n();
+  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const isPhone = useIsPhoneViewport();
   const [search, setSearch] = useState(''),
     [query, setQuery] = useState(''),
     [type, setType] = useState('all'),
     [from, setFrom] = useState(daysAgo(30, today())),
     [to, setTo] = useState(today()),
     [page, setPage] = useState(1),
-    [detail, setDetail] = useState<Row | null>(null);
+    [detail, setDetail] = useState<Row | null>(null),
+    [searchSheetOpen, setSearchSheetOpen] = useState(false),
+    [filterSheetOpen, setFilterSheetOpen] = useState(false),
+    [draftArea, setDraftArea] = useState(area),
+    [draftType, setDraftType] = useState('all'),
+    [draftRange, setDraftRange] = useState<{ from: string; to: string }>({
+      from: daysAgo(30, today()),
+      to: today(),
+    });
   useEffect(() => {
     const timer = setTimeout(() => {
       setQuery(search);
@@ -876,6 +1363,13 @@ function InventoryHistory({
   const rows: Row[] = data?.movements ?? [],
     pagination = data?.pagination;
   const isFiltered = Boolean(area || query || type !== 'all');
+  const historyFilterCount =
+    (area ? 1 : 0) + (type !== 'all' ? 1 : 0) + (from || to ? 1 : 0);
+  const historyAreaLabelMap: Record<string, string> = {
+    bar: 'Area Bar',
+    kitchen: 'Area Dapur',
+    unassigned: 'Belum diatur',
+  };
   function reset() {
     setSearch('');
     setQuery('');
@@ -885,66 +1379,190 @@ function InventoryHistory({
   }
   return (
     <section className="inventoryHistory" aria-label="Riwayat bahan baku">
-      <div className="inventoryToolbar">
-        <div className="toolbarLeftGroup">
-          <AreaFilter
-            value={area}
-            onChange={(value) => {
-              onAreaChange(value);
+      {isPhone ? (
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navInventory', 'Persediaan')}
+              subtitle="Riwayat keluar-masuk bahan baku"
+              trailing={notificationsControl}
+              secondaryContent={
+                <div className="mtaSecondaryStack">
+                  <div
+                    className="tabs statusFilter inventoryTabs mtaSubTabs"
+                    role="group"
+                    aria-label="Tampilan persediaan"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={view === 'stock'}
+                      className={view === 'stock' ? 'selected' : ''}
+                      onClick={() => onSwitchView?.('stock')}
+                    >
+                      Stok bahan
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={view === 'history'}
+                      className={view === 'history' ? 'selected' : ''}
+                      onClick={() => onSwitchView?.('history')}
+                    >
+                      Riwayat bahan baku
+                    </button>
+                  </div>
+                  <div className="mtaSecondaryToolRow">
+                    <button
+                      type="button"
+                      className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+                      onClick={() => setSearchSheetOpen(true)}
+                    >
+                      <Search size={16} strokeWidth={2.1} aria-hidden="true" />
+                      <span>
+                        {search.trim()
+                          ? `Cari: ${search.trim()}`
+                          : 'Cari riwayat bahan…'}
+                      </span>
+                    </button>
+                    <MobileTopAppBarAction
+                      icon={
+                        <SlidersHorizontal
+                          size={18}
+                          strokeWidth={2.1}
+                          aria-hidden="true"
+                        />
+                      }
+                      label="Filter riwayat bahan baku"
+                      badgeCount={historyFilterCount}
+                      active={historyFilterCount > 0}
+                      onClick={() => {
+                        setDraftArea(area);
+                        setDraftType(type);
+                        setDraftRange({ from, to });
+                        setFilterSheetOpen(true);
+                      }}
+                    />
+                  </div>
+                </div>
+              }
+            />
+          </MobileTopBarPortal>
+          <MobileActiveFilterStrip
+            searchValue={search}
+            onClearSearch={() => {
+              setSearch('');
+              setQuery('');
               setPage(1);
             }}
-          />
-          <DateRangePicker
-            from={from}
-            to={to}
-            maxDate={today()}
-            maxSpanDays={366}
-            label="Semua tanggal"
-            allowClear
-            onClear={() => {
+            summaries={[
+              ...(area
+                ? [
+                    {
+                      id: 'area',
+                      label: historyAreaLabelMap[area] ?? area,
+                      onRemove: () => {
+                        onAreaChange('');
+                        setPage(1);
+                      },
+                    },
+                  ]
+                : []),
+              ...(type !== 'all'
+                ? [
+                    {
+                      id: 'type',
+                      label: types[type] ?? type,
+                      onRemove: () => {
+                        setType('all');
+                        setPage(1);
+                      },
+                    },
+                  ]
+                : []),
+              ...(from || to
+                ? [
+                    {
+                      id: 'date',
+                      label:
+                        from && to ? `${from} s.d. ${to}` : from || to,
+                      onRemove: () => {
+                        setFrom('');
+                        setTo('');
+                        setPage(1);
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+            onResetAll={() => {
+              reset();
               setFrom('');
               setTo('');
-              setPage(1);
-            }}
-            onApply={({ from: nextFrom, to: nextTo }) => {
-              setFrom(nextFrom);
-              setTo(nextTo);
-              setPage(1);
             }}
           />
-          <label className="inventoryFilter">
-            <span className="srOnly">Jenis aktivitas</span>
-            <SelectControl
-              aria-label="Jenis aktivitas"
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value);
+        </>
+      ) : (
+        <div className="inventoryToolbar">
+          <div className="toolbarLeftGroup">
+            <AreaFilter
+              value={area}
+              onChange={(value) => {
+                onAreaChange(value);
                 setPage(1);
               }}
-            >
-              <option value="all">Semua aktivitas</option>
-              {Object.entries(types).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectControl>
-          </label>
+            />
+            <DateRangePicker
+              from={from}
+              to={to}
+              maxDate={today()}
+              maxSpanDays={366}
+              label="Semua tanggal"
+              allowClear
+              onClear={() => {
+                setFrom('');
+                setTo('');
+                setPage(1);
+              }}
+              onApply={({ from: nextFrom, to: nextTo }) => {
+                setFrom(nextFrom);
+                setTo(nextTo);
+                setPage(1);
+              }}
+            />
+            <label className="inventoryFilter">
+              <span className="srOnly">Jenis aktivitas</span>
+              <SelectControl
+                aria-label="Jenis aktivitas"
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">Semua aktivitas</option>
+                {Object.entries(types).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectControl>
+            </label>
+          </div>
+          <div className="toolbarRightGroup">
+            <ExpandableSearch
+              value={search}
+              onChange={setSearch}
+              label="Cari riwayat bahan"
+              placeholder="Cari bahan atau pesanan…"
+            />
+            {isFiltered && (
+              <button type="button" className="toolbarResetBtn" onClick={reset}>
+                Reset filter
+              </button>
+            )}
+          </div>
         </div>
-        <div className="toolbarRightGroup">
-          <ExpandableSearch
-            value={search}
-            onChange={setSearch}
-            label="Cari riwayat bahan"
-            placeholder="Cari bahan atau pesanan…"
-          />
-          {isFiltered && (
-            <button type="button" className="toolbarResetBtn" onClick={reset}>
-              Reset filter
-            </button>
-          )}
-        </div>
-      </div>
+      )}
       <ErrorLine error={error} />
       {error && <button onClick={() => void reload()}>Coba lagi</button>}
       {!data && !error ? (
@@ -976,6 +1594,53 @@ function InventoryHistory({
             </button>
           </div>
         </>
+      ) : isPhone ? (
+        <div className="mobileConsumerCards" role="region" aria-label="Riwayat pergerakan stok">
+          {rows.map((r) => (
+            <article className="mobileConsumerCard" key={r.id}>
+              <div className="mobileCardTopRow">
+                <div className="mobileCardMain">
+                  <strong className="mobileCardTitle">{r.name}</strong>
+                  <span className="mobileCardSub">
+                    {date(r.occurred_at)} ·{' '}
+                    {r.display_name || 'Petugas tidak tercatat'}
+                  </span>
+                </div>
+                <div className="mobileCardPriceCol">
+                  <strong
+                    className={`mobileCardPrice ${Number(r.quantity) < 0 ? 'inventoryWarning' : ''}`}
+                  >
+                    {Number(r.quantity) > 0 ? '+' : ''}
+                    {number(r.quantity)} {r.base_unit}
+                  </strong>
+                  <span className="mobileCardSub">
+                    Saldo {number(r.balance_after)} {r.base_unit}
+                  </span>
+                </div>
+              </div>
+              <div className="mobileCardFooterRow">
+                <div className="mobileCardBadges">
+                  <span className="badge neutral">
+                    {types[r.type] ?? r.type}
+                  </span>
+                  {r.order_number && (
+                    <span className="badge">{r.order_number}</span>
+                  )}
+                </div>
+                <div className="mobileCardActionRow">
+                  <button
+                    type="button"
+                    className="actionBtn"
+                    aria-label={`Rincian riwayat ${r.name}`}
+                    onClick={() => setDetail(r)}
+                  >
+                    Rincian
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
       ) : (
         <InventoryTable
           label="Riwayat pergerakan stok"
@@ -1068,6 +1733,8 @@ function InventoryHistory({
       {detail && (
         <Modal
           title={`Riwayat ${detail.name}`}
+          subtitle={date(detail.occurred_at)}
+          headerVariant="detail"
           mobileMode="fullscreen"
           onClose={() => setDetail(null)}
         >
@@ -1138,6 +1805,138 @@ function InventoryHistory({
             {detail.reason || 'Tidak ada catatan tambahan.'}
           </p>
         </Modal>
+      )}
+      {isPhone && (
+        <>
+          <MobileSearchSheet
+            open={searchSheetOpen}
+            onClose={() => setSearchSheetOpen(false)}
+            value={search}
+            onChange={(next) => {
+              setSearch(next);
+              setPage(1);
+            }}
+            storageKey="inventory-history"
+            label="Cari riwayat bahan"
+            placeholder="Ketik nama bahan atau nomor pesanan…"
+            suggestions={['Stok masuk', 'Pemakaian pesanan', 'Stok opname', 'Bahan terbuang']}
+            loading={!data && !error}
+            error={error}
+            emptyText={
+              search.trim() && rows.length === 0
+                ? 'Riwayat bahan tidak ditemukan.'
+                : undefined
+            }
+            resultSummary={
+              search.trim()
+                ? `${rows.length} riwayat cocok dengan "${search.trim()}"`
+                : undefined
+            }
+          >
+            <div className="mobileSearchResultList">
+              {rows.slice(0, 8).map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="mobileSearchResultItem"
+                  onClick={() => {
+                    setSearchSheetOpen(false);
+                    setDetail(r);
+                  }}
+                >
+                  <div>
+                    <strong>{r.name}</strong>
+                    <small>
+                      {types[r.type] ?? r.type} · {date(r.occurred_at)}
+                    </small>
+                  </div>
+                  <span className="mobileSearchResultAmount">
+                    {Number(r.quantity) > 0 ? '+' : ''}
+                    {number(r.quantity)} {r.base_unit}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </MobileSearchSheet>
+          <MobileBottomSheet
+            open={filterSheetOpen}
+            onClose={() => setFilterSheetOpen(false)}
+            title="Filter Riwayat Stok"
+            subtitle="Pilih area, jenis aktivitas, dan periode tanggal"
+            footer={
+            <>
+              <button
+                type="button"
+                className="mbsBtnSecondary"
+                disabled={
+                  !draftArea &&
+                  draftType === 'all' &&
+                  !draftRange.from &&
+                  !draftRange.to
+                }
+                onClick={() => {
+                  setDraftArea('');
+                  setDraftType('all');
+                  setDraftRange({ from: '', to: '' });
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                className="mbsBtnPrimary"
+                onClick={() => {
+                  onAreaChange(draftArea);
+                  setType(draftType);
+                  setFrom(draftRange.from);
+                  setTo(draftRange.to);
+                  setPage(1);
+                  setFilterSheetOpen(false);
+                }}
+              >
+                Terapkan
+              </button>
+            </>
+          }
+        >
+          <MobileRadioFilterGroup
+            title="Area persiapan"
+            name="history-area"
+            value={draftArea}
+            onChange={setDraftArea}
+            options={[
+              { value: '', label: 'Semua area' },
+              { value: 'bar', label: 'Bar' },
+              { value: 'kitchen', label: 'Dapur' },
+              { value: 'unassigned', label: 'Belum diatur' },
+            ]}
+          />
+          <MobileRadioFilterGroup
+            title="Jenis aktivitas"
+            name="history-type"
+            value={draftType}
+            onChange={setDraftType}
+            options={[
+              { value: 'all', label: 'Semua aktivitas' },
+              ...Object.entries(types).map(([value, label]) => ({
+                value,
+                label,
+              })),
+            ]}
+          />
+          <MobileDateFilterGroup
+            title="Periode aktivitas"
+            from={draftRange.from}
+            to={draftRange.to}
+            maxDate={today()}
+            presets={buildDateRangePresets(today(), {
+              includeAll: true,
+              includeNinety: true,
+            })}
+            onChange={setDraftRange}
+          />
+        </MobileBottomSheet>
+        </>
       )}
     </section>
   );

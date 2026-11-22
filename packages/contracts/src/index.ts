@@ -15,6 +15,7 @@ export {
 } from './printing.js';
 export {
   halmitBrand,
+  posmivoBrand,
   isBrandLogoUrl,
   isImageDataUrl,
   isProductImageUrl,

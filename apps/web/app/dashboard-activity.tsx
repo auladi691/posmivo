@@ -115,7 +115,10 @@ export function DashboardActivity({
         </div>
       ) : (
         <div className={styles.empty}>
-          <p>Belum ada pesanan yang tercatat.</p>
+          <p>
+            Belum ada pesanan yang tercatat. Pesanan baru dari kasir atau meja
+            akan tampil di sini.
+          </p>
           {onCreateOrder && (
             <button className="primary" onClick={onCreateOrder}>
               Buka kasir

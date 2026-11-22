@@ -1,20 +1,39 @@
-import { halmitBrand } from '@pos/contracts';
-
 type Rgb = [number, number, number];
 
+export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
+
 export const accentPresets: Array<{ hex: string; name: string }> = [
-  { hex: '#2c72f7', name: 'Biru' },
-  { hex: '#294b38', name: 'Forest' },
-  { hex: '#1e3a8a', name: 'Navy' },
-  { hex: '#0f766e', name: 'Teal' },
-  { hex: '#7c2d12', name: 'Espresso' },
-  { hex: '#831843', name: 'Berry' },
-  { hex: '#1c1917', name: 'Carbon' },
-  { hex: '#d64005', name: 'Oranye' },
-  { hex: '#b91c1c', name: 'Merah' },
+  { hex: '#007cff', name: 'Biru Posmivo' },
+  { hex: '#0054b3', name: 'Biru tua' },
+  { hex: '#333f48', name: 'Dark Azure' },
+  { hex: '#0b0c0d', name: 'Onyx' },
+  { hex: '#2c6bf2', name: 'Biru Bakehouse' },
+  { hex: '#5a3a22', name: 'Espresso' },
+  { hex: '#8a2f45', name: 'Berry' },
+  { hex: '#1c8370', name: 'Emerald' },
+  { hex: '#a32b2b', name: 'Merah' },
 ];
 
-const DEFAULT_ACCENT = halmitBrand.accentColor;
+const DEFAULT_ACCENT = '#007cff';
+const LEGACY_STORE_ACCENT = '#294b38';
+const LEGACY_BLUE_ACCENT = '#0072ff';
+const LEGACY_V9_FOREST_ACCENT = '#1d411c';
+const LEGACY_INK_ACCENT = '#191919';
+
+export function resolveShellBrandAccent(accent?: string | null): string {
+  if (!APPEARANCE_CUSTOMIZATION_ENABLED) return DEFAULT_ACCENT;
+  const normalized = normalizeBrandAccent(accent);
+  if (
+    !normalized ||
+    normalized === LEGACY_STORE_ACCENT ||
+    normalized === LEGACY_BLUE_ACCENT ||
+    normalized === LEGACY_V9_FOREST_ACCENT ||
+    normalized === LEGACY_INK_ACCENT
+  ) {
+    return DEFAULT_ACCENT;
+  }
+  return normalized;
+}
 
 function channels(hex: string): Rgb {
   return [
@@ -38,25 +57,163 @@ function luminance(rgb: Rgb | number[]) {
   return linear[0]! * 0.2126 + linear[1]! * 0.7152 + linear[2]! * 0.0722;
 }
 
-export function brandTheme(accent?: string) {
+export interface BrandThemeVars {
+  '--brand-accent': string;
+  '--brand-vivid': string;
+  '--primary': string;
+  '--primary-deep': string;
+  '--primary-foreground': string;
+  '--primary-soft': string;
+  '--primary-border': string;
+  '--accent': string;
+  '--accent-foreground': string;
+  '--surface-tint': string;
+  '--surface-tint-foreground': string;
+  '--color-accent-muted': string;
+  '--color-on-accent': string;
+  '--tinted-label': string;
+  '--ring': string;
+  '--sidebar-primary': string;
+  '--sidebar-primary-foreground': string;
+  '--sidebar-accent': string;
+  '--sidebar-accent-foreground': string;
+  '--brand-line': string;
+  '--brand-wash': string;
+  '--brand-track': string;
+}
+
+const BRAND_BLUE_LIGHT_THEME: BrandThemeVars = {
+  '--brand-accent': '#007cff',
+  '--brand-vivid': '#007cff',
+  '--primary': '#005fcc',
+  '--primary-deep': '#0054b3',
+  '--primary-foreground': '#ffffff',
+  '--primary-soft': '#e7f2ff',
+  '--primary-border': '#a3cfff',
+  '--accent': '#005fcc',
+  '--accent-foreground': '#ffffff',
+  '--surface-tint': '#e7f2ff',
+  '--surface-tint-foreground': '#0054b3',
+  '--color-accent-muted': '#e7f2ff',
+  '--color-on-accent': '#ffffff',
+  '--tinted-label': '#0054b3',
+  '--ring': '#007cff',
+  '--sidebar-primary': '#005fcc',
+  '--sidebar-primary-foreground': '#ffffff',
+  '--sidebar-accent': '#e7f2ff',
+  '--sidebar-accent-foreground': '#0054b3',
+  '--brand-line': '#a3cfff',
+  '--brand-wash': '#f4f7fe',
+  '--brand-track': '#d0e6ff',
+};
+
+const BRAND_BLUE_DARK_THEME: BrandThemeVars = {
+  '--brand-accent': '#007cff',
+  '--brand-vivid': '#007cff',
+  '--primary': '#005fcc',
+  '--primary-deep': '#5baaff',
+  '--primary-foreground': '#ffffff',
+  '--primary-soft': '#112741',
+  '--primary-border': '#254c7a',
+  '--accent': '#005fcc',
+  '--accent-foreground': '#ffffff',
+  '--surface-tint': '#112741',
+  '--surface-tint-foreground': '#a3cfff',
+  '--color-accent-muted': '#112741',
+  '--color-on-accent': '#ffffff',
+  '--tinted-label': '#5baaff',
+  '--ring': '#007cff',
+  '--sidebar-primary': '#005fcc',
+  '--sidebar-primary-foreground': '#ffffff',
+  '--sidebar-accent': '#112741',
+  '--sidebar-accent-foreground': '#a3cfff',
+  '--brand-line': '#254c7a',
+  '--brand-wash': '#101d30',
+  '--brand-track': '#183351',
+};
+
+const INK_LIGHT_THEME: BrandThemeVars = {
+  '--brand-accent': '#0b0c0d',
+  '--brand-vivid': '#0b0c0d',
+  '--primary': '#0b0c0d',
+  '--primary-deep': '#0b0c0d',
+  '--primary-foreground': '#ffffff',
+  '--primary-soft': '#f2f2f2',
+  '--primary-border': '#d4d6d8',
+  '--accent': '#0b0c0d',
+  '--accent-foreground': '#ffffff',
+  '--surface-tint': '#f2f2f2',
+  '--surface-tint-foreground': '#0b0c0d',
+  '--color-accent-muted': '#f2f2f2',
+  '--color-on-accent': '#ffffff',
+  '--tinted-label': '#0b0c0d',
+  '--ring': '#333f48',
+  '--sidebar-primary': '#0b0c0d',
+  '--sidebar-primary-foreground': '#ffffff',
+  '--sidebar-accent': '#f2f2f2',
+  '--sidebar-accent-foreground': '#0b0c0d',
+  '--brand-line': '#d4d6d8',
+  '--brand-wash': '#f6f6f6',
+  '--brand-track': '#e6e8ea',
+};
+
+const INK_DARK_THEME: BrandThemeVars = {
+  '--brand-accent': '#f6f6f6',
+  '--brand-vivid': '#f6f6f6',
+  '--primary': '#f6f6f6',
+  '--primary-deep': '#f6f6f6',
+  '--primary-foreground': '#0b0c0d',
+  '--primary-soft': '#24292e',
+  '--primary-border': '#333f48',
+  '--accent': '#f6f6f6',
+  '--accent-foreground': '#0b0c0d',
+  '--surface-tint': '#24292e',
+  '--surface-tint-foreground': '#f6f6f6',
+  '--color-accent-muted': '#24292e',
+  '--color-on-accent': '#0b0c0d',
+  '--tinted-label': '#f6f6f6',
+  '--ring': '#f6f6f6',
+  '--sidebar-primary': '#f6f6f6',
+  '--sidebar-primary-foreground': '#0b0c0d',
+  '--sidebar-accent': '#24292e',
+  '--sidebar-accent-foreground': '#f6f6f6',
+  '--brand-line': '#333f48',
+  '--brand-wash': '#1b1f24',
+  '--brand-track': '#2a333c',
+};
+
+export function brandTheme(
+  accent?: string,
+  mode: 'light' | 'dark' = 'light',
+): BrandThemeVars {
+  if (mode === 'dark') {
+    return brandThemeForMode(accent, 'dark');
+  }
   const color = /^#[0-9a-f]{6}$/i.test(accent ?? '')
     ? accent!.toLowerCase()
     : DEFAULT_ACCENT;
+  if (color === DEFAULT_ACCENT) {
+    return { ...BRAND_BLUE_LIGHT_THEME };
+  }
   const rgb = channels(color);
+  // Monochrome (ink) accents skip the tinted washes entirely: parity with CSS tokens.
+  if (luminance(rgb) < 0.02) {
+    return { ...INK_LIGHT_THEME, '--brand-accent': color, '--brand-vivid': color };
+  }
+  const soft = hexColor(rgb.map((value) => 255 * 0.96 + value * 0.04));
+  const softLum = luminance(channels(soft));
   let action = color;
-  // Keep white button labels and action text readable even for pale brand colors.
+  // Keep white labels on primary controls (>= 4.6:1) and accented labels on soft fills (>= 4.6:1).
   for (
     let factor = 1;
-    1.05 / (luminance(channels(action)) + 0.05) < 5;
+    factor > 0 &&
+    (1.05 / (luminance(channels(action)) + 0.05) < 4.6 ||
+      (softLum + 0.05) / (luminance(channels(action)) + 0.05) < 4.6);
     factor -= 0.02
   ) {
     action = hexColor(rgb.map((value) => value * Math.max(0, factor)));
   }
-  const soft =
-    color === DEFAULT_ACCENT
-      ? '#f0f5ff'
-      : hexColor(rgb.map((value) => 255 * 0.96 + value * 0.04));
-  const softLum = luminance(channels(soft));
+  const tintedLabel = action;
   const actionRgb = channels(action);
   // Keep accented interactive borders at >= 3.1:1 against soft and surface tones (WCAG 1.4.11).
   let border = hexColor(actionRgb);
@@ -76,19 +233,111 @@ export function brandTheme(accent?: string) {
 
   return {
     '--brand-accent': color,
+    '--brand-vivid': color,
     '--primary': action,
     '--primary-deep': action,
+    '--primary-foreground': '#ffffff',
     '--primary-soft': soft,
     '--primary-border': border,
     '--accent': action,
     '--accent-foreground': '#ffffff',
+    '--surface-tint': soft,
+    '--surface-tint-foreground': tintedLabel,
     '--color-accent-muted': soft,
     '--color-on-accent': '#ffffff',
-    '--tinted-label': action,
+    '--tinted-label': tintedLabel,
     '--ring': action,
+    '--sidebar-primary': action,
+    '--sidebar-primary-foreground': '#ffffff',
+    '--sidebar-accent': soft,
+    '--sidebar-accent-foreground': tintedLabel,
     '--brand-line': hexColor(rgb.map((v) => 255 * 0.8 + v * 0.2)),
     '--brand-wash': hexColor(rgb.map((v) => 255 * 0.97 + v * 0.03)),
     '--brand-track': hexColor(rgb.map((v) => 255 * 0.9 + v * 0.1)),
+  };
+}
+
+/**
+ * Generates mode-aware brand accent variables so outlet branding keeps WCAG AA
+ * readability in both Light (#ffffff surface) and Dark (#0b0c0d surface) modes.
+ */
+export function brandThemeForMode(
+  accent?: string,
+  mode: 'light' | 'dark' = 'light',
+): BrandThemeVars {
+  if (mode === 'light') return brandTheme(accent);
+
+  const color = /^#[0-9a-f]{6}$/i.test(accent ?? '')
+    ? accent!.toLowerCase()
+    : DEFAULT_ACCENT;
+  if (color === DEFAULT_ACCENT) {
+    return { ...BRAND_BLUE_DARK_THEME };
+  }
+  const rgb = channels(color);
+  const darkBase: Rgb = [11, 12, 13];
+  const mix = (a: Rgb, b: Rgb, weightA: number): Rgb => [
+    a[0] * weightA + b[0] * (1 - weightA),
+    a[1] * weightA + b[1] * (1 - weightA),
+    a[2] * weightA + b[2] * (1 - weightA),
+  ];
+
+  // Monochrome accents: invert into the ink action (white fill, onyx label).
+  if (luminance(rgb) < 0.02 || luminance(rgb) > 0.95) {
+    return { ...INK_DARK_THEME, '--brand-accent': '#f6f6f6', '--brand-vivid': '#f6f6f6' };
+  }
+
+  // Action fill against white text: maintain >= 4.8:1 in dark surfaces
+  let actionFill = color;
+  for (
+    let factor = 1;
+    factor > 0.2 && 1.05 / (luminance(channels(actionFill)) + 0.05) < 4.9;
+    factor -= 0.03
+  ) {
+    actionFill = hexColor(rgb.map((v) => v * factor));
+  }
+
+  // Soft tinted badge/nav active surface blended into the onyx ground
+  const soft = hexColor(mix(rgb, darkBase, 0.24));
+  const softLum = luminance(channels(soft));
+
+  // Readable bright accent label against both #0b0c0d and soft surface (>= 5.2:1)
+  let brightLabel = color;
+  for (
+    let whiteWeight = 0;
+    whiteWeight <= 0.88 &&
+    ((luminance(channels(brightLabel)) + 0.05) / (softLum + 0.05) < 5.2 ||
+      (luminance(channels(brightLabel)) + 0.05) / (luminance(darkBase) + 0.05) <
+        5.5);
+    whiteWeight += 0.04
+  ) {
+    brightLabel = hexColor(mix([255, 255, 255], rgb, whiteWeight));
+  }
+
+  const border = hexColor(mix(channels(brightLabel), darkBase, 0.42));
+
+  return {
+    '--brand-accent': brightLabel,
+    '--brand-vivid': color,
+    '--primary': actionFill,
+    '--primary-deep': brightLabel,
+    '--primary-foreground': '#ffffff',
+    '--primary-soft': soft,
+    '--primary-border': border,
+    '--accent': actionFill,
+    '--accent-foreground': '#ffffff',
+    '--surface-tint': soft,
+    '--surface-tint-foreground': brightLabel,
+    '--color-accent-muted': soft,
+    '--color-on-accent': '#ffffff',
+    '--tinted-label': brightLabel,
+    '--ring': brightLabel,
+    '--sidebar-primary': actionFill,
+    '--sidebar-primary-foreground': '#ffffff',
+    '--sidebar-accent': soft,
+    '--sidebar-accent-foreground': brightLabel,
+    '--brand-line': hexColor(mix(rgb, darkBase, 0.32)),
+    '--brand-wash': hexColor(mix(rgb, darkBase, 0.14)),
+    '--brand-track': hexColor(mix(rgb, darkBase, 0.22)),
   };
 }
 
@@ -148,15 +397,26 @@ export function getCachedBrandAccent(): string | undefined {
   return undefined;
 }
 
-export function applyBrandTheme(accent?: string) {
+export function applyBrandTheme(
+  accent?: string,
+  mode?: 'light' | 'dark',
+) {
   if (typeof document === 'undefined') return;
-  const resolvedAccent = normalizeBrandAccent(accent) ?? getCachedBrandAccent();
-  const theme = brandTheme(resolvedAccent);
+  const resolvedAccent = APPEARANCE_CUSTOMIZATION_ENABLED
+    ? normalizeBrandAccent(accent) ?? getCachedBrandAccent()
+    : DEFAULT_ACCENT;
   const root = document.documentElement;
-  for (const [key, value] of Object.entries(theme)) {
+  const resolvedMode = APPEARANCE_CUSTOMIZATION_ENABLED
+    ? mode ??
+      (root.dataset.theme === 'dark' || root.classList.contains('dark') ? 'dark' : 'light')
+    : 'light';
+  const theme = brandThemeForMode(resolvedAccent, resolvedMode);
+  for (const [key, value] of Object.entries(theme) as Array<[string, string]>) {
     root.style.setProperty(key, value);
   }
-  const normalized = normalizeBrandAccent(accent);
+  const normalized = APPEARANCE_CUSTOMIZATION_ENABLED
+    ? normalizeBrandAccent(accent)
+    : undefined;
   if (normalized) {
     try {
       sessionStorage.setItem(STORAGE_KEY, normalized);
@@ -165,7 +425,7 @@ export function applyBrandTheme(accent?: string) {
     }
     try {
       localStorage.setItem(STORAGE_KEY, normalized);
-      localStorage.setItem(BRAND_THEME_VARS_KEY, JSON.stringify(theme));
+      localStorage.setItem(BRAND_THEME_VARS_KEY, JSON.stringify(brandTheme(normalized)));
     } catch {
       // Ignore storage errors
     }
@@ -176,7 +436,7 @@ export function applyBrandTheme(accent?: string) {
           : '';
       document.cookie = `${BRAND_ACCENT_COOKIE}=${encodeURIComponent(normalized)}; path=/; max-age=31536000; samesite=lax${secureFlag}`;
     } catch {
-      // Ignore cookie errors in restricted contexts
+      // Ignore cookie errors
     }
   }
 }

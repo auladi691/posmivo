@@ -96,6 +96,7 @@ export function ShiftActionModal({
   return (
     <Modal
       title={title}
+      headerVariant="focused"
       mobileMode={mode === 'close' ? 'fullscreen' : 'sheet'}
       dismissibleByBackdrop={mode !== 'close'}
       onClose={onClose}

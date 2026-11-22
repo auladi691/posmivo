@@ -19,7 +19,7 @@ describe('go-live reset on a tablet', () => {
         'pos-draft-cashier-outlet-1',
         'pos-pending-manager-outlet-1',
         'pos-offline-open-orders-cashier-outlet-1',
-        'halmit:data:v1:old-catalog',
+        'posmivo:data:v1:old-catalog',
       ])
         storage.setItem(key, 'old');
       storage.setItem('pos-draft-user-outlet-2', 'keep');
@@ -36,7 +36,7 @@ describe('go-live reset on a tablet', () => {
         storage.getItem('pos-offline-open-orders-cashier-outlet-1'),
       ).toBeNull();
       expect(storage.getItem('pos-pending-manager-outlet-1')).toBeNull();
-      expect(storage.getItem('halmit:data:v1:old-catalog')).toBeNull();
+      expect(storage.getItem('posmivo:data:v1:old-catalog')).toBeNull();
       expect(storage.getItem('pos-draft-user-outlet-2')).toBe('keep');
       expect(storage.getItem('pos-device-outlet-1')).toBe('device');
       expect(storage.getItem('printer-settings-outlet-1')).toBe('printer');

@@ -18,32 +18,33 @@
   min-height: 0;
   max-height: none;
 }
+
 .switcher {
   display: inline-flex;
   align-self: flex-start;
-  gap: 2px;
+  gap: 3px;
   padding: 4px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: var(--color-background-well);
   border: 1px solid var(--color-border-subtle);
   flex: none;
 }
 .switcher button {
   border: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-pill);
   background: transparent;
   box-shadow: none;
-  min-height: var(--touch-target);
-  padding: 8px 16px;
+  min-height: 44px;
+  padding: 6px 14px;
   font-size: var(--text-small);
-  font-weight: var(--weight-regular);
-  color: var(--muted);
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 .switcher button[aria-pressed='true'] {
   background: var(--color-background-surface);
-  color: var(--primary-deep);
-  font-weight: var(--weight-medium);
-  box-shadow: none;
+  color: var(--tinted-label);
+  font-weight: 600;
+  box-shadow: var(--shadow-control);
 }
 .switcher button:active:not(:disabled) {
   transform: none;
@@ -69,16 +70,26 @@
   scrollbar-width: thin;
   padding: 4px 4px 12px;
 }
+
+@media (min-width: 960px) and (max-width: 1199px) {
+  .browse > :global(.catalogPane),
+  .billsPane {
+    padding-block-end: var(--tablet-nav-clearance);
+    scroll-padding-block-end: var(--tablet-nav-clearance);
+  }
+}
+
 .heading {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 .heading h2 {
   align-items: center;
   display: flex;
-  font-size: var(--text-title);
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
   line-height: 1.35;
   margin: 0;
-  font-weight: var(--weight-medium);
+  font-weight: 700;
 }
 .heading p {
   color: var(--muted);
@@ -88,16 +99,15 @@
 .billGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-3);
+  gap: 12px;
   align-items: stretch;
 }
 .billCard {
   width: 100%;
-  min-height: 270px;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--space-4);
+  padding: 14px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   background: var(--color-background-surface);
@@ -116,7 +126,8 @@
 .billHeading h3 {
   margin: 0;
   font-size: var(--text-body);
-  font-weight: var(--weight-medium);
+  font-family: var(--font-heading);
+  font-weight: 700;
   line-height: 1.35;
 }
 .duration {
@@ -141,7 +152,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin: 10px 0 0;
+  margin: 4px 0 0;
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
@@ -156,13 +167,14 @@
   margin: 10px 0 12px;
   padding: 10px 12px;
   min-height: var(--touch-target);
-  background: var(--color-background-well);
-  border-radius: var(--radius-thumb);
+  background: var(--color-background-subtle);
+  border-radius: 12px;
   border: 1px solid var(--color-border-subtle);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: 5px;
   font: inherit;
   font-size: var(--text-caption);
   color: inherit;
@@ -220,7 +232,7 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 0;
 }
 .amount span {
   color: var(--muted);
@@ -229,7 +241,7 @@
 .amount strong {
   font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-medium);
+  font-weight: 700;
 }
 .paymentState {
   min-height: 18px;
@@ -250,17 +262,19 @@
 .actions button,
 .actions :global(.printSelect) {
   min-width: 0;
-  min-height: var(--touch-target);
+  min-height: 44px;
   padding: 8px 12px;
   font-size: var(--text-badge);
-  border-radius: var(--radius-full);
-  white-space: nowrap;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .detailAction {
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-deep);
-  font-weight: var(--weight-medium);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-control);
+  color: var(--color-text-primary);
+  box-shadow: none;
 }
 .payAction {
   font-weight: var(--weight-medium);
@@ -460,16 +474,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-left: auto;
 }
 .detailActions button,
 .detailActions :global(.printSelect) {
-  min-height: var(--touch-target);
+  min-height: 44px;
+  max-width: 100%;
   padding: 8px 16px;
   font-size: var(--text-small);
-  border-radius: var(--radius-full);
-  white-space: nowrap;
+  border-radius: var(--radius-pill);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .overflowAction :global(.actionMenuTrigger) {
   background: var(--color-background-well);

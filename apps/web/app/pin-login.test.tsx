@@ -9,6 +9,7 @@ vi.mock('./lib', () => ({ api: vi.fn() }));
 vi.mock('./brand-theme', () => ({
   applyBrandTheme: vi.fn(),
   brandTheme: () => ({}),
+  resolveShellBrandAccent: () => '#0072ff',
 }));
 vi.mock('./components', () => ({
   BrandLogo: () => <span>Logo</span>,

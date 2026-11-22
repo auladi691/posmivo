@@ -2,18 +2,18 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BrandLogo } from './components';
-import { halmitBrand } from '@pos/contracts';
+import { posmivoBrand } from '@pos/contracts';
 
 describe('BrandLogo presentation', () => {
-  it('preserves the original Halmit image with accessible text and reserved dimensions', () => {
+  it('preserves the Posmivo default image with accessible text and reserved dimensions', () => {
     const html = renderToStaticMarkup(
       createElement(BrandLogo, {
-        src: halmitBrand.logoUrl,
-        name: 'Halmit',
+        src: posmivoBrand.logoUrl,
+        name: 'Posmivo',
       }),
     );
-    expect(html).toContain('class="halmitLogo"');
-    expect(html).toContain('alt="Logo Halmit"');
+    expect(html).toContain('class="posmivoLogo"');
+    expect(html).toContain('alt="Logo Posmivo"');
     expect(html).toContain('width="88" height="88"');
     expect(html).not.toContain('brandLogoFallback');
   });
@@ -27,7 +27,7 @@ describe('BrandLogo presentation', () => {
         name: 'Kedai',
       }),
     );
-    expect(html).not.toContain('class="halmitLogo"');
+    expect(html).not.toContain('class="posmivoLogo"');
     expect(html).toContain('alt="Logo Kedai"');
     expect(html).toContain(sampleWebp);
   });
@@ -36,11 +36,11 @@ describe('BrandLogo presentation', () => {
     'uses initials for a missing or invalid logo',
     (src) => {
       const html = renderToStaticMarkup(
-        createElement(BrandLogo, { src, name: 'Halmit' }),
+        createElement(BrandLogo, { src, name: 'Posmivo' }),
       );
       expect(html).toContain('brandLogoFallback');
       expect(html).not.toContain('<img');
-      expect(html).toContain('>H</span>');
+      expect(html).toContain('>P</span>');
     },
   );
 });

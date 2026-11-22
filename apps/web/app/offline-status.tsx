@@ -256,7 +256,7 @@ export function OfflineStatusControl({
                 <button
                   type="button"
                   className="button secondary connectionActionBtn"
-                  onClick={() => window.__halmitOpenPrinterSettings?.()}
+                  onClick={() => window.__posmivoOpenPrinterSettings?.()}
                 >
                   Atur printer tablet
                 </button>

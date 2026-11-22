@@ -16,7 +16,7 @@ export function buildPrintUrl(
   if (options.auto) query.set('autoprint', '1');
   if (options.paymentId) query.set('paymentId', options.paymentId);
   if (options.itemIds?.length) query.set('items', options.itemIds.join(','));
-  if (typeof window !== 'undefined' && window.__halmitNative?.offline) {
+  if (typeof window !== 'undefined' && window.__posmivoNative?.offline) {
     query.set('receipt', orderId);
     return `/offline?${query.toString()}`;
   }

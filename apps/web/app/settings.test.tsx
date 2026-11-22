@@ -91,6 +91,7 @@ afterEach(async () => {
 });
 
 it('submits the edited combined ticket title through the complete settings form', async () => {
+  expect(container.querySelector('[name="accentColor"]')).toBeNull();
   const tab = [...container.querySelectorAll('button')].find(
     (button) => button.textContent === 'Template Struk & Printer',
   )!;
@@ -143,6 +144,7 @@ it('submits the edited combined ticket title through the complete settings form'
     '/settings',
     'PUT',
     expect.objectContaining({
+      accentColor: '#294b38',
       productionPrintMode: 'combined',
       staffTicketTitle: 'JUDUL BARU',
     }),
@@ -172,11 +174,6 @@ it('shows Owner offline release and deletion with an explicit synchronization co
   )!;
   await act(async () => tab.click());
   expect(container.textContent).toContain('Terhubung');
-  await act(async () =>
-    container
-      .querySelector<HTMLButtonElement>('[aria-label="Lainnya: Tablet lama"]')!
-      .click(),
-  );
   const remove = [...document.querySelectorAll('button')].find(
     (b) => b.textContent === 'Hapus perangkat',
   )!;
@@ -255,10 +252,10 @@ it('uses the safe existing native release when Owner is managing this same APK',
       offline_revision: 'a'.repeat(32),
     },
   ];
-  const originalNative = window.__halmitNative,
-    originalStatus = window.__halmitOfflineStatus;
-  window.__halmitNative = { version: '0.3.6', offline: true };
-  window.__halmitOfflineStatus = {
+  const originalNative = window.__posmivoNative,
+    originalStatus = window.__posmivoOfflineStatus;
+  window.__posmivoNative = { version: '0.3.6', offline: true };
+  window.__posmivoOfflineStatus = {
     ready: true,
     online: true,
     pending: 0,
@@ -288,13 +285,6 @@ it('uses the safe existing native release when Owner is managing this same APK',
         .click(),
     );
     await act(async () =>
-      container
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Lainnya: Perangkat ini"]',
-        )!
-        .click(),
-    );
-    await act(async () =>
       [...document.querySelectorAll('button')]
         .find((b) => b.textContent === 'Lepaskan offline')!
         .click(),
@@ -311,8 +301,8 @@ it('uses the safe existing native release when Owner is managing this same APK',
       expect.anything(),
     );
   } finally {
-    window.__halmitNative = originalNative;
-    window.__halmitOfflineStatus = originalStatus;
+    window.__posmivoNative = originalNative;
+    window.__posmivoOfflineStatus = originalStatus;
   }
 });
 

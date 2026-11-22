@@ -1,5 +1,5 @@
 'use client';
-import { Boxes, ClipboardList, Clock } from 'lucide-react';
+import { AlertCircle, Boxes, ClipboardList, Clock } from 'lucide-react';
 import { date, rupiah, type Row } from './lib';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import styles from './dashboard.module.css';
@@ -55,7 +55,7 @@ export function DashboardOperations({
           className={`${styles.conditionStatus} ${needsAttention ? styles.attention : styles.positive}`}
         >
           {needsAttention && (
-            <i className={styles.liveIndicator} aria-hidden="true" />
+            <AlertCircle size={14} strokeWidth={2.2} aria-hidden="true" />
           )}
           {needsAttention ? 'Perlu perhatian' : 'Tidak ada peringatan'}
         </span>

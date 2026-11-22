@@ -1,0 +1,50 @@
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--color-background-page);
+  color: var(--color-text-primary);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+.splash[data-stage='fade'],
+.splash[data-stage='done'] {
+  opacity: 0;
+}
+
+.mark {
+  width: min(200px, 52vw);
+  height: auto;
+}
+
+.mark .swash {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .splash[data-stage='show'] .mark .swash {
+    animation: splashSwash 420ms cubic-bezier(0.22, 0.61, 0.36, 1) 150ms forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    transition-duration: 120ms;
+  }
+  .mark .swash {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes splashSwash {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

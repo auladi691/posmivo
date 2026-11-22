@@ -1,4 +1,3 @@
-// Halmit assets supplied by the owner; business settings remain editable.
 export const halmitBrand = {
   name: 'Halmit Coffee & Resto',
   outletName: 'Halmit Signature Cibadak',
@@ -8,6 +7,17 @@ export const halmitBrand = {
   address:
     'Jl. Perintis Kemerdekaan, Cibadak, Kec. Cibadak, Kabupaten Sukabumi, Jawa Barat 43351',
   mapsUrl: 'https://share.google/2R2ssGG001D4lqy0Z',
+} as const;
+
+// posmivo brand defaults; business settings remain editable per organization.
+export const posmivoBrand = {
+  name: 'posmivo',
+  outletName: 'Outlet Utama',
+  accentColor: '#fa5f05',
+  logoUrl: '/images/posmivo-logo.png',
+  loginImage: '/images/login-coffee.webp?v=52zdoe8-kF0',
+  address: '',
+  mapsUrl: '',
 } as const;
 
 function isHttpsImageUrl(value: string) {
@@ -43,7 +53,12 @@ export function isImageDataUrl(value: string, maxBase64Length = 5_000_000) {
 }
 
 export function isBrandLogoUrl(value: string) {
-  if (value === halmitBrand.logoUrl) return true;
+  if (
+    value === posmivoBrand.logoUrl ||
+    /^\/images\/[a-z0-9._-]+-logo\.png$/.test(value)
+  ) {
+    return true;
+  }
   if (isImageDataUrl(value, 2_000_000)) return true;
   return isHttpsImageUrl(value);
 }

@@ -8,7 +8,7 @@ export function ServiceWorkerRegistration() {
     if (!('serviceWorker' in navigator)) return;
     if (
       process.env.NODE_ENV !== 'production' ||
-      window.__halmitNative?.offline
+      window.__posmivoNative?.offline
     ) {
       void navigator.serviceWorker
         .getRegistration()

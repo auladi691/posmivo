@@ -52,9 +52,9 @@
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 4px 5px 4px 16px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-full);
+  padding: 4px 6px 4px 14px;
+  border: 1px solid var(--color-border-button);
+  border-radius: var(--radius-pill);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -96,7 +96,7 @@
   flex: 0 0 32px;
   border-radius: 50%;
   background: var(--brand-track, var(--primary-soft));
-  color: var(--primary);
+  color: var(--primary-deep);
   transition:
     background-color var(--motion-fast) ease,
     color var(--motion-fast) ease;
@@ -127,7 +127,7 @@
 @media (hover: hover) and (pointer: fine) {
   .triggerPill:hover:not(:disabled) {
     background: var(--color-background-workspace);
-    border-color: var(--color-border-control);
+    border-color: var(--color-border-button);
   }
   .triggerOpen:hover:not(:disabled),
   .triggerPill[aria-expanded='true']:hover:not(:disabled) {
@@ -362,11 +362,15 @@
 }
 
 .dayBtn.rangeStart {
-  background: linear-gradient(90deg, transparent 50%, var(--primary-soft) 50%);
+  background: var(--primary-soft);
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
 }
 
 .dayBtn.rangeEnd {
-  background: linear-gradient(270deg, transparent 50%, var(--primary-soft) 50%);
+  background: var(--primary-soft);
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
 }
 
 .dayBtn.edgeDay > span {
@@ -418,13 +422,17 @@
 
 .calFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
 }
 
 .calFooter button {
-  min-height: 40px;
+  min-height: 44px;
+  max-width: 100%;
   padding: 6px 14px;
   font-size: var(--text-caption);
+  border-radius: var(--radius-pill);
+  white-space: normal;
 }

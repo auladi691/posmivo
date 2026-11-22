@@ -88,6 +88,8 @@ export function PaymentAccountEditor({
                   className="paymentAccountPreview"
                   src={account.imageUrl}
                   alt={`Pratinjau ${account.label || 'QRIS'}`}
+                  width={160}
+                  height={160}
                   referrerPolicy="no-referrer"
                 />
               )}

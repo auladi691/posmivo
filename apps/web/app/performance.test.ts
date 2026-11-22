@@ -18,7 +18,7 @@ describe('application shell performance', () => {
       new URL('../public/images/login-coffee.webp', import.meta.url),
     ).size;
     const logo = statSync(
-      new URL('../public/images/halmit-logo.png', import.meta.url),
+      new URL('../public/images/posmivo-logo.png', import.meta.url),
     ).size;
 
     expect(loginPhoto).toBeLessThan(120_000);

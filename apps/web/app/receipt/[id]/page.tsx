@@ -2,7 +2,13 @@
 import { SelectControl } from '../../select-control';
 import { use, useEffect, useRef, useState } from 'react';
 import { api, date, Row, rupiah } from '../../lib';
-import { brandTheme, applyBrandTheme } from '../../brand-theme';
+import {
+  brandTheme,
+  applyBrandTheme,
+  resolveShellBrandAccent,
+} from '../../brand-theme';
+import { useOptionalTheme } from '../../../lib/v8/theme';
+import { ThemeSwitcher } from '../../../components/v8';
 import { paymentSourceLabel } from '../../payment-options';
 import {
   orderTypeLabel,
@@ -10,6 +16,11 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 import { useDirectPrint } from '../../direct-print';
+import { ArrowLeft, Printer } from 'lucide-react';
+import {
+  MobileTopAppBar,
+  MobileTopAppBarAction,
+} from '../../mobile-primitives';
 import {
   receiptItemsForTarget,
   receiptPrintTargets,
@@ -50,9 +61,14 @@ export default function Receipt({
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id, queryReady, paymentId]);
+  const theme = useOptionalTheme();
+  const resolvedTheme = theme?.resolvedTheme ?? 'light';
   useEffect(() => {
-    applyBrandTheme(data?.settings?.accentColor);
-  }, [data?.settings?.accentColor]);
+    applyBrandTheme(
+      resolveShellBrandAccent(data?.settings?.accentColor),
+      resolvedTheme,
+    );
+  }, [data?.settings?.accentColor, resolvedTheme]);
   const routing = data?.printRouting ?? data?.order.receipt_settings ?? {};
   const productionTargets = receiptPrintTargets(
     data?.items ?? [],
@@ -120,9 +136,90 @@ export default function Receipt({
   return (
     <main
       className="receiptPage"
-      style={brandTheme(s?.accentColor) as React.CSSProperties}
+      style={
+        brandTheme(
+          resolveShellBrandAccent(s?.accentColor),
+          resolvedTheme,
+        ) as React.CSSProperties
+      }
     >
-      <div className="printActions">
+      <MobileTopAppBar
+        variant="detail"
+        className="mobileReceiptAppBar"
+        headingTag="h2"
+        title={isProductionTicket ? 'Tiket produksi' : 'Struk pembayaran'}
+        subtitle={o.order_number}
+        leading={
+          <MobileTopAppBarAction
+            href="/"
+            label="Kembali ke kedai"
+            icon={<ArrowLeft size={20} strokeWidth={2.1} />}
+          />
+        }
+        trailing={
+          <MobileTopAppBarAction
+            label="Cetak langsung"
+            disabled={
+              directPrint.busy || (isProductionTicket && !visibleItems.length)
+            }
+            icon={<Printer size={19} strokeWidth={2} />}
+            onClick={() =>
+              void directPrint.send(
+                id,
+                printTarget,
+                isProductionTicket ? visibleItems.map((item) => item.id) : [],
+                !isProductionTicket ? paymentId || undefined : undefined,
+              )
+            }
+          />
+        }
+        secondaryContent={
+          !paymentId && productionTargets.length > 0 ? (
+            <div className="mobileReceiptSubRow">
+              <div className="statusFilter mtaSubTabs" role="group" aria-label="Tampilan dokumen">
+                <button
+                  type="button"
+                  className={!isProductionTicket ? 'selected' : ''}
+                  aria-pressed={!isProductionTicket}
+                  onClick={() => setTicket(false)}
+                >
+                  Struk pelanggan
+                </button>
+                <button
+                  type="button"
+                  className={isProductionTicket ? 'selected' : ''}
+                  aria-pressed={isProductionTicket}
+                  onClick={() => {
+                    if (effectiveProductionTarget)
+                      setProductionTarget(effectiveProductionTarget);
+                    setTicket(true);
+                  }}
+                >
+                  {productionTargets.length > 1
+                    ? 'Tiket bar / dapur'
+                    : printTargetLabels[productionTargets[0]!]}
+                </button>
+              </div>
+              {isProductionTicket && routing.productionPrintMode === 'stations' && (
+                <SelectControl
+                  aria-label="Tujuan tiket produksi"
+                  value={effectiveProductionTarget}
+                  onChange={(event) =>
+                    setProductionTarget(event.target.value as 'bar' | 'kitchen')
+                  }
+                >
+                  {productionTargets.map((target) => (
+                    <option key={target} value={target}>
+                      {printTargetLabels[target]}
+                    </option>
+                  ))}
+                </SelectControl>
+              )}
+            </div>
+          ) : undefined
+        }
+      />
+      <div className="printActions desktopTabletOnlyReceiptBar">
         <button
           disabled={
             directPrint.busy || (isProductionTicket && !visibleItems.length)
@@ -168,11 +265,19 @@ export default function Receipt({
             ))}
           </SelectControl>
         )}
-        <a href="/">Kembali ke kedai</a>
+        <ThemeSwitcher compact />
+        <a className="button" href="/">
+          Kembali ke kedai
+        </a>
       </div>
       <article className="receipt" data-print-target={printTarget}>
         {!isProductionTicket && s.receiptShowLogo !== false && s.logoUrl && (
-          <img src={s.logoUrl} alt="Logo kedai" />
+          <img
+            src={s.logoUrl}
+            alt="Logo kedai"
+            width={64}
+            height={64}
+          />
         )}
         <h1>{s.name}</h1>
         {!isProductionTicket && s.receiptHeader && <p>{s.receiptHeader}</p>}

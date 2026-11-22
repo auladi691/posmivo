@@ -1,0 +1,205 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  APPEARANCE_CUSTOMIZATION_ENABLED,
+  applyBrandTheme,
+  getCachedBrandAccent,
+} from '@/app/brand-theme';
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = 'pos:theme';
+export const THEME_COOKIE_NAME = 'pos_theme';
+
+export interface ThemeContextValue {
+  mode: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  setMode: (mode: ThemeMode) => void;
+  toggleTheme: () => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function normalizeThemeMode(raw?: string | null): ThemeMode | undefined {
+  if (raw === 'system' || raw === 'light' || raw === 'dark') return raw;
+  return undefined;
+}
+
+function getSystemResolvedTheme(): ResolvedTheme {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'light';
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
+export function resolveThemeMode(mode: ThemeMode): ResolvedTheme {
+  return mode === 'system' ? getSystemResolvedTheme() : mode;
+}
+
+function readStoredThemeMode(): ThemeMode | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const stored = normalizeThemeMode(localStorage.getItem(THEME_STORAGE_KEY));
+    if (stored) return stored;
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  if (typeof document !== 'undefined') {
+    const prefix = `${THEME_COOKIE_NAME}=`;
+    for (const part of document.cookie.split(';')) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith(prefix)) {
+        const parsed = normalizeThemeMode(
+          decodeURIComponent(trimmed.slice(prefix.length)),
+        );
+        if (parsed) return parsed;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function syncDocumentTheme(mode: ThemeMode): ResolvedTheme {
+  if (!APPEARANCE_CUSTOMIZATION_ENABLED) mode = 'light';
+  const resolved = resolveThemeMode(mode);
+  if (typeof document === 'undefined') return resolved;
+
+  const root = document.documentElement;
+  root.dataset.themeMode = mode;
+  root.dataset.theme = resolved;
+  root.classList.toggle('dark', resolved === 'dark');
+  root.classList.toggle('light', resolved === 'light');
+
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="color-scheme"]',
+  );
+  if (meta) {
+    meta.content = mode === 'system' ? 'light dark' : resolved;
+  }
+
+  const cachedAccent = getCachedBrandAccent();
+  if (cachedAccent) {
+    applyBrandTheme(cachedAccent, resolved);
+  }
+  return resolved;
+}
+
+export function ThemeProvider({
+  children,
+  initialMode = 'light',
+}: {
+  children: ReactNode;
+  initialMode?: ThemeMode;
+}) {
+  const effectiveInitialMode = APPEARANCE_CUSTOMIZATION_ENABLED
+    ? initialMode
+    : 'light';
+  const [mode, setModeState] = useState<ThemeMode>(effectiveInitialMode);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    resolveThemeMode(effectiveInitialMode),
+  );
+
+  const commitMode = useCallback((nextMode: ThemeMode, persist: boolean) => {
+    if (!APPEARANCE_CUSTOMIZATION_ENABLED) return;
+    setModeState(nextMode);
+    const resolved = syncDocumentTheme(nextMode);
+    setResolvedTheme(resolved);
+
+    if (!persist || typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextMode);
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      const secureFlag =
+        typeof location !== 'undefined' && location.protocol === 'https:'
+          ? '; secure'
+          : '';
+      document.cookie = `${THEME_COOKIE_NAME}=${encodeURIComponent(nextMode)}; path=/; max-age=31536000; samesite=lax${secureFlag}`;
+    } catch {
+      // Ignore cookie errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!APPEARANCE_CUSTOMIZATION_ENABLED) {
+      syncDocumentTheme('light');
+      return;
+    }
+    const stored = readStoredThemeMode();
+    if (stored) {
+      commitMode(stored, false);
+    } else {
+      setResolvedTheme(syncDocumentTheme(initialMode));
+    }
+  }, [commitMode, initialMode]);
+
+  useEffect(() => {
+    if (!APPEARANCE_CUSTOMIZATION_ENABLED || typeof window === 'undefined') return;
+
+    const media =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+    const handleSystemChange = () => {
+      if (mode === 'system') {
+        setResolvedTheme(syncDocumentTheme('system'));
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== THEME_STORAGE_KEY) return;
+      const incoming = normalizeThemeMode(event.newValue);
+      if (incoming) commitMode(incoming, false);
+    };
+
+    media?.addEventListener('change', handleSystemChange);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      media?.removeEventListener('change', handleSystemChange);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [commitMode, mode]);
+
+  const setMode = useCallback(
+    (nextMode: ThemeMode) => commitMode(nextMode, true),
+    [commitMode],
+  );
+
+  const toggleTheme = useCallback(() => {
+    commitMode(resolvedTheme === 'dark' ? 'light' : 'dark', true);
+  }, [commitMode, resolvedTheme]);
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({ mode, resolvedTheme, setMode, toggleTheme }),
+    [mode, resolvedTheme, setMode, toggleTheme],
+  );
+
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
+}
+
+export function useOptionalTheme() {
+  return useContext(ThemeContext);
+}
+
+export function useTheme() {
+  const ctx = useOptionalTheme();
+  if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');
+  return ctx;
+}

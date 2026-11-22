@@ -19,7 +19,7 @@ export function useOverlayBack(open: boolean, close: () => void, locked = false)
   useEffect(() => {
     if (!open) return;
     if (!overlays.length) {
-      window.addEventListener('halmit:back', handleBack, true);
+      window.addEventListener('posmivo:back', handleBack, true);
       window.addEventListener('pos:overlay-back', handleBack, true);
     }
     overlays.push({
@@ -31,7 +31,7 @@ export function useOverlayBack(open: boolean, close: () => void, locked = false)
       const index = overlays.findIndex((item) => item.id === id);
       if (index !== -1) overlays.splice(index, 1);
       if (!overlays.length) {
-        window.removeEventListener('halmit:back', handleBack, true);
+        window.removeEventListener('posmivo:back', handleBack, true);
         window.removeEventListener('pos:overlay-back', handleBack, true);
       }
     };

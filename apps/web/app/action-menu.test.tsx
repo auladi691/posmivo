@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { Table } from './components';
 
 describe('table action menus', () => {
-  it('keeps a single action direct and moves multiple actions outside the scrolling table; keyboard and click remain usable', async () => {
+  it('shows up to two actions as pills, folds three or more into the kebab menu, and keeps keyboard and click usable', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
     const edit = vi.fn();
+    const resep = vi.fn();
     try {
       await act(async () =>
         root.render(
@@ -27,7 +28,8 @@ describe('table action menus', () => {
                   r.id === 'one' ? (
                     <div className="rowActions">
                       <button onClick={edit}>Edit menu</button>
-                      <button>Resep</button>
+                      <button onClick={resep}>Resep</button>
+                      <button>Hapus menu</button>
                     </div>
                   ) : (
                     <button>Detail teh</button>
@@ -37,8 +39,9 @@ describe('table action menus', () => {
           />,
         ),
       );
-      expect(host.querySelectorAll('button')).toHaveLength(2);
-      expect(host.textContent).not.toContain('Edit menu');
+      // Dua baris: baris pertama = pill primer + trigger kebab, baris kedua = satu pill.
+      expect(host.querySelectorAll('button')).toHaveLength(3);
+      expect(host.textContent).toContain('Edit menu');
       expect(host.textContent).toContain('Detail teh');
       const trigger = host.querySelector<HTMLButtonElement>(
         '[aria-haspopup="menu"]',
@@ -48,13 +51,14 @@ describe('table action menus', () => {
       expect(menu).not.toBeNull();
       expect(host.contains(menu)).toBe(false);
       expect(menu.textContent).toContain('Resep');
-      expect(document.activeElement?.textContent).toBe('Edit menu');
+      expect(menu.textContent).toContain('Hapus menu');
+      expect(document.activeElement?.textContent).toBe('Resep');
       await act(async () =>
         document.dispatchEvent(
           new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
         ),
       );
-      expect(document.activeElement?.textContent).toBe('Resep');
+      expect(document.activeElement?.textContent).toBe('Hapus menu');
       await act(async () =>
         document.dispatchEvent(
           new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
@@ -68,7 +72,7 @@ describe('table action menus', () => {
           .querySelector<HTMLButtonElement>('[role="menu"] button')!
           .click(),
       );
-      expect(edit).toHaveBeenCalledOnce();
+      expect(resep).toHaveBeenCalledOnce();
       expect(document.querySelector('[role="menu"]')).toBeNull();
     } finally {
       await act(async () => root.unmount());

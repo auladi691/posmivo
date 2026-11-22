@@ -1,11 +1,30 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Clock3, Tag } from 'lucide-react';
 import { date, number, rupiah, type Row } from './lib';
 import { Illustration } from './ui-illustration';
 import { openBillDuration } from './open-bill-duration';
 import { Modal } from './components';
 import styles from './open-bills.module.css';
+
+export function useOpenBillClock(enabled = true) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!enabled) return;
+    const update = () => setNow(Date.now());
+    update();
+    const timer = setInterval(update, 60_000);
+    const resume = () => {
+      if (document.visibilityState === 'visible') update();
+    };
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [enabled]);
+  return now;
+}
 
 export function OpenBills({
   orders,
@@ -22,8 +41,9 @@ export function OpenBills({
   renderDetailActions?: (order: Row, onClose: () => void) => ReactNode;
   onBrowse: () => void;
 }) {
-  const [now, setNow] = useState(Date.now);
+  const now = useOpenBillClock();
   const [detailOrder, setDetailOrder] = useState<Row | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // Sinkronkan detailOrder dengan pembaruan polling orders
   const activeDetailOrder = detailOrder
@@ -31,22 +51,15 @@ export function OpenBills({
     : null;
 
   useEffect(() => {
-    const update = () => setNow(Date.now());
-    const timer = setInterval(update, 60_000);
-    const resume = () => {
-      if (document.visibilityState === 'visible') update();
-    };
-    document.addEventListener('visibilitychange', resume);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', resume);
-    };
+    heading.current?.focus();
   }, []);
 
   return (
     <section className={styles.billsPane} aria-label="Tagihan aktif">
       <header className={styles.heading}>
-        <h2>Tagihan aktif</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          Tagihan aktif
+        </h2>
       </header>
       {error ? (
         <p role="alert" className={styles.error}>

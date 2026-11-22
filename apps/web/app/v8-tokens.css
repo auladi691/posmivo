@@ -1,0 +1,763 @@
+/* Posmivo semantic foundation tokens. The light palette uses tiket.design
+   blue, cool neutrals, and status tints with darker text and action colors.
+   Ownership rule: this file owns every semantic token (--color-*, --primary-*,
+   --mobile-nav-*, --gradient-*, status hues, chart series) for :root, dark and
+   prefers-color-scheme. It is imported after design-tokens.css in the same
+   `base` layer, so these declarations win over legacy aliases there. */
+
+:root {
+  color-scheme: light dark;
+  accent-color: #007cff;
+
+  /* Typography Families */
+  --v8-font-display: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --v8-font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --v8-font-editorial: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: var(--v8-font-display);
+  --font-ui: var(--v8-font-ui);
+  --font-editorial: var(--v8-font-editorial);
+
+  /* Semantic Type Roles (Size / Line-Height / Tracking / Weight) */
+  --v8-type-display-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  --v8-type-display-leading: 1.14;
+  --v8-type-display-tracking: -0.022em;
+  --v8-type-page-title-size: clamp(1.375rem, 1.8vw, 1.75rem);
+  --v8-type-page-title-leading: 1.22;
+  --v8-type-page-title-tracking: -0.018em;
+  --v8-type-section-title-size: 1.125rem;
+  --v8-type-section-title-leading: 1.32;
+  --v8-type-section-title-tracking: -0.012em;
+  --v8-type-card-title-size: 1rem;
+  --v8-type-card-title-leading: 1.35;
+  --v8-type-card-title-tracking: -0.008em;
+  --v8-type-table-head-size: 0.75rem;
+  --v8-type-table-head-leading: 1.35;
+  --v8-type-table-head-tracking: 0.01em;
+  --v8-type-body-size: 0.9375rem;
+  --v8-type-body-leading: 1.55;
+  --v8-type-supporting-size: 0.875rem;
+  --v8-type-supporting-leading: 1.5;
+  --v8-type-label-size: 0.875rem;
+  --v8-type-label-leading: 1.35;
+  --v8-type-input-size: 0.9375rem;
+  --v8-type-caption-size: 0.8125rem;
+  --v8-type-caption-leading: 1.45;
+  --v8-type-nav-size: 0.8125rem;
+  --v8-type-amount-size: clamp(1.5rem, 2.2vw, 2.0625rem);
+  --v8-type-status-size: 0.75rem;
+
+  /* Spacing & Density Scale (Productive Desktop default) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --v8-page-pad-x: 24px;
+  --v8-page-pad-y: 20px;
+  --v8-section-gap: 24px;
+  --v8-card-pad: 20px;
+  --v8-row-gap: 12px;
+  --v8-toolbar-gap: 12px;
+  --v8-dialog-pad: 24px;
+  --v8-table-cell-x: 14px;
+  --v8-table-cell-y: 12px;
+  --v8-form-label-gap: 6px;
+  --v8-form-help-gap: 6px;
+
+  /* Interactive & Radii: phone baseline; tablet and desktop widen below */
+  --control-height: 44px;
+  --control-compact-height: 44px;
+  --touch-target: 44px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+  --radius-pill: 999px;
+  --radius-control: var(--radius-md);
+  --radius-thumb: var(--radius-sm);
+  --radius-card: 16px;
+  --radius-panel: 16px;
+  --v8-radius-sheet: 20px;
+
+  /* Pill primitives: interactive pills meet the 44px target; dense badges
+     that are labels (not controls) may sit shorter */
+  --pill-height: 44px;
+  --pill-height-sm: 36px;
+  --pill-pad-x: 18px;
+  --pill-pad-x-sm: 12px;
+
+  /* Motion Timing Tokens */
+  --motion-fast: 120ms;
+  --motion-control: 180ms;
+  --motion-panel: 300ms;
+  --v8-motion-press: 150ms;
+  --v8-motion-sheet: 340ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* Physics-based easing (linear() spring) with a cubic-bezier fallback the
+     cascade resolves first; both always carry an explicit duration */
+  --v8-ease-spring-fallback: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --v8-ease-spring: linear(
+    0,
+    0.016 0.5%,
+    0.06 1%,
+    0.226 2%,
+    1.116 5.4%,
+    1.375 6.6%,
+    1.527 7.7%,
+    1.565 8.2%,
+    1.585 8.8%,
+    1.581 9.3%,
+    1.559 9.8%,
+    1.458 10.9%,
+    0.937 14.3%,
+    0.784 15.5%,
+    0.693 16.6%,
+    0.67 17.1%,
+    0.657 17.7%,
+    0.671 18.7%,
+    0.729 19.8%,
+    1.042 23.3%,
+    1.13 24.5%,
+    1.182 25.6%,
+    1.201 26.7%,
+    1.192 27.7%,
+    1.156 28.8%,
+    0.977 32.2%,
+    0.925 33.4%,
+    0.894 34.5%,
+    0.882 35.6%,
+    0.887 36.6%,
+    0.907 37.7%,
+    1.045 42.4%,
+    1.069 44.5%,
+    1.059 46.3%,
+    0.979 50.9%,
+    0.96 53.4%,
+    0.966 55.3%,
+    1.013 59.9%,
+    1.024 62.3%,
+    0.986 71.2%,
+    1.008 79.9%,
+    0.995 88.9%,
+    1
+  );
+  --v8-ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Accent surface gradients derived from the brand palette (#102446 -> #0054b3 -> #007cff -> #a3cfff) */
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  --gradient-hero: linear-gradient(135deg, #e7f2ff 0%, #ffffff 58%, #f4f7fe 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight-foreground: #ffffff;
+  --gradient-insight-muted: #d9ebff;
+  --gradient-success: linear-gradient(135deg, #e2fbed 0%, #ffffff 82%);
+  --gradient-info: linear-gradient(135deg, #e7f2ff 0%, #ffffff 82%);
+  --gradient-amber: linear-gradient(140deg, #fef8d0 0%, #ffffff 78%);
+
+  /* Z-index Hierarchy (Overlays in Top Layer via native <dialog>/[popover]) */
+  --z-nav: 40;
+  --z-toolbar: 45;
+  --z-floating: 50;
+  --z-popover: 60;
+  --z-modal: 80;
+  --z-toast: 90;
+
+  /* Light tokens */
+  --brand-accent: #007cff;
+  --brand-vivid: #007cff;
+  --primary: #005fcc;
+  --primary-deep: #0054b3;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e7f2ff;
+  --primary-border: #a3cfff;
+  --surface-tint: #e7f2ff;
+  --surface-tint-foreground: #0054b3;
+  --tinted-label: #0054b3;
+  --segment-active-bg: #ffffff;
+  --segment-active-border: #d8dce8;
+  --mobile-nav-active-bg: #005fcc;
+  --mobile-nav-active-fg: #ffffff;
+  --dark-azure: #4d4f56;
+  --graphite: #4d4f56;
+  --onyx: #303135;
+
+  --color-background-page: #f4f7fe;
+  --color-background-workspace: #f4f7fe;
+  --color-background-surface: #ffffff;
+  --color-background-elevated: #ffffff;
+  --color-background-popover: #ffffff;
+  --color-background-subtle: #f4f7fe;
+  --color-background-well: #edf2fc;
+  --color-background-muted: #e4ebf9;
+  --color-background-hover: #edf4ff;
+
+  --color-obsidian: #303135;
+  --color-obsidian-soft: #4d4f56;
+  --color-sky-soft: #f4f7fe;
+  --color-sky-tint: #d0e6ff;
+
+  --color-text-primary: #303135;
+  --color-text-secondary: #4d4f56;
+  --color-text-tertiary: #4d4f56;
+
+  --color-border-subtle: #d8dce8;
+  --color-border-dashed: #d8dce8;
+  --color-border-control: #78839b;
+  --color-border-button: var(--color-border-subtle);
+  --color-border-strong: #aeb2be;
+
+  --color-success-foreground: #08723d;
+  --color-success-background: #e2fbed;
+  --color-success-border: #a5e7c4;
+  --color-critical-foreground: #a2222b;
+  --color-critical-background: #ffdfdf;
+  --color-critical-border: #f6b2b2;
+  --color-critical-action: #b4232c;
+  --color-warning-foreground: #7a5300;
+  --color-warning-background: #fef8d0;
+  --color-warning-border: #eed15c;
+  --color-info-foreground: #0054b3;
+  --color-info-background: #e7f2ff;
+  --color-info-border: #a3cfff;
+  --color-neutral-foreground: #4d4f56;
+  --color-neutral-background: #f4f7fe;
+  --color-neutral-border: #d8dce8;
+  --color-overlay: rgb(48 49 53 / 44%);
+
+  /* Hero / Spotlight Semantic Tokens */
+  --hero-spotlight-bg: #e7f2ff;
+  --hero-spotlight-border: #a3cfff;
+  --hero-spotlight-divider: #d0e6ff;
+  --hero-spotlight-track: #d0e6ff;
+  --hero-spotlight-badge-bg: #ffffff;
+  --hero-spotlight-badge-fg: #0054b3;
+  --hero-spotlight-cta-bg: var(--primary);
+  --hero-spotlight-cta-fg: #ffffff;
+
+  /* Tailwind / shadcn Mirror Tokens */
+  --background: #f4f7fe;
+  --foreground: #303135;
+  --card: #ffffff;
+  --card-foreground: #303135;
+  --popover: #ffffff;
+  --popover-foreground: #303135;
+  --secondary: #edf2fc;
+  --secondary-foreground: #303135;
+  --surface-muted: #edf2fc;
+  --muted-foreground: #4d4f56;
+  --accent: #e7f2ff;
+  --accent-foreground: #0054b3;
+  --destructive: #b4232c;
+  --destructive-foreground: #ffffff;
+  --border: #d8dce8;
+  --input: #78839b;
+  --ring: #007cff;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #303135;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e7f2ff;
+  --sidebar-accent-foreground: #0054b3;
+  --sidebar-border: #d8dce8;
+  --sidebar-ring: #007cff;
+
+  /* Category Tag Tokens (Light): Bakehouse pastel washes with AA ink (>= 5:1) */
+  --tag-1-bg: #e7f2ff;
+  --tag-1-ink: #0054b3;
+  --tag-2-bg: #e6f7f5;
+  --tag-2-ink: #0f6e65;
+  --tag-3-bg: #fcebf3;
+  --tag-3-ink: #a32963;
+  --tag-4-bg: #edf3fa;
+  --tag-4-ink: #2a4b6c;
+  --tag-5-bg: #fef8d0;
+  --tag-5-ink: #7a5300;
+
+  /* Chart Series (Light): Brand Blue lead, Dark Azure, Graphite, semantic hues */
+  --chart-1: #007cff;
+  --chart-2: #304665;
+  --chart-3: #71747d;
+  --chart-4: #08723d;
+  --chart-5: #a3cfff;
+
+  /* Elevation: ultra-soft diffused Bakehouse ambient shadows on #f4f7fe ground */
+  --shadow-card: 0 4px 20px rgb(11 12 13 / 3.5%), 0 1px 2px rgb(11 12 13 / 2%);
+  --shadow-control: 0 2px 8px rgb(11 12 13 / 3.5%), 0 1px 2px rgb(11 12 13 / 2%);
+  --shadow-navigation: 0 10px 28px rgb(11 12 13 / 7%), 0 1px 3px rgb(11 12 13 / 4%);
+  --shadow-float: 0 18px 42px rgb(11 12 13 / 12%), 0 2px 8px rgb(11 12 13 / 5%);
+  --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--ring);
+
+  /* Adaptive navigation: crisp white surface */
+  --nav-glass-fill: rgb(255 255 255 / 78%);
+  --nav-glass-fill-solid: #ffffff;
+  --nav-glass-header-fill: #f4f7fe;
+  --nav-glass-border: var(--color-border-subtle);
+  --nav-glass-border-solid: #d8dce8;
+  --nav-glass-blur: 16px;
+  --nav-glass-saturate: 145%;
+  --nav-glass-edge: inset 0 1px 0 rgb(255 255 255 / 85%);
+  --nav-glass-shadow: 0 8px 24px rgb(11 12 13 / 7%), 0 1px 2px rgb(11 12 13 / 4%);
+
+  --v8-glass-floating-fill: rgb(255 255 255 / 98%);
+  --v8-glass-floating-solid: #ffffff;
+  --v8-glass-toolbar-fill: rgb(255 255 255 / 96%);
+  --v8-glass-toolbar-solid: #ffffff;
+  --v8-glass-blur-subtle: 0px;
+
+  /* Scrollbar styling (with legacy fallback below) */
+  --scrollbar-track: #f0f0f0;
+  --scrollbar-thumb: #4d4f56;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  /* Legacy Aliases */
+  --ink: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --canvas: var(--color-background-page);
+  --line: var(--color-border-subtle);
+  --white: var(--color-background-surface);
+  --color-background-body: var(--color-background-page);
+  --color-background-card: var(--color-background-surface);
+  --color-border: var(--color-border-subtle);
+  --color-success: var(--color-success-foreground);
+  --color-success-muted: var(--color-success-background);
+  --color-error: var(--color-critical-foreground);
+  --color-error-muted: var(--color-critical-background);
+  --color-warning: var(--color-warning-foreground);
+  --color-warning-muted: var(--color-warning-background);
+  --gradient-ambient-main: var(--color-background-page);
+  --gradient-insight-soft: var(--hero-spotlight-bg);
+  --gradient-header-subtle: var(--color-background-page);
+}
+
+/* Tablet: larger document radius so the page reads as one sheet */
+@media (min-width: 768px) {
+  :root {
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-card: 20px;
+    --radius-panel: 20px;
+    --v8-radius-sheet: 24px;
+    --radius-control: 12px;
+  }
+}
+
+/* Desktop: widest document radius; controls stay well inside the curve */
+@media (min-width: 1200px) {
+  :root {
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-card: 24px;
+    --radius-panel: 24px;
+    --v8-radius-sheet: 28px;
+    --radius-control: 12px;
+  }
+}
+
+/* Dark theme tokens: Onyx (#0B0C0D) ground, Dark Azure (#333F48) borders, Brand Blue (#007cff) accent */
+:root[data-theme='dark'],
+:root.dark,
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+  accent-color: #007cff;
+
+  --brand-accent: #007cff;
+  --brand-vivid: #007cff;
+  --primary: #005fcc;
+  --primary-deep: #5baaff;
+  --primary-foreground: #ffffff;
+  --primary-soft: #112741;
+  --primary-border: #254c7a;
+  --surface-tint: #112741;
+  --surface-tint-foreground: #a3cfff;
+  --tinted-label: #5baaff;
+  --segment-active-bg: #262e36;
+  --segment-active-border: #333f48;
+  --mobile-nav-active-bg: #005fcc;
+  --mobile-nav-active-fg: #ffffff;
+
+  --color-background-page: #0b0c0d;
+  --color-background-workspace: #0b0c0d;
+  --color-background-surface: #14171a;
+  --color-background-elevated: #1b2026;
+  --color-background-popover: #1b2026;
+  --color-background-subtle: #181d22;
+  --color-background-well: #1d2329;
+  --color-background-muted: #262e36;
+  --color-background-hover: #212830;
+
+  --color-obsidian: #f6f6f6;
+  --color-obsidian-soft: #d1d5d9;
+  --color-sky-soft: #101d30;
+  --color-sky-tint: #112741;
+
+  --color-text-primary: #f6f6f6;
+  --color-text-secondary: #a8aeb5;
+  --color-text-tertiary: #8d959e;
+
+  --color-border-subtle: #242d35;
+  --color-border-dashed: #333f48;
+  --color-border-control: #42515d;
+  --color-border-strong: #333f48;
+
+  --color-success-foreground: #4ade80;
+  --color-success-background: #072c1a;
+  --color-success-border: #15803d;
+  --color-critical-foreground: #f87171;
+  --color-critical-background: #3d1012;
+  --color-critical-border: #991b1b;
+  --color-critical-action: #ef4444;
+  --color-warning-foreground: #fbbf24;
+  --color-warning-background: #3d1d06;
+  --color-warning-border: #92400e;
+  --color-info-foreground: #cbd5e1;
+  --color-info-background: #1d2730;
+  --color-info-border: #333f48;
+  --color-neutral-foreground: #d1d5d9;
+  --color-neutral-background: #1d2329;
+  --color-neutral-border: #2c3640;
+  --color-overlay: rgb(0 0 0 / 68%);
+
+  --glass-fill: #14171a;
+  --glass-fill-strong: #1b2026;
+  --glass-border: #242d35;
+  --glass-separator: #242d35;
+  --glass-blur: 0px;
+
+  --hero-spotlight-bg: #1d130d;
+  --hero-spotlight-border: #254c7a;
+  --hero-spotlight-divider: #112741;
+  --hero-spotlight-track: #183351;
+  --hero-spotlight-badge-bg: #112741;
+  --hero-spotlight-badge-fg: #a3cfff;
+  --hero-spotlight-cta-bg: var(--primary);
+  --hero-spotlight-cta-fg: #ffffff;
+
+  --background: #0b0c0d;
+  --foreground: #f6f6f6;
+  --card: #14171a;
+  --card-foreground: #f6f6f6;
+  --popover: #1b2026;
+  --popover-foreground: #f6f6f6;
+  --secondary: #1d2329;
+  --secondary-foreground: #f6f6f6;
+  --surface-muted: #1d2329;
+  --muted-foreground: #a8aeb5;
+  --accent: #112741;
+  --accent-foreground: #a3cfff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #242d35;
+  --input: #333f48;
+  --ring: #007cff;
+  --sidebar: #14171a;
+  --sidebar-foreground: #f6f6f6;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #112741;
+  --sidebar-accent-foreground: #a3cfff;
+  --sidebar-border: #242d35;
+  --sidebar-ring: #007cff;
+
+  --tag-1-bg: #2f180b;
+  --tag-1-ink: #a3cfff;
+  --tag-2-bg: #0c2c29;
+  --tag-2-ink: #5eead4;
+  --tag-3-bg: #321223;
+  --tag-3-ink: #f9a8d4;
+  --tag-4-bg: #182736;
+  --tag-4-ink: #93c5fd;
+  --tag-5-bg: #332009;
+  --tag-5-ink: #fcd34d;
+
+  --chart-1: #007cff;
+  --chart-2: #a3cfff;
+  --chart-3: #8d959e;
+  --chart-4: #4ade80;
+  --chart-5: #fbbf24;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 32%);
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 36%);
+  --shadow-navigation: 0 12px 28px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 7%);
+  --shadow-float: 0 20px 46px rgb(0 0 0 / 58%), 0 0 0 1px rgb(255 255 255 / 8%);
+  --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--ring);
+
+  --nav-glass-fill: rgb(20 23 26 / 96%);
+  --nav-glass-fill-solid: #14171a;
+  --nav-glass-header-fill: #181d22;
+  --nav-glass-border: var(--color-border-subtle);
+  --nav-glass-border-solid: #242d35;
+  --nav-glass-blur: 0px;
+  --nav-glass-saturate: 100%;
+  --nav-glass-edge: none;
+  --nav-glass-shadow: 0 14px 36px rgb(0 0 0 / 48%), 0 1px 2px rgb(0 0 0 / 32%);
+
+  --v8-glass-floating-fill: rgb(27 32 38 / 98%);
+  --v8-glass-floating-solid: #1b2026;
+  --v8-glass-toolbar-fill: rgb(20 23 26 / 96%);
+  --v8-glass-toolbar-solid: #14171a;
+
+  --scrollbar-track: #14171a;
+  --scrollbar-thumb: #605d5b;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  /* Accent surface gradients (dark): Onyx -> deep blue -> Brand Blue */
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  --gradient-hero: linear-gradient(135deg, #101d30 0%, #14171a 58%, #1b2026 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight-foreground: #ffffff;
+  --gradient-insight-muted: #d9ebff;
+  --gradient-success: linear-gradient(135deg, #072c1a 0%, #14171a 82%);
+  --gradient-info: linear-gradient(135deg, #112741 0%, #14171a 82%);
+  --gradient-amber: linear-gradient(140deg, #3d1d06 0%, #14171a 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light):not(:has(> head > meta[name='color-scheme'][content='light'])) {
+    color-scheme: dark;
+    accent-color: #007cff;
+
+    --brand-accent: #007cff;
+    --brand-vivid: #007cff;
+    --primary: #005fcc;
+    --primary-deep: #5baaff;
+    --primary-foreground: #ffffff;
+    --primary-soft: #112741;
+    --primary-border: #254c7a;
+    --surface-tint: #112741;
+    --surface-tint-foreground: #a3cfff;
+    --tinted-label: #5baaff;
+    --segment-active-bg: #262e36;
+    --segment-active-border: #333f48;
+    --mobile-nav-active-bg: #005fcc;
+    --mobile-nav-active-fg: #ffffff;
+
+    --color-background-page: #0b0c0d;
+    --color-background-workspace: #0b0c0d;
+    --color-background-surface: #14171a;
+    --color-background-elevated: #1b2026;
+    --color-background-popover: #1b2026;
+    --color-background-subtle: #181d22;
+    --color-background-well: #1d2329;
+    --color-background-muted: #262e36;
+    --color-background-hover: #212830;
+
+    --color-obsidian: #f6f6f6;
+    --color-obsidian-soft: #d1d5d9;
+    --color-sky-soft: #101d30;
+    --color-sky-tint: #112741;
+
+    --color-text-primary: #f6f6f6;
+    --color-text-secondary: #a8aeb5;
+    --color-text-tertiary: #8d959e;
+
+    --color-border-subtle: #242d35;
+    --color-border-dashed: #333f48;
+    --color-border-control: #42515d;
+    --color-border-strong: #333f48;
+
+    --color-success-foreground: #4ade80;
+    --color-success-background: #072c1a;
+    --color-success-border: #15803d;
+    --color-critical-foreground: #f87171;
+    --color-critical-background: #3d1012;
+    --color-critical-border: #991b1b;
+    --color-critical-action: #ef4444;
+    --color-warning-foreground: #fbbf24;
+    --color-warning-background: #3d1d06;
+    --color-warning-border: #92400e;
+    --color-info-foreground: #cbd5e1;
+    --color-info-background: #1d2730;
+    --color-info-border: #333f48;
+    --color-neutral-foreground: #d1d5d9;
+    --color-neutral-background: #1d2329;
+    --color-neutral-border: #2c3640;
+    --color-overlay: rgb(0 0 0 / 68%);
+
+    --glass-fill: #14171a;
+    --glass-fill-strong: #1b2026;
+    --glass-border: #242d35;
+    --glass-separator: #242d35;
+    --glass-blur: 0px;
+
+    --hero-spotlight-bg: #1d130d;
+    --hero-spotlight-border: #254c7a;
+    --hero-spotlight-divider: #112741;
+    --hero-spotlight-track: #183351;
+    --hero-spotlight-badge-bg: #112741;
+    --hero-spotlight-badge-fg: #a3cfff;
+    --hero-spotlight-cta-bg: var(--primary);
+    --hero-spotlight-cta-fg: #ffffff;
+
+    --background: #0b0c0d;
+    --foreground: #f6f6f6;
+    --card: #14171a;
+    --card-foreground: #f6f6f6;
+    --popover: #1b2026;
+    --popover-foreground: #f6f6f6;
+    --secondary: #1d2329;
+    --secondary-foreground: #f6f6f6;
+    --surface-muted: #1d2329;
+    --muted-foreground: #a8aeb5;
+    --accent: #112741;
+    --accent-foreground: #a3cfff;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: #242d35;
+    --input: #333f48;
+    --ring: #007cff;
+    --sidebar: #14171a;
+    --sidebar-foreground: #f6f6f6;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #112741;
+    --sidebar-accent-foreground: #a3cfff;
+    --sidebar-border: #242d35;
+    --sidebar-ring: #007cff;
+
+    --tag-1-bg: #2f180b;
+    --tag-1-ink: #a3cfff;
+    --tag-2-bg: #0c2c29;
+    --tag-2-ink: #5eead4;
+    --tag-3-bg: #321223;
+    --tag-3-ink: #f9a8d4;
+    --tag-4-bg: #182736;
+    --tag-4-ink: #93c5fd;
+    --tag-5-bg: #332009;
+    --tag-5-ink: #fcd34d;
+
+    --chart-1: #007cff;
+    --chart-2: #a3cfff;
+    --chart-3: #8d959e;
+    --chart-4: #4ade80;
+    --chart-5: #fbbf24;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 32%);
+    --shadow-control: 0 1px 2px rgb(0 0 0 / 36%);
+    --shadow-navigation: 0 12px 28px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 7%);
+    --shadow-float: 0 20px 46px rgb(0 0 0 / 58%), 0 0 0 1px rgb(255 255 255 / 8%);
+    --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--ring);
+
+    --nav-glass-fill: rgb(20 23 26 / 96%);
+    --nav-glass-fill-solid: #14171a;
+    --nav-glass-header-fill: #181d22;
+    --nav-glass-border: var(--color-border-subtle);
+    --nav-glass-border-solid: #242d35;
+    --nav-glass-blur: 0px;
+    --nav-glass-saturate: 100%;
+    --nav-glass-edge: none;
+    --nav-glass-shadow: 0 14px 36px rgb(0 0 0 / 48%), 0 1px 2px rgb(0 0 0 / 32%);
+
+    --v8-glass-floating-fill: rgb(27 32 38 / 98%);
+    --v8-glass-floating-solid: #1b2026;
+    --v8-glass-toolbar-fill: rgb(20 23 26 / 96%);
+    --v8-glass-toolbar-solid: #14171a;
+
+    --scrollbar-track: #14171a;
+    --scrollbar-thumb: #605d5b;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+    --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+    --gradient-hero: linear-gradient(135deg, #101d30 0%, #14171a 58%, #1b2026 100%);
+    --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+    --gradient-insight-foreground: #ffffff;
+    --gradient-insight-muted: #d9ebff;
+    --gradient-success: linear-gradient(135deg, #072c1a 0%, #14171a 82%);
+    --gradient-info: linear-gradient(135deg, #112741 0%, #14171a 82%);
+    --gradient-amber: linear-gradient(140deg, #3d1d06 0%, #14171a 78%);
+  }
+}
+
+/* Explicit light override beats any nested rule when user chooses Light mode */
+:root[data-theme='light'],
+:root.light,
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+/* Responsive Spacing Profiles */
+@media (max-width: 1199px) {
+  :root {
+    --v8-page-pad-x: 18px;
+    --v8-page-pad-y: 16px;
+    --v8-section-gap: 20px;
+    --v8-card-pad: 18px;
+    --v8-dialog-pad: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --v8-page-pad-x: 14px;
+    --v8-page-pad-y: 12px;
+    --v8-section-gap: 16px;
+    --v8-card-pad: 16px;
+    --v8-dialog-pad: 16px;
+    --v8-table-cell-x: 12px;
+    --v8-table-cell-y: 10px;
+  }
+}
+
+/* Accessibility & Low-Power Fallbacks */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-control: 0ms;
+    --motion-panel: 0ms;
+    --v8-motion-press: 0ms;
+    --v8-motion-sheet: 0ms;
+  }
+
+  /* Tab switches and shared-element morphs become instant cuts */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Same-document View Transition default: quiet cross-fade between tabs
+   (opt-in per element via view-transition-name; reduced motion above cuts it) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-out);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-subtle: var(--color-border-control);
+    --nav-glass-fill: var(--nav-glass-fill-solid);
+    --nav-glass-border: var(--color-border-strong);
+    --v8-glass-floating-fill: var(--v8-glass-floating-solid);
+    --v8-glass-toolbar-fill: var(--v8-glass-toolbar-solid);
+  }
+}
+
+/* Legacy WebKit scrollbar fallback only where standard scrollbar-color is unsupported */
+@supports not (scrollbar-color: auto) {
+  :root,
+  .v8-scroll-y {
+    scrollbar-width: auto;
+  }
+
+  .v8-scroll-y::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .v8-scroll-y::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  .v8-scroll-y::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}

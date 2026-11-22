@@ -1,0 +1,777 @@
+/* Posmivo V8 material system and scroll containment. */
+
+/* Scroll and gesture containment (keeps body overflow untouched) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--color-overlay);
+}
+
+.v8-scroll-y {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.v8-hscroll {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.v8-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ensure focused inputs inside fullscreen modal forms scroll cleanly above sticky footers */
+.modalDialog[open] .modalBody,
+.v8-dialog-body,
+.v8-sheet-body {
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Liquid Glass restricted to navigation/floating/transient toolbars; operational surfaces stay opaque. */
+.v8-surface-solid,
+.v8-surface-form,
+.v8-surface-transaction,
+.v8-surface-table,
+.v8-surface-modal {
+  background-color: var(--color-background-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-subtle);
+}
+
+/* Cards stay flat by V9 policy: border, spacing and type carry the hierarchy. */
+.v8-surface-solid {
+  border-radius: var(--radius-card);
+}
+
+.v8-surface-form {
+  border-radius: var(--radius-panel);
+}
+
+.v8-surface-transaction {
+  background-color: var(--color-background-surface);
+  border-radius: var(--radius-panel);
+}
+
+.v8-surface-table {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.v8-surface-modal {
+  background-color: var(--color-background-elevated);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+/* Solid fallbacks first for glass materials */
+.v8-glass-nav {
+  background: var(--nav-glass-fill-solid);
+  border: 1px solid var(--nav-glass-border-solid);
+  box-shadow: var(--shadow-navigation);
+}
+
+.v8-glass-floating {
+  background: var(--v8-glass-floating-solid);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-float);
+}
+
+.v8-glass-toolbar {
+  background: var(--v8-glass-toolbar-solid);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    :root:not([data-performance-tier='low']) .v8-glass-nav {
+      background: var(--nav-glass-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+      backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+      box-shadow: var(--nav-glass-edge), var(--nav-glass-shadow);
+    }
+
+    :root:not([data-performance-tier='low']) .v8-glass-floating {
+      background: var(--v8-glass-floating-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(var(--nav-glass-saturate));
+      backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(var(--nav-glass-saturate));
+      box-shadow: var(--nav-glass-edge), var(--shadow-float);
+    }
+
+    :root:not([data-performance-tier='low']) .v8-glass-toolbar {
+      background: var(--v8-glass-toolbar-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(145%);
+      backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(145%);
+      box-shadow: var(--nav-glass-edge), var(--shadow-card);
+    }
+  }
+}
+
+/* Semantic typography roles */
+.v8-type-display {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-display-size);
+  line-height: var(--v8-type-display-leading);
+  letter-spacing: var(--v8-type-display-tracking);
+  font-weight: 700;
+}
+
+.v8-type-page-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-page-title-size);
+  line-height: var(--v8-type-page-title-leading);
+  letter-spacing: var(--v8-type-page-title-tracking);
+  font-weight: 700;
+}
+
+.v8-type-section-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-section-title-size);
+  line-height: var(--v8-type-section-title-leading);
+  letter-spacing: var(--v8-type-section-title-tracking);
+  font-weight: 700;
+}
+
+.v8-type-card-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-card-title-size);
+  line-height: var(--v8-type-card-title-leading);
+  letter-spacing: var(--v8-type-card-title-tracking);
+  font-weight: 600;
+}
+
+.v8-type-amount {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-amount-size);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.v8-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reset legacy bare-button styles in styles.css before utility classes apply */
+.v8-ghost-control,
+.v8-ghost-control:hover:not(:disabled),
+.v8-ghost-control:active:not(:disabled) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  transform: none;
+}
+
+/* Textured stage for the design system showcase only. Warm neutral tints so
+   it never reads as a decorative gradient on operational screens. */
+.v8-glass-stage {
+  background-color: var(--color-background-workspace);
+  background-image:
+    radial-gradient(circle at 16% 24%, rgb(166 161 153 / 22%), transparent 44%),
+    radial-gradient(circle at 82% 72%, rgb(196 191 184 / 24%), transparent 42%),
+    radial-gradient(rgb(161 158 153 / 16%) 1px, transparent 1px);
+  background-size: auto, auto, 18px 18px;
+}
+
+/* Strip legacy bare-input styles when input sits inside a composite V8 shell */
+.v8-raw-input,
+.v8-raw-input:focus {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+}
+
+/* Non-blocking top-layer toast region (popover="manual" + fallback) */
+.v8-toast-region {
+  position: fixed;
+  inset: auto var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)) auto;
+  z-index: var(--z-toast);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(390px, calc(100dvw - 32px));
+  max-width: calc(100dvw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .v8-toast-region {
+    inset: auto var(--space-3) calc(76px + env(safe-area-inset-bottom)) var(--space-3);
+    width: auto;
+    max-width: none;
+  }
+}
+
+.v8-toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-elevated);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-float);
+}
+
+.v8-toast-item[data-tone='success'] {
+  border-color: var(--color-success-border);
+}
+
+.v8-toast-item[data-tone='warning'] {
+  border-color: var(--color-warning-border);
+}
+
+.v8-toast-item[data-tone='error'] {
+  border-color: var(--color-critical-border);
+}
+
+.v8-toast-item[data-tone='info'] {
+  border-color: var(--color-info-border);
+}
+
+/* Container-responsive table wrapper with signature pill-capsule column headers */
+.v8-table-region {
+  container-type: inline-size;
+  container-name: v8table;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  padding: 14px;
+}
+
+.v8-table-region:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.v8-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--v8-type-supporting-size);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.v8-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--v8-font-ui);
+  font-size: var(--v8-type-table-head-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: left;
+  padding: 0 4px 12px;
+  border-bottom: 0;
+  white-space: nowrap;
+}
+
+.v8-table thead th:first-child {
+  padding-left: 0;
+}
+
+.v8-table thead th:last-child {
+  padding-right: 0;
+}
+
+/* Financial columns stay optically aligned across rows */
+.v8-table tbody td.v8-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.v8-table tbody td {
+  padding: var(--v8-table-cell-y) var(--v8-table-cell-x);
+  border-bottom: 1px solid var(--color-border-subtle);
+  vertical-align: middle;
+}
+
+.v8-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v8-table tbody tr:hover {
+    background: var(--color-background-hover);
+  }
+}
+
+@container v8table (max-width: 560px) {
+  .v8-table[data-responsive-cards='true'] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .v8-table[data-responsive-cards='true'],
+  .v8-table[data-responsive-cards='true'] tbody,
+  .v8-table[data-responsive-cards='true'] tr,
+  .v8-table[data-responsive-cards='true'] td {
+    display: block;
+    width: 100%;
+  }
+
+  .v8-table[data-responsive-cards='true'] tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .v8-table[data-responsive-cards='true'] tr:last-child {
+    border-bottom: 0;
+  }
+
+  .v8-table[data-responsive-cards='true'] td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .v8-table[data-responsive-cards='true'] td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-secondary);
+    font-size: var(--v8-type-caption-size);
+    font-weight: 600;
+    text-align: left;
+  }
+}
+
+/* ===== Pill sweep final (layer komponen, menang atas legacy) =====
+   Alasan R-11: semua kontrol tunggal = pill penuh di semua perangkat;
+   container tetap radius dokumen. */
+.actionMenuTrigger,
+.actionBtn,
+.button.primary,
+button.primary,
+.iconButton,
+.accountControl,
+.connection,
+.topbarPill,
+.printerStatusPill,
+.shiftStatusPill,
+.toolbarResetBtn,
+.navigationToggle,
+.topbarPill printerStatusPill,
+.viewToggle button,
+.statusFilter button,
+.rowActions button,
+.compactRowActions button,
+.catalogControlBar button,
+.ordersToolbar button {
+  border-radius: var(--radius-pill);
+}
+
+.appSidebar .sidebarCollapseBtn,
+.appSidebar .outletTrigger,
+.navDrawer .outletTrigger {
+  border-radius: var(--radius-pill);
+}
+
+/* Pengecualian !important terakhir: warisan CSS lama punya aturan
+   spesifisitas lebih tinggi yang menimpa pill di beberapa kontrol
+   (mis. .topbar .topbarMeta > time.topbarPill). Blok ini menjaga arah
+   pill tetap berlaku di semua perangkat. */
+.actionMenuTrigger,
+.actionBtn,
+.button.primary,
+button.primary,
+.iconButton,
+.accountControl,
+.connection,
+.topbarPill,
+.printerStatusPill,
+.shiftStatusPill,
+.toolbarResetBtn,
+.navigationToggle,
+.appSidebar .sidebarCollapseBtn,
+.appSidebar .outletTrigger,
+.heroEditorial button,
+.chartPanel button,
+.operationsPanel button,
+.activityPanel button,
+.panelTitle button,
+.ordersToolbar button,
+.catalogControlBar button {
+  border-radius: var(--radius-pill) !important;
+}
+
+.tableActionLink,
+.reportPresets button,
+.settingsTabs button,
+.printReportBtn,
+.button,
+td > button,
+.shiftDetailActions button,
+.shiftSummaryGrid button {
+  border-radius: var(--radius-pill) !important;
+}
+
+.mobileShiftActionBar button,
+.headingActions button {
+  border-radius: var(--radius-pill) !important;
+}
+
+.tabs button,
+.tabs.settingsNavTabs button {
+  border-radius: var(--radius-pill) !important;
+}
+
+.mtaActionBtn,
+.cartEditCustomer,
+.cashierControlBar button,
+.switcher button {
+  border-radius: var(--radius-pill) !important;
+}
+
+.select-control-module__native,
+select[class*='select-control'],
+.orderDetailsTrigger,
+.promoPill {
+  border-radius: var(--radius-pill) !important;
+}
+
+.cartCheckout > button.primary.full {
+  border-radius: 0 !important;
+}
+
+.categoryTiles button.categoryCardBtn {
+  border-radius: 16px !important;
+}
+
+.trackOrderMiniCard {
+  border-radius: 14px !important;
+}
+
+.activitySubNavBtn {
+  border-radius: 16px !important;
+}
+
+.sidebarOutletCard {
+  position: relative;
+  z-index: 30;
+}
+
+.outletPicker.isWithLogo {
+  min-width: 0;
+  margin: 0;
+}
+
+.outletPicker.isWithLogo .outletTrigger {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-background-subtle);
+  color: var(--color-text-primary);
+  box-shadow: none;
+}
+
+.outletPicker.isWithLogo .outletTriggerLogo,
+.moreMenuOutletLogo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-background-surface);
+}
+
+:is(.outletTriggerLogo, .moreMenuOutletLogo) .brandLogo {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.outletPicker.isWithLogo .outletTriggerCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.outletPicker.isWithLogo .outletCaption {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-tertiary);
+}
+
+.outletPicker.isWithLogo .outletTriggerValue {
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .outletPicker.isWithLogo .outletTrigger:hover:not(:disabled) {
+    border-color: var(--primary-border);
+    background: var(--color-background-hover);
+  }
+}
+
+.sidebarOutletCard .outletOptions {
+  z-index: 60;
+  border-radius: var(--radius-card);
+  padding: 8px;
+}
+
+.sidebarOutletCard .outletOptions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  text-align: left;
+}
+
+.sidebarOutletCard .outletOptions button[aria-selected='true'] {
+  background: var(--mobile-nav-active-bg);
+  color: var(--mobile-nav-active-fg);
+}
+
+.sidebarOutletCard .outletOptions small {
+  margin: 0 0 0 6px;
+  color: var(--color-text-tertiary);
+}
+
+.sidebarOutletCard .outletOptions button[aria-selected='true'] small {
+  color: var(--mobile-nav-active-fg);
+  opacity: 0.72;
+}
+
+.moreMenuHeader {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 44px;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+
+.v8MoreMenuDialog .moreMenuHeader {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+.moreMenuMark,
+.moreMenuClose {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.moreMenuMark {
+  width: 40px;
+  height: 40px;
+  background: var(--primary-soft);
+}
+
+.moreMenuHeaderCopy,
+.moreMenuOutletCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.moreMenuHeaderCopy h2,
+.moreMenuHeaderCopy p {
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.moreMenuHeaderCopy h2 {
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.moreMenuHeaderCopy p,
+.moreMenuOutletCopy > span {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.moreMenuClose {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+
+.moreMenuOutlet {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+}
+
+.moreMenuOutletLogo {
+  background: var(--color-background-subtle);
+}
+
+.moreMenuOutletCopy strong {
+  font-size: 0.875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.moreMenuGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+}
+
+.moreMenuGrid .moreMenuItem {
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+}
+
+.moreMenuGrid .moreMenuItem > span:first-child {
+  width: 32px;
+  height: 32px;
+}
+
+.moreMenuGrid .moreMenuItem > span:first-child svg {
+  width: 18px;
+  height: 18px;
+}
+
+:is(
+  .tabs,
+  .mtaSubTabs,
+  .mtaSegmentedBar,
+  .mobileFilterTabs,
+  .segmented,
+  .viewToggle,
+  .notificationTabs,
+  .printerIssueTabs,
+  .receiptTemplateSubtabs,
+  .splitModeSelector,
+  .discountTypeSelector
+) button,
+button[role='tab'] {
+  border-radius: var(--radius-pill);
+  min-height: 44px;
+}
+
+/* ===== Reflow sempit (zoom 200% / tablet kecil) =====
+   Label pill topbar menyusut ke ikon; makna tetap lewat aria-label, dot
+   status, dan badge antrean. Meta boleh melipat agar tidak meluber. */
+@media (max-width: 1000px) {
+  .topbar .topbarMeta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+    max-width: 70%;
+  }
+
+  .topbar .connection > span[aria-live],
+  .topbar .topbarPillLabel,
+  .topbar .shiftStatusPill .shiftLabel {
+    display: none;
+  }
+
+  .topbar .printerStatusPill,
+  .topbar .connection,
+  .topbar .shiftStatusPill {
+    padding-inline: 12px;
+  }
+}
+
+/* Tile KPI: label boleh melipat agar tidak terpotong saat teks membesar */
+.rexoraMetricHead {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.rexoraMetricHead > span:last-child {
+  white-space: normal;
+  min-width: 0;
+}
+
+/* Detail pesanan: baris pembayaran rapi di semua lebar (dasar sebelumnya
+   hanya ada di media query ponsel, desktop tanpa gaya) */
+.orderPaymentRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orderPaymentMeta {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+}
+
+.orderPaymentAside {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
+}

@@ -4,8 +4,9 @@
 }
 .root button[role='combobox'] {
   min-height: var(--control-height);
-  padding: 10px 16px;
-  border-radius: var(--radius-full);
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
 }

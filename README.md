@@ -1,4 +1,8 @@
-# Halmit POS
+# Posmivo Web
+
+Cabang rilis web Posmivo. Baca [spesifikasi](docs/SPEC_APLIKASI.md), [design system](DESIGN.md), serta [catatan sesi](SESSION_REDESIGN.md). Source API, basis data, dan Android di cabang ini mengikuti baseline historis yang dijelaskan di bawah. Deployment web untuk Posmivo ditujukan ke Freestyle `posmivo-vm`.
+
+## Baseline operasional Halmit
 
 Halmit POS adalah aplikasi Point of Sale untuk restoran dan kafe. Kasir, pesanan, shift, menu dan resep, persediaan, serta laporan berada dalam satu sistem dengan akses berdasarkan organisasi, outlet, dan peran pengguna.
 

@@ -1,5 +1,10 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { OfflineStatusControl } from './offline-status';
 import { useNativeOffline } from './native-offline';
 import { Modal } from './components';
@@ -18,9 +23,12 @@ import {
   CalendarDays,
   Clock3,
   Download,
+  Printer,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
+import { api, type Row } from './lib';
 
 const clockZone = 'Asia/Jakarta';
 
@@ -236,12 +244,53 @@ export function AccountControl({
 export function ConnectionStatus({
   online,
   queue,
+  externalOpen,
+  onExternalOpenChange,
 }: {
   online: boolean;
   queue: OfflineQueueSummary;
+  externalOpen?: boolean;
+  onExternalOpenChange?: (open: boolean) => void;
 }) {
   const nativeOffline = useNativeOffline();
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = externalOpen ?? localOpen;
+  const setOpen = onExternalOpenChange ?? setLocalOpen;
+  const connectionWrapRef = useRef<HTMLDivElement>(null);
+  const connectionTriggerRef = useRef<HTMLButtonElement>(null);
+
+  /* Panel popover koneksi: tutup saat klik di luar atau Escape */
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        connectionWrapRef.current &&
+        !connectionWrapRef.current.contains(event.target as Node)
+      ) {
+        if (externalOpen !== undefined) {
+          onExternalOpenChange?.(false);
+        } else {
+          setLocalOpen(false);
+        }
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (externalOpen !== undefined) {
+          onExternalOpenChange?.(false);
+        } else {
+          setLocalOpen(false);
+        }
+        connectionTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, externalOpen, onExternalOpenChange]);
   const server = useSyncExternalStore(
     subscribeServer,
     serverSnapshot,
@@ -340,30 +389,46 @@ export function ConnectionStatus({
   if (nativeOffline.supported)
     return <OfflineStatusControl network={network} />;
   return (
-    <>
+    <div className="topbarPopoverWrap connectionWrap" ref={connectionWrapRef}>
       <button
+        ref={connectionTriggerRef}
         type="button"
-        className={`connection ${network.className}`}
-        onClick={() => setOpen(true)}
+        className={`connection topbarIconOnlyBtn ${network.className}`}
+        onClick={() => setOpen(!open)}
         aria-label={`Jaringan ${network.text}. Lihat detail koneksi${queue.total > 0 ? '. Ada data yang perlu diperiksa' : ''}`}
-        aria-haspopup="dialog"
+        aria-haspopup="true"
         aria-expanded={open}
-        title={network.detail + last}
+        title={`${network.text} · ${network.detail}${last}`}
       >
         {reachable && server.state !== 'unavailable' ? (
-          <Wifi size={18} strokeWidth={1.75} aria-hidden="true" />
+          <Wifi size={18} strokeWidth={1.85} aria-hidden="true" />
         ) : (
-          <WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />
+          <WifiOff size={18} strokeWidth={1.85} aria-hidden="true" />
         )}
-        <span aria-live="polite">{network.text}</span>
-        {queue.total > 0 && <AlertCircle size={16} aria-hidden="true" />}
+        <span className="topbarIconStatusDot" aria-hidden="true" />
+        <span className="srOnly" aria-live="polite">{network.text}</span>
+        {queue.total > 0 && (
+          <span className="topbarIconBadge" aria-hidden="true">
+            {queue.total}
+          </span>
+        )}
       </button>
       {open && (
-        <Modal
-          title="Koneksi perangkat"
-          onClose={() => setOpen(false)}
-          className="connectionModal"
-        >
+        <div className="topbarPopover" role="region" aria-label="Koneksi perangkat">
+          <header className="topbarPopoverHeader">
+            <h2>Koneksi perangkat</h2>
+            <button
+              type="button"
+              className="topbarPopoverClose"
+              aria-label="Tutup panel koneksi"
+              onClick={() => {
+                setOpen(false);
+                connectionTriggerRef.current?.focus();
+              }}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </header>
           <p role="status">{network.detail}</p>
           <dl className="accountDetails">
             <div>
@@ -384,8 +449,175 @@ export function ConnectionStatus({
             </div>
           </dl>
           {last && <p className="muted">{last.trim()}</p>}
-        </Modal>
+        </div>
       )}
-    </>
+    </div>
+  );
+}
+
+export function PrinterStatusControl({
+  canManageSettings = false,
+  onOpenSettings,
+}: {
+  canManageSettings?: boolean;
+  onOpenSettings?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [status, setStatus] = useState<{
+    agents: Row[];
+    queue: { pending: number; failed: number; history: number; printed_today: number };
+    failedJobs: Row[];
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchStatus = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const data = await api('/print-agent/status');
+        if (active) setStatus(data);
+      } catch {
+        // When not permitted or offline, status remains null or previous
+      }
+    };
+    fetchStatus();
+    const interval = window.setInterval(fetchStatus, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchStatus();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const agents = status?.agents ?? [];
+  const onlineAgent = agents.find((a) => a.live_status === 'online');
+  const failedCount = status?.queue?.failed ?? 0;
+  const pendingCount = status?.queue?.pending ?? 0;
+  const printedToday = status?.queue?.printed_today ?? 0;
+
+  const toneClass = failedCount > 0 ? 'warning' : onlineAgent ? 'online' : 'offline';
+  const connectionText = onlineAgent
+    ? `Terhubung · ${onlineAgent.device_name}`
+    : agents.length > 0
+      ? 'Tidak terhubung'
+      : 'Belum ada printer diatur';
+
+  return (
+    <div className="topbarPopoverWrap" ref={wrapRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`topbarPill printerStatusPill topbarIconOnlyBtn ${toneClass}`}
+        onClick={() => setOpen((v) => !v)}
+        aria-label={`Status printer: ${connectionText}. Antrean ${pendingCount}, riwayat ${printedToday} tiket hari ini`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        title={`Printer: ${connectionText}`}
+      >
+        <Printer size={18} strokeWidth={1.85} aria-hidden="true" />
+        <span className="topbarIconStatusDot" aria-hidden="true" />
+        <span className="srOnly">Printer</span>
+        {pendingCount > 0 && (
+          <span className="topbarIconBadge" aria-hidden="true">
+            {pendingCount > 99 ? '99+' : pendingCount}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="topbarPopover" role="region" aria-label="Status printer">
+          <header className="topbarPopoverHeader">
+            <h2>Status printer</h2>
+            <button
+              type="button"
+              className="topbarPopoverClose"
+              aria-label="Tutup panel printer"
+              onClick={() => {
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </header>
+
+          <section className="printerInfoSection">
+            <p className="printerInfoTitle">Koneksi</p>
+            <div className="printerInfoRow">
+              <span
+                className={`printerLiveDot ${onlineAgent ? 'online' : 'offline'}`}
+                aria-hidden="true"
+              />
+              <strong>{connectionText}</strong>
+            </div>
+          </section>
+
+          <section className="printerInfoSection">
+            <p className="printerInfoTitle">Antrean cetak</p>
+            <div className="printerInfoRow">
+              <span>Menunggu cetak</span>
+              <strong>{pendingCount}</strong>
+            </div>
+            <div className="printerInfoRow">
+              <span>Gagal, perlu dicek</span>
+              <strong>{failedCount}</strong>
+            </div>
+          </section>
+
+          <section className="printerInfoSection">
+            <p className="printerInfoTitle">Riwayat cetak</p>
+            <div className="printerInfoRow">
+              <span>Tercetak 24 jam terakhir</span>
+              <strong>{printedToday} tiket</strong>
+            </div>
+            <div className="printerInfoRow">
+              <span>Total riwayat tersimpan</span>
+              <strong>{status?.queue?.history ?? 0} tiket</strong>
+            </div>
+          </section>
+
+          {canManageSettings && onOpenSettings && (
+            <div className="connectionModalActions">
+              <button
+                type="button"
+                className="button primary connectionActionBtn"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenSettings();
+                }}
+              >
+                Buka Pengaturan Printer
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

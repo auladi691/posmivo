@@ -1,0 +1,1892 @@
+/* Operational pages presentation layer. Keep frozen cashier/illustration assets and print layout intact. */
+
+/* Typography & tabular precision */
+h1,
+h2,
+h3,
+.modalHeader h2 {
+  font-family: var(--font-heading);
+  color: var(--color-text-primary);
+}
+
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+h2,
+.modalHeader h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pageHeading h1 {
+  font-size: clamp(1.375rem, 1.85vw, 1.625rem);
+  line-height: 1.22;
+}
+
+.panel h2,
+.settingsGrid > section h2,
+.shiftDetailSection h2,
+.shiftDetailSection h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:where(td.num, td.tableColRight, th.num, th.tableColRight, .shiftSummaryGrid strong, .receipt strong, .detailTotals dd) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rexora Summary KPI Filter Strip (Orders, Catalog, Team) */
+.rexoraMetricStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rexoraMetricStrip.isCompact3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rexoraMetricTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 0;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.rexoraMetricHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rexoraMetricIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-background-subtle);
+  border: 0;
+  color: var(--color-text-primary);
+}
+
+.rexoraMetricTile.isActive .rexoraMetricIcon {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.rexoraMetricIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rexoraMetricTile.isWarning .rexoraMetricIcon {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+
+.rexoraMetricTile.isInfo .rexoraMetricIcon {
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
+}
+
+.rexoraMetricTile.isSuccess .rexoraMetricIcon {
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+
+.rexoraMetricTile.isCritical .rexoraMetricIcon {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+
+.rexoraMetricTile > span {
+  font-size: 0.7812rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.rexoraMetricTile > strong {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-obsidian);
+}
+
+.rexoraMetricTile.isWarning > strong {
+  color: var(--color-warning-foreground);
+}
+
+.rexoraMetricTile.isInfo > strong {
+  color: var(--primary-deep);
+}
+
+.rexoraMetricTile.isSuccess > strong {
+  color: var(--color-success-foreground);
+}
+
+.rexoraMetricTile.isCritical > strong {
+  color: var(--color-critical-foreground);
+}
+
+.rexoraMetricTile.isActive {
+  border: 1.5px solid var(--brand-vivid, #007cff);
+  background: var(--primary-soft);
+  color: var(--color-obsidian);
+  box-shadow: none;
+}
+
+.rexoraMetricTile.isActive > span {
+  color: var(--surface-tint-foreground);
+}
+
+.rexoraMetricTile.isActive > strong {
+  color: var(--primary-deep);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.rexoraMetricTile:hover:not(.isActive):not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+}
+
+@media (max-width: 900px) {
+  .rexoraMetricStrip,
+  .rexoraMetricStrip.isCompact3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .rexoraMetricStrip.isCompact3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Shift & Kas Seamless Layout (no card-inside-card) */
+.shiftCurrentPanel,
+.shiftPrintArea {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.shiftHistoryPanel {
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+}
+
+.pageToolbarRow .headingActions button,
+.mobileShiftActionBar button,
+.shiftSpotlightHero .printReportBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid var(--color-border-subtle);
+  box-sizing: border-box;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pageToolbarRow .headingActions button.primary,
+.mobileShiftActionBar button.primary {
+  border-color: var(--primary);
+}
+
+.shiftDetailSection {
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+}
+
+.shiftDetailSection .tableWrap {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-top: 12px;
+}
+
+.shiftDetailSection .valueList {
+  margin: 12px 0 0;
+}
+
+.shiftDetailSection .valueList > div {
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 10px 0;
+  font-size: 0.875rem;
+}
+
+.shiftDetailSection .valueList > div:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.shiftDetailSection .valueList dt {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.shiftDetailSection .valueList dd {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.shiftDetailSection .valueList .valueTotal {
+  border-top: 1px dashed var(--color-border-dashed);
+  padding-top: 12px;
+}
+
+.shiftDetailSection .valueList .valueTotal dt,
+.shiftDetailSection .valueList .valueTotal dd {
+  color: var(--color-obsidian);
+  font-weight: 700;
+}
+
+.shiftDetailSection .valueList .valueVariance dd {
+  color: var(--color-critical-foreground);
+  font-weight: 700;
+}
+
+.shiftSpotlightHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  border-radius: 20px;
+  background: var(--color-background-surface);
+  border: 0;
+  color: var(--color-obsidian);
+  box-shadow: var(--shadow-card);
+}
+
+.shiftSpotlightHero .eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--surface-tint-foreground);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.shiftSpotlightHero h2 {
+  color: var(--color-obsidian);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  margin: 0 0 4px;
+}
+
+.shiftSpotlightHero .muted {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.shiftSpotlightActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.shiftSpotlightStat {
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 0;
+}
+
+.shiftSpotlightStat small {
+  display: block;
+  font-size: 0.7188rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 2px;
+}
+
+.shiftSpotlightStat strong {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--surface-tint-foreground);
+}
+
+.shiftSpotlightHero .printReportBtn {
+  border-color: var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shiftSpotlightHero .printReportBtn:hover:not(:disabled) {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary-deep);
+  }
+}
+
+@media print {
+  .shiftCurrentPanel,
+  .shiftPrintArea {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .shiftSpotlightHero,
+  .shiftDetailSection,
+  .shiftSummaryGrid > * {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    padding: 12px 14px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .shiftSummaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .shiftDetailGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .shiftSpotlightHero h2,
+  .shiftSpotlightHero .muted,
+  .shiftSpotlightHero .eyebrow,
+  .shiftSpotlightStat small,
+  .shiftSpotlightStat strong,
+  .shiftDetailSection h2,
+  .shiftDetailSection h3,
+  .shiftDetailSection dt,
+  .shiftDetailSection dd {
+    color: #000000 !important;
+    background: transparent !important;
+  }
+
+  .pageToolbarRow,
+  .shiftSpotlightHero .printReportBtn {
+    display: none !important;
+  }
+}
+
+/* Reports Bento Controls & Image 7 Layout */
+.reportControlPanel {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 2px 0;
+  box-shadow: none;
+  margin-bottom: 16px;
+}
+
+.reportKpiGrid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) {
+  .reportKpiGrid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .reportKpiGrid4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reportGraphSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 6px 10px 6px 16px;
+  border: 0;
+  border-radius: var(--radius-pill) !important;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reportSwitchTrack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-border-control);
+  transition: background-color var(--motion-fast) ease;
+}
+
+.reportGraphSwitch[aria-checked='true'] .reportSwitchTrack {
+  background: var(--brand-vivid, #007cff);
+}
+
+.reportSwitchThumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform var(--motion-fast) ease;
+}
+
+.reportGraphSwitch[aria-checked='true'] .reportSwitchThumb {
+  transform: translateX(16px);
+}
+
+.reportSplitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) {
+  .reportSplitGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reportSection {
+  background: var(--color-background-surface);
+  border: 0 !important;
+  border-radius: 22px !important;
+  box-shadow: var(--shadow-card);
+}
+
+.reportChartSummaryStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 640px) {
+  .reportChartSummaryStrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reportChartStatBox {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+
+.reportChartStatBox span {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.reportChartStatRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reportChartStatRow strong {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.reportChartStatRow small {
+  font-size: 0.7188rem;
+  color: var(--color-text-tertiary);
+}
+
+.reportFavHeader {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 92px;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+
+.reportFavHeader .thPill {
+  justify-content: center;
+}
+
+.reportFavList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reportFavRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.reportFavRow:last-child {
+  border-bottom: 0;
+}
+
+.reportFavRank {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto;
+  border-radius: 10px;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reportFavName {
+  min-width: 0;
+  text-align: center;
+}
+
+.reportFavName strong {
+  display: block;
+  font-size: 0.8438rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.reportFavName small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.7188rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.reportFavQty {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.reportFavQty strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.reportFavQty small {
+  font-size: 0.7188rem;
+  color: var(--color-text-secondary);
+}
+
+.reportProfitHighlight {
+  background: var(--gradient-insight-soft) !important;
+  border-color: var(--hero-spotlight-border) !important;
+}
+
+.reportReconciliation {
+  gap: 12px;
+}
+
+.reportReconciliation > div {
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 16px 18px;
+}
+
+/* Persediaan Bento Alert Cards */
+.inventoryAlertCard {
+  border-radius: 18px !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  background: var(--color-background-surface) !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: 16px 18px !important;
+}
+
+.inventoryAlertCard > strong {
+  font-family: var(--font-heading);
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+}
+
+.inventoryAlertCard.selected,
+.inventoryAlertCard[aria-pressed='true'] {
+  background: var(--gradient-insight-soft) !important;
+  border-color: var(--primary-border) !important;
+  color: var(--color-obsidian) !important;
+  box-shadow: none !important;
+}
+
+.inventoryAlertCard.selected > span,
+.inventoryAlertCard[aria-pressed='true'] > span {
+  color: var(--surface-tint-foreground) !important;
+}
+
+.inventoryAlertCard.selected > strong,
+.inventoryAlertCard[aria-pressed='true'] > strong {
+  color: var(--primary-deep) !important;
+}
+
+/* Primary & Secondary Action Controls */
+:where(
+    button.button,
+    a.button,
+    button.primary,
+    a.button.primary,
+    .headingActions button,
+    .formFooter button,
+    .pickerActions button,
+    .modalBody button,
+    .toolbarResetBtn,
+    .catalogCountPill,
+    .inventorySetup button,
+    .inventorySelection button,
+    .inventoryAction button,
+    .reportMobileFilterTrigger,
+    .actionMenuTrigger,
+    .importFileButton,
+    .dataTransferFooter button,
+    .topbarDownloadButton,
+    .panelTitle button,
+    .chartEmpty button,
+    .ordersTable td button,
+    .tableWrap td button,
+    .inventoryTable td button,
+    .reportPresets button,
+    .brandActionPreview,
+    .auditDetails > summary,
+    .tabs button,
+    .statusFilter button,
+    .mtaSubTabs button,
+    .mobileFilterTabs button
+  ) {
+  border-radius: var(--radius-pill);
+}
+
+:where(button.button, a.button, .headingActions button:not(.primary), .formFooter button:not(.primary), .toolbarResetBtn, .actionMenuTrigger) {
+  border-color: var(--color-border-subtle);
+  box-shadow: var(--shadow-control);
+}
+
+.primary,
+button.primary,
+a.button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-control);
+  font-weight: 600;
+}
+
+.primary:focus-visible,
+button.primary:focus-visible,
+a.button.primary:focus-visible {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled),
+  button.primary:hover:not(:disabled),
+  a.button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 88%, var(--primary-foreground));
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+    filter: none;
+  }
+}
+
+.primary:active:not(:disabled),
+button.primary:active:not(:disabled),
+a.button.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 80%, var(--primary-foreground));
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  filter: none;
+}
+
+.primary:disabled,
+button.primary:disabled {
+  opacity: 1;
+  background: var(--color-background-muted);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-tertiary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Inputs, Selects & Rexora Pill Search */
+:where(
+    input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+    select,
+    textarea
+  ) {
+  border-radius: var(--radius-control);
+  border-color: var(--color-border-control);
+  background-color: var(--color-background-surface);
+  color: var(--color-text-primary);
+}
+
+.topbarDownloadButton,
+.printReportBtn,
+.toolbarSearchPill,
+.toolbarSearchPill.isExpanded {
+  border-radius: var(--radius-control);
+}
+
+:where(.toolbarSearchPill.isExpanded > input) {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.toolbarSearchPill {
+  border-radius: var(--radius-control);
+  border-color: var(--color-border-control);
+  background-color: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+
+:where(.catalogSearch) {
+  border-radius: 999px;
+  border-color: var(--color-border-control);
+  background-color: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.iconButton {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-well);
+  color: var(--color-text-secondary);
+}
+
+/* Filter Toolbars & Segmented Tabs */
+.ordersToolbar,
+.catalogControlBar,
+.inventoryToolbar {
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 20px;
+  padding: 12px 16px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.tabs button {
+  min-height: var(--touch-target);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.tabs button.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* Filter Pills: Standalone Individual Pills (no outer capsule wrapper) */
+.statusFilter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+
+.statusFilter button,
+.categoryChips button {
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid transparent;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  padding-inline: 18px;
+}
+
+.statusFilter button[aria-pressed='true'],
+.categoryChips button[aria-pressed='true'],
+.categoryChips button.selected {
+  background: var(--color-background-surface);
+  border: 1.5px solid var(--brand-vivid, #007cff);
+  color: var(--tinted-label);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.settingsNavTabs {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  padding: 6px;
+  gap: 6px;
+  box-shadow: var(--shadow-card);
+}
+
+.settingsNavTabs button {
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+
+.settingsNavTabs button.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.catalogCountPill {
+  height: auto;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--tinted-label);
+  font-size: 0.7812rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panels, Queue Cards & Notices: seamless pure-white floating cards */
+.dashboardBrief section,
+.stockAlert,
+.dashboardGrid > section,
+.dashboardOperations,
+.dashboardOrders,
+.settingsGrid > section,
+.panel,
+.settingsGroupCard,
+.shiftDetailSection,
+.connectionStatusCard,
+.orderQueueCard,
+.discountPresetCard,
+.splitSummaryCards > div,
+.tableWrap {
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Bakehouse Images 5 & 6: 2-Column Activity / Billing Queue Split Layout */
+.activitySplitLayout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+  .activitySplitLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.activitySubSidebar {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+  min-height: min(620px, calc(100dvh - 110px));
+  padding: 16px;
+  border-radius: 22px;
+  border: 0;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.activitySubTop {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.activitySubSearchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+}
+
+.activitySubSearchBox:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.activitySubSearchBox input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.activitySubSearchClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+}
+
+.activitySubNav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activitySubNavBtn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 14px !important;
+  border: 0;
+  background: var(--color-background-subtle);
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.activitySubNavBtn.active {
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--brand-accent) 35%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .activitySubNavBtn:hover:not(.active):not(:disabled) {
+    background: var(--primary-soft);
+    color: var(--tinted-label);
+  }
+}
+
+@media (max-width: 1024px) {
+  .activitySubSidebar {
+    position: static;
+    min-height: 0;
+  }
+
+  .activitySubNav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .activitySubNavBtn {
+    flex: 1 1 150px;
+  }
+}
+
+@media (max-width: 767px) {
+  .activityBrandCard {
+    display: none;
+  }
+}
+
+.activityBrandCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding: 14px 4px 2px;
+  border-top: 1px solid var(--color-border-subtle);
+  background: transparent;
+  box-shadow: none;
+}
+
+.activityBrandTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.7812rem;
+  color: var(--color-text-secondary);
+}
+
+.activityBrandTitle strong {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--primary-deep);
+}
+
+.activityBrandCard p {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.activityBrandMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.activityBrandChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.activityMainSheet {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.activityQueueCard,
+.activityTrackCard {
+  min-width: 0;
+  padding: 18px 22px;
+  border-radius: 22px;
+  border: 0;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.activityQueueHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.activityQueueList {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.activityQueueRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.activityQueueRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.activityQueueRowLeft {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.activityQueueRowLeft h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-heading);
+  font-size: 0.9688rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.activityQueueMetaLine {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.activityQueueMetaLine strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.activityQueueTime {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.activityQueueRowRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+.activityQueuePrice {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.activityQueueBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.activityStatePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 68px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.activityStatePill.isActive {
+  background: var(--primary-soft);
+  color: var(--tinted-label);
+}
+
+.activityStatePill.isClosed {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+
+.activityTrackHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.activityTrackHeader h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.activityTrackControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activityTrackSearchInput {
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill) !important;
+  border: 0 !important;
+  background: var(--color-background-subtle) !important;
+  font-size: 0.8125rem;
+  width: 170px;
+}
+
+.activityCircleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50% !important;
+  border: 1px solid transparent;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  box-shadow: none;
+}
+
+.activityCircleBtn.isPrimary {
+  background: var(--color-background-surface);
+  border: 1.5px solid var(--brand-vivid, #007cff);
+  color: var(--primary-deep);
+}
+
+.activityTrackStrip {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.activityTrackTicket {
+  flex: 0 0 232px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+
+.activityTrackTicketTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.activityTrackTicketTop strong {
+  font-family: var(--font-heading);
+  font-size: 0.9062rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityTrackBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.activityTrackBadge.isCooking {
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+}
+
+.activityTrackBadge.isDone {
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+
+.activityTrackMeta,
+.activityTrackTime {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.activityTrackItems {
+  list-style: none;
+  margin: 8px 0 6px;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--color-border-dashed);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.7812rem;
+  color: var(--color-text-secondary);
+}
+
+.activityTrackSeeMore {
+  align-self: flex-start;
+  padding: 2px 0;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--tinted-label);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.activityTrackFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+}
+
+.activityTrackFooter strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.orderQueueCard > ul {
+  border-top: 1px dashed var(--color-border-dashed);
+  border-bottom: 1px dashed var(--color-border-dashed);
+  padding: 12px 0;
+  margin: 10px 0;
+}
+
+.activeQueueBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--tinted-label);
+  font-size: 0.7812rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reportSection .sectionTitle h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ordersViewActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-subtle);
+}
+
+.viewToggle button {
+  min-width: var(--touch-target);
+  padding: 0;
+}
+
+.viewToggle button[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.notice,
+.toast {
+  border-radius: 16px;
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.receiptModeSyncBanner {
+  border-radius: 14px;
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.logoControlBox {
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-well);
+}
+
+/* Badges */
+.badge,
+.inventoryStatus,
+.conditionStatus {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.badge.paid,
+.badge.served {
+  background: var(--green-soft);
+  color: var(--green-text);
+  border: 1px solid color-mix(in srgb, var(--green-text) 20%, transparent);
+}
+
+.badge.refunded,
+.badge.voided {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+  border: 1px solid var(--color-critical-border);
+}
+
+.badge.ready,
+.badge.open {
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
+  border: 1px solid var(--color-info-border);
+}
+
+.badge.preparing {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+  border: 1px solid color-mix(in srgb, var(--color-warning-foreground) 22%, transparent);
+}
+
+/* Unified Bakehouse Data Tables with Signature Individual Pill-Capsule Column Headers (Image 7) */
+.tableWrap,
+.inventoryTableFrame {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+}
+
+.tableWrap table,
+.inventoryTable {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.tableWrap thead th,
+.inventoryTable thead th {
+  background: var(--color-background-surface);
+  border-bottom: 0;
+  padding: 0 4px 12px;
+  vertical-align: middle;
+}
+
+.tableWrap thead th:first-child,
+.inventoryTable thead th:first-child {
+  padding-left: 0;
+}
+
+.tableWrap thead th:last-child,
+.inventoryTable thead th:last-child {
+  padding-right: 0;
+}
+
+.thPill {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+thead th.tableColRight .thPill,
+thead th.num .thPill {
+  justify-content: flex-end;
+}
+
+thead th.tableColCenter .thPill {
+  justify-content: center;
+}
+
+[class*='activityTableHeader'] {
+  gap: 8px !important;
+}
+
+.tableWrap .rowActions {
+  align-items: center;
+}
+
+.tableWrap td,
+.inventoryTable td {
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.tableWrap tbody tr:last-child td,
+.inventoryTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tableWrap tbody tr:hover td,
+  .inventoryTable tbody tr:hover td {
+    background: var(--color-background-workspace);
+  }
+}
+
+/* Modals, Dialogs & Action Menus (Image 3 soft-red circular close button) */
+.modalDialog[open] {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 24px;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.modalDialog .modalHeader {
+  background: var(--color-background-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 16px 22px;
+}
+
+.modalDialog .modalHeader h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.modalDialog .modalHeader p {
+  margin: 2px 0 0;
+  line-height: 1.35;
+}
+
+.modalDialog .modalBody {
+  padding: 18px 22px 22px;
+}
+
+.modalDialog .formFooter,
+.modalDialog .pickerActions,
+.formFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.modalDialog .formFooter > button,
+.modalDialog .formFooter > a.button,
+.modalDialog .pickerActions > button,
+.formFooter > button,
+.formFooter > a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-width: 1px;
+  border-style: solid;
+  box-sizing: border-box;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.modalDialog .formFooter > button:not(.primary),
+.modalDialog .pickerActions > button:not(.primary),
+.formFooter > button:not(.primary) {
+  border-color: var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+}
+
+.modalDialog .formFooter > button.primary,
+.modalDialog .pickerActions > button.primary,
+.formFooter > button.primary {
+  border-color: var(--primary);
+}
+
+:is(.modalDialog, .topbarPopover) :is(
+  .formFooter,
+  .pickerActions,
+  .orderDetailModalActions,
+  .inventoryDialogActions,
+  .connectionModalActions,
+  .accountActions,
+  .printerIssueActions,
+  .splitQuickActions
+) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:is(.modalDialog, .mbsDialog, .topbarPopover) :is(
+  .formFooter,
+  .pickerActions,
+  .orderDetailModalActions,
+  .inventoryDialogActions,
+  .connectionModalActions,
+  .accountActions,
+  .printerIssueActions,
+  .paymentFormFooter,
+  .mbsFooter
+) > :is(button, a.button) {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  padding-block: 8px;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.modalDialog .modalBody button:not(.tableChoice, .calendarDay, .pinKey, .stepperBtn) {
+  border-radius: var(--radius-pill);
+}
+
+:is(.modalDialog, .mbsDialog, .pos-feedback, .v8MoreMenuDialog):modal,
+:is(.modalDialog, .mbsDialog, .pos-feedback, .v8MoreMenuDialog)::backdrop {
+  overscroll-behavior: contain;
+}
+
+:is(.modalDialog, .mbsDialog, .pos-feedback, .v8MoreMenuDialog)::backdrop {
+  overflow: hidden;
+}
+
+@media (max-width: 479px) {
+  .modalDialog :is(.formFooter, .pickerActions) > :is(button, a.button) {
+    flex: 1 1 8rem;
+  }
+}
+
+.detailTotals {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.detailTotals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  font-size: 0.875rem;
+}
+
+.detailTotals dt {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.detailTotals dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.modalDialog .modalHeaderRow .iconButton {
+  background: var(--color-critical-background);
+  border-color: transparent;
+  color: var(--color-critical-foreground);
+  border-radius: 50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modalDialog .modalHeaderRow .iconButton:hover:not(:disabled) {
+    filter: brightness(0.95);
+    color: var(--color-critical-foreground);
+  }
+}
+
+.actionMenuPanel {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--color-border-control);
+  border-radius: 14px;
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.actionMenuPanel button,
+.actionMenuPanel a {
+  border-radius: var(--radius-pill);
+}
+
+/* Standalone Receipt Screen Frame (thermal print CSS untouched under @media print) */
+@media screen {
+  .receiptPage {
+    margin: 28px auto;
+    padding: 24px 20px;
+  }
+
+  .receiptPage.offlineFallbackPage {
+    margin: 0;
+    max-width: none;
+    min-height: 100dvh;
+    padding: 28px 20px;
+    background: var(--gradient-blue-ambient), var(--gradient-ambient-main);
+  }
+
+  .receiptPage .receipt {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 18px;
+    padding: 22px 18px;
+    box-shadow: var(--shadow-card);
+    max-width: 100%;
+    width: min(100%, 336px);
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .receiptPage {
+    margin: 14px auto;
+    padding: 12px;
+  }
+
+  .receiptPage .printActions > a,
+  .receiptPage .printActions > button {
+    min-height: 44px;
+  }
+}
+
+/* Preserve clean @container (width < 640px) card spacing without desktop td overrides */
+@media screen and (max-width: 767px) {
+  @container (width < 640px) {
+    .tableWrap:not([data-mobile-layout='scroll']),
+    .inventoryTableFrame {
+      padding: 12px;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:not([colspan]),
+    .inventoryTableFrame .inventoryTable tbody td:not([colspan]) {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td[data-label='Tindakan'],
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td[data-label='Rincian'],
+    .inventoryTableFrame .inventoryTable tbody td.inventoryAction {
+      padding-top: 10px;
+      border-top: 1px solid var(--color-border-subtle);
+    }
+
+    .inventoryTableFrame .inventoryTable tbody td.inventoryPick {
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--color-border-subtle);
+    }
+  }
+}
