@@ -1,6 +1,6 @@
 # design-system/MOTION.md
 
-> STATUS: Berlaku bersama DESIGN.md (arah **"Bakehouse Crisp POS × Vivid Orange"**, 22 Nov 2026). Rincian di bawah adalah inventaris aktif kode; keputusan arah ada di DESIGN.md. Riwayat DRAFT lama dipindah ke log git. Nilai token di bawah adalah kondisi aktif, bukan keputusan motion final.
+Acuan transisi dan reduced motion Posmivo.
 
 ## Inventaris aktif (fakta)
 

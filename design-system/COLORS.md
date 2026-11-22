@@ -21,7 +21,7 @@ Token semantik, grafik, dan tag kategori ada di `apps/web/app/v8-tokens.css`. Al
 
 ## Palet arah lama — Concept C "Uber-inspired Minimalist" (SUPERSEDED — 21 Nov 2026)
 
-> **Digantikan 21–22 Nov 2026 oleh "Bakehouse Crisp POS × Vivid Orange"** (`DESIGN.md` §Warna). Palet netral/ink di bawah tidak lagi menjadi arah aktif: primary action sekarang memakai oranye AA `#C84B04`, aksen brand `#FA5F05`, dan kanvas Paper White `#F6F6F6`. Nilai token aktual selalu ada di `apps/web/app/v8-tokens.css` dan `design-tokens.css`. Bagian ini dipertahankan sebagai riwayat.
+> Arsip sebelum palet biru. Arah Vivid Orange dipakai pada 21–22 November 2026.
 
 Token di bawah sudah live di `apps/web/app/v8-tokens.css` (light, dark `[data-theme]`, dan duplikat `prefers-color-scheme`), `design-tokens.css`, dan `globals.css`; generator runtime `brand-theme.ts` kini sadar-monokrom. Pembersihan yang dilakukan pada putaran ini: backdrop dialog/drawer/navDrawer hijau → `--color-overlay`/netral; statusDot & border danger raw → token; biru hardcoded nav drawer (`#7eb7ff…`) → token; `rgb(0 114 255 / …)` di mobile-v4 → token; hover ink memakai mix ke `--primary-foreground` (bukan black-mix); `#a3adbd`, `#a23131`, `#956326`, `#71809a` → token teks. Palet cetak struk dan plate QR (putih) sengaja tetap hardcoded — fungsional.
 
@@ -62,7 +62,7 @@ Nilai mockup (`#16A34A`/`#22C55E`, `#EF4444`, `#F59E0B`, `#3B82F6`) hanya lolos 
 | Warning/Caution | `#B45309` (5,0:1) | `#FEF3C7` + ink `#92400E` | `#FBBF24` | `#451A03` | `#F59E0B` |
 | Info | `#2563EB` (5,2:1) | `#DBEAFE` + ink `#1D4ED8` | `#60A5FA` | `#172554` | `#3B82F6` |
 
-Aturan (riwayat Concept C): merah/orange **tidak pernah** primary action; warna tidak menjadi satu-satunya pembeda status (label tetap tampil). Aturan ini **tidak berlaku** pada arah aktif Bakehouse Crisp POS: oranye adalah aksen utama, dengan pasangan teks AA `#C84B04` + putih (4,70:1) untuk label/teks di atas aksen.
+Pada Concept C, warna status selalu ditemani label. Bagian ini mencatat keputusan historis.
 
 ## Kandidat palet per arah lama (diarsipkan — DRAFT — 20 Nov 2026)
 

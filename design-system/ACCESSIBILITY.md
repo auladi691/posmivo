@@ -1,6 +1,6 @@
 # design-system/ACCESSIBILITY.md
 
-> STATUS: Berlaku bersama DESIGN.md (arah "Warm Document × Pill", 21 Nov 2026). Rincian di bawah adalah inventaris aktif kode; keputusan arah ada di DESIGN.md. Riwayat DRAFT lama dipindah ke log git. Apple HIG adalah pedoman UX yang disetujui; baseline aksesibilitas di bawah adalah kondisi aktif dan standar minimum yang diusulkan, menunggu persetujuan detail.
+Baseline keterbacaan, fokus, target sentuh, dan reflow Posmivo.
 
 ## Prinsip disetujui
 

@@ -12,7 +12,7 @@ Pengguna utama: Pemilik/Manajer (dashboard, laporan, pengaturan), Kasir (kasir, 
 
 ## 2. Prinsip desain & kualitas
 
-- **Arah visual "Bakehouse Crisp POS × Vivid Orange"** (disetujui pemilik 21 Nov 2026): kanvas Paper White `#F6F6F6`, permukaan kartu `#FFFFFF`, tinta Onyx `#0B0C0D`, aksen utama Vivid Orange `#FA5F05` dengan aksi/tinta AA `#C84B04`/`#BC4704`, semua kontrol = pill penuh, container = radius dokumen (16/20/24 px per perangkat), gradient hanya sebagai aksen surface (hero/insight/banner), motion spring `linear()` + View Transitions dengan `prefers-reduced-motion` guard. Sumber kebenaran visual ada di `DESIGN.md` + `design-system/`.
+- **Arah visual aktif**. Palet terang beraksen biru mengacu ke tiket.design. Gunakan kanvas `#F4F7FE`, kartu putih, teks `#303135`, tombol biru `#005FCC`, garis halus `#D8DCE8`, dan radius pill untuk kontrol. Dock berisi ikon siluet dengan tint biru untuk tujuan aktif. [DESIGN.md](../DESIGN.md) dan [design-system](../design-system/COMPONENT_SYSTEM.md) menjadi acuan bersama.
 - **Apple HIG sebagai disiplin**: hierarki lewat ukuran/berat, satu aksi primer per layar, feedback tiap aksi, Escape/klik-luar menutup panel, focus ring selalu terlihat, Dynamic Type via `meta text-scale` (tipografi rem penuh).
 - **Filter antislop** (`.agents/skills/`): tanpa em dash, tanpa statistik/testimoni palsu, kontras WCAG AA terukur, state empty/loading/error wajib, nol overflow di seluruh matriks viewport.
 - **Matriks uji wajib**: 320px, 360/390px, 768×1024, 834×1194, 1024×768, 1194×834, 1440×900, zoom 200%, fokus keyboard, target sentuh ≥44px, safe area, light+dark, ID+EN.
