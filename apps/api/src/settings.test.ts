@@ -14,9 +14,9 @@ describe('pengaturan QRIS utama', () => {
 
   it('menyimpan nama QRIS yang ditentukan pemilik', () => {
     expect(
-      settingsSchema.parse({ name: 'Kedai uji', qrisLabel: 'QRIS Halmit' })
+      settingsSchema.parse({ name: 'Kedai uji', qrisLabel: 'QRIS Posmivo' })
         .qrisLabel,
-    ).toBe('QRIS Halmit');
+    ).toBe('QRIS Posmivo');
   });
 
   it.each(['', ' ', 'A'])(

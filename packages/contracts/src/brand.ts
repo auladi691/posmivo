@@ -1,14 +1,3 @@
-export const halmitBrand = {
-  name: 'Halmit Coffee & Resto',
-  outletName: 'Halmit Signature Cibadak',
-  accentColor: '#2c72f7',
-  logoUrl: '/images/halmit-logo.png',
-  loginImage: '/images/login-coffee.webp?v=52zdoe8-kF0',
-  address:
-    'Jl. Perintis Kemerdekaan, Cibadak, Kec. Cibadak, Kabupaten Sukabumi, Jawa Barat 43351',
-  mapsUrl: 'https://share.google/2R2ssGG001D4lqy0Z',
-} as const;
-
 // posmivo brand defaults; business settings remain editable per organization.
 export const posmivoBrand = {
   name: 'posmivo',

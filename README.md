@@ -1,6 +1,6 @@
 # Posmivo Web
 
-Cabang rilis web Posmivo. Baca [spesifikasi](docs/SPEC_APLIKASI.md), [design system](DESIGN.md), serta [catatan sesi](SESSION_REDESIGN.md). Source API, basis data, dan Android di cabang ini mengikuti baseline historis yang dijelaskan di bawah. Deployment web untuk Posmivo ditujukan ke Freestyle `posmivo-vm`.
+Cabang rilis web Posmivo. Baca [spesifikasi](docs/SPEC_APLIKASI.md), [design system](DESIGN.md), serta [catatan sesi](SESSION_REDESIGN.md). Web dan API Posmivo aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada Freestyle `posmivo-vm`. Bagian Halmit di bawah mencatat baseline historis.
 
 ## Baseline operasional Halmit
 

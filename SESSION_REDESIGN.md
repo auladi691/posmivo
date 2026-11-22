@@ -43,3 +43,12 @@ Diperbarui 22 November 2026. Perubahan terbaru merapikan jarak sidebar, melembut
 - Ringkasan Kasir dicek di BrowserOS neo pada lebar 960, 1024, 1194, dan 1440 px. Ukuran teks sesuai dan ringkasan muat secara horizontal. Pemeriksaan ini memakai keranjang kosong yang berbagi CSS dengan keranjang berisi.
 - `pnpm --filter @pos/web typecheck`, `pnpm --filter @pos/web lint`, `pnpm --filter @pos/web test --maxWorkers=4` (211 lulus), `NEXT_DIST_DIR=.next-ui-audit-build pnpm --filter @pos/web build`, dan `git diff --check` lulus pada perubahan terakhir UI.
 - Saat pekerjaan dilanjutkan, gunakan tab sendiri di BrowserOS neo. Cek perangkat fisik dan matriks viewport di `AGENTS.md` sesuai perubahan berikutnya. Verifikasi terakhir di atas tidak mencakup semua popup operasional. Hindari membuat transaksi, menutup shift, mencetak fisik, atau mengubah konfigurasi untuk audit.
+
+
+## Freestyle 22 November 2026
+
+- Target yang disetujui ialah `posmivo-vm`; situs di [posmivo.style.dev](https://posmivo.style.dev/). Rilis UI dibangun dari commit `13ee174` dan API memakai source Posmivo lokal yang kompatibel dengan snapshot basis data.
+- Unit `posmivo-web.service` dan `posmivo-api.service` menjalankan aplikasi dari `/home/ubuntu/releases/posmivo-live-13ee174`. PostgreSQL dan API hanya didengarkan di loopback. Freestyle menghubungkan HTTPS ke port web.
+- Basis data lokal dibaca dengan `pg_dump`, disalin melalui kanal Freestyle, dan dipulihkan secara atomik ke basis data Posmivo terpisah. Hash arsip dan isi tabel organisasi, outlet, pengguna, kategori, produk, serta pesanan cocok.
+- Pemeriksaan build dan aplikasi mencakup TypeScript/lint, 210 tes web, 55 tes kontrak, serta 113 tes API termasuk PostgreSQL terisolasi. Gunakan GET kesehatan dan manifest offline untuk smoke test tanpa transaksi atau cetak.
+- Untuk rilis web berikutnya, bangun di direktori kandidat, uji API dan berkas statis, lalu ubah target unit web. Pertahankan direktori web sebelumnya agar rollback cukup mengembalikan target unit. Reset basis data hanya jika memang diminta dan setelah memilih snapshot yang benar.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  halmitBrand,
+  posmivoBrand,
   isBrandLogoUrl,
   isProductImageUrl,
   isQrisImageUrl,
@@ -13,7 +13,7 @@ const sampleWebpDataUrl =
 
 describe('brand logo sources', () => {
   it('allows the shipped owner asset, uploaded image data URLs, and HTTPS logos', () => {
-    expect(isBrandLogoUrl(halmitBrand.logoUrl)).toBe(true);
+    expect(isBrandLogoUrl(posmivoBrand.logoUrl)).toBe(true);
     expect(isBrandLogoUrl(samplePngDataUrl)).toBe(true);
     expect(isBrandLogoUrl(sampleWebpDataUrl)).toBe(true);
     expect(isBrandLogoUrl('https://example.com/logo.png')).toBe(true);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { permissions, featureKeys, halmitBrand } from '@pos/contracts';
+import { permissions, featureKeys, posmivoBrand } from '@pos/contracts';
 import { defaultRolePermissions } from '@pos/contracts/access';
 import argon2 from 'argon2';
 import { z } from 'zod';
@@ -52,7 +52,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
               'accentColor' in org.settings &&
               typeof org.settings.accentColor === 'string'
                 ? org.settings.accentColor
-                : halmitBrand.accentColor,
+                : posmivoBrand.accentColor,
             mapsUrl:
               typeof org.settings?.mapsUrl === 'string'
                 ? org.settings.mapsUrl

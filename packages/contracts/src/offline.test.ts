@@ -51,7 +51,7 @@ export function fixture(): OfflineState {
         },
       },
       settings: {
-        name: 'Halmit',
+        name: 'Posmivo',
         taxPercent: 10,
         servicePercent: 5,
         allowNegativeStock: false,

@@ -4,7 +4,7 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   defaultTableCount,
-  halmitBrand,
+  posmivoBrand,
   isBrandLogoUrl,
   isQrisImageUrl,
   maxTableCount,
@@ -178,7 +178,7 @@ export const settingsSchema = z.object({
   accentColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .default(halmitBrand.accentColor),
+    .default(posmivoBrand.accentColor),
   taxPercent: z.number().min(0).max(30).default(0),
   servicePercent: z.number().min(0).max(30).default(0),
   qrisLabel: z.string().trim().min(2).max(60).default('QRIS utama'),

@@ -677,7 +677,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       expect((await call('GET', '/settings')).json().settings.logoUrl).toBe('');
       const builtin = await call('PUT', '/settings', {
         ...draft,
-        logoUrl: '/images/halmit-logo.png',
+        logoUrl: '/images/posmivo-logo.png',
       });
       expect(builtin.statusCode, builtin.body).toBe(200);
       expect(
@@ -711,11 +711,11 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         (await call('PUT', `/outlets/${outlet}`, { name: ' ' })).statusCode,
       ).toBe(400);
       const renamed = await call('PUT', `/outlets/${outlet}`, {
-        name: 'Halmit test outlet',
+        name: 'Posmivo test outlet',
       });
       expect(renamed.statusCode, renamed.body).toBe(200);
       expect(renamed.json().code).toBe(original.code);
-      expect(renamed.json().name).toBe('Halmit test outlet');
+      expect(renamed.json().name).toBe('Posmivo test outlet');
     } finally {
       await call('PUT', `/outlets/${outlet}`, { name: original.name });
     }

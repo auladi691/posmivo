@@ -39,7 +39,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     return {
       settings: settingsSchema.parse({ name: o!.name, ...o!.settings }),
       capabilities: {
-        offlineOperations: app.config.HALMIT_OFFLINE_OPERATIONS === '1',
+        offlineOperations: app.config.POSMIVO_OFFLINE_OPERATIONS === '1',
       },
       flags:
         await app.sql`select * from feature_flags where organization_id=${req.user.organizationId} order by key`,
@@ -111,7 +111,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       d.enabled &&
       (d.key === 'payments.qris_dynamic' ||
         (d.key === 'offline_sales' &&
-          app.config.HALMIT_OFFLINE_OPERATIONS !== '1'))
+          app.config.POSMIVO_OFFLINE_OPERATIONS !== '1'))
     )
       fail(409, 'Fitur ini memerlukan integrasi tambahan dan belum tersedia.');
     return mutate(app.sql, req, async (tx) => {

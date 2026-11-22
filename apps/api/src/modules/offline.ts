@@ -129,7 +129,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'catalog.read');
     feature(req, 'offline_sales');
     // Rollout switch: no existing production terminal changes before APK/UAT is complete.
-    if (app.config.HALMIT_OFFLINE_OPERATIONS !== '1')
+    if (app.config.POSMIVO_OFFLINE_OPERATIONS !== '1')
       fail(409, 'Mode offline penuh belum diaktifkan pada server ini.');
     const input = z
       .object({

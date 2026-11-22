@@ -14,7 +14,6 @@ export {
   type PrintTarget,
 } from './printing.js';
 export {
-  halmitBrand,
   posmivoBrand,
   isBrandLogoUrl,
   isImageDataUrl,

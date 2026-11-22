@@ -71,7 +71,7 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     });
     app = await buildApp({
       NODE_ENV: 'test',
-      HALMIT_OFFLINE_OPERATIONS: '1',
+      POSMIVO_OFFLINE_OPERATIONS: '1',
       API_HOST: '127.0.0.1',
       API_PORT: 4000,
       DATABASE_URL: url.toString(),
@@ -88,7 +88,7 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     expect(r.statusCode, r.body).toBe(200);
     token = r.json().accessToken;
     await db.client`update feature_flags set enabled=true where key in ('offline_sales','payments.qris_static')`;
-    await db.client`update organizations set settings=settings || ${db.client.json({ qrisImageUrl: 'data:image/png;base64,iVBORw0KGgo=', qrisLabel: 'QRIS Halmit' })}`;
+    await db.client`update organizations set settings=settings || ${db.client.json({ qrisImageUrl: 'data:image/png;base64,iVBORw0KGgo=', qrisLabel: 'QRIS Posmivo' })}`;
     r = await request('/ingredients', {
       name: 'Kopi',
       baseUnit: 'g',
@@ -290,7 +290,7 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
       await db.client`select * from payments where order_id=${txId}`;
     expect(paymentRow).toMatchObject({
       method: 'qris_static',
-      provider_name: 'QRIS Halmit',
+      provider_name: 'QRIS Posmivo',
       external_reference: 'REF-OFFLINE-QRIS',
     });
   });

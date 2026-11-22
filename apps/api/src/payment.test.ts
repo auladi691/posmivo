@@ -11,7 +11,7 @@ const req = {
 } as FastifyRequest;
 const settings = settingsSchema.parse({
   name: 'Test',
-  qrisLabel: 'QRIS Halmit',
+  qrisLabel: 'QRIS Posmivo',
   qrisImageUrl: '/images/qris.png',
   paymentAccounts: [
     {
@@ -101,7 +101,7 @@ describe('payment allocation', () => {
       settings,
     );
     expect(result[0]!.tendered).toBe(20000);
-    expect(result[0]!.providerName).toBe('QRIS Halmit');
+    expect(result[0]!.providerName).toBe('QRIS Posmivo');
   });
   it.each([1, 67001])(
     'rejects allocations that do not equal total %s',
