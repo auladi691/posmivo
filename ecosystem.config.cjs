@@ -31,7 +31,7 @@ module.exports = {
         NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next',
         API_URL: 'http://127.0.0.1:4000',
         WEB_ORIGIN:
-          process.env.WEB_ORIGIN || 'https://pos.43.173.41.177.sslip.io',
+          process.env.WEB_ORIGIN || 'https://posmivo.style.dev',
       },
     },
   ],

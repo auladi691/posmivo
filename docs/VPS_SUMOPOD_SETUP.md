@@ -12,11 +12,11 @@ Rilis printer pada `main` sudah diterapkan di instalasi SumoPod yang ada. API/we
 - Provider: Tencent melalui SumoPod, region Jakarta.
 - Paket yang dibeli: 2 vCPU, RAM 8 GB, disk 80 GB, bulanan.
 - OS teramati melalui konsol: Ubuntu 24.04.4 LTS.
-- IP publik: `43.173.41.177`; akun awal: `ubuntu`.
+- Domain aktif: `posmivo.style.dev`; akun awal: `ubuntu`.
 - Pemilik sudah login melalui Web Console dan secara eksplisit mengizinkan pemasangan kunci publik SSH khusus Mac ini pada akun ubuntu. Login SSH dan sudo berhasil diuji; private key tidak masuk repository.
 - Bootstrap berhasil dijalankan. Verifikasi menemukan Node 22.23.4, PostgreSQL 17.11, Nginx, Fail2ban, serta UFW aktif. SSH dan HTTP/HTTPS diizinkan; database hanya mendengarkan loopback. Script kemudian diberi guard agar tidak diulang ketika aplikasi sudah berjalan.
 - **Pemilik mengonfirmasi ada sesi lain yang mengerjakan VPS/APK.** Sesi ini menghentikan perubahan deployment agar tidak menimpa pekerjaannya, lalu berfokus pada implementasi tiga printer.
-- Saat pemeriksaan, sudah ada instalasi POS dari sesi lain di `/home/ubuntu/pos`, PM2/autostart dan Certbot timer aktif, serta HTTPS sementara `https://pos.43.173.41.177.sslip.io`. Health API internal merespons 200. Ini pengamatan instalasi yang ada, bukan klaim bahwa sesi ini memigrasikan atau mengaudit seluruh data.
+- Saat pemeriksaan, sudah ada instalasi POS dari sesi lain di `/home/ubuntu/pos`, PM2/autostart dan Certbot timer aktif, serta HTTPS aktif `https://posmivo.style.dev`. Health API internal merespons 200. Ini pengamatan instalasi yang ada, bukan klaim bahwa sesi ini memigrasikan atau mengaudit seluruh data.
 - Domain milik sendiri belum tersedia menurut pemilik. Audit paritas database, backup final, cutover dan rilis APK tetap harus dikoordinasikan dengan sesi migrasi. Jangan mematikan InstaBox atau menerima transaksi pada dua sumber data sekaligus tanpa keputusan cutover yang jelas.
 
 ## Urutan konfigurasi

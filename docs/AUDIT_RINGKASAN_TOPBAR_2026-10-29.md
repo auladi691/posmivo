@@ -2,7 +2,7 @@
 
 Catatan ini merekam kondisi sebelum perbaikan. Enam rekomendasi utama telah dirilis; lihat [hasil implementasi dan pengujian](RELEASE_SUMMARY_TOPBAR_2026-10-29.md).
 
-Tanggal: 29 Oktober 2026. Kode yang diperiksa: `f5a12ff`. Produksi: `https://pos.43.173.41.177.sslip.io/`.
+Tanggal: 29 Oktober 2026. Kode yang diperiksa: `f5a12ff`. Produksi: `https://posmivo.style.dev/`.
 
 ## Kesimpulan
 

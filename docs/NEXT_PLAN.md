@@ -1,6 +1,18 @@
 # Rencana pekerjaan berikutnya
 
-## Checkpoint aktif: 2 November 2026
+Status aktual: aplikasi live di https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Bagian paling atas adalah rencana aktif; bagian bertanggal di bawahnya adalah riwayat.
+
+## Rencana aktif — 24 November 2026
+
+Pekerjaan yang sedang berjalan (dari sesi redesign terbaru, branch lokal `feat/revamp-pill-2026-11`):
+
+1. Selesaikan redesign UI berjalan di branch `feat/revamp-pill-2026-11`, uji lintas ukuran ponsel/tablet/desktop.
+2. Jalankan typecheck, test, dan build sebelum rilis berikutnya.
+3. Rilis UI berikutnya ke live mengikuti prosedur deployment di README (build terpisah, tanpa menimpa build aktif).
+
+Bagian di bawah menyimpan konteks rencana sebelumnya dan tidak menggantikan rencana aktif di atas.
+
+## Checkpoint 2 November 2026 (riwayat)
 
 1. Konfirmasi dropdown APK 0.3.2 setelah Muat ulang, lalu uji printer fisik Bar/Dapur/pelanggan.
 2. Lengkapi harga beli lima snack jadi (stok 10 pcs per item sudah masuk live, HPP sementara 0).
@@ -10,18 +22,19 @@
 [Sesi lengkap dan batas verifikasi](SESSION_CHECKPOINT_2026-11-02.md). Bagian di bawah menyimpan konteks rencana sebelumnya.
 
 ## 🚀 Rencana Fitur Mendatang (Disimpan 2 November 2026)
+
 1. **Dukungan QRIS Statis saat Offline**: Membuka izin pembayaran `qris_static` pada mesin transaksi offline tablet kasir Android, memisahkan rekap uang fisik laci kasir vs saldo rekening bank saat offline.
 2. **Pencatatan Saluran Pesanan Online (GoFood dan GrabFood saja)**:
-   * Status terbaru: kode `24d6ef1` di main dan web/API live; APK signed 0.3.2/code 10 menggantikan 0.3.1 untuk memperbaiki UI offline tertinggal. Update emulator tanpa uninstall sukses; berikutnya konfirmasi visual dan uji printer tablet fisik. [Verifikasi APK terbaru](APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
-   * Harga sama dengan menu biasa. Client hanya membutuhkan penanda kanal; tanpa harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan.
-   * Cakupan dikonfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk; tahap awal input manual dari aplikasi merchant, belum integrasi penerimaan pesanan otomatis.
-   * Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
-   * Sesuai penyederhanaan client: hanya penanda kanal, tanpa field wajib nomor order/nama driver. Nama pelanggan/catatan existing tetap tersedia.
-   * Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).
-   * Cetak tiket Bar & Dapur dengan format dan penanda delivery khusus.
-   * Pemotongan stok bahan baku resep (BOM) otomatis.
+   - Status terbaru: kode `24d6ef1` di main dan web/API live; APK signed 0.3.2/code 10 menggantikan 0.3.1 untuk memperbaiki UI offline tertinggal. Update emulator tanpa uninstall sukses; berikutnya konfirmasi visual dan uji printer tablet fisik. [Verifikasi APK terbaru](APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
+   - Harga sama dengan menu biasa. Client hanya membutuhkan penanda kanal; tanpa harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan.
+   - Cakupan dikonfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk; tahap awal input manual dari aplikasi merchant, belum integrasi penerimaan pesanan otomatis.
+   - Penambahan tipe pesanan agregator online di kasir (selain Dine-in dan Takeaway).
+   - Sesuai penyederhanaan client: hanya penanda kanal, tanpa field wajib nomor order/nama driver. Nama pelanggan/catatan existing tetap tersedia.
+   - Metode pembayaran piutang non-laci (uang tidak masuk laci kasir tunai).
+   - Cetak tiket Bar & Dapur dengan format dan penanda delivery khusus.
+   - Pemotongan stok bahan baku resep (BOM) otomatis.
 3. **Strategi Pembaruan terbaru**: APK 0.3.1 sudah dibuat untuk kanal GrabFood/GoFood sesuai permintaan pengguna. QRIS statis offline belum dikerjakan dan akan memerlukan rilis berikutnya; rencana lama menggabungkan keduanya di 0.3.1 tidak lagi berlaku.
-*Rincian lengkap*: [RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md](RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
+   _Rincian lengkap_: [RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md](RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
 
 ---
 
@@ -29,7 +42,7 @@ Identitas tiga akun live diperbarui 31 Oktober 2026: **Owner — owner@halmit.co
 
 ## Prioritas setelah reset — 31 Oktober 2026
 
-Reset produksi selesai; data lokal pengembangan tetap terpisah. Gunakan live `https://pos.43.173.41.177.sslip.io/`. Kode aplikasi terbaru `9153ebc`; APK native tidak berubah. Urutan sebelum reset di bawah hanya riwayat.
+Reset produksi selesai; data lokal pengembangan tetap terpisah. Gunakan live `https://posmivo.style.dev/`. Kode aplikasi terbaru `9153ebc`; APK native tidak berubah. Urutan sebelum reset di bawah hanya riwayat.
 
 1. Tutup/buka APK dan login ulang dengan salah satu dari tiga akun yang dipertahankan.
 2. Isi kategori dan menu/foto/harga secara manual.
@@ -58,7 +71,7 @@ Rilis main/live sudah selesai pada kode aplikasi `9c05d14f`; header dan Ringkasa
 
 ## Keputusan terbaru yang menggantikan rencana lama
 
-- VPS SumoPod sudah dibeli dan aktif. Web/API/PostgreSQL produksi berada di VPS; URL aktif `https://pos.43.173.41.177.sslip.io/`. Tidak perlu mengulang pembelian atau migrasi InstaBox awal.
+- VPS SumoPod sudah dibeli dan aktif. Web/API/PostgreSQL produksi berada di VPS; URL aktif `https://posmivo.style.dev/`. Tidak perlu mengulang pembelian atau migrasi InstaBox awal.
 - APK signed 0.2.5/code 7 tersedia. Web/API cukup dimuat ulang; native printer/bridge/izin atau URL bawaan memerlukan APK baru.
 - Tiga tujuan cetak: pelanggan, Bar, Dapur; semua default 58 mm. Routing mengikuti kategori menu yang dipetakan Pemilik. Area bahan persediaan terpisah dan hanya Bar/Dapur, tanpa Bersama.
 - Notifikasi disembunyikan sementara. Informasi buka/tutup shift tidak ditambahkan ke top bar. QRIS dinamis ditunda. Rekap shift tetap as-is.

@@ -14,7 +14,7 @@ Hasil pengujian UI terakhir sebelum rilis: web TypeScript/lint/build PASS dan177
 
 ## Hasil deployment
 
-**PASS.** Commit aplikasi `d5e1ece` sudah di-push ke `origin/main` dan aktif di https://pos.43.173.41.177.sslip.io/. Build VPS lulus. Proses web berjalan dari `/home/ubuntu/releases/ui-d5e1ece/apps/web` dengan output `.next-release-d5e1ece`. API tetap pada proses/build sebelumnya, tanpa restart.
+**PASS.** Commit aplikasi `d5e1ece` sudah di-push ke `origin/main` dan aktif di https://posmivo.style.dev/. Build VPS lulus. Proses web berjalan dari `/home/ubuntu/releases/ui-d5e1ece/apps/web` dengan output `.next-release-d5e1ece`. API tetap pada proses/build sebelumnya, tanpa restart.
 
 | Pemeriksaan sesudah rilis | Hasil |
 | --- | --- |

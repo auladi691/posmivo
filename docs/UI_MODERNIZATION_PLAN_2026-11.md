@@ -108,6 +108,6 @@ Catatan:
 ## 3. Batasan Keamanan & Kontrak yang Wajib Dijaga
 
 1. **Jangan menyentuh port layanan lain**: tetap gunakan web dev di `:3001` dan API yang sudah berjalan di `:4000`. Jangan menghentikan proses pada port `3000`, `4002`, `5432`, dll.
-2. **Jangan mengubah produksi VPS** (`https://pos.43.173.41.177.sslip.io`) ataupun database lokal/produksi.
+2. **Jangan mengubah produksi VPS** (`https://posmivo.style.dev`) ataupun database lokal/produksi.
 3. **Kontrak Android Web Bridge (`apps/pos/lib/web-bridge.ts`)**: selector `dialog[open]`, `[data-print-target]`, `.printerBridgeHeading`, dan `.badge` tidak boleh rusak.
 4. **Kontrak Tes (`apps/web/app/*.test.tsx`)**: jangan mengedit file tes untuk meloloskan perubahan; pertahankan `aria-label`, `role`, struktur `.accountControl` / `.accountIdentity`, serta slider `input` + `output` pada grafik Ringkasan.

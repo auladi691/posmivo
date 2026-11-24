@@ -8,7 +8,7 @@ Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diis
 
 ## Cakupan dan cara pemeriksaan
 
-- Rilis kode: main `24345c5`, halaman produksi `https://pos.43.173.41.177.sslip.io/`.
+- Rilis kode: main `24345c5`, halaman produksi `https://posmivo.style.dev/`.
 - Browser dalam aplikasi, sesi Pemilik; viewport tablet 1024×768, 768×1024, serta 1280×800 CSS px.
 - Pemeriksaan Stok bahan, Riwayat bahan baku, filter Bar, Tambah bahan dan Edit bahan. Semua dialog ditutup tanpa menyimpan; tidak menambah atau mengoreksi stok operasional.
 - Pengukuran langsung DOM: ukuran kontrol, lebar tabel, ukuran teks, warna dan posisi header tabel.

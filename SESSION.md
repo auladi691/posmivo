@@ -1,3 +1,7 @@
+# SESSION — catatan pekerjaan Posmivo
+
+Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Remote: GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`. Bagian bertanggal di file ini adalah riwayat sesi, terbaru di atas; ikuti catatan paling baru, dan abaikan istilah lama "Halmit" pada bagian lama sebagai nama sebelumnya dari produk Posmivo.
+
 # Pemeliharaan kredensial dan riwayat Git — 17 November 2026
 
 Atas izin pemilik, password database live sudah dirotasi, environment privat diperbarui, serta API/web dimuat ulang pada build yang sama. Credential baru berhasil dan password lama ditolak. Data, struktur database dan aset tetap identik; layanan HTTPS/API siap dan 44 hash aset offline cocok. Riwayat GitHub disanitasi melalui salinan terpisah dan main lokal diselaraskan tanpa membuang perubahan lokal. Commit referensi aplikasi setelah sanitasi `077df3b`; nama direktori release tetap menggunakan label historis. [Catatan pemeliharaan dan panduan clone lain](docs/SECURITY_MAINTENANCE_2026-11-17.md). Cadangan/log/hasil pemeriksaan berada di output privat yang diabaikan Git; tidak mencantumkan secret. Catatan hash dan proses sebelum bagian ini adalah riwayat. APK tidak diperbarui.
@@ -32,7 +36,7 @@ Commit aplikasi `d5e1ece` sudah di-push dan live. Termasuk seluruh modernisasi U
 
 # Checkpoint Sesi Lokal — 14 November 2026 (Riwayat Sebelum Rilis)
 
-[Checkpoint lengkap terbaru](docs/SESSION_CHECKPOINT_2026-11-14.md) merangkum seluruh implementasi lokal di atas commit baseline `c1fc872` (working tree `main` saat ini — **belum di-commit, belum di-push, dan tidak dikirim ke VPS/live**). Ringkasan perubahan utama: penyempurnaan menyeluruh UI lintas seluruh halaman (Tahap 5 Persediaan/Menu & Resep, Tahap 6 Laporan/Shift & Kas/Tim/Pengaturan/Audit/Login PIN, penghapusan shadow, penipisan border, konsistensi pill/chip, penghapusan deskripsi/titik dekoratif berulang, komponen kalender `DateRangePicker`, `SelectControl` responsif, `ShiftStatusPill`, perapian Pengaturan profil/struk, tata letak Laporan & Menu), seluruh kolom search langsung terbuka dengan lebar ringkas (`ExpandableSearch` & filter `Menu terlaris`), login full-bleed kiri tanpa background warna dengan logo diperbesar (`84px` / `60px`) tanpa teks nama kedai di bawahnya, nol *blue-to-green flash* tema saat refresh halaman Login (`pos_brand_accent` cookie + SSR `<html>` style + pre-paint script), penghilangan kedipan menu **Kasir** via impor statis + warmup gambar + *keep-alive* (`hidden` & `isActive` tanpa polling background), perpanjangan durasi sesi login `+2 jam` (`12 jam` → `14 jam` / `50400s` di API & proxy cookie), serta verifikasi lokasi `ConnectionStatus` di topbar. Verifikasi terakhir sesudah edit akhir: `tsc --noEmit` web & API lulus, `35/35` file tes web (`175/175`) lulus, `6` unit tes API (`53`) lulus (`4` integrasi/`57` *skipped* tanpa DB uji), build produksi web (`NEXT_DIST_DIR=.next-verify`) lulus, dan pemeriksaan BrowserOS/Chrome desktop-tablet-mobile bersih. Jangan `commit`, `push`, atau deploy live sebelum mendapat persetujuan pengguna.
+[Checkpoint lengkap terbaru](docs/SESSION_CHECKPOINT_2026-11-14.md) merangkum seluruh implementasi lokal di atas commit baseline `c1fc872` (working tree `main` saat ini — **belum di-commit, belum di-push, dan tidak dikirim ke VPS/live**). Ringkasan perubahan utama: penyempurnaan menyeluruh UI lintas seluruh halaman (Tahap 5 Persediaan/Menu & Resep, Tahap 6 Laporan/Shift & Kas/Tim/Pengaturan/Audit/Login PIN, penghapusan shadow, penipisan border, konsistensi pill/chip, penghapusan deskripsi/titik dekoratif berulang, komponen kalender `DateRangePicker`, `SelectControl` responsif, `ShiftStatusPill`, perapian Pengaturan profil/struk, tata letak Laporan & Menu), seluruh kolom search langsung terbuka dengan lebar ringkas (`ExpandableSearch` & filter `Menu terlaris`), login full-bleed kiri tanpa background warna dengan logo diperbesar (`84px` / `60px`) tanpa teks nama kedai di bawahnya, nol _blue-to-green flash_ tema saat refresh halaman Login (`pos_brand_accent` cookie + SSR `<html>` style + pre-paint script), penghilangan kedipan menu **Kasir** via impor statis + warmup gambar + _keep-alive_ (`hidden` & `isActive` tanpa polling background), perpanjangan durasi sesi login `+2 jam` (`12 jam` → `14 jam` / `50400s` di API & proxy cookie), serta verifikasi lokasi `ConnectionStatus` di topbar. Verifikasi terakhir sesudah edit akhir: `tsc --noEmit` web & API lulus, `35/35` file tes web (`175/175`) lulus, `6` unit tes API (`53`) lulus (`4` integrasi/`57` _skipped_ tanpa DB uji), build produksi web (`NEXT_DIST_DIR=.next-verify`) lulus, dan pemeriksaan BrowserOS/Chrome desktop-tablet-mobile bersih. Jangan `commit`, `push`, atau deploy live sebelum mendapat persetujuan pengguna.
 
 # Modernisasi UI Minimal-Premium POS (Sedang Berjalan) — 13 November 2026
 
@@ -71,13 +75,14 @@ Implementasi lokal sesuai kebutuhan terbaru client: harga biasa, penanda GoFood/
 Penyederhanaan terbaru dari Pemilik: harga GrabFood/GoFood sama dengan harga menu biasa; client hanya membutuhkan penanda pesanan online. Tidak membuat harga khusus, markup, integrasi platform, atau rekonsiliasi komisi/pencairan. Pembayaran mitra tetap dibedakan dari uang tunai laci. Ini pembaruan rencana saja, belum implementasi/live.
 
 Rencana pengembangan masa depan telah didokumentasikan dan disimpan tanpa membuat perubahan kode aplikasi:
+
 1. Izin pembayaran QRIS Statis manual pada mode offline tablet Android.
 2. Penambahan saluran pesanan online hanya GoFood (Gojek) dan GrabFood, sesuai konfirmasi Pemilik 2 November 2026. ShopeeFood tidak termasuk. Tahap awal pencatatan manual dari aplikasi merchant (input nomor order/nama driver, metode bayar piutang non-laci, tiket dapur/bar berformat delivery, dan pemotongan stok otomatis), belum penerimaan pesanan otomatis melalui integrasi API.
 3. Kedua fitur direncanakan dirilis bersamaan dalam satu siklus pembaruan (APK v0.3.1). [Rincian rencana](docs/RENCANA_PENGEMBANGAN_QRIS_DAN_ONLINE_DELIVERY.md).
 
 # Mode operasional offline — checkpoint 2 November 2026
 
-Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`pos.43.173.41.177.sslip.io`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
 
 # Foto default sudah live, tanpa perubahan API atau data — 1 November 2026
 
@@ -108,6 +113,7 @@ Nama/email sekarang Kasir — kasir@halmit.com, Manager — manager@halmit.com, 
 Reset dijalankan setelah instruksi eksplisit pengguna. Backup final database/aset/config privat tersimpan di server dan Mac, uji restore penuh dan rehearsal pembersihan lulus. Produksi sekarang menyisakan Aldi Owner, Aldi Manager dan Aldi Cashier; kredensial/PIN tidak berubah. Menu/kategori/resep/bahan/transaksi/shift/antrean kosong, pajak nol, diskon serta QRIS/EDC dibersihkan, satu audit reset baru disimpan. Identitas, 50 meja dan koneksi/perangkat printer dipertahankan; Bar/Dapur auto-print sementara nonaktif sampai kategori baru dipetakan, auto-print pelanggan tetap aktif. Semua sesi lama diakhiri. Kode `9153ebc` main/live menambahkan pembersihan draft/offline/cache sekali pada login sesudah reset, sambil menjaga profil printer. 150 tes web, 88 tes API dengan PostgreSQL terisolasi, build lokal/VPS dan paritas 130 sumber runtime lulus. Health/readiness/halaman HTTPS 200; halaman PIN live tampil. Database lokal tidak direset; APK tidak perlu instal ulang, cukup tutup/buka dan login ulang. Rincian backup dan hitungan di [laporan reset](docs/RESET_OPERASIONAL_2026-10-31.md#hasil-pelaksanaan). Berikutnya pengguna mengisi data operasional manual.
 
 ## Riwayat penetapan cakupan reset — 31 Oktober 2026
+
 Pengguna memperluas reset ke katalog/foto/harga/kategori, resep, bahan dan seluruh atribut, pajak, diskon serta QRIS/EDC. Akun yang dipertahankan hanya Aldi Owner, Aldi Manager dan Aldi Cashier; pilihan Kasir dikonfirmasi setelah pemeriksaan baca saja database live menemukan Aldi Cashier dan Aldi 2. Rencana terperinci ada di [RESET_OPERASIONAL_2026-10-31.md](docs/RESET_OPERASIONAL_2026-10-31.md); NEXT_PLAN diberi penanda yang menggantikan cakupan lama. Pada tahap perencanaan tersebut belum mengubah data produksi; pelaksanaannya telah selesai seperti dicatat di atas. Setelah reset, perlu input ulang data operasional; waktu pengisian master data tidak termasuk estimasi reset.
 
 # Catatan sesi POS
@@ -115,10 +121,11 @@ Pengguna memperluas reset ke katalog/foto/harga/kategori, resep, bahan dan selur
 ## Penyempurnaan UI, pembatalan pesanan kasir, chip kategori, dan rekap shift inline — 30 Oktober 2026 malam
 
 Menindaklanjuti masukan pengguna:
+
 1. Label tombol aksi di kartu dan popup tagihan aktif diseragamkan menjadi ringkas: `Bayar` (tidak lagi memakai "Lanjutkan bayar").
 2. Gaya scroll tabel seluruh halaman (Menu & resep, Pesanan, Riwayat shift, Laporan) diselaraskan dengan halaman Persediaan: area atas (heading, filter, pencarian) tetap rapi dan diam di atas, scroll hanya berjalan di dalam tabel dengan header kolom (`th`) yang sticky di atas.
 3. Filter kategori di halaman Menu & resep diubah dari dropdown `<select>` menjadi pemilih chip/kapsul horizontal (`.categoryChips`) yang mudah disentuh dengan satu ketukan.
-4. Rekap Shift & kas aktif kini ditampilkan langsung (*inline*) di halaman tanpa popup modal, memanfaatkan ruang bawah halaman yang sebelumnya kosong secara informatif.
+4. Rekap Shift & kas aktif kini ditampilkan langsung (_inline_) di halaman tanpa popup modal, memanfaatkan ruang bawah halaman yang sebelumnya kosong secara informatif.
 5. Bentuk input pencarian (`.toolbar input`), chip filter, dan tab diseragamkan menjadi kapsul/pill yang konsisten di seluruh aplikasi.
 6. Akses pembatalan kasir: role `cashier` kini diberikan izin `sales.void` dan tombol pembatalan pesanan belum dibayar ditambahkan di menu Pesanan (`Orders`).
 7. Logo dan QRIS diverifikasi sudah berada di Pengaturan (Informasi kedai & Akun pembayaran), sedangkan foto menu diunggah melalui Menu & resep.
@@ -126,24 +133,26 @@ Menindaklanjuti masukan pengguna:
 ## Self-hosted gambar menu, kesiapan offline, dan rilis live — 30 Oktober 2026 malam
 
 Menindaklanjuti masukan pengguna terkait gambar produk yang rusak karena ketergantungan CDN eksternal Gojek:
+
 1. Seluruh 49 gambar menu telah diunduh, dikonversi ke WebP ringan (~2 MB total), dan di-host lokal di bawah `apps/web/public/images/products/*.webp`.
 2. Database lokal dan produksi telah di-update (`UPDATE products SET image_url = '/images/products/...'`).
 3. Ditambahkan perlindungan `referrerPolicy="no-referrer"` dan graceful fallback `onError` pada `sales.tsx` dan `stock.tsx`.
 4. Service Worker (`sw.js`) diperluas batas cache-nya untuk menampung seluruh gambar lokal secara persisten (`IMAGE_CACHE` maxEntries 120) menggunakan strategi `staleWhileRevalidate`.
 5. Kode di-commit (`b12a90d`), di-push ke GitHub `main`, dan dirilis ke live VPS. Seluruh endpoint `/images/products/*.webp` diverifikasi mengembalikan HTTP 200 OK.
 6. Auto-kompresi gambar upload: diverifikasi modul `compressImageFile` (`apps/web/app/image-upload.ts`) telah aktif otomatis pada modal upload produk (`stock.tsx`), logo, dan QRIS (maks 960px, target 150KB WebP).
-7. Operasional offline/gangguan server: arsitektur antrean pesanan offline (`offline-queue.ts`) telah siap di kasir untuk menampung pesanan lokal (`localStorage`) dan sinkronisasi otomatis dengan *idempotency key* saat server kembali online. Transaksi pembayaran/uang/stok ditahan demi integritas finansial.
+7. Operasional offline/gangguan server: arsitektur antrean pesanan offline (`offline-queue.ts`) telah siap di kasir untuk menampung pesanan lokal (`localStorage`) dan sinkronisasi otomatis dengan _idempotency key_ saat server kembali online. Transaksi pembayaran/uang/stok ditahan demi integritas finansial.
 
 ## Tagihan aktif: grid 3 kolom, preview menu dan popup detail — 30 Oktober 2026 malam
 
 Menindaklanjuti masukan pengguna pada kasir:
+
 1. Grid kartu tagihan aktif diubah menjadi 3 kolom (`repeat(3, minmax(0, 1fr))`) sehingga ukuran kartu lebih proporsional pada tablet kasir dan tidak terlalu besar.
 2. Preview menu yang dipesan (nama menu dan kuantitas, format `1× Kopi Susu`) ditampilkan langsung di dalam kartu sehingga kasir dapat langsung melihat pesanan meja.
 3. Tombol berdesakan di depan kartu (sebelumnya 5 tombol) disederhanakan menjadi 2 tombol bersih: `[Detail]` dan `[Bayar]`. Tombol `[Detail]` atau mengetuk preview menu membuka Popup Modal Detail Tagihan yang memuat rincian lengkap seluruh item pesanan, rincian biaya (subtotal, diskon, pajak, layanan, total, sisa), serta menampung seluruh tombol aksi operasional: `[Batalkan tagihan]`, `[Ubah diskon]`, `[Cetak ▾]`, `[Tambah menu]`, dan `[Bayar]`.
 4. Kategori menu kasir diubah menjadi filter pill murni tanpa icon. Tampilan lebih rapi, modern, hemat ruang horizontal, dan konsisten untuk semua kategori bawaan maupun kategori baru yang dibuat pengguna.
 
 147 tes web (termasuk 12 tes `open-bills.test.tsx`), typecheck monorepo, dan build produksi Next.js lulus.
-Kode telah di-commit ke Git (`bf6b66c`), di-push ke GitHub `origin/main`, dan dirilis ke live VPS production (`https://pos.43.173.41.177.sslip.io`).
+Kode telah di-commit ke Git (`bf6b66c`), di-push ke GitHub `origin/main`, dan dirilis ke live VPS production (`https://posmivo.style.dev`).
 Backup database dan metadata tersimpan di `/home/ubuntu/backups/bills-bf6b66c/`. Build Turbopack VPS sukses, static chunks disinkronkan ke `/var/www/halmit-next-static/`, PM2 `halmit-web` restart online. Health check 200 OK dan verifikasi data sebelum/sesudah identik (32 pesanan, 35 pembayaran, 67 order_items, 62 bahan, 271 pergerakan stok).
 
 ## Tagihan aktif dan durasi — 30 Oktober 2026

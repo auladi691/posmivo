@@ -8,7 +8,7 @@ Dokumen ini merangkum seluruh implementasi lokal di atas commit baseline `c1fc87
 
 - **Web dev lokal**: berjalan di `http://localhost:3001/` (`NEXT_DIST_DIR=.next-dev pnpm --filter @pos/web exec next dev -p 3001`).
 - **API dev lokal**: berjalan via `tsx watch src/server.ts` di `:4000`.
-- **Produksi VPS**: tidak disentuh (`https://pos.43.173.41.177.sslip.io/` tetap pada rilis live sebelumnya).
+- **Produksi VPS**: tidak disentuh (`https://posmivo.style.dev/` tetap pada rilis live sebelumnya).
 - **APK Android (`apps/pos`)**: tidak diubah dan tidak dibuild ulang dalam sesi ini.
 
 ---

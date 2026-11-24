@@ -5,7 +5,7 @@ Dokumen ini merangkum kondisi terbaru dan mengalahkan catatan historis yang masi
 ## Produksi dan source
 
 - Repository kerja: `/Users/definiteuxd/Documents/POS`, branch `main`.
-- Produksi: https://pos.43.173.41.177.sslip.io/ (VPS SumoPod). Tidak menggunakan Vercel, Supabase atau InstaBox untuk layanan produksi sekarang.
+- Produksi: https://posmivo.style.dev/ (VPS SumoPod). Tidak menggunakan Vercel, Supabase atau InstaBox untuk layanan produksi sekarang.
 - Kode web/API live: `24d6ef1`, build web `.next-online-24d6ef1`. PM2 menjalankan halmit-api dan halmit-web.
 - Source native terbaru: `81092cc`, APK 0.3.2. Perubahan native tidak memerlukan penyalinan source mobile ke server web.
 - Perubahan data snack didokumentasikan pada `aa111fc` dan `f3007d0`; resep/persediaan sudah diterapkan di database live, bukan seed lokal yang harus diimpor lagi.

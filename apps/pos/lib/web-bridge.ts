@@ -5,7 +5,7 @@ import { printTargets, type PrintTarget } from '@pos/contracts';
 // ESC/POS printing and the per-tablet printer configuration.
 
 export const WEB_URL = (
-  process.env.EXPO_PUBLIC_WEB_URL ?? 'https://pos.43.173.41.177.sslip.io'
+  process.env.EXPO_PUBLIC_WEB_URL ?? 'https://posmivo.style.dev'
 ).replace(/\/$/, '');
 
 export const APP_VERSION = '0.3.6';

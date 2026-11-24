@@ -12,7 +12,7 @@ Disimpan 30 Oktober 2026, Asia/Jakarta. Pemeriksaan server sesi ini bersifat bac
 | Repository lokal | `/Users/definiteuxd/Documents/POS`, branch main |
 | GitHub | `auladi691/coffee-shop-operating-system`, main sebelum commit dokumentasi `13bb214822628341a455f899f6067b7c23cb55be` |
 | Rilis live | `e11f76b27c4ee81a17b9d2fc85061b4d3a279343`; hash workspace-header.tsx cocok dengan source e11f76b |
-| URL aktif | `https://pos.43.173.41.177.sslip.io/` |
+| URL aktif | `https://posmivo.style.dev/` |
 | Hosting | VPS SumoPod, Ubuntu; web/API/PostgreSQL pada VPS |
 | Proses | PM2 halmit-api dan halmit-web online; port internal 4000 dan 3000 |
 | Database | 22 migrasi; tidak direset |

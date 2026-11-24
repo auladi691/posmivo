@@ -407,7 +407,7 @@ async function generateReport() {
         Ringkasan Eksekutif Sistem POS & Resep Menu
       </h2>
       <p style="margin: 0; font-size: 8.5pt; color: var(--ink); line-height: 1.45;">
-        Dokumen resmi ini merupakan rekapitulasi menyeluruh atas seluruh menu, resep baku (BOM / <em>Bill of Materials</em>), dan pemetaan persediaan bahan baku pada <strong>Halmit Signature Cibadak</strong>. Seluruh formulasi resep telah diinput, diverifikasi, dan <strong>100% aktif</strong> di database server VPS produksi (<code>43.173.41.177</code>) serta database lokal. Sistem kasir kini otomatis memotong stok bahan baku setiap transaksi penjualan berlangsung.
+        Dokumen resmi ini merupakan rekapitulasi menyeluruh atas seluruh menu, resep baku (BOM / <em>Bill of Materials</em>), dan pemetaan persediaan bahan baku pada <strong>Halmit Signature Cibadak</strong>. Seluruh formulasi resep telah diinput, diverifikasi, dan <strong>100% aktif</strong> di database server produksi (<code>posmivo.style.dev</code>) serta database lokal. Sistem kasir kini otomatis memotong stok bahan baku setiap transaksi penjualan berlangsung.
       </p>
     </div>
 

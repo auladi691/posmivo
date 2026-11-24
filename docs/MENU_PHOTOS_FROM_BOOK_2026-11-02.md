@@ -1,6 +1,6 @@
 # Pemasangan foto dari buku menu — 2 November 2026
 
-Status: terpasang di produksi https://pos.43.173.41.177.sslip.io/.
+Status: terpasang di produksi https://posmivo.style.dev/.
 
 ## Hasil
 

@@ -1,4 +1,8 @@
-# Status terbaru — 15 November 2026 (Live + APK 0.3.6)
+# Status pekerjaan Posmivo
+
+Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Bagian paling atas adalah status terbaru; seluruh bagian bertanggal di bawahnya adalah riwayat rilis dan tidak menggantikan status terbaru.
+
+# Status terbaru — 15 November 2026 (riwayat rilis; APK 0.3.6)
 
 Pendaftaran ulang perangkat sudah live dari API/web `5c588d5`: Owner dapat membuka Pengaturan → Outlet & Perangkat → Perangkat yang dihapus → Aktifkan kembali. Pendaftaran dipulihkan tanpa mengaktifkan offline lama otomatis; buka ulang APK lalu periksa Data perangkat. 113 tes API, 196 tes web, TypeScript/lint dan build lulus. Tanpa APK baru atau perubahan schema/menu. [Rincian dan batas pengujian](RELEASE_NAVIGATION_OFFLINE_2026-11-15.md).
 
@@ -20,7 +24,7 @@ Modernisasi UI, perbaikan audit, login dengan copy/logo baru dan susunan email c
 
 # Riwayat sebelum rilis — 14 November 2026 (Lokal)
 
-Di working tree lokal (`http://localhost:3001` & API `:4000`, di atas baseline `c1fc872`), modernisasi UI lintas halaman **Tahap 5–6** serta rangkaian revisi terbaru (kalender `DateRangePicker`, penipisan border & nol bayangan, search langsung terbuka dengan lebar ringkas, halaman Login full-bleed + logo diperbesar + anti-flash warna tema saat refresh, Kasir *keep-alive* bebas kedip, dan perpanjangan durasi sesi login `12 jam` → `14 jam`) **telah diimplementasikan dan diverifikasi lokal**. **Belum di-commit, belum di-push, dan produksi VPS (`pos.43.173.41.177.sslip.io`) belum diubah (tetap pada rilis live sebelumnya).** Lihat [checkpoint lengkap 14 November](SESSION_CHECKPOINT_2026-11-14.md).
+Di working tree lokal (`http://localhost:3001` & API `:4000`, di atas baseline `c1fc872`), modernisasi UI lintas halaman **Tahap 5–6** serta rangkaian revisi terbaru (kalender `DateRangePicker`, penipisan border & nol bayangan, search langsung terbuka dengan lebar ringkas, halaman Login full-bleed + logo diperbesar + anti-flash warna tema saat refresh, Kasir _keep-alive_ bebas kedip, dan perpanjangan durasi sesi login `12 jam` → `14 jam`) **telah diimplementasikan dan diverifikasi lokal**. **Belum di-commit, belum di-push, dan produksi VPS (`posmivo.style.dev`) belum diubah (tetap pada rilis live sebelumnya).** Lihat [checkpoint lengkap 14 November](SESSION_CHECKPOINT_2026-11-14.md).
 
 # Status historis — 2 November 2026
 
@@ -30,7 +34,7 @@ Lihat [checkpoint lengkap](SESSION_CHECKPOINT_2026-11-02.md) dan [urutan berikut
 
 # Mode operasional offline — checkpoint 2 November 2026
 
-Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`pos.43.173.41.177.sslip.io`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
 
 # Status implementasi
 
@@ -54,18 +58,18 @@ Bagian ini dan [checkpoint lengkap](SESSION_CHECKPOINT_2026-10-30.md) mengalahka
 
 **Rilis Ringkasan 30 Oktober:** kode aplikasi `9c05d14f` sudah di main dan live. 129 tes web serta build lokal/VPS lulus; source cocok, health/readiness dan 11 aset berhasil. Koreksi pill aktif, popup lima aktivitas, tiga produk tanpa progres, indikator kondisi dan jarak judul–deskripsi 4px sudah dirilis. Pengguna sudah login; Ringkasan live Pemilik teramati dengan lima aktivitas/tiga menu dan kontrol terbaru. Popup detail live belum diuji; popup lokal sudah diuji. [Rincian rilis](SUMMARY_REFERENCE_2026-10-30.md).
 
-| Area | Kondisi sekarang |
-| --- | --- |
-| Hosting | VPS SumoPod, `https://pos.43.173.41.177.sslip.io/`; web/API/PostgreSQL pada VPS, PM2 online |
-| Source | Kode aplikasi main/live `9c05d14f`; commit dokumentasi sesudahnya hanya mencatat hasil rilis. Source web VPS cocok SHA-256 |
-| Loading Pesanan | Optimasi e11f76b sudah live; log body Nginx terbaru yang terlihat 2.559 byte vs sekitar 19,9 MB tiap 10 detik sebelum perbaikan. Latency tablet end-to-end terbaru belum dicatat |
-| APK | 0.2.5/code 7; perubahan web/API terakhir cukup refresh, native baru perlu instal pembaruan |
-| Printer | Tiga tujuan pelanggan/Bar/Dapur; default 58 mm, Bluetooth pelanggan/Bar, LAN Dapur; routing kategori, auto/manual, antrean dan retry tersedia; kertas fisik belum lulus UAT |
-| Persediaan | Bar/Dapur saja, 25/37 bahan pada audit terakhir; tanggal penerimaan, riwayat, filter, template Excel tersedia; tanpa Bersama |
-| Notifikasi | Disembunyikan sementara; jangan menganggap deskripsi aktif pada arsip sebagai status saat ini |
-| Database | 22 migrasi, tanpa reset. Saat diperiksa: 31 pesanan, 35 pembayaran, 65 item, 62 bahan |
-| Pengujian | Rilis Ringkasan: 129 web, TypeScript dan build lokal/VPS lulus; health/readiness, source dan 11 aset lulus. API/native tidak diubah. Interaksi lokal tiga ukuran tablet lulus; Ringkasan live Pemilik sudah teramati, popup detail live belum diuji |
-| Tersisa | Popup detail Ringkasan live, printer fisik, multi-tablet/jaringan, restore backup dan persiapan operasional; reset hanya dengan persetujuan Pemilik |
+| Area            | Kondisi sekarang                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosting         | VPS SumoPod, `https://posmivo.style.dev/`; web/API/PostgreSQL pada VPS, PM2 online                                                                                                                                                                  |
+| Source          | Kode aplikasi main/live `9c05d14f`; commit dokumentasi sesudahnya hanya mencatat hasil rilis. Source web VPS cocok SHA-256                                                                                                                          |
+| Loading Pesanan | Optimasi e11f76b sudah live; log body Nginx terbaru yang terlihat 2.559 byte vs sekitar 19,9 MB tiap 10 detik sebelum perbaikan. Latency tablet end-to-end terbaru belum dicatat                                                                    |
+| APK             | 0.2.5/code 7; perubahan web/API terakhir cukup refresh, native baru perlu instal pembaruan                                                                                                                                                          |
+| Printer         | Tiga tujuan pelanggan/Bar/Dapur; default 58 mm, Bluetooth pelanggan/Bar, LAN Dapur; routing kategori, auto/manual, antrean dan retry tersedia; kertas fisik belum lulus UAT                                                                         |
+| Persediaan      | Bar/Dapur saja, 25/37 bahan pada audit terakhir; tanggal penerimaan, riwayat, filter, template Excel tersedia; tanpa Bersama                                                                                                                        |
+| Notifikasi      | Disembunyikan sementara; jangan menganggap deskripsi aktif pada arsip sebagai status saat ini                                                                                                                                                       |
+| Database        | 22 migrasi, tanpa reset. Saat diperiksa: 31 pesanan, 35 pembayaran, 65 item, 62 bahan                                                                                                                                                               |
+| Pengujian       | Rilis Ringkasan: 129 web, TypeScript dan build lokal/VPS lulus; health/readiness, source dan 11 aset lulus. API/native tidak diubah. Interaksi lokal tiga ukuran tablet lulus; Ringkasan live Pemilik sudah teramati, popup detail live belum diuji |
+| Tersisa         | Popup detail Ringkasan live, printer fisik, multi-tablet/jaringan, restore backup dan persiapan operasional; reset hanya dengan persetujuan Pemilik                                                                                                 |
 
 ## Arsip progres sampai 29 Oktober 2026
 

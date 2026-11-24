@@ -4,7 +4,7 @@ Tanggal: 2 November 2026. Status terbaru: kode `24d6ef1` sudah di-push ke GitHub
 
 ## Verifikasi rilis live
 
-- Tujuan: https://pos.43.173.41.177.sslip.io/.
+- Tujuan: https://posmivo.style.dev/.
 - Baseline seluruh 24 berkas source server yang dirilis cocok sebelum penyalinan; hash hasil 24/24 cocok. Tidak menimpa perubahan di luar paket rilis.
 - Backup database, source, dist API/contracts dan konfigurasi PM2 tersimpan privat di server. Tidak masuk GitHub; tidak ada sandi/PIN/token di dokumen ini.
 - Build contracts/API/web server lulus. Web menggunakan `.next-online-24d6ef1`; PM2 API dan web online, konfigurasi proses disimpan. Aset hash lama dipertahankan di direktori static publik Nginx.

@@ -7,7 +7,7 @@ Checkpoint terbaru, menggantikan status historis yang masih menyebut perubahan h
 - Repository: https://github.com/auladi691/coffee-shop-operating-system.git, branch main.
 - HEAD GitHub/source saat checkpoint: `5fe8b1e` (dokumentasi rilis Owner).
 - Kode API dan web live: `835598c`, direktori VPS `/home/ubuntu/releases/owner-835598c`; dist web `.next-release-835598c`.
-- Live: https://pos.43.173.41.177.sslip.io/ . PM2: halmit-api :4000 dan halmit-web :3000.
+- Live: https://posmivo.style.dev/ . PM2: halmit-api :4000 dan halmit-web :3000.
 - Riwayat rilis sesi: `132d617` navigasi responsif + pergantian offline + sesi 14 jam; `37f6260` popup hasil Hubungkan offline; `835598c` pengelolaan perangkat oleh Owner dari Pengaturan. Jangan rollback ke API/web historis tanpa membaca laporan rilis.
 - SSH memakai identitas privat Halmit existing. Konfigurasi server rahasia tidak disimpan dalam checkpoint. Environment production existing dipertahankan.
 

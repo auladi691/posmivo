@@ -37,7 +37,7 @@ Pemeriksaan browser lokal dan live membuktikan jenis pesanan awal tidak terpilih
 
 ## Rilis produksi dan APK
 
-- Kode operasional di-commit ke main sebagai `f6ce245`, lalu live SumoPod dirilis ke `https://pos.43.173.41.177.sslip.io/`. Penyempurnaan teks pengaturan printer menegaskan struk pada setiap pembayaran, termasuk split bill.
+- Kode operasional di-commit ke main sebagai `f6ce245`, lalu live SumoPod dirilis ke `https://posmivo.style.dev/`. Penyempurnaan teks pengaturan printer menegaskan struk pada setiap pembayaran, termasuk split bill.
 - Backup sebelum migrasi: `/home/ubuntu/backups/operations-f6ce2456/` (database, manifest, environment privat, source dan proses). Migrasi 0021 aktif; total 22 migrasi. Tidak ada reset database.
 - Jumlah data sebelum/sesudah identik: 29 pesanan, 33 pembayaran, 59 baris item, 62 bahan. Environment server dibandingkan dengan backup dan tetap identik. PM2 API/web online, HTTPS health 200, 11 aset awal 200, template Excel 200 dan ZIP valid.
 - APK 0.2.5/code 7 terpasang sebagai pembaruan pada emulator Android 35; data/sesi tetap ada. Startup menampilkan halaman live terbaru tanpa ikon notifikasi. Sertifikat release tetap sama (`9a1859f2d11ab31b9a27b2cfe81d4cf135eb87b20fe44585370573732f80b48e`). APK final juga merapikan keterangan struk per pembayaran.

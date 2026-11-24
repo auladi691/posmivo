@@ -33,7 +33,7 @@ Tambahan lanjutan di luar enam rekomendasi ini: penghitung beban kerja Staf/Pela
 
 ## Status rilis
 
-- Kode aplikasi `feece7c2` sudah di-push ke GitHub main dan dirilis di SumoPod: `https://pos.43.173.41.177.sslip.io/`.
+- Kode aplikasi `feece7c2` sudah di-push ke GitHub main dan dirilis di SumoPod: `https://posmivo.style.dev/`.
 - Backup privat server sebelum rilis: `/home/ubuntu/backups/operations-feece7c2`. Environment tidak berubah; PM2 menjalankan build produksi baru.
 - HTTPS `/api/health`, `/api/ready`, HTML dan 11 aset web merespons 200. Tidak ada error console pada tab uji live. Seluruh source yang dilacak cocok dengan commit rilis setelah file hasil generate build dinormalisasi.
 - Sebelum/sesudah deployment: 30 pesanan, 34 pembayaran, 63 item pesanan, 62 bahan, 261 pergerakan persediaan, 50 resep dan 314 item resep. Tidak ada migrasi schema baru atau reset database.

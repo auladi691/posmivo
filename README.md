@@ -1,27 +1,27 @@
 # Posmivo Web
 
-Cabang rilis web Posmivo. Baca [spesifikasi](docs/SPEC_APLIKASI.md), [design system](DESIGN.md), serta [catatan sesi](SESSION_REDESIGN.md). Web dan API Posmivo aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada Freestyle `posmivo-vm`. Bagian Halmit di bawah mencatat baseline historis.
+Cabang rilis web Posmivo. Baca [spesifikasi](docs/SPEC_APLIKASI.md), [design system](DESIGN.md), serta [catatan serah terima redesign](SESSION_REDESIGN.md). Web dan API Posmivo aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada VM Freestyle `posmivo-vm`.
 
-## Baseline operasional Halmit
+## Ringkasan
 
-Halmit POS adalah aplikasi Point of Sale untuk restoran dan kafe. Kasir, pesanan, shift, menu dan resep, persediaan, serta laporan berada dalam satu sistem dengan akses berdasarkan organisasi, outlet, dan peran pengguna.
+Posmivo adalah aplikasi Point of Sale untuk restoran dan kafe. Kasir, pesanan, shift, menu dan resep, persediaan, serta laporan berada dalam satu sistem dengan akses berdasarkan organisasi, outlet, dan peran pengguna.
 
 Tablet dan ponsel menjadi perangkat operasional utama; antarmuka web juga mendukung desktop. Aplikasi Android memakai WebView untuk menampilkan web yang sama, dengan kemampuan native untuk printer dan operasi offline.
 
+Identitas visual: biru Posmivo (aksen `#007CFF`, tema terang terkunci), font sistem, komponen membulat, serta copy Bahasa Indonesia yang ringkas.
+
 ## Status saat ini
 
-Diperbarui 17 November 2026.
+Diperbarui 24 November 2026.
 
-| Bagian           | Status                                                                           |
-| ---------------- | -------------------------------------------------------------------------------- |
-| Web live         | [Halmit POS](https://pos.43.173.41.177.sslip.io/)                                |
-| Rilis UI terbaru | Commit `077df3b`; [hasil verifikasi dan rollback](docs/RELEASE_UI_2026-11-17.md) |
-| Android          | Versi `0.3.6`, versionCode `14`, package `com.coffeeshop.pos`                    |
-| Hosting aktif    | VPS, reverse proxy Nginx, proses web dan API terpisah melalui PM2                |
-| Pembaruan UI web | Tidak memerlukan APK baru selama kontrak native/bridge tetap kompatibel          |
-| Database         | Terpisah dari source code; push/deploy web tidak memindahkan data lokal ke live  |
-
-Rilis UI terbaru menyelaraskan toolbar dan daftar pada halaman yang tersedia, menyederhanakan filter tanggal Ringkasan menjadi satu pemicu kalender, serta membatasi animasi kemunculan pada kanvas grafik. API, database, dan APK tidak diganti pada rilis tersebut.
+| Bagian           | Status                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Web live         | [Posmivo](https://posmivo.style.dev/)                                                   |
+| Hosting aktif    | VM Freestyle `posmivo-vm`, reverse proxy Nginx, proses web dan API terpisah melalui PM2 |
+| Remote           | GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`               |
+| Android          | Versi `0.3.6`, versionCode `14`, package `com.coffeeshop.pos`                           |
+| Pembaruan UI web | Tidak memerlukan APK baru selama kontrak native/bridge tetap kompatibel                 |
+| Database         | Terpisah dari source code; push/deploy web tidak memindahkan data lokal ke live         |
 
 [SESSION.md](SESSION.md) mencatat status pekerjaan. Bagian bertanggal di dalamnya merupakan riwayat; gunakan catatan paling baru dan laporan rilis untuk mengetahui kondisi aktif. Dokumen arsitektur dan laporan lama dapat menggambarkan tahap sebelumnya.
 
@@ -43,7 +43,7 @@ Ketersediaan aksi mengikuti izin, feature flag, konfigurasi outlet, dan kemampua
 | Lapisan   | Implementasi                                                                 |
 | --------- | ---------------------------------------------------------------------------- |
 | Web       | Next.js 16, React 19, TypeScript                                             |
-| UI        | Token dan komponen Halmit, CSS/CSS Modules, Lucide, Recharts, Motion         |
+| UI        | Token dan komponen Posmivo, CSS/CSS Modules, Lucide, Recharts, Motion        |
 | API       | Fastify, TypeScript, validasi Zod                                            |
 | Data      | PostgreSQL, Drizzle ORM dan migration                                        |
 | Android   | Expo, React Native, WebView, modul printer Kotlin, penyimpanan lokal offline |
@@ -68,12 +68,12 @@ Skrip impor dalam `scripts/` bersifat manual dan dapat menulis data. Jangan menj
 ## Design foundation
 
 - **Apple Human Interface Guidelines:** keterbacaan, hierarki, aksesibilitas, adaptasi layar, dan interaksi; disesuaikan untuk web/Android.
-- **Astryx:** acuan token, anatomi komponen, dan pola UI. Paket Astryx tidak terpasang; implementasi memakai komponen serta styling Halmit yang ada.
+- **Astryx:** acuan token, anatomi komponen, dan pola UI. Paket Astryx tidak terpasang; implementasi memakai komponen serta styling Posmivo yang ada.
 - **Lucide:** ikon. **Recharts:** grafik yang tersedia. **Motion:** transisi yang relevan dengan dukungan reduced motion.
 - **Anti Slop:** evaluasi kualitas selama pengerjaan.
-- **Identitas:** Minimal Premium POS, permukaan netral, hijau Halmit, font sistem, komponen membulat, serta copy Bahasa Indonesia yang ringkas.
+- **Identitas:** biru Posmivo (aksen `#007CFF`, tema terang terkunci), permukaan netral, font sistem, komponen membulat, serta copy Bahasa Indonesia yang ringkas.
 
-Enam screenshot pemilik di [referensi utama](docs/references/halmit-primary-ui/) menjadi sumber visual utama. Fitur, konten, dan workflow tetap mengikuti Halmit. eBay Evo tidak digunakan sebagai referensi.
+Referensi visual pemilik di [referensi utama](docs/references/halmit-primary-ui/) menjadi sumber visual utama. eBay Evo tidak digunakan sebagai referensi.
 
 Baca [design system](docs/design-system.md), [arah desain](docs/design-direction.md), dan [aturan proyek](AGENTS.md) sebelum mengubah UI. Verifikasi ponsel 320/360/390px, tablet portrait/landscape, serta desktop; hasil build saja bukan bukti kualitas visual atau aksesibilitas.
 
