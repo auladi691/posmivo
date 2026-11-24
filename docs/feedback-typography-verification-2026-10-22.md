@@ -35,7 +35,7 @@ Catatan ini bukan persetujuan visual menyeluruh. PASS berikut berlaku pada perub
 - R-17 PASS: angka runtime tetap dari API; data tes tidak tampil kepada pengguna.
 - R-18 PASS: tidak ada testimoni baru.
 - R-19 PASS: transisi memakai token 120–220ms; reduced motion ada di CSS.
-- R-20 PASS: logo Halmit, warna hutan dan kanvas hangat dipertahankan.
+- R-20 PASS: logo Posmivo, warna hutan dan kanvas hangat dipertahankan.
 - R-21 PASS: tema terang sesuai arah pengguna, tidak menambah toggle tema.
 - R-22 PASS: tidak menambah ilustrasi generik.
 - R-23 PASS: foto dan logo yang telah disetujui digunakan kembali.
@@ -44,7 +44,7 @@ Catatan ini bukan persetujuan visual menyeluruh. PASS berikut berlaku pada perub
 - R-26 PASS: kontrol baru memiliki handler; simulasi konfirmasi/simpan/error diuji otomatis.
 - R-27 PASS: empty state, proses, error persisten dan sukses tersedia serta diuji.
 - R-28 PASS: tidak menambah FAQ.
-- R-29 PASS: palet Halmit dan warna status tetap terpusat.
+- R-29 PASS: palet Posmivo dan warna status tetap terpusat.
 - R-30 PASS: identitas bakery referensi tidak disalin.
 - R-31 PASS: alasan tipografi, feedback, spasi dan kartu dicatat di panduan desain.
 - R-32 TERBATAS: validasi dan eye toggle diuji browser; dialog memiliki label native, tetapi focus trap/return dialog baru belum diuji browser.
@@ -52,7 +52,7 @@ Catatan ini bukan persetujuan visual menyeluruh. PASS berikut berlaku pada perub
 - R-34 PASS: tidak ada mode tema tambahan.
 - R-35 TERBATAS: build dan tes lulus; click-through visual lanjutan diblokir akses browser.
 - R-36 PASS: tidak mengklaim deployment, uji fisik tablet, atau pembayaran end-to-end.
-- R-37 PASS: arah Halmit dan dial dinyatakan sebelum implementasi.
+- R-37 PASS: arah Posmivo dan dial dinyatakan sebelum implementasi.
 - R-38 PASS: tidak menambahkan konten bisnis palsu.
 - C-1 PASS: perbaikan hierarki dan keterbacaan memiliki alasan tertulis.
 - C-2 PASS: handler dan tes mencakup perilaku feedback yang ditambahkan.

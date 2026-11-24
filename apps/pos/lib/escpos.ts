@@ -92,7 +92,7 @@ export function buildEscPosDocument(options: {
     align(1);
     bold(true);
     large(true);
-    add('HALMIT POS');
+    add('POSMIVO POS');
     large(false);
     add(
       options.target === 'customer'

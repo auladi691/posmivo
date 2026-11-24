@@ -8,7 +8,7 @@ Resep aktif versi 1, hasil 1 porsi: Single Origin (Arabica) 15 gram. Tidak menam
 
 ## Red Candy
 
-Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Halmit Literan dihitung per 1 botol/menu literan.
+Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Posmivo Literan dihitung per 1 botol/menu literan.
 
 | Bahan persediaan | Takaran |
 | --- | --- |
@@ -19,9 +19,9 @@ Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Halmit Literan dihitung p
 | Omela UHT | 10 ml |
 | Syrup Caramel | 5 g |
 
-## Kopi Halmit Literan
+## Kopi Posmivo Literan
 
-Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Halmit Literan dihitung per 1 botol/menu literan.
+Resep aktif versi 1. Hasil resep: 1 menu terjual; Kopi Posmivo Literan dihitung per 1 botol/menu literan.
 
 | Bahan persediaan | Takaran |
 | --- | --- |

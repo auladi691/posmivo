@@ -21,8 +21,8 @@ describe('offline document image deduplication', () => {
   });
   it('does not interpret user text or ordinary objects as asset references', () => {
     const value = {
-      note: 'halmit:asset:0',
-      __halmitLongString: 0,
+      note: 'posmivo:asset:0',
+      __posmivoLongString: 0,
       items: [{ note: 'Text' }],
     };
     expect(decodeOfflineDocument(encodeOfflineDocument(value))).toEqual(value);

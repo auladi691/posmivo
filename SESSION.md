@@ -1,6 +1,6 @@
 # SESSION — catatan pekerjaan Posmivo
 
-Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Remote: GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`. Bagian bertanggal di file ini adalah riwayat sesi, terbaru di atas; ikuti catatan paling baru, dan abaikan istilah lama "Halmit" pada bagian lama sebagai nama sebelumnya dari produk Posmivo.
+Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Remote: GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`. Bagian bertanggal di file ini adalah riwayat sesi, terbaru di atas; ikuti catatan paling baru, dan abaikan istilah lama "Posmivo" pada bagian lama sebagai nama sebelumnya dari produk Posmivo.
 
 # Pemeliharaan kredensial dan riwayat Git — 17 November 2026
 
@@ -56,11 +56,11 @@ Croissant Dubai Kunafa, Croissant Triple Choco, Cromboloni Chocolate dan Crombol
 
 # APK 0.3.2 memperbaiki UI offline yang tertinggal — 2 November 2026
 
-Laporan screenshot pengguna membuktikan APK 0.3.1 masih memakai cache UI lama. Penyebab: refresh shell hanya mengikuti revisi data, bukan rilis UI. APK 0.3.2/code 10 kini memeriksa UI saat startup (batas tunggu dua detik, fallback offline), setiap lima menit, serta menawarkan Muat ulang bila unduhan generasi baru selesai ketika aplikasi sedang dipakai. Tidak ada penghapusan data/draft/printer atau reload paksa. Build signed/68 tes/typecheck lulus; sertifikat cocok versi lama; `adb install -r` emulator sukses dan firstInstallTime tetap. File Downloads/Desktop `Halmit-POS-0.3.2.apk`. Verifikasi visual pengguna diminta, printer fisik belum diuji. [Rincian](docs/APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
+Laporan screenshot pengguna membuktikan APK 0.3.1 masih memakai cache UI lama. Penyebab: refresh shell hanya mengikuti revisi data, bukan rilis UI. APK 0.3.2/code 10 kini memeriksa UI saat startup (batas tunggu dua detik, fallback offline), setiap lima menit, serta menawarkan Muat ulang bila unduhan generasi baru selesai ketika aplikasi sedang dipakai. Tidak ada penghapusan data/draft/printer atau reload paksa. Build signed/68 tes/typecheck lulus; sertifikat cocok versi lama; `adb install -r` emulator sukses dan firstInstallTime tetap. File Downloads/Desktop `Posmivo-POS-0.3.2.apk`. Verifikasi visual pengguna diminta, printer fisik belum diuji. [Rincian](docs/APK_0_3_2_SHELL_REFRESH_2026-11-02.md).
 
 # APK 0.3.1 signed siap — 2 November 2026
 
-APK pembaruan GoFood/GrabFood native berhasil dibangun: package tetap `com.coffeeshop.pos`, code 9, empat ABI, server VPS produksi. Tanda tangan diverifikasi sama dengan 0.3.0; 65 tes native/typecheck lulus. File tersedia di Downloads dan Desktop sebagai `Halmit-POS-0.3.1.apk` (98.981.600 byte). Instal menimpa aplikasi lama tanpa uninstall. Tidak ada perangkat Android tersambung, jadi instalasi tablet dan printer fisik belum diuji. QRIS statis offline belum termasuk. [Artefak, hash, dan verifikasi](docs/APK_0_3_1_RELEASE_2026-11-02.md).
+APK pembaruan GoFood/GrabFood native berhasil dibangun: package tetap `com.coffeeshop.pos`, code 9, empat ABI, server VPS produksi. Tanda tangan diverifikasi sama dengan 0.3.0; 65 tes native/typecheck lulus. File tersedia di Downloads dan Desktop sebagai `Posmivo-POS-0.3.1.apk` (98.981.600 byte). Instal menimpa aplikasi lama tanpa uninstall. Tidak ada perangkat Android tersambung, jadi instalasi tablet dan printer fisik belum diuji. QRIS statis offline belum termasuk. [Artefak, hash, dan verifikasi](docs/APK_0_3_1_RELEASE_2026-11-02.md).
 
 # Penanda GrabFood/GoFood sudah live — 2 November 2026
 
@@ -82,15 +82,15 @@ Rencana pengembangan masa depan telah didokumentasikan dan disimpan tanpa membua
 
 # Mode operasional offline — checkpoint 2 November 2026
 
-Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `POSMIVO_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](docs/OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
 
 # Foto default sudah live, tanpa perubahan API atau data — 1 November 2026
 
-Rilis `a496c6c` hanya mengirim enam file frontend untuk foto pengganti Halmit. Build VPS lulus dan hanya web dimuat ulang pada `.next-release-a496c6c`; API tidak direstart, PID serta seluruh hash build API tetap. Tidak ada migrasi/seed/impor/penulisan data; fingerprint 31 tabel identik sebelum/sesudah aktivasi. Preflight sumber serta paritas akhir 6/6 lulus. Izin aset publik yang sempat menyebabkan 403 sudah diperbaiki; 28 aset termasuk logo lulus HTTP/hash, halaman/health/readiness 200, PIN live terlihat normal. Data/foto/menu/HPIce tidak diatur ulang; skrip/data dari sesi lain tidak dikirim. Tidak perlu APK baru. [Laporan](docs/MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live). Bagian di bawah adalah riwayat sebelum rilis.
+Rilis `a496c6c` hanya mengirim enam file frontend untuk foto pengganti Posmivo. Build VPS lulus dan hanya web dimuat ulang pada `.next-release-a496c6c`; API tidak direstart, PID serta seluruh hash build API tetap. Tidak ada migrasi/seed/impor/penulisan data; fingerprint 31 tabel identik sebelum/sesudah aktivasi. Preflight sumber serta paritas akhir 6/6 lulus. Izin aset publik yang sempat menyebabkan 403 sudah diperbaiki; 28 aset termasuk logo lulus HTTP/hash, halaman/health/readiness 200, PIN live terlihat normal. Data/foto/menu/HPIce tidak diatur ulang; skrip/data dari sesi lain tidak dikirim. Tidak perlu APK baru. [Laporan](docs/MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live). Bagian di bawah adalah riwayat sebelum rilis.
 
 # Gambar pengganti menu tersedia di lokal — 1 November 2026
 
-Foto kosong/rusak memakai logo Halmit melalui komponen ProductImage yang sama pada kasir, keranjang, daftar menu dan Menu terlaris. Resolusi alamat foto yang sudah ada dipertahankan; logo pengganti ditampilkan utuh. Tidak ada perubahan database atau data live. 152 tes web, TypeScript dan build web lulus; kartu kasir serta thumbnail katalog diperiksa di tablet 1063 × 724 tanpa overflow. Keranjang pengguna tidak diubah. Pengguna kemudian mengizinkan hanya fitur foto default untuk dirilis; paket dibatasi frontend tanpa API/database. [Rincian](docs/MENU_IMAGE_FALLBACK_2026-11-01.md).
+Foto kosong/rusak memakai logo Posmivo melalui komponen ProductImage yang sama pada kasir, keranjang, daftar menu dan Menu terlaris. Resolusi alamat foto yang sudah ada dipertahankan; logo pengganti ditampilkan utuh. Tidak ada perubahan database atau data live. 152 tes web, TypeScript dan build web lulus; kartu kasir serta thumbnail katalog diperiksa di tablet 1063 × 724 tanpa overflow. Keranjang pengguna tidak diubah. Pengguna kemudian mengizinkan hanya fitur foto default untuk dirilis; paket dibatasi frontend tanpa API/database. [Rincian](docs/MENU_IMAGE_FALLBACK_2026-11-01.md).
 
 # Rilis Hot / Ice selesai, data baru live dipertahankan — 1 November 2026
 
@@ -106,7 +106,7 @@ Permintaan terbaru: mengatur menu yang dapat dipesan Hot/Ice. Ditambahkan konfig
 
 # Identitas tiga akun live diperbarui — 31 Oktober 2026 pukul 01.53 WIB
 
-Nama/email sekarang Kasir — kasir@halmit.com, Manager — manager@halmit.com, Owner — owner@halmit.com. ID, kata sandi, PIN, status aktif dan hak akses tetap sama, diverifikasi dalam transaksi. Backup privat sebelum perubahan tersedia; tiga audit perubahan ditambahkan. Tidak melakukan reset kedua, restart layanan atau perubahan APK. Database lokal tidak diubah. [Rincian akun](docs/ACCOUNT_IDENTITIES_2026-10-31.md).
+Nama/email sekarang Kasir — kasir@posmivo.com, Manager — manager@posmivo.com, Owner — owner@posmivo.com. ID, kata sandi, PIN, status aktif dan hak akses tetap sama, diverifikasi dalam transaksi. Backup privat sebelum perubahan tersedia; tiga audit perubahan ditambahkan. Tidak melakukan reset kedua, restart layanan atau perubahan APK. Database lokal tidak diubah. [Rincian akun](docs/ACCOUNT_IDENTITIES_2026-10-31.md).
 
 # Reset produksi selesai — 31 Oktober 2026 pukul 01.42 WIB
 
@@ -153,7 +153,7 @@ Menindaklanjuti masukan pengguna pada kasir:
 
 147 tes web (termasuk 12 tes `open-bills.test.tsx`), typecheck monorepo, dan build produksi Next.js lulus.
 Kode telah di-commit ke Git (`bf6b66c`), di-push ke GitHub `origin/main`, dan dirilis ke live VPS production (`https://posmivo.style.dev`).
-Backup database dan metadata tersimpan di `/home/ubuntu/backups/bills-bf6b66c/`. Build Turbopack VPS sukses, static chunks disinkronkan ke `/var/www/halmit-next-static/`, PM2 `halmit-web` restart online. Health check 200 OK dan verifikasi data sebelum/sesudah identik (32 pesanan, 35 pembayaran, 67 order_items, 62 bahan, 271 pergerakan stok).
+Backup database dan metadata tersimpan di `/home/ubuntu/backups/bills-bf6b66c/`. Build Turbopack VPS sukses, static chunks disinkronkan ke `/var/www/posmivo-next-static/`, PM2 `posmivo-web` restart online. Health check 200 OK dan verifikasi data sebelum/sesudah identik (32 pesanan, 35 pembayaran, 67 order_items, 62 bahan, 271 pergerakan stok).
 
 ## Tagihan aktif dan durasi — 30 Oktober 2026
 
@@ -199,7 +199,7 @@ Implementasi dan batas perilaku ada di [catatan rilis](docs/RELEASE_11_POINTS_20
 
 ## Popup printer, default 58 mm, dan riwayat ringkas — 29 Oktober 2026
 
-Lihat [laporan UI printer](docs/PRINTER_UI_2026-10-29.md). Native popup diringkas menjadi tab pendek, dua panel koneksi/kertas pada tablet, footer Tes/Simpan yang menetap, dan pengaturan lanjutan untuk label/kalibrasi. Semua profil lama dimigrasikan sekali ke 58 mm tanpa kehilangan alamat printer; pilihan 80 mm berikutnya tetap dapat disimpan. Label printer hanya nama di Halmit, bukan parameter pencarian. Pengaturan parsial diperbolehkan; profil kosong tidak dianggap siap. Penyimpanan menggunakan outlet yang diverifikasi ketika popup dibuka.
+Lihat [laporan UI printer](docs/PRINTER_UI_2026-10-29.md). Native popup diringkas menjadi tab pendek, dua panel koneksi/kertas pada tablet, footer Tes/Simpan yang menetap, dan pengaturan lanjutan untuk label/kalibrasi. Semua profil lama dimigrasikan sekali ke 58 mm tanpa kehilangan alamat printer; pilihan 80 mm berikutnya tetap dapat disimpan. Label printer hanya nama di Posmivo, bukan parameter pencarian. Pengaturan parsial diperbolehkan; profil kosong tidak dianggap siap. Penyimpanan menggunakan outlet yang diverifikasi ketika popup dibuka.
 
 Web/API kini memisahkan catatan aktif dan riwayat lama, dengan ringkasan depan dan dialog rincian 8 per halaman. Catatan dapat ditandai diperiksa tanpa mencetak atau mengubah pembayaran. Riwayat tidak menjadi notifikasi gangguan baru. Pengujian terbaru: 79 API (33 integrasi PostgreSQL), 101 web, 51 mobile dan 38 contracts = 269 lulus, typecheck lima paket serta build API/web/APK lulus. Popup APK 0.2.4/code 6 sudah dibuka dan diverifikasi pada emulator oleh pemilik, bukti gambar tersimpan. API/web sudah dirilis ke SumoPod dari main; migrasi data 0020 menandai 16 antrean lama secara terkontrol. Live menampilkan 0 perlu ditangani dan 23 catatan riwayat melalui dialog 8 per halaman, tanpa menghapus atau mengulang job. Jumlah pesanan, pembayaran dan item tetap sama serta environment tidak berubah. Health dan 11 aset frontend lulus. APK final 0.2.4 terpasang di emulator tanpa menghapus data. Kertas fisik belum diuji. Tidak memuat kredensial dan tidak mengubah rekap shift.
 
@@ -207,11 +207,11 @@ Web/API kini memisahkan catatan aktif dan riwayat lama, dengan ringkasan depan d
 
 Implementasi terbaru dijelaskan lengkap pada [laporan printer](docs/PRINTER_RELIABILITY_2026-10-29.md). Tiga tujuan, filter kategori, otomatis semua tipe pesanan dan manual langsung disatukan. Ditambah pembungkusan nama/nominal tanpa pemangkasan, parameter kertas 58/80 mm, pengiriman Bluetooth bertahap, pencarian LAN Android NSD + probe jaringan lokal terbatas, delivery_state, penyimpanan konfirmasi tablet, serta pemeriksaan kertas sebelum mengulang hasil yang belum pasti. Rekap shift dan alur uang tetap as-is.
 
-Verifikasi: 78 API (32 integrasi PostgreSQL), 95 web, 48 mobile, 38 contracts; 259 tes lulus. Lima typecheck dan build produksi web/API/APK lulus. APK 0.2.3/code 5 memakai sertifikat release lama; dapat diperbarui tanpa uninstall. Uji startup emulator dilakukan; uji kertas pada perangkat asli belum dilakukan. Jangan menyatakan masalah dua kertas selesai sebelum uji RPP02N 58 mm oleh pemilik. Migrasi 0018/0019 lokal dan VPS sudah diterapkan. Rilis API/web di SumoPod sehat; seluruh aset publik halaman awal ikut diuji melalui HTTPS setelah penyesuaian lokasi static Nginx. Pemetaan live disimpan lewat akun Pemilik: empat kategori minuman ke Bar; Main Cours dan Snack ke Dapur, tiga auto-print true. Backup database/source/environment/proses tersedia di server dan Mac privat, tanpa secret di repository. Jumlah data bisnis sebelum/sesudah rilis sama. Enam belas antrean historis ditahan untuk tinjauan manual; tidak dihapus. Tiket staf gabungan lama tidak dapat diambil/retry setelah pemisahan; gunakan Bar/Dapur dari Pesanan. APK terbaru di Downloads/Halmit-POS-0.2.3.apk, harus dipasang sebagai pembaruan untuk driver baru. Pemeriksaan fisik RPP02N dan TM-T82X masih memerlukan perangkat pemilik.
+Verifikasi: 78 API (32 integrasi PostgreSQL), 95 web, 48 mobile, 38 contracts; 259 tes lulus. Lima typecheck dan build produksi web/API/APK lulus. APK 0.2.3/code 5 memakai sertifikat release lama; dapat diperbarui tanpa uninstall. Uji startup emulator dilakukan; uji kertas pada perangkat asli belum dilakukan. Jangan menyatakan masalah dua kertas selesai sebelum uji RPP02N 58 mm oleh pemilik. Migrasi 0018/0019 lokal dan VPS sudah diterapkan. Rilis API/web di SumoPod sehat; seluruh aset publik halaman awal ikut diuji melalui HTTPS setelah penyesuaian lokasi static Nginx. Pemetaan live disimpan lewat akun Pemilik: empat kategori minuman ke Bar; Main Cours dan Snack ke Dapur, tiga auto-print true. Backup database/source/environment/proses tersedia di server dan Mac privat, tanpa secret di repository. Jumlah data bisnis sebelum/sesudah rilis sama. Enam belas antrean historis ditahan untuk tinjauan manual; tidak dihapus. Tiket staf gabungan lama tidak dapat diambil/retry setelah pemisahan; gunakan Bar/Dapur dari Pesanan. APK terbaru di Downloads/Posmivo-POS-0.2.3.apk, harus dipasang sebagai pembaruan untuk driver baru. Pemeriksaan fisik RPP02N dan TM-T82X masih memerlukan perangkat pemilik.
 
 ## Investigasi struk pelanggan terbelah dua kertas — 28 Oktober 2026
 
-Pemilik melaporkan satu isi struk terbagi (bagian atas di kertas pertama, sisanya di kedua), dicetak langsung lewat APK Halmit tanpa dialog; ukuran kertas 58 mm. Model printer dan foto titik pemisahan belum tersedia. Tidak ada perangkat ADB tersambung ke Mac. Database localhost tidak memiliki print agent; job lokal masih queued dengan attempts 0. Pemeriksaan VPS SumoPod dilakukan read-only: terdapat heartbeat historis APK 0.2.2 dengan profil pelanggan Bluetooth 58 mm, tetapi bukan bukti sumber kejadian atau konfigurasi perangkat saat cetak tersebut. Jangan menyimpulkan salah ukuran atau salah driver tanpa bukti perangkat.
+Pemilik melaporkan satu isi struk terbagi (bagian atas di kertas pertama, sisanya di kedua), dicetak langsung lewat APK Posmivo tanpa dialog; ukuran kertas 58 mm. Model printer dan foto titik pemisahan belum tersedia. Tidak ada perangkat ADB tersambung ke Mac. Database localhost tidak memiliki print agent; job lokal masih queued dengan attempts 0. Pemeriksaan VPS SumoPod dilakukan read-only: terdapat heartbeat historis APK 0.2.2 dengan profil pelanggan Bluetooth 58 mm, tetapi bukan bukti sumber kejadian atau konfigurasi perangkat saat cetak tersebut. Jangan menyimpulkan salah ukuran atau salah driver tanpa bukti perangkat.
 
 Audit source: formatter 58 mm tidak mengirim perintah cut; 80 mm mengirim satu GS V di akhir. Teks disanitasi sehingga kontrol pemotong/form feed tidak dapat masuk dari nama menu/catatan. Native driver mengirim byte melalui satu output stream; source terbaru menserialisasi koneksi fisik. Ditambah dua regresi struk pelanggan 50 item pada 58/80 mm: seluruh item/footer ada, hanya satu init di awal, tidak ada form feed, cut hanya akhir untuk 80 mm. Mobile 38 tes dan typecheck lulus. Tidak ada perubahan formatter/driver/deployment/APK pada investigasi ini; penyebab fisik belum terkonfirmasi dan belum dinyatakan selesai.
 
@@ -237,13 +237,13 @@ Catatan verifikasi: satu pengulangan suite API dengan batas bawaan 5 detik menga
 
 ## Tiket masih tergabung: diagnosis dan perbaikan lokal, 28 Oktober 2026
 
-Pemeriksaan PostgreSQL localhost membuktikan organisasi Halmit Signature masih memakai mode `combined`, tanpa pemetaan kategori bar/dapur; ini penyebab tiket lama memuat Dimsum dan Blue Lemonade bersama. Setelah pengguna menyelesaikan konfirmasi kata sandi langsung pada dialog, Pengaturan lokal berhasil disimpan melalui aplikasi: mode stations, tiga auto-print aktif, Ice/Hot Coffee + Ice/Hot Non-Coffee + Cold Drink + Tea ke Bar, Main Cours + Snack ke Dapur. Database diverifikasi ulang: stations, empat kategori Bar, dua kategori Dapur, tiga auto-print true. Tidak melewati reautentikasi atau mengubah settings melalui SQL.
+Pemeriksaan PostgreSQL localhost membuktikan organisasi Posmivo Signature masih memakai mode `combined`, tanpa pemetaan kategori bar/dapur; ini penyebab tiket lama memuat Dimsum dan Blue Lemonade bersama. Setelah pengguna menyelesaikan konfirmasi kata sandi langsung pada dialog, Pengaturan lokal berhasil disimpan melalui aplikasi: mode stations, tiga auto-print aktif, Ice/Hot Coffee + Ice/Hot Non-Coffee + Cold Drink + Tea ke Bar, Main Cours + Snack ke Dapur. Database diverifikasi ulang: stations, empat kategori Bar, dua kategori Dapur, tiga auto-print true. Tidak melewati reautentikasi atau mengubah settings melalui SQL.
 
 Kode pratinjau juga diperbaiki: label tiket menjadi Bar/Dapur pada mode stations dan filter kategori tetap diterapkan meskipun URL menyertakan daftar item eksplisit. Permintaan cetak dari pratinjau memakai ID item yang terlihat, serta tiket kosong tidak dapat dicetak. Lima tes regresi tambahan memastikan minuman/makanan terpisah, pelanggan tetap seluruh menu, item dari area lain tidak bocor, pemetaan kosong tidak menampilkan seluruh order, serta kompatibilitas tiket staf lama. Web 90 tes, typecheck dan build production lulus. UAT browser pada pesanan M-B1854C52F4A8 membuktikan Bar hanya Blue Lemonade dan Dapur hanya Dimsum Goreng/Kukus. Bukti `docs/ticket-bar-local-2026-10-28.png` dan `docs/ticket-kitchen-local-2026-10-28.png`. Tidak ada transaksi baru/cetak fisik atau deploy/API/native release baru. Mode/pemetaan yang sama masih perlu diterapkan melalui Pengaturan live setelah rilis API/web/APK tiga printer.
 
 ## Koreksi petunjuk cetak untuk Kasir, 28 Oktober 2026
 
-Pesan printer tidak siap kini mengikuti izin pengguna: Pemilik/Manager diarahkan memeriksa Pengaturan; Kasir diminta memastikan Halmit Android terbuka pada tablet printer dan meminta Pemilik/Manager menyiapkan koneksi. Akses Kasir ke pengaturan tidak diperluas. Profil printer tetap disimpan per tablet/outlet dan digunakan agen otomatis setelah beralih ke akun Kasir. Integrasi cetak mencakup pemeriksaan pesan berbeda untuk Pemilik dan Kasir. Perubahan tetap lokal, belum deploy/APK release.
+Pesan printer tidak siap kini mengikuti izin pengguna: Pemilik/Manager diarahkan memeriksa Pengaturan; Kasir diminta memastikan Posmivo Android terbuka pada tablet printer dan meminta Pemilik/Manager menyiapkan koneksi. Akses Kasir ke pengaturan tidak diperluas. Profil printer tetap disimpan per tablet/outlet dan digunakan agen otomatis setelah beralih ke akun Kasir. Integrasi cetak mencakup pemeriksaan pesan berbeda untuk Pemilik dan Kasir. Perubahan tetap lokal, belum deploy/APK release.
 
 ## Cetak manual tanpa dialog A4/PDF, 28 Oktober 2026
 
@@ -315,7 +315,7 @@ Lanjutkan dari gate laporan audit, bukan mengulangi migrasi atau membuat APK dar
 - Printer pelanggan menggunakan Bluetooth SPP 58 mm untuk struk setelah pembayaran berhasil. Printer staf menggunakan LAN TCP 9100 80 mm untuk tiket produksi setelah pesanan tersimpan. Kedua target memakai antrean dan kunci idempoten terpisah agar kegagalan salah satu printer tidak membatalkan transaksi atau menggandakan hasil printer lain.
 - IP printer staf tidak lagi memiliki nilai emulator sebagai bawaan. Pemilik/Manager wajib menyimpan IP statis printer yang benar pada tablet outlet.
 - Popup pengaturan printer dirapikan khusus tablet: dua tab tujuan cetak, satu form aktif pada satu waktu, status konfigurasi yang terbaca, panduan koneksi kontekstual, area uji cetak, serta aksi simpan yang tetap terlihat saat menggulir.
-- APK signed terbaru: `/Users/definiteuxd/Downloads/Halmit-POS-0.2.1-web.apk`, version code 3, version name 0.2.1, SHA-256 `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`. APK Signature Scheme v2 lulus dan paket memakai logo Halmit sebagai ikon launcher.
+- APK signed terbaru: `/Users/definiteuxd/Downloads/Posmivo-POS-0.2.1-web.apk`, version code 3, version name 0.2.1, SHA-256 `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`. APK Signature Scheme v2 lulus dan paket memakai logo Posmivo sebagai ikon launcher.
 - Verifikasi otomatis lulus: 19 tes APK, 75 tes web, 42 tes API dengan 30 tes integrasi database dilewati karena database uji tidak dikonfigurasi, typecheck APK/web, build workspace, dan `git diff --check`. UAT hasil kertas pada kedua printer fisik masih wajib dilakukan di lokasi.
 
 ## UPDATE: Audit sinkronisasi InstaBox, GitHub, APK, dan dual printer — 27 Oktober 2026
@@ -324,20 +324,20 @@ Lanjutkan dari gate laporan audit, bukan mengulangi migrasi atau membuat APK dar
 - Database production mencatat 18/18 migrasi dengan SHA-256 identik terhadap repository. `0017_secure_ledger_function` mengunci `search_path` ledger ke `pg_catalog, public`.
 - Secret production dirotasi dan hanya disimpan dalam `.env` server yang tidak dilacak Git. Lookup PIN diperbarui secara transaksional dan sesi lama dicabut. Tidak ada nilai password, PIN, token, atau secret yang ditulis ke dokumentasi.
 - Opsi cetak otomatis pelanggan dan staf diaktifkan pada setting outlet. APK dapat mengambil antrean pelanggan ke Bluetooth 58 mm dan tiket staf ke LAN 80 mm selama pengguna berizin sudah login, kedua profil telah dikonfigurasi, dan aplikasi berjalan foreground/kiosk.
-- APK `/Users/definiteuxd/Downloads/Halmit-POS-0.2.0-web.apk` dibangun ulang dengan sertifikat rilis Halmit, bukan debug, dan lolos APK Signature Scheme v2. SHA-256: `ed0cc6992fe0e4029e33add3f58d612d9a2b6ae59dc4ee2b3510e4bdfee0978b`.
+- APK `/Users/definiteuxd/Downloads/Posmivo-POS-0.2.0-web.apk` dibangun ulang dengan sertifikat rilis Posmivo, bukan debug, dan lolos APK Signature Scheme v2. SHA-256: `ed0cc6992fe0e4029e33add3f58d612d9a2b6ae59dc4ee2b3510e4bdfee0978b`.
 - Emulator tablet membuktikan production web termuat dan modal dua profil tersedia. UAT printer fisik belum selesai: Bluetooth pelanggan harus dipasangkan, IP LAN staf harus diisi, lalu tes halaman serta transaksi harus menghasilkan kertas pada kedua printer di lokasi.
 
 ## UPDATE: Migrasi Sukses ke InstaBox Cloud Machine & Verifikasi Penuh Tablet, 26 Oktober 2026
 
 - **Konteks:** Akun Vercel terkena pause limit (Fast Origin Transfer melebihi 10 GB kuota Hobby) sehingga Vercel mengunci deployment dan environment variables.
 - **Tindakan:**
-  1. Terhubung dengan akun InstaBox tanpa mencatat identitas akun di repository dan membuat mesin cloud khusus: **`halmit-pos`** (4 vCPU, 8 GB RAM, 20 GB Disk, Ubuntu/Debian).
+  1. Terhubung dengan akun InstaBox tanpa mencatat identitas akun di repository dan membuat mesin cloud khusus: **`posmivo-pos`** (4 vCPU, 8 GB RAM, 20 GB Disk, Ubuntu/Debian).
   2. Memasang PostgreSQL 17 di mesin cloud dan memulihkan seluruh data operasional (7 pengguna/role, 50 menu lengkap dengan foto, 14 pesanan, 5 PIN aktif).
   3. Mengunggah seluruh kode, `pnpm install`, dan build produksi untuk `@pos/contracts`, `@pos/database`, `@pos/api`, dan `@pos/web`.
-  4. Menjalankan Fastify API (:4000) dan Next.js Web (:3000) di bawah kontrol PM2 (`halmit-api` & `halmit-web`).
+  4. Menjalankan Fastify API (:4000) dan Next.js Web (:3000) di bawah kontrol PM2 (`posmivo-api` & `posmivo-web`).
   5. Memperbaiki proxy origin check di `apps/web/app/api/[...path]/route.ts` agar mendukung header reverse proxy (`x-forwarded-host`, `x-forwarded-proto`, `WEB_ORIGIN`).
   6. Mempublikasikan port 3000 ke domain publik HTTPS resmi: **`https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech`**.
-  7. Memperbarui `apps/pos` agar mengarah ke URL InstaBox, mengekspor bundle baru, dan menandatangani release APK (`~/Downloads/Halmit-POS-0.2.0-web.apk`, 94 MB).
+  7. Memperbarui `apps/pos` agar mengarah ke URL InstaBox, mengekspor bundle baru, dan menandatangani release APK (`~/Downloads/Posmivo-POS-0.2.0-web.apk`, 94 MB).
   8. Memasang APK di emulator tablet Android 10,1", menguji login PIN kasir tanpa mencatat nilainya, dan memverifikasi layar kasir dengan 50 menu aktif serta indikator status "Online".
 
 ## UPDATE: Rilis APK Web Shell & Uji Sukses ESC/POS Printer pada Emulator Tablet Android, 26 Oktober 2026
@@ -348,8 +348,8 @@ Lanjutkan dari gate laporan audit, bukan mengulangi migrasi atau membuat APK dar
   3. Emulator lama terasa berat, sering macet, dan ukurannya bukan tablet melainkan ponsel portrait.
 - **Solusi & Hasil:**
   1. **Arsitektur WebView Shell Native (`apps/pos`)**: Menggantikan layar mobile lama dengan WebView Android native yang memuat langsung antarmuka web produksi secara 1:1, sambil mempertahankan jembatan native bridge (`expo-pos-printer`) untuk koneksi hardware langsung (Bluetooth & LAN ESC/POS).
-  2. **Emulator Tablet Baru (`Halmit_POS_Tablet_API_35`)**: Dikonfigurasi dengan Android 35, layar tablet 10,1 inci landscape (1920x1200, 240 dpi), 4 vCPU, 3072 MB RAM, dan akselerasi grafis Metal host GPU macOS. Booting < 10 detik, responsif dan lancar 60 FPS.
-  3. **Signed Release APK**: Dipaketkan menjadi `~/Downloads/Halmit-POS-0.2.0-web.apk` (94 MB, package `com.coffeeshop.pos`, v0.2.0).
+  2. **Emulator Tablet Baru (`Posmivo_POS_Tablet_API_35`)**: Dikonfigurasi dengan Android 35, layar tablet 10,1 inci landscape (1920x1200, 240 dpi), 4 vCPU, 3072 MB RAM, dan akselerasi grafis Metal host GPU macOS. Booting < 10 detik, responsif dan lancar 60 FPS.
+  3. **Signed Release APK**: Dipaketkan menjadi `~/Downloads/Posmivo-POS-0.2.0-web.apk` (94 MB, package `com.coffeeshop.pos`, v0.2.0).
   4. **Tombol Cepat "🖨️ Tes Printer"**: Ditambahkan floating button native di pojok layar tablet untuk membuka pengaturan dan uji cetak kapan saja, bahkan sebelum login.
   5. **Verifikasi Tes Cetak ESC/POS**: Menjalankan server fake LAN ESC/POS di port 9100, menekan "Tes tiket staf" di emulator tablet (`10.0.2.2:9100`), dan menerima 161 byte perintah ESC/POS (INIT, align center, bold, big text, timestamp, auto-cut). Aplikasi tablet menampilkan status sukses: `TM-T82X · Tiket staf berhasil mencetak halaman tes.`
 
@@ -537,7 +537,7 @@ Master prompt redesign telah diselesaikan pada branch lokal `codex/apple-liquid-
 Hasil utama:
 
 - Discovery, audit P0 sampai P3, inventaris route/komponen, design direction, design system, implementation summary, before/after, QA, quality gate 12 pertanyaan, dan Anti Slop Delivery Gate sudah tersedia.
-- Login, shell, drawer, top bar, dashboard, kasir, tabel, form, dialog, toast, pengaturan, dan seluruh halaman operasional memakai sistem visual Halmit yang konsisten.
+- Login, shell, drawer, top bar, dashboard, kasir, tabel, form, dialog, toast, pengaturan, dan seluruh halaman operasional memakai sistem visual Posmivo yang konsisten.
 - Liquid Glass dibatasi pada navigasi dan overlay. Panel data, tabel, form, kartu menu, serta keranjang tetap solid.
 - Kasir terverifikasi pada tablet 768×1024 dengan 11 item: daftar pesanan memiliki scroll mandiri dan CTA tetap terlihat.
 - Browser QA dilakukan pada 1440×900, 1280×800, 768×1024, dan 390×844. Semua halaman utama dibuka; dialog aman, filter, tab, drawer, download CSV, fokus keyboard, overflow, reduced motion, dan console diperiksa.
@@ -576,7 +576,7 @@ Target akhir tetap utuh: audit menyeluruh, pembaruan design system, implementasi
 
 ### Yang sudah dikerjakan pada redesign lokal
 
-- Design direction ditetapkan: Halmit yang tenang, premium, taktil; `ENERGY 1`, `RHYTHM 2`, `MOTION 1`.
+- Design direction ditetapkan: Posmivo yang tenang, premium, taktil; `ENERGY 1`, `RHYTHM 2`, `MOTION 1`.
 - Apple HIG menjadi acuan utama dan eBay Playbook menjadi acuan sekunder. Liquid Glass dibatasi untuk navigasi, toolbar, sidebar, dropdown, dialog, toast, dan kontrol; panel data, tabel, form, dan konten tetap solid agar terbaca.
 - `apps/web/app/design-tokens.css` diperbarui dengan system font Apple/SF fallback, warna netral hangat, radius bertingkat, shadow halus, glass tokens, dan motion tokens.
 - `apps/web/app/layout.tsx` tidak lagi memuat Google Inter; seluruh web memakai system font stack.
@@ -624,7 +624,7 @@ Server lokal sebelumnya tersedia pada `http://localhost:3000` dan API `http://12
 
 Pemilik memutuskan pembuatan APK Android dilakukan pada tahap paling akhir. Sampai tahap tersebut, pekerjaan difokuskan pada penyelesaian fitur, UI/UX, API, database lokal, antrean cetak, dan pengujian otomatis tanpa mengubah live. Implementasi native printer yang sudah ada tetap dipertahankan dalam kode.
 
-Tahap penutup sebelum rilis production adalah: menyiapkan JDK dan Android SDK, membuat APK Halmit native, memasang APK pada tablet Android, menghubungkan RPP02N Bluetooth 58 mm dan Epson TM-T82X LAN 80 mm, menguji transaksi serta retry pada perangkat asli, kemudian menerapkan migration/deploy production hanya setelah hasil fisik lulus. Expo Go tidak digunakan untuk validasi printer. Selama foreground service belum dibuat, aplikasi Halmit perlu tetap terbuka dalam mode kasir/kiosk agar worker cetak berjalan.
+Tahap penutup sebelum rilis production adalah: menyiapkan JDK dan Android SDK, membuat APK Posmivo native, memasang APK pada tablet Android, menghubungkan RPP02N Bluetooth 58 mm dan Epson TM-T82X LAN 80 mm, menguji transaksi serta retry pada perangkat asli, kemudian menerapkan migration/deploy production hanya setelah hasil fisik lulus. Expo Go tidak digunakan untuk validasi printer. Selama foreground service belum dibuat, aplikasi Posmivo perlu tetap terbuka dalam mode kasir/kiosk agar worker cetak berjalan.
 
 ## Snapshot terbaru: cetak otomatis dua printer — 25 Oktober 2026
 
@@ -634,7 +634,7 @@ API dan database lokal sekarang memiliki print agent, antrean idempoten, claim a
 
 Pengaturan web menampilkan tablet Android, dua tujuan printer, status, antrean, tes, dan retry. Pemeriksaan visual pada viewport 1058 px menemukan panel sempit; breakpoint Pengaturan diubah menjadi satu kolom sampai 1180 px, sehingga fieldset printer melebar dari 423 px menjadi 920 px tanpa overflow dan tanpa error console.
 
-Migration `0014_automatic_print_queue.sql` sudah diterapkan hanya ke PostgreSQL lokal setelah hostname diverifikasi localhost. Modul Expo native lokal menyediakan Bluetooth SPP dan TCP port 9100. Modul tidak bekerja di Expo Go dan memerlukan native build. Mesin ini belum memiliki JDK/Android SDK dan dua printer fisik tidak tersedia, jadi APK Gradle serta hardware belum dapat divalidasi. Worker cetak saat ini mengandalkan aplikasi Halmit Android tetap berjalan di foreground/kiosk; foreground service Android belum tersedia.
+Migration `0014_automatic_print_queue.sql` sudah diterapkan hanya ke PostgreSQL lokal setelah hostname diverifikasi localhost. Modul Expo native lokal menyediakan Bluetooth SPP dan TCP port 9100. Modul tidak bekerja di Expo Go dan memerlukan native build. Mesin ini belum memiliki JDK/Android SDK dan dua printer fisik tidak tersedia, jadi APK Gradle serta hardware belum dapat divalidasi. Worker cetak saat ini mengandalkan aplikasi Posmivo Android tetap berjalan di foreground/kiosk; foreground service Android belum tersedia.
 
 Struk otomatis pelanggan mencetak seluruh tender pembayaran campuran, nama provider QRIS/EDC, nominal diterima, dan total kembalian. Verifikasi final lokal lulus: 62 test API dengan PostgreSQL lokal, 60 test web, 19 test contracts, 2 test printer Android, typecheck/lint/build lima paket, Next production build, Expo Android JS export, autolinking modul native, pemeriksaan format, dan `git diff --check`. Browser lokal membuktikan status Offline yang aman sebelum tablet tersambung, tes cetak nonaktif, layout Pengaturan tablet tanpa overflow, dan console tanpa error.
 
@@ -652,7 +652,7 @@ Snapshot ini menjadi acuan terbaru dan menggantikan keterangan lama yang masih m
 - Migration production `0008` sampai `0013` sudah diterapkan manual ke project Supabase production yang benar. Schema PIN, terminal tepercaya, snapshot pelanggan/diskon, penyedia pembayaran, dan izin diskon kasir sudah tersedia.
 - Endpoint API `/v1/health` dan `/v1/ready` merespons 200. Endpoint `/v1/auth/terminal` kembali merespons 200 dan tidak lagi gagal 500.
 - Login live dapat dimuat tanpa error console. PIN berlaku tanpa aktivasi tablet oleh Pemilik; terminal dipercaya persisten dan akses outlet diterbitkan ulang otomatis bila cookie browser hilang. PIN tim tetap perlu dibuat melalui Tim & akses sebelum login PIN dapat dipakai.
-- Login memakai layout penuh dua kolom pada tablet/desktop, keypad PIN enam digit, fallback email, logo Halmit yang dirapikan, serta layout satu kolom pada layar sempit.
+- Login memakai layout penuh dua kolom pada tablet/desktop, keypad PIN enam digit, fallback email, logo Posmivo yang dirapikan, serta layout satu kolom pada layar sempit.
 - Kasir tablet memiliki pemilih meja, jumlah tamu, nama pelanggan opsional, catatan pesanan dan catatan per menu, stepper jumlah ringkas, tagihan meja aktif, serta area keranjang yang dapat digulir.
 - Jumlah meja default menjadi 50 dan dapat diatur. Riwayat bahan menampilkan stok sebelum dan sesudah. SKU menu/bahan dibuat otomatis.
 - Diskon mendukung nominal tetap dan persen, preset bernama dari Pengaturan, serta izin penggunaan untuk Pemilik, Manajer, dan Kasir.
@@ -719,7 +719,7 @@ Atas permintaan pemilik, tombol Kunci pada header, CSS khususnya, dan auto-lock 
 
 ## Login dua kolom, 23 Oktober 2026
 
-Referensi terbaru diterapkan lokal: sambutan/foto kopi di kiri, logo dan keypad bulat di kanan dengan warna Halmit. Ponsel memakai satu kolom; PIN enam digit dan fallback email tetap. Tidak push/deploy. Detail dan bukti pengujian: [verifikasi login dua kolom](docs/login-split-verification-2026-10-23.md). Arah ini menggantikan komposisi foto penuh pada catatan PIN lama, tanpa mengubah perilaku akses.
+Referensi terbaru diterapkan lokal: sambutan/foto kopi di kiri, logo dan keypad bulat di kanan dengan warna Posmivo. Ponsel memakai satu kolom; PIN enam digit dan fallback email tetap. Tidak push/deploy. Detail dan bukti pengujian: [verifikasi login dua kolom](docs/login-split-verification-2026-10-23.md). Arah ini menggantikan komposisi foto penuh pada catatan PIN lama, tanpa mengubah perilaku akses.
 
 ## Integrasi lokal PIN dan diskon, 23 Oktober 2026
 
@@ -802,9 +802,9 @@ Perubahan ini masih lokal untuk ditinjau pemilik; belum commit/push/deploy pada 
 - **Kerapian Input Meja & Tamu**: Kolom `dineInFields` di keranjang kasir web diperlebar untuk jumlah tamu (`116px`) dengan `white-space: nowrap` agar label "Jumlah tamu" tidak terlipat menjadi dua baris, sehingga input "Nomor meja" dan "Jumlah tamu" sejajar dan rata sempurna.
 - **Pengujian**: Semua typecheck (5/5 paket), 35 unit test web, 17 test contracts, 19 test API integration, dan build produksi monorepo lulus 100%.
 
-## Status sebelumnya: adaptasi eBay Evo dan ilustrasi Halmit
+## Status sebelumnya: adaptasi eBay Evo dan ilustrasi Posmivo
 
-22 Oktober 2026. Permintaan pemilik untuk menerapkan fondasi eBay Evo sudah diimplementasikan dengan identitas Halmit tetap dipertahankan. Acuan utama sekarang [design-system.md](docs/design-system.md), dengan token bersama di `apps/web/app/design-tokens.css`. Radius 8/16/24px, tombol pill, kontrol 48px, ikon bersama, panel tanpa shadow, tabel netral, dan snackbar bawah tengah diterapkan melalui komponen/CSS bersama. Lima varian ilustrasi SVG asli tersedia untuk setup, pesanan, inventaris, pencarian, dan periode penjualan kosong. Bukan integrasi paket resmi eBay.
+22 Oktober 2026. Permintaan pemilik untuk menerapkan fondasi eBay Evo sudah diimplementasikan dengan identitas Posmivo tetap dipertahankan. Acuan utama sekarang [design-system.md](docs/design-system.md), dengan token bersama di `apps/web/app/design-tokens.css`. Radius 8/16/24px, tombol pill, kontrol 48px, ikon bersama, panel tanpa shadow, tabel netral, dan snackbar bawah tengah diterapkan melalui komponen/CSS bersama. Lima varian ilustrasi SVG asli tersedia untuk setup, pesanan, inventaris, pencarian, dan periode penjualan kosong. Bukan integrasi paket resmi eBay.
 
 Akses browser lokal sudah berhasil setelah pengguna membuka ulang tab. Pemeriksaan memakai browser dalam aplikasi, bukan Chrome eksternal. Sepuluh halaman pemilik diperiksa pada lebar 320px tanpa overflow dokumen; Ringkasan, kasir, Persediaan, dan login juga diperiksa pada ukuran tablet/desktop. Form kosong menampilkan validasi inline; dialog menjaga siklus Tab, dapat ditutup dengan Escape, dan mengembalikan fokus ke tombol asal. Keranjang uji dikosongkan kembali. Tidak membuat transaksi, pembayaran, mutasi stok, akun, atau perubahan pengaturan bisnis.
 
@@ -828,9 +828,9 @@ Permintaan berikutnya adalah penilaian dashboard, font, dan feedback sukses/gaga
 
 ## Status terbaru: penyempurnaan UI 18–21 Oktober
 
-Empat prioritas yang disetujui sudah diimplementasikan: branding Halmit, tabel lebih terbaca, kasir tablet/ponsel, dan riwayat bahan yang tidak menyamakan isi pesanan dengan pemakaian per menu. `SummaryCard` dipakai bersama oleh Ringkasan, Laporan, dan Shift, semuanya dengan ikon relevan. Tidak ada perubahan aturan penjualan, stok, pembayaran, atau hak akses.
+Empat prioritas yang disetujui sudah diimplementasikan: branding Posmivo, tabel lebih terbaca, kasir tablet/ponsel, dan riwayat bahan yang tidak menyamakan isi pesanan dengan pemakaian per menu. `SummaryCard` dipakai bersama oleh Ringkasan, Laporan, dan Shift, semuanya dengan ikon relevan. Tidak ada perubahan aturan penjualan, stok, pembayaran, atau hak akses.
 
-Pengaturan merek online sudah disimpan dan diverifikasi pada 18 Oktober: Halmit Coffee & Resto, logo asli, hijau #294b38, alamat/Maps yang telah disetujui, serta outlet Halmit Signature Cibadak. Pajak, layanan, dan kebijakan stok tidak diubah. Ini berbeda dengan perubahan kode layout yang masih lokal, belum di-commit/push/deploy pada sesi ini.
+Pengaturan merek online sudah disimpan dan diverifikasi pada 18 Oktober: Posmivo Coffee & Resto, logo asli, hijau #294b38, alamat/Maps yang telah disetujui, serta outlet Posmivo Signature Cibadak. Pajak, layanan, dan kebijakan stok tidak diubah. Ini berbeda dengan perubahan kode layout yang masih lokal, belum di-commit/push/deploy pada sesi ini.
 
 Web: 21 tes lulus, typecheck dan build produksi lulus. Pengujian browser memakai browser dalam aplikasi, bukan Chrome eksternal. Lihat [laporan verifikasi](docs/ui-consistency-verification-2026-10-21.md) untuk cakupan dan batasnya. Tidak membuat transaksi, pembayaran, mutasi stok, atau shift baru saat pemeriksaan. Keranjang uji telah dikosongkan kembali.
 
@@ -842,11 +842,11 @@ Dokumen ini adalah ringkasan untuk melanjutkan pekerjaan, bukan transkrip lengka
 
 ## Lokasi dan konteks
 
-Revisi Halmit 14 Oktober: identitas lokal memakai Halmit Coffee & Resto,
+Revisi Posmivo 14 Oktober: identitas lokal memakai Posmivo Coffee & Resto,
 logo asli pemilik, hijau hutan #294B38, kanvas putih hangat, dan alamat serta tautan
-Maps Cibadak. Nama outlet lokal juga sudah Halmit Coffee & Resto saat dilanjutkan.
+Maps Cibadak. Nama outlet lokal juga sudah Posmivo Coffee & Resto saat dilanjutkan.
 Foto login terbaru yang sudah ada di workspace dipertahankan, tidak diklaim sebagai
-foto produk Halmit. Kontrol input/tombol memakai radius 12px, status tetap pill.
+foto produk Posmivo. Kontrol input/tombol memakai radius 12px, status tetap pill.
 Logo bawaan kini valid pada API, form pengaturan, login, dan navigasi. Pemilik
 dapat mengubah nama outlet tanpa mengubah kode atau ID. Struk lama tidak ditimpa.
 Perubahan belum di-commit/push/deploy; jangan menganggap tampilan Vercel sudah baru.
@@ -1021,7 +1021,7 @@ Pekerjaan yang belum dilakukan:
 - Tes integrasi database baru untuk sumber dana dan rekap shift sudah ditambahkan, tetapi baru akan benar-benar berjalan ketika database test terpisah tersedia.
 - Printer fisik dan hasil kertas rekap shift belum diuji; print preview browser siap untuk pengujian perangkat.
 
-# 26 Oktober 2026: APK Android demo Halmit POS
+# 26 Oktober 2026: APK Android demo Posmivo POS
 
 APK demo Android kini dibuat secara lokal untuk presentasi klien, tanpa mengubah
 deployment web/API produksi. Paket menggunakan API production langsung
@@ -1031,12 +1031,12 @@ manual pada tablet.
 - Layar masuk native menggunakan keypad PIN enam angka. API secara otomatis
   menyiapkan identitas tablet, menyimpannya di Android Secure Store, lalu
   menentukan pengguna serta perannya dari PIN.
-- Nama aplikasi Android diubah menjadi **Halmit POS**. Paket `com.coffeeshop.pos`
+- Nama aplikasi Android diubah menjadi **Posmivo POS**. Paket `com.coffeeshop.pos`
   tetap dipertahankan agar pembaruan berikutnya memasang di aplikasi yang sama.
 - Modul printer native berhasil dikompilasi untuk Bluetooth dan LAN. Artefak rilis
   ditandatangani dengan keystore lokal yang tidak dilacak Git.
 - APK tersedia di
-  `/Users/definiteuxd/Downloads/Halmit-POS-0.1.0-demo.apk`.
+  `/Users/definiteuxd/Downloads/Posmivo-POS-0.1.0-demo.apk`.
 - Build rilis, typecheck mobile, test mobile, dan pemeriksaan `git diff --check`
   lulus. APK telah diverifikasi memakai Android `apksigner` (APK Signature Scheme
   v2) dan Android SDK memeriksa `minSdk 24`, `targetSdk 36`.

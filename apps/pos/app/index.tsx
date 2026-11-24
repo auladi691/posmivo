@@ -70,7 +70,7 @@ const offlineStoreKey = Crypto.digestStringAsync(
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
 
-export default function HalmitWebApp() {
+export default function PosmivoWebApp() {
   const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
   const [shellInstalled, setShellInstalled] = useState(false);
@@ -112,7 +112,7 @@ export default function HalmitWebApp() {
       device: registerDevice,
       shell: (state) =>
         prepareOfflineShell(WEB_ORIGIN, [
-          '/images/halmit-logo.png',
+          '/images/posmivo-logo.png',
           ...state.snapshot.catalog.products
             .map((p: Row) => p.image_url)
             .filter(
@@ -146,7 +146,7 @@ export default function HalmitWebApp() {
       status: (status) => {
         latestOfflineStatus.current = status;
         web.current?.injectJavaScript(
-          `window.__halmitOfflineStatus=${JSON.stringify(status)};window.dispatchEvent(new Event('halmit:offline-status'));true;`,
+          `window.__posmivoOfflineStatus=${JSON.stringify(status)};window.dispatchEvent(new Event('posmivo:offline-status'));true;`,
         );
       },
     });
@@ -217,7 +217,7 @@ export default function HalmitWebApp() {
     };
     Alert.alert(
       'Keluar dari aplikasi?',
-      'Cetak otomatis berjalan selama Halmit terbuka. Draft pesanan tetap disimpan di tablet.',
+      'Cetak otomatis berjalan selama Posmivo terbuka. Draft pesanan tetap disimpan di tablet.',
       [
         { text: 'Batal', style: 'cancel', onPress: dismissed },
         {
@@ -253,7 +253,7 @@ export default function HalmitWebApp() {
         }, 1500);
         backRequest.current = { id, timer };
         web.current?.injectJavaScript(
-          `window.__halmitHandleBack && window.__halmitHandleBack(${id}); true;`,
+          `window.__posmivoHandleBack && window.__posmivoHandleBack(${id}); true;`,
         );
         return true;
       },
@@ -267,7 +267,7 @@ export default function HalmitWebApp() {
 
   const finishWebPrint = () =>
     web.current?.injectJavaScript(
-      'window.__halmitPrintDone && window.__halmitPrintDone(); true;',
+      'window.__posmivoPrintDone && window.__posmivoPrintDone(); true;',
     );
 
   const openSettings = useCallback(async () => {
@@ -378,7 +378,7 @@ export default function HalmitWebApp() {
           key: message.key,
         });
         web.current?.injectJavaScript(
-          `window.__halmitOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify({ status: 200, data, offline: !(latestOfflineStatus.current as Row).online })});true;`,
+          `window.__posmivoOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify({ status: 200, data, offline: !(latestOfflineStatus.current as Row).online })});true;`,
         );
       } catch (cause) {
         const error = cause as Row;
@@ -393,7 +393,7 @@ export default function HalmitWebApp() {
           },
         };
         web.current?.injectJavaScript(
-          `window.__halmitOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify(response)});true;`,
+          `window.__posmivoOfflineResult(${JSON.stringify(message.requestId)},${JSON.stringify(response)});true;`,
         );
       }
       return;
@@ -465,7 +465,7 @@ export default function HalmitWebApp() {
     if (!state.loading) {
       agent.current?.refresh();
       web.current?.injectJavaScript(
-        `window.__halmitOfflineStatus=${JSON.stringify(latestOfflineStatus.current)};window.dispatchEvent(new Event('halmit:offline-status'));true;`,
+        `window.__posmivoOfflineStatus=${JSON.stringify(latestOfflineStatus.current)};window.dispatchEvent(new Event('posmivo:offline-status'));true;`,
       );
     }
   }
@@ -509,7 +509,7 @@ export default function HalmitWebApp() {
       {loadError ? (
         <View style={[s.screen, { justifyContent: 'center', padding: 32 }]}>
           <View style={[s.loginCard, { maxWidth: 460, alignSelf: 'center' }]}>
-            <Text style={s.loginTitle}>Halmit belum dapat dimuat</Text>
+            <Text style={s.loginTitle}>Posmivo belum dapat dimuat</Text>
             <Text style={s.loginIntro}>
               Periksa koneksi internet tablet, lalu coba lagi. ({loadError})
             </Text>
@@ -595,7 +595,7 @@ export default function HalmitWebApp() {
         overScrollMode="never"
         pullToRefreshEnabled={false}
         mixedContentMode="never"
-        applicationNameForUserAgent={`HalmitPOS/${APP_VERSION}`}
+        applicationNameForUserAgent={`PosmivoPOS/${APP_VERSION}`}
       />
       <Modal
         visible={settingsOpen}

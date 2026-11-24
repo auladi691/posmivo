@@ -1,6 +1,6 @@
 # Verifikasi input uang, 22 Oktober 2026
 
-Ruang lingkup: web POS lokal. Desain mengikuti Halmit Design System dan Anti Slop DURING yang dipilih dalam sesi. Design Read: input operasional kasir tablet, gaya Halmit yang tenang dan jelas, ENERGY 2 / RHYTHM 2 / MOTION 2.
+Ruang lingkup: web POS lokal. Desain mengikuti Posmivo Design System dan Anti Slop DURING yang dipilih dalam sesi. Design Read: input operasional kasir tablet, gaya Posmivo yang tenang dan jelas, ENERGY 2 / RHYTHM 2 / MOTION 2.
 
 ## Perubahan dan alasan
 
@@ -43,10 +43,10 @@ Penilaian terbatas pada perubahan input ini dan formulir yang terdampak.
 - R-28 PASS: tidak menambah FAQ.
 - R-32 PASS: input tetap native, label terhubung, fokus terlihat, Escape menutup.
 - R-33 PASS: perubahan ditulis dengan apply_patch dan diformat Prettier.
-- R-34 PASS: memakai tema terang Halmit yang sama, tidak menambah tema.
+- R-34 PASS: memakai tema terang Posmivo yang sama, tidak menambah tema.
 - R-35 PASS: build/test/typecheck dan click-through dicatat di atas.
 - R-36 PASS: tidak menambah klaim keamanan, pelanggan, atau performa.
-- R-37 PASS: arah Halmit dibaca sebelum penyempurnaan, dial 2/2/2 dipertahankan.
+- R-37 PASS: arah Posmivo dibaca sebelum penyempurnaan, dial 2/2/2 dipertahankan.
 - R-38 PASS: data tampilan bersumber dari menu/quote aktual; contoh nominal dinyatakan sebagai input uji.
 - R-01 PASS: warna merek yang ada dipertahankan untuk fokus.
 - R-04 PASS: tidak menambah ikon.
@@ -60,7 +60,7 @@ Penilaian terbatas pada perubahan input ini dan formulir yang terdampak.
 - R-14 PASS: tidak menambah kartu fitur.
 - R-19 PASS: mempertahankan motion singkat komponen, tidak menambah loop.
 - R-22 PASS: tidak menambah ilustrasi.
-- Liveliness PASS: dial 2/2/2, nominal dan aksi bayar menjadi fokus dialog; jarak memisahkan label, angka, dan aksi; aksen hijau Halmit tetap terarah pada aksi utama.
+- Liveliness PASS: dial 2/2/2, nominal dan aksi bayar menjadi fokus dialog; jarak memisahkan label, angka, dan aksi; aksen hijau Posmivo tetap terarah pada aksi utama.
 - C-1 PASS: keypad dan grouping mendukung kecepatan input dan keterbacaan nominal.
 - C-2 PASS: input dan pilihan terhubung ke nilai form/payload nyata.
 - C-3 PASS: penambahan terbatas pada kebutuhan input harga, pembayaran, dan kas.
@@ -70,7 +70,7 @@ Penilaian terbatas pada perubahan input ini dan formulir yang terdampak.
 - R-11 PASS: radius token input yang sama digunakan.
 - R-15 PASS: aksi spesifik Simpan, Buka shift, dan Konfirmasi pembayaran tetap dipakai.
 - R-16 PASS: tidak menambah buzzword.
-- R-20 PASS: identitas hijau/Inter Halmit tetap konsisten.
+- R-20 PASS: identitas hijau/Inter Posmivo tetap konsisten.
 - R-21 PASS: tema terang yang disetujui untuk operasional kedai dipertahankan.
 - R-29 PASS: tidak menambah warna di luar token merek/status.
 - R-30 PASS: tidak meniru produk lain.

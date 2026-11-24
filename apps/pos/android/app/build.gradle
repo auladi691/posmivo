@@ -82,16 +82,16 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 // Release credentials stay on the build machine. They are never committed to Git.
-def releaseStoreFile = System.getenv('HALMIT_ANDROID_STORE_FILE')
-def releaseStorePassword = System.getenv('HALMIT_ANDROID_STORE_PASSWORD')
-def releaseKeyAlias = System.getenv('HALMIT_ANDROID_KEY_ALIAS')
-def releaseKeyPassword = System.getenv('HALMIT_ANDROID_KEY_PASSWORD')
+def releaseStoreFile = System.getenv('POSMIVO_ANDROID_STORE_FILE')
+def releaseStorePassword = System.getenv('POSMIVO_ANDROID_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('POSMIVO_ANDROID_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('POSMIVO_ANDROID_KEY_PASSWORD')
 def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
 def releaseRequested = gradle.startParameter.taskNames.any {
     it.toLowerCase().contains('release')
 }
 if (releaseRequested && !hasReleaseSigning) {
-    throw new GradleException('Release APK requires HALMIT_ANDROID_* signing credentials.')
+    throw new GradleException('Release APK requires POSMIVO_ANDROID_* signing credentials.')
 }
 
 android {
@@ -131,7 +131,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Release builds must use the private Halmit keystore. The guard above
+            // Release builds must use the private Posmivo keystore. The guard above
             // prevents a distributable APK from silently receiving a debug signature.
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
@@ -147,7 +147,7 @@ android {
             applicationIdSuffix ".offlineuat"
             matchingFallbacks = ['release']
             debuggable false
-            resValue "string", "app_name", "Halmit Offline UAT"
+            resValue "string", "app_name", "Posmivo Offline UAT"
         }
     }
     packagingOptions {

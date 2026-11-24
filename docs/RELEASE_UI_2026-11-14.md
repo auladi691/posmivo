@@ -1,4 +1,4 @@
-# Rilis UI Halmit, 14 November 2026
+# Rilis UI Posmivo, 14 November 2026
 
 Pemilik menyetujui commit, push dan deployment web pada 14 November 2026, dengan syarat tidak memperbarui database dan tidak mengurangi menu. Perubahan yang dirilis mencakup shared foundation, modernisasi halaman yang sudah tersedia, perbaikan audit, login dengan logo/copy baru dan susunan email center-left, serta kartu foto menu dengan fade/blur CSS tanpa zoom.
 
@@ -31,6 +31,6 @@ Hasil pengujian UI terakhir sebelum rilis: web TypeScript/lint/build PASS dan177
 
 Pengalihan pertama mengalami502 karena PM2 mempertahankan cwd lama. Web dipulihkan ke build lama dan diverifikasi200, lalu proses web didaftarkan ulang dengan cwd release yang eksplisit. Pemeriksaan HTTPS terakhir200 dan API tetap berjalan. Jangan memakai reload yang menganggap cwd pasti ikut berubah ketika deployment memindahkan direktori release.
 
-Rollback tanpa database: hapus hanya proses PM2 `halmit-web`, kemudian jalankan kembali `/home/ubuntu/pos/ecosystem.config.cjs` dengan `HALMIT_APP_ROOT=/home/ubuntu/pos`, `NEXT_DIST_DIR=.next-release-fa8e246` dan `--only halmit-web`; verifikasi HTTP200 sebelum `pm2 save`. Build/aset lama tidak dihapus.
+Rollback tanpa database: hapus hanya proses PM2 `posmivo-web`, kemudian jalankan kembali `/home/ubuntu/pos/ecosystem.config.cjs` dengan `POSMIVO_APP_ROOT=/home/ubuntu/pos`, `NEXT_DIST_DIR=.next-release-fa8e246` dan `--only posmivo-web`; verifikasi HTTP200 sebelum `pm2 save`. Build/aset lama tidak dihapus.
 
 APK tidak dibangun ulang. Aplikasi yang masih menampilkan cache lama dapat menggunakan Muat ulang saat tampilan baru tersedia. Pengujian transaksi produksi/printer fisik tidak dilakukan. Folder bukti lokal `output/release-2026-11-14/` tidak di-push.

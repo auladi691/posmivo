@@ -1,4 +1,4 @@
-# QA Redesign Apple Liquid Glass Halmit
+# QA Redesign Apple Liquid Glass Posmivo
 
 Tanggal: 25 Oktober 2026  
 Lingkungan: server lokal, branch `codex/apple-liquid-glass-redesign`. Produksi tidak diubah.
@@ -22,7 +22,7 @@ Pengukuran tablet dengan 11 item: `.cartLines` memiliki `clientHeight` 637px, `s
 - High contrast: aturan `prefers-contrast: more` menegaskan border kontrol dan panel.
 - Target sentuh: kontrol utama minimum 44px; input dan CTA utama 48px atau lebih.
 - Semantik: halaman memakai heading, navigation, region/aside, label input, aria-label pada aksi ikon, aria-pressed untuk pilihan, dan dialog native.
-- Kontras WCAG: pasangan teks utama 14,55:1; teks sekunder pada putih 5,73:1; sukses 6,39:1; kritis 5,85:1; warning 6,59:1; putih pada hijau Halmit 9,73:1. Semua lulus 4,5:1 untuk teks normal.
+- Kontras WCAG: pasangan teks utama 14,55:1; teks sekunder pada putih 5,73:1; sukses 6,39:1; kritis 5,85:1; warning 6,59:1; putih pada hijau Posmivo 9,73:1. Semua lulus 4,5:1 untuk teks normal.
 
 ## State yang diperiksa
 

@@ -6,7 +6,7 @@ Pembuatan APK Android dan pengujian dua printer fisik ditempatkan pada tahap pal
 
 ## Hasil yang diimplementasikan
 
-Versi lokal sekarang mempunyai jalur cetak otomatis langsung untuk aplikasi Halmit Android, tanpa dialog cetak browser:
+Versi lokal sekarang mempunyai jalur cetak otomatis langsung untuk aplikasi Posmivo Android, tanpa dialog cetak browser:
 
 - **Struk pelanggan** diarahkan ke RPP02N melalui Bluetooth ESC/POS, lebar kertas 58 mm.
 - **Tiket staf** diarahkan ke Epson TM-T82X melalui LAN/TCP ESC/POS, lebar kertas 80 mm dan port baku 9100.
@@ -21,7 +21,7 @@ Versi lokal sekarang mempunyai jalur cetak otomatis langsung untuk aplikasi Halm
 2. API membuat tugas cetak dengan kunci idempoten:
    - struk pelanggan: satu tugas setelah pembayaran berhasil;
    - tiket staf: satu tugas untuk kumpulan item baru pada pesanan.
-3. Aplikasi Halmit Android mengirim heartbeat dan mengambil tugas untuk tujuan printer yang sudah aktif serta dikonfigurasi.
+3. Aplikasi Posmivo Android mengirim heartbeat dan mengambil tugas untuk tujuan printer yang sudah aktif serta dikonfigurasi.
 4. Tablet menyusun byte ESC/POS, mengirim langsung melalui Bluetooth atau TCP/LAN, lalu menandai tugas selesai.
 5. Bila koneksi terputus, transaksi tetap tersimpan. Tugas masuk retry bertahap dan tidak membuat transaksi atau tugas duplikat.
 6. Tugas yang gagal permanen terlihat di Pengaturan web dan dapat dikirim ulang.
@@ -43,7 +43,7 @@ Claim tugas memakai penguncian database `FOR UPDATE SKIP LOCKED`. Tugas yang ter
 ### Printer pelanggan — RPP02N
 
 1. Pair RPP02N di Pengaturan Bluetooth Android.
-2. Buka Pengaturan printer di aplikasi Halmit Android.
+2. Buka Pengaturan printer di aplikasi Posmivo Android.
 3. Pilih tujuan **Struk pelanggan**, koneksi **Bluetooth**, lalu pilih RPP02N dari perangkat yang sudah dipasangkan.
 4. Pilih kertas **58 mm**, jumlah salinan, jalankan **Tes cetak**, lalu simpan.
 
@@ -69,7 +69,7 @@ Claim tugas memakai penguncian database `FOR UPDATE SKIP LOCKED`. Tugas yang ter
 
 - Komputer pengembangan ini belum memiliki JDK/Android SDK, jadi APK native belum dikompilasi dengan Gradle di mesin ini.
 - RPP02N dan Epson TM-T82X fisik belum tersedia di sesi ini; pairing Bluetooth, IP LAN, pemotongan kertas, encoding karakter, dan ketahanan koneksi perlu diuji pada perangkat asli.
-- Worker saat ini berjalan di aplikasi Halmit Android. Agar cetak otomatis andal, aplikasi harus tetap berjalan di foreground/kiosk. Android foreground service belum dibuat.
+- Worker saat ini berjalan di aplikasi Posmivo Android. Agar cetak otomatis andal, aplikasi harus tetap berjalan di foreground/kiosk. Android foreground service belum dibuat.
 - Modul native tidak berjalan di Expo Go; gunakan native development/production build.
 
 ## Urutan rilis aman

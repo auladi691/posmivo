@@ -3,7 +3,7 @@ package com.reactnativecommunity.webview;
 import android.graphics.Bitmap;
 import android.net.http.SslError;
 import android.webkit.*;
-import com.halmit.posprinter.OfflineShell;
+import com.posmivo.posprinter.OfflineShell;
 
 /** Keep React Native's navigation, bridge, TLS and lifecycle callbacks intact. */
 public final class OfflineWebViewClient extends RNCWebViewClient {

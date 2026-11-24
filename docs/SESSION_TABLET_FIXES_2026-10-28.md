@@ -9,7 +9,7 @@ Pemilik meminta semua temuan audit tablet diperbaiki, lalu meminta menyimpan ses
 - Repository: `/Users/definiteuxd/Documents/POS`, branch `main`, HEAD `932f17e`.
 - Production tetap InstaBox. Tidak ada perubahan data/deployment production pada sesi perbaikan ini.
 - Audit awal tetap disimpan sebagai riwayat di `docs/UAT_TABLET_AUDIT_2026-10-28.md`. Temuan pada dokumen itu menggambarkan APK production sebelum perbaikan.
-- Keputusan desain tetap mengikuti `docs/design-system.md` dan `docs/design-direction.md`: identitas hijau Halmit, permukaan data solid, glass dibatasi pada navigasi/overlay, antarmuka tablet sederhana. Tidak mengganti branding atau membuat aset baru.
+- Keputusan desain tetap mengikuti `docs/design-system.md` dan `docs/design-direction.md`: identitas hijau Posmivo, permukaan data solid, glass dibatasi pada navigasi/overlay, antarmuka tablet sederhana. Tidak mengganti branding atau membuat aset baru.
 
 ## Implementasi yang sudah ditulis
 
@@ -39,10 +39,10 @@ Tidak ada migrasi schema database baru pada perubahan ini. Versi APK release bel
 
 - Tes web: **81 lulus** setelah penambahan tes draft dan batas hari shift Jakarta.
 - Tes mobile/bridge: **21 lulus**, termasuk protokol Back dialog dan navigasi aplikasi.
-- Tes API terbaru: **72 lulus**, terdiri dari 42 unit dan 30 integrasi PostgreSQL. Tes database memakai database sementara, bukan production. Run terakhir tercatat di `/tmp/halmit-api-final.log` (28 Oktober, 07:15 waktu host).
+- Tes API terbaru: **72 lulus**, terdiri dari 42 unit dan 30 integrasi PostgreSQL. Tes database memakai database sementara, bukan production. Run terakhir tercatat di `/tmp/posmivo-api-final.log` (28 Oktober, 07:15 waktu host).
 - Tes integrasi mencakup pembatasan role produksi sebelum lunas, penolakan tutup shift saat pembayaran sebagian belum selesai, dan notifikasi kegagalan cetak yang tidak menggandakan peringatan per tujuan.
 - Typecheck seluruh workspace sempat lulus pada tahap awal perubahan. **Harus diulang** setelah revisi terakhir laporan/shift dan test tambahan.
-- APK QA debug berhasil dibangun dengan JDK 21: **BUILD SUCCESSFUL**, 3 menit 6 detik. Log `/tmp/halmit-audit-build.log`.
+- APK QA debug berhasil dibangun dengan JDK 21: **BUILD SUCCESSFUL**, 3 menit 6 detik. Log `/tmp/posmivo-audit-build.log`.
 - APK QA terpasang berdampingan sebagai `com.coffeeshop.pos.audit`; bukan pengganti APK production `com.coffeeshop.pos`.
 - Browser dalam aplikasi pada `http://localhost:3000/` berhasil menampilkan login PIN lokal.
 - APK QA berhasil memuat HTML lokal, tetapi masih berada di **Menyiapkan akses…**. Karena itu, pengujian native Back, font scale, pemulihan draft di emulator, dan regresi GUI terbaru **belum dapat dinyatakan lulus**.
@@ -61,13 +61,13 @@ Tidak ada migrasi schema database baru pada perubahan ini. Versi APK release bel
 
 - Next lokal masih mendengarkan port 3000; API lokal di `127.0.0.1:4000` saat checkpoint. Periksa ulang dengan `lsof` sebelum menyalakan server baru. `pnpm dev` adalah perintah workspace.
 - Database dev adalah PostgreSQL lokal. Jangan mencetak isi `.env`, token, PIN, atau password ke output/dokumentasi.
-- AVD: `Halmit_POS_Tablet_API_35`, emulator-5554, Android 35. ADB: `/Users/definiteuxd/Library/Android/sdk/platform-tools/adb`.
+- AVD: `Posmivo_POS_Tablet_API_35`, emulator-5554, Android 35. ADB: `/Users/definiteuxd/Library/Android/sdk/platform-tools/adb`.
 - APK QA: `apps/pos/android/app/build/outputs/apk/debug/app-debug.apk` (sekitar 79 MB). Launch activity: `com.coffeeshop.pos.audit/com.coffeeshop.pos.MainActivity`.
-- Build QA memakai init script sementara `/tmp/halmit-audit.init.gradle`, bundling JS pada debug dan applicationIdSuffix `.audit`. JDK: `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. QA bundling `EXPO_PUBLIC_WEB_URL` menunjuk emulator host lokal. Jangan commit file sementara ini atau mengubah konfigurasi release menjadi debug.
+- Build QA memakai init script sementara `/tmp/posmivo-audit.init.gradle`, bundling JS pada debug dan applicationIdSuffix `.audit`. JDK: `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. QA bundling `EXPO_PUBLIC_WEB_URL` menunjuk emulator host lokal. Jangan commit file sementara ini atau mengubah konfigurasi release menjadi debug.
 - Screenshot/XML awal QA: `docs/uat-tablet-fixes-2026-10-28/`. Dua screenshot yang ada adalah bootstrap, **bukan bukti layout perbaikan sudah lulus**.
-- Helper uji ADB: `/tmp/halmit-tablet-fix.mjs`; mendukung tap berdasarkan label, snapshot, swipe, type. XML dapat mencantumkan node yang terpotong; selalu periksa screenshot.
+- Helper uji ADB: `/tmp/posmivo-tablet-fix.mjs`; mendukung tap berdasarkan label, snapshot, swipe, type. XML dapat mencantumkan node yang terpotong; selalu periksa screenshot.
 - Ruang disk tersisa sekitar **2,2 GiB** setelah build native. Sebelum build besar berikutnya periksa disk; bersihkan hanya hasil build yang bisa dibuat ulang memakai task clean yang sesuai, bukan source/database/keystore/APK release pengguna.
-- APK production cadangan tetap `/Users/definiteuxd/Downloads/Halmit-POS-0.2.1-web.apk`; tidak diganti oleh build QA.
+- APK production cadangan tetap `/Users/definiteuxd/Downloads/Posmivo-POS-0.2.1-web.apk`; tidak diganti oleh build QA.
 
 ## Batas yang tetap berlaku
 

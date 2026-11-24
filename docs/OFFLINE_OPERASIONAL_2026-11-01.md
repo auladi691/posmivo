@@ -1,6 +1,6 @@
 # Mode operasional offline — 1 November 2026
 
-Status 2 November 2026: implementasi, UAT emulator, deployment server live (`ba4529e`), dan build signed APK produksi v0.3.0 telah selesai diverifikasi. Server produksi aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi database `0023_offline_workspaces`, dan fitur `offline_sales` aktif. File APK release v0.3.0 telah ditandatangani dengan keystore resmi dan siap dipasang ke tablet kasir fisik.
+Status 2 November 2026: implementasi, UAT emulator, deployment server live (`ba4529e`), dan build signed APK produksi v0.3.0 telah selesai diverifikasi. Server produksi aktif dengan `POSMIVO_OFFLINE_OPERATIONS=1`, migrasi database `0023_offline_workspaces`, dan fitur `offline_sales` aktif. File APK release v0.3.0 telah ditandatangani dengan keystore resmi dan siap dipasang ke tablet kasir fisik.
 
 ## Ruang lingkup yang disetujui
 
@@ -41,7 +41,7 @@ Uji printer fisik tetap membutuhkan tablet/printer yang sebenarnya. Jangan menya
 - Shell HTML dan aset build disimpan dengan SHA-256 pada origin yang sama. Aset hash lama tetap dapat diminta oleh halaman yang masih terbuka saat cache HTML berganti. Berkas generasi sebelumnya tidak dihapus ketika masih mungkin dipakai WebView; pemantauan kapasitas cache perlu disertakan dalam pemeliharaan.
 - Cetak lokal memakai driver ESC/POS dan antrean per perangkat fisik yang sudah ada, default 58 mm. Pelanggan/bar/dapur terpisah, kategori berasal dari menu/pemetaan outlet. Replay tidak membuat job cetak server kedua. Hasil pengiriman tidak pasti tidak otomatis diulang setelah restart. Manual reprint menyimpan job baru dan tetap memerlukan konfirmasi ketika ada hasil tidak pasti.
 - Detail pesanan, struk per pembayaran, bahan yang dipakai (sesuai akses), status produksi, dan rekap shift dapat dibaca dari data tablet. QRIS/EDC tetap memerlukan server dan konfirmasi nyata. Pergantian akun/outlet ditahan ketika jurnal belum tersinkron.
-- UI menggunakan komponen Halmit yang ada: satu kontrol status data tablet di header, rincian tunai menunggu sinkronisasi, dan pesan cetak dikelompokkan agar tidak berulang. Browser/APK lama mempertahankan alur sebelumnya; label “Selalu Aktif” yang tidak mencerminkan dukungan penuh sudah diganti.
+- UI menggunakan komponen Posmivo yang ada: satu kontrol status data tablet di header, rincian tunai menunggu sinkronisasi, dan pesan cetak dikelompokkan agar tidak berulang. Browser/APK lama mempertahankan alur sebelumnya; label “Selalu Aktif” yang tidak mencerminkan dukungan penuh sudah diganti.
 
 ### Bukti emulator dan database terisolasi
 
@@ -77,7 +77,7 @@ Pemeriksaan otomatis: **50 tes contracts, 63 tes native JS, 152 tes web, 100 tes
 ### Rilis dan rollback
 
 - Migrasi tambahan `0023_offline_workspaces` saja. Tidak ada reset/seed/restore/impor data lokal. Sumber/aset serta data yang telah diinput Pemilik tetap dipertahankan.
-- Server memakai `HALMIT_OFFLINE_OPERATIONS=1` dan fitur `offline_sales` pada organisasi/outlet. Dukungan native baru diperlukan sebelum persiapan data offline dapat berhasil.
+- Server memakai `POSMIVO_OFFLINE_OPERATIONS=1` dan fitur `offline_sales` pada organisasi/outlet. Dukungan native baru diperlukan sebelum persiapan data offline dapat berhasil.
 - Keystore rilis lama tersedia pada Mac privat. Konfigurasi build lama menunjuk sandi di Keychain; sertifikat SHA-256 diverifikasi cocok dengan APK 0.2.5. Tidak menyimpan sandi/PIN/private key di dokumentasi atau repository.
 - Rollback kode tidak boleh membuang database/jurnal tablet. Jangan mencabut fitur/perangkat yang masih menyimpan uang belum tersinkron. Flag rollout server dapat menahan workspace baru; replay data yang sudah diterima harus tetap ditangani sampai selesai.
 - Build signed produksi, hash APK, commit dan hasil health/aset/data produksi dicatat pada bagian hasil rilis setelah pemeriksaan selesai.

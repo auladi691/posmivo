@@ -1,4 +1,4 @@
-package com.halmit.posprinter
+package com.posmivo.posprinter
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets
 
 /** No Android/cloud backup: this database is tied to one physical terminal. */
 class OfflineDocuments(context: Context) {
-  private val db = SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "halmit-offline-v1.db"), null).apply {
+  private val db = SQLiteDatabase.openOrCreateDatabase(File(context.noBackupFilesDir, "posmivo-offline-v1.db"), null).apply {
     enableWriteAheadLogging()
     execSQL("PRAGMA synchronous=FULL")
     execSQL("CREATE TABLE IF NOT EXISTS documents (key TEXT PRIMARY KEY, revision INTEGER NOT NULL)")

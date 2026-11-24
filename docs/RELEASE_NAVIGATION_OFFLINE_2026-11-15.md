@@ -19,7 +19,7 @@ Status final: **LIVE**, kode aplikasi `132d617`, GitHub main sudah di-push. API 
 
 ## APK terverifikasi
 
-Signed APK 0.3.6 / code 14: 98.994.324 byte, SHA-256 `06ab79c70e5a61450c146ebc8d286437c5ac6f890bb833db57313e0976ea089d`. Sertifikat sama dengan 0.3.4/0.3.5; orientasi unspecified dan kode hubungkan/lepas offline ada dalam bundle final. Keempat ABI dipertahankan. File lokal `~/Downloads/Halmit-POS-0.3.6.apk`; jangan mengganti APK 0.3.5 yang sudah dibagikan.
+Signed APK 0.3.6 / code 14: 98.994.324 byte, SHA-256 `06ab79c70e5a61450c146ebc8d286437c5ac6f890bb833db57313e0976ea089d`. Sertifikat sama dengan 0.3.4/0.3.5; orientasi unspecified dan kode hubungkan/lepas offline ada dalam bundle final. Keempat ABI dipertahankan. File lokal `~/Downloads/Posmivo-POS-0.3.6.apk`; jangan mengganti APK 0.3.5 yang sudah dibagikan.
 
 Preflight ulang: TypeScript ketiga aplikasi lulus; tes API/web/mobile/contracts lulus dengan satu worker. Percobaan awal tes API printer timeout 5 detik bersamaan build APK; rerun penuh lulus tanpa mengubah assertion atau timeout.
 

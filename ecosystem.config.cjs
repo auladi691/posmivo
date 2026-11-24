@@ -1,10 +1,10 @@
 const path = require('node:path');
-const appRoot = process.env.HALMIT_APP_ROOT || __dirname;
+const appRoot = process.env.POSMIVO_APP_ROOT || __dirname;
 
 module.exports = {
   apps: [
     {
-      name: 'halmit-api',
+      name: 'posmivo-api',
       cwd: path.join(appRoot, 'apps/api'),
       script: 'node',
       args: '--env-file=../../.env dist/server.js',
@@ -18,7 +18,7 @@ module.exports = {
       },
     },
     {
-      name: 'halmit-web',
+      name: 'posmivo-web',
       cwd: path.join(appRoot, 'apps/web'),
       script: 'node_modules/next/dist/bin/next',
       args: 'start -p 3000 -H 0.0.0.0',

@@ -73,7 +73,7 @@ Skrip impor dalam `scripts/` bersifat manual dan dapat menulis data. Jangan menj
 - **Anti Slop:** evaluasi kualitas selama pengerjaan.
 - **Identitas:** biru Posmivo (aksen `#007CFF`, tema terang terkunci), permukaan netral, font sistem, komponen membulat, serta copy Bahasa Indonesia yang ringkas.
 
-Referensi visual pemilik di [referensi utama](docs/references/halmit-primary-ui/) menjadi sumber visual utama. eBay Evo tidak digunakan sebagai referensi.
+Referensi visual pemilik di [referensi utama](docs/references/posmivo-primary-ui/) menjadi sumber visual utama. eBay Evo tidak digunakan sebagai referensi.
 
 Baca [design system](docs/design-system.md), [arah desain](docs/design-direction.md), dan [aturan proyek](AGENTS.md) sebelum mengubah UI. Verifikasi ponsel 320/360/390px, tablet portrait/landscape, serta desktop; hasil build saja bukan bukti kualitas visual atau aksesibilitas.
 
@@ -103,7 +103,7 @@ Isi `.env` dengan koneksi database lokal dan secret acak milik lingkungan lokal.
 | `WEB_ORIGIN`                | Origin web untuk API; harus HTTPS pada production                                    |
 | `API_URL`                   | Alamat API yang digunakan proxy Next.js                                              |
 | `NODE_ENV`                  | Lingkungan development/test/production                                               |
-| `HALMIT_OFFLINE_OPERATIONS` | Capability operasi offline; nilai `1` mengaktifkan pada server yang sudah disiapkan  |
+| `POSMIVO_OFFLINE_OPERATIONS` | Capability operasi offline; nilai `1` mengaktifkan pada server yang sudah disiapkan  |
 | `TEST_DATABASE_URL`         | Koneksi khusus integration tests, terpisah dari data operasional                     |
 
 Untuk database lokal baru yang sudah dipastikan tujuannya:

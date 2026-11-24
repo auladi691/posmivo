@@ -23,10 +23,10 @@ await migrate(db.db, {
     new URL('../packages/database/drizzle', import.meta.url),
   ),
 });
-process.env.HALMIT_OFFLINE_OPERATIONS = '1';
+process.env.POSMIVO_OFFLINE_OPERATIONS = '1';
 const app = await buildApp({
   NODE_ENV: 'test',
-  HALMIT_OFFLINE_OPERATIONS: '1',
+  POSMIVO_OFFLINE_OPERATIONS: '1',
   API_HOST: '127.0.0.1',
   API_PORT: 4101,
   DATABASE_URL: base.toString(),
@@ -50,10 +50,10 @@ async function call(method: string, path: string, body?: unknown) {
 const password = randomUUID();
 token = (
   await call('POST', '/auth/setup', {
-    businessName: 'Halmit Offline UAT',
+    businessName: 'Posmivo Offline UAT',
     outletName: 'Tablet Test',
     displayName: 'Kasir UAT',
-    email: 'uat@halmit.test',
+    email: 'uat@posmivo.test',
     password,
   })
 ).accessToken;
@@ -82,8 +82,8 @@ await db.client`update feature_flags set enabled=true where key='offline_sales'`
 const me = await call('GET', '/auth/me');
 await db.client`update organizations set settings=settings || ${db.client.json({ productionPrintMode: 'stations', barCategoryIds: [bar.id], kitchenCategoryIds: [kitchen.id], customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, taxPercent: 0, servicePercent: 0 })} where id=${me.user.organizationId}`;
 writeFileSync(
-  '/tmp/halmit-offline-uat-private.json',
-  JSON.stringify({ database: name, email: 'uat@halmit.test', password }),
+  '/tmp/posmivo-offline-uat-private.json',
+  JSON.stringify({ database: name, email: 'uat@posmivo.test', password }),
   { mode: 0o600 },
 );
 await app.listen({ host: '127.0.0.1', port: 4101 });

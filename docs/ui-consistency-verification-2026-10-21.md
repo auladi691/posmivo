@@ -1,10 +1,10 @@
-# Verifikasi konsistensi UI Halmit
+# Verifikasi konsistensi UI Posmivo
 
 Dicatat 21 Oktober 2026. Pemeriksaan visual dilakukan pada 18–21 Oktober. Cakupan: empat prioritas UI yang disetujui serta konsistensi kartu ringkasan. Ini bukan sertifikasi seluruh aplikasi atau seluruh aturan bisnis.
 
 ## Hasil implementasi
 
-1. Branding online disimpan melalui Pengaturan: nama Halmit Coffee & Resto, logo yang telah tersedia, hijau #294b38, alamat/Maps milik pengguna, outlet Halmit Signature Cibadak. Toast sukses, drawer, dan login setelah logout diverifikasi. Pajak, layanan, QRIS, kebijakan stok, dan snapshot struk lama tidak diubah.
+1. Branding online disimpan melalui Pengaturan: nama Posmivo Coffee & Resto, logo yang telah tersedia, hijau #294b38, alamat/Maps milik pengguna, outlet Posmivo Signature Cibadak. Toast sukses, drawer, dan login setelah logout diverifikasi. Pajak, layanan, QRIS, kebijakan stok, dan snapshot struk lama tidak diubah.
 2. Tabel lebih ringkas, subteks 13px, bobot teks lebih tenang, area sentuh tetap minimal 44px. Menu pada 1024 × 768 memperlihatkan sekitar enam baris lengkap; tinggi baris terukur sekitar 69–72px. Dialog bersama memiliki nama aksesibel dari judul.
 3. Kategori kasir dipadatkan, dilengkapi kontrol geser. Keranjang ponsel dapat dicapai dari tombol tetap di bawah. Kategori terpilih dijaga agar terlihat ketika viewport berubah.
 4. Riwayat bahan memiliki enam kolom utama dan rincian yang dapat dibuka. Jumlah, petugas, waktu, saldo, batch, tanggal kedaluwarsa, alasan, dan isi pesanan tidak dihapus. Label menegaskan bahwa daftar menu bukan alokasi bahan per menu.
@@ -28,7 +28,7 @@ Dicatat 21 Oktober 2026. Pemeriksaan visual dilakukan pada 18–21 Oktober. Caku
 
 ## Bukti gambar
 
-- [Branding online setelah disimpan](halmit-brand-online-2026-10-18.png).
+- [Branding online setelah disimpan](posmivo-brand-online-2026-10-18.png).
 - [Dashboard lokal pada tablet](dashboard-ui-2026-10-19.png).
 - [Riwayat bahan lokal](inventory-ui-2026-10-18.png).
 - [Kasir tablet portrait](cashier-tablet-2026-10-21.png).
@@ -54,7 +54,7 @@ Status berikut hanya untuk perubahan UI pada sesi ini, dengan bukti di atas dan 
 - R-34 PASS: tidak menambah tema atau toggle tema.
 - R-35 PASS: build, tes komponen, dan click-through kontrol UI terdampak dicatat; bukan klaim pengujian transaksi menyeluruh.
 - R-36 PASS: tidak menambah klaim keamanan, kepatuhan, atau performa yang tidak terukur.
-- R-37 PASS: Design Read mempertahankan Halmit clean, ENERGY 2 / RHYTHM 2 / MOTION 1.
+- R-37 PASS: Design Read mempertahankan Posmivo clean, ENERGY 2 / RHYTHM 2 / MOTION 1.
 - R-38 PASS: tidak menambahkan data demo baru atau mengarang hubungan bahan dengan menu.
 
 ### Purpose gate
@@ -78,7 +78,7 @@ Status berikut hanya untuk perubahan UI pada sesi ini, dengan bukti di atas dan 
 - Kesesuaian dials PASS: warna tenang, kelompok data berbeda kepadatan, tanpa animasi berlebihan.
 - Fokus PASS: KPI/grafik di Ringkasan, produk/keranjang di Kasir, daftar/filter di Persediaan.
 - Whitespace PASS: jarak panel memisahkan pekerjaan, sementara baris tabel dipadatkan untuk pemindaian.
-- Aksen PASS: hijau Halmit untuk tindakan/seleksi; warna status tetap fungsional.
+- Aksen PASS: hijau Posmivo untuk tindakan/seleksi; warna status tetap fungsional.
 - Identitas PASS: logo asli, Urbanist, hijau hutan, dan kanvas putih hangat dipertahankan.
 - Design Read PASS: arah dinyatakan sebelum implementasi dan dicatat di panduan.
 
@@ -93,10 +93,10 @@ Status berikut hanya untuk perubahan UI pada sesi ini, dengan bukti di atas dan 
 - R-11 PASS: kartu 18px, kontrol 12px, ikon 12px, status pill tetap dibedakan.
 - R-15 PASS: CTA spesifik: “Lihat pesanan”, “Kategori berikutnya”, “Menu dalam pesanan”.
 - R-16 PASS: tidak menambah buzzword pemasaran.
-- R-20 PASS: identitas Halmit dan konteks menu/resep/kas/bahan tetap mendominasi.
+- R-20 PASS: identitas Posmivo dan konteks menu/resep/kas/bahan tetap mendominasi.
 - R-21 PASS: tema terang sesuai arah yang disetujui; tidak memaksakan dark mode.
 - R-29 PASS: token hijau/putih hangat/ink dipakai kembali, warna sukses/peringatan tetap semantik.
-- R-30 PASS: referensi pengguna diadaptasi ke Halmit, tidak meniru identitas produk lain.
+- R-30 PASS: referensi pengguna diadaptasi ke Posmivo, tidak meniru identitas produk lain.
 - R-31 PASS: alasan warna, ikon, jarak, kepadatan, dan komponen bersama tertulis di panduan desain.
 
 ## Batas dan status rilis

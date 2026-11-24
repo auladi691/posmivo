@@ -1,4 +1,4 @@
-# Checkpoint lengkap sesi Halmit POS
+# Checkpoint lengkap sesi Posmivo POS
 
 Pembaruan rilis setelah checkpoint: kode aplikasi `9c05d14f` sudah di main dan live, termasuk Ringkasan baru dan header. 129 tes web, build lokal/VPS, health/readiness, 11 aset serta paritas source lulus. Jumlah data bisnis dan environment tetap. Visual terautentikasi live menunggu login ulang. [Hasil terbaru](SUMMARY_REFERENCE_2026-10-30.md) dan [status aktif](STATUS.md) mengalahkan snapshot versi di bawah.
 
@@ -14,7 +14,7 @@ Disimpan 30 Oktober 2026, Asia/Jakarta. Pemeriksaan server sesi ini bersifat bac
 | Rilis live | `e11f76b27c4ee81a17b9d2fc85061b4d3a279343`; hash workspace-header.tsx cocok dengan source e11f76b |
 | URL aktif | `https://posmivo.style.dev/` |
 | Hosting | VPS SumoPod, Ubuntu; web/API/PostgreSQL pada VPS |
-| Proses | PM2 halmit-api dan halmit-web online; port internal 4000 dan 3000 |
+| Proses | PM2 posmivo-api dan posmivo-web online; port internal 4000 dan 3000 |
 | Database | 22 migrasi; tidak direset |
 | APK | Signed 0.2.5 / versionCode 7, WebView dan bridge printer native |
 
@@ -28,14 +28,14 @@ Selisih yang diketahui: commit `13bb214` menampilkan nama depan dan peran pada h
 4. **Shift/kas/laporan:** shift bersama per outlet, kas masuk/keluar, histori/detail/rekonsiliasi dan sumber dana seperti QRIS/EDC; laporan bertab dan ekspor. Rekap shift tetap as-is. Laporan membedakan bahan menurut resep menu terjual dari stok yang benar-benar terpakai.
 5. **Persediaan:** hanya Bar/Dapur, tanpa Bersama; peninjauan resep aktif menghasilkan 25 Bar/37 Dapur. Tambah bahan berbeda dari stok masuk. Tanggal penerimaan terpisah dari waktu pencatatan/kedaluwarsa. Tabel/filter/rincian tablet, riwayat berpaginasi/tanggal khusus, stok sebelum/sesudah, penghapusan Salin ID dan template Excel 10 kolom selesai. Impor otomatis Excel belum tersedia.
 6. **Ringkasan:** KPI berikon, grafik selalu tampil, periode/custom date dan pembanding, label Penjualan lunas/Tagihan lunas/Rata-rata tagihan/Laba kotor, periode tersimpan per akun/outlet selama sesi. Kondisi kedai lebih awal pada portrait, stok siap pakai konsisten dengan Persediaan, enam aktivitas terbaru memakai konteks pelanggan/meja.
-7. **Tampilan:** identitas Halmit, login foto kiri/PIN kanan full-screen, logo di atas tulisan, font/warna/radius/touch target mengikuti sistem yang disepakati. Top bar menunjukkan halaman/outlet/koneksi/akun, identitas lengkap pada dialog. Notifikasi disembunyikan sementara dan shift tidak ditambahkan ke top bar.
+7. **Tampilan:** identitas Posmivo, login foto kiri/PIN kanan full-screen, logo di atas tulisan, font/warna/radius/touch target mengikuti sistem yang disepakati. Top bar menunjukkan halaman/outlet/koneksi/akun, identitas lengkap pada dialog. Notifikasi disembunyikan sementara dan shift tidak ditambahkan ke top bar.
 8. **Aset:** unggah berkas dengan validasi, resize proporsional dan kompresi WebP untuk aset yang didukung; URL bukan alur input utama.
 9. **Hosting:** migrasi Vercel/Supabase ke InstaBox lalu VPS SumoPod telah dilaksanakan. Sumber produksi saat ini VPS. Rahasia hanya pada environment privat.
 
 ## Printer
 
 - Tiga tujuan logis: pelanggan, Bar dan Dapur. Semua default 58 mm; ukuran profil dapat disesuaikan dengan kertas sebenarnya.
-- Pelanggan dan Bar Bluetooth; satu printer fisik boleh menerima keduanya berurutan. Dapur LAN/Wi-Fi. Label printer hanya nama tampilan Halmit, bukan kata kunci pencarian perangkat.
+- Pelanggan dan Bar Bluetooth; satu printer fisik boleh menerima keduanya berurutan. Dapur LAN/Wi-Fi. Label printer hanya nama tampilan Posmivo, bukan kata kunci pencarian perangkat.
 - Routing berdasarkan ID kategori menu yang dipilih untuk Bar/Dapur. Area bahan persediaan tidak menentukan printer. Minuman saja menawarkan Bar, makanan/snack saja Dapur, campuran menghasilkan tiket terpisah. Tujuan tanpa item tidak ditawarkan.
 - Auto-print mencakup alur dine-in/takeaway yang didukung: tiket produksi sesuai item tujuan dan struk pembayaran saat pembayaran sukses. Cetak manual memakai antrean native/profil tersimpan tanpa dialog browser. Tambahan meja dan pembayaran split memiliki konteks cetaknya sendiri.
 - Antrean persisten, serialisasi per perangkat, idempotensi, retry per tujuan dan penanganan hasil tidak pasti tersedia. Periksa kertas sebelum mengulang jika data mungkin sudah diterima printer. Riwayat lama diringkas, bukan dicetak massal.

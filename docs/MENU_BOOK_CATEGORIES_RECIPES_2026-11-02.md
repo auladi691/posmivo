@@ -1,6 +1,6 @@
 # Kategori buku dan resep Hot/Ice - 2 November 2026
 
-Status: diterapkan dan diperiksa pada produksi. Melanjutkan penyelarasan buku MENU BARU HALMIT SIGNATURE REVISI.pdf.
+Status: diterapkan dan diperiksa pada produksi. Melanjutkan penyelarasan buku MENU BARU POSMIVO SIGNATURE REVISI.pdf.
 
 ## Hasil
 
@@ -23,7 +23,7 @@ Status: diterapkan dan diperiksa pada produksi. Melanjutkan penyelarasan buku ME
 - Sesuai arahan pengguna, bahan dan takaran selain es sama untuk tiap pasangan.
 - Takaran es 100 g per porsi diambil dari resep Americano Ice yang sudah tersimpan. Hot tidak memiliki Ice Cube.
 - Americano Hot dibuat dari resep Americano Ice tanpa Ice Cube.
-- Kopi Halmit Hot dibuat dari resep Kopi Halmit Ice tanpa es; resep Ice dibuat versi 2 dengan tambahan Ice Cube 100 g.
+- Kopi Posmivo Hot dibuat dari resep Kopi Posmivo Ice tanpa es; resep Ice dibuat versi 2 dengan tambahan Ice Cube 100 g.
 - Caffe Latte Ice dibuat dari resep Caffe Latte Hot dengan tambahan Ice Cube 100 g.
 - Empat versi resep baru dibuat; satu versi lama dinonaktifkan. Seluruh baris resep lama dan takarannya tetap tersimpan untuk riwayat.
 - Keenam menu Hot/Ice kini memiliki resep aktif dan lolos syarat katalog kasir. Ini tidak menjamin semua bahan tersedia; stok tetap diperiksa ketika transaksi.
@@ -71,7 +71,7 @@ Hasil resep: 1.0 porsi.
 | Galon Cleo | 100 |
 | Espresso | 36 |
 
-### Kopi Halmit (Gula Aren) - Hot - versi 1
+### Kopi Posmivo (Gula Aren) - Hot - versi 1
 
 Hasil resep: 1.0 porsi.
 
@@ -81,7 +81,7 @@ Hasil resep: 1.0 porsi.
 | Milk Based | 120 |
 | Espresso | 36 |
 
-### Kopi Halmit (Gula Aren) - Ice - versi 2
+### Kopi Posmivo (Gula Aren) - Ice - versi 2
 
 Hasil resep: 1.0 porsi.
 
@@ -117,7 +117,7 @@ Setelah ketiga varian baru mendapat resep, jumlah menu belum siap turun dari 20 
 - Cromboloni Tiramisu
 - Dubai Chewy Cookie
 - Garlic Pakcoy
-- Kopi Halmit Literan
+- Kopi Posmivo Literan
 - Mint vanilla late
 - Nasi Putih
 - Red Candy

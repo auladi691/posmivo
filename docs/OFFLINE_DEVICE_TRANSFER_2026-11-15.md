@@ -27,7 +27,7 @@ Satu perangkat offline per outlet tetap berlaku. Pelepasan dilakukan dari perang
 - Mobile: 88 tes lulus. Termasuk lost ACK, restart, larangan transaksi selama pelepasan, kegagalan penyimpanan setelah server menerima, izin, koneksi terputus, cetakan belum beres, dan transaksi yang memerlukan review.
 - Build API, produksi web lokal `.next-nav-verify`, dan bundle Android `expo export --platform android` lulus. Tidak menghasilkan APK release baru pada tahap fitur ini.
 - BrowserOS neo: simulasi bridge native di tab audit sendiri, bukan pelepasan perangkat nyata. Konfirmasi → status dilepas → hubungkan kembali berjalan. Ukuran 320×800, 360×800, 390×844, 768×1024, 1194×834, 1440×900; tanpa overflow horizontal dokumen/dialog pada pengukuran. Tombol aksi 47 px. Escape menutup modal dan mengembalikan fokus ke pemicu.
-- Kontras aktual: putih pada rgb(41,75,56) = 9.73:1; rgb(17,17,17) pada putih = 18.88:1. Token/komponen Halmit existing dipakai, tanpa dependency/aset/animasi baru. Tidak mengklaim paket Astryx terpasang.
+- Kontras aktual: putih pada rgb(41,75,56) = 9.73:1; rgb(17,17,17) pada putih = 18.88:1. Token/komponen Posmivo existing dipakai, tanpa dependency/aset/animasi baru. Tidak mengklaim paket Astryx terpasang.
 - Belum diuji: APK pada Redmi fisik, kegagalan jaringan/disk pada perangkat fisik, printer fisik, screen reader dan zoom/text resize 200%. Browser memakai bridge simulasi; pengujian koordinasi sebenarnya dilakukan melalui unit native dan integrasi API terpisah.
 
 ## Status rilis

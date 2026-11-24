@@ -37,7 +37,7 @@ export type LanPrinter = {
 };
 export async function discoverLanPrinters() {
   if (!native?.discoverLanPrinters)
-    throw new Error('Pasang APK Halmit terbaru untuk mencari printer LAN.');
+    throw new Error('Pasang APK Posmivo terbaru untuk mencari printer LAN.');
   return native.discoverLanPrinters();
 }
 
@@ -49,7 +49,7 @@ export const isDirectPrinterAvailable = () => Boolean(native);
 export async function getBondedDevices() {
   if (!native)
     throw new Error(
-      'Gunakan build Android Halmit untuk menghubungkan printer.',
+      'Gunakan build Android Posmivo untuk menghubungkan printer.',
     );
   return native.getBondedDevices();
 }

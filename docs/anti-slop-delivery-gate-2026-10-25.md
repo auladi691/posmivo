@@ -2,7 +2,7 @@
 
 Tanggal: 25 Oktober 2026  
 Mode: during, session override  
-Design Read: POS Halmit untuk pemilik, kasir, dan staf; tenang, premium, taktil; ENERGY 1 / RHYTHM 2 / MOTION 1; hijau Halmit untuk aksi, glass hanya untuk navigasi dan overlay.
+Design Read: POS Posmivo untuk pemilik, kasir, dan staf; tenang, premium, taktil; ENERGY 1 / RHYTHM 2 / MOTION 1; hijau Posmivo untuk aksi, glass hanya untuk navigasi dan overlay.
 
 ## Block 1: Hard Gate
 
@@ -10,7 +10,7 @@ Design Read: POS Halmit untuk pemilik, kasir, dan staf; tenang, premium, taktil;
 - R-03 PASS: Playwright mengukur lebar dokumen sama dengan viewport pada 1280px dan 390px; kasir 768px juga tidak meluber.
 - R-17 PASS: semua KPI berasal dari API lokal; tidak ada statistik pemasaran buatan.
 - R-18 PASS: tidak ada testimonial atau avatar fiktif.
-- R-23 PASS: logo dan foto memakai aset Halmit yang diberikan; tidak ada aset visual baru yang dibuat tanpa permintaan.
+- R-23 PASS: logo dan foto memakai aset Posmivo yang diberikan; tidak ada aset visual baru yang dibuat tanpa permintaan.
 - R-24 PASS: setiap item drawer membuka halaman nyata yang berhasil dirender dalam click-through.
 - R-25 PASS: delapan pasangan warna diuji; rasio terendah 5,29:1 dan seluruhnya lulus AA untuk teks normal.
 - R-26 PASS: kontrol memakai event nyata atau href; dialog, filter, tab, drawer, unduh, keypad, dan navigasi diperiksa lewat browser atau test.
@@ -37,7 +37,7 @@ Design Read: POS Halmit untuk pemilik, kasir, dan staf; tenang, premium, taktil;
 - R-13 PASS: tidak ada glow.
 - R-14 PASS: KPI seragam untuk perbandingan angka; panel dashboard dan halaman lain mengikuti kebutuhan konten yang berbeda.
 - R-19 PASS: motion 120/180/240ms hanya memberi hover, press, drawer, dan feedback; reduced motion mematikannya.
-- R-22 PASS: empty-state SVG adalah objek kopi, struk, inventaris, pencarian, dan penjualan yang spesifik pada POS Halmit.
+- R-22 PASS: empty-state SVG adalah objek kopi, struk, inventaris, pencarian, dan penjualan yang spesifik pada POS Posmivo.
 
 ## Block 3: Liveliness
 
@@ -45,8 +45,8 @@ Design Read: POS Halmit untuk pemilik, kasir, dan staf; tenang, premium, taktil;
 - Konsistensi dials PASS: komposisi tenang, variasi ritme antar dashboard/kasir/tabel, dan motion rendah terlihat pada screenshot.
 - Focal point PASS: login berfokus pada PIN, dashboard pada KPI, kasir pada katalog/pesanan, halaman operasional pada judul dan aksi utama.
 - Whitespace PASS: ruang memisahkan heading, kontrol, data, dan tindakan; bukan ruang kosong dekoratif.
-- Accent PASS: hijau Halmit dipakai untuk aksi dan pilihan utama, tidak pada semua permukaan.
-- Identity motif PASS: logo Halmit, hijau hutan, foto kopi, garis tipis, serta panel solid yang tenang berulang lintas layar.
+- Accent PASS: hijau Posmivo dipakai untuk aksi dan pilihan utama, tidak pada semua permukaan.
+- Identity motif PASS: logo Posmivo, hijau hutan, foto kopi, garis tipis, serta panel solid yang tenang berulang lintas layar.
 - Design Read PASS: dinyatakan sebelum implementasi lanjutan dan dicatat di bagian atas laporan ini.
 
 ## Block 4: Craftsmanship dan Quality Locks
@@ -60,8 +60,8 @@ Design Read: POS Halmit untuk pemilik, kasir, dan staf; tenang, premium, taktil;
 - R-11 PASS: radius 8/12/18/22/28 digunakan menurut fungsi; pill tidak dipakai pada semua elemen.
 - R-15 PASS: CTA menyebut tindakan nyata seperti Buka kasir, Tambah bahan, Simpan pengaturan kedai, dan Periksa & bayar.
 - R-16 PASS: pencarian source tidak menemukan buzzword pemasaran terlarang.
-- R-20 PASS: logo, warna, foto kopi, Bahasa Indonesia, data outlet, serta pola kasir membuat produk tetap spesifik Halmit.
+- R-20 PASS: logo, warna, foto kopi, Bahasa Indonesia, data outlet, serta pola kasir membuat produk tetap spesifik Posmivo.
 - R-21 PASS: light appearance dipertahankan karena aplikasi tidak memiliki dukungan dark mode sebelumnya.
-- R-29 PASS: palet inti memakai putih/netral, hijau Halmit, dan warna status semantik yang terdokumentasi.
+- R-29 PASS: palet inti memakai putih/netral, hijau Posmivo, dan warna status semantik yang terdokumentasi.
 - R-30 PASS: prinsip Apple dipakai untuk disiplin material dan interaksi; komposisi serta identitas tidak menyalin aplikasi Apple atau produk populer lain.
 - R-31 PASS: alasan warna, layout, tipografi, spacing, kartu, glass, motion, dan ilustrasi tertulis dalam design system.

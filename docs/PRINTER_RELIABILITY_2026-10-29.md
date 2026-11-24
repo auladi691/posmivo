@@ -1,4 +1,4 @@
-# Rilis printer Halmit — 29 Oktober 2026
+# Rilis printer Posmivo — 29 Oktober 2026
 
 Status: kode `b49fd64` sudah di-push ke `main` dan di-deploy ke VPS SumoPod. API, web, HTTPS serta seluruh 11 aset CSS/JavaScript halaman awal sudah diverifikasi. Pemetaan kategori live sudah tersimpan melalui akun Pemilik: empat kategori minuman ke Bar, Main Cours dan Snack ke Dapur; ketiga cetak otomatis aktif. Hasil kertas pada RPP02N dan TM-T82X belum diuji karena perangkat fisik tidak tersambung ke Mac.
 
@@ -15,9 +15,9 @@ Status: kode `b49fd64` sudah di-push ke `main` dan di-deploy ke VPS SumoPod. API
 
 - Nama menu panjang dan nominal penuh dibungkus ke baris berikutnya; tidak dipangkas agar muat dalam satu baris.
 - Awal dokumen hanya satu init. Tidak ada form feed atau cut di tengah dokumen. Format 58 mm tidak mengirim cut; format 80 mm mengirim satu cut di akhir.
-- Pengaturan awal konservatif: 58 mm = 30 karakter/baris dan 7 baris akhir; 80 mm = 42 karakter/baris dan 3 baris akhir. Penyesuaian pada tablet tersedia dalam batas 24–32 / 24–48 karakter serta 3–10 baris akhir. Ini parameter Halmit untuk diuji, bukan klaim konstanta format Moka.
+- Pengaturan awal konservatif: 58 mm = 30 karakter/baris dan 7 baris akhir; 80 mm = 42 karakter/baris dan 3 baris akhir. Penyesuaian pada tablet tersedia dalam batas 24–32 / 24–48 karakter serta 3–10 baris akhir. Ini parameter Posmivo untuk diuji, bukan klaim konstanta format Moka.
 - Bluetooth dikirim dalam potongan kecil dengan jeda, satu koneksi per dokumen, dan batas waktu koneksi/pengiriman. LAN juga memiliki batas waktu. Kedua profil pada alamat fisik yang sama masuk antrean serial.
-- Tidak menyalin source atau SDK privat Moka. Driver saat ini tetap ESC/POS Halmit. Kesamaan hasil Moka harus dinilai lewat cetak nyata pada perangkat yang sama, terutama struk panjang, huruf ganda dan jarak sobek.
+- Tidak menyalin source atau SDK privat Moka. Driver saat ini tetap ESC/POS Posmivo. Kesamaan hasil Moka harus dinilai lewat cetak nyata pada perangkat yang sama, terutama struk panjang, huruf ganda dan jarak sobek.
 
 ## Perlindungan saat koneksi terputus
 
@@ -58,7 +58,7 @@ Referensi: [Android NSD](https://developer.android.com/develop/connectivity/wifi
 3. Pemetaan kategori live dan tiga auto-print sudah diaktifkan melalui akun Pemilik. Pada tablet, pilih alamat Bluetooth Pelanggan/Bar yang sama serta printer LAN Dapur, simpan profil dan uji kertas sebelum operasional.
 4. Cetak pelanggan pendek/panjang (termasuk 50 item), Bar saja, Dapur saja, dan campuran. Pastikan akhir struk berada di kertas yang sama, harga tidak hilang, dan area lain tidak menerima menu salah.
 5. Matikan Bluetooth sebelum kirim; putus jaringan di tengah pengiriman; tutup/buka APK setelah data terkirim sebelum konfirmasi. Periksa hasil belum pasti dan konfirmasi ulang tanpa cetak otomatis ganda.
-6. Pastikan printer tidak lagi digunakan Moka secara bersamaan ketika menguji Halmit. Jadikan hasil cetak nyata dan model perangkat sebagai dasar kalibrasi.
+6. Pastikan printer tidak lagi digunakan Moka secara bersamaan ketika menguji Posmivo. Jadikan hasil cetak nyata dan model perangkat sebagai dasar kalibrasi.
 
 Tidak memuat password, PIN, token akses atau private key. QRIS dinamis dan migrasi format rekap shift tetap di luar cakupan.
 
@@ -67,9 +67,9 @@ Tidak memuat password, PIN, token akses atau private key. QRIS dinamis dan migra
 - Backup konsisten PostgreSQL, source, environment dan konfigurasi proses dibuat sebelum migrasi. Salinan backup juga disimpan di Mac di luar repository dengan izin terbatas. Environment live tidak berubah; jumlah pesanan, pembayaran, item, menu dan pengguna sebelum/sesudah rilis sama.
 - Migrasi 0018 dan 0019 berhasil diterapkan. Kedua proses PM2 online; health internal API, proxy web dan HTTPS mengembalikan 200. Endpoint cetak tanpa sesi mengembalikan 401.
 - Enam belas pekerjaan cetak historis berusia lebih dari satu jam ditahan sebagai `failed` untuk tinjauan manual, tidak dihapus. Lima belas belum pernah dikirim; satu berstatus belum pasti. Tujuh kegagalan historis lain juga ditandai belum pasti. Backup status awal tersedia sehingga operator dapat meninjau dan mengulang tujuan tertentu dengan sengaja.
-- Nginx kini menyajikan static chunks dari `/var/www/halmit-next-static/`. Aset build sebelumnya dipertahankan agar tab lama tetap dapat memuat chunk-nya. Hanya aset publik yang dibuat dapat dibaca Nginx; file environment tetap privat.
+- Nginx kini menyajikan static chunks dari `/var/www/posmivo-next-static/`. Aset build sebelumnya dipertahankan agar tab lama tetap dapat memuat chunk-nya. Hanya aset publik yang dibuat dapat dibaca Nginx; file environment tetap privat.
 - Untuk deployment berikutnya: backup dulu; ekstrak/build source dengan umask 022; gunakan dist baru; salin static assets baru ke direktori Nginx tanpa menghapus hash lama; terapkan migrasi; restart PM2 dengan NEXT_DIST_DIR build tersebut; simpan proses; uji root, health, CSS/JS dan gambar melalui HTTPS. Health API saja tidak cukup membuktikan frontend siap.
-- APK rilis berada di `~/Downloads/Halmit-POS-0.2.3.apk`. SHA-256: `b5a93cc87dc3e43136b411bed532757d195dde0c6f7f7ef155bda8b0d4723f1c`. Sertifikat release sama dengan APK sebelumnya. Driver native ini memerlukan pemasangan APK baru; perubahan web tidak otomatis memperbarui driver pada tablet.
+- APK rilis berada di `~/Downloads/Posmivo-POS-0.2.3.apk`. SHA-256: `b5a93cc87dc3e43136b411bed532757d195dde0c6f7f7ef155bda8b0d4723f1c`. Sertifikat release sama dengan APK sebelumnya. Driver native ini memerlukan pemasangan APK baru; perubahan web tidak otomatis memperbarui driver pada tablet.
 
 ### Perlindungan tiket gabungan lama
 

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-const logoPath = path.join(rootDir, 'apps/web/public/images/halmit-logo.png');
+const logoPath = path.join(rootDir, 'apps/web/public/images/posmivo-logo.png');
 const logoBase64 = fs.readFileSync(logoPath).toString('base64');
 const logoDataUri = `data:image/png;base64,${logoBase64}`;
 
@@ -14,7 +14,7 @@ const htmlContent = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Buku Panduan Operasional & Pelatihan POS - Halmit</title>
+  <title>Buku Panduan Operasional & Pelatihan POS - Posmivo</title>
   <style>
     @page {
       size: A4 portrait;
@@ -399,15 +399,15 @@ const htmlContent = `<!DOCTYPE html>
   <div class="page">
     <div class="doc-header">
       <div class="brand-wrap">
-        <img class="brand-logo" src="${logoDataUri}" alt="Halmit Logo">
+        <img class="brand-logo" src="${logoDataUri}" alt="Posmivo Logo">
         <div class="brand-title">
-          <h1>HALMIT SIGNATURE POS</h1>
+          <h1>POSMIVO SIGNATURE POS</h1>
           <p>Buku Panduan Operasional Kedai & Standard Operating Procedure (SOP)</p>
         </div>
       </div>
       <div class="doc-meta">
         <strong>DOKUMEN PELATIHAN STAF</strong>
-        <span>Versi 2.4 · Outlet Halmit Signature</span>
+        <span>Versi 2.4 · Outlet Posmivo Signature</span>
       </div>
     </div>
 
@@ -471,7 +471,7 @@ const htmlContent = `<!DOCTYPE html>
       <ol class="steps">
         <li><strong>Buka Aplikasi:</strong> Akses POS pada layar tablet. Jika layar dalam kondisi terkunci, pilih nama akun petugas Anda (contoh: <em>Kasir</em> atau <em>Aldi</em>).</li>
         <li><strong>Masukkan 4-Digit PIN:</strong> Ketikkan 4 digit PIN rahasia Anda pada numpad yang tersedia di layar.</li>
-        <li><strong>Verifikasi Outlet:</strong> Pastikan nama outlet di kiri atas bertuliskan <strong>Halmit Signature</strong>.</li>
+        <li><strong>Verifikasi Outlet:</strong> Pastikan nama outlet di kiri atas bertuliskan <strong>Posmivo Signature</strong>.</li>
         <li><strong>Masuk ke Menu Shift & Kas:</strong> Buka menu samping ➔ klik <strong>Shift & kas</strong>.</li>
         <li><strong>Buka Shift Baru:</strong> Klik tombol utama <span class="btn btn-primary">Buka shift</span>.</li>
         <li><strong>Input Modal Kas Awal:</strong> Masukkan jumlah uang tunai fisik yang ada di laci kasir (contoh: <code>100000</code> untuk Rp 100.000) pada kolom modal awal.</li>
@@ -514,7 +514,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 1 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 1 dari 6</span>
     </div>
   </div>
@@ -523,7 +523,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 2 ==================== -->
   <div class="page">
     <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>POSMIVO SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
       <span>Tugas 3 & 4: Transaksi & Checkout Kasir</span>
     </div>
 
@@ -604,7 +604,7 @@ const htmlContent = `<!DOCTYPE html>
             <td><strong>📱 QRIS (BCA / E-Wallet)</strong></td>
             <td>
               1. Pilih opsi pembayaran <strong>QRIS</strong>.<br>
-              2. Tunjukkan gambar QRIS resmi Halmit di layar kasir ke pelanggan.<br>
+              2. Tunjukkan gambar QRIS resmi Posmivo di layar kasir ke pelanggan.<br>
               3. Pelanggan scan via BCA Mobile, GoPay, OVO, ShopeePay, Dana.
             </td>
             <td><strong>WAJIB:</strong> Pastikan dana masuk berhasil terverifikasi sebelum konfirmasi pembayaran.</td>
@@ -636,7 +636,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 2 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 2 dari 6</span>
     </div>
   </div>
@@ -645,7 +645,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 3 ==================== -->
   <div class="page">
     <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>POSMIVO SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
       <span>Tugas 5, 6 & 7: Tiket Bar/Dapur, Meja & Petty Cash</span>
     </div>
 
@@ -657,7 +657,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <div class="card">
       <div class="card-title">5.1 Alur Pencetakan Tiket Otomatis</div>
-      <p style="margin: 0 0 6px; font-size: 8.5pt;">Sistem Halmit memisahkan tiket pesanan secara cerdas berdasarkan kategori menu yang diatur di Pengaturan:</p>
+      <p style="margin: 0 0 6px; font-size: 8.5pt;">Sistem Posmivo memisahkan tiket pesanan secara cerdas berdasarkan kategori menu yang diatur di Pengaturan:</p>
       <div class="grid-2">
         <div style="background: #ffffff; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line);">
           <strong>☕ Tiket Bar (Printer Bar):</strong>
@@ -731,7 +731,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 3 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 3 dari 6</span>
     </div>
   </div>
@@ -740,7 +740,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 4 ==================== -->
   <div class="page">
     <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>POSMIVO SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
       <span>Tugas 8 & 9: Manajemen Persediaan & Stok Bahan</span>
     </div>
 
@@ -758,7 +758,7 @@ const htmlContent = `<!DOCTYPE html>
           <tr>
             <th style="width: 20%;">Satuan Dasar</th>
             <th style="width: 45%;">Penggunaan Pada Bahan Baku</th>
-            <th style="width: 35%;">Contoh Bahan di Halmit</th>
+            <th style="width: 35%;">Contoh Bahan di Posmivo</th>
           </tr>
         </thead>
         <tbody>
@@ -839,7 +839,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 4 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 4 dari 6</span>
     </div>
   </div>
@@ -848,7 +848,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 5 ==================== -->
   <div class="page">
     <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>POSMIVO SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
       <span>Tugas 10 & 11: Menu, Kategori, Resep HPP & Varian</span>
     </div>
 
@@ -877,7 +877,7 @@ const htmlContent = `<!DOCTYPE html>
         <li><strong>Harga (Rp):</strong> Masukkan harga jual resmi yang akan dibayar oleh pelanggan (contoh: <code>35000</code>).</li>
         <li><strong>Kategori:</strong> Pilih kategori yang sesuai dari dropdown (misal: <em>Ice/Hot Coffee</em>).</li>
         <li><strong>Status:</strong> Pilih <strong>Aktif</strong> agar langsung bisa dipesan di kasir, atau <em>Arsip</em> jika produk sedang off-season.</li>
-        <li><strong>Foto Produk (Auto-Compress):</strong> Klik area foto ➔ pilih gambar makanan/minuman dari perangkat. Sistem Halmit secara otomatis mengompresi gambar tanpa mengurangi ketajaman, sehingga layar kasir tetap super cepat.</li>
+        <li><strong>Foto Produk (Auto-Compress):</strong> Klik area foto ➔ pilih gambar makanan/minuman dari perangkat. Sistem Posmivo secara otomatis mengompresi gambar tanpa mengurangi ketajaman, sehingga layar kasir tetap super cepat.</li>
         <li>Klik <span class="btn btn-primary">Simpan menu</span>. SKU produk dibuat otomatis oleh sistem.</li>
       </ol>
     </div>
@@ -922,7 +922,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 5 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 5 dari 6</span>
     </div>
   </div>
@@ -931,7 +931,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 6 ==================== -->
   <div class="page">
     <div class="page-header-mini">
-      <span><img class="logo-mini" src="${logoDataUri}"> <strong>HALMIT SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
+      <span><img class="logo-mini" src="${logoDataUri}"> <strong>POSMIVO SIGNATURE</strong> · Panduan Pelatihan Kasir</span>
       <span>Tugas 12, 13 & 14: Tutup Shift, Rekonsiliasi & Bantuan</span>
     </div>
 
@@ -944,7 +944,7 @@ const htmlContent = `<!DOCTYPE html>
     <div class="card">
       <div class="card-title">Apa yang Harus Dilakukan Saat Internet Kedai Mati?</div>
       <div class="success-box">
-        <strong>Aplikasi Halmit POS Dilengkapi Fitur Full Offline Mode:</strong> Operasional kasir TIDAK AKAN BERHENTI meskipun koneksi Wi-Fi kedai mati mendadak!
+        <strong>Aplikasi Posmivo POS Dilengkapi Fitur Full Offline Mode:</strong> Operasional kasir TIDAK AKAN BERHENTI meskipun koneksi Wi-Fi kedai mati mendadak!
       </div>
       <ol class="steps">
         <li>Indikator status di kanan atas akan berubah warna menjadi kuning bertuliskan <strong>"Offline (X antrean)"</strong>.</li>
@@ -1025,7 +1025,7 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- Footer Halaman 6 -->
     <div class="doc-footer">
-      <span>Halmit Signature POS · Panduan Operasional Kedai</span>
+      <span>Posmivo Signature POS · Panduan Operasional Kedai</span>
       <span>Halaman 6 dari 6</span>
     </div>
   </div>
@@ -1035,9 +1035,9 @@ const htmlContent = `<!DOCTYPE html>
 `;
 
 const htmlPath = path.join(rootDir, 'scripts/manual-book.html');
-const pdfPath = path.join(rootDir, 'MANUAL_BOOK_HALMIT_POS.pdf');
-const publicPdfPath = path.join(rootDir, 'apps/web/public/images/MANUAL_BOOK_HALMIT_POS.pdf');
-const docsPdfPath = path.join(rootDir, 'apps/web/public/docs/MANUAL_BOOK_HALMIT_POS.pdf');
+const pdfPath = path.join(rootDir, 'MANUAL_BOOK_POSMIVO_POS.pdf');
+const publicPdfPath = path.join(rootDir, 'apps/web/public/images/MANUAL_BOOK_POSMIVO_POS.pdf');
+const docsPdfPath = path.join(rootDir, 'apps/web/public/docs/MANUAL_BOOK_POSMIVO_POS.pdf');
 
 fs.writeFileSync(htmlPath, htmlContent, 'utf-8');
 console.log('HTML manual book written to:', htmlPath);

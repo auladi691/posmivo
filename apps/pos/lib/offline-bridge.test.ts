@@ -30,7 +30,7 @@ describe('native offline WebView bootstrap', () => {
       },
     };
     new Function('window', injectedBeforeLoad)(fake);
-    const result = fake.__halmitOfflineApi(
+    const result = fake.__posmivoOfflineApi(
       '/sales',
       'POST',
       { expectedTotal: 1000 },
@@ -40,7 +40,7 @@ describe('native offline WebView bootstrap', () => {
       type: 'offlineRequest',
       path: '/sales',
     });
-    fake.__halmitOfflineResult(posted.requestId, {
+    fake.__posmivoOfflineResult(posted.requestId, {
       status: 200,
       data: { id: 'saved' },
     });

@@ -62,11 +62,11 @@ const coffeeRecipes = [
       { ingredientName: 'Simple Syrup', quantity: 20, unitInRecipe: '20 ml', dbUnit: 'ml' },
     ],
   },
-  // 5. Ice Coffee Halmit
+  // 5. Ice Coffee Posmivo
   {
     category: 'COFFEE',
-    productName: 'Ice Coffee Halmit',
-    matchNames: ['Ice Coffee Halmit', 'Ice Coffe Halmit'],
+    productName: 'Ice Coffee Posmivo',
+    matchNames: ['Ice Coffee Posmivo', 'Ice Coffe Posmivo'],
     items: [
       { ingredientName: 'Gula Aren', quantity: 25, unitInRecipe: '25 ml (Brown Sugar)', dbUnit: 'g' },
       { ingredientName: 'Milk Based', quantity: 120, unitInRecipe: '120 ml', dbUnit: 'ml' },

@@ -1,4 +1,4 @@
-# Checkpoint Halmit POS — 15 November 2026
+# Checkpoint Posmivo POS — 15 November 2026
 
 Checkpoint terbaru, menggantikan status historis yang masih menyebut perubahan hanya lokal/API lama/APK 0.3.2. Permintaan terakhir pengguna: simpan sesi. Tidak menjalankan commit/push/deploy baru untuk permintaan penyimpanan ini.
 
@@ -7,14 +7,14 @@ Checkpoint terbaru, menggantikan status historis yang masih menyebut perubahan h
 - Repository: https://github.com/auladi691/coffee-shop-operating-system.git, branch main.
 - HEAD GitHub/source saat checkpoint: `5fe8b1e` (dokumentasi rilis Owner).
 - Kode API dan web live: `835598c`, direktori VPS `/home/ubuntu/releases/owner-835598c`; dist web `.next-release-835598c`.
-- Live: https://posmivo.style.dev/ . PM2: halmit-api :4000 dan halmit-web :3000.
+- Live: https://posmivo.style.dev/ . PM2: posmivo-api :4000 dan posmivo-web :3000.
 - Riwayat rilis sesi: `132d617` navigasi responsif + pergantian offline + sesi 14 jam; `37f6260` popup hasil Hubungkan offline; `835598c` pengelolaan perangkat oleh Owner dari Pengaturan. Jangan rollback ke API/web historis tanpa membaca laporan rilis.
-- SSH memakai identitas privat Halmit existing. Konfigurasi server rahasia tidak disimpan dalam checkpoint. Environment production existing dipertahankan.
+- SSH memakai identitas privat Posmivo existing. Konfigurasi server rahasia tidak disimpan dalam checkpoint. Environment production existing dipertahankan.
 
 ## APK
 
 - APK terbaru: **0.3.6 / versionCode 14**, package com.coffeeshop.pos.
-- File: `/Users/definiteuxd/Downloads/Halmit-POS-0.3.6.apk`, 98.994.324 byte.
+- File: `/Users/definiteuxd/Downloads/Posmivo-POS-0.3.6.apk`, 98.994.324 byte.
 - SHA-256: `06ab79c70e5a61450c146ebc8d286437c5ac6f890bb833db57313e0976ea089d`.
 - Sertifikat sama dengan APK 0.3.4/0.3.5; apksigner lulus. Pasang menimpa, tanpa uninstall/clear data.
 - Orientasi default/unspecified, tidak lagi dikunci landscape. Rotasi nyata mengikuti pengaturan perangkat.
@@ -50,7 +50,7 @@ Checkpoint terbaru, menggantikan status historis yang masih menyebut perubahan h
 - Sebelum checkpoint ini dibuat, sisa lokal hanya generated `apps/web/next-env.d.ts` dan `output/` bukti/log. Jangan reset/clean/menghapusnya sembarangan. Source perubahan sesi sebelumnya sudah di-commit/push/live.
 - Checkpoint ini dan penunjuk SESSION.md adalah perubahan dokumentasi lokal dari permintaan simpan sesi; belum di-commit/push.
 - Local URL yang terakhir dipakai: http://localhost:3001/ (web) dan :4000 (API). Periksa proses bila melanjutkan; jangan menganggap dev server tetap hidup antar-turn.
-- Baca AGENTS.md, design-system/design-direction dan skill relevan saat melanjutkan UI. Referensi enam gambar tersimpan di docs/references/halmit-primary-ui; hijau Halmit dan font sistem dipertahankan. Tidak menggunakan eBay Evo atau mengklaim paket Astryx terpasang.
+- Baca AGENTS.md, design-system/design-direction dan skill relevan saat melanjutkan UI. Referensi enam gambar tersimpan di docs/references/posmivo-primary-ui; hijau Posmivo dan font sistem dipertahankan. Tidak menggunakan eBay Evo atau mengklaim paket Astryx terpasang.
 - Izin rilis terakhir berlaku pada pekerjaan yang telah dirilis; jangan menganggap permintaan simpan sesi sebagai izin untuk perubahan fitur atau rilis berikutnya.
 
 ## Rujukan

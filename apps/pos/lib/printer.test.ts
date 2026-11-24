@@ -187,7 +187,7 @@ describe('dokumen ESC/POS', () => {
               order_number: 'K-ONLINE',
               created_at: '2026-11-02T12:00:00Z',
               grand_total: 10000,
-              receipt_settings: { name: 'HALMIT' },
+              receipt_settings: { name: 'POSMIVO' },
             },
             items: [
               {
@@ -222,7 +222,7 @@ describe('dokumen ESC/POS', () => {
           order_number: 'M-01',
           created_at: '2026-10-29T00:00:00Z',
           grand_total: 50000,
-          receipt_settings: { name: 'HALMIT' },
+          receipt_settings: { name: 'POSMIVO' },
         },
         items: [],
         payments: [{ method: 'cash', amount: 20000, tendered: 20000 }],
@@ -254,7 +254,7 @@ describe('dokumen ESC/POS', () => {
         order: {
           order_number: 'K-01',
           created_at: '2026-10-28T00:00:00Z',
-          receipt_settings: { name: 'HALMIT' },
+          receipt_settings: { name: 'POSMIVO' },
           subtotal: 1234567890,
           grand_total: 1234567890,
         },
@@ -291,7 +291,7 @@ describe('dokumen ESC/POS', () => {
             order_type: 'takeaway',
             subtotal: 500000,
             grand_total: 500000,
-            receipt_settings: { name: 'HALMIT', receiptFooter: 'AKHIR STRUK' },
+            receipt_settings: { name: 'POSMIVO', receiptFooter: 'AKHIR STRUK' },
           },
           items: Array.from({ length: 50 }, (_, index) => ({
             id: `item-${index}`,
@@ -413,8 +413,8 @@ describe('dokumen ESC/POS', () => {
           service_total: 0,
           tax_total: 0,
           grand_total: 100_000,
-          receipt_settings: { name: 'HALMIT', receiptFooter: 'Terima kasih.' },
-          outlet_name: 'Halmit Coffee & Resto',
+          receipt_settings: { name: 'POSMIVO', receiptFooter: 'Terima kasih.' },
+          outlet_name: 'Posmivo Coffee & Resto',
         },
         items: [
           {
@@ -456,7 +456,7 @@ describe('dokumen ESC/POS', () => {
       },
     });
     const text = String.fromCharCode(...bytes);
-    expect(text).toContain('HALMIT POS');
+    expect(text).toContain('POSMIVO POS');
     expect(text).toContain('PRINTER PELANGGAN');
     expect(text).toContain('Tes koneksi printer struk');
     expect(text).toContain('Printer siap digunakan.');
@@ -494,13 +494,13 @@ describe('dokumen ESC/POS', () => {
           guest_count: 4,
           subtotal: 50_000,
           grand_total: 50_000,
-          receipt_settings: { name: 'HALMIT' },
+          receipt_settings: { name: 'POSMIVO' },
         },
         items: [
           {
             id: 'item-1',
             quantity: 2,
-            product_name_snapshot: 'Kopi Susu Halmit',
+            product_name_snapshot: 'Kopi Susu Posmivo',
             line_total: 50_000,
             modifiers: [],
           },

@@ -1,4 +1,4 @@
-"""Generate a scoped, audited SQL transaction for the reviewed Halmit area list.
+"""Generate a scoped, audited SQL transaction for the reviewed Posmivo area list.
 
 Default output is a dry run; --apply requires an authorized actor UUID.
 Database backup and execution are separate operator steps.
@@ -15,7 +15,7 @@ parser.add_argument('--apply', action='store_true')
 args = parser.parse_args()
 if args.apply and not args.actor:
     parser.error('--apply requires --actor')
-plan = json.loads((Path(__file__).parent / 'data/halmit-ingredient-areas-2026-10-29.json').read_text())['ingredients']
+plan = json.loads((Path(__file__).parent / 'data/posmivo-ingredient-areas-2026-10-29.json').read_text())['ingredients']
 assert len({row['name'] for row in plan}) == len(plan)
 assert all(row['area'] in ('bar', 'kitchen') for row in plan)
 def literal(value):

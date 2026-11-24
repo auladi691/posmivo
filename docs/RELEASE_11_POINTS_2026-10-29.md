@@ -31,7 +31,7 @@
 
 83 tes API (termasuk 34 integrasi PostgreSQL), 104 web, 52 mobile, dan 38 contracts: total 277. Lima typecheck, build API/web produksi, serta build Android release diperiksa. Uji database menggunakan database sementara yang dibuat dan dihapus runner, bukan transaksi operasional.
 
-APK 0.2.5 / versionCode 7 memakai sertifikat release yang sama. Lokasi distribusi di Mac: `~/Downloads/Halmit-POS-0.2.5.apk`. SHA-256: `ae0666c9001e95399b9c8a809e274d15a26b2ab459e5f82dc3ebd88dfc3be506`.
+APK 0.2.5 / versionCode 7 memakai sertifikat release yang sama. Lokasi distribusi di Mac: `~/Downloads/Posmivo-POS-0.2.5.apk`. SHA-256: `ae0666c9001e95399b9c8a809e274d15a26b2ab459e5f82dc3ebd88dfc3be506`.
 
 Pemeriksaan browser lokal dan live membuktikan jenis pesanan awal tidak terpilih, notifikasi hilang, tautan template, filter area, tanggal penerimaan lama, formulir penerimaan baru, serta penghapusan Salin ID. Formulir diskon untuk tagihan Meja 4 yang sudah tersimpan dapat dibuka dengan nominal/persen tanpa mengubah transaksi operasional. Laporan tujuh hari menampilkan 23 tagihan lunas, rincian bahan menu dan pengurangan stok aktual.
 
@@ -41,7 +41,7 @@ Pemeriksaan browser lokal dan live membuktikan jenis pesanan awal tidak terpilih
 - Backup sebelum migrasi: `/home/ubuntu/backups/operations-f6ce2456/` (database, manifest, environment privat, source dan proses). Migrasi 0021 aktif; total 22 migrasi. Tidak ada reset database.
 - Jumlah data sebelum/sesudah identik: 29 pesanan, 33 pembayaran, 59 baris item, 62 bahan. Environment server dibandingkan dengan backup dan tetap identik. PM2 API/web online, HTTPS health 200, 11 aset awal 200, template Excel 200 dan ZIP valid.
 - APK 0.2.5/code 7 terpasang sebagai pembaruan pada emulator Android 35; data/sesi tetap ada. Startup menampilkan halaman live terbaru tanpa ikon notifikasi. Sertifikat release tetap sama (`9a1859f2d11ab31b9a27b2cfe81d4cf135eb87b20fe44585370573732f80b48e`). APK final juga merapikan keterangan struk per pembayaran.
-- Bukti visual tersimpan privat pada workspace proyek: `outputs/halmit-release-20261029/report-materials.png` dan `apk-025-tablet.png`. Tidak ada pembayaran percobaan dibuat di live.
+- Bukti visual tersimpan privat pada workspace proyek: `outputs/posmivo-release-20261029/report-materials.png` dan `apk-025-tablet.png`. Tidak ada pembayaran percobaan dibuat di live.
 - APK perangkat pengguna perlu dipasang sebagai pembaruan untuk kode native struk per pembayaran. Data bahan lama memerlukan pemilihan area lewat Edit; nama bahan tidak diklasifikasi otomatis dengan tebakan.
 
 

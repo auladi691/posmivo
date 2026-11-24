@@ -19,6 +19,6 @@ Pembersihan23 folder cache lama hanya dilakukan pada Mac lokal.22 folder terhapu
 
 Bukti privat snapshot/metadata ada di `/home/ubuntu/backups/pin-copy-20261114/`; hasil hash aset dan pengujian lokal pada `output/pin-release-2026-11-14/` serta `output/pin-copy-cleanup-2026-11-14/`. Folder bukti tidak dimasukkan GitHub.
 
-Rollback web tanpa database: daftarkan ulang hanya `halmit-web` memakai `HALMIT_APP_ROOT=/home/ubuntu/releases/ui-d5e1ece`, `NEXT_DIST_DIR=.next-release-d5e1ece` dan ecosystem pada release sebelumnya; cek HTTP200 sebelum `pm2 save`. Jangan menjalankan API atau migrasi sebagai bagian rollback UI.
+Rollback web tanpa database: daftarkan ulang hanya `posmivo-web` memakai `POSMIVO_APP_ROOT=/home/ubuntu/releases/ui-d5e1ece`, `NEXT_DIST_DIR=.next-release-d5e1ece` dan ecosystem pada release sebelumnya; cek HTTP200 sebelum `pm2 save`. Jangan menjalankan API atau migrasi sebagai bagian rollback UI.
 
 **Status akhir: PASS, perbaikan pesan PIN sudah live.** APK existing cukup memuat ulang tampilan baru jika masih menggunakan cache lama.

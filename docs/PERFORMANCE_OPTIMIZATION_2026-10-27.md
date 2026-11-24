@@ -7,7 +7,7 @@ Tanggal verifikasi: 27 Oktober 2026 (Asia/Jakarta).
 - Web dan API dari dalam mesin InstaBox merespons sekitar 1–4 ms.
 - URL publik InstaBox menambahkan sekitar 1–4,8 detik pada sebagian request dan pernah membutuhkan lebih dari 20 detik untuk satu bundle JavaScript.
 - Lapisan publik mengganti header cache aset menjadi `Cache-Control: no-store`, termasuk bundle Next.js yang pada origin sudah `public, max-age=31536000, immutable`.
-- Mesin `halmit-pos` masih menggunakan paket InstaBox free. Mesin memiliki auto-suspend 30 menit dan batas runtime 480 menit; jeda ketika mesin bangun tetap merupakan batas infrastruktur, bukan beban aplikasi.
+- Mesin `posmivo-pos` masih menggunakan paket InstaBox free. Mesin memiliki auto-suspend 30 menit dan batas runtime 480 menit; jeda ketika mesin bangun tetap merupakan batas infrastruktur, bukan beban aplikasi.
 
 ## Perbaikan aplikasi
 

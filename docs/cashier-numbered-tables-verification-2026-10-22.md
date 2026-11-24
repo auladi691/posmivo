@@ -41,10 +41,10 @@ Cakupan: revisi pemilih nomor dan pengaturannya, di atas [gate pratinjau pertama
 - R-28 PASS: tidak menambahkan FAQ.
 - R-32 PASS: tombol native dan Modal bersama mempertahankan fokus/keyboard; Escape diuji.
 - R-33 PASS: perubahan ditulis langsung melalui patch sumber.
-- R-34 PASS: tema terang Halmit dan komponen bersama dipertahankan.
+- R-34 PASS: tema terang Posmivo dan komponen bersama dipertahankan.
 - R-35 PASS: build/typecheck, tes schema, browser simpan/baca ulang, dan ukuran layar dicatat; batas uji dinyatakan.
 - R-36 PASS: tidak menambah klaim keamanan/performa.
-- R-37 PASS: arah Halmit dan revisi pemilik menjadi sumber keputusan.
+- R-37 PASS: arah Posmivo dan revisi pemilik menjadi sumber keputusan.
 - R-38 PASS: nomor berdasarkan jumlah yang disetujui; label tagihan aktif hanya dari API.
 - R-01 PASS: warna merek hanya menandai pilihan/tagihan, tanpa gradien baru.
 - R-04 PASS: ikon meja/orang/chevron mempertahankan petunjuk fungsi yang sama.
@@ -58,11 +58,11 @@ Cakupan: revisi pemilih nomor dan pengaturannya, di atas [gate pratinjau pertama
 - R-14 PASS: tile mewakili pilihan nomor, bukan kartu fitur dekoratif.
 - R-19 PASS: transisi/reduced motion dialog yang sudah ada dipakai kembali.
 - R-22 PASS: tidak membuat ilustrasi baru.
-- Liveliness/dials PASS: ENERGY 2 / RHYTHM 2 / MOTION 2 dari arah Halmit dipertahankan.
+- Liveliness/dials PASS: ENERGY 2 / RHYTHM 2 / MOTION 2 dari arah Posmivo dipertahankan.
 - Liveliness/fokus PASS: nomor menjadi fokus dialog; daftar pesanan tetap fokus panel kasir.
 - Liveliness/ruang PASS: lima kolom mempersingkat sepuluh pilihan menjadi dua baris di tablet; tiga kolom mempertahankan lebar target di ponsel.
 - Liveliness/aksen PASS: hijau merek hanya untuk pilihan dan tagihan aktif.
-- Liveliness/identitas PASS: warna hutan, Inter, radius, dan modal Halmit dipertahankan.
+- Liveliness/identitas PASS: warna hutan, Inter, radius, dan modal Posmivo dipertahankan.
 - Liveliness/design read PASS: revisi meneruskan design read kasir tablet dari sesi yang sama.
 - C-1 PASS: tujuan nomor besar, grid responsif, dan pengaturan jumlah dijelaskan di atas.
 - C-2 PASS: pilih satu sentuhan dan simpan pengaturan memiliki hasil yang teramati.
@@ -73,7 +73,7 @@ Cakupan: revisi pemilih nomor dan pengaturannya, di atas [gate pratinjau pertama
 - R-11 PASS: tile 8px dan dialog dari sistem yang sama.
 - R-15 PASS: Muat ulang meja dan Simpan pengaturan kedai menyatakan tindakan spesifik.
 - R-16 PASS: copy operasional tanpa jargon pemasaran.
-- R-20 PASS: pola visual tetap Halmit dan konten sesuai resto.
+- R-20 PASS: pola visual tetap Posmivo dan konten sesuai resto.
 - R-21 PASS: tema terang mengikuti arah kasir yang sudah disetujui.
 - R-29 PASS: memakai merek dan netral tanpa warna tambahan.
 - R-30 PASS: tidak menyalin produk eBay; fondasi disesuaikan untuk pemilihan meja.

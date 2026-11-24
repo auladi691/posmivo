@@ -1,4 +1,4 @@
-# Ringkasan Implementasi Apple Liquid Glass Halmit
+# Ringkasan Implementasi Apple Liquid Glass Posmivo
 
 Tanggal: 25 Oktober 2026  
 Status: selesai di branch lokal `codex/apple-liquid-glass-redesign`; belum di-commit, belum di-push, dan belum di-deploy.
@@ -17,7 +17,7 @@ Status: selesai di branch lokal `codex/apple-liquid-glass-redesign`; belum di-co
 | File                                   | Perubahan redesign                                                                                                                        |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web/app/design-tokens.css`       | Token warna semantik, system font, spacing, radius, elevation, glass, dan motion                                                          |
-| `apps/web/app/layout.tsx`              | Menghapus pemuatan font eksternal dan menetapkan ikon aplikasi dari aset Halmit                                                           |
+| `apps/web/app/layout.tsx`              | Menghapus pemuatan font eksternal dan menetapkan ikon aplikasi dari aset Posmivo                                                           |
 | `apps/web/app/styles.css`              | Lapisan sistem untuk shell, komponen, kasir, tabel, pengaturan, responsif, focus, reduced motion, reduced transparency, dan high contrast |
 | `apps/web/app/pin-login.module.css`    | Login split-screen penuh, keypad responsif, dan layout ponsel                                                                             |
 | `apps/web/app/pin-login.tsx`           | Copy login yang lebih langsung                                                                                                            |

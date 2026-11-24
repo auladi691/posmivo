@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["com.halmit.posprinter.PosPrinterModule"]
+    "modules": ["com.posmivo.posprinter.PosPrinterModule"]
   }
 }

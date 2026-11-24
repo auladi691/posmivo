@@ -5,7 +5,7 @@
     {
       "name": "Air Mineral",
       "area": "bar",
-      "reason": "Dikelola Bar: enam menu minuman aktif dan satu menu dapur (Mie Godog Halmit). Resep dapur tetap memakai stok bahan yang sama; tidak dibuat kategori gabungan.",
+      "reason": "Dikelola Bar: enam menu minuman aktif dan satu menu dapur (Mie Godog Posmivo). Resep dapur tetap memakai stok bahan yang sama; tidak dibuat kategori gabungan.",
       "recipeCategories": ["Cold Drink", "Ice/Hot Coffee", "Main Cours", "Tea"],
       "menuExamples": ["Americano", "Lemon Tea", "Lychee Freeze"]
     },
@@ -31,7 +31,7 @@
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
         "Kwetiaw Goreng Seafood",
-        "Mie Godog Halmit"
+        "Mie Godog Posmivo"
       ]
     },
     {
@@ -155,7 +155,7 @@
       "recipeCategories": ["Main Cours"],
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
-        "Mie Godog Halmit",
+        "Mie Godog Posmivo",
         "Nasi Ayam Bakar Bumbu Rujak"
       ]
     },
@@ -219,7 +219,7 @@
       "area": "bar",
       "reason": "Bahan minuman atau perlengkapannya, dipakai pada resep aktif kategori Ice/Hot Coffee, Ice/Hot Non-Coffee.",
       "recipeCategories": ["Ice/Hot Coffee", "Ice/Hot Non-Coffee"],
-      "menuExamples": ["Ice Coffee Halmit", "Susu Aren"]
+      "menuExamples": ["Ice Coffee Posmivo", "Susu Aren"]
     },
     {
       "name": "Gyoza Beku",
@@ -279,7 +279,7 @@
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
         "Kwetiaw Goreng Seafood",
-        "Mie Godog Halmit"
+        "Mie Godog Posmivo"
       ]
     },
     {
@@ -301,7 +301,7 @@
       "area": "kitchen",
       "reason": "Bahan makanan/snack atau perlengkapannya, dipakai pada resep aktif kategori Main Cours.",
       "recipeCategories": ["Main Cours"],
-      "menuExamples": ["Mie Godog Halmit"]
+      "menuExamples": ["Mie Godog Posmivo"]
     },
     {
       "name": "Minuman Yoghurt",
@@ -367,7 +367,7 @@
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
         "Kwetiaw Goreng Seafood",
-        "Mie Godog Halmit"
+        "Mie Godog Posmivo"
       ]
     },
     {
@@ -397,7 +397,7 @@
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
         "Kwetiaw Goreng Seafood",
-        "Mie Godog Halmit"
+        "Mie Godog Posmivo"
       ]
     },
     {
@@ -496,7 +496,7 @@
       "menuExamples": [
         "Kwetiaw Goreng Ayam",
         "Kwetiaw Goreng Seafood",
-        "Mie Godog Halmit"
+        "Mie Godog Posmivo"
       ]
     },
     {

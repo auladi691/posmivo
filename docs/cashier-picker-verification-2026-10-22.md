@@ -6,7 +6,7 @@ Riwayat pratinjau pertama. Dialog input bebas pada dokumen ini telah digantikan 
 
 ## Tujuan dan keputusan
 
-Kasir tablet perlu melihat item pesanan sambil tetap dapat memilih meja dan total tamu. Dua tombol 48px di bawah jenis pesanan menggantikan isian besar dalam footer. Hijau, Inter, radius 8px pada kontrol, dan dialog bersama mengikuti sistem Halmit. Ikon meja/orang membedakan fungsi, bukan dekorasi. Footer mengelompokkan keterangan pajak dengan subtotal agar tidak memakan baris terpisah. ENERGY 2 / RHYTHM 2 / MOTION 2; pembukaan dialog memakai motion dan reduced motion bersama.
+Kasir tablet perlu melihat item pesanan sambil tetap dapat memilih meja dan total tamu. Dua tombol 48px di bawah jenis pesanan menggantikan isian besar dalam footer. Hijau, Inter, radius 8px pada kontrol, dan dialog bersama mengikuti sistem Posmivo. Ikon meja/orang membedakan fungsi, bukan dekorasi. Footer mengelompokkan keterangan pajak dengan subtotal agar tidak memakan baris terpisah. ENERGY 2 / RHYTHM 2 / MOTION 2; pembukaan dialog memakai motion dan reduced motion bersama.
 
 Nomor meja tetap input bebas karena belum ada master seluruh meja. Hanya tagihan aktif dan pilihan pada sesi perangkat ditampilkan sebagai pilihan cepat. Tidak memberi label tersedia pada meja yang statusnya belum diketahui. Nama panjang diringkas pada tombol; nama lengkap tetap ada dalam dialog dan label aksesibel.
 
@@ -68,7 +68,7 @@ Cakupan laporan adalah kontrol baru, perubahan keranjang, dan catatan sesi ini, 
 - Liveliness/dials PASS: ENERGY 2 / RHYTHM 2 / MOTION 2 dinyatakan sebelum implementasi dan dipertahankan.
 - Liveliness/fokus PASS: daftar pesanan dan tombol simpan mendominasi panel; pemilih sekunder ringkas.
 - Liveliness/ruang PASS: detail dibuka saat diperlukan dan keterangan subtotal dikelompokkan.
-- Liveliness/aksen PASS: hijau Halmit menandai aksi simpan dan pilihan, tanpa warna tambahan.
+- Liveliness/aksen PASS: hijau Posmivo menandai aksi simpan dan pilihan, tanpa warna tambahan.
 - Liveliness/identitas PASS: Inter, hijau hutan, foto menu yang ada, dan radius bersama dipertahankan.
 - Liveliness/design read PASS: konteks kasir tablet dan tiga dial diumumkan sebelum edit.
 - C-1 PASS: tujuan setiap keputusan utama ditulis pada bagian Tujuan dan keputusan.
@@ -80,8 +80,8 @@ Cakupan laporan adalah kontrol baru, perubahan keranjang, dan catatan sesi ini, 
 - R-11 PASS: input/tile 8px, dialog mengikuti komponen bersama; tidak semua komponen dijadikan pill.
 - R-15 PASS: Gunakan meja dan Simpan jumlah tamu menyatakan tindakan spesifik.
 - R-16 PASS: copy menjelaskan pemilihan, total tamu, serta tagihan; tidak ada jargon pemasaran.
-- R-20 PASS: identitas Halmit dipertahankan dengan fungsi POS sebagai isi utama.
-- R-21 PASS: tema terang mengikuti arah Halmit yang disetujui untuk kasir tablet.
+- R-20 PASS: identitas Posmivo dipertahankan dengan fungsi POS sebagai isi utama.
+- R-21 PASS: tema terang mengikuti arah Posmivo yang disetujui untuk kasir tablet.
 - R-29 PASS: memakai token merek dan netral yang sudah ada.
 - R-30 PASS: mengadaptasi fondasi Evo tanpa membuat salinan produk eBay.
 - R-31 PASS: alasan layout, warna, bentuk, tipografi, dan ikon dicatat.

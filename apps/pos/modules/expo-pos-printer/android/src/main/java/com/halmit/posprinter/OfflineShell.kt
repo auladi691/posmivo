@@ -1,4 +1,4 @@
-package com.halmit.posprinter
+package com.posmivo.posprinter
 
 import android.content.Context
 import android.webkit.WebResourceResponse
@@ -12,7 +12,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 class OfflineShell(context: Context, private val origin: String) {
-  private val directory = File(context.noBackupFilesDir, "halmit-shell-${hash(origin.toByteArray()).take(16)}").apply { mkdirs() }
+  private val directory = File(context.noBackupFilesDir, "posmivo-shell-${hash(origin.toByteArray()).take(16)}").apply { mkdirs() }
   @Volatile private var manifest: JSONObject? = readManifest()
   private fun readManifest() = runCatching { JSONObject(File(directory,"current.json").readText()) }.getOrNull()
   private fun fetch(path: String): ByteArray {
@@ -48,7 +48,7 @@ class OfflineShell(context: Context, private val origin: String) {
       entries.put(path,JSONObject().put("file","$generation/$expected").put("type",asset.getString("type")))
     }
     for(path in (listOf("/","/offline")+extraPaths.filter { it.startsWith("/images/") && !it.contains("..") }).distinct()) {
-      val bytes=try { fetch(path) } catch(error:Exception) { if(path=="/" || path=="/offline" || path=="/images/halmit-logo.png") throw error else continue }
+      val bytes=try { fetch(path) } catch(error:Exception) { if(path=="/" || path=="/offline" || path=="/images/posmivo-logo.png") throw error else continue }
       if(path=="/" || path=="/offline") {
         val html=bytes.toString(Charsets.UTF_8)
         check(html.contains("<!DOCTYPE html>",true)) { "Halaman offline tidak valid." }
@@ -83,7 +83,7 @@ class OfflineShell(context: Context, private val origin: String) {
     val path=uri.path.ifEmpty { "/" }
     val entry=manifest?.optJSONObject("entries")?.optJSONObject(path)?:return null
     val file=File(directory,entry.getString("file"));if(!file.isFile) return null
-    return WebResourceResponse(entry.getString("type"),"UTF-8",200,"OK",mapOf("Cache-Control" to "no-store","X-Halmit-Offline-Shell" to "1"),file.inputStream())
+    return WebResourceResponse(entry.getString("type"),"UTF-8",200,"OK",mapOf("Cache-Control" to "no-store","X-Posmivo-Offline-Shell" to "1"),file.inputStream())
   }
   fun ready()=manifest?.optJSONObject("entries")?.has("/")==true
   companion object {

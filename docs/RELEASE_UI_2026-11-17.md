@@ -10,7 +10,7 @@ Pemilik menyetujui commit, push, dan update live. Commit aplikasi `077df3b` suda
 - Tes web: run pertama 196 lulus dan dua timeout 5 detik; pengujian ulang seluruh suite dengan maxWorkers=2 lulus 37 berkas / 198 tes. Tidak mengubah tes atau batas waktunya untuk rilis.
 - Build web lokal dan VPS PASS. Build VPS pertama belum menemukan output contracts; setelah build contracts dari source yang sama, build web berhasil. Lockfile tetap identik.
 - Canary: halaman utama, API health, API ready, dan manifest offline HTTP200; 44 hash aset cocok.
-- Live HTTPS: keempat endpoint HTTP200; 44 hash aset offline cocok. Pengalihan awal sempat kehilangan 18 aset baru pada static alias Nginx; aset ditambahkan ke /var/www/halmit-next-static tanpa menghapus aset lama, lalu pemeriksaan seluruh hash PASS. Tidak mengubah konfigurasi Nginx.
+- Live HTTPS: keempat endpoint HTTP200; 44 hash aset offline cocok. Pengalihan awal sempat kehilangan 18 aset baru pada static alias Nginx; aset ditambahkan ke /var/www/posmivo-next-static tanpa menghapus aset lama, lalu pemeriksaan seluruh hash PASS. Tidak mengubah konfigurasi Nginx.
 - PM2 web memakai /home/ubuntu/releases/ui-d3bc08f/apps/web, output .next-release-d3bc08f. API PID tetap sama tanpa restart. Canary sudah dihentikan, konfigurasi PM2 disimpan.
 - Hash seluruh baris products, categories, ingredients, recipes, recipe_items, inventory_batches, inventory_movements identik sebelum/sesudah. Struktur kolom database identik. 101 produk tetap ada; 171 aset publik tidak berkurang dan hash seluruh aset lama identik. Tidak menjalankan migration, seed, import, sinkronisasi atau penulisan database.
 
@@ -22,6 +22,6 @@ Smoke navigasi desktop ke Pesanan, Menu & resep, Persediaan, Laporan, Shift & ka
 
 ## Rollback
 
-Build sebelumnya /home/ubuntu/releases/restore-5c588d5 dan aset lama dipertahankan. Konfigurasi web rollback privat tersedia di /home/ubuntu/release-backups/ui-d3bc08f/rollback.json (environment tidak masuk Git). Untuk rollback, hentikan hanya halmit-web lalu start konfigurasi rollback tersebut dengan --only halmit-web; verifikasi readiness/HTTPS sebelum pm2 save. API/database tidak diubah. Jangan menghapus static chunks lama.
+Build sebelumnya /home/ubuntu/releases/restore-5c588d5 dan aset lama dipertahankan. Konfigurasi web rollback privat tersedia di /home/ubuntu/release-backups/ui-d3bc08f/rollback.json (environment tidak masuk Git). Untuk rollback, hentikan hanya posmivo-web lalu start konfigurasi rollback tersebut dengan --only posmivo-web; verifikasi readiness/HTTPS sebelum pm2 save. API/database tidak diubah. Jangan menghapus static chunks lama.
 
 APK tidak dibangun ulang dan tidak perlu diperbarui. Existing APK memuat web live; gunakan Muat ulang bila pembaruan tersedia. Log, screenshot operasional, snapshot data dan environment tidak di-push. Perubahan generated next-env.d.ts yang sudah ada tetap lokal.

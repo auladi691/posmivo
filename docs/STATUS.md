@@ -34,13 +34,13 @@ Lihat [checkpoint lengkap](SESSION_CHECKPOINT_2026-11-02.md) dan [urutan berikut
 
 # Mode operasional offline — checkpoint 2 November 2026
 
-Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `HALMIT_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
+Implementasi lokal, UAT emulator terisolasi, deployment server live, dan build signed APK produksi selesai: cold start tanpa server, tunai, dine-in/bawa pulang, split per pembayaran, tiga tujuan cetak, reprint, shift/kas dan replay tanpa duplikasi. Hasil dua pesanan Rp70.000, tiga pembayaran, kas akhir Rp180.000 cocok di database uji. 50 contracts/63 native/152 web/100 API sumber, TypeScript dan build lulus. Server produksi VPS (`posmivo.style.dev`) aktif dengan `POSMIVO_OFFLINE_OPERATIONS=1`, migrasi DB `0023_offline_workspaces`, dan feature flag `offline_sales=true`. APK produksi bertanda tangan resmi v0.3.0 (code 8) tersedia di Desktop dan direktori build. Data operasional live aman tanpa reset/impor. [Rincian dan langkah operasional](OFFLINE_OPERASIONAL_2026-11-01.md). Bagian berikut merupakan riwayat.
 
 # Status implementasi
 
 ## Foto default live — 1 November 2026
 
-Frontend `a496c6c` menampilkan logo Halmit bila foto kosong/rusak pada kasir, keranjang, daftar menu dan Menu terlaris. Paket hanya enam file frontend; API tetap dengan PID/hash yang sama, tanpa migrasi atau penulisan data. Fingerprint 31 tabel identik sebelum/sesudah aktivasi. Build VPS, 28 aset HTTP/hash, halaman/health/readiness dan layar PIN lulus setelah izin aset publik dikoreksi. [Rincian](MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live).
+Frontend `a496c6c` menampilkan logo Posmivo bila foto kosong/rusak pada kasir, keranjang, daftar menu dan Menu terlaris. Paket hanya enam file frontend; API tetap dengan PID/hash yang sama, tanpa migrasi atau penulisan data. Fingerprint 31 tabel identik sebelum/sesudah aktivasi. Build VPS, 28 aset HTTP/hash, halaman/health/readiness dan layar PIN lulus setelah izin aset publik dikoreksi. [Rincian](MENU_IMAGE_FALLBACK_2026-11-01.md#hasil-rilis-live).
 
 ## Rilis aktif — 1 November 2026
 
@@ -137,18 +137,18 @@ Tanggal pemeriksaan terbaru: 28 Oktober 2026 (Asia/Jakarta).
 
 ## Migrasi Penuh ke InstaBox Cloud Machine — 26 Oktober 2026
 
-- Menyelesaikan pemindahan dari Vercel (karena limit bandwidth 10 GB Vercel terlampaui) ke VM cloud **InstaBox** (`halmit-pos`, 4 vCPU, 8 GB RAM, 20 GB Disk).
+- Menyelesaikan pemindahan dari Vercel (karena limit bandwidth 10 GB Vercel terlampaui) ke VM cloud **InstaBox** (`posmivo-pos`, 4 vCPU, 8 GB RAM, 20 GB Disk).
 - **Laporan Lengkap Verifikasi Migrasi**: [MIGRATION_INSTABOX_VERIFICATION.md](MIGRATION_INSTABOX_VERIFICATION.md).
 - **Public Production HTTPS URL**: `https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech` (dipublikasikan langsung via InstaBox port publish).
 - **Database**: PostgreSQL 17 mandiri di mesin cloud dengan data lengkap (7 pengguna, 50 menu/produk dengan foto asli, 14 pesanan, 5 PIN tim operasional).
-- **Process Management**: PM2 menjalankan `halmit-api` (:4000) dan `halmit-web` (:3000).
-- **APK Update**: `~/Downloads/Halmit-POS-0.2.1-web.apk` (94 MB) kini mengarah langsung ke URL InstaBox, teruji login PIN dan membuka katalog kasir 50 menu pada tablet emulator.
+- **Process Management**: PM2 menjalankan `posmivo-api` (:4000) dan `posmivo-web` (:3000).
+- **APK Update**: `~/Downloads/Posmivo-POS-0.2.1-web.apk` (94 MB) kini mengarah langsung ke URL InstaBox, teruji login PIN dan membuka katalog kasir 50 menu pada tablet emulator.
 
 ## Rilis APK Web Shell & Tablet AVD — 26 Oktober 2026
 
-- APK signed: `~/Downloads/Halmit-POS-0.2.1-web.apk` (94 MB, package `com.coffeeshop.pos`, v0.2.1, version code 3).
+- APK signed: `~/Downloads/Posmivo-POS-0.2.1-web.apk` (94 MB, package `com.coffeeshop.pos`, v0.2.1, version code 3).
 - Desain dan alur mengikuti web production InstaBox (`https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech`) melalui WebView container native.
-- Emulator tablet baru: `Halmit_POS_Tablet_API_35` (Android 35, 10,1 inci landscape 1920x1200, 240 dpi, 4 vCPU, 3072 MB RAM, akselerasi host GPU Metal).
+- Emulator tablet baru: `Posmivo_POS_Tablet_API_35` (Android 35, 10,1 inci landscape 1920x1200, 240 dpi, 4 vCPU, 3072 MB RAM, akselerasi host GPU Metal).
 - Pengaturan dan tes printer dipindahkan ke **Pengaturan > Penghubung printer Android > Atur printer tablet ini**. Tidak ada tombol melayang pada area transaksi.
 - Generator ESC/POS, bridge native, dan alur antrean otomatis lulus unit test. Koneksi socket/Bluetooth serta hasil kertas tetap harus dikonfirmasi pada perangkat fisik.
 
@@ -158,7 +158,7 @@ Tanggal pemeriksaan terbaru: 28 Oktober 2026 (Asia/Jakarta).
 - Health check publik merespons `200` dengan `{"status":"ok","service":"pos-api"}`.
 - Production mencatat 18/18 migrasi dengan hash identik terhadap repository; hardening fungsi ledger aktif.
 - Secret server berada hanya di `.env` yang tidak dilacak Git. Secret production sudah dirotasi tanpa mencatat nilainya dan sesi lama dicabut.
-- APK rilis v0.2.1 ditandatangani sertifikat Halmit, lolos APK Signature Scheme v2, memakai logo Halmit sebagai ikon launcher, dan termuat pada emulator tablet. Popup printer baru diverifikasi pada tampilan pelanggan, staf, kategori, panduan, dan aksi simpan. SHA-256: `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`.
+- APK rilis v0.2.1 ditandatangani sertifikat Posmivo, lolos APK Signature Scheme v2, memakai logo Posmivo sebagai ikon launcher, dan termuat pada emulator tablet. Popup printer baru diverifikasi pada tampilan pelanggan, staf, kategori, panduan, dan aksi simpan. SHA-256: `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`.
 - Cetak otomatis pelanggan dan staf aktif di server. Pairing Bluetooth pelanggan, IP LAN staf, dan hasil kertas dua printer masih merupakan UAT perangkat fisik.
 
 Detail audit terbaru: [audit operasional 10 poin](ten-point-operations-audit-2026-10-25.md).

@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Halmit POS",
+    "name": "Posmivo POS",
     "slug": "coffee-shop-pos",
     "version": "0.3.6",
-    "icon": "../web/public/images/halmit-logo.png",
+    "icon": "../web/public/images/posmivo-logo.png",
     "orientation": "default",
     "scheme": "coffeeshoppos",
     "userInterfaceStyle": "light",
@@ -11,7 +11,7 @@
       "package": "com.coffeeshop.pos",
       "versionCode": 14,
       "adaptiveIcon": {
-        "foregroundImage": "../web/public/images/halmit-logo.png",
+        "foregroundImage": "../web/public/images/posmivo-logo.png",
         "backgroundColor": "#F7F5EF"
       }
     },

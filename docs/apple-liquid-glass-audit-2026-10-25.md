@@ -1,4 +1,4 @@
-# Audit Apple Liquid Glass Halmit
+# Audit Apple Liquid Glass Posmivo
 
 Tanggal: 25 Oktober 2026  
 Status: audit implementasi lokal, branch `codex/apple-liquid-glass-redesign`  
@@ -8,7 +8,7 @@ Ruang lingkup: login, ringkasan, kasir, pesanan, shift, menu, persediaan, lapora
 
 Fondasi produk sudah kuat: alur kasir nyata, data dashboard nyata, PIN, pengaturan, feedback, tabel, dan state kosong tersedia. Masalah utamanya bukan kekurangan fitur, melainkan bahasa visual yang berkembang bertahap sehingga token, radius, bobot, dan kepadatan terasa berbeda antarhalaman. Kasir juga membutuhkan pembagian tinggi yang lebih disiplin pada tablet agar daftar item pesanan tidak kalah oleh kategori, pencarian, dan footer.
 
-Redesign memilih arah Apple-inspired yang tenang, bukan menyalin antarmuka macOS. Hijau Halmit tetap menjadi identitas. Liquid Glass hanya dipakai untuk lapisan fungsional. Konten operasional tetap solid.
+Redesign memilih arah Apple-inspired yang tenang, bukan menyalin antarmuka macOS. Hijau Posmivo tetap menjadi identitas. Liquid Glass hanya dipakai untuk lapisan fungsional. Konten operasional tetap solid.
 
 ## Temuan discovery
 
@@ -90,7 +90,7 @@ Tidak ditemukan blocker visual yang menghentikan transaksi atau membuat kontrol 
 
 ## Keputusan desain
 
-- Brand: hijau hutan Halmit `#294B38`, foto kopi yang sudah ada, logo asli, bahasa Indonesia.
+- Brand: hijau hutan Posmivo `#294B38`, foto kopi yang sudah ada, logo asli, bahasa Indonesia.
 - Dial: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Font: system UI stack. Tidak ada unduhan font saat startup.
 - Material: glass 82 sampai 92 persen hanya pada lapisan fungsional, blur 22px, border transparan, fallback solid.

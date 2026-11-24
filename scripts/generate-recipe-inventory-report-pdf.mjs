@@ -10,7 +10,7 @@ const rootDir = path.resolve(__dirname, '..');
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
 
-const logoPath = path.join(rootDir, 'apps/web/public/images/halmit-logo.png');
+const logoPath = path.join(rootDir, 'apps/web/public/images/posmivo-logo.png');
 let logoDataUri = '';
 if (fs.existsSync(logoPath)) {
   const logoBase64 = fs.readFileSync(logoPath).toString('base64');
@@ -121,7 +121,7 @@ async function generateReport() {
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Laporan & Ringkasan Resep dan Persediaan Bahan Baku - Halmit POS</title>
+  <title>Laporan & Ringkasan Resep dan Persediaan Bahan Baku - Posmivo POS</title>
   <style>
     @page {
       size: A4 portrait;
@@ -391,7 +391,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>Sistem Operasional Kasir & Persediaan (POS Cloud & Server VPS)</p>
         </div>
       </div>
@@ -407,7 +407,7 @@ async function generateReport() {
         Ringkasan Eksekutif Sistem POS & Resep Menu
       </h2>
       <p style="margin: 0; font-size: 8.5pt; color: var(--ink); line-height: 1.45;">
-        Dokumen resmi ini merupakan rekapitulasi menyeluruh atas seluruh menu, resep baku (BOM / <em>Bill of Materials</em>), dan pemetaan persediaan bahan baku pada <strong>Halmit Signature Cibadak</strong>. Seluruh formulasi resep telah diinput, diverifikasi, dan <strong>100% aktif</strong> di database server produksi (<code>posmivo.style.dev</code>) serta database lokal. Sistem kasir kini otomatis memotong stok bahan baku setiap transaksi penjualan berlangsung.
+        Dokumen resmi ini merupakan rekapitulasi menyeluruh atas seluruh menu, resep baku (BOM / <em>Bill of Materials</em>), dan pemetaan persediaan bahan baku pada <strong>Posmivo Signature Cibadak</strong>. Seluruh formulasi resep telah diinput, diverifikasi, dan <strong>100% aktif</strong> di database server produksi (<code>posmivo.style.dev</code>) serta database lokal. Sistem kasir kini otomatis memotong stok bahan baku setiap transaksi penjualan berlangsung.
       </p>
     </div>
 
@@ -445,7 +445,7 @@ async function generateReport() {
           <td><strong>COFFEE</strong></td>
           <td style="text-align: center;"><strong>14 Menu</strong></td>
           <td><span class="badge badge-bar">Bar Station</span></td>
-          <td>Ice Coffee Halmit, Butterscotch Sea Salt, Americano Berry, Montblanc, Lemon Rock</td>
+          <td>Ice Coffee Posmivo, Butterscotch Sea Salt, Americano Berry, Montblanc, Lemon Rock</td>
         </tr>
         <tr>
           <td><strong>NON COFFEE</strong></td>
@@ -503,7 +503,7 @@ async function generateReport() {
     </div>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 1 dari 8</span>
     </div>
   </div>
@@ -514,7 +514,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>Manajemen Persediaan & Logistik Dapur / Bar</p>
         </div>
       </div>
@@ -733,7 +733,7 @@ async function generateReport() {
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 2 dari 8</span>
     </div>
   </div>
@@ -744,7 +744,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>Katalog Tambahan Menu Baru Sistem Kasir POS</p>
         </div>
       </div>
@@ -931,7 +931,7 @@ async function generateReport() {
     </div>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 3 dari 8</span>
     </div>
   </div>
@@ -942,7 +942,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>BOM Resep Baku — Minuman Bar (Bagian 1)</p>
         </div>
       </div>
@@ -967,7 +967,7 @@ async function generateReport() {
         <tr><td><strong>Americano Berry</strong></td><td>Rp 26.000</td><td>Juice Cranberry 120 ml, Ice Cube 100g, Espresso 36 ml</td></tr>
         <tr><td><strong>Montblanc</strong></td><td>Rp 28.000</td><td>Sunquick 25 ml, Espresso 36 ml, Transwhip Cream 30 ml, Omela UHT 10 ml, Syrup Vanilla 5 ml</td></tr>
         <tr><td><strong>Lemon Rock</strong></td><td>Rp 25.000</td><td>Espresso Double Shot 60 ml, Juice Lemon 20 ml, Simple Syrup 20 ml</td></tr>
-        <tr><td><strong>Ice Coffee Halmit</strong></td><td>Rp 25.000</td><td>Gula Aren 25 ml, Milk Based 120 ml, Espresso 36 ml</td></tr>
+        <tr><td><strong>Ice Coffee Posmivo</strong></td><td>Rp 25.000</td><td>Gula Aren 25 ml, Milk Based 120 ml, Espresso 36 ml</td></tr>
         <tr><td><strong>Spanish late</strong></td><td>Rp 25.000</td><td>Susu Kental Manis 25 ml, Omela UHT 120 ml, Espresso 36 ml</td></tr>
         <tr><td><strong>Happynuts Late</strong></td><td>Rp 28.000</td><td>Syrup Pistachio 25 ml, Omela UHT 130 ml, Espresso 36 ml, Transwhip Cream 20 ml, Kacang Pistachio 2g</td></tr>
         <tr><td><strong>Vanilla late</strong></td><td>Rp 28.000</td><td>Syrup Vanilla 25 ml, Omela UHT 120 ml, Espresso 36 ml</td></tr>
@@ -1006,7 +1006,7 @@ async function generateReport() {
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 4 dari 8</span>
     </div>
   </div>
@@ -1017,7 +1017,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>BOM Resep Baku — Minuman Bar (Bagian 2)</p>
         </div>
       </div>
@@ -1074,7 +1074,7 @@ async function generateReport() {
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 5 dari 8</span>
     </div>
   </div>
@@ -1085,7 +1085,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>BOM Resep Baku — Makanan Dapur (Main Course)</p>
         </div>
       </div>
@@ -1127,14 +1127,14 @@ async function generateReport() {
         <tr><td><strong>Kwetiau Goreng Ayam</strong></td><td>Rp 32.000</td><td>Ayam Suir 20g, Baso 20g, Kwetiau 1 pack, Telor 1 pcs, Masako 5g, Gula 2,5g, Micin 2,5g, Minyak Wijen 5ml, Kol 40g, Kecap 20g, Acar 15g</td></tr>
         <tr><td><strong>Kwetiaw Siram Ayam</strong></td><td>Rp 32.000</td><td>Kwetiau 1 pack, Telor 1 pcs, Ayam Suir 20g, Baso 20g, Maizena 10g, Kol 40g, Minyak Wijen 5ml, Masako 5g, Micin 2,5g, Gula 2,5g, Kerupuk 10g</td></tr>
         <tr><td><strong>Kwetiaw Siram Seafood</strong></td><td>Rp 35.000</td><td>Kwetiau 1 pack, Telor 1 pcs, Seafood 1 pack, Saos Tiram 5g, Maizena 10g, Kol 40g, Minyak Ikan 5ml, Masako 5g, Micin 2,5g, Gula 2,5g, Kerupuk 10g</td></tr>
-        <tr><td><strong>Mie Godog Halmit</strong></td><td>Rp 28.000</td><td>Bumbu Kuning 20g, Cabe Bakar 15g, Base NG 30ml, Baso 20g, Ayam Suir 20g, Telor 1, Saos 10ml, Kecap 15g, Ladaku 2,5g, Masako 5g, Gula 2,5g, Micin 2,5g, Kol 40g, Mie 1 pack</td></tr>
-        <tr><td><strong>Mie Goreng Halmit</strong></td><td>Rp 28.000</td><td>Mie Burung Dara 1 pack, Ayam Suir 20g, Baso 20g, Kol 40g, Masako 5g, Micin 2,5g, Gula 5g, Minyak Wijen 10ml, Telor 1, Saos 10ml, Kecap 15g, Base NG 15ml</td></tr>
+        <tr><td><strong>Mie Godog Posmivo</strong></td><td>Rp 28.000</td><td>Bumbu Kuning 20g, Cabe Bakar 15g, Base NG 30ml, Baso 20g, Ayam Suir 20g, Telor 1, Saos 10ml, Kecap 15g, Ladaku 2,5g, Masako 5g, Gula 2,5g, Micin 2,5g, Kol 40g, Mie 1 pack</td></tr>
+        <tr><td><strong>Mie Goreng Posmivo</strong></td><td>Rp 28.000</td><td>Mie Burung Dara 1 pack, Ayam Suir 20g, Baso 20g, Kol 40g, Masako 5g, Micin 2,5g, Gula 5g, Minyak Wijen 10ml, Telor 1, Saos 10ml, Kecap 15g, Base NG 15ml</td></tr>
         <tr><td><strong>Omurice Chicken Katsu</strong></td><td>Rp 35.000</td><td>Dada Slice 60g, Telor 2 pcs, Masako 2,5g, Baby Romain 10g, Timun 15g, Tepung Roti 20g, Nasi 200g</td></tr>
       </tbody>
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 6 dari 8</span>
     </div>
   </div>
@@ -1145,7 +1145,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>BOM Resep Baku — Makanan Dapur (Bagian 2)</p>
         </div>
       </div>
@@ -1217,7 +1217,7 @@ async function generateReport() {
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 7 dari 8</span>
     </div>
   </div>
@@ -1228,7 +1228,7 @@ async function generateReport() {
       <div class="brand-block">
         ${logoDataUri ? `<img class="logo-img" src="${logoDataUri}" alt="Logo">` : ''}
         <div class="brand-text">
-          <h1>Halmit Coffee & Resto</h1>
+          <h1>Posmivo Coffee & Resto</h1>
           <p>Standar Operasional Prosedur (SOP) & Lembar Pengesahan</p>
         </div>
       </div>
@@ -1263,7 +1263,7 @@ async function generateReport() {
 
     <h2>13. Pengesahan Laporan Implementasi Resep & Persediaan</h2>
     <p style="margin: 0 0 10px 0; font-size: 8pt; color: var(--muted);">
-      Dokumen ini disahkan sebagai acuan operasional resmi kedai dalam pengendalian biaya pokok penjualan (COGS), pemantauan stok real-time, dan standar mutu produk pada sistem POS Halmit:
+      Dokumen ini disahkan sebagai acuan operasional resmi kedai dalam pengendalian biaya pokok penjualan (COGS), pemantauan stok real-time, dan standar mutu produk pada sistem POS Posmivo:
     </p>
 
     <table class="sign-table">
@@ -1286,7 +1286,7 @@ async function generateReport() {
     </table>
 
     <div class="footer">
-      <span>Halmit Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
+      <span>Posmivo Signature Cibadak · Laporan Manajemen Resep & Persediaan POS</span>
       <span>Halaman 8 dari 8</span>
     </div>
   </div>
@@ -1297,12 +1297,12 @@ async function generateReport() {
 
     // 5. Tulis file HTML
     const htmlPath = path.join(rootDir, 'scripts/report-resep-persediaan.html');
-    const pdfPath = path.join(rootDir, 'REPORT_PERSEDIAAN_DAN_RESEP_HALMIT_POS.pdf');
-    const docsPdfPath = path.join(rootDir, 'docs/REPORT_PERSEDIAAN_DAN_RESEP_HALMIT_POS.pdf');
-    const publicPdfPath = path.join(rootDir, 'apps/web/public/images/REPORT_PERSEDIAAN_DAN_RESEP_HALMIT_POS.pdf');
+    const pdfPath = path.join(rootDir, 'REPORT_PERSEDIAAN_DAN_RESEP_POSMIVO_POS.pdf');
+    const docsPdfPath = path.join(rootDir, 'docs/REPORT_PERSEDIAAN_DAN_RESEP_POSMIVO_POS.pdf');
+    const publicPdfPath = path.join(rootDir, 'apps/web/public/images/REPORT_PERSEDIAAN_DAN_RESEP_POSMIVO_POS.pdf');
     const artifactPdfPath = path.join(
       process.env.HOME || '',
-      '.gemini/antigravity/brain/b77c7442-40c3-4537-94bb-b38dc4b69393/REPORT_PERSEDIAAN_DAN_RESEP_HALMIT_POS.pdf'
+      '.gemini/antigravity/brain/b77c7442-40c3-4537-94bb-b38dc4b69393/REPORT_PERSEDIAAN_DAN_RESEP_POSMIVO_POS.pdf'
     );
 
     fs.writeFileSync(htmlPath, html, 'utf-8');

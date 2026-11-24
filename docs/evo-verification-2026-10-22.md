@@ -4,7 +4,7 @@
 
 ## Hasil dan cakupan
 
-Token semantik, bentuk, kontrol, tipografi, ikon, tabel, tile produk, dialog, dan snackbar disatukan mengikuti [Halmit Design System](design-system.md). Logo, foto login, Inter, dan hijau Halmit dipertahankan. Lima ilustrasi SVG dibuat khusus untuk konteks POS, bukan mengambil aset eBay. Anti Slop during, ENERGY 2 / RHYTHM 2 / MOTION 2.
+Token semantik, bentuk, kontrol, tipografi, ikon, tabel, tile produk, dialog, dan snackbar disatukan mengikuti [Posmivo Design System](design-system.md). Logo, foto login, Inter, dan hijau Posmivo dipertahankan. Lima ilustrasi SVG dibuat khusus untuk konteks POS, bukan mengambil aset eBay. Anti Slop during, ENERGY 2 / RHYTHM 2 / MOTION 2.
 
 Typecheck, 35 tes web dalam enam file, dan build produksi Next berhasil setelah perubahan terakhir. `git diff --check` bersih. Ini verifikasi perubahan UI, bukan sertifikasi seluruh proses operasional atau transaksi produksi.
 
@@ -62,12 +62,12 @@ Status berikut berlaku untuk perubahan visual dan kontrol yang dicatat di atas. 
 - R-34 PASS: hanya tema terang yang dikirim, tidak membuat toggle tema yang belum berfungsi.
 - R-35 PASS: aplikasi dijalankan, 35 tes/typecheck/build berhasil, log dibaca, dan click-through perubahan dicatat per elemen di atas.
 - R-36 PASS: tidak menambahkan klaim keamanan, sertifikasi, atau persentase performa.
-- R-37 PASS: arahan Halmit dan permintaan adaptasi eBay menjadi dasar sebelum perubahan, dials tercatat.
+- R-37 PASS: arahan Posmivo dan permintaan adaptasi eBay menjadi dasar sebelum perubahan, dials tercatat.
 - R-38 PASS: metrik memakai data API; ilustrasi dekoratif tanpa angka atau klaim produk, bukan foto produk palsu.
 
 ### Purpose Gate
 
-- R-01 PASS: hijau hutan berasal dari Halmit; tidak menambahkan gradient/glow dekoratif.
+- R-01 PASS: hijau hutan berasal dari Posmivo; tidak menambahkan gradient/glow dekoratif.
 - R-04 PASS: ikon penerimaan, struk, rata-rata, dan biaya membedakan arti KPI; navigasi memakai ikon fungsi yang sudah ada.
 - R-06 PASS: Inter mempertahankan keterbacaan angka/input pada tablet, bukan mengganti font hanya untuk dekorasi.
 - R-07 PASS: kanvas polos menempatkan perhatian pada menu dan tagihan, tanpa grid latar.
@@ -87,8 +87,8 @@ Status berikut berlaku untuk perubahan visual dan kontrol yang dicatat di atas. 
 - Fokus PASS: login memusatkan form masuk, kasir menekankan tagihan, dashboard menekankan penerimaan dan grafik.
 - Whitespace PASS: 16px dalam kelompok dan 24px antar keputusan, bukan ruang kosong tanpa struktur.
 - Aksen PASS: hijau menandai tindakan/pilihan, status mempertahankan makna semantiknya.
-- Motif PASS: kopi, bahan, kertas hangat, dan foto kedai menghubungkan tampilan dengan Halmit.
-- Design Read PASS: POS coffee & resto untuk pemilik/kasir, fondasi Evo dengan identitas Halmit dan dials 2/2/2.
+- Motif PASS: kopi, bahan, kertas hangat, dan foto kedai menghubungkan tampilan dengan Posmivo.
+- Design Read PASS: POS coffee & resto untuk pemilik/kasir, fondasi Evo dengan identitas Posmivo dan dials 2/2/2.
 
 ### Craftsmanship dan Quality Locks
 
@@ -101,10 +101,10 @@ Status berikut berlaku untuk perubahan visual dan kontrol yang dicatat di atas. 
 - R-11 PASS: input 8px, panel 16px, tile/tagihan 24px, tombol/status pill; tidak semua objek pill.
 - R-15 PASS: CTA spesifik, termasuk Buka kasir, Simpan, Tambah bahan, dan Tampilkan semua menu.
 - R-16 PASS: copy baru menjelaskan tindakan, tanpa buzzword pemasaran.
-- R-20 PASS: hijau hutan, kertas hangat, kopi, dan konten operasional Halmit menjadi identitas.
+- R-20 PASS: hijau hutan, kertas hangat, kopi, dan konten operasional Posmivo menjadi identitas.
 - R-21 PASS: tema terang dipertahankan sesuai arahan ruang kerja clean dan tablet; tidak memaksakan dark default.
 - R-29 PASS: merek forest/sage dengan aksen kertas, warna sukses/kritis/perhatian dibatasi untuk status.
-- R-30 PASS: adaptasi Evo diminta pengguna, tetapi logo, palet, bahasa, dan komposisi POS tetap Halmit.
+- R-30 PASS: adaptasi Evo diminta pengguna, tetapi logo, palet, bahasa, dan komposisi POS tetap Posmivo.
 - R-31 PASS: setiap keputusan utama memiliki alasan satu kalimat pada panduan.
 
 ## Bukti visual

@@ -57,11 +57,11 @@ tar -xJf "$node_file" -C /usr/local --strip-components=1
 npm install --global pnpm@11.9.0 pm2@6
 
 # Application and PostgreSQL run under separate unprivileged accounts.
-if ! id halmit >/dev/null 2>&1; then
-  useradd --system --create-home --home-dir /var/lib/halmit --shell /bin/bash halmit
+if ! id posmivo >/dev/null 2>&1; then
+  useradd --system --create-home --home-dir /var/lib/posmivo --shell /bin/bash posmivo
 fi
-install -d -o halmit -g halmit -m 0750 /srv/halmit /srv/halmit/releases /srv/halmit/shared
-install -d -o postgres -g postgres -m 0700 /var/backups/halmit
+install -d -o posmivo -g posmivo -m 0750 /srv/posmivo /srv/posmivo/releases /srv/posmivo/shared
+install -d -o postgres -g postgres -m 0700 /var/backups/posmivo
 
 # Network configuration: do not expose database, API, or Next directly.
 ufw allow OpenSSH

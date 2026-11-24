@@ -38,7 +38,7 @@ describe('jembatan web ke Android', () => {
       documentMock,
       Event,
     );
-    windowMock.__halmitHandleBack(7);
+    windowMock.__posmivoHandleBack(7);
     expect(cancel).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'cancel', cancelable: true }),
     );
@@ -63,14 +63,14 @@ describe('jembatan web ke Android', () => {
       { querySelectorAll: () => [] },
       Event,
     );
-    windowMock.__halmitHandleBack(8);
+    windowMock.__posmivoHandleBack(8);
     expect(parseBridgeMessage(postMessage.mock.calls[0][0])).toEqual({
       type: 'backResult',
       requestId: 8,
       handled: true,
     });
     windowMock.dispatchEvent.mockReturnValue(true);
-    windowMock.__halmitHandleBack(9);
+    windowMock.__posmivoHandleBack(9);
     expect(parseBridgeMessage(postMessage.mock.calls[1][0])).toEqual({
       type: 'backResult',
       requestId: 9,
@@ -129,13 +129,13 @@ describe('jembatan web ke Android', () => {
     expect(
       withBaseHref(
         '<html><head lang="id"><title>x</title></head></html>',
-        'https://halmit.test',
+        'https://posmivo.test',
       ),
     ).toBe(
-      '<html><head lang="id"><base href="https://halmit.test/"><title>x</title></head></html>',
+      '<html><head lang="id"><base href="https://posmivo.test/"><title>x</title></head></html>',
     );
-    expect(withBaseHref('<p>x</p>', 'https://halmit.test')).toBe(
-      '<base href="https://halmit.test/"><p>x</p>',
+    expect(withBaseHref('<p>x</p>', 'https://posmivo.test')).toBe(
+      '<base href="https://posmivo.test/"><p>x</p>',
     );
   });
 });

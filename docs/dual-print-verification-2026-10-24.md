@@ -24,7 +24,7 @@ Browser web tidak memiliki API standar untuk memilih dua printer fisik secara ot
 
 ## Delivery Gate Anti Slop
 
-- R-1 PASS: hanya palet dan token Halmit yang sudah ada digunakan.
+- R-1 PASS: hanya palet dan token Posmivo yang sudah ada digunakan.
 - R-2 PASS: kontrol baru memakai radius dan komponen Switch/Field bersama.
 - R-3 PASS: tidak menambah gradient atau efek dekoratif.
 - R-4 PASS: tidak menambah kartun, emoji, maskot, atau ikon ilustratif.

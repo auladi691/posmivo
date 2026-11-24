@@ -1,18 +1,18 @@
-# Verifikasi identitas Halmit
+# Verifikasi identitas Posmivo
 
 14 Oktober 2026, Asia/Jakarta. Lingkup: aplikasi web lokal dan identitas kedai lokal.
 Belum commit, push, atau deploy ke Vercel. Ini bukan pengujian APK Android.
 
 ## Hasil
 
-- Nama kedai dan outlet lokal: Halmit Coffee & Resto. Kode outlet MAIN tetap.
+- Nama kedai dan outlet lokal: Posmivo Coffee & Resto. Kode outlet MAIN tetap.
 - Logo asli pemilik digunakan pada login dan navigasi. Tidak menggambar ulang logo.
 - Aksen hijau #294B38, kanvas putih hangat, Urbanist, radius kontrol 12px dan panel 18–24px.
 - Pengaturan identitas tetap sumber data; warna khusus pengguna masih didukung.
 - Alamat Cibadak dan tautan Maps tersimpan pada pengaturan. Alamat diverifikasi dari
   [lokasi yang diberikan pemilik](https://share.google/2R2ssGG001D4lqy0Z), bukan ditebak.
 - Foto kopi yang sudah ada di workspace dipertahankan. Tidak diklaim sebagai foto
-  produk/lokasi Halmit. Poster asli disimpan terpisah sebagai referensi.
+  produk/lokasi Posmivo. Poster asli disimpan terpisah sebagai referensi.
 - Pemilik dapat mengubah nama outlet tanpa mengubah ID/kode. Riwayat transaksi
   dan snapshot pengaturan struk lama tidak ditulis ulang.
 
@@ -25,7 +25,7 @@ Belum commit, push, atau deploy ke Vercel. Ini bukan pengujian APK Android.
   nama kosong 400, serta kode outlet yang tidak berubah.
 - PASS: simpan pengaturan melalui browser dengan nilai yang sama selesai; form
   nama outlet terbuka dengan nilai tersimpan dan tertutup setelah simpan.
-- PASS: navigasi memperlihatkan logo asli, nama Halmit, dan pilihan outlet Halmit.
+- PASS: navigasi memperlihatkan logo asli, nama Posmivo, dan pilihan outlet Posmivo.
 - PASS: ringkasan dan kasir tablet 834px memakai aksen hijau; lebar dokumen 834px.
 - PASS: login desktop 1440px, tablet 834px, ponsel 390px tanpa overflow horizontal.
   Ponsel menyembunyikan foto agar form langsung terlihat; desktop/tablet dua kolom.
@@ -40,9 +40,9 @@ Belum commit, push, atau deploy ke Vercel. Ini bukan pengujian APK Android.
 
 ## Bukti visual
 
-- [Login](halmit-login-preview.png)
-- [Login ponsel](halmit-login-mobile.png)
-- [Ringkasan tablet](halmit-dashboard-preview.png)
+- [Login](posmivo-login-preview.png)
+- [Login ponsel](posmivo-login-mobile.png)
+- [Ringkasan tablet](posmivo-dashboard-preview.png)
 
 ## Anti Slop delivery gate
 
@@ -65,7 +65,7 @@ logo asli, informasi singkat. Panduan lengkap: [arah desain](design-direction.md
 - PASS R-34: tetap satu light theme; tidak menambah toggle tema kosong.
 - PASS R-35: build, tes, dan click-through perubahan dicatat pada bagian pemeriksaan.
 - PASS R-36: tidak menambah klaim keamanan, performa, atau kepatuhan.
-- PASS R-37: arah Halmit disetujui pengguna sebelum implementasi; referensi bakery hanya untuk kerapian layout.
+- PASS R-37: arah Posmivo disetujui pengguna sebelum implementasi; referensi bakery hanya untuk kerapian layout.
 - PASS R-38: alamat bersumber Maps pemilik; tidak menambahkan jam buka/nomor telepon yang tidak diketahui.
 - PASS R-01: aksen hijau solid untuk aksi/seleksi; tidak menambah glow/gradien dekoratif.
 - PASS R-04: ikon yang dipertahankan bermakna fungsi kasir, metrik, navigasi, dan visibilitas sandi.
@@ -90,12 +90,12 @@ logo asli, informasi singkat. Panduan lengkap: [arah desain](design-direction.md
 - PASS C-2: tidak menambahkan kontrol mati; penyimpanan pengaturan/nama outlet dibuktikan.
 - PASS C-3: tidak menambah section promosi; login tetap identitas, form, dan bantuan.
 - PASS C-4: breakpoint dan keyboard perubahan diuji sesuai ruang lingkup di atas.
-- PASS C-5: tidak membuat klaim foto asli Halmit atau angka pertumbuhan buatan.
+- PASS C-5: tidak membuat klaim foto asli Posmivo atau angka pertumbuhan buatan.
 - PASS R-05: komposisi mengikuti kerja POS, bukan template landing page.
 - PASS R-11: radius kontrol 12px berbeda dari panel 18–24px dan pill status.
 - PASS R-15: CTA spesifik: Masuk, Ubah nama, Simpan nama outlet, Simpan pengaturan kedai.
 - PASS R-16: tidak menambahkan jargon pemasaran.
-- PASS R-20: palet mengikuti poster Halmit dan logo pemilik; tidak menyamakan merek dengan bakery biru.
+- PASS R-20: palet mengikuti poster Posmivo dan logo pemilik; tidak menyamakan merek dengan bakery biru.
 - PASS R-21: light theme dipertahankan sesuai kebutuhan POS dan arahan pengguna.
 - PASS R-29: palet dibatasi hijau hutan, putih hangat, charcoal; warna status didokumentasikan terpisah.
 - PASS R-30: memakai referensi pengguna sebagai arah kerapian, bukan menyalin merek produk lain.
@@ -106,4 +106,4 @@ logo asli, informasi singkat. Panduan lengkap: [arah desain](design-direction.md
 Belum menguji tablet fisik, Caps Lock fisik, aplikasi Android native, atau deployment.
 Tidak menguji ulang semua transaksi/fitur lama hanya karena warna komponen bersama berubah.
 Penilaian akhir kesesuaian visual tetap oleh pemilik. Foto yang benar-benar berasal
-dari Halmit dapat menggantikan foto workspace setelah tersedia aset yang disetujui.
+dari Posmivo dapat menggantikan foto workspace setelah tersedia aset yang disetujui.

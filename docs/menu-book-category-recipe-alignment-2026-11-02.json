@@ -244,7 +244,7 @@
     {
       "id": "4490b046-e189-4e00-9ca9-807b249bbaf5",
       "productId": "d1f69fb1-de6c-421d-bd2a-9f2adcd6ebca",
-      "productName": "Kopi Halmit (Gula Aren) - Hot",
+      "productName": "Kopi Posmivo (Gula Aren) - Hot",
       "version": 1,
       "yieldQuantity": 1.0,
       "items": [
@@ -266,7 +266,7 @@
     {
       "id": "38af7866-f1c6-4e34-b34b-14655f3fbcc8",
       "productId": "d78e7169-da20-4951-8674-54f7b594b2a6",
-      "productName": "Kopi Halmit (Gula Aren) - Ice",
+      "productName": "Kopi Posmivo (Gula Aren) - Ice",
       "version": 2,
       "yieldQuantity": 1.0,
       "items": [
@@ -321,7 +321,7 @@
       "icePerServingGrams": 100
     },
     {
-      "baseName": "Kopi Halmit (Gula Aren)",
+      "baseName": "Kopi Posmivo (Gula Aren)",
       "hotId": "d1f69fb1-de6c-421d-bd2a-9f2adcd6ebca",
       "iceId": "d78e7169-da20-4951-8674-54f7b594b2a6",
       "iceIngredientId": "f312295c-d93a-4b48-aabd-49935018f82c",

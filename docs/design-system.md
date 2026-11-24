@@ -1,8 +1,8 @@
-# Halmit Design System
+# Posmivo Design System
 
 Status: fondasi resmi 12 November 2026. Menggantikan acuan sebelumnya; penyesuaian halaman lama di bawah tetap berlaku sampai tahap modernisasi halaman tersebut selesai.
 
-Identitas: Minimal Premium POS. Permukaan netral bertingkat tone, satu aksen hijau Halmit, font sistem, elevasi halus, komponen membulat, ramah sentuh, dan bahasa Indonesia yang ringkas.
+Identitas: Minimal Premium POS. Permukaan netral bertingkat tone, satu aksen hijau Posmivo, font sistem, elevasi halus, komponen membulat, ramah sentuh, dan bahasa Indonesia yang ringkas.
 
 Anti Slop mode during (keputusan pemilik 12 November 2026), dial ENERGY 1 / RHYTHM 2 / MOTION 1. Motif identitas: sumur foto `#F2F4F1` pada kartu menu, kontrol pil netral berjarak rapi, dan tanpa titik dekoratif di depan judul kartu atau seksi.
 
@@ -13,7 +13,7 @@ Dokumen ini menjadi acuan komponen dan token. [Arah desain](design-direction.md)
 | Peran | Acuan | Cara dipakai |
 | --- | --- | --- |
 | Fondasi UX | Apple Human Interface Guidelines | Hierarki, adaptivitas, target sentuh 44px, fokus, kontras, reduced motion dan transparency |
-| Design system UI utama | [Astryx](https://astryx.atmeta.com/) | Nama token semantik, skala bentuk, elevasi, jarak, motion, dan anatomi komponen. Paket Astryx tidak dipasang; komponen dibangun sendiri dengan CSS Halmit agar elemen native, tes, bridge Android, dan cache offline aman |
+| Design system UI utama | [Astryx](https://astryx.atmeta.com/) | Nama token semantik, skala bentuk, elevasi, jarak, motion, dan anatomi komponen. Paket Astryx tidak dipasang; komponen dibangun sendiri dengan CSS Posmivo agar elemen native, tes, bridge Android, dan cache offline aman |
 | Ikon | [Lucide](https://lucide.dev/) (`lucide-react`) | Ikon fungsional saja |
 | Grafik | [Recharts](https://recharts.org/) | Grafik Ringkasan dan Laporan, dimuat dinamis |
 | Motion | [Motion](https://motion.dev/) (`motion/react`) | Perpindahan lapisan, dengan `MotionConfig reducedMotion="user"` |
@@ -30,7 +30,7 @@ Tidak ada acuan sekunder lain. Referensi tampilan POS pemilik 11 November 2026 d
 
 ## Aturan pemakaian pustaka
 
-- Astryx: nama token di `design-tokens.css` (`--color-accent`, `--color-background-card`, `--color-success-muted`, dan sejenisnya) adalah alias ke nilai Halmit. Komponen ditulis memakai alias ini. Tidak memasang `@astryxdesign/*`, `reset.css`, atau StyleX.
+- Astryx: nama token di `design-tokens.css` (`--color-accent`, `--color-background-card`, `--color-success-muted`, dan sejenisnya) adalah alias ke nilai Posmivo. Komponen ditulis memakai alias ini. Tidak memasang `@astryxdesign/*`, `reset.css`, atau StyleX.
 - Lucide: ukuran 20px, garis 1,75. Setiap ikon mendampingi label atau memiliki `aria-label`; ikon dekoratif tanpa fungsi tidak dipakai (alasan tertulis untuk R-04 Anti Slop). Impor per ikon.
 - Recharts: hanya di Ringkasan dan Laporan melalui import dinamis. Satu garis aksen, area gradien 12% ke 0%, grid tipis. Kontrol keyboard dan output nilai yang sudah ada tetap dipertahankan.
 - Motion: hover dan tekan memakai CSS transition. Motion untuk drawer, sheet, toast, dan masuk/keluar item keranjang. Durasi 120 sampai 240ms. Animasi tidak mengatur kapan `<dialog>` terbuka atau tertutup.
@@ -63,7 +63,7 @@ Warna merek dari Pengaturan tetap mengalir melalui `brandTheme`. Nilai aksi yang
 
 ## Tipografi
 
-Stack font sistem digunakan agar antarmuka terasa native dan memuat tanpa unduhan font. macOS dan iPadOS memakai San Francisco melalui `-apple-system`; Windows memakai Segoe UI; Android memakai Roboto. Halmit tidak menyematkan atau mendistribusikan font milik Apple.
+Stack font sistem digunakan agar antarmuka terasa native dan memuat tanpa unduhan font. macOS dan iPadOS memakai San Francisco melalui `-apple-system`; Windows memakai Segoe UI; Android memakai Roboto. Posmivo tidak menyematkan atau mendistribusikan font milik Apple.
 
 | Gaya          | Ukuran            | Bobot | Pemakaian                            |
 | ------------- | ----------------- | ----- | ------------------------------------ |
@@ -115,11 +115,11 @@ Bidang dipisahkan oleh tone, bukan garis. Kartu tanpa bayangan atau `--shadow-ca
 ## Grid ringkasan kedai
 
 - Filter periode berada di samping tombol grafik dan ekspor CSV, dengan pemicu `DateRangePicker` tunggal (preset Hari ini / 7 hari / 30 hari serta rentang khusus hingga 90 hari) dan chip pembanding di sebelahnya.
-- Grafik selalu tersedia secara default dan dapat disembunyikan sementara melalui switch `Tampilkan grafik` sesuai [06Ringkasan.webp](references/halmit-primary-ui/06Ringkasan.webp). Panel kosong menjelaskan belum adanya penjualan sesuai data. Metrik Penjualan / Tagihan / Laba dipilih melalui combobox grafik. Ketuk atau keyboard menampilkan tanggal, titik sorot, dan nilai asli; rincian harian tetap tersedia sebagai tabel rata kanan.
+- Grafik selalu tersedia secara default dan dapat disembunyikan sementara melalui switch `Tampilkan grafik` sesuai [06Ringkasan.webp](references/posmivo-primary-ui/06Ringkasan.webp). Panel kosong menjelaskan belum adanya penjualan sesuai data. Metrik Penjualan / Tagihan / Laba dipilih melalui combobox grafik. Ketuk atau keyboard menampilkan tanggal, titik sorot, dan nilai asli; rincian harian tetap tersedia sebagai tabel rata kanan.
 - Desktop dan tablet landscape di atas 900px memakai grafik di kiri dan menu terlaris di kanan, diikuti aktivitas dan kondisi kedai. Pada 900px ke bawah, urutan visual memprioritaskan kondisi kedai, grafik, aktivitas, lalu menu terlaris. Setiap panel memakai grid area tersendiri. KPI empat kolom berubah menjadi dua kolom pada ukuran ini.
-- KPI tetap memakai SummaryCard, kini radius 16px tanpa bayangan. Semua ikon metrik memakai satu identitas: well bulat `--primary-soft` dengan garis `--primary-deep`, karena hanya ada satu aksen. Status naik/turun tetap hijau/merah dan disertai teks/panah. Grafik memakai `--primary` untuk kurva dan `--color-border-subtle` untuk grid; tidak ada warna grafik lokal lagi. Aksi utama tetap hijau Halmit.
+- KPI tetap memakai SummaryCard, kini radius 16px tanpa bayangan. Semua ikon metrik memakai satu identitas: well bulat `--primary-soft` dengan garis `--primary-deep`, karena hanya ada satu aksen. Status naik/turun tetap hijau/merah dan disertai teks/panah. Grafik memakai `--primary` untuk kurva dan `--color-border-subtle` untuk grid; tidak ada warna grafik lokal lagi. Aksi utama tetap hijau Posmivo.
 - Jarak judul–deskripsi panel 4px; keduanya dalam satu kelompok agar tinggi kontrol kanan tidak menambah jarak. Keterangan Hari ini belum lengkap tidak ditampilkan. Jarak antarpanel 24px, panel solid, radius 24px (`--radius-panel`) tanpa bayangan, tanpa titik dekoratif di kiri judul kartu atau seksi. Pada tablet landscape sempit, growth dan pembanding ditumpuk seragam. Aktivitas maksimal lima baris dengan ikon jenis pesanan, meja/pelanggan/waktu, status dan total. Setiap aktivitas membuka dialog rincian pesanan, bukan tab struk. Menu terlaris hanya tiga teratas, dengan peringkat, foto, kategori dan jumlah porsi; tanpa progress bar dan tanpa input pencarian internal kartu.
-- Kondisi kedai mengikuti data aktual. Shift lama/belum dibuka, stok menipis dan menu belum siap tidak boleh diberi label semua sistem siap. Tiga bagian memakai ikon, judul, tindakan dan deskripsi yang seragam; dot hanya pada label Perlu perhatian, dengan pulse halus yang dinonaktifkan saat reduced motion. Pil status shift (`ShiftStatusPill`) tetap tampil ringkas di top bar sesuai [06Ringkasan.webp](references/halmit-primary-ui/06Ringkasan.webp), sementara rincian shift dan aksi kas tetap berada di panel kondisi kedai. Jangan membuat progress stok buatan dari data yang hanya menyatakan ada/tidaknya peringatan. Ikon tiga bagian memakai Lucide `Clock`, `Boxes`, dan `ClipboardList` (`stroke-width` 1.75).
+- Kondisi kedai mengikuti data aktual. Shift lama/belum dibuka, stok menipis dan menu belum siap tidak boleh diberi label semua sistem siap. Tiga bagian memakai ikon, judul, tindakan dan deskripsi yang seragam; dot hanya pada label Perlu perhatian, dengan pulse halus yang dinonaktifkan saat reduced motion. Pil status shift (`ShiftStatusPill`) tetap tampil ringkas di top bar sesuai [06Ringkasan.webp](references/posmivo-primary-ui/06Ringkasan.webp), sementara rincian shift dan aksi kas tetap berada di panel kondisi kedai. Jangan membuat progress stok buatan dari data yang hanya menyatakan ada/tidaknya peringatan. Ikon tiga bagian memakai Lucide `Clock`, `Boxes`, dan `ClipboardList` (`stroke-width` 1.75).
 
 Implementasi dan bukti tablet: [Ringkasan sesuai referensi 30 Oktober](SUMMARY_REFERENCE_2026-10-30.md).
 
@@ -153,7 +153,7 @@ Penyesuaian lokal 30 Oktober: Daftar menu dan Tagihan aktif memakai pemilih tamp
 - QRIS statis tidak mengklaim nominal otomatis. Layar menampilkan nominal yang perlu dibayar dan meminta konfirmasi dana masuk. EDC meminta konfirmasi hasil mesin. Nomor referensi keduanya opsional.
 - Tombol pencatatan berada setelah seluruh konfirmasi, tidak mengambang di atas isian. Dialog dapat bergulir pada tablet pendek tanpa menutupi nominal, kode QR, atau checkbox.
 - Setiap alokasi disimpan sebagai baris pembayaran terpisah dengan snapshot nama penyedia. Laporan menjumlah nilai alokasi, sementara jumlah pesanan dan omzet tetap dihitung sekali per pesanan. Struk menampilkan semua alokasi.
-- Warna, input 48px, target sentuh 44px, radius, notice, fokus, dan keadaan disabled mengikuti komponen bersama. Tidak ada warna khusus bank atau logo dekoratif yang mengalahkan identitas Halmit.
+- Warna, input 48px, target sentuh 44px, radius, notice, fokus, dan keadaan disabled mengikuti komponen bersama. Tidak ada warna khusus bank atau logo dekoratif yang mengalahkan identitas Posmivo.
 - Bukti lokal dan batas pengujian: [verifikasi pembayaran prioritas 2](payment-priority-2-verification-2026-10-24.md).
 
 ## Cetak dua tujuan
@@ -175,9 +175,9 @@ Penyesuaian lokal 30 Oktober: Daftar menu dan Tagihan aktif memakai pemilih tamp
 - Konfirmasi tindakan berisiko: judul, konsekuensi, Batal, dan label tindakan spesifik. Saat proses berjalan, aksi ganda ditahan.
 - Pembayaran: hasil berhasil tetap memiliki nomor pesanan dan akses struk. Hasil belum pasti meminta pemeriksaan daftar pesanan sebelum menerima pembayaran lagi. Idempotency dan aturan backend tetap berlaku.
 
-## Ilustrasi Halmit
+## Ilustrasi Posmivo
 
-Ilustrasi Modern Soft 3D milik Halmit (`public/images/illustrations`) dan SVG di `ui-illustration.tsx` hanya dipakai untuk keadaan kosong, gagal, offline, dan konfirmasi yang terkait fitur nyata. Tidak memakai ilustrasi orang, angka statistik, teks di dalam gambar, atau klaim produk.
+Ilustrasi Modern Soft 3D milik Posmivo (`public/images/illustrations`) dan SVG di `ui-illustration.tsx` hanya dipakai untuk keadaan kosong, gagal, offline, dan konfirmasi yang terkait fitur nyata. Tidak memakai ilustrasi orang, angka statistik, teks di dalam gambar, atau klaim produk.
 
 | Varian      | Objek                          | Konteks                                       |
 | ----------- | ------------------------------ | --------------------------------------------- |
@@ -197,7 +197,7 @@ Untuk kebutuhan berikutnya, pilih varian terdekat dari komponen ini. Penambahan 
 
 ### Login PIN, 23 Oktober 2026
 
-Referensi terakhir pemilik memakai dua kolom: sambutan dan foto dalam panel hijau Halmit di kiri, logo asli serta akses pada bidang putih kanan. Ini menggantikan foto penuh sebelumnya. Tidak menyalin bingkai perangkat, carousel, warna merah atau identitas restoran pada referensi. Dial sistem tetap ENERGY 1 / RHYTHM 2 / MOTION 1.
+Referensi terakhir pemilik memakai dua kolom: sambutan dan foto dalam panel hijau Posmivo di kiri, logo asli serta akses pada bidang putih kanan. Ini menggantikan foto penuh sebelumnya. Tidak menyalin bingkai perangkat, carousel, warna merah atau identitas restoran pada referensi. Dial sistem tetap ENERGY 1 / RHYTHM 2 / MOTION 1.
 
 Keypad 3 kolom memakai tombol bulat 64–76px, gap vertikal 10–12px dan horizontal 16–20px. Enam indikator tersamarkan menunjukkan progres; angka keenam memproses login tanpa memilih nama. Hapus satu/semua, keyboard fisik, feedback sedang masuk, error, dan hitung mundur tersedia. Panel/foto tidak bergerak. Tidak ada shadow atau blur dekoratif. Teks sambutan putih pada hijau solid; foto terpisah dari teks.
 

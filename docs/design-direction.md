@@ -1,6 +1,6 @@
 # Arah desain antarmuka
 
-Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 12 November 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi ada di [Halmit Design System](design-system.md). Acuan resmi: Apple Human Interface Guidelines untuk UX, Astryx sebagai design system UI utama (token dan pola, komponen dibangun sendiri), Lucide untuk ikon, Recharts untuk grafik, Motion untuk transisi, dan Anti Slop sebagai standar kualitas. Identitas Halmit tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
+Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 12 November 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi ada di [Posmivo Design System](design-system.md). Acuan resmi: Apple Human Interface Guidelines untuk UX, Astryx sebagai design system UI utama (token dan pola, komponen dibangun sendiri), Lucide untuk ikon, Recharts untuk grafik, Motion untuk transisi, dan Anti Slop sebagai standar kualitas. Identitas Posmivo tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
 
 ## Modernisasi 11 November 2026
 
@@ -12,24 +12,24 @@ Keputusan pemilik setelah analisis referensi POS minimal premium:
 - Kartu menu memakai tag kategori berwarna dari palet `--tag-1` sampai `--tag-5`.
 - CTA Bayar menjadi bar penuh lebar yang menempel di bawah panel keranjang.
 - Top bar: tombol menu bulat, judul halaman dengan nama outlet, pill tanggal dan jam (jam perangkat, hanya tampilan), pill status koneksi, dan pill akun. Tidak menambah Open/Close Order atau info shift.
-- Fitur, data, nama menu, dan alur dari referensi tidak disalin. Hijau Halmit tetap menjadi satu-satunya aksen.
+- Fitur, data, nama menu, dan alur dari referensi tidak disalin. Hijau Posmivo tetap menjadi satu-satunya aksen.
 
 Sumber arah ini adalah referensi POS yang diberikan pemilik produk pada 10 Oktober 2026. Referensi dipakai sebagai arah visual, bukan untuk disalin sebagai produk bakery.
 
-Mulai 12 November 2026, acuan visual resmi modernisasi lapisan presentasi adalah 6 mockup yang diberikan pemilik dan tersimpan di `docs/references/halmit-primary-ui/` (01Kasir, 02Kasir, 03Side Menu, 04BillQueue, 05Oreder-History, 06Ringkasan). Pemetaan tiap mockup ke tahap pengerjaan, aturan pemakaian, dan larangannya tercantum pada bagian “Sumber Referensi Visual” di [rencana modernisasi UI](UI_MODERNIZATION_PLAN_2026-11.md).
+Mulai 12 November 2026, acuan visual resmi modernisasi lapisan presentasi adalah 6 mockup yang diberikan pemilik dan tersimpan di `docs/references/posmivo-primary-ui/` (01Kasir, 02Kasir, 03Side Menu, 04BillQueue, 05Oreder-History, 06Ringkasan). Pemetaan tiap mockup ke tahap pengerjaan, aturan pemakaian, dan larangannya tercantum pada bagian “Sumber Referensi Visual” di [rencana modernisasi UI](UI_MODERNIZATION_PLAN_2026-11.md).
 
-Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Halmit, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Halmit yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Sudah dirilis dari kode aplikasi 9c05d14f: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
+Penyesuaian Ringkasan 30 Oktober 2026 mengikuti rancangan terbaru pemilik: pilihan periode dan metrik terlihat langsung, KPI dengan ikon berwarna lembut, grafik biru yang dapat disentuh, aktivitas maksimal lima baris yang membuka popup detail, serta foto dan jumlah porsi pada tiga menu terlaris. Aksi utama tetap hijau Posmivo, font sistem dan panel data solid tetap dipertahankan. Tidak menyalin angka, status siap, menu titik tiga tanpa aksi, atau progress stok yang tidak didukung data. Ini merupakan adaptasi Posmivo yang terinspirasi HIG, bukan klaim seluruh layar setara komponen native Apple. Sudah dirilis dari kode aplikasi 9c05d14f: [rincian dan bukti](SUMMARY_REFERENCE_2026-10-30.md).
 
 ## Karakter
 
-Revisi terakhir 25 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Halmit, font sistem, dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
+Revisi terakhir 25 Oktober 2026: login mengikuti referensi dua kolom terbaru, sambutan dan foto kopi dalam panel hijau di kiri, logo serta keypad bulat pada bidang putih kanan. Ini menggantikan referensi foto penuh sebelumnya. Foto kopi, logo Posmivo, font sistem, dan palet hutan dipertahankan. PIN enam digit mengenali akun otomatis; email/kata sandi tetap tersedia. Ponsel mengutamakan akses satu kolom. Rincian dan bukti ada di [verifikasi login dua kolom](login-split-verification-2026-10-23.md).
 
 Penyempurnaan 13 Oktober: dashboard tetap minimalis. Kartu cukup memuat angka,
 perubahan, dan nilai pembanding; penjelasan berulang tidak ditampilkan di setiap
 kartu. Grafik berdampingan dengan kondisi operasional saat ini, lalu menu terlaris
 dan pesanan terbaru. Rincian harian dibuka melalui disclosure. Login memakai foto
 espresso di kiri dan form terpusat di kanan, dengan kontrol tampil/sembunyikan
-kata sandi. Revisi Halmit mengganti identitas, warna utama, dan memakai foto kopi terbaru yang sudah ada di workspace. Foto itu bukan bukti lokasi atau produk Halmit. Poster asli pemilik disimpan terpisah sebagai referensi; tidak ada foto menu yang direkayasa ulang.
+kata sandi. Revisi Posmivo mengganti identitas, warna utama, dan memakai foto kopi terbaru yang sudah ada di workspace. Foto itu bukan bukti lokasi atau produk Posmivo. Poster asli pemilik disimpan terpisah sebagai referensi; tidak ada foto menu yang direkayasa ulang.
 
 Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): grafik pernah berdampingan dengan produk terlaris, growth kosong memakai N/A, dan login memakai ilustrasi cangkir SVG. Acuan saat ini adalah grafik dengan kondisi kedai, label "Belum terukur", serta foto kopi terbaru pada login. CSS ringkasan tetap diisolasi dalam `dashboard.module.css` agar aturan kartu halaman lain tidak menimpanya. Pada ponsel, panel foto disembunyikan agar form langsung terlihat.
 
@@ -41,7 +41,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 
 ## Sistem visual
 
-- Hijau hutan `#294B38` adalah aksi utama dan fokus aktif. Warna ini adalah interpretasi arah poster Halmit, bukan klaim kode warna resmi merek.
+- Hijau hutan `#294B38` adalah aksi utama dan fokus aktif. Warna ini adalah interpretasi arah poster Posmivo, bukan klaim kode warna resmi merek.
 - Hijau `#1C8370` menyatakan kondisi berhasil atau aman.
 - Koral `#FC4A4A` menyatakan tindakan berisiko atau masalah yang perlu perhatian.
 - Kanvas abu netral dingin `#F5F6F4` dan panel putih memisahkan area kerja. Teks utama `#1F2420`, teks sekunder `#616862`.
@@ -58,7 +58,7 @@ Riwayat revisi awal 13 Oktober 2026 (sudah digantikan penyempurnaan di atas): gr
 - Radius 8px untuk detail rapat, 12px untuk kontrol, 18px untuk kartu ringkas, 22px untuk panel dan tagihan, serta 28px untuk foto login. Sejak 11 November 2026 semua kontrol satu baris berbentuk pill (keputusan pemilik); nilai radius terbaru ada di design system. Tombol ikon berbentuk lingkaran.
 - Ruang antarblok dibuat lebih lapang pada desktop untuk memisahkan keputusan, lalu dirapatkan secara terukur di ponsel agar konten tidak terasa sesak atau terlalu tinggi.
 - Tidak ada animasi berulang. Token motion 120ms untuk tombol, 180ms untuk sakelar/chevron/dropdown, dan 240ms untuk masuknya drawer/dialog. Penutupan tetap langsung agar pengembalian fokus tidak tertunda. Reduced motion mematikan animasi termasuk backdrop dan perpindahan tombol saat ditekan. Reduced transparency mengganti semua kaca dengan putih solid. Kartu KPI tetap diam karena bukan kontrol interaktif.
-- Logo memakai gambar asli dengan object-fit contain, bingkai putih tanpa garis berwarna: 88px pada navigasi/pratinjau, 104px pada login. Header navigasi menaruh nama di bawah logo agar tidak berdesakan dengan tombol tutup. Hanya gambar Halmit bawaan mendapat clipping tepi kiri untuk menyembunyikan garis screenshot; logo kustom tidak dipotong.
+- Logo memakai gambar asli dengan object-fit contain, bingkai putih tanpa garis berwarna: 88px pada navigasi/pratinjau, 104px pada login. Header navigasi menaruh nama di bawah logo agar tidak berdesakan dengan tombol tutup. Hanya gambar Posmivo bawaan mendapat clipping tepi kiri untuk menyembunyikan garis screenshot; logo kustom tidak dipotong.
 
 ## Responsif dan aksesibilitas
 
@@ -76,7 +76,7 @@ Nilai berikut mengikuti `apps/web/app/design-tokens.css`. Rincian penggunaan ber
 | Bobot            | 400 untuk body, 600 untuk aksi, 650 untuk judul dan angka utama           |
 | Permukaan        | Kanvas `#F5F6F4`, kartu `#FFFFFF`, garis `#DFE3DE`                        |
 | Teks             | Utama `#1F2420`, sekunder `#616862`                                       |
-| Identitas Halmit | Aksi `#294B38`, latar aktif `#EDF3EF`, batas terpilih `#B3C2B7`           |
+| Identitas Posmivo | Aksi `#294B38`, latar aktif `#EDF3EF`, batas terpilih `#B3C2B7`           |
 | Hijau            | Referensi `#1C8370`, teks status `#126652`, latar `#EDF9F5`               |
 | Merah            | Referensi `#FC4A4A`, teks status `#AF3030`, latar `#FFF2F2`               |
 | Radius token     | Thumb 12px / kartu 16px / panel 24px / pill untuk semua kontrol satu baris |
@@ -106,7 +106,7 @@ Jarak mengikuti basis 8px dengan langkah 4/12px untuk detail rapat. Kelompok pan
 - Ponsel mendapat ringkasan keranjang tetap di bawah saat ada item. Aksi “Lihat pesanan” menggulir sekaligus memindahkan fokus ke keranjang. Subtotal diberi keterangan sebelum pajak dan layanan.
 - Riwayat bahan tetap menjadi tab utama di bagian atas Persediaan. Enam kolom utama memuat waktu/petugas, bahan, jenis, jumlah, pesanan/rincian, dan saldo. Batch, kedaluwarsa, alasan, serta isi pesanan dibuka melalui rincian.
 - Satu catatan pemakaian dapat mewakili satu batch. Daftar menu adalah isi pesanan, bukan bukti bahwa setiap bahan dipakai oleh setiap menu. Jangan melabelinya sebagai rincian penggunaan per menu sebelum backend menyimpan pemetaan tersebut.
-- Arah tetap clean Halmit: ENERGY 1, RHYTHM 2, MOTION 1. Keseragaman KPI sengaja dipakai untuk membandingkan angka; kepadatan katalog dan tabel mengikuti pekerjaan kasir, bukan dekorasi.
+- Arah tetap clean Posmivo: ENERGY 1, RHYTHM 2, MOTION 1. Keseragaman KPI sengaja dipakai untuk membandingkan angka; kepadatan katalog dan tabel mengikuti pekerjaan kasir, bukan dekorasi.
 - Bukti dan batas pengujian: [verifikasi UI Oktober](ui-consistency-verification-2026-10-21.md).
 
 1. Baca [design system](design-system.md), dokumen ini, dan [SESSION.md](../SESSION.md) sebelum perubahan visual. Gunakan Anti Slop sebagai pemeriksaan kualitas di atas arah desain pengguna.
@@ -120,14 +120,14 @@ Mockup pengguna adalah referensi visual. File lampiran awal berada di folder sem
 
 ## Catatan pemeriksaan
 
-- Pengaturan warna identitas mengatur aksi utama, pilihan aktif, sakelar, grafik, avatar inisial, dan inisial pengganti logo. Logo gambar tidak diberi bingkai berwarna. Warna terlalu terang digelapkan pada kontrol agar teks terbaca. Default bersama adalah hijau Halmit, bukan biru atau cokelat lama. Status sukses/peringatan tetap memiliki warna dan label sendiri.
+- Pengaturan warna identitas mengatur aksi utama, pilihan aktif, sakelar, grafik, avatar inisial, dan inisial pengganti logo. Logo gambar tidak diberi bingkai berwarna. Warna terlalu terang digelapkan pada kontrol agar teks terbaca. Default bersama adalah hijau Posmivo, bukan biru atau cokelat lama. Status sukses/peringatan tetap memiliki warna dan label sendiri.
 
 ## Identitas dan sumber
 
-- Nama merek: Halmit Coffee & Resto, dari logo pemilik. Nama lokasi Maps: Halmit Signature, Cibadak.
+- Nama merek: Posmivo Coffee & Resto, dari logo pemilik. Nama lokasi Maps: Posmivo Signature, Cibadak.
 - Alamat: Jl. Perintis Kemerdekaan, Cibadak, Kec. Cibadak, Kabupaten Sukabumi, Jawa Barat 43351. Sumber: [Maps dari pemilik](https://share.google/2R2ssGG001D4lqy0Z), diperiksa pada 13 Oktober 2026. Plus code `4Q4M+C43` tidak perlu dicetak sebagai alamat jalan.
 - Tidak menambahkan telepon, jam buka, rating, atau klaim pemasaran yang belum terverifikasi.
-- Logo asli disalin tanpa menggambar ulang ke `apps/web/public/images/halmit-logo.png`; poster asli di `halmit-signature.png`.
+- Logo asli disalin tanpa menggambar ulang ke `apps/web/public/images/posmivo-logo.png`; poster asli di `posmivo-signature.png`.
 - Login memakai foto kiri dan form kanan; pada ponsel foto disembunyikan agar form langsung terlihat. Logo, identitas tim, bantuan akun, dan tautan lokasi tetap terlihat.
 - Nama, logo, warna, alamat, pesan struk, dan tautan lokasi disimpan di Pengaturan. Data transaksi, pajak, harga, stok, dan peran tidak diubah oleh rebranding.
 - Struk baru mengambil snapshot pengaturan. Snapshot struk lama tidak ditimpa.

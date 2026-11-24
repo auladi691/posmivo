@@ -343,11 +343,11 @@ const mainCourseRecipes = [
       { ingredientName: 'Timun', quantity: 15, unitInRecipe: '2 slice (15g)', dbUnit: 'g' },
     ],
   },
-  // 19. Mie Godog Halmit
+  // 19. Mie Godog Posmivo
   {
     category: 'MAIN COURSE',
-    productName: 'Mie Godog Halmit',
-    matchNames: ['Mie Godog Halmit'],
+    productName: 'Mie Godog Posmivo',
+    matchNames: ['Mie Godog Posmivo'],
     items: [
       { ingredientName: 'Bumbu Kuning', quantity: 20, unitInRecipe: '20gr', dbUnit: 'g' },
       { ingredientName: 'Cabe Ayam Bakar', quantity: 15, unitInRecipe: '15gr', dbUnit: 'g' },
@@ -368,8 +368,8 @@ const mainCourseRecipes = [
   // 20. Mie Goreng
   {
     category: 'MAIN COURSE',
-    productName: 'Mie Goreng Halmit',
-    matchNames: ['Mie Goreng Halmit', 'Mie Goreng'],
+    productName: 'Mie Goreng Posmivo',
+    matchNames: ['Mie Goreng Posmivo', 'Mie Goreng'],
     items: [
       { ingredientName: 'Mie Burung Dara', quantity: 1, unitInRecipe: '1 pack', dbUnit: 'pcs' },
       { ingredientName: 'Ayam Suir', quantity: 20, unitInRecipe: '20gr', dbUnit: 'g', isNew: true },

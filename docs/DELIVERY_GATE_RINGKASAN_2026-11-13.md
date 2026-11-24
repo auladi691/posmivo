@@ -3,7 +3,7 @@
 **Tanggal:** 13 November 2026
 **Status:** PASS
 **Rencana induk:** [Rencana & Progres Modernisasi UI](UI_MODERNIZATION_PLAN_2026-11.md)
-**Referensi visual:** `docs/references/halmit-primary-ui/06Ringkasan.webp`
+**Referensi visual:** `docs/references/posmivo-primary-ui/06Ringkasan.webp`
 
 ---
 

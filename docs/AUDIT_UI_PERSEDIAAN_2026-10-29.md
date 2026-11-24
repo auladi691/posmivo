@@ -2,7 +2,7 @@
 
 ## Kesimpulan
 
-**Masih perlu perapihan untuk operasional tablet.** Identitas visual Halmit sudah konsisten dan kontrol utama cukup besar. Hambatan terbesar ada pada penempatan tindakan penerimaan bahan, ruang daftar yang tersita toolbar, dan kepadatan riwayat. Mengganti font atau menambah dekorasi bukan prioritas.
+**Masih perlu perapihan untuk operasional tablet.** Identitas visual Posmivo sudah konsisten dan kontrol utama cukup besar. Hambatan terbesar ada pada penempatan tindakan penerimaan bahan, ruang daftar yang tersita toolbar, dan kepadatan riwayat. Mengganti font atau menambah dekorasi bukan prioritas.
 
 Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diisi, bagaimana mencatat bahan masuk, dan mengapa stok berubah. Rekomendasi tata letak di bawah adalah penilaian desain untuk kebutuhan tersebut, bukan kewajiban mengikuti komponen native Apple.
 
@@ -16,7 +16,7 @@ Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diis
 
 ## Yang sudah baik
 
-- Hijau identitas, permukaan terang, rounded controls dan treatment tombol konsisten dengan bagian lain Halmit. Karakter utilitas yang tenang sesuai alat kerja stok.
+- Hijau identitas, permukaan terang, rounded controls dan treatment tombol konsisten dengan bagian lain Posmivo. Karakter utilitas yang tenang sesuai alat kerja stok.
 - Tambah bahan jelas sebagai tombol utama; Excel dibedakan sebagai aksi sekunder.
 - Tab Stok bahan dan Riwayat bahan baku mudah ditemukan tanpa membuka menu halaman lain.
 - Kontrol utama yang diukur tinggi 44–50 CSS px; tombol Edit 55×44, pencarian 380×50, tab 44, area 180×50. Disclosure riwayat juga 44 px.
@@ -63,7 +63,7 @@ Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diis
 
 **Rekomendasi:** header tabel menetap dalam area gulir yang jelas. Riwayat memakai periode, pilihan jenis lengkap dan paginasi server. Jumlah hasil dan cakupan periode harus terlihat; jangan hanya memfilter 200 baris pertama dan menyebutnya pencarian seluruh riwayat.
 
-**Dasar:** layout.md › Visual hierarchy dan lists-and-tables.md › Content; pilihan pagination/periode adalah penilaian kebutuhan operasional Halmit.
+**Dasar:** layout.md › Visual hierarchy dan lists-and-tables.md › Content; pilihan pagination/periode adalah penilaian kebutuhan operasional Posmivo.
 
 ### 5. Sedang — Pesan kosong filter riwayat memberi kesan data belum ada
 
@@ -87,7 +87,7 @@ Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diis
 
 **Rekomendasi:** tampilkan pemberitahuan ringkas **62 bahan belum memiliki area**, dengan jalan langsung ke pengaturan area. Sediakan pemilihan beberapa bahan untuk menetapkan Bar/Dapur/Bersama agar tidak perlu membuka 62 dialog satu per satu. Klasifikasi nama otomatis tidak disarankan tanpa persetujuan petugas.
 
-**Dasar:** entering-data.md › Best practices; solusi batch adalah rekomendasi alur kerja Halmit.
+**Dasar:** entering-data.md › Best practices; solusi batch adalah rekomendasi alur kerja Posmivo.
 
 ### 8. Sedang — Bahan yang perlu diisi belum mudah diprioritaskan
 
@@ -103,7 +103,7 @@ Halaman ini seharusnya membantu tim menjawab tiga hal: bahan apa yang perlu diis
 
 **Rekomendasi:** angka rata kanan dengan tabular numerals; satuan tampil konsisten. Biaya per g/ml mempertahankan presisi yang dibutuhkan, misalnya Rp 1,5/ml. Pindahkan biaya rinci ke detail bila ruang tabel terbatas. Ini perubahan format tampilan, bukan mengubah biaya tersimpan.
 
-**Dasar:** typography.md › Conveying hierarchy; alignment numerik dan presisi adalah penilaian desain data pada Halmit.
+**Dasar:** typography.md › Conveying hierarchy; alignment numerik dan presisi adalah penilaian desain data pada Posmivo.
 
 ## Tata letak yang direkomendasikan
 

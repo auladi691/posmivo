@@ -21,7 +21,7 @@ export function encodeOfflineDocument(value: unknown) {
         assets.push(item);
         indexes.set(item, index);
       }
-      return `halmit:asset:${index}`;
+      return `posmivo:asset:${index}`;
     }
     return item;
   });
@@ -41,7 +41,7 @@ export function decodeOfflineDocument<T>(raw: string): T {
       if (
         assetFields.has(key) &&
         typeof item === 'string' &&
-        /^halmit:asset:\d+$/.test(item)
+        /^posmivo:asset:\d+$/.test(item)
       ) {
         const image = document.assets[Number(item.split(':').at(-1))];
         if (typeof image !== 'string' || !image.startsWith('data:image/'))

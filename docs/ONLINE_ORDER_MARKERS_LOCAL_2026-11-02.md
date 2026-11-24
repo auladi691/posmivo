@@ -55,7 +55,7 @@ Pembaruan visual terakhir setelah review Pemilik: empat tombol permanen dibatalk
 
 ## Pemeriksaan desain dan React
 
-- PASS, arah visual: mengikuti komponen dan token Halmit yang ada; warna hijau untuk pilihan/aksi. ENERGY 1 / RHYTHM 1 / MOTION 1, tanpa dekorasi atau animasi baru.
+- PASS, arah visual: mengikuti komponen dan token Posmivo yang ada; warna hijau untuk pilihan/aksi. ENERGY 1 / RHYTHM 1 / MOTION 1, tanpa dekorasi atau animasi baru.
 - PASS, kegunaan: satu CTA konfirmasi, pemilihan kanal dengan nama jelas dan `aria-pressed`, dialog dapat ditutup, status sibuk dan pesan kegagalan memakai alur lama.
 - PASS, tata letak terbaru: pemilih satu baris 48 px menggantikan dua baris tombol permanen. Browser 919 × 723 diperiksa dengan draft pengguna dua item dine-in; pemilih dibuka dan ditutup tanpa mengubah pilihan, meja, tamu atau isi keranjang. Screenshot `output/order-type-picker-compact-tablet-2026-11-02.png` dan `output/order-type-picker-open-tablet-2026-11-02.png` memperlihatkan daftar pesanan mendapat ruang tambahan. Dialog mitra tetap lebih pendek dari dialog pembayaran biasa.
 - PASS, perilaku React: tidak menambah efek atau fetch berulang; memakai state keranjang dan mekanisme permintaan/idempotensi yang sudah ada. Label kanal dibagi melalui contracts; tidak ada paket UI tambahan.

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-const logoPath = path.join(rootDir, 'apps/web/public/images/halmit-logo.png');
+const logoPath = path.join(rootDir, 'apps/web/public/images/posmivo-logo.png');
 let logoDataUri = '';
 if (fs.existsSync(logoPath)) {
   const logoBase64 = fs.readFileSync(logoPath).toString('base64');
@@ -287,7 +287,7 @@ const htmlContent = `<!DOCTYPE html>
       <table style="width: 100%; font-size: 8pt; border: none;">
         <tr>
           <td style="width: 50%; border: none; padding: 0;">
-            <strong>Ditujukan Kepada:</strong> Halmit Coffee & Resto (Client)<br>
+            <strong>Ditujukan Kepada:</strong> Posmivo Coffee & Resto (Client)<br>
             <strong>Alamat:</strong> Jl. Operasional No. 43, Jawa Barat
           </td>
           <td style="width: 50%; border: none; padding: 0; text-align: right; vertical-align: middle;">
@@ -399,7 +399,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 2 ==================== -->
   <div class="page">
     <div class="page-mini-header">
-      <span><strong>PROPOSAL PENAWARAN POS</strong> · Halmit Coffee & Resto</span>
+      <span><strong>PROPOSAL PENAWARAN POS</strong> · Posmivo Coffee & Resto</span>
       <span>Cakupan Fitur & Ruang Lingkup Sistem</span>
     </div>
 
@@ -492,7 +492,7 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 3 ==================== -->
   <div class="page">
     <div class="page-mini-header">
-      <span><strong>PROPOSAL PENAWARAN POS</strong> · Halmit Coffee & Resto</span>
+      <span><strong>PROPOSAL PENAWARAN POS</strong> · Posmivo Coffee & Resto</span>
       <span>Ketentuan Layanan & Lembar Kesepakatan</span>
     </div>
 

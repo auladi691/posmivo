@@ -25,6 +25,6 @@ Bukti berasal dari APK v0.2.1 pada emulator Android 35. Folder mengikuti tanggal
 | PostgreSQL uji                | [30 tes, 0 gagal](integration-results.xml)                                                                                         |
 
 Screenshot dan XML mentah tambahan dipindahkan ke arsip lokal di
-`/Users/definiteuxd/.codex/artifacts/halmit-uat-2026-10-28/raw/` agar repository tidak memuat puluhan megabyte hasil sementara. Arsip tersebut juga berisi percobaan yang belum settle; hanya bukti yang dinilai dalam laporan yang menjadi dasar kesimpulan.
+`/Users/definiteuxd/.codex/artifacts/posmivo-uat-2026-10-28/raw/` agar repository tidak memuat puluhan megabyte hasil sementara. Arsip tersebut juga berisi percobaan yang belum settle; hanya bukti yang dinilai dalam laporan yang menjadi dasar kesimpulan.
 
 Tidak ada printer fisik tersambung. Job cetak berstatus antre tidak membuktikan kertas sudah dicetak. Transaksi diberi label UAT dan dijelaskan pada laporan; jangan digunakan sebagai omzet operasional.

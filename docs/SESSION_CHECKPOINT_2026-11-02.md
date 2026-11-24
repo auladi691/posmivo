@@ -6,7 +6,7 @@ Dokumen ini merangkum kondisi terbaru dan mengalahkan catatan historis yang masi
 
 - Repository kerja: `/Users/definiteuxd/Documents/POS`, branch `main`.
 - Produksi: https://posmivo.style.dev/ (VPS SumoPod). Tidak menggunakan Vercel, Supabase atau InstaBox untuk layanan produksi sekarang.
-- Kode web/API live: `24d6ef1`, build web `.next-online-24d6ef1`. PM2 menjalankan halmit-api dan halmit-web.
+- Kode web/API live: `24d6ef1`, build web `.next-online-24d6ef1`. PM2 menjalankan posmivo-api dan posmivo-web.
 - Source native terbaru: `81092cc`, APK 0.3.2. Perubahan native tidak memerlukan penyalinan source mobile ke server web.
 - Perubahan data snack didokumentasikan pada `aa111fc` dan `f3007d0`; resep/persediaan sudah diterapkan di database live, bukan seed lokal yang harus diimpor lagi.
 - Source dan dokumentasi sesi sudah di-commit/push ke GitHub main. Server tidak berupa checkout Git; verifikasi rilis menggunakan manifest/hash berkas. Jangan menganggap commit dokumentasi harus dibangun ulang di server.
@@ -15,7 +15,7 @@ Dokumen ini merangkum kondisi terbaru dan mengalahkan catatan historis yang masi
 ## GoFood dan GrabFood
 
 - Client hanya meminta penanda kanal GoFood/GrabFood, harga sama dengan menu biasa. Tidak ada ShopeeFood, markup, harga platform, sinkronisasi API platform atau rekonsiliasi komisi/pencairan.
-- Pesanan diterima di aplikasi merchant, lalu dicatat manual pada Halmit. Pilihan jenis pesanan berada pada satu dropdown ringkas di keranjang, bukan empat tombol permanen. Opsi: Makan di sini, Bawa pulang, GoFood, GrabFood.
+- Pesanan diterima di aplikasi merchant, lalu dicatat manual pada Posmivo. Pilihan jenis pesanan berada pada satu dropdown ringkas di keranjang, bukan empat tombol permanen. Opsi: Makan di sini, Bawa pulang, GoFood, GrabFood.
 - Ikon empat opsi berbeda; pemilih 48 px, menu mengikuti posisi pemicu, mendukung keyboard/Escape dan klik luar. Tampilan dua baris tombol dibatalkan karena memakan area daftar pesanan tablet.
 - Kanal mitra tidak memakai meja/jumlah tamu. Tidak menambah field wajib nomor pesanan/driver. Nama pelanggan dan catatan existing tetap tersedia.
 - Pembayaran melalui mitra dicatat terpisah dari uang tunai laci, sehingga tidak menambah kas fisik shift. Nominal mitra bukan bukti dana bersih sudah cair ke rekening.
@@ -26,8 +26,8 @@ Dokumen ini merangkum kondisi terbaru dan mengalahkan catatan historis yang masi
 
 ## APK terbaru dan cache UI
 
-- Gunakan **Halmit-POS-0.3.2.apk**, versionCode 10, package `com.coffeeshop.pos`. File di Downloads dan Desktop Mac. Jangan gunakan 0.3.1 untuk pemeriksaan pembaruan UI.
-- Link lokal: `/Users/definiteuxd/Downloads/Halmit-POS-0.3.2.apk`.
+- Gunakan **Posmivo-POS-0.3.2.apk**, versionCode 10, package `com.coffeeshop.pos`. File di Downloads dan Desktop Mac. Jangan gunakan 0.3.1 untuk pemeriksaan pembaruan UI.
+- Link lokal: `/Users/definiteuxd/Downloads/Posmivo-POS-0.3.2.apk`.
 - SHA-256: `6b24e31c9e0a675c224b859b09494f4865a645ee7318c7ee35188aa155279b7c`; 98.984.168 byte, empat ABI. Tanda tangan sama dengan APK sebelumnya, dipasang sebagai update tanpa uninstall/clear data.
 - Build memakai JDK 17 di Mac; JDK 25 bawaan Android Studio sempat menyebabkan konfigurasi CMake gagal. Sandi signing tersedia di Keychain dan hanya dipakai dalam memori, tidak dicatat di repository.
 - 0.3.1 sudah mendukung quote/label GoFood/GrabFood, tetapi screenshot pengguna menunjukkan dua tombol lama karena cache UI native tidak otomatis diperbarui saat rilis web. Pemeriksaan dulu hanya mengikuti revisi katalog/data, bukan versi UI. Instal APK mempertahankan cache lama.

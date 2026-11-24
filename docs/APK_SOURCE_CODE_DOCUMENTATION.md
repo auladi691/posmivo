@@ -1,17 +1,17 @@
-# Dokumentasi Source Code Halmit POS APK (`@pos/mobile`)
+# Dokumentasi Source Code Posmivo POS APK (`@pos/mobile`)
 
 **Lokasi Source Code:** [`apps/pos/`](file:///Users/definiteuxd/Documents/POS/apps/pos/)
 **Target Platform:** Android Tablet (minSdkVersion: 24, targetSdkVersion: 36)
 **Tipe Aplikasi:** Hybrid Native Shell (React Native / Expo + WebView Container + Native Kotlin ESC/POS Driver)
 **Versi APK:** `0.2.1` (Version Code: 3; nama artefak memakai akhiran `-web`)
 **Package ID:** `com.coffeeshop.pos`
-**Output Rilis:** `~/Downloads/Halmit-POS-0.2.1-web.apk` (94 MB, Signed Release APK)
+**Output Rilis:** `~/Downloads/Posmivo-POS-0.2.1-web.apk` (94 MB, Signed Release APK)
 
 ---
 
 ## 1. Arsitektur & Filosofi Desain
 
-Aplikasi tablet Halmit POS dibangun menggunakan pendekatan **Hybrid Native Shell**:
+Aplikasi tablet Posmivo POS dibangun menggunakan pendekatan **Hybrid Native Shell**:
 
 - **100% Paritas Desain & Fitur**: Seluruh antarmuka kasir, tata letak meja, split bill, katalog 50 produk, dan Apple Liquid Glass UI dirender langsung oleh engine browser Chromium native Android (`react-native-webview`) yang memuat aplikasi web produksi. Hal ini menjamin **tampilan dan fungsionalitas APK selalu 100% identik dengan versi web**.
 - **Integrasi Hardware Native**: Karena browser web biasa tidak memiliki izin akses langsung ke socket TCP jaringan lokal atau Bluetooth SPP Android, lapisan native (`apps/pos`) bertindak sebagai jembatan (_native bridge_) untuk mengontrol **Printer Thermal Kasir (ESC/POS)** secara langsung tanpa hambatan dialog cetak OS.
@@ -66,7 +66,7 @@ apps/pos/
 │   ├── print-agent.ts                 # Background service penarik antrean cetak
 │   ├── printer-settings.tsx           # Modal UI pengaturan printer pada tablet
 │   ├── escpos.ts                      # Konversi data pesanan ke biner ESC/POS
-│   ├── api.ts                         # Client HTTP ke API Halmit POS
+│   ├── api.ts                         # Client HTTP ke API Posmivo POS
 │   └── ui.tsx                         # Komponen UI modal (Button, Card, Input)
 ├── modules/
 │   └── expo-pos-printer/              # Custom Android Native Module (Kotlin)
@@ -74,7 +74,7 @@ apps/pos/
 │       ├── src/index.ts               # Interface TypeScript ke modul Kotlin
 │       └── android/
 │           ├── build.gradle           # Konfigurasi kompilasi modul Android
-│           └── src/main/java/com/halmit/posprinter/
+│           └── src/main/java/com/posmivo/posprinter/
 │               └── PosPrinterModule.kt # Driver raw socket TCP & Bluetooth SPP
 ├── android/                           # Proyek Android Gradle Standalone
 │   ├── app/
@@ -109,7 +109,7 @@ apps/pos/
 Menangani pertukaran pesan dua arah antara Next.js dan Android:
 
 1. **Injeksi JavaScript Sebelum Memuat (`injectedBeforeLoad`)**:
-   Membuat objek global `window.HalmitNativeBridge` di browser sehingga web mengetahui bahwa ia sedang berjalan di dalam tablet native.
+   Membuat objek global `window.PosmivoNativeBridge` di browser sehingga web mengetahui bahwa ia sedang berjalan di dalam tablet native.
 2. **Pesan yang Didukung (`BridgeMessage`)**:
    - `{ type: 'openPrinterSettings' }`: Membuka modal pengaturan printer tablet.
    - `{ type: 'printReceipt', orderId, target, itemIds, html }`: Mencetak struk kasir atau tiket staf dapur.
@@ -124,7 +124,7 @@ Menangani pertukaran pesan dua arah antara Next.js dan Android:
 
 ### C. Driver Native ESC/POS: [`apps/pos/modules/expo-pos-printer/`](file:///Users/definiteuxd/Documents/POS/apps/pos/modules/expo-pos-printer/)
 
-Ditulis dalam bahasa **Kotlin** ([`PosPrinterModule.kt`](file:///Users/definiteuxd/Documents/POS/apps/pos/modules/expo-pos-printer/android/src/main/java/com/halmit/posprinter/PosPrinterModule.kt)):
+Ditulis dalam bahasa **Kotlin** ([`PosPrinterModule.kt`](file:///Users/definiteuxd/Documents/POS/apps/pos/modules/expo-pos-printer/android/src/main/java/com/posmivo/posprinter/PosPrinterModule.kt)):
 
 - **`getBondedDevices()`**: Mengambil daftar printer Bluetooth yang sudah tersambung di setelan Android.
 - **`printLan(host, port, bytes)`**:
@@ -233,7 +233,7 @@ _Hasil APK release akan berada di:_
 Sambungkan tablet Android via kabel USB dengan opsi **USB Debugging** aktif, lalu jalankan:
 
 ```bash
-adb install -r ~/Downloads/Halmit-POS-0.2.1-web.apk
+adb install -r ~/Downloads/Posmivo-POS-0.2.1-web.apk
 ```
 
 ---

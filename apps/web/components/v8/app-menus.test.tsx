@@ -123,12 +123,12 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
             open
             onClose={onClose}
             groups={groups}
-            outlets={[{ id: 'out-1', name: 'Halmit Signature', code: 'HMS' }]}
+            outlets={[{ id: 'out-1', name: 'Posmivo Signature', code: 'HMS' }]}
             activeOutletId="out-1"
-            activeOutletName="Halmit Signature"
+            activeOutletName="Posmivo Signature"
             onSwitchOutlet={onSwitchOutlet}
-            brandName="Halmit Signature"
-            orgName="Halmit Group"
+            brandName="Posmivo Signature"
+            orgName="Posmivo Group"
             userName="User-1"
             userRole="Pemilik"
             onSignOut={onSignOut}
@@ -194,9 +194,9 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
           onClose={onClose}
           anchorEl={anchor}
           groups={groups}
-          outlets={[{ id: 'out-1', name: 'Halmit Signature' }]}
+          outlets={[{ id: 'out-1', name: 'Posmivo Signature' }]}
           activeOutletId="out-1"
-          activeOutletName="Halmit Signature"
+          activeOutletName="Posmivo Signature"
           onSwitchOutlet={async () => undefined}
           userName="User-1"
           userRole="Pemilik"
@@ -243,12 +243,12 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
               open
               onClose={() => undefined}
               groups={groups}
-              outlets={[{ id: 'out-1', name: 'Halmit Signature' }]}
+              outlets={[{ id: 'out-1', name: 'Posmivo Signature' }]}
               activeOutletId="out-1"
-              activeOutletName="Halmit Signature"
+              activeOutletName="Posmivo Signature"
               onSwitchOutlet={async () => undefined}
               brandName="posmivo"
-              orgName="Halmit Group"
+              orgName="Posmivo Group"
               userName="User-1"
               userRole="Owner"
               onSignOut={() => undefined}

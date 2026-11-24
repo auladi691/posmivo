@@ -1,4 +1,4 @@
-# Checkpoint Halmit POS (17 November 2026)
+# Checkpoint Posmivo POS (17 November 2026)
 
 Checkpoint sesi lokal atas permintaan pengguna (`save session`). Seluruh perubahan pada sesi 16 hingga 17 November 2026 berada di working tree lokal (`HEAD` saat ini `a5ec611`), belum di-commit, belum di-push, dan belum di-deploy ke server.
 
@@ -38,4 +38,4 @@ Checkpoint sesi lokal atas permintaan pengguna (`save session`). Seluruh perubah
 - Status git lokal (`HEAD` `a5ec611`) memuat perubahan UI pada `apps/web/app/` (termasuk `motion-presets.ts`, `report-area-chart.tsx`, `report-trend-chart.tsx`, `vitest.setup.ts`, `vitest.config.mts`), dokumentasi (`SESSION.md`, `docs/design-system.md`, `docs/UI_UX_AUDIT_2026-11-16.md`, `docs/SESSION_CHECKPOINT_2026-11-17.md`), serta arsip `docs/ui-screenshots-2026-11-16/` dan `output/`. Jangan menjalankan `git reset`, `git clean`, atau `git checkout` tanpa izin eksplisit.
 - Server dev lokal `@pos/web` (`task-403`: `NEXT_DIST_DIR=.next-dev pnpm --filter @pos/web exec next dev -p 3001`) tercatat masih berjalan pada waktu penyimpanan sesi ini; tetap periksa proses jika melanjutkan di sesi baru.
 - Saat menjalankan `next build` lokal, gunakan `NEXT_DIST_DIR` tersendiri agar tidak menyentuh `apps/web/.next` (`root:staff`).
-- Acuan wajib sebelum perubahan UI berikutnya: `AGENTS.md`, `docs/design-system.md`, `docs/design-direction.md`, `docs/references/halmit-primary-ui/`, serta skill `.agents/skills/` dan aturan Anti Slop `during`.
+- Acuan wajib sebelum perubahan UI berikutnya: `AGENTS.md`, `docs/design-system.md`, `docs/design-direction.md`, `docs/references/posmivo-primary-ui/`, serta skill `.agents/skills/` dan aturan Anti Slop `during`.

@@ -44,7 +44,7 @@ function state(): OfflineState {
         },
       },
       settings: {
-        name: 'Halmit',
+        name: 'Posmivo',
         taxPercent: 0,
         servicePercent: 0,
         allowNegativeStock: false,

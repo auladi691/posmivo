@@ -1,10 +1,10 @@
-# Login dua kolom Halmit
+# Login dua kolom Posmivo
 
 23 Oktober 2026. Perubahan hanya lokal di `codex/local-hig-refinement`. Tidak push, deploy, atau mengubah API/database.
 
 ## Arah visual
 
-Mengikuti referensi terbaru pengguna: panel sambutan dan foto di kiri, identitas serta keypad bulat di kanan. Hijau Halmit dipertahankan menggantikan merah referensi. Foto kopi dan logo memakai aset yang sudah tersedia. Tidak menyalin bingkai tablet, carousel palsu, atau identitas Silo.
+Mengikuti referensi terbaru pengguna: panel sambutan dan foto di kiri, identitas serta keypad bulat di kanan. Hijau Posmivo dipertahankan menggantikan merah referensi. Foto kopi dan logo memakai aset yang sudah tersedia. Tidak menyalin bingkai tablet, carousel palsu, atau identitas Silo.
 
 Design Read: layar akses untuk tim kedai yang memakai tablet, dua kolom dengan fokus pada PIN. ENERGY 2 / RHYTHM 2 / MOTION 2. Inter dipertahankan agar angka mudah dipindai dan konsisten dengan aplikasi. Foto berada dalam bingkai terpisah sehingga teks tidak bersaing dengan gambar. Keypad memakai lingkaran 64–76px untuk target sentuh; panel/foto memakai radius 28/20px, bukan semua elemen pill. Efek blur dan shadow panel lama dihilangkan karena dua bidang sudah memisahkan konteks dan tindakan.
 
@@ -26,7 +26,7 @@ Di bawah 700px, panel foto disembunyikan dan akses menjadi satu kolom. Layout ta
 
 - Hard gate PASS: foto/logo lama, data outlet aktual, tanpa statistik/tautan rekaan; validasi, keypad, fallback, fokus, layout, build dan tes diperiksa di atas. Tidak menambah tema, FAQ, atau klaim keamanan.
 - Purpose gate PASS: bidang hijau untuk identitas, foto untuk konteks kopi, lingkaran untuk angka sentuh, tanpa glass/glow/animasi dekoratif atau carousel mati.
-- Liveliness PASS: arah referensi eksplisit, dials 2/2/2, PIN sebagai fokus, ruang memisahkan identitas dan akses, logo/foto Halmit dipertahankan.
+- Liveliness PASS: arah referensi eksplisit, dials 2/2/2, PIN sebagai fokus, ruang memisahkan identitas dan akses, logo/foto Posmivo dipertahankan.
 - Craft PASS: tidak mengubah alur otentikasi; foto dikrop dalam bingkai, bukan memotong kontrol. Error/loading dan fallback memakai perilaku lama; tes mencakup disabled dan submit enam digit. Pengujian login sukses ke server tidak diulang karena perubahan hanya komposisi dan CSS.
 
 Pratinjau: [tablet](login-split-tablet-2026-10-23.jpg), [ponsel](login-split-mobile-2026-10-23.jpg).

@@ -1,18 +1,18 @@
-# Audit UI/UX Multi-Device Halmit POS (Live BrowserOS Neo)
+# Audit UI/UX Multi-Device Posmivo POS (Live BrowserOS Neo)
 
 **Tanggal Audit:** 16 November 2026  
 **Aplikasi & URL Uji:** `@pos/web` (`http://localhost:3001/`) terhubung ke `@pos/api` (`127.0.0.1:4000`)  
 **Metode:** Inspeksi DOM dan visual secara langsung via **BrowserOS Neo MCP** (`pageId: 5`, sesi terautentikasi `User-1, Pemilik` dan halaman Login) ditambah telaah kode sumber presentasi (`apps/web/app/*.tsx`, `apps/web/app/*.css`).  
 **Matriks Perangkat:** Desktop `1440×900`, Tablet Landscape `1024×768`, Tablet Portrait `768×1024`, Ponsel `390×844`, Stress Ponsel `320×740`, serta `200% Text Resize (T200)` pada `390×844`.  
 **Skill & Foundation Acuan:**
-- Foundation & Referensi: `docs/design-system.md`, `docs/design-direction.md`, dan 6 referensi utama di `docs/references/halmit-primary-ui/`.
+- Foundation & Referensi: `docs/design-system.md`, `docs/design-direction.md`, dan 6 referensi utama di `docs/references/posmivo-primary-ui/`.
 - Skill Audit & Kualitas: `browseros-neo`, `better-interface`, `better-layout`, `better-accessibility`, `better-ui`, `better-typography`, `better-colors`, `better-writing`, `apple-design`, serta filter `antislop` (`during`, preferensi tetap proyek di `AGENTS.md`).
 
 ---
 
 ## 1. Ringkasan Eksekutif & Matriks Runtime
 
-Audit live di semua **10 halaman terautentikasi** dan **halaman Login** (PIN & Email) menunjukkan bahwa fondasi responsif utama Halmit POS sudah baik (pada status awal, Desktop `1440×900`, Tablet `1024×768`, Tablet `768×1024`, dan Ponsel `390×844` mayoritas memiliki `horizontal overflow = 0px`). Namun, audit terfokus pada **penempatan CTA, struktur input/search/filter, tab/segmented control, sortir & perataan tabel, aksesibilitas keyboard, serta target sentuh (`>= 44px` Halmit / `>= 24px` WCAG 2.5.8)** menemukan beberapa ketidakkonsistenan penting lintas layar yang perlu dirapikan.
+Audit live di semua **10 halaman terautentikasi** dan **halaman Login** (PIN & Email) menunjukkan bahwa fondasi responsif utama Posmivo POS sudah baik (pada status awal, Desktop `1440×900`, Tablet `1024×768`, Tablet `768×1024`, dan Ponsel `390×844` mayoritas memiliki `horizontal overflow = 0px`). Namun, audit terfokus pada **penempatan CTA, struktur input/search/filter, tab/segmented control, sortir & perataan tabel, aksesibilitas keyboard, serta target sentuh (`>= 44px` Posmivo / `>= 24px` WCAG 2.5.8)** menemukan beberapa ketidakkonsistenan penting lintas layar yang perlu dirapikan.
 
 | Halaman | Overflow Awal (`320 / 390 / 768 / 1024 / 1440`) | T200 (`390px`) | Masalah Utama yang Ditemukan Sebelum Perbaikan | Perbaikan Lokal yang Diterapkan |
 | --- | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Audit live di semua **10 halaman terautentikasi** dan **halaman Login** (PIN & E
 - **Penerapan**: Diaktifkan pada tabel **Menu & resep** (`Produk`, `Kategori`, `Harga` rata kanan, `Status`), **Pesanan** (`Pesanan`, `Status`, `Total` rata kanan), **Persediaan -> Stok bahan** (`Bahan`, `Stok siap pakai` rata kanan, `Kondisi`), **Shift & kas** (tabel `Sumber pembayaran`, `Produk terjual`, `Kas masuk / keluar`, dan `Riwayat shift`), **Laporan** (ke-4 tab laporan dengan angka & rupiah rata kanan), **Tim & akses** (`Nama`, `Peran`, `Status`), dan **Jejak aktivitas** (`Waktu`, `Petugas`, `Tindakan`).
 
 ### E. Target Sentuh (`>= 44px`) & Fokus Keyboard
-- **Kotak centang Persediaan & Pengaturan**: `.inventoryCheckbox` dipertahankan pada `44×44px` hit target dan elemen `<input type="checkbox">` ditingkatkan menjadi `24×24px`. Pada `Pengaturan -> Struk`, baris centang `.receiptCheckItem` dinaikkan ke `min-height: 44px` (`padding-block: 4px`) dengan `<input type="checkbox">` `24×24px`, dan `.checkRow input[type="checkbox"]` (modal izin peran) juga distandardisasi ke `24×24px`. Memenuhi standar target WCAG 2.5.8 `24×24px` sekaligus target sentuh nyaman Halmit `44×44px`.
+- **Kotak centang Persediaan & Pengaturan**: `.inventoryCheckbox` dipertahankan pada `44×44px` hit target dan elemen `<input type="checkbox">` ditingkatkan menjadi `24×24px`. Pada `Pengaturan -> Struk`, baris centang `.receiptCheckItem` dinaikkan ke `min-height: 44px` (`padding-block: 4px`) dengan `<input type="checkbox">` `24×24px`, dan `.checkRow input[type="checkbox"]` (modal izin peran) juga distandardisasi ke `24×24px`. Memenuhi standar target WCAG 2.5.8 `24×24px` sekaligus target sentuh nyaman Posmivo `44×44px`.
 - **Header sortir tabel (`.thSortBtn`)**: Kapsul `.thSortBtn` dipertahankan pada `min-height: 36px` agar seragam dengan tinggi kapsul `.thPill` non-sortir pada baris `<thead>` yang sama di `1440×900`, `1024×768`, dan `768×1024` (tetap melampaui minimum WCAG 2.2 AA `24×24px`; pada lebar `< 768px` tabel berubah menjadi tata letak kartu).
 - **Aksi keranjang Kasir**: `.itemNoteButton` (`36×36px -> 44×44px`) dan `.cartEditCustomer` (`40×40px -> 44×44px`).
 - **Tautan aksi tabel & kontrol Shell**: `.tableActionLink` (`36px -> 44px`), `.sidebarCollapseBtn` (`36×36px -> 44×44px`), `.drawerLogoutIconBtn` (`38×38px -> 44×44px`), `.accountControl` (`38.4px -> 44px`), dan `.outletTrigger` (`36–40px -> 44px`).

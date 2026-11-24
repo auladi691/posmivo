@@ -12,7 +12,7 @@ Status: terpasang di produksi https://posmivo.style.dev/.
 
 ## Sumber dan pengolahan
 
-Sumber: MENU BARU HALMIT SIGNATURE.pdf (15 halaman).
+Sumber: MENU BARU POSMIVO SIGNATURE.pdf (15 halaman).
 SHA-256: b4cf49973851a120af381d7f1c4a5386989586c1dc5f16b52a8436551266235b.
 
 Foto asli diekstrak bersama transparansinya. Margin transparan dipangkas, lalu diberi bidang putih persegi dengan ruang di sekitar produk agar tidak terpotong. Tidak memperbesar resolusi sumber; maksimal 960 piksel; WebP quality 88. Tidak membuat foto sintetis atau menempelkan teks/harga buku.

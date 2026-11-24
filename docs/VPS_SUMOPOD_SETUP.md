@@ -4,11 +4,11 @@ Tanggal: 28 Oktober 2026, Asia/Jakarta.
 
 ## Status 29 Oktober 2026
 
-Rilis printer pada `main` sudah diterapkan di instalasi SumoPod yang ada. API/web, health HTTPS dan aset CSS/JS diperiksa. Database tidak di-reset. Backup sebelum migrasi tersimpan di server dan Mac privat; pemetaan Bar/Dapur disimpan lewat Pengaturan akun Pemilik. Nginx static memakai `/var/www/halmit-next-static/`, dengan aset hash lama tetap tersedia. Lihat [laporan printer](PRINTER_RELIABILITY_2026-10-29.md) untuk hasil, batas uji fisik dan langkah deployment berikutnya. Bagian di bawah adalah riwayat persiapan sebelumnya.
+Rilis printer pada `main` sudah diterapkan di instalasi SumoPod yang ada. API/web, health HTTPS dan aset CSS/JS diperiksa. Database tidak di-reset. Backup sebelum migrasi tersimpan di server dan Mac privat; pemetaan Bar/Dapur disimpan lewat Pengaturan akun Pemilik. Nginx static memakai `/var/www/posmivo-next-static/`, dengan aset hash lama tetap tersedia. Lihat [laporan printer](PRINTER_RELIABILITY_2026-10-29.md) untuk hasil, batas uji fisik dan langkah deployment berikutnya. Bagian di bawah adalah riwayat persiapan sebelumnya.
 
 ## Identitas dan progres
 
-- Nama VPS: `halmit-pos-prod`.
+- Nama VPS: `posmivo-pos-prod`.
 - Provider: Tencent melalui SumoPod, region Jakarta.
 - Paket yang dibeli: 2 vCPU, RAM 8 GB, disk 80 GB, bulanan.
 - OS teramati melalui konsol: Ubuntu 24.04.4 LTS.

@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.halmit'
+group = 'com.posmivo'
 version = '0.1.0'
 
 android {
-  namespace "com.halmit.posprinter"
+  namespace "com.posmivo.posprinter"
   defaultConfig {
     versionCode 1
     versionName "0.1.0"

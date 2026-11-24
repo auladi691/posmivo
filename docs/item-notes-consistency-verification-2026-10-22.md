@@ -1,6 +1,6 @@
 # Catatan menu dan konsistensi kontrol
 
-22 Oktober 2026. Arahan pemilik: ringkaskan tombol jumlah, buat catatan per menu, dan periksa konsistensi desain eBay Evo yang diadaptasi untuk Halmit. Arah Halmit dipertahankan, ENERGY 2 / RHYTHM 2 / MOTION 2, Anti Slop DURING.
+22 Oktober 2026. Arahan pemilik: ringkaskan tombol jumlah, buat catatan per menu, dan periksa konsistensi desain eBay Evo yang diadaptasi untuk Posmivo. Arah Posmivo dipertahankan, ENERGY 2 / RHYTHM 2 / MOTION 2, Anti Slop DURING.
 
 ## Implementasi dan alasan
 
@@ -26,8 +26,8 @@
 ## Delivery Gate
 
 - Hard Gate PASS: R-02 copy baru tanpa em dash; R-03 lebar 320–1024px diuji; R-17/R-18/R-36/R-38 angka aktual dan input uji ditandai, tidak ada klaim/identitas rekaan; R-23 tanpa aset baru; R-24 navigasi tetap; R-25 token merek yang sebelumnya dihitung kontrasnya dipertahankan; R-26 kontrol jumlah/catatan/validasi berfungsi; R-27 keadaan kosong/loading/error terdahulu dipertahankan; R-28 tanpa FAQ; R-32 dialog Escape/fokus bekerja dan kontrol native; R-33 edit dengan apply_patch serta generation migration standar; R-34 tema terang tetap; R-35 build, tes dan click-through tercatat; R-37 arah dan dial ditetapkan.
-- Purpose Gate PASS: R-01/R-06 warna dan tipografi Halmit tetap; R-04/R-07/R-08/R-09/R-10/R-13/R-14/R-22 tidak menambah ikon generik, motif, panah, badge, kaca, glow, kartu fitur atau ilustrasi; R-12 shadow yang ada tidak ditambah; R-19 tidak menambah animasi.
-- Liveliness PASS: dial 2/2/2, menu dan total tetap fokus, satu aksi bayar menonjol, warna/Inter Halmit dan struktur jarak tetap.
+- Purpose Gate PASS: R-01/R-06 warna dan tipografi Posmivo tetap; R-04/R-07/R-08/R-09/R-10/R-13/R-14/R-22 tidak menambah ikon generik, motif, panah, badge, kaca, glow, kartu fitur atau ilustrasi; R-12 shadow yang ada tidak ditambah; R-19 tidak menambah animasi.
+- Liveliness PASS: dial 2/2/2, menu dan total tetap fokus, satu aksi bayar menonjol, warna/Inter Posmivo dan struktur jarak tetap.
 - Craftsmanship PASS: C-1/C-3 dan R-31 alasan pengelompokan, catatan serta radius dijelaskan di atas; C-2 operasi nyata; C-4 validasi/kompatibilitas/viewport/keyboard diuji; C-5 tanpa data palsu; R-05 komposisi mengikuti isi menu; R-11 skala radius fungsional; R-15/R-16 CTA spesifik tanpa buzzword; R-20/R-21/R-29/R-30 identitas, tema, palet dan adaptasi yang diminta tetap.
 
 Batas: UI diuji pada browser desktop responsif, bukan tablet fisik atau printer. Native Android belum mendapat editor catatan baru. Belum push/deploy. Terapkan migration production sebelum deploy API agar penulisan kolom baru tersedia.

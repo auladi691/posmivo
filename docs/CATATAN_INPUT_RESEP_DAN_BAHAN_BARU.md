@@ -185,7 +185,7 @@ Daftar produk baru kategori **SIGNATURE** (Rp 28.000):
 | **COFFEE** | **Americano Berry** | Juice Cranberry 120 ml, Ice Cube 100g, Espresso 36 ml |
 | **COFFEE** | **Montblanc** *(Mont Blanc)* | Sunquick 25 ml, Espresso 36 ml, Transwhip Cream (Whip Cream) 30 ml, Omela UHT 10 ml, Syrup Vanilla 5 ml |
 | **COFFEE** | **Lemon Rock** | Espresso 60 ml (Double Espresso), Juice Lemon 20 ml, Simple Syrup 20 ml |
-| **COFFEE** | **Ice Coffee Halmit** | Gula Aren (Brown Sugar) 25 ml, Milk Based 120 ml, Espresso 36 ml |
+| **COFFEE** | **Ice Coffee Posmivo** | Gula Aren (Brown Sugar) 25 ml, Milk Based 120 ml, Espresso 36 ml |
 | **COFFEE** | **Spanish late** *(Spanish Latte)* | Susu kental manis kitchen 25 ml (SKM), Omela UHT 120 ml, Espresso 36 ml |
 | **COFFEE** | **Happynuts Late** *(Happynuts Latte)* | Syrup Pistachio 25 ml, Omela UHT 130 ml (120ml + 10ml), Espresso 36 ml, Transwhip Cream 20 ml, Kacang Pistachio 2g |
 | **COFFEE** | **Vanilla late** *(Vanilla Latte)* | Syrup Vanilla 25 ml, Omela UHT 120 ml, Espresso 36 ml |
@@ -200,7 +200,7 @@ Daftar produk baru kategori **SIGNATURE** (Rp 28.000):
 1. **Juice Cranberry:** Belum ada di persediaan fisik bar (katalog didaftarkan, stok: 0 ml). Perlu pengadaan untuk menu **Americano Berry**.
 
 ### Status Menu POS (Batch 7):
-Seluruh 14 menu (Americano Orange, Americano Berry, Montblanc, Lemon Rock, Ice Coffee Halmit, Spanish late, Happynuts Late, Vanilla late, Caramel Late, Cafe late, Cappucino, Caramel machiato, Ameicano, Butterscotch Sea Salt) **sudah lengkap ada di daftar menu POS** pada kategori COFFEE, resep langsung aktif.
+Seluruh 14 menu (Americano Orange, Americano Berry, Montblanc, Lemon Rock, Ice Coffee Posmivo, Spanish late, Happynuts Late, Vanilla late, Caramel Late, Cafe late, Cappucino, Caramel machiato, Ameicano, Butterscotch Sea Salt) **sudah lengkap ada di daftar menu POS** pada kategori COFFEE, resep langsung aktif.
 
 ---
 
@@ -227,8 +227,8 @@ Seluruh 14 menu (Americano Orange, Americano Berry, Montblanc, Lemon Rock, Ice C
 | **MAIN COURSE** | **Kwetiau Goreng Ayam** | Ayam Suir 20gr, Baso 20gr, Kwetiau 1 pack, Telor 1 pcs, Masako 5gr, Gula Pasir 2,5gr, Micin 2,5gr, Minyak Wijen 5ml (Kecap Wijen), Kol (Kol/Sawi) 40gr, Kecap 20ml, Acar 15gr |
 | **MAIN COURSE** | **Nasi Goreng Sambal Matah** | Ayam Pop 70gr, Mix Flour 30gr, Base NG 30gr, Telor 1 pcs, Kaldu Jamur 5gr (~0.5 pcs), Sambal Matah 30gr, Nasi 200gr, Slada 5g, Acar 15gr, Kerupuk 10g |
 | **MAIN COURSE** | **Nasi Ayam Sambal Matah** | Ayam Kecil 1 pcs, Sambal Matah 30gr, Nasi 200gr, Slada 5g, Timun 2 slice (15g) |
-| **MAIN COURSE** | **Mie Godog Halmit** | Bumbu Kuning 20gr, Cabe Ayam Bakar 15gr, Base NG 30gr, Baso (Baso Slice) 20gr, Ayam Suir 20gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Ladaku 2,5gr, Masako 5gr, Gula Pasir 2,5 gr, Micin 2,5gr, Kol (Kol/Sawi) 40gr, Mie Burung Dara 1 pack |
-| **MAIN COURSE** | **Mie Goreng Halmit** | Mie Burung Dara 1 pack, Ayam Suir 20gr, Baso 20gr, Kol (Kol/Sawi) 40gr, Masako 5gr, Micin 2,5gr, Gula Pasir 5gr, Minyak Wijen 10gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Base NG 15gr |
+| **MAIN COURSE** | **Mie Godog Posmivo** | Bumbu Kuning 20gr, Cabe Ayam Bakar 15gr, Base NG 30gr, Baso (Baso Slice) 20gr, Ayam Suir 20gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Ladaku 2,5gr, Masako 5gr, Gula Pasir 2,5 gr, Micin 2,5gr, Kol (Kol/Sawi) 40gr, Mie Burung Dara 1 pack |
+| **MAIN COURSE** | **Mie Goreng Posmivo** | Mie Burung Dara 1 pack, Ayam Suir 20gr, Baso 20gr, Kol (Kol/Sawi) 40gr, Masako 5gr, Micin 2,5gr, Gula Pasir 5gr, Minyak Wijen 10gr, Telor 1 pcs, Saos Cabe 10ml, Kecap 15ml, Base NG 15gr |
 | **MAIN COURSE** | **Nasi Goreng Kambing** | Telor 1 pcs, Base NG 25gr, Base Kambing 1 pack, Nasi 200gr, Kecap 15ml, Bubuk Kari 15gr, Masako 20gr, Bawang Daun 15gr, Gula Pasir 10gr, Micin 5gr |
 | **MAIN COURSE** | **Kwetiaw Siram Ayam** | Kwetiau 1 pack, Telor 1 pcs, Ayam Suir 20gr, Baso (Bakso Slice) 20gr, Maizena 10gr, Kol (Kol/Sawi) 40gr, Minyak Wijen 5ml, Masako 5gr, Micin 2,5gr, Gula Pasir 2,5gr, Kerupuk 10g |
 | **MAIN COURSE** | **Kwetiaw Siram Seafood** | Kwetiau 1 pack, Telor 1 pcs, Seafood 1 pack, Saos Tiram 5ml, Maizena 10gr, Kol (Kol/Sawi) 40gr, Minyak Ikan 5ml, Masako 5gr, Micin 2,5 gr, Gula Pasir 2,5gr, Kerupuk 10g |

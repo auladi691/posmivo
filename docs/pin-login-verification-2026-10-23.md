@@ -1,4 +1,4 @@
-# Verifikasi login PIN Halmit
+# Verifikasi login PIN Posmivo
 
 23 Oktober 2026. Cakupan: aplikasi web dan API lokal, belum commit/push/deploy.
 
@@ -30,7 +30,7 @@ Visual mengikuti referensi terbaru yang diminta pemilik: foto penuh, panel putih
 
 ## Delivery Gate Anti Slop
 
-R-01 PASS: hijau dan kanvas dari Halmit; scrim hanya menjaga fokus foto.
+R-01 PASS: hijau dan kanvas dari Posmivo; scrim hanya menjaga fokus foto.
 R-02 PASS: copy baru memakai kalimat pendek Indonesia tanpa em dash.
 R-03 PASS: ukuran viewport dan target sentuh diukur di atas.
 R-04 PASS: ikon hapus, tablet, dan kunci sesuai tindakan; logo asli dipertahankan.
@@ -49,7 +49,7 @@ R-16 PASS: copy baru tidak memakai klaim pemasaran.
 R-17 PASS: outlet, akun dan role dari API; waktu jeda dari server.
 R-18 PASS: tanpa testimonial atau avatar rekaan.
 R-19 PASS: transisi indikator singkat; reduced motion mematikannya.
-R-20 PASS: logo, foto kopi dan palet Halmit dipertahankan.
+R-20 PASS: logo, foto kopi dan palet Posmivo dipertahankan.
 R-21 PASS: tema terang untuk penggunaan kasir sesuai arah pemilik.
 R-22 PASS: tidak menambahkan ilustrasi dekoratif baru.
 R-23 PASS: komposisi dan alur PIN diminta eksplisit; memakai aset lama.
@@ -59,7 +59,7 @@ R-26 PASS: keypad, hapus, login, fallback, kunci dan dialog diuji.
 R-27 PASS: memuat akses, PIN belum diatur, gagal, proses dan jeda tersedia.
 R-28 PASS: tidak menambahkan FAQ.
 R-29 PASS: warna utama hijau, netral, dan merah error semantik.
-R-30 PASS: referensi dipakai atas permintaan pemilik dengan konten Halmit.
+R-30 PASS: referensi dipakai atas permintaan pemilik dengan konten Posmivo.
 R-31 PASS: alasan layout/warna/tipografi/spacing/radius/elevasi dicatat di atas.
 R-32 PASS: angka/Backspace/Escape, tombol native, fokus dan dialog diuji.
 R-33 PASS: implementasi langsung dengan apply_patch; migration melalui Drizzle.
@@ -67,8 +67,8 @@ R-34 PASS: tidak menambahkan tema kedua atau toggle yang belum berfungsi.
 R-35 PASS: tes, build dan urutan click-through di atas tercatat.
 R-36 PASS: tanpa klaim keamanan sertifikasi atau kinerja yang dibuat-buat.
 R-37 PASS: arah pemilik dan dials ditetapkan sebelum implementasi.
-R-38 PASS: angka/akun aktual; foto lama bukan klaim foto produk/lokasi Halmit.
-Liveliness PASS: keypad fokus tunggal, ruang memisahkan identitas/akses, hijau menandai progres, motif kopi dan logo Halmit, dials 2/2/2 dipertahankan.
+R-38 PASS: angka/akun aktual; foto lama bukan klaim foto produk/lokasi Posmivo.
+Liveliness PASS: keypad fokus tunggal, ruang memisahkan identitas/akses, hijau menandai progres, motif kopi dan logo Posmivo, dials 2/2/2 dipertahankan.
 C-1 PASS: alasan keputusan visual dicatat.
 C-2 PASS: kontrol baru memiliki tindakan dan verifikasi.
 C-3 PASS: komposisi mengikuti pekerjaan masuk ke kedai.

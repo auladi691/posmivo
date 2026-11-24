@@ -1,13 +1,13 @@
 # 📋 Rencana Pengembangan: QRIS Statis Offline & Saluran Online Delivery (GoFood / GrabFood)
 **Dokumen Perencanaan Roadmap & Arsitektur**  
-*Tanggal Pencatatan: 2 November 2026 | Outlet: Halmit Signature*
+*Tanggal Pencatatan: 2 November 2026 | Outlet: Posmivo Signature*
 
 ---
 
 ## 📌 1. Latar Belakang & Kebutuhan Operasional
 
 Berdasarkan tinjauan operasional bersama Pemilik:
-1. **Metode QRIS**: Kedai Halmit secara operasional menggunakan **QRIS Statis (manual)** melalui akrilik QR di kasir. Pelanggan melakukan scan dengan paket data seluler milik pelanggan sendiri, lalu kasir memverifikasi bukti bayar di layar HP pelanggan. Saat ini mode offline v0.3.0 baru mengizinkan Tunai; Pemilik menginginkan QRIS Statis dapat diterima juga saat tablet kasir offline.
+1. **Metode QRIS**: Kedai Posmivo secara operasional menggunakan **QRIS Statis (manual)** melalui akrilik QR di kasir. Pelanggan melakukan scan dengan paket data seluler milik pelanggan sendiri, lalu kasir memverifikasi bukti bayar di layar HP pelanggan. Saat ini mode offline v0.3.0 baru mengizinkan Tunai; Pemilik menginginkan QRIS Statis dapat diterima juga saat tablet kasir offline.
 2. **Pesanan Online Delivery (GoFood / GrabFood)**: Pesanan masuk melalui perangkat/aplikasi merchant. Kasir mencatat pesanan secara manual ke dalam POS agar:
    - Tiket otomatis tercetak ke Bar & Dapur dengan tanda khusus kemasan pengiriman (*takeaway/seal*).
    - Stok bahan baku resep (BOM) otomatis terpotong akurat.
@@ -54,7 +54,7 @@ Cakupan dikonfirmasi Pemilik pada 2 November 2026: hanya GoFood (Gojek) dan Grab
     Driver    : Pak Budi
     Waktu     : 14:25 WIB
     ================================
-    1x Kopi Susu Halmit · Ice (CUP)
+    1x Kopi Susu Posmivo · Ice (CUP)
     1x Cireng Rujak (BUNGKUS)
     ================================
     ```

@@ -1,4 +1,4 @@
-# Rencana & Progres Modernisasi UI Halmit POS (November 2026)
+# Rencana & Progres Modernisasi UI Posmivo POS (November 2026)
 
 Dokumen ini mencatat keputusan, daftar risiko, rencana tahapan, dan progres modernisasi lapisan presentasi `apps/web` agar selaras dengan referensi visual minimal-premium POS tanpa mengubah fitur, alur bisnis, API, database, maupun kontrak tes.
 
@@ -6,20 +6,20 @@ Dokumen ini mencatat keputusan, daftar risiko, rencana tahapan, dan progres mode
 
 ## 0. Sumber Referensi Visual (Mockup Resmi)
 
-Seluruh mockup berikut adalah **referensi resmi** untuk modernisasi ini. Berkas berada di `docs/references/halmit-primary-ui/` (WebP, 2048 × 1536). Nama berkas dipertahankan apa adanya — jangan diubah, diganti, atau disalin ulang. Yang ditiru hanyalah **bahasa visualnya** (komponen, ritme, ruang, kontras, status); fitur, data, nama menu, dan alur milik Halmit tidak diambil dari mockup.
+Seluruh mockup berikut adalah **referensi resmi** untuk modernisasi ini. Berkas berada di `docs/references/posmivo-primary-ui/` (WebP, 2048 × 1536). Nama berkas dipertahankan apa adanya — jangan diubah, diganti, atau disalin ulang. Yang ditiru hanyalah **bahasa visualnya** (komponen, ritme, ruang, kontras, status); fitur, data, nama menu, dan alur milik Posmivo tidak diambil dari mockup.
 
 | Berkas | Isi | Tahap terkait |
 | --- | --- | --- |
-| `docs/references/halmit-primary-ui/01Kasir.webp` | Halaman Kasir: bar kategori pill, grid kartu produk dengan foto & tag kategori, panel keranjang kanan, CTA Bayar terpaku di bawah | **Tahap 2 — Kasir** |
-| `docs/references/halmit-primary-ui/02Kasir.webp` | Varian Kasir: keadaan pencarian/kategori aktif dan detail ringkasan tagihan (Subtotal/Pajak/Diskon/Total) | **Tahap 2 — Kasir** |
-| `docs/references/halmit-primary-ui/03Side Menu.webp` | Drawer navigasi samping: identitas akun, baris menu berlingkaran well, status aktif, aksi keluar | **Tahap 1 — Top bar & drawer** |
-| `docs/references/halmit-primary-ui/04BillQueue.webp` | Antrean tagihan/pesanan: bar filter status pill (Semua/Aktif/Tutup), daftar pesanan, kartu pantau pesanan | **Tahap 3 — Pesanan & tagihan** |
-| `docs/references/halmit-primary-ui/05Oreder-History.webp` | Riwayat pesanan: filter tanggal/waktu pill, tabel riwayat ber-header kapsul, badge status lunas | **Tahap 3 — Pesanan & tagihan** |
-| `docs/references/halmit-primary-ui/06Ringkasan.webp` | Ringkasan/laporan: kartu KPI, grafik tren, produk favorit, tabel pesanan terbaru | **Tahap 4 — Ringkasan** (juga acuan gaya grafik **Tahap 6 — Laporan**) |
+| `docs/references/posmivo-primary-ui/01Kasir.webp` | Halaman Kasir: bar kategori pill, grid kartu produk dengan foto & tag kategori, panel keranjang kanan, CTA Bayar terpaku di bawah | **Tahap 2 — Kasir** |
+| `docs/references/posmivo-primary-ui/02Kasir.webp` | Varian Kasir: keadaan pencarian/kategori aktif dan detail ringkasan tagihan (Subtotal/Pajak/Diskon/Total) | **Tahap 2 — Kasir** |
+| `docs/references/posmivo-primary-ui/03Side Menu.webp` | Drawer navigasi samping: identitas akun, baris menu berlingkaran well, status aktif, aksi keluar | **Tahap 1 — Top bar & drawer** |
+| `docs/references/posmivo-primary-ui/04BillQueue.webp` | Antrean tagihan/pesanan: bar filter status pill (Semua/Aktif/Tutup), daftar pesanan, kartu pantau pesanan | **Tahap 3 — Pesanan & tagihan** |
+| `docs/references/posmivo-primary-ui/05Oreder-History.webp` | Riwayat pesanan: filter tanggal/waktu pill, tabel riwayat ber-header kapsul, badge status lunas | **Tahap 3 — Pesanan & tagihan** |
+| `docs/references/posmivo-primary-ui/06Ringkasan.webp` | Ringkasan/laporan: kartu KPI, grafik tren, produk favorit, tabel pesanan terbaru | **Tahap 4 — Ringkasan** (juga acuan gaya grafik **Tahap 6 — Laporan**) |
 
 Catatan:
 
-- Hanya ada **satu** aksen warna di aplikasi: Halmit green `#294B38`. Warna biru/hijau lain pada mockup bersifat referensi komponen, **bukan** palet yang diadopsi.
+- Hanya ada **satu** aksen warna di aplikasi: Posmivo green `#294B38`. Warna biru/hijau lain pada mockup bersifat referensi komponen, **bukan** palet yang diadopsi.
 - Mockup bersifat **referensi tampilan**, bukan sumber fitur. Tidak ada elemen (nomor meja, promo, QRIS, dsb.) yang boleh ditambahkan hanya karena muncul di mockup.
 - Berkas gambar lain: `docs/references/modern-soft-3d-pos-style-reference.png` tetap menjadi acuan gaya ilustrasi soft-3D.
 
@@ -27,7 +27,7 @@ Catatan:
 
 ## 1. Fondasi & Keputusan yang Disetujui
 
-- **Aksen tunggal**: Halmit green `#294B38` (`--primary` / `--color-accent`).
+- **Aksen tunggal**: Posmivo green `#294B38` (`--primary` / `--color-accent`).
 - **Tipografi**: System font stack (`--font-ui`), bobot hanya `400` dan `500`, angka metrik/harga memakai `tabular-nums`.
 - **Bentuk (Shape)**:
   - Semua kontrol satu baris (tombol, input, select, chip, tab, pencarian) berbentuk **pill** (`--radius-control: 9999px`).

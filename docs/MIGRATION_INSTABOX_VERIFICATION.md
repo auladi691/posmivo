@@ -1,4 +1,4 @@
-# Laporan Detail Migrasi & Verifikasi Halmit POS ke InstaBox Cloud
+# Laporan Detail Migrasi & Verifikasi Posmivo POS ke InstaBox Cloud
 
 **Tanggal Eksekusi & Audit:** 26–27 Oktober 2026 (Asia/Jakarta)
 **Status Akhir:** ✅ **LIVE SEHAT — DATA, SKEMA, DAN BUILD TERVERIFIKASI**
@@ -22,7 +22,7 @@ Sebagai solusi, seluruh stack POS dipindahkan ke **InstaBox Cloud Machine** yang
 
 | Komponen                   | Spesifikasi / Konfigurasi                                                                                        |
 | :------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| **Cloud Machine Name**     | `halmit-pos`                                                                                                     |
+| **Cloud Machine Name**     | `posmivo-pos`                                                                                                     |
 | **Provider**               | InstaBox Cloud Sandbox ([dashboard.instabox.sh](https://dashboard.instabox.sh))                                  |
 | **Akun Pemilik**           | Disimpan pada akun InstaBox, tidak dicatat di repository                                                         |
 | **Sistem Operasi**         | Linux Debian / Ubuntu GNU/Linux x86_64                                                                           |
@@ -47,7 +47,7 @@ SELECT table_name, count(*) FROM information_schema.tables ...
 
 | Nama Tabel            | Jumlah Baris | Keterangan & Paritas Data                                              |
 | :-------------------- | :----------: | :--------------------------------------------------------------------- |
-| `organizations`       |      1       | Profil bisnis utama Halmit Coffee                                      |
+| `organizations`       |      1       | Profil bisnis utama Posmivo Coffee                                      |
 | `outlets`             |      1       | Outlet operasional utama                                               |
 | `users`               |    **7**     | 7 akun staf operasional lengkap                                        |
 | `roles`               |    **5**     | Owner, Manager, Cashier, Kitchen Staff, Waiter                         |
@@ -114,7 +114,7 @@ Semua proses aplikasi berjalan di bawah manajemen proses **PM2** di mesin InstaB
 module.exports = {
   apps: [
     {
-      name: 'halmit-api',
+      name: 'posmivo-api',
       cwd: '/data/home/pos/apps/api',
       script: 'node',
       args: '--env-file=../../.env dist/server.js',
@@ -128,7 +128,7 @@ module.exports = {
       },
     },
     {
-      name: 'halmit-web',
+      name: 'posmivo-web',
       cwd: '/data/home/pos/apps/web',
       script: 'node_modules/next/dist/bin/next',
       args: 'start -p 3000 -H 0.0.0.0',
@@ -157,11 +157,11 @@ module.exports = {
 
 | Parameter                 | Keterangan                                                                                         |
 | :------------------------ | :------------------------------------------------------------------------------------------------- |
-| **Path File APK Rilis**   | `/Users/definiteuxd/Downloads/Halmit-POS-0.2.1-web.apk`                                            |
+| **Path File APK Rilis**   | `/Users/definiteuxd/Downloads/Posmivo-POS-0.2.1-web.apk`                                            |
 | **Ukuran Berkas**         | 94 MB                                                                                              |
 | **Package ID**            | `com.coffeeshop.pos` (Version Code 3, Version Name `0.2.1`; nama artefak memakai akhiran `-web`)   |
 | **SHA-256 APK**           | `ae39358d43c7c1ae12cfed867b65854ee2fd30015e3c4c25795142b6daca5bc7`                                 |
-| **Signing**               | APK Signature Scheme v2, sertifikat rilis Halmit (bukan sertifikat debug)                          |
+| **Signing**               | APK Signature Scheme v2, sertifikat rilis Posmivo (bukan sertifikat debug)                          |
 | **Target Layar**          | Tablet 10.1 inci landscape (1920x1200 px, 240 dpi)                                                 |
 | **Tampilan**              | 100% identik dengan web app (Apple Liquid Glass design via WebView container)                      |
 | **Target URL**            | Default mengarah ke `https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech`                        |
@@ -196,17 +196,17 @@ module.exports = {
 ### Perintah Cek Status Server via CLI:
 
 ```bash
-# Cek status PM2 proses (halmit-api & halmit-web)
-~/bin/instabox ssh halmit-pos -- "bash -l -c 'pm2 status'"
+# Cek status PM2 proses (posmivo-api & posmivo-web)
+~/bin/instabox ssh posmivo-pos -- "bash -l -c 'pm2 status'"
 
 # Restart kedua service aplikasi
-~/bin/instabox ssh halmit-pos -- "bash -l -c 'pm2 restart all'"
+~/bin/instabox ssh posmivo-pos -- "bash -l -c 'pm2 restart all'"
 
 # Pantau log live backend Fastify
-~/bin/instabox ssh halmit-pos -- "bash -l -c 'pm2 logs halmit-api --lines 50'"
+~/bin/instabox ssh posmivo-pos -- "bash -l -c 'pm2 logs posmivo-api --lines 50'"
 
 # Cek status PostgreSQL lokal
-~/bin/instabox ssh halmit-pos -- "systemctl status postgresql"
+~/bin/instabox ssh posmivo-pos -- "systemctl status postgresql"
 ```
 
 ---

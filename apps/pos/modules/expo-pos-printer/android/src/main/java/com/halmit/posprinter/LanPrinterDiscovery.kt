@@ -1,4 +1,4 @@
-package com.halmit.posprinter
+package com.posmivo.posprinter
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -42,7 +42,7 @@ class LanPrinterDiscovery(private val context: Context) {
     val listeners = CopyOnWriteArrayList<NsdManager.DiscoveryListener>()
     val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-    val lock = wifi.createMulticastLock("halmit-printer-discovery").apply { setReferenceCounted(false) }
+    val lock = wifi.createMulticastLock("posmivo-printer-discovery").apply { setReferenceCounted(false) }
     runCatching { lock.acquire() }
     try {
       coroutineScope {

@@ -38,7 +38,7 @@ Bagian di bawah menyimpan konteks rencana sebelumnya dan tidak menggantikan renc
 
 ---
 
-Identitas tiga akun live diperbarui 31 Oktober 2026: **Owner — owner@halmit.com; Manager — manager@halmit.com; Kasir — kasir@halmit.com**. Ini akun yang sama dengan tiga akun bernama Aldi pada catatan reset historis, dengan PIN/kata sandi/hak akses tetap sama. [Rincian](ACCOUNT_IDENTITIES_2026-10-31.md).
+Identitas tiga akun live diperbarui 31 Oktober 2026: **Owner — owner@posmivo.com; Manager — manager@posmivo.com; Kasir — kasir@posmivo.com**. Ini akun yang sama dengan tiga akun bernama Aldi pada catatan reset historis, dengan PIN/kata sandi/hak akses tetap sama. [Rincian](ACCOUNT_IDENTITIES_2026-10-31.md).
 
 ## Prioritas setelah reset — 31 Oktober 2026
 
@@ -116,7 +116,7 @@ Dokumen ini mencatat urutan setelah migrasi InstaBox dan rilis APK tablet. APK s
 
 ## Keputusan hosting production dan demo APK
 
-Web, API, dan PostgreSQL production sekarang berjalan pada mesin InstaBox `halmit-pos`. Vercel dan Supabase tidak lagi menjadi backend production. URL aktif adalah `https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech` dan APK memuat URL yang sama.
+Web, API, dan PostgreSQL production sekarang berjalan pada mesin InstaBox `posmivo-pos`. Vercel dan Supabase tidak lagi menjadi backend production. URL aktif adalah `https://3000-agqxr64567a2lmwjqziamjsf44.instabox.tech` dan APK memuat URL yang sama.
 
 Kode production berada di `/data/home/pos`, dikelola PM2, sedangkan secret hanya berada pada `.env` server yang tidak dilacak Git. PostgreSQL 17 berjalan lokal pada mesin yang sama. Detail verifikasi berada di `MIGRATION_INSTABOX_VERIFICATION.md`.
 
@@ -245,7 +245,7 @@ Aplikasi harus tetap foreground/kiosk agar agen cetak berjalan. Kelulusan baru d
 
 ### APK Android native dan uji printer fisik
 
-APK rilis `Halmit-POS-0.2.1-web.apk` sudah dibuat dengan sertifikat Halmit dan
+APK rilis `Posmivo-POS-0.2.1-web.apk` sudah dibuat dengan sertifikat Posmivo dan
 terhubung ke production InstaBox. APK memakai WebView agar UI sama dengan web,
 serta native bridge Kotlin untuk printer Bluetooth SPP dan LAN TCP 9100.
 

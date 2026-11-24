@@ -18,12 +18,12 @@ Build dan pengujian 0.3.1 berhasil, tetapi belum menguji pembaruan pada tablet y
 ## Artefak dan hasil
 
 - APK signed 0.3.2, versionCode 10, package `com.coffeeshop.pos`.
-- Downloads dan Desktop: `Halmit-POS-0.3.2.apk`. Gunakan versi ini menggantikan 0.3.1.
+- Downloads dan Desktop: `Posmivo-POS-0.3.2.apk`. Gunakan versi ini menggantikan 0.3.1.
 - Ukuran: 98.984.168 byte.
 - SHA-256: `6b24e31c9e0a675c224b859b09494f4865a645ee7318c7ee35188aa155279b7c`.
 - Tanda tangan apksigner cocok dengan 0.3.1; package/version/non-debuggable diverifikasi aapt2. Bundle memuat host VPS produksi dan kanal GoFood/GrabFood.
 - 68 tes native dan TypeScript lulus. Tes tambahan: menunggu refresh cepat, batas dua detik saat lambat sambil membiarkan refresh selesai, dan fallback ketika offline tanpa timer tertinggal.
 - Build signed Gradle JDK 17 lulus; tidak menyimpan password signing di source/log/dokumentasi.
-- `adb install -r` sukses pada emulator Halmit_POS_Tablet_API_35 yang sebelumnya memakai 0.3.1/code 9. Setelah update terbaca 0.3.2/code 10; firstInstallTime tetap 2 November 2026 pukul 08.01.41, membuktikan update tanpa uninstall. Tidak melakukan clear data.
+- `adb install -r` sukses pada emulator Posmivo_POS_Tablet_API_35 yang sebelumnya memakai 0.3.1/code 9. Setelah update terbaca 0.3.2/code 10; firstInstallTime tetap 2 November 2026 pukul 08.01.41, membuktikan update tanpa uninstall. Tidak melakukan clear data.
 - Pemeriksaan visual emulator oleh pengguna diminta karena permukaan emulator tidak dapat dibaca melalui kontrol aplikasi sesi ini. Belum mengklaim hasil visual atau printer fisik lulus dari tes kode saja.
 - Server live dan database tidak dimodifikasi pada sesi perbaikan APK ini.

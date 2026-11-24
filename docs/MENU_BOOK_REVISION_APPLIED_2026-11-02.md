@@ -4,7 +4,7 @@ Pemeriksaan akhir: 15.15 WIB. Status: sudah diterapkan di produksi.
 
 ## Acuan dan ruang lingkup
 
-Sumber: MENU BARU HALMIT SIGNATURE REVISI.pdf. SHA-256: 951e3a72d91ba9453546835513a60e81c3c171e30ebf126e5af1fa794a7f9418.
+Sumber: MENU BARU POSMIVO SIGNATURE REVISI.pdf. SHA-256: 951e3a72d91ba9453546835513a60e81c3c171e30ebf126e5af1fa794a7f9418.
 
 - Buku revisi berisi 97 nama/varian kelompok. Pemisahan tiga pasangan Hot/Ice menghasilkan 100 menu terpisah.
 - 88 menu existing diperbarui sesuai padanan; 12 menu baru ditambahkan.
@@ -17,9 +17,9 @@ Sumber: MENU BARU HALMIT SIGNATURE REVISI.pdf. SHA-256: 951e3a72d91ba94535468355
 ## Varian dan resep
 
 - Americano - Hot Rp25.000 / Ice Rp28.000. ID/resep Ameicano lama dipertahankan pada Ice karena resep mencantumkan Ice Cube.
-- Kopi Halmit (Gula Aren) - Hot Rp25.000 / Ice Rp28.000. ID/resep Ice Coffee Halmit lama tetap pada Ice.
+- Kopi Posmivo (Gula Aren) - Hot Rp25.000 / Ice Rp28.000. ID/resep Ice Coffee Posmivo lama tetap pada Ice.
 - Caffe Latte - Hot Rp25.000 / Ice Rp28.000. ID/resep Cafe late lama dipertahankan pada Hot; takaran tetap perlu pengecekan operasional.
-- Varian Kwetiau Seafood/Ayam dan Siram Seafood/Ayam tetap berupa menu terpisah. Mie Halmit Goreng/Godog juga tetap terpisah.
+- Varian Kwetiau Seafood/Ayam dan Siram Seafood/Ayam tetap berupa menu terpisah. Mie Posmivo Goreng/Godog juga tetap terpisah.
 - Tidak menyalin resep ke varian baru berdasarkan dugaan. Tidak mengubah isi resep lama, harga pokok, persediaan, transaksi, maupun opsi tambahan existing.
 - Menu baru tercatat aktif di master, tetapi tidak tampil di katalog kasir sampai resep aktifnya tersedia.
 
@@ -34,9 +34,9 @@ Sumber: MENU BARU HALMIT SIGNATURE REVISI.pdf. SHA-256: 951e3a72d91ba94535468355
 | Menu | Harga |
 | --- | --- |
 | Americano - Hot | Rp 25.000 |
-| Kopi Halmit (Gula Aren) - Hot | Rp 25.000 |
+| Kopi Posmivo (Gula Aren) - Hot | Rp 25.000 |
 | Caffe Latte - Ice | Rp 28.000 |
-| Kopi Halmit Literan | Rp 110.000 |
+| Kopi Posmivo Literan | Rp 110.000 |
 | V60 Japanese | Rp 30.000 |
 | Capcay Seafood | Rp 28.000 |
 | Garlic Pakcoy | Rp 28.000 |
@@ -65,8 +65,8 @@ Delapan menu lama dan dua belas menu baru belum memiliki resep aktif/konfigurasi
 | Cromboloni Tiramisu | SNACK |
 | Dubai Chewy Cookie | SNACK |
 | Garlic Pakcoy | VEGETABLE |
-| Kopi Halmit (Gula Aren) - Hot | COFFEE |
-| Kopi Halmit Literan | COFFEE |
+| Kopi Posmivo (Gula Aren) - Hot | COFFEE |
+| Kopi Posmivo Literan | COFFEE |
 | Mint vanilla late | COFFEE |
 | Nasi Putih | Additional |
 | Red Candy | COLD DRINK |
@@ -83,8 +83,8 @@ Delapan menu lama dan dua belas menu baru belum memiliki resep aktif/konfigurasi
 | 1 | Butter Scothc | Rp 30.000 |
 | 1 | Montblanc | Rp 28.000 |
 | 1 | Americano Berry | Rp 28.000 |
-| 1 | Kopi Halmit (Gula Aren) - Hot | Rp 25.000 |
-| 1 | Kopi Halmit (Gula Aren) - Ice | Rp 28.000 |
+| 1 | Kopi Posmivo (Gula Aren) - Hot | Rp 25.000 |
+| 1 | Kopi Posmivo (Gula Aren) - Ice | Rp 28.000 |
 | 1 | Americano Orange | Rp 28.000 |
 | 2 | Caffe Latte - Hot | Rp 25.000 |
 | 2 | Caffe Latte - Ice | Rp 28.000 |
@@ -94,7 +94,7 @@ Delapan menu lama dan dua belas menu baru belum memiliki resep aktif/konfigurasi
 | 2 | Golden Bloom | Rp 28.000 |
 | 2 | Cotton Cloud Apple | Rp 30.000 |
 | 2 | Cotton Cloud Orange | Rp 30.000 |
-| 2 | Kopi Halmit Literan | Rp 110.000 |
+| 2 | Kopi Posmivo Literan | Rp 110.000 |
 | 3 | Caramel Maciato | Rp 28.000 |
 | 3 | Caramel Latte | Rp 28.000 |
 | 3 | V60 Japanese | Rp 30.000 |
@@ -123,8 +123,8 @@ Delapan menu lama dan dua belas menu baru belum memiliki resep aktif/konfigurasi
 | 6 | Blue Sunrise Signature | Rp 28.000 |
 | 7 | Ayam Bakar Rujak | Rp 32.000 |
 | 7 | Ayam Bakar Manis | Rp 32.000 |
-| 7 | Mie Halmit Goreng | Rp 28.000 |
-| 7 | Mie Halmit Godog | Rp 28.000 |
+| 7 | Mie Posmivo Goreng | Rp 28.000 |
+| 7 | Mie Posmivo Godog | Rp 28.000 |
 | 7 | Nasi Goreng Special | Rp 32.000 |
 | 7 | Nasi Goreng Seafood | Rp 35.000 |
 | 7 | Nasi Goreng Kambing | Rp 38.000 |

@@ -1,4 +1,4 @@
-package com.halmit.posprinter
+package com.posmivo.posprinter
 
 import com.reactnativecommunity.webview.OfflineWebViewClient
 import android.Manifest

@@ -18,16 +18,16 @@ Menuntaskan sembilan temuan [audit persediaan](AUDIT_UI_PERSEDIAAN_2026-10-29.md
 
 ## Dasar pengelompokan 62 bahan
 
-Pemeriksaan menggunakan menu aktif, versi resep aktif dan opsi produk aktif di data kedai. Hasil: **25 bahan Bar, 37 bahan Dapur, 0 belum diatur**. Daftar keputusan tersimpan dalam `scripts/data/halmit-ingredient-areas-2026-10-29.json` bersama alasan dan kategori resep. Tidak memakai tebakan kata seperti “keju pasti Bar”. Bubuk Malted Cheese dipakai French Fries, Meses Cokelat dipakai Pisang Bakar; keduanya Dapur.
+Pemeriksaan menggunakan menu aktif, versi resep aktif dan opsi produk aktif di data kedai. Hasil: **25 bahan Bar, 37 bahan Dapur, 0 belum diatur**. Daftar keputusan tersimpan dalam `scripts/data/posmivo-ingredient-areas-2026-10-29.json` bersama alasan dan kategori resep. Tidak memakai tebakan kata seperti “keju pasti Bar”. Bubuk Malted Cheese dipakai French Fries, Meses Cokelat dipakai Pisang Bakar; keduanya Dapur.
 
-Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu dapur, Mie Godog Halmit. Resep dapur tetap memakai bahan dan stok Air Mineral yang sama; tidak menambah area gabungan.
+Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu dapur, Mie Godog Posmivo. Resep dapur tetap memakai bahan dan stok Air Mineral yang sama; tidak menambah area gabungan.
 
 | Bahan                | Area  | Contoh menu aktif / penggunaan                                           |
 | -------------------- | ----- | ------------------------------------------------------------------------ |
 | Air Mineral          | Bar   | Americano, Lemon Tea, Lychee Freeze                                      |
 | Air Soda             | Bar   | Blue Lemonade, Lychee Freeze, Mojito Lychee                              |
 | Bawang Merah         | Dapur | Nasi Goreng Seafood, Nasi Goreng Special                                 |
-| Bawang Putih         | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Halmit            |
+| Bawang Putih         | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Posmivo            |
 | Beras Premium        | Dapur | Nasi Ayam Bakar Bumbu Rujak, Nasi Ayam Bakar Manis, Nasi Ayam Cabe Ijo   |
 | Biji Kopi Arabica    | Bar   | Americano, Butterscoth Sea Salt, Caramel Machiato                        |
 | Bubuk Cokelat        | Bar   | Chocolate                                                                |
@@ -42,24 +42,24 @@ Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu da
 | Cabai Merah          | Dapur | Nasi Ayam Geprek, Nasi Cumi Cabe Garam, Nasi Daun Jeruk Ayam Geprek      |
 | Cheese Roll Beku     | Dapur | Cheese Roll, Flater Mix                                                  |
 | Cumi Bersih          | Dapur | Kwetiaw Goreng Seafood, Nasi Cumi Cabe Garam, Nasi Cumi Saos Padang      |
-| Daging Ayam Fillet   | Dapur | Kwetiaw Goreng Ayam, Mie Godog Halmit, Nasi Ayam Bakar Bumbu Rujak       |
+| Daging Ayam Fillet   | Dapur | Kwetiaw Goreng Ayam, Mie Godog Posmivo, Nasi Ayam Bakar Bumbu Rujak       |
 | Daging Sapi Iris     | Dapur | Nasi Beef Sambal Matah, Nasi Beef Teriyaki                               |
 | Daun Jeruk           | Dapur | Nasi Daun Jeruk Ayam Bakar, Nasi Daun Jeruk Ayam Geprek                  |
 | Dimsum Beku          | Dapur | Dimsum Goreng/Kukus, Flater Mix                                          |
 | Es Batu              | Bar   | Americano, Blueberry Milk, Blue Lemonade                                 |
 | Fillet Dori          | Dapur | Nasi Dori Sambal Matah                                                   |
 | Gelas Plastik 16 oz  | Bar   | Americano, Blueberry Milk, Blue Lemonade                                 |
-| Gula Aren Cair       | Bar   | Ice Coffee Halmit, Susu Aren                                             |
+| Gula Aren Cair       | Bar   | Ice Coffee Posmivo, Susu Aren                                             |
 | Gyoza Beku           | Dapur | Flater Mix, Gyoza Goreng/Kukus                                           |
 | Kecap Manis          | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Nasi Ayam Bakar Bumbu Rujak |
 | Keju Parut           | Dapur | Pisang Bakar Keju Coklat                                                 |
 | Kelapa Serundeng     | Dapur | Nasi Ayam Serundeng                                                      |
 | Kemasan Snack        | Dapur | Cheese Roll, Dimsum Goreng/Kukus, Flater Mix                             |
 | Kentang Goreng Beku  | Dapur | Flater Mix, French Fries, French Fries Malted Cheese                     |
-| Kotak Makan          | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Halmit            |
+| Kotak Makan          | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Posmivo            |
 | Kwetiau Basah        | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood                              |
 | Meses Cokelat        | Dapur | Pisang Bakar Keju Coklat                                                 |
-| Mie Telur            | Dapur | Mie Godog Halmit                                                         |
+| Mie Telur            | Dapur | Mie Godog Posmivo                                                         |
 | Minuman Yoghurt      | Bar   | Yoghurt Blueberry, Yoghurt Strawberry                                    |
 | Minyak Goreng        | Dapur | Cheese Roll, Dimsum Goreng/Kukus, Flater Mix                             |
 | Perasan Lemon        | Bar   | Lemon Tea, Mojito Lychee, Mojito Orgin                                   |
@@ -68,10 +68,10 @@ Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu da
 | Saus Cocol           | Dapur | Cheese Roll, Dimsum Goreng/Kukus, Flater Mix                             |
 | Saus Padang          | Dapur | Nasi Cumi Saos Padang, Nasi Udang Saos Padang                            |
 | Saus Teriyaki        | Dapur | Nasi Ayam Teriyaki, Nasi Beef Teriyaki                                   |
-| Sayuran Campur       | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Halmit            |
+| Sayuran Campur       | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Posmivo            |
 | Sea Salt Powder      | Bar   | Butterscoth Sea Salt                                                     |
 | Sedotan              | Bar   | Americano, Blueberry Milk, Blue Lemonade                                 |
-| Sendok Garpu Kayu    | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Halmit            |
+| Sendok Garpu Kayu    | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Posmivo            |
 | Sirup Blueberry      | Bar   | Blueberry Milk, Blue Lemonade, Yoghurt Blueberry                         |
 | Sirup Butterscotch   | Bar   | Butterscoth Sea Salt                                                     |
 | Sirup Caramel        | Bar   | Caramel Machiato                                                         |
@@ -84,7 +84,7 @@ Air Mineral dikelola Bar karena dipakai enam menu minuman aktif dan satu menu da
 | Susu UHT Full Cream  | Bar   | Blueberry Milk, Butterscoth Sea Salt, Caramel Machiato                   |
 | Tahu Putih           | Dapur | Tahu Cabe Garam                                                          |
 | Teh Celup            | Bar   | Lemon Tea, Lychee Tea                                                    |
-| Telur Ayam           | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Halmit            |
+| Telur Ayam           | Dapur | Kwetiaw Goreng Ayam, Kwetiaw Goreng Seafood, Mie Godog Posmivo            |
 | Udang Kupas          | Dapur | Kwetiaw Goreng Seafood, Nasi Goreng Seafood, Nasi Udang Cabe Garam       |
 
 ## Integritas dan verifikasi

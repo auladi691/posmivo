@@ -56,7 +56,7 @@ Alokasikan 45–90 menit untuk persiapan, backup/pemeriksaan pemulihan, pembersi
 
 - Kode aplikasi `9153ebc` sudah di-push ke `main` dan dirilis ke VPS. API/web dibangun ulang; tidak mengubah APK native maupun schema/migrasi database.
 - Backup final diambil ketika API/web dihentikan sementara dan Nginx menampilkan pemeliharaan. Pemulihan penuh ke database terisolasi lulus dengan jumlah seluruh tabel identik. Reset terlebih dahulu diuji pada salinan tersebut; guard menolak eksekusi ulang.
-- Backup privat server: `/home/ubuntu/backups/go-live-reset-20261031T013221/`. Salinan Mac: `/Users/definiteuxd/Library/Application Support/Halmit/backups/go-live-reset-20261031T013221/`. Hash dump/aset/source sudah cocok. Folder tersebut berisi data sensitif, bukan untuk Git atau dibagikan ke client.
+- Backup privat server: `/home/ubuntu/backups/go-live-reset-20261031T013221/`. Salinan Mac: `/Users/definiteuxd/Library/Application Support/Posmivo/backups/go-live-reset-20261031T013221/`. Hash dump/aset/source sudah cocok. Folder tersebut berisi data sensitif, bukan untuk Git atau dibagikan ke client.
 - Script memakai transaksi database, pemeriksaan tenant/akun berdasarkan ID, urutan penghapusan eksplisit dan pemeriksaan data yang dilindungi. Dua trigger append-only dinonaktifkan hanya di dalam transaksi reset, lalu kembali aktif sebelum commit. Seluruh foreign key tetap aktif.
 - Kata sandi/PIN ketiga akun, keanggotaan/hak akses, identitas outlet, 50 meja, 23 perangkat, 4 terminal PIN dan 8 registrasi agen cetak tetap utuh. Lingkungan server dan tiga aset branding diperiksa tidak berubah. Semua sesi login lama diakhiri.
 - Foto menu dan QRIS lama di lokasi aset aktif dipindahkan ke backup privat. Logo dan foto login tetap tersedia.
@@ -64,7 +64,7 @@ Alokasikan 45–90 menit untuk persiapan, backup/pemeriksaan pemulihan, pembersi
 - Tersisa satu audit baru `operations.reset`. Riwayat lama tersedia dalam backup.
 - Web membersihkan draft, pembayaran tertunda, antrean pesanan offline dan cache data lama satu kali setelah login ke konteks reset. Profil printer dan ID perangkat tidak dibersihkan. Draft baru sesudah penanda reset diterapkan tidak dihapus saat login berikutnya.
 - 150 tes web dan 88 tes API termasuk pengujian PostgreSQL terisolasi lulus. Build API/web lokal dan VPS lulus; 130/130 berkas sumber runtime cocok. Halaman live, `/api/health` dan `/api/ready` merespons HTTPS 200 setelah layanan dibuka kembali.
-- Halaman login live menampilkan identitas Halmit dan PIN enam digit. Login ulang akun pengguna serta hasil kertas perangkat fisik tidak diklaim telah diuji pada sesi reset ini.
+- Halaman login live menampilkan identitas Posmivo dan PIN enam digit. Login ulang akun pengguna serta hasil kertas perangkat fisik tidak diklaim telah diuji pada sesi reset ini.
 
 | Data | Sebelum | Sesudah reset |
 |---|---:|---:|

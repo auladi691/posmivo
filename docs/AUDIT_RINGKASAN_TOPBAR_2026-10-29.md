@@ -6,7 +6,7 @@ Tanggal: 29 Oktober 2026. Kode yang diperiksa: `f5a12ff`. Produksi: `https://pos
 
 ## Kesimpulan
 
-**Masih perlu perbaikan.** Gaya Halmit sudah bersih dan konsisten; warna, ikon ringkasan, radius serta font tidak perlu diganti lagi. Masalah utama adalah urutan informasi pada tablet portrait, arti metrik keuangan, dan konteks akun pada tablet yang dipakai bergantian. Tidak ditemukan kerusakan layout top bar pada ukuran yang diperiksa.
+**Masih perlu perbaikan.** Gaya Posmivo sudah bersih dan konsisten; warna, ikon ringkasan, radius serta font tidak perlu diganti lagi. Masalah utama adalah urutan informasi pada tablet portrait, arti metrik keuangan, dan konteks akun pada tablet yang dipakai bergantian. Tidak ditemukan kerusakan layout top bar pada ukuran yang diperiksa.
 
 Pekerjaan layar Ringkasan: membantu Pemilik/Manager melihat hasil penjualan periode terpilih serta kondisi outlet yang perlu tindakan. Kasir, Staf dan Pelayan sebaiknya tetap masuk ke layar kerjanya masing-masing, bukan menerima salinan dashboard keuangan.
 
@@ -132,7 +132,7 @@ Sumber: `apps/web/app/dashboard-analytics.tsx` (`circle`, `title`, `details`). P
 
 ## Yang perlu dipertahankan
 
-- Warna hijau Halmit dan latar terang; tidak perlu mengganti font lagi untuk menyelesaikan masalah hierarki ini.
+- Warna hijau Posmivo dan latar terang; tidak perlu mengganti font lagi untuk menyelesaikan masalah hierarki ini.
 - Empat kartu ringkasan sudah mempunyai ikon, angka tabular, pembanding periode, arah kenaikan/penurunan serta teks. Pertumbuhan yang sangat besar dari basis kecil bukan otomatis kesalahan rumus.
 - Menu utama mengikuti hak akses. Pemilik/Manager boleh Ringkasan; Kasir/Staf/Pelayan masuk ke tugas operasionalnya.
 - Top bar tidak lagi ramai oleh tanggal, tombol buka shift dan notifikasi. Jangan mengembalikan semuanya sekaligus.
@@ -153,6 +153,6 @@ Sumber: `apps/web/app/dashboard-analytics.tsx` (`circle`, `title`, `details`). P
 
 ## Dasar penilaian desain
 
-Panduan Apple dipakai sebagai prinsip hierarki, kejelasan, kontrol sentuh dan aksesibilitas. Ini aplikasi web dalam Android WebView, sehingga audit tidak memaksakan tab bar, menu native atau pola macOS. Referensi yang dibaca: accessibility, layout, typography, color, designing-for-ios, cross-platform, toolbars, charting-data, loading dan writing pada skill Apple Design proyek. Rekomendasi susunan panel/profil adalah pertimbangan desain untuk operasional Halmit.
+Panduan Apple dipakai sebagai prinsip hierarki, kejelasan, kontrol sentuh dan aksesibilitas. Ini aplikasi web dalam Android WebView, sehingga audit tidak memaksakan tab bar, menu native atau pola macOS. Referensi yang dibaca: accessibility, layout, typography, color, designing-for-ios, cross-platform, toolbars, charting-data, loading dan writing pada skill Apple Design proyek. Rekomendasi susunan panel/profil adalah pertimbangan desain untuk operasional Posmivo.
 
 Tidak ada perubahan aplikasi dalam audit ini, sehingga tidak membuat rilis web/APK atau mengulang build/test yang tidak terkait. Perbaikan dan pengujian setelahnya perlu dilakukan sebagai pekerjaan tersendiri berdasarkan urutan di atas.

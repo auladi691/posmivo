@@ -113,7 +113,7 @@ export function withBaseHref(html: string, base = WEB_URL) {
  */
 export const injectedBeforeLoad = `
 (function () {
-  if (window.__halmitNative) return;
+  if (window.__posmivoNative) return;
   // Emulator HTTP origins lack randomUUID; getRandomValues remains available.
   if (window.crypto && !window.crypto.randomUUID && window.crypto.getRandomValues) {
     window.crypto.randomUUID = function () {
@@ -123,17 +123,17 @@ export const injectedBeforeLoad = `
       return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
     };
   }
-  window.__halmitNative = { version: '${APP_VERSION}', offline: true };
+  window.__posmivoNative = { version: '${APP_VERSION}', offline: true };
   var pendingOffline = {};
   var offlineSequence = 0;
-  window.__halmitOfflineApi = function(path,method,body,key) {
+  window.__posmivoOfflineApi = function(path,method,body,key) {
     return new Promise(function(resolve) {
       var id = Date.now().toString(36) + '-' + (++offlineSequence);
       pendingOffline[id] = resolve;
       post({type:'offlineRequest',requestId:id,path:path,method:method||'GET',body:body,key:key});
     });
   };
-  window.__halmitOfflineResult = function(id,response) {
+  window.__posmivoOfflineResult = function(id,response) {
     var resolve=pendingOffline[id]; if(resolve) {delete pendingOffline[id];resolve(response);}
   };
   function post(message) {
@@ -142,7 +142,7 @@ export const injectedBeforeLoad = `
   function html() {
     return '<!doctype html>' + document.documentElement.outerHTML;
   }
-  window.__halmitHandleBack = function (requestId) {
+  window.__posmivoHandleBack = function (requestId) {
     var dialogs = document.querySelectorAll('dialog[open]');
     var dialog = dialogs[dialogs.length - 1];
     var handled = false;
@@ -151,11 +151,11 @@ export const injectedBeforeLoad = `
       if (dialog.dispatchEvent(cancel)) dialog.close();
       handled = true;
     } else {
-      handled = !window.dispatchEvent(new Event('halmit:back', { cancelable: true }));
+      handled = !window.dispatchEvent(new Event('posmivo:back', { cancelable: true }));
     }
     post({ type: 'backResult', requestId: requestId, handled: handled });
   };
-  window.__halmitPrintDone = function () {
+  window.__posmivoPrintDone = function () {
     window.dispatchEvent(new Event('afterprint'));
   };
   window.print = function () {
@@ -184,7 +184,7 @@ export const injectedBeforeLoad = `
     if (history.length > 1) history.back();
     else location.href = '/';
   };
-  window.__halmitOpenPrinterSettings = function () { post({ type: 'openPrinterSettings' }); };
+  window.__posmivoOpenPrinterSettings = function () { post({ type: 'openPrinterSettings' }); };
 })();
 true;
 `;
@@ -196,22 +196,22 @@ true;
  */
 export const injectedAfterLoad = `
 (function () {
-  if (window.__halmitObserver) return;
+  if (window.__posmivoObserver) return;
   function decorate() {
     var heading = document.querySelector('.printerBridgeHeading');
-    if (!heading || heading.querySelector('[data-halmit-native]')) return;
+    if (!heading || heading.querySelector('[data-posmivo-native]')) return;
     var button = document.createElement('button');
     button.type = 'button';
-    button.setAttribute('data-halmit-native', 'printer');
+    button.setAttribute('data-posmivo-native', 'printer');
     button.textContent = 'Atur printer tablet ini';
     button.style.marginLeft = 'auto';
     button.style.marginRight = '8px';
-    button.addEventListener('click', function () { window.__halmitOpenPrinterSettings(); });
+    button.addEventListener('click', function () { window.__posmivoOpenPrinterSettings(); });
     var badge = heading.querySelector('.badge');
     heading.insertBefore(button, badge || null);
   }
-  window.__halmitObserver = new MutationObserver(decorate);
-  window.__halmitObserver.observe(document.documentElement, { childList: true, subtree: true });
+  window.__posmivoObserver = new MutationObserver(decorate);
+  window.__posmivoObserver.observe(document.documentElement, { childList: true, subtree: true });
   decorate();
 })();
 true;
