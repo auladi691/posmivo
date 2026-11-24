@@ -130,10 +130,10 @@ export function KpiSummaryCard({
           {icon && (
             <span
               className={cn(
-                'inline-flex size-9 shrink-0 items-center justify-center rounded-full border',
+                'inline-flex size-6 shrink-0 items-center justify-center',
                 isInsight
-                  ? 'border-white/15 bg-white/10 text-[var(--gradient-insight-foreground)]'
-                  : 'border-[var(--primary-border)]/50 bg-[var(--primary-soft)] text-[var(--primary-deep)]',
+                  ? 'text-[var(--gradient-insight-foreground)]'
+                  : 'text-[var(--primary)]',
               )}
               aria-hidden="true"
             >

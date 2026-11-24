@@ -1,46 +1,47 @@
-# design-system/ACCESSIBILITY.md
+# Aksesibilitas & Matriks Uji — Posmivo (Passport × Zenith)
 
-Baseline keterbacaan, fokus, target sentuh, dan reflow Posmivo.
+> **Status: Acuan Resmi & Aktif.** Setiap komponen dan halaman Posmivo wajib memenuhi standar **WCAG 2.1 Level AA** untuk kontras, navigasi keyboard, pembaca layar, target sentuh, zoom, dan pengurangan gerak.
 
-## Prinsip disetujui
+---
 
-- Apple HIG sebagai pedoman UX (target sentuh, fokus, hierarki, kontras).
+## 1. Kontras Warna (WCAG AA)
 
-## Kondisi aktif (fakta)
+- **Tombol & tautan primer**: `--primary` (`#0064D2` / `TDS_B500`) dengan teks putih `#FFFFFF` memiliki rasio kontras **`5.6:1`** (lulus AA `>= 4.5:1`).
+- **Teks pada permukaan tint biru**: `--primary-deep` (`#004FA7` / `TDS_B600`) di atas `#E7F2FF` (`TDS_B100`) melampaui ambang `4.5:1`.
+- **Teks utama & sekunder**: `#303135` (`N800`) dan `#4D4F56` (`N700`) / `#71747D` (`N600`) di atas `#FFFFFF` (`N0`) dan `#F4F7FE` (`N100`).
+- **Status tidak hanya mengandalkan warna**: Setiap badge, banner, validasi form, dan indikator status menggabungkan warna + ikon/teks jelas.
 
-- Target sentuh 44px: `--control-height` dan `--touch-target` di token; bagian dari matriks uji wajib.
-- Fokus: `--focus-ring` token di kedua mode; uji fokus keyboard masuk matriks (zoom 200%, navigasi keyboard).
-- Kontras: pasangan semantik dirancang AA (komentar token: "AA pairings on white / blue-tinted surfaces"); verifikasi ulang wajib setelah palet final.
-- Motion: semua token durasi menjadi 0ms saat `prefers-reduced-motion: reduce`.
-- Kontras tinggi: `prefers-contrast: more` memaksa fill solid dan border kuat.
-- Bahasa: i18n id/en dengan dictionary `lib/v8/i18n/locales/`.
-- Kebiasaan komponen v8: ikon dekoratif `aria-hidden`, kontrol dengan nama aksesibel, toast/badge tidak mengandalkan warna saja.
+---
 
-## Standar minimum yang diusulkan (DRAFT)
+## 2. Target Sentuh, Keyboard & Fokus
 
-| Aturan | Usulan |
-| --- | --- |
-| Kontras | WCAG AA 4.5:1 teks normal, 3:1 teks besar, diuji di light dan dark |
-| Keyboard | Semua kontrol dapat dicapai Tab dan dioperasikan Enter/Space; dialog tutup dengan Escape |
-| Fokus | Indikator fokus selalu terlihat, tidak pernah dihapus tanpa pengganti |
-| Target sentuh | Minimal 44×44px di semua breakpoint |
-| Zoom | Tidak ada overflow horizontal pada zoom 200% |
-| Motion | Menghormati `prefers-reduced-motion` |
+- **Target sentuh minimum**: Seluruh tombol, ikon interaktif, tab, chip, dan kontrol form memiliki ukuran sentuh minimal **`44×44px`** (terutama di ponsel dan tablet).
+- **Focus Ring (`:focus-visible`)**: Seluruh elemen interaktif menampilkan outline `2px solid var(--ring)` (`#007CFF`) dengan `outline-offset: 2px`. Jangan pernah menghapus focus ring tanpa pengganti yang setara kontrasnya.
+- **Navigasi Keyboard**:
+  - `Tab` / `Shift+Tab` mengikuti urutan visual logis.
+  - `V8Dialog`, `V8ConfirmDialog`, `V8BottomSheet`, dan `V8SideSheet` menggunakan native `<dialog>` dengan focus trap (`keepDialogFocus`), menutup dengan `Escape` (kecuali `locked`), dan mengembalikan fokus ke tombol pemicu saat ditutup.
+  - `V8RadioGroup` dan `SegmentedTabs` mendukung navigasi tombol panah sesuai pola WAI-ARIA.
 
-## Implementasi Concept C — 21 Nov 2026 (fakta terverifikasi)
+---
 
-- Pasangan semantik AA diterapkan di kedua mode: light `#15803D/#DC2626/#B45309/#2563EB`, dark `#4ADE80/#F87171/#FBBF24/#60A5FA` (nilai mockup hanya untuk elemen grafis ≥3:1).
-- Target sentuh: audit BrowserOS pada 9 ukuran (360→1920) mencatat **0 tombol terlihat dengan tinggi <36px**; floor token `--touch-target: 44px` aktif.
-- Fokus: `:focus-visible` global (outline 2px `--ring`) + `--focus-ring` di kedua mode; dialog & chart viewport punya ring eksplisit.
-- Reduced motion: token durasi → 0ms; splash web statis; `button:active` tanpa transform.
-- Forced colors & `prefers-contrast: more`: override border/fill tetap ada setelah restyle.
-- Backdrop dialog/drawer memakai `--color-overlay`/netral (bukan tint hijau lama).
-- Status tidak bergantung warna saja: badge selalu berlabel teks.
+## 3. Semantik HTML & ARIA
 
-## Keputusan terbuka (DRAFT)
+- Gunakan elemen semantik asli (`<button>`, `<a>`, `<dialog>`, `<nav>`, `<main>`, `<table>`, `<label>`).
+- `V8FormField` secara otomatis menghubungkan `<label htmlFor>`, pesan bantuan/error via `aria-describedby`, dan meneruskan `aria-invalid="true"` saat state error aktif.
+- `V8ToastViewport` dan `V8Banner` menggunakan `role="status"` (info/sukses) atau `role="alert"` (error/kritis) serta berhenti sementara (`pause`) saat di-hover atau difokuskan keyboard.
+- Ilustrasi dekoratif memakai `alt=""` dan ikon dalam tombol memakai `aria-hidden="true"`.
 
-| Slot | Status |
-| --- | --- |
-| Audit zoom 200% penuh per halaman | DRAFT (sebagian: 9 ukuran viewport lolos tanpa overflow) |
-| Alat audit kontras otomatis | DRAFT |
-| Pola aksesibilitas komponen shadcn yang diwajibkan | DRAFT |
+---
+
+## 4. Matriks Uji Wajib Sebelum Rilis
+
+Setiap perubahan UI wajib diuji tanpa horizontal overflow (`scrollWidth <= clientWidth`) pada:
+
+1. **Smartphone kecil**: `320×640`
+2. **Smartphone standar**: `360×800` / `390×844`
+3. **Tablet portrait**: `768×1024` / `834×1194`
+4. **Tablet landscape**: `1024×768` / `1194×834`
+5. **Desktop**: `1440×900`
+6. **Zoom browser `200%`**: Reflow bersih tanpa potong teks atau scroll horizontal
+7. **Safe Area**: Hormati `env(safe-area-inset-top)` dan `env(safe-area-inset-bottom)`
+8. **Reduced Motion**: Uji dengan `prefers-reduced-motion: reduce`

@@ -12,12 +12,12 @@
   --font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
   --font-editorial: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
 
-  /* Core palette primitives */
-  --azure-900: #0054b3;
-  --azure-800: #005fcc;
+  /* Core palette primitives (Passport TDS) */
+  --azure-900: #004fa7;
+  --azure-800: #0064d2;
   --azure-700: #007cff;
   --azure-500: #4d4f56;
-  --azure-300: #a3cfff;
+  --azure-300: #88beff;
   --azure-200: #d8dce8;
   --azure-100: #e7f2ff;
   --slate-200: #eceeef;
@@ -28,8 +28,8 @@
   --graphite: #4d4f56;
   --onyx: #303135;
   --brand-blue: #007cff;
-  --brand-blue-deep: #0054b3;
-  --brand-blue-light: #a3cfff;
+  --brand-blue-deep: #004fa7;
+  --brand-blue-light: #88beff;
 
   /* Legacy primitive names map to semantic tokens so both themes stay correct */
   --forest-900: var(--azure-900);
@@ -49,14 +49,14 @@
 
   --brand-accent: #007cff;
   --brand-vivid: #007cff;
-  --primary: #005fcc;
-  --primary-deep: #0054b3;
+  --primary: #0064d2;
+  --primary-deep: #004fa7;
   --primary-foreground: #ffffff;
   --primary-soft: #e7f2ff;
-  --primary-border: #a3cfff;
+  --primary-border: #88beff;
   --surface-tint: #e7f2ff;
-  --surface-tint-foreground: #0054b3;
-  --tinted-label: #0054b3;
+  --surface-tint-foreground: #004fa7;
+  --tinted-label: #004fa7;
 
   /* Supporting status hues */
   --posmivo-yellow: #d97706;
@@ -123,7 +123,7 @@
 
   /* Pastel category tags matching Bakehouse POS product chips (all WCAG AA >= 5:1) */
   --tag-1-bg: #e7f2ff;
-  --tag-1-ink: #0054b3;
+  --tag-1-ink: #004fa7;
   --tag-2-bg: #e6f7f5;
   --tag-2-ink: #0f6e65;
   --tag-3-bg: #fcebf3;
@@ -247,9 +247,9 @@
     1
   );
   /* Accent surface gradients, derived from the Brand Blue brand palette */
-  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #004fa7 42%, #007cff 76%, #88beff 100%);
   --gradient-hero: linear-gradient(135deg, #e7f2ff 0%, #ffffff 55%, #f4f7fe 100%);
-  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #004fa7 100%);
   --gradient-insight-foreground: #ffffff;
   --gradient-insight-muted: #d9ebff;
   --gradient-success: linear-gradient(135deg, #e2fbed 0%, #ffffff 82%);

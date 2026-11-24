@@ -49,12 +49,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: var(--touch-target);
-  height: var(--touch-target);
-  padding: 4px 6px 4px 14px;
-  border: 1px solid var(--color-border-button);
-  border-radius: var(--radius-pill);
+  gap: 8px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
   box-shadow: none;
   color: var(--color-text-primary);
@@ -87,37 +87,37 @@
   min-width: 0;
 }
 
+/* Direct colored icon inside date CTA — no circular background */
 .triggerIconCircle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 50%;
-  background: var(--brand-track, var(--primary-soft));
-  color: var(--primary-deep);
-  transition:
-    background-color var(--motion-fast) ease,
-    color var(--motion-fast) ease;
+  width: auto;
+  height: auto;
+  flex: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
+  transition: color var(--motion-fast) ease;
 }
 
 .triggerFullWidth .triggerIconCircle {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: auto;
+  height: auto;
+  flex: none;
 }
 
 .triggerOpen,
 .triggerPill[aria-expanded='true'] {
-  border-color: var(--primary);
+  border-color: var(--brand-vivid, #007cff);
   background: var(--color-background-surface);
 }
 
 .triggerOpen .triggerIconCircle,
 .triggerPill[aria-expanded='true'] .triggerIconCircle {
-  background: var(--primary);
-  color: var(--color-on-accent);
+  background: transparent;
+  color: var(--primary-deep);
 }
 
 .triggerPill[aria-invalid='true'] {
@@ -146,9 +146,9 @@
     font-size: var(--text-caption);
   }
   .rangeGroup .triggerIconCircle {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
+    width: auto;
+    height: auto;
+    flex: none;
   }
 }
 
@@ -433,6 +433,6 @@
   max-width: 100%;
   padding: 6px 14px;
   font-size: var(--text-caption);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   white-space: normal;
 }

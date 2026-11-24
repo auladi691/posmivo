@@ -1,110 +1,90 @@
-# design-system/COMPONENT_SYSTEM.md
+# Katalog Komponen — Passport (`tiket.design` / TDS) × Zenith
 
-Aturan ini berlaku untuk komponen web Posmivo saat ini. Gunakan token yang sama saat menambah halaman.
+> **Status: Acuan Resmi & Aktif.** Seluruh komponen reusable diekspor terpusat dari [components/v8/index.ts](../apps/web/components/v8/index.ts) (`@/components/v8`) dan dapat diuji secara interaktif di `/dev/design-system`.
 
-## Spesifikasi visual aktif
+---
 
-- **Tombol**. Radius pill penuh, tinggi interaksi minimal 44 px, jarak label dan ikon 8–10 px. Tombol utama memakai `--primary` dengan label putih. Tombol sekunder memakai permukaan putih atau tint dan garis 1 px `--color-border-button`. Tombol ikon memakai ukuran sentuh yang sama dan nama aksesibel.
-- **Border**. Default tombol memakai `--color-border-button` yang mengikuti `--color-border-subtle` (light `#D8DCE8`). Gunakan `--color-border-control` (`#C9D1E0`) untuk batas field dan `--color-border-emphasis` untuk indikator seperti titik PIN atau mode kontras tinggi. Search yang terbuka memakai radius pill. Pertahankan ring fokus, teks label, state disabled, dan tanda error.
-- **Panel dan dialog**. Pilih radius panel dari token. Susun CTA berjarak, gunakan label eksplisit, dan biarkan baris aksi membungkus pada lebar sempit. Batasi blur ke permukaan navigasi yang dirancang untuknya.
-- **Login**. Foto kopi memenuhi panel kiri dengan `object-fit: cover`. Teks putih satu kalimat ditempatkan di bagian atas foto di atas lapisan gelap. Form tetap di kanan pada layar lebar dan berpindah ke bawah foto kompak pada lebar ≤700 px. Tombol PIN berbentuk lingkaran. Pusatkan logo, judul, nama outlet, dan petunjuk pada mode PIN.
-- **Aset**. Gunakan `public/images/illustrations` untuk ilustrasi status dan `navigation-icon.tsx` untuk ikon tujuan. Rendering foto produk Kasir mengikuti pembekuan aset. Fokus, sentuhan, dan reflow mengikuti panduan aksesibilitas.
+## 1. Radius & Elevation Passport
 
-## Prinsip disetujui
+| Level / Token | Nilai | Komponen yang Menggunakan |
+| :--- | :--- | :--- |
+| `--tds-radius-xs` | `4px` | `FilterChip`, `V8Label` / `StatusBadge`, tag `V8MultiSelect` |
+| `--tds-radius-sm` | `6px` | `V8Button` (`size="sm"`), tombol utilitas kompak |
+| `--tds-radius-md` | `8px` | `V8Button` (`md`/`lg`), semua Input/Select/Textarea, `SurfaceCard`, `V8Accordion`, `V8Banner`, `Tooltip`, `V8Popover` |
+| `--tds-radius-lg` | `12px` | `V8Dialog`, `V8ConfirmDialog`, `KpiSummaryCard` |
+| `--tds-radius-xl` (top) | `16px 16px 0 0` | `V8BottomSheet`, `MobileMoreMenuSheet` |
+| Mobile Home Zenith Card | `20px–24px` | Kartu ringkasan & grid layanan Beranda mobile |
+| `--tds-radius-full` | `999px` | `V8Badge` (`18px`), `V8Avatar`, `V8Switch`, `V8RadioGroup`, `V8IconButton` (`shape="circle"`) |
 
-- **shadcn/ui sebagai foundation komponen** (Radix + Tailwind + `cn()`; `components.json` tersedia untuk regenerasi).
-- Komponen dibangun di atas lapis semantik token (lihat COLORS.md), bukan nilai langsung.
+| Elevasi | Token / Utilitas | Penggunaan |
+| :--- | :--- | :--- |
+| **00** | `--tds-elevation-00` / `.tds-elev-00` | Kartu datar dengan border `--tds-n200` |
+| **01** | `--tds-elevation-01` / `.tds-elev-01` | Kartu terangkat, toolbar aksi |
+| **02** | `--tds-elevation-02` / `.tds-elev-02` | Dropdown menu, popover, floating dock |
+| **03** | `--tds-elevation-03` / `.tds-elev-03` | Modal dialog, confirmation dialog, toast viewport |
 
-## Audit status quo (fakta kode saat ini)
+---
 
-### Lapisan yang hidup
+## 2. Inventaris 8 Kategori Komponen
 
-| Lapisan | Lokasi | Status |
-| --- | --- | --- |
-| v8 (in-house) | `components/v8/*` + `lib/v8/*` (theme, i18n id/en, motion, scroll) | Dipakai luas via barrel; jangan dianggap final |
-| shadcn/ui | hanya `components/ui/tooltip.tsx` yang masih dipakai | Dipakai `page.tsx` + `v8/providers.tsx` |
-| CSS legacy | `styles.css` (12.238 baris), `app-pages.css` (1.613), `app-shell.css` (983), `cashier-pilot.css` (1.132), `mobile-v4.css` (2.274), `v8-components.css` (608), 9 module css | Masih menggaya sebagian besar UI operasional |
+### 2A. Actions ([button.tsx](../apps/web/components/v8/button.tsx))
+- `V8Button`: varian `primary` (`#0064D2`), `secondary` (`B100/B500`), `tertiary` (ghost biru), `outline`, `destructive` (soft merah), `danger-solid` (`R500`), `invert`, `glass-floating`, `link`; ukuran `sm`/`md`/`lg`; prop `loading`, `disabled`, `leadingIcon`, `trailingIcon`.
+- `V8IconButton`: `shape="rounded" | "circle"`, minimal `44×44px` untuk sentuhan.
+- `V8ButtonGroup`: pengelompokan tombol terkait tanpa border ganda.
+- `V8Link`: tautan teks dengan warna `--tds-text-link` (`#0064D2`) dan fokus aksesibel.
+- `V8QuantityControl`: stepper kuantitas `−` / nilai `tabular-nums` / `+`.
 
-### Duplikasi per fungsi
+### 2B. Form & Input ([form-controls.tsx](../apps/web/components/v8/form-controls.tsx), [select-dropdown.tsx](../apps/web/components/v8/select-dropdown.tsx))
+- `V8FormField`: wrapper berlabel dengan `required`, `hint`, `error`, `warning`, `success`, dan propagasi `aria-invalid` / `aria-describedby`.
+- `V8TextInput`, `V8Textarea`, `V8SearchField`, `V8NumberInput`, `V8CurrencyInput`, `V8PasswordInput`, `V8PinInput`, `V8TimeInput`, `V8FileUpload`.
+- `V8Checkbox` (mendukung `indeterminate`, `readOnly`, `invalid`, animasi bounce `100ms`), `V8RadioGroup` (keyboard arrow navigation), `V8Switch`.
+- `V8Select`, `V8MultiSelect` (chip hapus `4px`, pencarian, adaptif menjadi Bottom Sheet di mobile), `V8DropdownActionMenu`.
 
-| Fungsi | Implementasi aktif |
-| --- | --- |
-| Tombol | V8Button/V8IconButton + `.button/.primary` (styles.css) + `.mbsBtn*` (mobile-v4.css) |
-| Select | V8Select + SelectControl (app + module css) |
-| Overlay | V8BottomSheet/V8Dialog + MobileBottomSheet (mobile-primitives.tsx) + native `<dialog>` |
-| Badge/status | StatusBadge/FilterChip (v8) + `.badge` legacy |
-| Skeleton | V8Skeleton/V8SkeletonCard + pola shimmer legacy |
+### 2C. Navigation ([navigation.tsx](../apps/web/components/v8/navigation.tsx), [navigation-extras.tsx](../apps/web/components/v8/navigation-extras.tsx), [tabs-segmented.tsx](../apps/web/components/v8/tabs-segmented.tsx), [app-menus.tsx](../apps/web/components/v8/app-menus.tsx))
+- `SegmentedTabs`: mendukung mode **Segmented** dan **Passport Underline** (`3px B400` + badge `default | critical | success`).
+- `V8Breadcrumb`, `V8Pagination`, `V8Stepper`.
+- `GlassDesktopSidebar`, `GlassTabletDock`, `GlassPhoneBottomBar`, `GlassContextualToolbar`, `MobileMoreMenuSheet`, `TabletMorePopover`.
 
-### Specificity dan cascade
+### 2D. Data Display ([badge-chip.tsx](../apps/web/components/v8/badge-chip.tsx), [data-display.tsx](../apps/web/components/v8/data-display.tsx), [card-kpi.tsx](../apps/web/components/v8/card-kpi.tsx), [data-table.tsx](../apps/web/components/v8/data-table.tsx))
+- `V8Badge` (`18px` tetap, dot/angka, outline `2px`), `V8Label` / `StatusBadge` (`4px`, `tint`/`solid`, tone `neutral | info | success | warning | critical | usp`), `FilterChip`, `V8StatusIndicator`.
+- `SurfaceCard`, `KpiSummaryCard`, `V8DataTable` (otomatis kartu di layar sempit), `V8Accordion`, `V8List`, `V8ListItem`, `V8Avatar`, `V8Divider`.
 
-- `globals.css` mendeklarasikan `@layer theme, base, legacy, components, utilities`; legacy sengaja kalah dari components, utilities menang semuanya.
-- `!important` tersebar: `app-pages.css` 45, `cashier-pilot.css` 38, `styles.css` 18, `v8-components.css` 12, `mobile-v4.css` 7, `app-shell.css` 2. Tidak ada id selector di file utama.
+### 2E. Overlay ([overlay-dialog-sheet.tsx](../apps/web/components/v8/overlay-dialog-sheet.tsx), [tooltip.tsx](../apps/web/components/ui/tooltip.tsx))
+- `V8Dialog` (native `<dialog>`, radius `12px`, `elevation-03`, focus trap, `Escape` & backdrop dismiss).
+- `V8ConfirmDialog` (konfirmasi aman/destruktif dengan state `loading`).
+- `V8BottomSheet` (radius atas `16px`, handle tarik, judul menyusut saat digulir).
+- `V8SideSheet` (drawer kanan di desktop/tablet, otomatis berubah menjadi `V8BottomSheet` pada `< 768px`).
+- `V8Popover` & `Tooltip` (Passport dark `#303135`, teks `#FFFFFF`, maks lebar `280px`).
 
-### Grafik dependensi (runtime)
+### 2F. Feedback ([states-feedback.tsx](../apps/web/components/v8/states-feedback.tsx), [toast.tsx](../apps/web/components/v8/toast.tsx))
+- `V8Banner` (`info`, `success`, `warning`, `error`, `offline`, `gradient`), `V8ToastViewport` (top-layer popover API + pause on hover/focus).
+- `V8Spinner`, `V8ProgressBar`, `V8Skeleton`, `V8SkeletonCard`.
+- `V8EmptyState`, `V8ErrorState`, `V8SuccessState`, `V8OfflineBanner` (memakai ilustrasi Zenith `StateIllustration`).
 
-- v8 internal: `app-menus` → `navigation`; `card-kpi` → `badge-chip`; `states-feedback` → `button`; sisanya mandiri; semua diekspor barrel `components/v8/index.ts`.
-- `lib/v8` dipakai lintas app dan v8: theme (settings/page/layout), i18n, motion (sales, dashboard, overlay/toast/navigation/button), scroll (components.tsx).
-- App-level: `lib.ts`, `components.tsx`, `feedback.tsx`, `mobile-primitives.tsx` adalah hub dengan konsumen terbanyak.
-- Dependensi paket aktif: tailwindcss 4, shadcn (CSS), radix-ui (tooltip), lucide-react, recharts, motion, cn/clsx/tailwind-merge; `class-variance-authority` tanpa pemakai sejak primitif shadcn lama dihapus.
+### 2G. Filter & Search ([filter-search.tsx](../apps/web/components/v8/filter-search.tsx))
+- `V8FilterBar`, `V8CategorySelector`, `V8SortControl`, `V8SearchResultsBar`.
 
-### Proteksi (jangan dihapus)
+### 2H. Layout & Zenith ([layout-primitives.tsx](../apps/web/components/v8/layout-primitives.tsx))
+- `V8Container`, `V8Grid`, `V8PageHeader`, `V8SectionHeader`, `V8SplitView`, `V8ActionToolbar`, `V8StickyBar`.
+- `ZenithServiceIcon` (alias resmi dari `MobileServiceIcon`) untuk ikon layanan/menu ekspresif bergaya Zenith.
 
-Ilustrasi (`ui-illustration.tsx` + `public/images/illustrations/`), foto produk Kasir (`product-image.tsx` + menu-book/products), preset aksen outlet, `offline-uat-server.ts`, seluruh business logic/API/DB/printer/offline.
+---
 
-## Rekomendasi konsolidasi (DRAFT, menunggu persetujuan)
+## 3. Matriks 12 Component States
 
-1. Tetapkan inventaris komponen shadcn yang dibutuhkan (button, input, select, dialog/sheet, table, tabs, badge, toast, skeleton, dropdown-menu, popover, dsb) lalu regenerasi via `components.json`.
-2. Petakan setiap komponen v8/legacy ke komponen shadcn penggantinya per halaman, mulai dari halaman dengan konsumen terbanyak; tiap langkah diuji per matriks breakpoint.
-3. Satu sistem per fungsi: tombol, select, overlay, badge, skeleton; legacy dimatikan bertahap setelah konsumennya nol.
-4. Token semantik (Uber Base style) menjadi satu-satunya sumber warna; `!important` dihapus saat konflik layernya beres.
-5. Tema: pertahankan mekanisme Light/Dark/System yang sudah ada (lihat THEMES.md) dan mapping-nya ke mirror token shadcn.
-6. Setelah konsumen nol: lepas `class-variance-authority` (dan radix-ui bila tooltip ikon diganti), arsipkan CSS legacy.
+Setiap komponen interaktif mendukung state berikut secara konsisten melalui token Passport:
 
-## Karakter komponen arah lama — Concept C "ink-button system" (21 Nov 2026) — **SUPERSEDED**
-
-> Bagian ini mencatat arah desain 21 November. Gunakan spesifikasi visual aktif di atas untuk pekerjaan berikutnya.
-
-Fakta implementasi 21 Nov (di atas pola berikut, yang kini live):
-
-- **Selected state disatukan**: semua pola segmented/tab/chip/preset (`aria-pressed`, `.selected`) memakai **fill ink solid + teks invers** — dashboard `.segmented`, `.reportPresets`, `.categoryTiles`, `.tabs`, `.statusFilter`, `.settingsNavTabs`, `.orderTypes`, `.discountTypeSelector`, `.percentPresetBtn`, `.splitModeSelector`, `.printerIssueTabs`, `.notificationTabs`, `.receiptPreviewPills`, preset diskon/split/guest/table choice. Tidak ada lagi selected "soft" yang hidup.
-- **Hover ink**: `color-mix(--primary 88%, --primary-foreground)` (bukan black-mix) — bekerja di light & dark.
-- **Header tabel di-flatten** (`.thPill`, header Menu terlaris): tanpa kapsul ber-border ganda; divider tipis per baris.
-- **Shadow dekoratif dihapus**: kartu KPI/tile aktif/hover, `inventorySetup/Selection`, chip kategori kasir — `--shadow-card: none` berlaku nyata.
-- **Warna hardcode dibersihkan** lintas `styles.css`/`mobile-v4.css` (daftar di COLORS.md).
-- **Topbar minimal**: jaringan/printer = indikator pasif; Notifikasi + Shift = 2 aksi; kontrol tema kontekstual.
-- **CTA per kelompok** diaudit live: Ringkasan 2, Kasir checkout 1, Laporan 2, Pesanan/Persediaan/Menu & resep baris ≤2 (sisanya overflow `Lainnya`), Tim 1, Jejak 1. Satu deviasi tercatat: klaster utilitas logo Pengaturan memuat 3 tombol pemilihan bertone samar (tanpa primary) — dicatat sebagai pengecualian fungsional, bukan kelompok CTA promosi.
-
-Judul spesifikasi pemilik: **"Rounded, chunky, segmented, ink-button system"** — konsisten, ala Uber, dibangun untuk kecepatan dan operasi nyata. Implementasi tetap di atas foundation shadcn/ui (prinsip disetujui); karakter dipetakan ke variant:
-
-- **Primary button (ink)**: light = hitam solid + teks putih; dark = putih + teks hitam. Radius membulat, label semibold, icon boleh di kanan (contoh "Bayar sekarang →"), padding horizontal luas. Tanpa orange/gradient/warna dekoratif.
-- **Secondary**: surface netral + teks foreground utama + border halus; tidak lebih dominan dari primary ("Tambah ke keranjang +").
-- **Ghost/tertiary**: surface + border ("Tagihan aktif").
-- **Destructive**: merah terkendali — light: latar merah sangat pucat + teks merah AA; dark: latar merah gelap ("Batalkan").
-- **Segmented control**: kapsul horizontal; item aktif fill solid ink (light hitam/teks putih; dark putih/teks hitam); transisi halus.
-- **Chips/status**: pill kecil (Aktif/Selesai/Draft/Refund); netral untuk status biasa, semantik bila bermakna; **warna bukan satu-satunya pembeda** — label selalu ada.
-- **Input/dropdown**: lebar horizontal, radius rounded, border tipis, placeholder muted, icon search kiri, chevron kanan; **tanpa shadow dekoratif/glass** pada field operasional.
-- **Icon buttons**: rounded square; light = abu muda + icon hitam, dark = charcoal + icon putih; icon 24–28px, **bidang sentuh ≥44px**.
-- **Tabel transaksi**: padat sederhana (No/Produk/Qty/Subtotal/Status), header abu sangat muda (light) / charcoal lebih terang (dark), divider tipis, tanpa shadow/gradient; tetap mendukung sorting/filtering/pagination untuk data besar.
-- **Product card (Kasir)**: foto atas, nama, harga rupiah, tombol tambah rounded-square ink (putih→hitam di dark); proporsi foto konsisten; nama/harga tidak tertimpa; jumlah kolom mengikuti ruang (tablet/desktop lebih banyak kolom, phone ringkas). **Foto produksi tidak diubah** (freeze tetap berlaku).
-- **KPI card**: icon kecil + label + angka dominan + indikator tren semantik (contoh: Total Penjualan Rp 4.286.500 +12,6% · Transaksi 127 +8,5% · Pelanggan 96 +5,2%); Tren Penjualan = line chart satu warna (ink) dengan gridline tipis, tooltip/periode/legend tetap didukung.
-- **Action hierarchy**: maksimal **1 primary + 2 secondary** terlihat per kelompok; sisanya via overflow.
-- **Topbar operasional**: outlet aktif, online/offline, printer, sinkronisasi, shift — sesuai data aktual yang tersedia (konsisten dengan topbar berjalan).
-
-Preview live semua pola di atas: [brand-exploration/konsep-final.html](brand-exploration/konsep-final.html).
-
-## Karakter komponen per kandidat lama (diarsipkan — DRAFT — 20 Nov 2026)
-
-Implementasi tetap di atas foundation shadcn/ui (prinsip disetujui); tiga kandidat berbeda pada karakter visual yang dipetakan ke variant shadcn:
-
-| Dimensi | A · Ledger | B · Craft | C · Volt |
-| --- | --- | --- | --- |
-| Radius | button 6 / card 8 | pill 999 / card 18 | button 10 / card 20 |
-| Elevasi | hairline 1px, tanpa shadow | shadow hangat samar 2 lapis | border chunky + shadow gelap tipis |
-| Button utama | bg brand + teks kontras AA | bg terracotta pill + shadow | **ink-button** (bg ink + teks invers) |
-| Tabs | underline 2px aksen | segmen pill pada track surface-2 | segmen kotak radius 8, aktif coral |
-| Badge | pill tinted (bg 100 + ink 600) | pill tinted lembut | badge bersudut 8px (bukan pill) |
-| Divider tabel | solid 1px | **dashed** (gaya garis struk) | solid 1px gelap |
-| Densitas | tertinggi (baris 44–48px) | lega (padding +) | menengah, KPI oversized |
-| Target sentuh | min 44px semua kandidat | min 44px | min 44px |
-
-Sample yang sudah dirender per kandidat di halaman eksplorasi: kartu katalog produk (kategori, nama, harga, satu aksi tambah 44px, thumbnail placeholder — foto produksi tidak disentuh), kartu KPI dashboard (nilai + delta + sparkline), tabel laporan, form, status, dan mock navigasi tablet/phone.
+| State | Perilaku Visual & Semantik |
+| :--- | :--- |
+| **Default** | Latar `N0`, border `N200`, teks `N800` (atau `B500` + `N0` untuk aksi primer) |
+| **Hover** | Perubahan permukaan halus (`--color-background-hover` / `B600`) |
+| **Pressed** | Transisi tekan `120ms`, pendalaman warna tanpa pergeseran layout |
+| **Focus** | `outline: 2px solid var(--ring)` (`#007CFF`) dengan `outline-offset: 2px` (`:focus-visible`) |
+| **Active** | Indikator `B400` (`3px` underline tab atau tint aktif `B100`) |
+| **Selected** | Latar `B100`, border `B400`, teks `B600` (`aria-selected` / `aria-pressed`) |
+| **Disabled** | Latar `N100`/`N200`, teks/ikon `N400`, `disabled` / `aria-disabled="true"` |
+| **Read Only** | Latar `N50`, teks `N700`, border `N200`, `readOnly` tetap dapat difokuskan & dibaca |
+| **Loading** | `V8Spinner` + `aria-busy="true"`, cegah klik ganda |
+| **Error** | Border `R400`/`R500`, pesan error `R600`, `aria-invalid="true"` |
+| **Warning** | Border `O500`, permukaan `Y100`, ikon peringatan |
+| **Success** | Border `G500`, permukaan `G100`, ikon centang |

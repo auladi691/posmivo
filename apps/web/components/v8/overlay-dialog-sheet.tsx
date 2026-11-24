@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { AlertTriangle, Info, Trash2, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { keepDialogFocus } from '@/app/dialog-focus';
+import { useIsPhoneViewport } from '@/app/mobile-primitives';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { resolveTransition, v8Transitions, v8Variants } from '@/lib/v8/motion';
 import { keepControlAboveStickyFooter } from '@/lib/v8/scroll';
+import { V8Button } from './button';
 
 export function V8Dialog({
   open,
@@ -109,7 +111,7 @@ export function V8Dialog({
         initial="initial"
         animate="animate"
         transition={resolveTransition(v8Transitions.dialog, reducedMotion)}
-        className="v8-surface-modal flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] flex-col overflow-hidden"
+        className="flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] flex-col overflow-hidden rounded-[var(--tds-radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-03)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] px-[var(--v8-dialog-pad)] py-4">
           <div className="min-w-0">
@@ -164,11 +166,92 @@ export function V8Dialog({
   );
 }
 
+export function V8ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'Lanjutkan',
+  cancelLabel = 'Batal',
+  tone = 'info',
+  loading = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'info' | 'warning' | 'destructive';
+  loading?: boolean;
+}) {
+  const Icon =
+    tone === 'destructive'
+      ? Trash2
+      : tone === 'warning'
+        ? AlertTriangle
+        : Info;
+  const iconWrapClass =
+    tone === 'destructive'
+      ? 'bg-[var(--tds-r100)] text-[var(--tds-r600)]'
+      : tone === 'warning'
+        ? 'bg-[var(--tds-y100)] text-[var(--tds-y800)]'
+        : 'bg-[var(--tds-b100)] text-[var(--primary)]';
+
+  return (
+    <V8Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      size="sm"
+      locked={loading}
+      footer={
+        <>
+          <V8Button
+            variant="outline"
+            size="md"
+            disabled={loading}
+            onClick={onClose}
+          >
+            {cancelLabel}
+          </V8Button>
+          <V8Button
+            variant={tone === 'destructive' ? 'danger-solid' : 'primary'}
+            size="md"
+            loading={loading}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </V8Button>
+        </>
+      }
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            'inline-flex size-10 shrink-0 items-center justify-center rounded-full',
+            iconWrapClass,
+          )}
+          aria-hidden="true"
+        >
+          <Icon className="size-5" />
+        </span>
+        <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
+          {description}
+        </p>
+      </div>
+    </V8Dialog>
+  );
+}
+
 export function V8BottomSheet({
   open,
   onClose,
   title,
   subtitle,
+  action,
   footer,
   locked = false,
   dismissibleByBackdrop = true,
@@ -178,6 +261,7 @@ export function V8BottomSheet({
   onClose: () => void;
   title: string;
   subtitle?: string;
+  action?: ReactNode;
   footer?: ReactNode;
   locked?: boolean;
   dismissibleByBackdrop?: boolean;
@@ -186,6 +270,7 @@ export function V8BottomSheet({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dragStartY = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const titleId = useId();
   const reducedMotion = useReducedMotion();
 
@@ -195,6 +280,7 @@ export function V8BottomSheet({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!open) {
+      setScrolled(false);
       if (dialog.open) dialog.close();
       return;
     }
@@ -250,10 +336,13 @@ export function V8BottomSheet({
         animate="animate"
         transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
-        className="mx-auto flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[var(--v8-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--shadow-float)]"
+        className="mx-auto flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-01)]"
       >
         <div
-          className="cursor-grab touch-pan-x border-b border-[var(--color-border-subtle)] px-[var(--v8-dialog-pad)] pt-2.5 pb-3.5"
+          className={cn(
+            'cursor-grab touch-pan-x border-b border-[var(--color-border-subtle)] px-[var(--v8-dialog-pad)] pt-2.5 pb-3 transition-shadow',
+            scrolled && 'shadow-[var(--tds-elevation-01)]',
+          )}
           onPointerDown={(e) => {
             if (locked || (e.target as HTMLElement).closest('button')) return;
             dragStartY.current = e.clientY;
@@ -275,37 +364,46 @@ export function V8BottomSheet({
           }}
         >
           <div
-            className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--color-border-strong)] opacity-60"
+            className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--tds-n300)]"
             aria-hidden="true"
           />
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2
                 id={titleId}
-                className="v8-type-section-title text-[var(--color-text-primary)]"
+                className={cn(
+                  'font-bold text-[var(--color-text-primary)] transition-[font-size] duration-150',
+                  scrolled
+                    ? 'truncate text-base leading-6'
+                    : 'text-lg leading-6',
+                )}
               >
                 {title}
               </h2>
-              {subtitle && (
+              {subtitle && !scrolled && (
                 <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
                   {subtitle}
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              aria-label="Tutup panel"
-              disabled={locked}
-              onClick={onClose}
-              className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              {action}
+              <button
+                type="button"
+                aria-label="Tutup panel"
+                disabled={locked}
+                onClick={onClose}
+                className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--tds-icon-he)] hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
         <div
           className="v8-sheet-body v8-scroll-y flex-1 px-[var(--v8-dialog-pad)] py-4"
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}
           onFocusCapture={(e) => {
             if (
               footer &&
@@ -326,5 +424,209 @@ export function V8BottomSheet({
         )}
       </motion.div>
     </dialog>
+  );
+}
+
+/* Adaptive Side Sheet / Drawer: right drawer on tablet/desktop, Bottom Sheet on smartphone */
+export function V8SideSheet({
+  open,
+  onClose,
+  title,
+  subtitle,
+  footer,
+  width = 'md',
+  locked = false,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  footer?: ReactNode;
+  width?: 'sm' | 'md' | 'lg';
+  locked?: boolean;
+  children: ReactNode;
+}) {
+  const isPhone = useIsPhoneViewport();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const reducedMotion = useReducedMotion();
+
+  useOverlayBack(open && !isPhone, onClose, locked);
+
+  useEffect(() => {
+    if (isPhone) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!open) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (!dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        dialog.open = true;
+      }
+    }
+    return () => {
+      if (dialog.open) {
+        try {
+          dialog.close();
+        } catch {
+          dialog.open = false;
+        }
+      }
+    };
+  }, [isPhone, open]);
+
+  if (!open) return null;
+
+  if (isPhone) {
+    return (
+      <V8BottomSheet
+        open={open}
+        onClose={onClose}
+        title={title}
+        subtitle={subtitle}
+        footer={footer}
+        locked={locked}
+      >
+        {children}
+      </V8BottomSheet>
+    );
+  }
+
+  const widthClass =
+    width === 'sm'
+      ? 'w-[min(360px,calc(100dvw-32px))]'
+      : width === 'lg'
+        ? 'w-[min(560px,calc(100dvw-32px))]'
+        : 'w-[min(440px,calc(100dvw-32px))]';
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onKeyDown={keepDialogFocus}
+      onClick={(e) => {
+        if (!locked && e.target === e.currentTarget) onClose();
+      }}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!locked) onClose();
+      }}
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh overflow-hidden border-0 bg-transparent p-0 text-[var(--color-text-primary)]"
+    >
+      <motion.div
+        variants={v8Variants.sideSheet}
+        initial="initial"
+        animate="animate"
+        transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
+        className={cn(
+          'flex h-dvh flex-col border-l border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-03)]',
+          widthClass,
+        )}
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="v8-type-section-title text-[var(--color-text-primary)]"
+            >
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                {subtitle}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup panel samping"
+            disabled={locked}
+            onClick={onClose}
+            className="v8-ghost-control inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--tds-icon-he)] hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="v8-scroll-y flex-1 px-5 py-4">{children}</div>
+        {footer && (
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] px-5 py-3.5">
+            {footer}
+          </footer>
+        )}
+      </motion.div>
+    </dialog>
+  );
+}
+
+export function V8Popover({
+  trigger,
+  align = 'start',
+  ariaLabel = 'Panel info',
+  children,
+  className,
+}: {
+  trigger: (props: {
+    open: boolean;
+    toggle: () => void;
+    'aria-expanded': boolean;
+    'aria-haspopup': 'dialog';
+  }) => ReactNode;
+  align?: 'start' | 'end';
+  ariaLabel?: string;
+  children: ReactNode | ((close: () => void) => ReactNode);
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={cn('relative inline-flex', className)}>
+      {trigger({
+        open,
+        toggle: () => setOpen((prev) => !prev),
+        'aria-expanded': open,
+        'aria-haspopup': 'dialog',
+      })}
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-label={ariaLabel}
+          variants={v8Variants.popover}
+          initial="initial"
+          animate="animate"
+          transition={resolveTransition(v8Transitions.popover, reducedMotion)}
+          className={cn(
+            'absolute top-[calc(100%+6px)] z-[var(--z-popover)] w-72 max-w-[calc(100dvw-24px)] rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-3.5 shadow-[var(--tds-elevation-02)]',
+            align === 'end' ? 'right-0' : 'left-0',
+          )}
+        >
+          {typeof children === 'function'
+            ? children(() => setOpen(false))
+            : children}
+        </motion.div>
+      )}
+    </div>
   );
 }

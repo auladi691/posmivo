@@ -123,11 +123,11 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
             open
             onClose={onClose}
             groups={groups}
-            outlets={[{ id: 'out-1', name: 'Posmivo Signature', code: 'HMS' }]}
+            outlets={[{ id: 'out-1', name: 'Posmivo Store', code: 'PMS' }]}
             activeOutletId="out-1"
-            activeOutletName="Posmivo Signature"
+            activeOutletName="Posmivo Store"
             onSwitchOutlet={onSwitchOutlet}
-            brandName="Posmivo Signature"
+            brandName="Posmivo Store"
             orgName="Posmivo Group"
             userName="User-1"
             userRole="Pemilik"
@@ -194,9 +194,9 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
           onClose={onClose}
           anchorEl={anchor}
           groups={groups}
-          outlets={[{ id: 'out-1', name: 'Posmivo Signature' }]}
+          outlets={[{ id: 'out-1', name: 'Posmivo Store' }]}
           activeOutletId="out-1"
-          activeOutletName="Posmivo Signature"
+          activeOutletName="Posmivo Store"
           onSwitchOutlet={async () => undefined}
           userName="User-1"
           userRole="Pemilik"
@@ -243,9 +243,9 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
               open
               onClose={() => undefined}
               groups={groups}
-              outlets={[{ id: 'out-1', name: 'Posmivo Signature' }]}
+              outlets={[{ id: 'out-1', name: 'Posmivo Store' }]}
               activeOutletId="out-1"
-              activeOutletName="Posmivo Signature"
+              activeOutletName="Posmivo Store"
               onSwitchOutlet={async () => undefined}
               brandName="posmivo"
               orgName="Posmivo Group"

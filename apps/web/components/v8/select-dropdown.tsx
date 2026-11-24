@@ -62,11 +62,12 @@ export function V8Select<T extends string = string>({
   useOverlayBack(open, () => setOpen(false));
 
   const selected = options.find((opt) => opt.value === value);
-  const filtered = searchable && query.trim()
-    ? options.filter((opt) =>
-        opt.label.toLowerCase().includes(query.trim().toLowerCase()),
-      )
-    : options;
+  const filtered =
+    searchable && query.trim()
+      ? options.filter((opt) =>
+          opt.label.toLowerCase().includes(query.trim().toLowerCase()),
+        )
+      : options;
 
   function openMenu() {
     if (disabled) return;
@@ -76,13 +77,19 @@ export function V8Select<T extends string = string>({
       const spaceBelow = window.innerHeight - rect.bottom - 16;
       const spaceAbove = rect.top - 16;
       const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
-      const maxHeight = Math.max(160, Math.min(300, openUp ? spaceAbove : spaceBelow));
+      const maxHeight = Math.max(
+        160,
+        Math.min(300, openUp ? spaceAbove : spaceBelow),
+      );
       const top = openUp
         ? Math.max(12, rect.top - maxHeight - 6)
         : rect.bottom + 6;
       setCoords({
         top,
-        left: Math.min(rect.left, window.innerWidth - Math.max(rect.width, 220) - 12),
+        left: Math.min(
+          rect.left,
+          window.innerWidth - Math.max(rect.width, 220) - 12,
+        ),
         width: Math.max(rect.width, 200),
         maxHeight,
       });
@@ -114,7 +121,9 @@ export function V8Select<T extends string = string>({
 
   function handleListKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const items = Array.from(
-      e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)'),
+      e.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="option"]:not(:disabled)',
+      ),
     );
     if (!items.length) return;
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -130,14 +139,17 @@ export function V8Select<T extends string = string>({
   const listMarkup = (
     <div onKeyDown={handleListKeyDown} className="flex flex-col gap-1">
       {searchable && (
-        <div className="mb-1 flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-2.5 py-1.5">
-          <Search className="size-4 shrink-0 text-[var(--color-text-secondary)]" aria-hidden="true" />
+        <div className="mb-1 flex items-center gap-2 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-2.5 py-1.5">
+          <Search
+            className="size-4 shrink-0 text-[var(--color-text-secondary)]"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none"
+            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none"
           />
         </div>
       )}
@@ -163,9 +175,9 @@ export function V8Select<T extends string = string>({
                   triggerRef.current?.focus();
                 }}
                 className={cn(
-                  'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
+                  'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tds-radius-md)] px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
                   active
-                    ? 'bg-[var(--primary-soft)] font-semibold text-[var(--surface-tint-foreground)]'
+                    ? 'bg-[var(--tds-b100)] font-semibold text-[var(--primary)]'
                     : 'text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
                 )}
               >
@@ -179,7 +191,7 @@ export function V8Select<T extends string = string>({
                 </span>
                 {active && (
                   <Check
-                    className="size-4 shrink-0 text-[var(--primary-deep)]"
+                    className="size-4 shrink-0 text-[var(--primary)]"
                     aria-hidden="true"
                   />
                 )}
@@ -209,18 +221,23 @@ export function V8Select<T extends string = string>({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         className={cn(
-          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-full border bg-[var(--color-background-surface)] px-3.5 py-2 text-left text-sm font-medium text-[var(--color-text-primary)] transition-[border-color,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-55',
+          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--tds-radius-md)] border bg-[var(--color-background-surface)] px-3.5 py-2 text-left text-sm font-medium text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--tds-b100)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
           invalid
-            ? 'border-[var(--color-critical-foreground)]'
+            ? 'border-[var(--tds-r400)]'
             : 'border-[var(--color-border-control)] hover:bg-[var(--color-background-hover)]',
         )}
       >
-        <span className="min-w-0 truncate">
+        <span
+          className={cn(
+            'min-w-0 truncate',
+            !selected && 'text-[var(--tds-n500)]',
+          )}
+        >
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
           className={cn(
-            'size-4 shrink-0 text-[var(--color-text-secondary)] transition-transform',
+            'size-4 shrink-0 text-[var(--tds-icon-le)] transition-transform',
             open && 'rotate-180',
           )}
           aria-hidden="true"
@@ -230,7 +247,7 @@ export function V8Select<T extends string = string>({
       {open &&
         (isPhone ? (
           <div
-            className="fixed inset-0 z-[var(--z-modal)] flex items-end bg-[var(--color-overlay)]"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-end bg-[var(--tds-ab40)]"
             onClick={() => setOpen(false)}
           >
             <motion.div
@@ -239,8 +256,9 @@ export function V8Select<T extends string = string>({
               animate="animate"
               transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[22px] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
             >
+              <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-2">
                 <strong className="v8-type-card-title text-[var(--color-text-primary)]">
                   {ariaLabel ?? placeholder}
@@ -269,7 +287,240 @@ export function V8Select<T extends string = string>({
               width: coords.width,
               maxHeight: coords.maxHeight,
             }}
-            className="fixed z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--shadow-float)]"
+            className="fixed z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
+          >
+            {listMarkup}
+          </motion.div>
+        ))}
+    </div>
+  );
+}
+
+export function V8MultiSelect<T extends string = string>({
+  options,
+  values,
+  onChange,
+  placeholder = 'Pilih satu atau lebih',
+  ariaLabel,
+  searchable = true,
+  searchPlaceholder = 'Cari pilihan...',
+  disabled = false,
+  invalid = false,
+  className,
+}: {
+  options: V8SelectOption<T>[];
+  values: T[];
+  onChange: (values: T[]) => void;
+  placeholder?: string;
+  ariaLabel?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isPhone = useIsPhoneViewport();
+  const reducedMotion = useReducedMotion();
+
+  useOverlayBack(open, () => setOpen(false));
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleEsc = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  const toggle = (val: T) => {
+    if (values.includes(val)) {
+      onChange(values.filter((item) => item !== val));
+    } else {
+      onChange([...values, val]);
+    }
+  };
+
+  const filtered =
+    searchable && query.trim()
+      ? options.filter((opt) =>
+          opt.label.toLowerCase().includes(query.trim().toLowerCase()),
+        )
+      : options;
+
+  const selectedOptions = options.filter((opt) => values.includes(opt.value));
+
+  const listMarkup = (
+    <div className="flex flex-col gap-1">
+      {searchable && (
+        <div className="mb-1 flex items-center gap-2 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-2.5 py-1.5">
+          <Search className="size-4 shrink-0 text-[var(--tds-icon-le)]" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={searchPlaceholder}
+            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none"
+          />
+        </div>
+      )}
+      <div
+        role="listbox"
+        aria-multiselectable="true"
+        aria-label={ariaLabel ?? placeholder}
+        className="flex flex-col gap-0.5"
+      >
+        {filtered.map((opt) => {
+          const active = values.includes(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="option"
+              aria-selected={active}
+              disabled={opt.disabled}
+              onClick={() => toggle(opt.value)}
+              className={cn(
+                'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tds-radius-md)] px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-background-hover)] disabled:cursor-not-allowed disabled:opacity-45',
+                active && 'bg-[var(--tds-b100)]/60 font-semibold text-[var(--primary)]',
+              )}
+            >
+              <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+              <span
+                className={cn(
+                  'inline-flex size-5 shrink-0 items-center justify-center rounded-[4px] border',
+                  active
+                    ? 'border-[var(--tds-b400)] bg-[var(--tds-b400)] text-[var(--tds-n0)]'
+                    : 'border-[var(--tds-n400)] bg-[var(--tds-n0)] text-transparent',
+                )}
+                aria-hidden="true"
+              >
+                <Check className="size-3.5 stroke-[2.75]" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div ref={rootRef} className={cn('relative flex w-full flex-col gap-2', className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        disabled={disabled}
+        onClick={() => {
+          setQuery('');
+          setOpen((prev) => !prev);
+        }}
+        className={cn(
+          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--tds-radius-md)] border bg-[var(--color-background-surface)] px-3 py-1.5 text-left text-sm transition-[border-color,box-shadow] focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--tds-b100)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)]',
+          invalid
+            ? 'border-[var(--tds-r400)]'
+            : 'border-[var(--color-border-control)]',
+        )}
+      >
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {selectedOptions.length > 0 ? (
+            selectedOptions.map((opt) => (
+              <span
+                key={opt.value}
+                className="inline-flex items-center gap-1 rounded-[var(--tds-radius-xs)] border border-[var(--tds-b200)] bg-[var(--tds-b100)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]"
+              >
+                <span>{opt.label}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Hapus ${opt.label}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle(opt.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggle(opt.value);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center rounded-xs hover:text-[var(--primary-deep)]"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </span>
+              </span>
+            ))
+          ) : (
+            <span className="text-[var(--tds-n500)]">{placeholder}</span>
+          )}
+        </span>
+        <ChevronDown
+          className={cn(
+            'size-4 shrink-0 text-[var(--tds-icon-le)] transition-transform',
+            open && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open &&
+        (isPhone ? (
+          <div
+            className="fixed inset-0 z-[var(--z-modal)] flex items-end bg-[var(--tds-ab40)]"
+            onClick={() => setOpen(false)}
+          >
+            <motion.div
+              variants={v8Variants.sheet}
+              initial="initial"
+              animate="animate"
+              transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
+            >
+              <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <strong className="v8-type-card-title text-[var(--color-text-primary)]">
+                  {ariaLabel ?? placeholder}
+                </strong>
+                <button
+                  type="button"
+                  aria-label="Selesai memilih"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-9 cursor-pointer items-center rounded-[var(--tds-radius-sm)] bg-[var(--primary)] px-3 text-xs font-bold text-[var(--tds-n0)]"
+                >
+                  Selesai
+                </button>
+              </div>
+              {listMarkup}
+            </motion.div>
+          </div>
+        ) : (
+          <motion.div
+            variants={v8Variants.popover}
+            initial="initial"
+            animate="animate"
+            transition={resolveTransition(v8Transitions.popover, reducedMotion)}
+            className="absolute top-[calc(100%+6px)] right-0 left-0 z-[var(--z-popover)] max-h-72 overflow-y-auto overscroll-contain rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
           >
             {listMarkup}
           </motion.div>
@@ -337,14 +588,18 @@ export function V8DropdownActionMenu({
         item.onSelect();
       }}
       className={cn(
-        'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
+        'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[var(--tds-radius-md)] px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
         item.tone === 'destructive'
-          ? 'text-[var(--color-critical-foreground)] hover:bg-[var(--color-critical-background)]'
+          ? 'text-[var(--tds-r600)] hover:bg-[var(--tds-r100)]'
           : 'text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
       )}
     >
-      {item.icon && <span className="inline-flex shrink-0">{item.icon}</span>}
-      <span>{item.label}</span>
+      {item.icon && (
+        <span className="inline-flex shrink-0" aria-hidden="true">
+          {item.icon}
+        </span>
+      )}
+      <span className="truncate">{item.label}</span>
     </button>
   ));
 
@@ -353,11 +608,11 @@ export function V8DropdownActionMenu({
       <button
         ref={triggerRef}
         type="button"
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--color-border-control)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </button>
@@ -365,43 +620,33 @@ export function V8DropdownActionMenu({
       {open &&
         (isPhone ? (
           <div
-            className="fixed inset-0 z-[var(--z-modal)] flex items-end bg-[var(--color-overlay)]"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-end bg-[var(--tds-ab40)]"
             onClick={() => setOpen(false)}
           >
             <motion.div
               role="menu"
+              aria-label={label}
               variants={v8Variants.sheet}
               initial="initial"
               animate="animate"
               transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[22px] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-3 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
+              className="w-full rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-3 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
             >
-              <div className="mb-2 flex items-center justify-between px-2 py-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-                  {label}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Tutup menu"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex size-11 items-center justify-center rounded-full text-[var(--color-text-secondary)]"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </div>
+              <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="flex flex-col gap-1">{menuItems}</div>
             </motion.div>
           </div>
         ) : (
           <motion.div
             role="menu"
+            aria-label={label}
             variants={v8Variants.popover}
             initial="initial"
             animate="animate"
             transition={resolveTransition(v8Transitions.popover, reducedMotion)}
             className={cn(
-              'absolute top-[calc(100%+6px)] z-[var(--z-popover)] min-w-48 rounded-[var(--radius-card)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--shadow-float)]',
+              'absolute top-[calc(100%+6px)] z-[var(--z-popover)] min-w-52 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]',
               align === 'end' ? 'right-0' : 'left-0',
             )}
           >

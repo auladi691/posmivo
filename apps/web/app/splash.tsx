@@ -3,62 +3,115 @@
 import { useEffect, useState } from 'react';
 import styles from './splash.module.css';
 
+type SplashMode = 'none' | 'cold' | 'reload';
 type SplashStage = 'show' | 'fade' | 'done';
 
+const COLD_LAUNCH_KEY = 'posmivo:app-launched';
+
+function detectNavigationType(): string {
+  try {
+    const entries = window.performance?.getEntriesByType?.('navigation');
+    const first = entries?.[0] as PerformanceNavigationTiming | undefined;
+    return first?.type ?? 'navigate';
+  } catch {
+    return 'navigate';
+  }
+}
+
 /**
- * Concept C brand splash: wordmark + hand-drawn underline stroke, 500–900 ms,
- * non-blocking (pointer-events: none) and removed from the tree once finished.
- * `prefers-reduced-motion` gets a static crossfade with the swash already drawn.
+ * Posmivo Launch & Reload Transition:
+ * - Full Zenith Splash Screen appears ONLY once on cold app open (first launch in session).
+ * - Page reloads never flash the splash artwork; instead a minimal slim top loading bar runs.
  */
 export function BrandSplash() {
-  const [stage, setStage] = useState<SplashStage>('show');
+  const [mode, setMode] = useState<SplashMode>('none');
+  const [stage, setStage] = useState<SplashStage>('done');
 
   useEffect(() => {
+    const navType = detectNavigationType();
+    let alreadyLaunched = false;
+    try {
+      alreadyLaunched = window.sessionStorage.getItem(COLD_LAUNCH_KEY) === '1';
+    } catch {
+      alreadyLaunched = false;
+    }
+
+    const isColdOpen = !alreadyLaunched && navType !== 'reload';
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const showMs = reduce ? 180 : 620;
-    const t1 = window.setTimeout(() => setStage('fade'), showMs);
-    const t2 = window.setTimeout(() => setStage('done'), showMs + (reduce ? 120 : 240));
+
+    if (isColdOpen) {
+      try {
+        window.sessionStorage.setItem(COLD_LAUNCH_KEY, '1');
+      } catch {
+        // Ignore private browsing storage limits
+      }
+      setMode('cold');
+      setStage('show');
+      const showMs = reduce ? 180 : 620;
+      const t1 = window.setTimeout(() => setStage('fade'), showMs);
+      const t2 = window.setTimeout(() => setStage('done'), showMs + (reduce ? 120 : 240));
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
+
+    // Standard reload: simple minimal slim progress bar (no splash image)
+    setMode('reload');
+    setStage('show');
+    const barMs = reduce ? 120 : 280;
+    const t1 = window.setTimeout(() => setStage('fade'), barMs);
+    const t2 = window.setTimeout(() => setStage('done'), barMs + 160);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
   }, []);
 
-  if (stage === 'done') return null;
+  if (mode === 'none' || stage === 'done') return null;
+
+  if (mode === 'reload') {
+    return (
+      <div className={styles.reloadBar} data-stage={stage} aria-hidden="true">
+        <span className={styles.reloadFill} />
+      </div>
+    );
+  }
 
   return (
-    <div className={styles.splash} data-stage={stage} aria-hidden>
-      <svg className={styles.mark} viewBox="0 0 300 84" xmlns="http://www.w3.org/2000/svg">
-        <g
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          transform="skewX(-5)"
-        >
-          <path d="M16 74 C 15 56, 15 38, 18 26" />
-          <path d="M18 29 C 28 21, 36 27, 34 37 C 32 46, 22 52, 15 49" />
-          <path d="M44 30 C 50 22, 60 25, 60 36 C 60 47, 52 55, 44 52 C 38 50, 39 37, 44 30 Z" />
-          <path d="M86 22 C 80 16, 70 19, 71 26 C 72 31, 80 31, 85 35 C 90 39, 88 46, 80 46 C 75 46, 71 43, 70 38" />
-          <path d="M100 54 C 100 44, 101 33, 103 26" />
-          <path d="M103 28 C 106 22, 114 22, 116 29 C 117 35, 116 44, 117 54" />
-          <path d="M117 36 C 119 26, 128 24, 131 30 C 133 36, 132 45, 132 54" />
-          <path d="M139 54 C 139 47, 139 38, 140 28" />
-          <circle cx="141" cy="17" r="2.2" fill="currentColor" stroke="none" />
-          <path d="M146 27 C 150 33, 153 39, 154 46 C 158 37, 163 29, 169 25" />
-          <path d="M180 30 C 186 22, 196 25, 196 36 C 196 47, 188 55, 180 52 C 174 50, 175 37, 180 30 Z" />
-        </g>
-        <path
-          className={styles.swash}
-          pathLength={1}
-          d="M24 66 C 90 76, 210 74, 282 58"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={5}
-          strokeLinecap="round"
+    <div className={styles.splash} data-stage={stage} aria-hidden="true">
+      <div className={styles.heroCenter}>
+        <div className={styles.brandRow}>
+          <svg
+            className={styles.glyph}
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M15 15.5C15 13.567 16.567 12 18.5 12H45.5C49.09 12 52 14.91 52 18.5V45.5C52 47.433 50.433 49 48.5 49H41.5C39.567 49 38 47.433 38 45.5V26H18.5C16.567 26 15 24.433 15 22.5V15.5Z"
+              fill="#ffffff"
+            />
+            <path
+              d="M14.8 44.2L30.8 28.2L39.6 37L23.6 53C21.17 55.43 17.23 55.43 14.8 53C12.37 50.57 12.37 46.63 14.8 44.2Z"
+              fill="#cde6ff"
+            />
+          </svg>
+          <span className={styles.wordmark}>posmivo</span>
+        </div>
+        <div className={styles.loaderTrack}>
+          <span className={styles.loaderBar} />
+        </div>
+      </div>
+      <div className={styles.sceneBottom}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/mobile-home-hero.png"
+          alt=""
+          className={styles.sceneImg}
+          decoding="async"
         />
-      </svg>
+      </div>
     </div>
   );
 }

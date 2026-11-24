@@ -1,28 +1,34 @@
-# Posmivo POS — aturan tetap pengerjaan
+# Posmivo — Aturan Pengerjaan
 
-Preferensi pemilik, 14 November 2026: foundation dan skill UI/UX yang relevan wajib diterapkan pada setiap pekerjaan UI/UX, bukan hanya ketika disebut ulang. Baca aturan ini pada awal sesi. Keberadaan skill bukan bukti bahwa pemeriksaannya sudah dilakukan.
+Posmivo (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale yang dibangun di atas fondasi monorepo Web (Next.js), API (Fastify), PostgreSQL (Drizzle), dan Android APK Shell (`com.posmivo.pos`).
 
-## Foundation dan skill wajib
+## Standar Design System (Passport × Zenith)
 
-- Baca `docs/design-system.md`, `docs/design-direction.md`, checkpoint terbaru, serta enam referensi utama di `docs/references/posmivo-primary-ui/`. Ikuti instruksi visual terbaru pemilik jika catatan lama bertentangan. Jangan menggunakan eBay Evo.
-- Apple HIG melalui `.agents/skills/apple-design/SKILL.md`: terapkan prinsip keterbacaan, aksesibilitas, adaptivitas, dan interaksi; jangan memaksakan konvensi aplikasi native Apple ke web/Android.
-- Astryx adalah acuan sistem desain pada implementasi saat ini; jangan mengklaim paketnya digunakan jika tidak terpasang. Gunakan token/komponen Posmivo yang ada. Lucide untuk ikon, Recharts untuk grafik yang ada, Motion hanya bila perlu dan menghormati reduced motion.
-- Untuk audit menyeluruh gunakan `.agents/skills/better-interface/SKILL.md` dan selalu baca keenam pemilik bidang: `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui` di `.agents/skills/`. Satukan temuan berdasarkan akar masalah dengan bukti file/baris dan hasil runtime.
-- Untuk implementasi UI, terapkan pemeriksaan keenam bidang tersebut pada komponen yang disentuh beserta pemakainya. Gunakan `build-design` ketika merekonstruksi referensi. Skill khusus `interface-review`, `state-machine`, `variant`, `break`, `afk`, dan lainnya mengikuti lingkup serta syarat pemanggilannya; jangan memaksakan pekerjaan atau perubahan perilaku yang tidak diminta.
-- Anti Slop wajib selama pengerjaan (`during`, preferensi tetap proyek). Baca core `/Users/definiteuxd/.codex/skills/antislop/SKILL.md` dan skill UI/human/layoutmobile; gunakan copywriting saat menulis teks. Preferensi ini berlaku untuk proyek Posmivo, tidak mengubah preferensi global pengguna. Filter kualitas tidak menggantikan desain pemilik.
+- **Acuan desain tunggal**: Seluruh tampilan, token, komponen, state, dan interaksi UI Posmivo wajib mengikuti **Passport (`tiket.design` / TDS)**, **kecuali ikon layanan ekspresif dan ilustrasi** yang menggunakan gaya **Zenith**.
+- Baca [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan folder [design-system/](design-system/) sebelum menambah atau mengubah UI.
+- Gunakan token resmi di `apps/web/app/v8-tokens.css` (jangan hardcode hex warna, radius, atau elevasi sembarangan) dan komponen reusable dari `apps/web/components/v8` (`@/components/v8`). Showcase interaktif tersedia di `/dev/design-system`.
+- **Warna aksi & kontras**: Tombol primer memakai `--primary` (`#0064D2` / `TDS_B500`, WCAG AA `5.6:1`), hover/active `--primary-deep` (`#004FA7` / `TDS_B600`), dan identitas merek/indikator aktif/focus ring memakai `--brand-accent` (`#007CFF` / `TDS_B400`).
+- **Tipografi**: Gunakan **Plus Jakarta Sans** (display/heading/angka keuangan `tabular-nums`) dan **Inter** (teks operasional) pada skala Passport Mobile/Website (`--tds-type-*`). Jangan pernah menyalin atau memakai aset/font proprietary dari APK pihak ketiga.
+- **Ikon & Ilustrasi Zenith**: Gunakan `ZenithServiceIcon` (`MobileServiceIcon`) untuk ikon layanan/menu cepat bergaya Zenith dan `StateIllustration` untuk ilustrasi status, serta pertahankan ilustrasi hero Beranda mobile dan foto produk Kasir yang dibekukan.
+- **Penamaan brand**: Selalu gunakan **Posmivo** (jangan pernah gunakan nama brand lama/legacy).
 
-## Prioritas perangkat dan bukti
+## Skill Dinonaktifkan di Workspace Ini
 
-Tablet dan smartphone adalah prioritas operasional; desktop tetap wajib diperiksa. Minimum matriks UI: ponsel 360/390px dan stress 320px, tablet portrait 768×1024 atau 834×1194, tablet landscape 1024×768 atau 1194×834, desktop 1440×900. Periksa 200% zoom/text resize, keyboard/fokus, target sentuh, overflow internal vs halaman, safe area, dialog/dropdown, teks panjang dan state yang sudah ada. Tandai ukuran/state yang belum diperiksa secara jujur.
+- `myim3-figma-translate` (global) tidak dipakai di project ini; jangan memuat atau menjalankannya di Posmivo. Skill global lain tetap berlaku.
 
-Ukur kontras dari foreground/background aktual. Bedakan minimum WCAG AA target 24px beserta pengecualian dari sasaran kenyamanan sentuh Posmivo 44px. Jangan menganggap semua kontrol kecil otomatis melanggar AA. Bedakan temuan terverifikasi, rekomendasi, dan hal belum diuji; jangan menyatakan PASS hanya karena build lulus.
+## Proteksi Sistem dan UI
 
-Browser: gunakan skill BrowserOS neo jika tersedia, tab audit milik sendiri, dan pertahankan tab/draft pengguna. Jangan membuat transaksi, menyimpan setting, menutup shift, atau mencetak fisik hanya untuk audit. Minta pengguna login jika sesi audit belum terautentikasi; jangan mengambil PIN/password dari database.
+- Pertahankan seluruh fitur, route, izin, kalkulasi, API/database, auth, pembayaran, printer, offline behavior, dan state transaksi. Jangan ubah ilustrasi atau tampilan gambar produk Kasir yang dibekukan.
+- Prioritaskan tablet dan smartphone sekaligus pastikan desktop tetap rapi: uji matriks `320px`, `360/390px`, `768×1024` / `834×1194`, `1024×768` / `1194×834`, dan `1440×900`, termasuk zoom `200%`, fokus keyboard, target sentuh nyaman (`>= 44px`), safe area, dan nol overflow horizontal.
 
-## Batas pekerjaan
+## Browser dan Audit
 
-- Audit tidak memberikan izin otomatis memperbaiki UI. Laporkan temuan dan tunggu instruksi implementasi; aturan tetap skill ini juga tidak memberikan izin otomatis mengubah fitur.
-- Pertahankan API/database/auth/routing/state, kalkulasi, workflow, bridge Android dan sistem printer kecuali pengguna secara eksplisit menyetujui perubahan terkait. Laporkan perubahan di luar presentation layer sebagai scope tersendiri.
-- Semua perubahan lokal. Tanpa izin eksplisit, jangan git add/commit/push, membuat PR, merge, deploy, atau mengubah remote. Pertahankan seluruh pekerjaan lokal; jangan reset/clean/stash/checkout untuk audit.
-- Setelah perubahan yang disetujui: jalankan pemeriksaan relevan TypeScript/lint/test/build dan browser. Catat tes yang skipped, batas cakupan, serta hasil gagal; jangan mengubah tes sekadar agar lulus.
-- Jangan memasang dependency atau membuat aset baru yang belum diizinkan. Jangan memasukkan credential/data operasional ke laporan. Baca juga instruksi Next.js di `apps/web/AGENTS.md` sebelum perubahan kode.
+- Gunakan BrowserOS neo (`browseros-neo`) untuk mengakses akun yang sudah login, memakai tab milik sesi sendiri dan menjaga tab/draft pengguna tetap utuh.
+- Jangan membuat transaksi, mengubah pengaturan produksi, menutup shift, atau mencetak fisik hanya untuk keperluan audit. Jangan mengambil atau mencetak credential/data operasional ke laporan.
+
+## Batas Pekerjaan & Git
+
+- Pertahankan skema/alur inti backend, kalkulasi, workflow, bridge Android, dan sistem printer kecuali perubahan disetujui.
+- Perubahan bersifat lokal terlebih dahulu. Tanpa izin eksplisit, jangan `git add`/`commit`/`push`, membuat PR, merge, deploy, atau mengubah remote.
+- Setelah perubahan yang disetujui: jalankan typecheck, lint, test, dan build yang relevan, lalu laporkan hasil secara jujur termasuk bila ada tes yang gagal atau skipped.
+- Baca juga instruksi Next.js di `apps/web/AGENTS.md` sebelum mengubah kode frontend.

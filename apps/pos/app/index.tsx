@@ -577,7 +577,7 @@ export default function PosmivoWebApp() {
               backgroundColor: '#ffffff',
             }}
           >
-            <ActivityIndicator size="large" color="#28583f" />
+            <ActivityIndicator size="large" color="#0064D2" />
           </View>
         )}
         javaScriptEnabled

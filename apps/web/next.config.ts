@@ -4,7 +4,6 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   transpilePackages: ['@pos/contracts'],
-  allowedDevOrigins: ['*.vercel.run'],
   async headers() {
     return [
       {

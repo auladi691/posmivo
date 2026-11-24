@@ -5,16 +5,20 @@ import type { Transition, Variants } from 'motion/react';
  * Kept short and interruptible so operational POS actions never feel delayed.
  */
 export const V8_DURATION = {
-  press: 0.15,
+  checkboxBounce: 0.1,
+  press: 0.12,
+  popover: 0.15,
   control: 0.18,
-  panel: 0.3,
-  sheet: 0.34,
-  popover: 0.17,
+  sheetSlide: 0.2,
+  stepperFade: 0.24,
+  panel: 0.26,
+  sheet: 0.26,
 } as const;
 
 export const V8_EASE = {
   out: [0.22, 0.61, 0.36, 1] as const,
   swift: [0.2, 0, 0, 1] as const,
+  decelerate: [0, 0, 0.2, 1] as const,
 } as const;
 
 export const v8Transitions = {
@@ -44,10 +48,12 @@ export const v8Transitions = {
     mass: 0.9,
   } satisfies Transition,
   sheet: {
-    type: 'spring',
-    stiffness: 360,
-    damping: 34,
-    mass: 0.95,
+    duration: V8_DURATION.sheetSlide,
+    ease: V8_EASE.decelerate,
+  } satisfies Transition,
+  checkboxBounce: {
+    duration: V8_DURATION.checkboxBounce,
+    ease: V8_EASE.swift,
   } satisfies Transition,
   popover: {
     duration: V8_DURATION.popover,
@@ -102,5 +108,15 @@ export const v8Variants = {
     initial: { opacity: 0, y: 12, scale: 0.98 },
     animate: { opacity: 1, y: 0, scale: 1 },
     exit: { opacity: 0, y: 8, scale: 0.98 },
+  } satisfies Variants,
+  sideSheet: {
+    initial: { opacity: 0, x: 32 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: 32 },
+  } satisfies Variants,
+  accordion: {
+    initial: { opacity: 0, height: 0 },
+    animate: { opacity: 1, height: 'auto' },
+    exit: { opacity: 0, height: 0 },
   } satisfies Variants,
 } as const;

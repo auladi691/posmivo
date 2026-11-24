@@ -534,13 +534,13 @@ function mobilePrimaryNav(
       ? ['cashier', 'orders', 'shifts']
       : role === 'waiter' || role === 'staff'
         ? ['orders', 'cashier']
-        : ['dashboard', 'cashier', 'orders', 'shifts'];
+        : ['dashboard', 'orders', 'cashier', 'shifts', 'reports'];
   const picked: Array<(typeof nav)[number]> = [];
   for (const id of priority) {
     const match = items.find((item) => item[0] === id);
     if (match) picked.push(match);
   }
-  const maxItems = role === 'cashier' || role === 'waiter' || role === 'staff' ? 3 : 4;
+  const maxItems = role === 'cashier' || role === 'waiter' || role === 'staff' ? 3 : 5;
   for (const item of items) {
     if (picked.length >= maxItems) break;
     if (!picked.some((existing) => existing[0] === item[0])) picked.push(item);
@@ -1764,9 +1764,11 @@ export default function Home() {
     })
     .filter((group) => group.items.length > 0);
   const mobilePrimary = mobilePrimaryNav(accessible, me.user.role);
-  const visibleDockPrimary = isPhoneViewport
-    ? mobilePrimary.slice(0, 3)
-    : mobilePrimary;
+  const hasDashboardTab = accessible.some((item) => item[0] === 'dashboard');
+  const phoneDockItems =
+    hasDashboardTab ? mobilePrimary.slice(0, 5) : mobilePrimary.slice(0, 3);
+  const tabletDockItems = mobilePrimary.slice(0, 4);
+  const visibleDockPrimary = isPhoneViewport ? phoneDockItems : tabletDockItems;
   const mobileMoreActive =
     !!active && !visibleDockPrimary.some((item) => item[0] === active[0]);
   return (
@@ -1816,7 +1818,7 @@ export default function Home() {
               <>
                 <div className="posmivoShellBrand">
                   <img
-                    src="/images/posmivo-symbol-color.svg"
+                    src="/images/posmivo-symbol-color.svg?v=zenith3"
                     alt=""
                     width={30}
                     height={30}
@@ -2094,6 +2096,9 @@ export default function Home() {
         <nav className="mobileBottomNav v8-glass-nav" aria-label="Navigasi utama">
           {mobilePrimary.map((n, index) => {
             const isCurrent = active?.[0] === n[0];
+            const isCenterCashier = hasDashboardTab && n[0] === 'cashier';
+            const isPhoneOnlyFifth = hasDashboardTab && index === 4;
+            const isTabletFourthWithoutHome = !hasDashboardTab && index === 3;
             const label = compactLabelFor(
               n[0],
               navCompactLabels[n[0]] ?? n[1],
@@ -2102,7 +2107,7 @@ export default function Home() {
               <button
                 key={n[0]}
                 type="button"
-                className={`bottomNavItem ${index === 3 ? 'bottomNavTabletOnly ' : ''}${isCurrent ? 'active' : ''}`}
+                className={`bottomNavItem ${isPhoneOnlyFifth ? 'bottomNavPhoneOnly ' : ''}${isTabletFourthWithoutHome ? 'bottomNavTabletOnly ' : ''}${isCenterCashier ? 'bottomNavCenterCta ' : ''}${isCurrent ? 'active' : ''}`}
                 aria-current={isCurrent ? 'page' : undefined}
                 onPointerDown={() => {
                   preloadTab(n[0]);
@@ -2123,7 +2128,7 @@ export default function Home() {
           <button
             ref={moreTriggerRef}
             type="button"
-            className={`bottomNavItem ${mobileMoreActive ? 'active' : mobileMenu ? 'isMenuOpen' : ''}`}
+            className={`bottomNavItem ${hasDashboardTab ? 'bottomNavTabletOnly ' : ''}${mobileMoreActive ? 'active' : mobileMenu ? 'isMenuOpen' : ''}`}
             aria-label={tx('shell.navMore', 'Lainnya')}
             aria-controls="drawer-navigation"
             aria-haspopup="dialog"
@@ -2301,6 +2306,7 @@ function Dashboard() {
     offlineQueue,
     openOutletPicker,
     openConnectionInfo,
+    openNavigation,
     openShiftModal,
     notificationsHomeControl,
   } = useApp();
@@ -2339,21 +2345,35 @@ function Dashboard() {
   const currentOutlet =
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
     me.organization.name;
-  const quickActionItems = (
-    [
-      ['cashier', 'Kasir', 'orders.create', 'catalog'],
-      ['orders', 'Pesanan', 'catalog.read', ''],
-      ['shifts', 'Shift', 'sales.create', 'shifts'],
-      ['catalog', 'Menu', 'catalog.read', 'catalog'],
-      ['inventory', 'Stok', 'inventory.read', 'inventory'],
-      ['reports', 'Laporan', 'reports.read', ''],
-      ['team', 'Tim', 'users.manage', ''],
-      ['settings', 'Atur', 'settings.manage', ''],
-    ] as const
-  )
-    .filter(([, , perm, feat]) => allowed(perm, feat))
-    .slice(0, 8)
-    .map(([id, label]) => ({ id, label }));
+  const walletQuickItems = [
+    ...(
+      [
+        ['cashier', 'Kasir', 'orders.create', 'catalog'],
+        ['orders', 'Pesanan', 'catalog.read', ''],
+        ['shifts', 'Shift', 'sales.create', 'shifts'],
+      ] as const
+    )
+      .filter(([, , perm, feat]) => allowed(perm, feat))
+      .map(([id, label]) => ({ id, label })),
+    { id: 'export_csv', label: 'Ekspor' },
+  ].slice(0, 4);
+  const quickActionItems = [
+    ...(
+      [
+        ['catalog', 'Menu', 'catalog.read', 'catalog'],
+        ['inventory', 'Stok', 'inventory.read', 'inventory'],
+        ['reports', 'Laporan', 'reports.read', 'reports'],
+        ['team', 'Tim', 'users.manage', ''],
+        ['settings', 'Aturan', 'settings.manage', ''],
+        ['audit', 'Aktivitas', 'audit.read', ''],
+      ] as const
+    )
+      .filter(([, , perm, feat]) => allowed(perm, feat))
+      .slice(0, 6)
+      .map(([id, label]) => ({ id, label })),
+    { id: 'device', label: 'Perangkat' },
+    { id: 'all_menus', label: 'Semua' },
+  ];
   return (
     <>
       <ErrorLine error={error} />
@@ -2379,8 +2399,11 @@ function Dashboard() {
             multiOutlet={me.outlets.length > 1}
             openShiftsCount={Array.isArray(data.openShifts) ? data.openShifts.length : 0}
             lowStockCount={Array.isArray(data.lowStock) ? data.lowStock.length : 0}
+            walletActions={walletQuickItems}
             quickActions={quickActionItems}
+            onExportCsv={exportTrend}
             onNavigateTab={goTo}
+            onOpenAllMenus={openNavigation}
             onOpenOutletPicker={openOutletPicker}
             onOpenConnectionInfo={openConnectionInfo}
             notificationTrigger={notificationsHomeControl}

@@ -175,13 +175,6 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const notify = useCallback<Feedback['notify']>(
     (message, tone = 'success', action, options) => {
       if (!message || !message.trim()) return;
-      // Sukses rutin tanpa aksi masuk sebagai toast non-blokir; popup modal
-      // hanya untuk error, warning, info, atau pesan yang membawa aksi.
-      if (tone === 'success' && !action) {
-        toast(message, { tone: 'success', title: options?.title });
-        options?.onDismiss?.();
-        return;
-      }
       const item: Item = {
         kind: 'message',
         id: ++sequence.current,
@@ -201,7 +194,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           : [...items, item],
       );
     },
-    [toast],
+    [],
   );
 
   const confirm = useCallback((options: Confirmation) => {

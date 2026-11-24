@@ -12,7 +12,7 @@ Pengguna utama: Pemilik/Manajer (dashboard, laporan, pengaturan), Kasir (kasir, 
 
 ## 2. Prinsip desain & kualitas
 
-- **Arah visual aktif**. Palet terang beraksen biru mengacu ke tiket.design. Gunakan kanvas `#F4F7FE`, kartu putih, teks `#303135`, tombol biru `#005FCC`, garis halus `#D8DCE8`, dan radius pill untuk kontrol. Dock berisi ikon outline Pulso dengan tint biru untuk tujuan aktif. [DESIGN.md](../DESIGN.md) dan [design-system](../design-system/COMPONENT_SYSTEM.md) menjadi acuan bersama.
+- **Arah visual aktif (Passport × Zenith)**. Seluruh Foundations, 8 kategori komponen, 12 state, dan interaksi mengikuti **Passport (`tiket.design` / TDS)** dengan kanvas `#F4F7FE`, kartu `#FFFFFF`, teks `#303135`, aksi primer `#0064D2` (WCAG AA `5.6:1`), aksen brand `#007CFF`, border `#D8DCE8`, dan skala radius Passport (`4/6/8/12/16px`), **kecuali ikon layanan ekspresif & ilustrasi** yang menggunakan gaya **Zenith**. [DESIGN.md](../DESIGN.md) dan [design-system/](../design-system/COMPONENT_SYSTEM.md) menjadi acuan tunggal bersama.
 - **Apple HIG sebagai disiplin**: hierarki lewat ukuran/berat, satu aksi primer per layar, feedback tiap aksi, Escape/klik-luar menutup panel, focus ring selalu terlihat, Dynamic Type via `meta text-scale` (tipografi rem penuh).
 - **Filter antislop** (`.agents/skills/`): tanpa em dash, tanpa statistik/testimoni palsu, kontras WCAG AA terukur, state empty/loading/error wajib, nol overflow di seluruh matriks viewport.
 - **Matriks uji wajib**: 320px, 360/390px, 768×1024, 834×1194, 1024×768, 1194×834, 1440×900, zoom 200%, fokus keyboard, target sentuh ≥44px, safe area, light+dark, ID+EN.
@@ -137,15 +137,13 @@ Aturan API: validasi Zod dari `@pos/contracts`, pemeriksaan permission per tinda
 
 ## 9. UI/UX & design system
 
-- **Shell adaptif**: desktop ≥1200 (sidebar pill + workspace lembar dokumen), tablet 768–1199 (dock kapsule mengapung), ponsel <768 (full-bleed + bottom bar kapsule). Transisi antar-tab memakai View Transitions API (fallback instan).
-- **Topbar**: judul + outlet kiri; klaster pill kanan — tanggal, koneksi, printer (dot status + badge antrean), notifikasi, shift. Pada lebar sempit label menyusut ke ikon, makna tetap via `aria-label`.
-- **Popover non-modal** untuk koneksi/printer/notifikasi (tutup via klik-luar/Escape); mobile menempel di bawah top bar.
-- **Katalog komponen V8** (13 modul): Button/IconButton/QuantityControl, Badge/Chip, Card/KPI (varian aksen), DataTable responsif, FormControls, Select/Dropdown, Tabs, Navigasi adaptif, Dialog/Sheet, Toast, Skeleton/Empty/Error/Offline. Showcase live `/dev/design-system`.
-- **Tema dan warna**. Web dikunci ke tema terang dengan palet biru acuan tiket.design. Pemilih tema dan aksen outlet dinonaktifkan sementara. Bahasa ID/EN bisa dipilih di Pengaturan. Dynamic Type memakai `meta text-scale` dengan tipografi rem.
-- **Navigasi**. Sidebar desktop memiliki sela antartombol dan grup. Dock tablet dan ponsel memakai material semi-transparan dengan fallback solid. Semua tujuan memakai ikon outline Pulso dengan label dan penanda aktif.
-- **Kontrol**. Tombol sekunder dan outline memakai border netral halus. Input, ring fokus, dan error punya token tersendiri.
-- **Login**. Foto memenuhi panel kiri dengan teks di atasnya. Panel PIN atau email di kanan pada layar lebar dan di bawah foto kompak pada ponsel. Keypad PIN berbentuk bulat.
-- Acuan implementasi lanjutan ada di [DESIGN.md](../DESIGN.md), [sistem komponen](../design-system/COMPONENT_SYSTEM.md), [navigasi](../design-system/NAVIGATION.md), dan [palet](../design-system/COLORS.md).
+- **Shell adaptif**: desktop `>= 1200px` (sidebar kiri bergrup), tablet `768–1199px` (floating bottom dock + `TabletMorePopover`), ponsel `< 768px` (docked bottom bar dengan tombol tengah **Kasir** terangkat + hero Beranda Zenith full-bleed + `MobileMoreMenuSheet` berisi ganti outlet & ikon Zenith `38×38px`). Transisi antar-tab memakai View Transitions API (fallback instan).
+- **Topbar**: pada tablet/desktop berisi judul + outlet kiri dan klaster status kanan (tanggal, koneksi, printer, notifikasi, shift); pada Beranda ponsel bersifat transparan non-sticky menyatu dengan hero Zenith.
+- **Popover & Overlay**: `V8Dialog`, `V8ConfirmDialog`, `V8BottomSheet`, `V8SideSheet` (drawer kanan desktop/tablet → bottom sheet mobile), `V8Popover`, dan `Tooltip` (Passport dark `#303135`).
+- **Katalog komponen V8 (8 kategori + 12 state)**: Actions, Form & Input, Navigation, Data Display, Overlay, Feedback, Filter & Search, Layout, serta `ZenithServiceIcon` & `StateIllustration` di `apps/web/components/v8/index.ts`. Showcase live: `/dev/design-system`.
+- **Tema dan warna**: Web dikunci ke tema terang Passport (`APPEARANCE_CUSTOMIZATION_ENABLED = false`) dengan aksi primer `#0064D2` (`TDS_B500`), aksen `#007CFF` (`TDS_B400`), dan token dark `TDS_ND0..ND900` siap pakai. Bahasa ID/EN bisa dipilih di Pengaturan. Tipografi memakai Plus Jakarta Sans & Inter pada skala Passport Mobile/Website (`rem`).
+- **Login**: Foto memenuhi panel kiri dengan teks di atasnya. Panel PIN atau email di kanan pada layar lebar dan di bawah foto kompak pada ponsel, selalu pada mode terang.
+- Acuan lengkap: [DESIGN.md](../DESIGN.md), [BRAND_GUIDELINES.md](../BRAND_GUIDELINES.md), [sistem komponen](../design-system/COMPONENT_SYSTEM.md), [navigasi](../design-system/NAVIGATION.md), dan [palet](../design-system/COLORS.md).
 
 ## 10. Keamanan
 

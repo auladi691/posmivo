@@ -122,6 +122,80 @@ dialog::backdrop {
   }
 }
 
+/* Passport (tiket.design) typography & elevation utility classes */
+.tds-display {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-display-size);
+  line-height: var(--tds-type-display-lh);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.tds-h1 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h1-size);
+  line-height: var(--tds-type-h1-lh);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tds-h2 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h2-size);
+  line-height: var(--tds-type-h2-lh);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.tds-h3 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h3-size);
+  line-height: var(--tds-type-h3-lh);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tds-body1 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body1-size);
+  line-height: var(--tds-type-body1-lh);
+}
+
+.tds-body2 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body2-size);
+  line-height: var(--tds-type-body2-lh);
+}
+
+.tds-body3 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body3-size);
+  line-height: var(--tds-type-body3-lh);
+}
+
+.tds-small {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-small-size);
+  line-height: var(--tds-type-small-lh);
+  font-weight: 600;
+}
+
+.tds-elev-00 {
+  box-shadow: var(--tds-elevation-00);
+}
+
+.tds-elev-01 {
+  box-shadow: var(--tds-elevation-01);
+}
+
+.tds-elev-02 {
+  box-shadow: var(--tds-elevation-02);
+}
+
+.tds-elev-03 {
+  box-shadow: var(--tds-elevation-03);
+}
+
 /* Semantic typography roles */
 .v8-type-display {
   font-family: var(--v8-font-display);
@@ -221,7 +295,7 @@ dialog::backdrop {
 
 @media (max-width: 767px) {
   .v8-toast-region {
-    inset: auto var(--space-3) calc(76px + env(safe-area-inset-bottom)) var(--space-3);
+    inset: auto var(--space-3) calc(96px + env(safe-area-inset-bottom)) var(--space-3);
     width: auto;
     max-width: none;
   }
@@ -233,11 +307,11 @@ dialog::backdrop {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 12px 12px 14px;
-  border-radius: var(--radius-card);
+  border-radius: var(--tds-radius-md);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-elevated);
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--tds-elevation-03);
 }
 
 .v8-toast-item[data-tone='success'] {
@@ -289,14 +363,15 @@ dialog::backdrop {
   top: 0;
   z-index: 1;
   background: var(--color-background-surface);
-  color: var(--color-text-secondary);
+  color: var(--tds-n600, #71747d);
   font-family: var(--v8-font-ui);
-  font-size: var(--v8-type-table-head-size);
+  font-size: 0.7188rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   text-align: left;
-  padding: 0 4px 12px;
-  border-bottom: 0;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
   white-space: nowrap;
 }
 
@@ -376,114 +451,82 @@ dialog::backdrop {
   }
 }
 
-/* ===== Pill sweep final (layer komponen, menang atas legacy) =====
-   Alasan R-11: semua kontrol tunggal = pill penuh di semua perangkat;
-   container tetap radius dokumen. */
+/* ===== Passport (tiket.design / TDS) radius sweep (layer komponen, menang atas legacy) =====
+   - Buttons, inputs, selects, topbar status controls, tabs: 8px (--tds-radius-md)
+   - Filter chips & labels: 4px (--tds-radius-xs)
+   - Circular icon-only buttons & badges: 999px (--tds-radius-full)
+   - Modals/dialogs: 12px (--tds-radius-lg) */
 .actionMenuTrigger,
 .actionBtn,
+.button,
 .button.primary,
 button.primary,
-.iconButton,
 .accountControl,
 .connection,
 .topbarPill,
 .printerStatusPill,
 .shiftStatusPill,
 .toolbarResetBtn,
-.navigationToggle,
-.topbarPill printerStatusPill,
-.viewToggle button,
-.statusFilter button,
-.rowActions button,
-.compactRowActions button,
-.catalogControlBar button,
-.ordersToolbar button {
-  border-radius: var(--radius-pill);
-}
-
-.appSidebar .sidebarCollapseBtn,
 .appSidebar .outletTrigger,
-.navDrawer .outletTrigger {
-  border-radius: var(--radius-pill);
-}
-
-/* Pengecualian !important terakhir: warisan CSS lama punya aturan
-   spesifisitas lebih tinggi yang menimpa pill di beberapa kontrol
-   (mis. .topbar .topbarMeta > time.topbarPill). Blok ini menjaga arah
-   pill tetap berlaku di semua perangkat. */
-.actionMenuTrigger,
-.actionBtn,
-.button.primary,
-button.primary,
-.iconButton,
-.accountControl,
-.connection,
-.topbarPill,
-.printerStatusPill,
-.shiftStatusPill,
-.toolbarResetBtn,
-.navigationToggle,
-.appSidebar .sidebarCollapseBtn,
-.appSidebar .outletTrigger,
+.navDrawer .outletTrigger,
 .heroEditorial button,
 .chartPanel button,
 .operationsPanel button,
 .activityPanel button,
 .panelTitle button,
 .ordersToolbar button,
-.catalogControlBar button {
-  border-radius: var(--radius-pill) !important;
-}
-
+.catalogControlBar button,
 .tableActionLink,
 .reportPresets button,
 .settingsTabs button,
 .printReportBtn,
-.button,
 td > button,
 .shiftDetailActions button,
-.shiftSummaryGrid button {
-  border-radius: var(--radius-pill) !important;
-}
-
+.shiftSummaryGrid button,
 .mobileShiftActionBar button,
-.headingActions button {
-  border-radius: var(--radius-pill) !important;
-}
-
+.headingActions button,
 .tabs button,
-.tabs.settingsNavTabs button {
-  border-radius: var(--radius-pill) !important;
-}
-
-.mtaActionBtn,
-.cartEditCustomer,
+.tabs.settingsNavTabs button,
 .cashierControlBar button,
-.switcher button {
-  border-radius: var(--radius-pill) !important;
-}
-
+.switcher button,
+.viewToggle button,
+.rowActions button,
+.compactRowActions button,
 .select-control-module__native,
 select[class*='select-control'],
 .orderDetailsTrigger,
 .promoPill {
-  border-radius: var(--radius-pill) !important;
+  border-radius: var(--tds-radius-md) !important;
+}
+
+.statusFilter button,
+.categoryChips button,
+.mobileFilterTabs button {
+  border-radius: var(--tds-radius-xs) !important;
+}
+
+.iconButton,
+.navigationToggle,
+.appSidebar .sidebarCollapseBtn,
+.mtaActionBtn,
+.cartEditCustomer {
+  border-radius: var(--tds-radius-full) !important;
 }
 
 .cartCheckout > button.primary.full {
-  border-radius: 0 !important;
+  border-radius: var(--tds-radius-md) !important;
 }
 
 .categoryTiles button.categoryCardBtn {
-  border-radius: 16px !important;
+  border-radius: var(--tds-radius-lg) !important;
 }
 
 .trackOrderMiniCard {
-  border-radius: 14px !important;
+  border-radius: var(--tds-radius-lg) !important;
 }
 
 .activitySubNavBtn {
-  border-radius: 16px !important;
+  border-radius: var(--tds-radius-md) !important;
 }
 
 .sidebarOutletCard {
@@ -505,7 +548,7 @@ select[class*='select-control'],
   min-height: 54px;
   padding: 6px 12px 6px 8px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-subtle);
   color: var(--color-text-primary);
   box-shadow: none;
@@ -572,9 +615,9 @@ select[class*='select-control'],
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 48px;
-  border-radius: var(--radius-pill);
-  padding: 8px 16px;
+  min-height: 44px;
+  border-radius: var(--tds-radius-md);
+  padding: 8px 12px;
   text-align: left;
 }
 
@@ -652,8 +695,28 @@ select[class*='select-control'],
   height: 44px;
   padding: 0;
   border: 0;
-  background: var(--color-critical-background);
-  color: var(--color-critical-foreground);
+  border-radius: var(--tds-radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.moreMenuMark {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+}
+
+/* Passport feedback & topbar popover alignment */
+.pos-feedback[open] {
+  border-radius: var(--tds-radius-lg) !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  box-shadow: var(--tds-elevation-03) !important;
+}
+
+.topbarPopover {
+  border-radius: var(--tds-radius-lg) !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  box-shadow: var(--tds-elevation-02) !important;
 }
 
 .moreMenuOutlet {
@@ -683,26 +746,49 @@ select[class*='select-control'],
   gap: 8px;
 }
 
-.moreMenuGrid .moreMenuItem {
-  min-height: 48px;
-  border-radius: var(--radius-pill);
+@media (max-width: 767px) {
+  .moreMenuGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.moreMenuGrid .moreMenuItem > span:first-child {
+@media (max-width: 339px) {
+  .moreMenuGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.moreMenuGrid .moreMenuItem {
+  min-height: 54px;
+  border-radius: 20px;
+}
+
+.moreMenuGrid .moreMenuItem > span:first-child:not(.moreMenuServiceIcon) {
   width: 32px;
   height: 32px;
 }
 
-.moreMenuGrid .moreMenuItem > span:first-child svg {
+.moreMenuGrid .moreMenuItem > span:first-child:not(.moreMenuServiceIcon) svg {
   width: 18px;
   height: 18px;
+}
+
+.moreMenuGrid .moreMenuItem > span.moreMenuServiceIcon {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+}
+
+.moreMenuGrid .moreMenuItem > span.moreMenuServiceIcon svg {
+  width: 38px;
+  height: 38px;
+  display: block;
 }
 
 :is(
   .tabs,
   .mtaSubTabs,
   .mtaSegmentedBar,
-  .mobileFilterTabs,
   .segmented,
   .viewToggle,
   .notificationTabs,
@@ -710,10 +796,14 @@ select[class*='select-control'],
   .receiptTemplateSubtabs,
   .splitModeSelector,
   .discountTypeSelector
-) button,
-button[role='tab'] {
-  border-radius: var(--radius-pill);
+) button {
+  border-radius: var(--tds-radius-md);
   min-height: 44px;
+}
+
+.mobileFilterTabs button {
+  border-radius: var(--tds-radius-xs);
+  min-height: 40px;
 }
 
 /* ===== Reflow sempit (zoom 200% / tablet kecil) =====

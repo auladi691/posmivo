@@ -88,8 +88,8 @@ dialog.mbsDialog::backdrop {
   min-height: 0;
   max-height: calc(min(92dvh, var(--visual-viewport-height, 92dvh)) - 58px);
   background: var(--gray-100);
-  border-radius: 24px 24px 0 0;
-  box-shadow: var(--shadow-float);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--tds-elevation-03);
   overflow: hidden;
 }
 
@@ -197,7 +197,7 @@ dialog.mbsDialog::backdrop {
 
 .mbsFooter button {
   min-height: 48px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   font-weight: 700;
   font-size: 0.9062rem;
 }
@@ -802,8 +802,8 @@ dialog.mobileSearchDialog {
 .mobileConsumerCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 14px;
   border-radius: 0;
   border: 0;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -917,15 +917,25 @@ dialog.mobileSearchDialog {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
-  flex: 1 1 100%;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
+}
+
+.mobileCardActionRow:has(> :nth-child(2)) {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .mobileCardActionRow > button,
 .mobileCardActionRow .actionMenuTrigger {
   min-height: 44px;
-  border-radius: var(--radius-control, 12px);
+  padding: 0 13px;
+  border-radius: var(--tds-radius-md);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .mobileCardActionRow .actionBtn:not(.danger):not(.primary) {
@@ -942,7 +952,10 @@ dialog.mobileSearchDialog {
 .mobileCompactStrip {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   gap: 8px;
   max-width: 100%;
   padding: 2px 0 10px;
@@ -1010,7 +1023,7 @@ dialog.mobileSearchDialog {
 .mobileActionPrimaryBtn {
   min-height: 48px;
   padding: 6px 14px;
-  border-radius: var(--radius-control, 12px);
+  border-radius: var(--tds-radius-md);
   border: 1px solid var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
@@ -1087,6 +1100,12 @@ dialog.mobileSearchDialog {
     container-type: scroll-state;
   }
 
+  .mobileTopBarHost:has(.mtaHost.is-home:not(.isSticky)) {
+    position: relative;
+    z-index: 4;
+    container-type: normal;
+  }
+
   .mtaHost {
     width: 100%;
   }
@@ -1099,18 +1118,20 @@ dialog.mobileSearchDialog {
   }
 
   .mtaHost.is-home .mtaSurface {
-    background: var(--gradient-header-subtle);
+    background: transparent;
     border-bottom: 0;
-    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 4px;
     color: var(--color-obsidian);
+  }
+
+  .mtaHost.is-home .mtaActionBtn.is-glass {
+    background: rgb(255 255 255 / 92%);
+    border-color: rgb(255 255 255 / 96%);
+    box-shadow: 0 4px 12px -4px rgb(15 23 42 / 12%);
   }
 
   @container scroll-state(stuck: top) {
     .mtaSurface {
-      box-shadow: 0 8px 22px rgb(15 23 42 / 6%);
-    }
-
-    .mtaHost.is-home .mtaSurface {
       box-shadow: 0 8px 22px rgb(15 23 42 / 6%);
     }
   }
@@ -1172,16 +1193,16 @@ dialog.mobileSearchDialog {
     gap: 7px;
     min-height: 44px;
     max-width: min(220px, 58vw);
-    padding: 6px 14px;
+    padding: 4px 6px 4px 2px;
     border-radius: 999px;
-    border: 1px solid var(--primary-border);
-    background: var(--color-background-surface);
-    color: var(--primary-deep);
+    border: 0;
+    background: transparent;
+    color: var(--color-obsidian);
     font-family: var(--font-heading);
-    font-size: 0.8438rem;
+    font-size: 1.0625rem;
     font-weight: 800;
-    letter-spacing: -0.01em;
-    box-shadow: var(--shadow-control);
+    letter-spacing: -0.02em;
+    box-shadow: none;
   }
 
   .mtaOutletPill span {
@@ -1284,8 +1305,8 @@ dialog.mobileSearchDialog {
   .mtaPillBtn {
     min-height: 44px;
     height: 44px;
-    padding: 0 14px;
-    border-radius: var(--radius-control);
+    padding: 0 16px;
+    border-radius: var(--tds-radius-md);
     border: 1px solid var(--primary);
     background: var(--primary);
     color: var(--primary-foreground);
@@ -1334,8 +1355,8 @@ dialog.mobileSearchDialog {
     flex: 1 1 0%;
     min-width: 0;
     min-height: 44px;
-    padding: 0 12px;
-    border-radius: var(--radius-control);
+    padding: 0 14px;
+    border-radius: var(--tds-radius-md);
     border: 1px solid var(--color-border-subtle);
     background: var(--color-background-subtle);
     color: var(--color-text-secondary);
@@ -1385,57 +1406,111 @@ dialog.mobileSearchDialog {
     display: none !important;
   }
 
-  /* V8 Consumer Floating Glass Capsule Bottom Bar */
+  /* Zenith Docked White Bottom Navigation Bar with Elevated Center Kasir Button */
   .mobileBottomNav {
     z-index: 80;
-    inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px;
-    padding: 5px 6px;
-    border-radius: 24px;
-    border: 1px solid var(--nav-glass-border-solid);
-    background: var(--nav-glass-fill-solid);
-    box-shadow: var(--shadow-navigation);
-    gap: 4px;
+    inset: auto 0 0 0;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    border: 0;
+    border-top: 1px solid rgb(15 23 42 / 6%);
+    background: var(--color-background-surface);
+    box-shadow: 0 -8px 24px -12px rgb(15 23 42 / 12%);
+    gap: 2px;
+    overflow: visible;
   }
 
   .mobileBottomNav .bottomNavItem {
-    min-height: 50px;
-    padding: 4px;
+    position: relative;
+    min-height: 48px;
+    padding: 4px 2px;
     border: 0;
-    border-radius: 18px;
+    border-radius: 14px;
     background: transparent;
-    color: var(--color-text-secondary);
-    gap: 2px;
+    color: var(--color-text-tertiary);
+    gap: 3px;
   }
 
   .mobileBottomNav .bottomNavIcon {
-    width: 24px;
+    width: 36px;
     height: 24px;
-    border-radius: 0;
+    border-radius: var(--radius-pill);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: transform var(--motion-fast) ease;
+    transition:
+      transform var(--motion-fast) ease,
+      background-color var(--motion-fast) ease;
   }
 
   .mobileBottomNav .bottomNavLabel {
-    font-size: 0.6875rem;
-    font-weight: 500;
+    font-size: 0.6562rem;
+    font-weight: 600;
   }
 
   .mobileBottomNav .bottomNavItem.active {
     border-color: transparent;
-    background: var(--mobile-nav-active-bg);
-    color: var(--mobile-nav-active-fg);
+    background: transparent;
+    color: var(--primary);
   }
 
-  .mobileBottomNav .bottomNavItem.active .bottomNavIcon {
-    background: transparent;
-    color: var(--mobile-nav-active-fg);
+  .mobileBottomNav .bottomNavItem:not(.bottomNavCenterCta).active::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 24px;
+    height: 3px;
+    transform: translateX(-50%);
+    border-radius: 0 0 999px 999px;
+    background: var(--primary);
+  }
+
+  .mobileBottomNav .bottomNavItem:not(.bottomNavCenterCta).active .bottomNavIcon {
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
   }
 
   .mobileBottomNav .bottomNavItem.active .bottomNavLabel {
-    color: var(--mobile-nav-active-fg);
+    color: var(--primary);
     font-weight: 700;
+  }
+
+  .mobileBottomNav .bottomNavItem.bottomNavCenterCta {
+    margin-top: -18px;
+    min-height: 54px;
+    padding: 0;
+    gap: 4px;
+    background: transparent !important;
+    color: var(--primary-deep);
+  }
+
+  .mobileBottomNav .bottomNavItem.bottomNavCenterCta .bottomNavIcon {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 10px 22px -6px color-mix(in srgb, var(--primary) 58%, transparent);
+  }
+
+  .mobileBottomNav .bottomNavItem.bottomNavCenterCta .bottomNavLabel {
+    color: var(--color-text-secondary);
+    font-weight: 700;
+  }
+
+  .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active .bottomNavLabel {
+    color: var(--primary-deep);
+  }
+
+  .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active .bottomNavIcon {
+    box-shadow: 0 12px 26px -4px color-mix(in srgb, var(--primary) 72%, transparent);
+    transform: scale(1.04);
+  }
+
+  .mobileBottomNav .bottomNavItem:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
   }
 
   .mobileCashierTitle {
@@ -1626,7 +1701,7 @@ dialog.mobileSearchDialog {
     justify-content: center;
   }
 
-  /* Single-row horizontal scrollable tabs (no wrapped multi-line tab bars) */
+  /* Single-row borderless horizontal scrollable tabs across all mobile pages */
   .settingsNavTabs,
   .reportViewTabs,
   .statusFilter,
@@ -1638,11 +1713,11 @@ dialog.mobileSearchDialog {
     overscroll-behavior-x: contain;
     scroll-snap-type: inline proximity;
     scrollbar-width: none;
-    gap: 6px;
-    padding: 4px;
-    border-radius: 14px;
-    background: var(--color-background-well);
-    border: 1px solid var(--color-border-subtle);
+    gap: 8px;
+    padding: 2px 0;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
   }
 
   .settingsNavTabs::-webkit-scrollbar,
@@ -1663,7 +1738,10 @@ dialog.mobileSearchDialog {
     scroll-snap-align: start;
     min-height: 44px;
     padding: 8px 14px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--tds-radius-xs);
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-background-surface);
+    color: var(--color-text-secondary);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -1676,137 +1754,607 @@ dialog.mobileSearchDialog {
     background: var(--color-background-surface);
     color: var(--primary-deep);
     border-color: var(--primary-border);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-control);
   }
 
-  /* Laporan keeps its four sections in view; scroll-hidden overflow clipped
-     Transaksi past the strip edge at 390 px. */
-  .reportViewTabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-
-  .reportViewTabs button {
-    flex: 1 1 calc(50% - 3px);
-    text-align: center;
-  }
-
-  /* Home / Dashboard Soft-Gradient Consumer Experience (Fintech 091710 + Zevoa 092309) */
-  .mobileHomeShellHero {
-    margin: -4px 0 14px;
-    border-radius: 0;
-    padding: 4px 2px 2px;
-    background: transparent;
+  /* Home / Dashboard Zenith Super-App Consumer POS Experience */
+  .mtaAppBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
     color: var(--color-obsidian);
-    box-shadow: none;
-    display: grid;
+  }
+
+  .mtaAppBrand img {
+    width: 26px;
+    height: 26px;
+    flex: none;
+  }
+
+  .mobileZenithHero {
+    position: relative;
+    overflow: hidden;
+    margin: calc(-66px - env(safe-area-inset-top)) -14px 0;
+    padding: calc(68px + env(safe-area-inset-top)) 16px 54px;
+    min-height: calc(254px + env(safe-area-inset-top));
+    background: linear-gradient(180deg, #d7eaff 0%, #e1eeff 100%);
+  }
+
+  .mobileZenithHero::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 46px;
+    background: linear-gradient(
+      180deg,
+      rgb(245 247 251 / 0%) 0%,
+      rgb(245 247 251 / 68%) 62%,
+      var(--color-background-canvas, #f5f7fb) 100%
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .mobileZenithHeroArt {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    min-height: 206px;
+    object-fit: cover;
+    object-position: right bottom;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgb(0 0 0 / 100%) 14%,
+      rgb(0 0 0 / 100%) 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgb(0 0 0 / 100%) 14%,
+      rgb(0 0 0 / 100%) 100%
+    );
+  }
+
+  .mobileZenithHeroScrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(219 235 255 / 92%) 0%,
+      rgb(219 235 255 / 72%) 42%,
+      rgb(219 235 255 / 0%) 66%
+    );
+    pointer-events: none;
+  }
+
+  .mobileZenithHeroBar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+
+  .mobileZenithHeroCopy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: 58%;
+    min-width: 0;
+  }
+
+  .mobileZenithGreetingSub {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    line-height: 1.25;
+  }
+
+  .mobileZenithHeroCopy h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.625rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    color: var(--color-obsidian);
+    overflow-wrap: anywhere;
+  }
+
+  .mobileZenithFriendlyNote {
+    margin: 4px 0 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-secondary);
+    max-width: 100%;
+  }
+
+  .mobileZenithFriendlyDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex: none;
+  }
+
+  .mobileZenithFriendlyDot.isActive {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 20%);
+  }
+
+  .mobileZenithFriendlyDot.isIdle {
+    background: #94a3b8;
+  }
+
+  .mobileZenithStoreBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 8px 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgb(255 255 255 / 90%);
+    background: rgb(255 255 255 / 92%);
+    color: var(--color-obsidian);
+    box-shadow: 0 6px 14px -6px rgb(15 23 42 / 18%);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .mobileZenithStoreBtn svg:first-child {
+    color: var(--primary);
+    flex: none;
+  }
+
+  .mobileZenithStoreChevron {
+    color: var(--color-text-tertiary);
+    flex: none;
+    margin-left: 1px;
+  }
+
+  .mobileZenithStoreBtn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobileZenithWalletCard {
+    position: relative;
+    z-index: 3;
+    margin: -34px 0 14px;
+    padding: 14px;
+    border-radius: 24px;
+    background: var(--color-background-surface);
+    border: 1px solid rgb(15 23 42 / 4%);
+    box-shadow:
+      0 14px 32px -14px rgb(15 23 42 / 14%),
+      0 2px 6px rgb(15 23 42 / 4%);
+    display: flex;
+    flex-direction: column;
     gap: 14px;
   }
 
-  .mobileHomeTopRow {
+  .mobileZenithBalanceBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 2px 14px;
+    border-radius: 0;
+    background: transparent;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .mobileZenithBalanceHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobileZenithPeriodPills {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 86%);
+    border: 1px solid rgb(15 23 42 / 7%);
+    flex: none;
+  }
+
+  .mobileZenithPeriodBtn {
+    min-height: 28px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-fast) ease,
+      color var(--motion-fast) ease;
+  }
+
+  .mobileZenithPeriodBtn.isActive {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 3px 8px -3px color-mix(in srgb, var(--primary) 65%, transparent);
+  }
+
+  .mobileZenithBalanceBody {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
   }
 
-  .mobileHomeOutletChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--color-background-surface);
-    border: 1px solid var(--primary-border);
-    color: var(--primary-deep);
-    font-size: 0.75rem;
-    font-weight: 700;
-    max-width: 65%;
+  .mobileZenithBalanceInfo {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
-  .mobileHomeGreeting h2 {
-    margin: 0;
+  .mobileZenithBalanceLabel {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-text-secondary);
+  }
+
+  .mobileZenithBalanceAmount {
     font-family: var(--font-heading);
     font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.03em;
-    color: var(--color-obsidian);
-  }
-
-  .mobileHomeGreeting p {
-    margin: 4px 0 0;
-    font-size: 0.8438rem;
-    color: var(--color-text-secondary);
-  }
-
-  .mobileHomeSummaryGlass {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 16px;
-    border-radius: 20px;
-    background: var(--hero-spotlight-bg);
-    border: 1px solid var(--hero-spotlight-border);
-    box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--primary) 24%, transparent);
-  }
-
-  .mobileHomeSummaryCell {
-    display: grid;
-    gap: 3px;
-  }
-
-  .mobileHomeSummaryCell span {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--surface-tint-foreground);
-  }
-
-  .mobileHomeSummaryCell strong {
-    font-family: var(--font-heading);
-    font-size: 1.1875rem;
-    font-weight: 800;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
     color: var(--color-obsidian);
   }
 
-  .mobileQuickGrid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
+  .mobileZenithBalanceSub {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .mobileQuickTile {
+  .mobileZenithEyeBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .mobileZenithQuickBlock {
+    display: grid;
+    gap: 10px;
+  }
+
+  .mobileZenithQuickHeading {
+    padding-left: 2px;
+    font-family: var(--font-heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-obsidian);
+  }
+
+  .mobileZenithQuickRow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .mobileZenithQuickBtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 70px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--color-obsidian);
+    font-size: 0.7188rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    transition: transform var(--motion-fast) ease;
+  }
+
+  .mobileZenithQuickBtn:active {
+    transform: scale(0.96);
+  }
+
+  .mobileZenithQuickBtn .mobileZenithSvgIcon {
+    filter: drop-shadow(0 4px 10px rgb(15 23 42 / 7%));
+  }
+
+  .mobileZenithIconWrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobileZenithIconDot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    border: 2px solid var(--color-background-surface);
+  }
+
+  .mobileZenithIconDot.isOk {
+    background: #10b981;
+  }
+
+  .mobileZenithIconBadge {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    border: 2px solid var(--color-background-surface);
+    background: #ef4444;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.625rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobileZenithMenuCard {
+    padding: 18px 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 24px;
+    background: var(--color-background-surface);
+    border: 1px solid rgb(15 23 42 / 4%);
+    box-shadow: 0 8px 24px -12px rgb(15 23 42 / 10%);
+  }
+
+  .mobileZenithMenuGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 4px;
+  }
+
+  .mobileZenithMenuTile {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
     gap: 6px;
     min-height: 76px;
-    padding: 10px 6px;
+    padding: 4px 2px;
     border-radius: 16px;
-    border: 1px solid var(--color-border-subtle);
-    background: var(--color-background-surface);
-    box-shadow: none;
+    border: 0;
+    background: transparent;
     color: var(--color-obsidian);
     text-align: center;
+    transition: transform var(--motion-fast) ease;
   }
 
-  .mobileQuickTileIcon {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
-    background: var(--primary-soft);
-    color: var(--primary-deep);
+  .mobileZenithMenuTile:active {
+    transform: scale(0.96);
+  }
+
+  .mobileZenithMenuTile span:last-child {
+    font-size: 0.7188rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .mobileZenithSvgIcon {
+    display: block;
+    flex: none;
+  }
+
+  .mobileZenithStatusCard {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    border-radius: 20px;
+    background: var(--color-background-surface);
+    border: 1px solid rgb(15 23 42 / 4%);
+    box-shadow: 0 8px 22px -12px rgb(15 23 42 / 10%);
+    text-align: left;
+    color: var(--color-obsidian);
+  }
+
+  .mobileZenithStatusCopy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .mobileZenithStatusCopy strong {
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: var(--color-obsidian);
+  }
+
+  .mobileZenithStatusPill {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
-  .mobileQuickTile span:last-child {
-    font-size: 0.7188rem;
+  .mobileZenithStatusPill.isWarn {
+    background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+    color: #713f12;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  }
+
+  .mobileZenithStatusPill.isOk {
+    background: #d1fae5;
+    color: #065f46;
+  }
+
+  .mobileZenithStatusChevron {
+    flex: none;
+    color: var(--color-text-tertiary);
+  }
+
+  .mobileHomeSectionHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 8px;
+    padding: 0 2px;
+  }
+
+  .mobileHomeSectionHead h3 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  .mobileHomeSectionLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 36px;
+    padding: 4px 4px 4px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--primary-deep);
+    font-size: 0.8125rem;
     font-weight: 700;
+  }
+
+  .mobileHomeKpiGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .mobileHomeKpiCard {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 13px;
+    border-radius: 18px;
+    background: var(--color-background-surface);
+    border: 1px solid rgb(15 23 42 / 4%);
+    box-shadow: 0 6px 18px -12px rgb(15 23 42 / 12%);
+    min-width: 0;
+  }
+
+  .mobileHomeKpiLabel {
+    font-size: 0.7188rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobileHomeKpiValueRow {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mobileHomeKpiValue {
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-obsidian);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobileHomeKpiUnit {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+    flex: none;
+  }
+
+  .mobileHomeKpiDelta {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobileHomeKpiDelta.isPositive {
+    color: #059669;
+  }
+
+  .mobileHomeKpiDelta.isNegative {
+    color: #dc2626;
+  }
+
+  .mobileHomeKpiDelta.isNeutral {
+    color: var(--color-text-tertiary);
+  }
+
+  [data-mobile-curated='true'] {
+    grid-template-areas:
+      'orders'
+      'products' !important;
   }
 
   /* Summary-first Reports & Mobile Sticky Form Footer */
@@ -1891,7 +2439,7 @@ dialog.mobileSearchDialog {
   .mobileShiftActionBar button {
     flex: 1 1 100%;
     min-height: 46px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
     font-weight: 700;
     font-size: 0.8438rem;
   }
@@ -1907,7 +2455,7 @@ dialog.mobileSearchDialog {
   .mobileUtilBtn {
     min-height: 44px;
     padding: 8px 14px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
     border: 1px solid var(--color-border-subtle);
     background: var(--gray-100);
     color: var(--gray-10);
@@ -1920,7 +2468,7 @@ dialog.mobileSearchDialog {
 
   .mobileUtilRow .actionMenuTrigger {
     min-height: 44px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
   }
 
   /* Settings bottom submit row kept non-floating because Top App Bar carries sticky Save pill */
@@ -1947,7 +2495,7 @@ dialog.mobileSearchDialog {
   .settingsFormContainer .formFooter button {
     width: 100%;
     min-height: 46px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
   }
 
   .topbar[data-section='dashboard'] {
@@ -1958,21 +2506,26 @@ dialog.mobileSearchDialog {
     display: none;
   }
 
-  .mobileQuickGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   @media (max-width: 340px) {
-    .mobileQuickGrid {
-      gap: 6px;
+    .mobileZenithHeroCopy {
+      max-width: 60%;
     }
 
-    .mobileQuickTile {
-      padding: 8px 4px;
-      min-height: 70px;
+    .mobileZenithBalanceAmount {
+      font-size: 1.25rem;
     }
 
-    .mobileQuickTile span:last-child {
+    .mobileZenithMenuGrid {
+      gap: 10px 2px;
+    }
+
+    .mobileZenithSvgIcon {
+      width: 42px;
+      height: 42px;
+    }
+
+    .mobileZenithMenuTile span:last-child,
+    .mobileZenithQuickBtn {
       font-size: 0.6562rem;
     }
   }
@@ -2080,7 +2633,7 @@ dialog.mobileSearchDialog {
 
   .orderDetailModalActions button {
     min-height: 46px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--tds-radius-md);
   }
 
   .receiptPage {
@@ -2132,7 +2685,7 @@ dialog.mobileSearchDialog {
     margin-top: 8px;
     min-height: 48px;
     padding: 12px 22px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
     background: var(--primary);
     color: var(--primary-foreground);
     font-family: var(--font-heading);
@@ -2168,6 +2721,7 @@ dialog.mobileSearchDialog {
   .mobileTopBarHost,
   .mobileReceiptAppBar,
   .mobileOnlyBlock,
+  .bottomNavPhoneOnly,
   .cartExternalCloseBtn {
     display: none !important;
   }
@@ -2235,7 +2789,7 @@ dialog.mobileSearchDialog {
     margin-top: 8px;
     min-height: 44px;
     padding: 10px 22px;
-    border-radius: var(--radius-control, 12px);
+    border-radius: var(--tds-radius-md);
     background: var(--primary);
     color: var(--primary-foreground);
     font-weight: 700;
@@ -2264,11 +2818,13 @@ dialog.mobileSearchDialog {
 
 /* Concept C removes the phone glass upgrade: the solid rules above are the only nav surface. */
 
-/* Pill Shell: bottom bar reads as one capsule, items as ink pills */
-.mobileBottomNav {
-  border-radius: var(--radius-pill);
-}
+/* Tablet floating capsule shell at >= 768px; smartphone (< 768px) keeps docked Zenith bar */
+@media (min-width: 768px) {
+  .mobileBottomNav {
+    border-radius: var(--radius-pill);
+  }
 
-.mobileBottomNav .bottomNavItem {
-  border-radius: var(--radius-pill);
+  .mobileBottomNav .bottomNavItem {
+    border-radius: var(--radius-pill);
+  }
 }

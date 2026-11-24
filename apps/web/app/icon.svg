@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="posmivoFaviconTitle">
-  <title id="posmivoFaviconTitle">posmivo</title>
-  <rect width="96" height="96" rx="22" fill="#141414"/>
-  <g transform="translate(17.5 -6.5) scale(1.15)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M16 74 C 15 56, 15 38, 18 26"/>
-    <path d="M18 29 C 28 21, 36 27, 34 37 C 32 46, 22 52, 15 49"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="posmivo-bg" x1="56" y1="32" x2="456" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1892ff" />
+      <stop offset="52%" stop-color="#007cff" />
+      <stop offset="100%" stop-color="#0052bc" />
+    </linearGradient>
+    <linearGradient id="posmivo-fold" x1="126" y1="364" x2="312" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#cbe4ff" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="124" fill="url(#posmivo-bg)" />
+  <path d="M128 144c0-15.464 12.536-28 28-28h196c24.3 0 44 19.7 44 44v196c0 15.464-12.536 28-28 28h-44c-15.464 0-28-12.536-28-28V216H156c-15.464 0-28-12.536-28-28v-44Z" fill="#ffffff" />
+  <path d="M126.2 332.6 250 208.8l68.8 68.8-123.8 123.8c-19 19-49.8 19-68.8 0-19-19-19-49.8 0-68.8Z" fill="url(#posmivo-fold)" />
 </svg>

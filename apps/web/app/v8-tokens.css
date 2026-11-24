@@ -9,6 +9,189 @@
   color-scheme: light dark;
   accent-color: #007cff;
 
+  /* Passport (tiket.design / TDS) Official Color Primitives */
+  --tds-n0: #ffffff;
+  --tds-n50: #f8f9fd;
+  --tds-n100: #f4f7fe;
+  --tds-n100-alt: #eef0f7;
+  --tds-n200: #d8dce8;
+  --tds-n300: #c0c3cf;
+  --tds-n400: #aeb2be;
+  --tds-n500: #8c909e;
+  --tds-n600: #71747d;
+  --tds-n700: #4d4f56;
+  --tds-n800: #303135;
+  --tds-n900: #18191b;
+  --tds-ab40: rgb(24 25 27 / 40%);
+  --tds-aw40: rgb(255 255 255 / 40%);
+
+  /* Passport Dark Neutral Scale (TDS_ND0..ND900 from base.apk) */
+  --tds-nd0: #0d0e12;
+  --tds-nd50: #16171d;
+  --tds-nd100: #1e2029;
+  --tds-nd200: #2b2f3b;
+  --tds-nd300: #363b49;
+  --tds-nd400: #414858;
+  --tds-nd500: #525b6f;
+  --tds-nd600: #848fa4;
+  --tds-nd700: #c4c9d4;
+  --tds-nd800: #e2e4e9;
+  --tds-nd900: #f5f5f5;
+
+  /* Passport Brand Blue (TDS_B100..B900) */
+  --tds-b100: #e7f2ff;
+  --tds-b200: #a3cfff;
+  --tds-b300: #5baaff;
+  --tds-b400: #007cff;
+  --tds-b500: #0064d2;
+  --tds-b600: #004fa7;
+  --tds-b700: #003d81;
+  --tds-b800: #002a58;
+  --tds-b900: #001833;
+
+  /* Passport Green (TDS_G100..G900) */
+  --tds-g100: #e2fbed;
+  --tds-g200: #a8e5c4;
+  --tds-g300: #66cc94;
+  --tds-g400: #3ccc7d;
+  --tds-g500: #0bae54;
+  --tds-g600: #088942;
+  --tds-g700: #076a33;
+  --tds-g800: #054a24;
+  --tds-g900: #022612;
+
+  /* Passport Red (TDS_R100..R900) */
+  --tds-r100: #ffdfdf;
+  --tds-r200: #fc9999;
+  --tds-r300: #fc7474;
+  --tds-r400: #f15c59;
+  --tds-r500: #e52424;
+  --tds-r600: #b81d1d;
+  --tds-r700: #8c1616;
+  --tds-r800: #610f0f;
+  --tds-r900: #380909;
+
+  /* Passport Yellow (TDS_Y100..Y900) */
+  --tds-y100: #fef8d0;
+  --tds-y200: #fef2a2;
+  --tds-y300: #feec73;
+  --tds-y400: #fee645;
+  --tds-y500: #fedd00;
+  --tds-y600: #e5c700;
+  --tds-y700: #ad9700;
+  --tds-y800: #6c5e00;
+  --tds-y900: #3d3500;
+
+  /* Passport Orange (TDS_O100..O900) */
+  --tds-o100: #ffe9d6;
+  --tds-o200: #ffc799;
+  --tds-o300: #ffa55c;
+  --tds-o400: #ff841f;
+  --tds-o500: #ff7200;
+  --tds-o600: #e06500;
+  --tds-o700: #b85300;
+  --tds-o800: #8f4000;
+  --tds-o900: #662e00;
+
+  /* Passport Tosca (TDS_T100..T900) */
+  --tds-t100: #e0f1f5;
+  --tds-t200: #9fdfed;
+  --tds-t300: #7cd4e4;
+  --tds-t400: #30b6c5;
+  --tds-t500: #10a4af;
+  --tds-t600: #148692;
+  --tds-t700: #174f59;
+  --tds-t800: #14353c;
+  --tds-t900: #092227;
+
+  /* Passport Purple (TDS_P100..P900) */
+  --tds-p100: #ede6ff;
+  --tds-p200: #d6c8fb;
+  --tds-p300: #b29af7;
+  --tds-p400: #8a6bf0;
+  --tds-p500: #6b46e3;
+  --tds-p600: #5f3fd9;
+  --tds-p700: #4f31b8;
+  --tds-p800: #3a258f;
+  --tds-p900: #24165c;
+
+  /* Passport Text & Icon Semantic Aliases */
+  --tds-text-he: var(--tds-n800);
+  --tds-text-le: var(--tds-n600);
+  --tds-text-disabled: var(--tds-n400);
+  --tds-text-activity: var(--tds-b500);
+  --tds-text-alert: var(--tds-r500);
+  --tds-text-analytic: var(--tds-o700);
+  --tds-text-positive: var(--tds-g600);
+  --tds-text-usp: var(--tds-t600);
+  --tds-text-invert: var(--tds-n0);
+
+  --tds-icon-he: var(--tds-n700);
+  --tds-icon-le: var(--tds-n500);
+  --tds-icon-disabled: var(--tds-n300);
+  --tds-icon-activity: var(--tds-b400);
+  --tds-icon-alert: var(--tds-r400);
+  --tds-icon-analytic: var(--tds-o500);
+  --tds-icon-positive: var(--tds-g500);
+  --tds-icon-usp: var(--tds-t500);
+  --tds-icon-invert: var(--tds-n0);
+
+  /* Passport Gradients */
+  --tds-gradient-blue: linear-gradient(135deg, #007bff 0%, #00c1eb 100%);
+  --tds-gradient-green: linear-gradient(135deg, #01cf6c 0%, #02cd9c 100%);
+  --tds-gradient-violet: linear-gradient(135deg, #18dc9b 0%, #6e54ef 100%);
+  --tds-gradient-orange: linear-gradient(135deg, #ff7a00 0%, #ff3e65 100%);
+  --tds-gradient-red: linear-gradient(135deg, #ff4062 0%, #ff00b8 100%);
+  --tds-gradient-tosca: linear-gradient(135deg, #00cc9b 0%, #017cff 100%);
+  --tds-gradient-light-blue: linear-gradient(180deg, #e7f2ff 0%, #d9eafe 100%);
+  --tds-gradient-gold: linear-gradient(135deg, #614500 0%, #ebbf4f 100%);
+
+  /* Passport Mobile Typography Scale (Desktop upgrades at >= 840px) */
+  --tds-type-display-size: 2rem;
+  --tds-type-display-lh: 2.375rem;
+  --tds-type-h1-size: 1.375rem;
+  --tds-type-h1-lh: 1.75rem;
+  --tds-type-h2-size: 1.125rem;
+  --tds-type-h2-lh: 1.5rem;
+  --tds-type-h3-size: 1rem;
+  --tds-type-h3-lh: 1.375rem;
+  --tds-type-body1-size: 1rem;
+  --tds-type-body1-lh: 1.375rem;
+  --tds-type-body2-size: 0.875rem;
+  --tds-type-body2-lh: 1.25rem;
+  --tds-type-body3-size: 0.75rem;
+  --tds-type-body3-lh: 1rem;
+  --tds-type-small-size: 0.625rem;
+  --tds-type-small-lh: 0.875rem;
+
+  /* Passport Spacing Scale (base 8px, micro 4px) */
+  --tds-space-0_5: 2px;
+  --tds-space-1: 4px;
+  --tds-space-2: 8px;
+  --tds-space-3: 12px;
+  --tds-space-4: 16px;
+  --tds-space-5: 20px;
+  --tds-space-6: 24px;
+  --tds-space-8: 32px;
+  --tds-space-12: 48px;
+  --tds-space-16: 64px;
+  --tds-space-24: 96px;
+  --tds-space-32: 128px;
+
+  /* Passport Radius & Elevation Tokens */
+  --tds-radius-xs: 4px;
+  --tds-radius-sm: 6px;
+  --tds-radius-md: 8px;
+  --tds-radius-lg: 12px;
+  --tds-radius-sheet: 16px;
+  --tds-radius-hero-card: 24px;
+  --tds-radius-full: 999px;
+
+  --tds-elevation-00: none;
+  --tds-elevation-01: 0 2px 8px rgb(24 25 27 / 8%), 0 1px 2px rgb(24 25 27 / 4%);
+  --tds-elevation-02: 0 8px 20px -4px rgb(24 25 27 / 12%), 0 2px 6px rgb(24 25 27 / 6%);
+  --tds-elevation-03: 0 16px 36px -8px rgb(24 25 27 / 18%), 0 4px 12px rgb(24 25 27 / 8%);
+
   /* Typography Families */
   --v8-font-display: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
   --v8-font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
@@ -67,22 +250,22 @@
   --v8-form-label-gap: 6px;
   --v8-form-help-gap: 6px;
 
-  /* Interactive & Radii: phone baseline; tablet and desktop widen below */
+  /* Interactive & Radii: Passport baseline */
   --control-height: 44px;
-  --control-compact-height: 44px;
+  --control-compact-height: 36px;
   --touch-target: 44px;
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-full: 999px;
-  --radius-pill: 999px;
-  --radius-control: var(--radius-md);
-  --radius-thumb: var(--radius-sm);
-  --radius-card: 16px;
-  --radius-panel: 16px;
-  --v8-radius-sheet: 20px;
+  --radius-xs: var(--tds-radius-xs);
+  --radius-sm: var(--tds-radius-sm);
+  --radius-md: var(--tds-radius-md);
+  --radius-lg: var(--tds-radius-lg);
+  --radius-xl: var(--tds-radius-sheet);
+  --radius-full: var(--tds-radius-full);
+  --radius-pill: var(--tds-radius-full);
+  --radius-control: var(--tds-radius-md);
+  --radius-thumb: var(--tds-radius-xs);
+  --radius-card: var(--tds-radius-lg);
+  --radius-panel: var(--tds-radius-lg);
+  --v8-radius-sheet: var(--tds-radius-sheet);
 
   /* Pill primitives: interactive pills meet the 44px target; dense badges
      that are labels (not controls) may sit shorter */
@@ -148,10 +331,10 @@
   );
   --v8-ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Accent surface gradients derived from the brand palette (#102446 -> #0054b3 -> #007cff -> #a3cfff) */
-  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  /* Accent surface gradients derived from the Passport brand palette (#102446 -> #004fa7 -> #007cff -> #88beff) */
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #004fa7 42%, #007cff 76%, #88beff 100%);
   --gradient-hero: linear-gradient(135deg, #e7f2ff 0%, #ffffff 58%, #f4f7fe 100%);
-  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #004fa7 100%);
   --gradient-insight-foreground: #ffffff;
   --gradient-insight-muted: #d9ebff;
   --gradient-success: linear-gradient(135deg, #e2fbed 0%, #ffffff 82%);
@@ -166,27 +349,27 @@
   --z-modal: 80;
   --z-toast: 90;
 
-  /* Light tokens */
-  --brand-accent: #007cff;
-  --brand-vivid: #007cff;
-  --primary: #005fcc;
-  --primary-deep: #0054b3;
-  --primary-foreground: #ffffff;
-  --primary-soft: #e7f2ff;
-  --primary-border: #a3cfff;
-  --surface-tint: #e7f2ff;
-  --surface-tint-foreground: #0054b3;
-  --tinted-label: #0054b3;
-  --segment-active-bg: #ffffff;
-  --segment-active-border: #d8dce8;
-  --mobile-nav-active-bg: #005fcc;
-  --mobile-nav-active-fg: #ffffff;
-  --dark-azure: #4d4f56;
-  --graphite: #4d4f56;
-  --onyx: #303135;
+  /* Light tokens (Passport TDS aligned, WCAG AA primary B500) */
+  --brand-accent: var(--tds-b400);
+  --brand-vivid: var(--tds-b400);
+  --primary: var(--tds-b500);
+  --primary-deep: var(--tds-b600);
+  --primary-foreground: var(--tds-n0);
+  --primary-soft: var(--tds-b100);
+  --primary-border: var(--tds-b200);
+  --surface-tint: var(--tds-b100);
+  --surface-tint-foreground: var(--tds-b600);
+  --tinted-label: var(--tds-b600);
+  --segment-active-bg: var(--tds-n0);
+  --segment-active-border: var(--tds-n200);
+  --mobile-nav-active-bg: var(--tds-b500);
+  --mobile-nav-active-fg: var(--tds-n0);
+  --dark-azure: var(--tds-n700);
+  --graphite: var(--tds-n700);
+  --onyx: var(--tds-n800);
 
-  --color-background-page: #f4f7fe;
-  --color-background-workspace: #f4f7fe;
+  --color-background-page: #f7f9fc;
+  --color-background-workspace: #f7f9fc;
   --color-background-surface: #ffffff;
   --color-background-elevated: #ffffff;
   --color-background-popover: #ffffff;
@@ -221,55 +404,55 @@
   --color-warning-foreground: #7a5300;
   --color-warning-background: #fef8d0;
   --color-warning-border: #eed15c;
-  --color-info-foreground: #0054b3;
-  --color-info-background: #e7f2ff;
-  --color-info-border: #a3cfff;
-  --color-neutral-foreground: #4d4f56;
-  --color-neutral-background: #f4f7fe;
-  --color-neutral-border: #d8dce8;
+  --color-info-foreground: var(--tds-b600);
+  --color-info-background: var(--tds-b100);
+  --color-info-border: var(--tds-b200);
+  --color-neutral-foreground: var(--tds-n700);
+  --color-neutral-background: var(--tds-n100);
+  --color-neutral-border: var(--tds-n200);
   --color-overlay: rgb(48 49 53 / 44%);
 
   /* Hero / Spotlight Semantic Tokens */
-  --hero-spotlight-bg: #e7f2ff;
-  --hero-spotlight-border: #a3cfff;
+  --hero-spotlight-bg: var(--tds-b100);
+  --hero-spotlight-border: var(--tds-b200);
   --hero-spotlight-divider: #d0e6ff;
   --hero-spotlight-track: #d0e6ff;
-  --hero-spotlight-badge-bg: #ffffff;
-  --hero-spotlight-badge-fg: #0054b3;
+  --hero-spotlight-badge-bg: var(--tds-n0);
+  --hero-spotlight-badge-fg: var(--tds-b600);
   --hero-spotlight-cta-bg: var(--primary);
-  --hero-spotlight-cta-fg: #ffffff;
+  --hero-spotlight-cta-fg: var(--tds-n0);
 
   /* Tailwind / shadcn Mirror Tokens */
-  --background: #f4f7fe;
-  --foreground: #303135;
-  --card: #ffffff;
-  --card-foreground: #303135;
-  --popover: #ffffff;
-  --popover-foreground: #303135;
+  --background: var(--tds-n100);
+  --foreground: var(--tds-n800);
+  --card: var(--tds-n0);
+  --card-foreground: var(--tds-n800);
+  --popover: var(--tds-n0);
+  --popover-foreground: var(--tds-n800);
   --secondary: #edf2fc;
-  --secondary-foreground: #303135;
+  --secondary-foreground: var(--tds-n800);
   --surface-muted: #edf2fc;
-  --muted-foreground: #4d4f56;
-  --accent: #e7f2ff;
-  --accent-foreground: #0054b3;
+  --muted-foreground: var(--tds-n700);
+  --accent: var(--tds-b100);
+  --accent-foreground: var(--tds-b600);
   --destructive: #b4232c;
-  --destructive-foreground: #ffffff;
-  --border: #d8dce8;
+  --destructive-foreground: var(--tds-n0);
+  --border: var(--tds-n200);
   --input: var(--color-border-control);
-  --ring: #007cff;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #303135;
+  --ring: var(--tds-b400);
+  --radius: 0.5rem;
+  --sidebar: var(--tds-n0);
+  --sidebar-foreground: var(--tds-n800);
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7f2ff;
-  --sidebar-accent-foreground: #0054b3;
-  --sidebar-border: #d8dce8;
-  --sidebar-ring: #007cff;
+  --sidebar-primary-foreground: var(--tds-n0);
+  --sidebar-accent: var(--tds-b100);
+  --sidebar-accent-foreground: var(--tds-b600);
+  --sidebar-border: var(--tds-n200);
+  --sidebar-ring: var(--tds-b400);
 
-  /* Category Tag Tokens (Light): Bakehouse pastel washes with AA ink (>= 5:1) */
-  --tag-1-bg: #e7f2ff;
-  --tag-1-ink: #0054b3;
+  /* Category Tag Tokens (Light): Passport pastel washes with AA ink (>= 5:1) */
+  --tag-1-bg: var(--tds-b100);
+  --tag-1-ink: var(--tds-b600);
   --tag-2-bg: #e6f7f5;
   --tag-2-ink: #0f6e65;
   --tag-3-bg: #fcebf3;
@@ -335,76 +518,105 @@
   --gradient-header-subtle: var(--color-background-page);
 }
 
-/* Tablet: larger document radius so the page reads as one sheet */
+/* Passport Website Typography Upgrade (>= 840px) */
+@media (min-width: 840px) {
+  :root {
+    --tds-type-display-size: 3.5rem;
+    --tds-type-display-lh: 3.875rem;
+    --tds-type-h1-size: 2.375rem;
+    --tds-type-h1-lh: 2.75rem;
+    --tds-type-h2-size: 1.75rem;
+    --tds-type-h2-lh: 2.125rem;
+    --tds-type-h3-size: 1.125rem;
+    --tds-type-h3-lh: 1.5rem;
+  }
+}
+
+/* Tablet: Passport document radii */
 @media (min-width: 768px) {
   :root {
-    --radius-lg: 14px;
-    --radius-xl: 18px;
-    --radius-card: 20px;
-    --radius-panel: 20px;
-    --v8-radius-sheet: 24px;
-    --radius-control: 12px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-card: 12px;
+    --radius-panel: 16px;
+    --v8-radius-sheet: 16px;
+    --radius-control: 8px;
   }
 }
 
-/* Desktop: widest document radius; controls stay well inside the curve */
+/* Desktop: Passport document radii */
 @media (min-width: 1200px) {
   :root {
-    --radius-lg: 16px;
-    --radius-xl: 20px;
-    --radius-card: 24px;
-    --radius-panel: 24px;
-    --v8-radius-sheet: 28px;
-    --radius-control: 12px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-card: 12px;
+    --radius-panel: 16px;
+    --v8-radius-sheet: 16px;
+    --radius-control: 8px;
   }
 }
 
-/* Dark theme tokens: Onyx (#0B0C0D) ground, Dark Azure (#333F48) borders, Brand Blue (#007cff) accent */
+/* Dark theme tokens: Passport TDS_ND0..ND900 ground/surfaces + Brand Blue accent */
 :root[data-theme='dark'],
 :root.dark,
 :root:has(> head > meta[name='color-scheme'][content='dark']) {
   color-scheme: dark;
   accent-color: #007cff;
 
-  --brand-accent: #007cff;
-  --brand-vivid: #007cff;
-  --primary: #005fcc;
-  --primary-deep: #5baaff;
-  --primary-foreground: #ffffff;
+  --tds-text-he: var(--tds-nd900);
+  --tds-text-le: var(--tds-nd600);
+  --tds-text-disabled: var(--tds-nd500);
+  --tds-text-activity: var(--tds-b300);
+  --tds-text-alert: #f87171;
+  --tds-text-analytic: var(--tds-o300);
+  --tds-text-positive: var(--tds-g400);
+  --tds-text-usp: var(--tds-t300);
+  --tds-text-invert: var(--tds-nd0);
+
+  --tds-icon-he: var(--tds-nd800);
+  --tds-icon-le: var(--tds-nd600);
+  --tds-icon-disabled: var(--tds-nd500);
+  --tds-icon-activity: var(--tds-b300);
+
+  --brand-accent: var(--tds-b400);
+  --brand-vivid: var(--tds-b400);
+  --primary: var(--tds-b500);
+  --primary-deep: var(--tds-b300);
+  --primary-foreground: var(--tds-n0);
   --primary-soft: #112741;
   --primary-border: #254c7a;
   --surface-tint: #112741;
-  --surface-tint-foreground: #a3cfff;
-  --tinted-label: #5baaff;
-  --segment-active-bg: #262e36;
-  --segment-active-border: #333f48;
-  --mobile-nav-active-bg: #005fcc;
-  --mobile-nav-active-fg: #ffffff;
+  --surface-tint-foreground: var(--tds-b200);
+  --tinted-label: var(--tds-b300);
+  --segment-active-bg: var(--tds-nd200);
+  --segment-active-border: var(--tds-nd300);
+  --mobile-nav-active-bg: var(--tds-b500);
+  --mobile-nav-active-fg: var(--tds-n0);
 
-  --color-background-page: #0b0c0d;
-  --color-background-workspace: #0b0c0d;
-  --color-background-surface: #14171a;
-  --color-background-elevated: #1b2026;
-  --color-background-popover: #1b2026;
-  --color-background-subtle: #181d22;
-  --color-background-well: #1d2329;
-  --color-background-muted: #262e36;
-  --color-background-hover: #212830;
+  --color-background-page: var(--tds-nd0);
+  --color-background-workspace: var(--tds-nd0);
+  --color-background-surface: var(--tds-nd50);
+  --color-background-elevated: var(--tds-nd100);
+  --color-background-popover: var(--tds-nd100);
+  --color-background-subtle: var(--tds-nd100);
+  --color-background-well: var(--tds-nd200);
+  --color-background-muted: var(--tds-nd200);
+  --color-background-hover: var(--tds-nd200);
 
-  --color-obsidian: #f6f6f6;
-  --color-obsidian-soft: #d1d5d9;
+  --color-obsidian: var(--tds-nd900);
+  --color-obsidian-soft: var(--tds-nd700);
   --color-sky-soft: #101d30;
   --color-sky-tint: #112741;
 
-  --color-text-primary: #f6f6f6;
-  --color-text-secondary: #a8aeb5;
-  --color-text-tertiary: #8d959e;
+  --color-text-primary: var(--tds-nd900);
+  --color-text-secondary: var(--tds-nd700);
+  --color-text-tertiary: var(--tds-nd600);
 
-  --color-border-subtle: #242d35;
-  --color-border-dashed: #333f48;
-  --color-border-control: #42515d;
-  --color-border-emphasis: #778998;
-  --color-border-strong: #333f48;
+  --color-border-subtle: var(--tds-nd200);
+  --color-border-dashed: var(--tds-nd300);
+  --color-border-control: var(--tds-nd400);
+  --color-border-emphasis: var(--tds-nd500);
+  --color-border-strong: var(--tds-nd300);
 
   --color-success-foreground: #4ade80;
   --color-success-background: #072c1a;
@@ -508,9 +720,9 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
   /* Accent surface gradients (dark): Onyx -> deep blue -> Brand Blue */
-  --gradient-brand: linear-gradient(135deg, #102446 0%, #0054b3 42%, #007cff 76%, #a3cfff 100%);
+  --gradient-brand: linear-gradient(135deg, #102446 0%, #004fa7 42%, #007cff 76%, #88beff 100%);
   --gradient-hero: linear-gradient(135deg, #101d30 0%, #14171a 58%, #1b2026 100%);
-  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #0054b3 100%);
+  --gradient-insight: linear-gradient(135deg, #102446 0%, #123b78 48%, #004fa7 100%);
   --gradient-insight-foreground: #ffffff;
   --gradient-insight-muted: #d9ebff;
   --gradient-success: linear-gradient(135deg, #072c1a 0%, #14171a 82%);
@@ -523,20 +735,20 @@
     color-scheme: dark;
     accent-color: #007cff;
 
-    --brand-accent: #007cff;
-    --brand-vivid: #007cff;
-    --primary: #005fcc;
-    --primary-deep: #5baaff;
-    --primary-foreground: #ffffff;
+    --brand-accent: var(--tds-b400);
+    --brand-vivid: var(--tds-b400);
+    --primary: var(--tds-b500);
+    --primary-deep: var(--tds-b300);
+    --primary-foreground: var(--tds-n0);
     --primary-soft: #112741;
-    --primary-border: #254c7a;
+    --primary-border: var(--tds-b600);
     --surface-tint: #112741;
-    --surface-tint-foreground: #a3cfff;
-    --tinted-label: #5baaff;
-    --segment-active-bg: #262e36;
-    --segment-active-border: #333f48;
-    --mobile-nav-active-bg: #005fcc;
-    --mobile-nav-active-fg: #ffffff;
+    --surface-tint-foreground: var(--tds-b200);
+    --tinted-label: var(--tds-b300);
+    --segment-active-bg: var(--tds-nd600);
+    --segment-active-border: var(--tds-nd500);
+    --mobile-nav-active-bg: var(--tds-b500);
+    --mobile-nav-active-fg: var(--tds-n0);
 
     --color-background-page: #0b0c0d;
     --color-background-workspace: #0b0c0d;

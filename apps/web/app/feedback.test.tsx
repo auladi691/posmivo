@@ -63,7 +63,7 @@ const options = (action: () => Promise<unknown>) => ({
 
 describe('feedback terpusat popup dialog', () => {
   it('mengantre hasil, menggabungkan pesan identik, dan menutup hanya satu popup pada Back', async () => {
-    await act(async () => { feedback.notify('Satu', 'info'); feedback.notify('Satu', 'info'); feedback.notify('Dua', 'info'); });
+    await act(async () => { feedback.notify('Satu'); feedback.notify('Satu'); feedback.notify('Dua', 'info'); });
     expect(document.body.textContent).toContain('Satu');
     expect(document.body.textContent).not.toContain('Dua');
     const back = new Event('pos:overlay-back', { cancelable: true });
@@ -90,24 +90,20 @@ describe('feedback terpusat popup dialog', () => {
     expect(document.body.textContent).not.toContain('Akses dihapus.');
   });
 
-  it('mengirim sukses rutin sebagai toast non-blokir, error tetap popup modal', async () => {
+  it('menampilkan popup sukses dan menutup saat tombol Selesai diklik', async () => {
     await act(async () => feedback.notify('Tersimpan.'));
     expect(document.body.textContent).toContain('Tersimpan.');
-    // Sukses tidak lagi memakai <dialog> modal yang memblokir navigasi.
-    expect(document.body.querySelector('dialog.feedbackPopupDialog')).toBeNull();
-    expect(document.body.querySelector('.v8-toast-region')).not.toBeNull();
+    expect(document.body.querySelector('.feedbackPopupDialog')).not.toBeNull();
+    const selesaiBtn = button('Selesai');
+    expect(selesaiBtn).toBeDefined();
 
-    await act(async () => feedback.notify('Koneksi terputus.', 'error'));
-    expect(
-      document.body.querySelector('dialog.feedbackPopupDialog'),
-    ).not.toBeNull();
-  });
-
-  it('toast sukses menghilang sendiri setelah durasi berlalu', async () => {
-    await act(async () => feedback.notify('Tersimpan.'));
-    expect(document.body.textContent).toContain('Tersimpan.');
+    // Popup tidak menghilang otomatis karena timer
     await act(async () => vi.advanceTimersByTime(10000));
-    expect(document.body.textContent).not.toContain('Tersimpan.');
+    expect(document.body.textContent).toContain('Tersimpan.');
+
+    // Menutup saat tombol Selesai diklik
+    await act(async () => selesaiBtn.click());
+    expect(document.body.querySelector('.feedbackPopupDialog')).toBeNull();
   });
 
   it('menampilkan popup error dan menutup saat tombol Tutup diklik', async () => {

@@ -13,9 +13,9 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 9px 14px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
-  background: var(--color-background-surface);
+  border: 1px solid transparent;
+  border-radius: var(--tds-radius-md);
+  background: var(--tds-n100, #f4f7fe);
   background-image: none;
   box-shadow: none;
   color: var(--color-text-primary);
@@ -66,9 +66,9 @@
   margin: 0;
   padding: 5px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-card);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-popover);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--tds-elevation-02);
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 1000;
@@ -84,7 +84,7 @@
   gap: 12px;
   width: 100%;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-sm);
   padding: 10px 12px;
   min-height: 44px;
   font-size: 0.875rem;
@@ -114,7 +114,7 @@
   width: 100%;
   max-width: 100%;
   max-height: min(68dvh, var(--visual-viewport-height, 68dvh));
-  border-radius: 22px 22px 0 0;
+  border-radius: 16px 16px 0 0;
   border-top: 1px solid var(--color-border-control);
   padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
   box-shadow: var(--shadow-float);
@@ -154,7 +154,7 @@
   width: auto !important;
   min-height: var(--touch-target) !important;
   padding: 6px 14px !important;
-  border-radius: var(--radius-full) !important;
+  border-radius: var(--tds-radius-md) !important;
   background: var(--color-background-well) !important;
   color: var(--color-text-secondary) !important;
   font-size: 0.8125rem !important;

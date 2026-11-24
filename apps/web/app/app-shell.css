@@ -49,19 +49,19 @@
 .topbar .accountControl,
 .topbar .topbarPill,
 .topbar .shiftStatusPill {
-  border-radius: var(--radius-pill);
-  border: 0;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  min-height: 44px;
-  height: 44px;
-  padding: 0 8px 0 16px;
-  gap: 10px;
-  box-shadow: var(--shadow-card);
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  gap: 8px;
+  box-shadow: none;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* Uniform 44x44 circular icon-only topbar controls (Online/Offline, Printer, Notification) */
+/* Uniform 40x40 clean circular icon-only topbar controls (Online/Offline, Printer, Notification) */
 .topbar .topbarIconOnlyBtn,
 .topbar .connection.topbarIconOnlyBtn,
 .topbar .printerStatusPill.topbarIconOnlyBtn,
@@ -75,18 +75,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px !important;
-  max-width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
+  width: 40px !important;
+  max-width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
   padding: 0 !important;
   gap: 0 !important;
-  border: 0 !important;
-  border-radius: 50% !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: 10px !important;
   background: var(--color-background-surface) !important;
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   flex: none;
 }
 
@@ -142,40 +142,59 @@
 }
 
 .topbar .topbarPill.iconLeft {
-  padding: 0 16px 0 8px;
+  padding: 0 12px;
 }
 
 .topbar .shiftStatusPill {
-  padding: 0 6px 0 14px;
+  padding: 0 12px;
 }
 
 .topbarDownloadButton,
 .topbar .topbarDownloadButton {
-  border-radius: var(--radius-pill);
-  padding: 0 6px 0 16px;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  padding: 0 12px;
+  gap: 7px;
+  min-height: 40px;
+  height: 40px;
   font-weight: 600;
   color: var(--color-text-primary);
+  box-shadow: none;
 }
 
+/* Direct colored icons inside CTAs — ZERO circular background */
 .topbarDownloadIcon,
 .topbar .topbarDownloadIcon,
 .topbar .shiftPowerIcon,
-.topbar .topbarPillIcon {
-  width: 32px;
-  height: 32px;
-  flex-basis: 32px;
-  border-radius: 50%;
+.topbar .topbarPillIcon,
+.shiftPowerIcon,
+.topbarPillIcon {
+  width: auto !important;
+  height: auto !important;
+  flex: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .topbarDownloadIcon,
 .topbar .topbarDownloadIcon {
-  background: var(--primary);
-  color: #ffffff;
+  color: var(--primary) !important;
 }
 
-.topbar .topbarPillIcon {
-  background: var(--primary-soft);
-  color: var(--primary-deep);
+.topbar .topbarPillIcon,
+.topbarPillIcon {
+  color: var(--primary) !important;
+}
+
+.shiftStatusPill.isOpen .shiftPowerIcon {
+  color: var(--color-success-foreground, #0f7a4c) !important;
+}
+
+.shiftStatusPill.isClosed .shiftPowerIcon {
+  color: var(--color-critical-foreground, #dc2626) !important;
 }
 
 /* Brand lockup & Outlet switcher card */
@@ -268,7 +287,7 @@
 
 .navDrawer .navItem {
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
 }
 
@@ -289,7 +308,7 @@
   color: var(--mobile-nav-active-fg);
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .shell {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -307,33 +326,38 @@
     display: none;
   }
 
+  .mobileBottomNav {
+    display: none !important;
+  }
+
   .appSidebar {
     position: sticky;
-    top: 12px;
+    top: 0;
     z-index: 25;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    height: calc(100dvh - 24px);
-    width: 268px;
-    margin: 12px 0 12px 12px;
+    height: 100dvh;
+    width: 248px;
+    margin: 0;
     padding: 14px 12px 12px;
     overflow: hidden;
     background: var(--color-background-surface);
     border: 0;
-    border-radius: 22px;
-    box-shadow: var(--shadow-card);
+    border-right: 1px solid var(--color-border-subtle);
+    border-radius: 0;
+    box-shadow: none;
     transition: width var(--motion-fast) var(--ease-out);
   }
 
   .appSidebar.collapsed {
-    flex: 0 0 78px;
-    width: 78px;
-    min-width: 78px;
-    max-width: 78px;
-    padding: 10px 8px;
+    flex: 0 0 72px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+    padding: 12px 6px;
     align-items: center;
-    border-radius: 22px;
+    border-radius: 0;
   }
 
   .appSidebar .sidebarHeader {
@@ -527,7 +551,7 @@
   .appSidebar .navItem.active {
     background: var(--primary-soft);
     border-color: transparent;
-    color: var(--tinted-label);
+    color: var(--primary-deep);
     font-weight: 700;
     box-shadow: none;
   }
@@ -537,27 +561,25 @@
   }
 
   .appSidebar .navItem.active .navIcon {
-    background: var(--primary);
-    color: #ffffff;
+    background: transparent;
+    color: var(--primary);
   }
 
   .appSidebar .navIcon {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--color-background-subtle);
+    width: 22px;
+    height: 22px;
+    border-radius: 0;
+    background: transparent;
     flex: none;
     color: var(--color-text-secondary);
-    transition:
-      background-color var(--motion-fast) ease,
-      color var(--motion-fast) ease;
+    transition: color var(--motion-fast) ease;
   }
 
   .appSidebar .navItem .navIcon svg {
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
   }
 
   .appSidebar .navTextCompact {
@@ -581,15 +603,15 @@
     justify-content: center;
     gap: 3px;
     width: 100%;
-    min-height: 54px;
+    min-height: 50px;
     padding: 6px 4px;
-    border-radius: 16px;
+    border-radius: 10px;
     text-align: center;
   }
 
   .appSidebar.collapsed .navIcon {
-    width: 32px;
-    height: 32px;
+    width: 22px;
+    height: 22px;
   }
 
   .appSidebar.collapsed .navTextCompact {
@@ -658,133 +680,99 @@
   }
 }
 
-/* Tablet (768px .. 1199px): Compact Centered Floating Bottom Dock */
+/* Tablet (768px .. 1199px): Sleek 72px Left Icon Rail (matches clean SaaS tablet layout) */
 @media (min-width: 768px) and (max-width: 1199px) {
-  .shell {
-    --tablet-nav-clearance: calc(84px + env(safe-area-inset-bottom));
-    --tablet-nav-max-width: 416px;
-    display: block;
-    min-height: 100dvh;
-    background: var(--color-background-page);
-  }
-
-  .appSidebar,
-  .appSidebar.collapsed {
-    display: none !important;
-  }
-
-  .topbar .navigationToggle,
-  .cashierTopbar .navigationToggle {
-    display: none;
-  }
-
-  .mobileBottomNav {
-    position: fixed;
-    z-index: 32;
-    left: 50%;
-    right: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    display: inline-flex;
+  .appSidebar {
+    flex: 0 0 72px;
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+    padding: 12px 6px;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    width: fit-content;
-    max-width: min(var(--tablet-nav-max-width), calc(100vw - 24px));
-    padding: 6px;
-    border-radius: 999px;
   }
 
-  .bottomNavItem {
-    display: inline-flex;
+  .appSidebar .sidebarHeader {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-width: 72px;
-    min-height: 46px;
-    padding: 5px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-text-secondary);
-    font-size: 0.7188rem;
-    font-weight: 500;
-    line-height: 1.15;
-    box-shadow: none;
-    transition:
-      background-color var(--motion-fast) ease,
-      color var(--motion-fast) ease;
+    gap: 6px;
+    padding: 0 0 8px;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .bottomNavItem:hover:not(.active):not(:disabled) {
-      background: var(--color-background-subtle);
-      color: var(--color-obsidian);
-    }
+  .appSidebar .sidebarCollapseBtn,
+  .appSidebar .navGroupLabel,
+  .appSidebar .posmivoShellText,
+  .appSidebar .sidebarOutletRow,
+  .appSidebar .navTextFull,
+  .appSidebar .sidebarUserAccountSlot,
+  .appSidebar .drawerUserBar .accountIdentity,
+  .appSidebar .drawerLogoutIconBtn {
+    display: none;
   }
 
-  .bottomNavItem.active {
-    background: var(--primary-soft);
-    color: var(--primary-deep);
-    font-weight: 700;
+  .appSidebar .navGroup + .navGroup {
+    margin-top: 6px;
+    padding-top: 6px;
   }
 
-  .bottomNavItem.isMenuOpen:not(.active) {
-    background: var(--primary-soft);
-    border: 0;
-    border-radius: 999px;
-    color: var(--primary-deep);
-    font-weight: 600;
+  .appSidebar .navItem {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    text-align: center;
   }
 
-  .bottomNavItem.active .bottomNavIcon {
-    color: var(--primary);
-  }
-
-  .bottomNavIcon {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 22px;
-    color: inherit;
-  }
-
-  .bottomNavIcon svg {
-    width: 19px;
-    height: 19px;
-  }
-
-  .bottomNavLabel {
+  .appSidebar .navTextCompact {
+    display: block;
     max-width: 100%;
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .pageContent {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-
-  .pageContent.cashierContent {
-    padding-bottom: 0;
-  }
-
-  .navDrawer {
-    inset: auto;
-    margin: auto;
-    width: min(460px, calc(100vw - 32px));
-    max-height: min(84dvh, 720px);
-    border-radius: 24px;
-    border: 1px solid var(--color-border-subtle);
-  }
-
-  .navDrawer .rail {
-    height: auto;
-    max-height: min(84dvh, 720px);
+  .appSidebar .sidebarFooter {
     width: 100%;
-    padding: 18px 20px 20px;
-    border-right: 0;
+    padding-top: 8px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .appSidebar .drawerUserBar {
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .appSidebar .drawerUserBar .accountControl {
+    width: 40px;
+    min-height: 40px;
+    padding: 2px;
+    justify-content: center;
+  }
+
+  .appSidebar .drawerUserBar .accountInitial {
+    display: grid;
+  }
+
+  .appSidebar .sidebarUserLogoutCapsule {
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 2px;
+    justify-content: center;
+    background: transparent;
+  }
+
+  .pageContent {
+    padding-bottom: 24px;
   }
 }
 

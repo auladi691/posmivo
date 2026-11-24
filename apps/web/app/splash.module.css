@@ -2,32 +2,136 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: grid;
-  place-items: center;
-  background: var(--color-background-page);
-  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #007cff 0%, #3aa3ff 42%, #a8d8ff 72%, #eaf4ff 100%);
+  color: #ffffff;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 220ms ease;
+  transition: opacity 240ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 .splash[data-stage='fade'],
 .splash[data-stage='done'] {
   opacity: 0;
 }
 
-.mark {
-  width: min(200px, 52vw);
-  height: auto;
+/* Minimal slim top bar shown on normal page reloads (no splash image) */
+.reloadBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 200;
+  pointer-events: none;
+  background: transparent;
+  opacity: 1;
+  transition: opacity 160ms ease;
 }
 
-.mark .swash {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+.reloadBar[data-stage='fade'],
+.reloadBar[data-stage='done'] {
+  opacity: 0;
+}
+
+.reloadFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary, #0064d2) 0%, var(--brand-accent, #007cff) 100%);
+  transform-origin: left center;
+  animation: posmivoReloadFill 260ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@keyframes posmivoReloadFill {
+  from {
+    transform: scaleX(0.18);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.heroCenter {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 8vh;
+  z-index: 2;
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.glyph {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  filter: drop-shadow(0 6px 14px rgb(0 45 114 / 22%));
+}
+
+.wordmark {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgb(0 45 114 / 18%);
+}
+
+.loaderTrack {
+  width: 116px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 28%);
+  overflow: hidden;
+}
+
+.loaderBar {
+  display: block;
+  width: 50%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transform: translateX(-50%);
+}
+
+.sceneBottom {
+  width: min(560px, 100%);
+  height: min(36dvh, 300px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 100%);
+}
+
+.sceneImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right bottom;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .splash[data-stage='show'] .mark .swash {
-    animation: splashSwash 420ms cubic-bezier(0.22, 0.61, 0.36, 1) 150ms forwards;
+  .splash[data-stage='show'] .heroCenter {
+    animation: zenithSplashIn 280ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  }
+
+  .splash[data-stage='show'] .loaderBar {
+    animation: zenithSplashBar 560ms cubic-bezier(0.2, 0, 0, 1) forwards;
   }
 }
 
@@ -35,16 +139,29 @@
   .splash {
     transition-duration: 120ms;
   }
-  .mark .swash {
-    stroke-dashoffset: 0;
+
+  .loaderBar {
+    width: 100%;
+    transform: none;
   }
 }
 
-@keyframes splashSwash {
+@keyframes zenithSplashIn {
   from {
-    stroke-dashoffset: 1;
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
   }
   to {
-    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes zenithSplashBar {
+  from {
+    transform: translateX(-90%);
+  }
+  to {
+    transform: translateX(150%);
   }
 }

@@ -82,43 +82,43 @@ h2,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  border-radius: 50%;
-  background: var(--color-background-subtle);
+  border-radius: 0;
+  background: transparent;
   border: 0;
-  color: var(--color-text-primary);
+  color: var(--primary);
 }
 
 .rexoraMetricTile.isActive .rexoraMetricIcon {
-  background: var(--primary);
-  color: #ffffff;
+  background: transparent;
+  color: var(--primary);
 }
 
 .rexoraMetricIcon svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .rexoraMetricTile.isWarning .rexoraMetricIcon {
-  background: var(--color-warning-background);
-  color: var(--color-warning-foreground);
+  background: transparent;
+  color: var(--tds-o500, #ff7200);
 }
 
 .rexoraMetricTile.isInfo .rexoraMetricIcon {
-  background: var(--color-info-background);
-  color: var(--color-info-foreground);
+  background: transparent;
+  color: var(--tds-b400, #007cff);
 }
 
 .rexoraMetricTile.isSuccess .rexoraMetricIcon {
-  background: var(--color-success-background);
-  color: var(--color-success-foreground);
+  background: transparent;
+  color: var(--tds-g500, #0bae54);
 }
 
 .rexoraMetricTile.isCritical .rexoraMetricIcon {
-  background: var(--color-critical-background);
-  color: var(--color-critical-foreground);
+  background: transparent;
+  color: var(--tds-r500, #e52424);
 }
 
 .rexoraMetricTile > span {
@@ -213,8 +213,8 @@ h2,
   gap: 8px;
   height: 44px;
   min-height: 44px;
-  padding: 0 20px;
-  border-radius: var(--radius-pill) !important;
+  padding: 0 16px;
+  border-radius: var(--tds-radius-md) !important;
   border: 1px solid var(--color-border-subtle);
   box-sizing: border-box;
   font-size: 0.875rem;
@@ -367,6 +367,27 @@ h2,
   }
 }
 
+@media (max-width: 767px) {
+  .shiftSpotlightHero {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .shiftSpotlightActions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shiftSpotlightHero .printReportBtn {
+    border-radius: var(--tds-radius-md);
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}
+
 @media print {
   .shiftCurrentPanel,
   .shiftPrintArea {
@@ -417,14 +438,37 @@ h2,
   }
 }
 
-/* Reports Bento Controls & Image 7 Layout */
+/* Reports Bento Controls & Clean Minimalist Toolbar */
 .reportControlPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px 16px;
   background: transparent;
   border: 0;
   border-radius: 0;
   padding: 2px 0;
   box-shadow: none;
   margin-bottom: 16px;
+}
+
+.reportControlPanel .reportFilterGroup,
+.reportControlPanel .reportMethodField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.reportControlPanel .reportActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
 }
 
 .reportKpiGrid4 {
@@ -440,7 +484,13 @@ h2,
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
+  .reportKpiGrid4 {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 339px) {
   .reportKpiGrid4 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -452,11 +502,11 @@ h2,
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 6px 10px 6px 16px;
-  border: 0;
-  border-radius: var(--radius-pill) !important;
+  padding: 6px 10px 6px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md) !important;
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--tds-elevation-00);
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: 600;
@@ -508,31 +558,41 @@ h2,
 
 .reportSection {
   background: var(--color-background-surface);
-  border: 0 !important;
-  border-radius: 22px !important;
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
 
 .reportChartSummaryStrip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
+  gap: 0;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 @media (max-width: 640px) {
   .reportChartSummaryStrip {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
 
 .reportChartStatBox {
   display: grid;
   gap: 4px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
+  padding: 2px 16px 2px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (min-width: 641px) {
+  .reportChartStatBox + .reportChartStatBox {
+    padding-left: 16px;
+    border-left: 1px solid var(--color-border-subtle);
+  }
 }
 
 .reportChartStatBox span {
@@ -658,13 +718,13 @@ h2,
   padding: 16px 18px;
 }
 
-/* Persediaan Bento Alert Cards */
+/* Persediaan Bento Alert Cards — Clean Minimalist */
 .inventoryAlertCard {
-  border-radius: 18px !important;
+  border-radius: 14px !important;
   border: 1px solid var(--color-border-subtle) !important;
   background: var(--color-background-surface) !important;
-  box-shadow: var(--shadow-card) !important;
-  padding: 16px 18px !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%) !important;
+  padding: 14px 16px !important;
 }
 
 .inventoryAlertCard > strong {
@@ -675,7 +735,7 @@ h2,
 
 .inventoryAlertCard.selected,
 .inventoryAlertCard[aria-pressed='true'] {
-  background: var(--gradient-insight-soft) !important;
+  background: var(--primary-soft) !important;
   border-color: var(--primary-border) !important;
   color: var(--color-obsidian) !important;
   box-shadow: none !important;
@@ -720,16 +780,25 @@ h2,
     .brandActionPreview,
     .auditDetails > summary,
     .tabs button,
-    .statusFilter button,
-    .mtaSubTabs button,
-    .mobileFilterTabs button
+    .mtaSubTabs button
   ) {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
+}
+
+.actionMenuTrigger:not(.iconOnly) {
+  background: var(--color-background-surface) !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  color: var(--color-text-primary) !important;
+  box-shadow: none !important;
+}
+
+.actionMenuTrigger:not(.iconOnly) svg {
+  color: var(--primary);
 }
 
 :where(button.button, a.button, .headingActions button:not(.primary), .formFooter button:not(.primary), .toolbarResetBtn, .actionMenuTrigger) {
   border-color: var(--color-border-subtle);
-  box-shadow: var(--shadow-control);
+  box-shadow: none;
 }
 
 .primary,
@@ -780,27 +849,37 @@ button.primary:disabled {
   cursor: not-allowed;
 }
 
-/* Inputs, Selects & Rexora Pill Search */
+/* tiket.com soft-filled inputs & search fields (#F4F7FE borderless -> crisp white + B400 on focus) */
 :where(
     input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
     select,
     textarea
   ) {
-  border-radius: var(--radius-control);
-  border-color: var(--color-border-control);
-  background-color: var(--color-background-surface);
+  border-radius: var(--tds-radius-md);
+  border-color: transparent;
+  background-color: var(--tds-n100, #f4f7fe);
   color: var(--color-text-primary);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+:where(
+    input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+    select,
+    textarea
+  ):focus {
+  background-color: var(--tds-n0, #ffffff);
+  border-color: var(--tds-b400, #007cff);
 }
 
 .topbarDownloadButton,
 .printReportBtn {
-  border-radius: var(--radius-control);
+  border-radius: var(--tds-radius-md);
 }
 
 .toolbarSearchPill,
 .toolbarSearchPill.isExpanded,
 :where(input[type='search']) {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
 }
 
 :where(.toolbarSearchPill.isExpanded > input) {
@@ -811,16 +890,16 @@ button.primary:disabled {
 }
 
 .toolbarSearchPill {
-  border-color: var(--color-border-control);
-  background-color: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  border-color: transparent;
+  background-color: var(--tds-n0, #ffffff);
+  box-shadow: 0 1px 6px rgb(48 49 53 / 6%);
 }
 
 :where(.catalogSearch) {
-  border-radius: 999px;
-  border-color: var(--color-border-control);
-  background-color: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--tds-radius-md);
+  border-color: transparent;
+  background-color: var(--tds-n0, #ffffff);
+  box-shadow: 0 1px 6px rgb(48 49 53 / 6%);
 }
 
 .iconButton {
@@ -830,16 +909,16 @@ button.primary:disabled {
   color: var(--color-text-secondary);
 }
 
-/* Filter Toolbars & Segmented Tabs */
+/* Seamless Filter Toolbars (no nested card above table card) */
 .ordersToolbar,
 .catalogControlBar,
 .inventoryToolbar {
-  background: var(--color-background-surface);
+  background: transparent;
   border: 0;
-  border-radius: 20px;
-  padding: 12px 16px;
-  box-shadow: var(--shadow-card);
-  margin-bottom: 14px;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  margin-bottom: 12px;
 }
 
 .tabs {
@@ -847,15 +926,15 @@ button.primary:disabled {
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
-  border-radius: var(--radius-pill);
-  border: 0;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--tds-elevation-00);
 }
 
 .tabs button {
   min-height: var(--touch-target);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-sm);
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
@@ -871,49 +950,70 @@ button.primary:disabled {
   box-shadow: none;
 }
 
-/* Filter Pills: Standalone Individual Pills (no outer capsule wrapper) */
+/* Clean Minimalist Segmented Filter Tabs (matching reference video) */
 .statusFilter {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
+  align-items: center;
+  gap: 2px;
+  padding: 3px !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  background: var(--color-background-subtle) !important;
   box-shadow: none !important;
-  border-radius: 0;
+  border-radius: 10px;
 }
 
-.statusFilter button,
-.categoryChips button {
-  border-radius: var(--radius-pill) !important;
+.statusFilter button {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 7px !important;
   border: 1px solid transparent;
-  background: var(--color-background-subtle);
+  background: transparent;
   color: var(--color-text-secondary);
+  font-size: 0.8125rem;
   font-weight: 500;
-  padding-inline: 18px;
+  padding: 0 12px;
+  box-shadow: none;
 }
 
 .statusFilter button[aria-pressed='true'],
+.statusFilter button.selected {
+  background: var(--color-background-surface);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+.categoryChips button {
+  border-radius: var(--tds-radius-md) !important;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  padding-inline: 12px;
+}
+
 .categoryChips button[aria-pressed='true'],
 .categoryChips button.selected {
-  background: var(--color-background-surface);
-  border: 1.5px solid var(--brand-vivid, #007cff);
-  color: var(--tinted-label);
+  background: var(--primary-soft);
+  border: 1px solid var(--brand-vivid, #007cff);
+  color: var(--primary-deep);
   font-weight: 700;
   box-shadow: none;
 }
 
 .settingsNavTabs {
-  border-radius: var(--radius-card);
+  border-radius: var(--tds-radius-lg);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
   padding: 6px;
   gap: 6px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--tds-elevation-00);
 }
 
 .settingsNavTabs button {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   font-weight: 600;
 }
 
@@ -927,18 +1027,18 @@ button.primary:disabled {
 
 .catalogCountPill {
   height: auto;
-  min-height: 32px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--tinted-label);
+  min-height: 28px;
+  padding: 2px 4px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-secondary);
   font-size: 0.7812rem;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-/* Panels, Queue Cards & Notices: seamless pure-white floating cards */
+/* Panels, Queue Cards & Notices: crisp minimalist white cards (14px radius, hairline border) */
 .dashboardBrief section,
 .stockAlert,
 .dashboardGrid > section,
@@ -954,22 +1054,23 @@ button.primary:disabled {
 .splitSummaryCards > div,
 .tableWrap {
   background: var(--color-background-surface);
-  border: 0;
-  border-radius: 22px;
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
 
-/* Bakehouse Images 5 & 6: 2-Column Activity / Billing Queue Split Layout */
+/* Clean 2-Column Activity / Billing Queue Split Layout (collapses seamlessly on <= 1199px) */
 .activitySplitLayout {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1199px) {
   .activitySplitLayout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
 
@@ -980,14 +1081,14 @@ button.primary:disabled {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
-  min-height: min(620px, calc(100dvh - 110px));
-  padding: 16px;
-  border-radius: 22px;
-  border: 0;
+  min-height: min(600px, calc(100dvh - 110px));
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
 
 .activitySubTop {
@@ -1003,8 +1104,8 @@ button.primary:disabled {
   width: 100%;
   min-height: 44px;
   padding: 4px 12px 4px 14px;
-  border-radius: var(--radius-pill);
-  border: 0;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-background-subtle);
   color: var(--color-text-secondary);
 }
@@ -1081,23 +1182,59 @@ button.primary:disabled {
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1199px) {
   .activitySubSidebar {
     position: static;
     min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    gap: 10px;
+  }
+
+  .activitySubTop {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .activitySubSearchBox {
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border-subtle);
+    min-height: 40px;
   }
 
   .activitySubNav {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-background-subtle);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .activitySubNavBtn {
-    flex: 1 1 150px;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 8px !important;
+    background: transparent;
+    font-size: 0.8125rem;
+    white-space: nowrap;
   }
-}
 
-@media (max-width: 767px) {
+  .activitySubNavBtn.active {
+    background: var(--color-background-surface);
+    color: var(--primary-deep);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+  }
+
   .activityBrandCard {
     display: none;
   }
@@ -1168,11 +1305,11 @@ button.primary:disabled {
 .activityQueueCard,
 .activityTrackCard {
   min-width: 0;
-  padding: 18px 22px;
-  border-radius: 22px;
-  border: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
 
 .activityQueueHeader {
@@ -1180,9 +1317,17 @@ button.primary:disabled {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding-bottom: 14px;
+  gap: 10px 12px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ordersToolbarActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .activityQueueList {
@@ -1269,22 +1414,59 @@ button.primary:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
-  min-width: 68px;
-  padding: 4px 12px;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
   border-radius: 999px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
   font-size: 0.75rem;
   font-weight: 600;
 }
 
+.activityStatePill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
 .activityStatePill.isActive {
-  background: var(--primary-soft);
-  color: var(--tinted-label);
+  color: var(--primary-deep);
+}
+
+.activityStatePill.isActive::before {
+  background: var(--brand-vivid, #007cff);
 }
 
 .activityStatePill.isClosed {
-  background: var(--color-critical-background);
-  color: var(--color-critical-foreground);
+  color: var(--color-success-foreground, #047857);
+}
+
+.activityStatePill.isClosed::before {
+  background: var(--color-success-action, #10b981);
+}
+
+/* Calm neutral secondary action button inside order & table rows */
+.activityQueueBadges button:not(.primary),
+.ordersTable td button:not(.primary),
+.tableWrap td button:not(.primary),
+.inventoryTable td button:not(.primary) {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .activityQueueBadges button:not(.primary):hover:not(:disabled),
+  .ordersTable td button:not(.primary):hover:not(:disabled),
+  .tableWrap td button:not(.primary):hover:not(:disabled),
+  .inventoryTable td button:not(.primary):hover:not(:disabled) {
+    background: var(--color-background-subtle);
+    border-color: var(--color-border-control);
+  }
 }
 
 .activityTrackHeader {
@@ -1312,9 +1494,9 @@ button.primary:disabled {
 
 .activityTrackSearchInput {
   min-height: 36px;
-  padding: 4px 14px;
-  border-radius: var(--radius-pill) !important;
-  border: 0 !important;
+  padding: 4px 12px;
+  border-radius: var(--tds-radius-md) !important;
+  border: 1px solid var(--color-border-subtle) !important;
   background: var(--color-background-subtle) !important;
   font-size: 0.8125rem;
   width: 170px;
@@ -1324,22 +1506,22 @@ button.primary:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  min-height: 38px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 50% !important;
-  border: 1px solid transparent;
-  background: var(--color-background-subtle);
-  color: var(--color-text-secondary);
+  border-radius: 8px !important;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
   box-shadow: none;
 }
 
 .activityCircleBtn.isPrimary {
   background: var(--color-background-surface);
-  border: 1.5px solid var(--brand-vivid, #007cff);
-  color: var(--primary-deep);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--primary);
 }
 
 .activityTrackStrip {
@@ -1458,14 +1640,14 @@ button.primary:disabled {
 .activeQueueBadge {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--tinted-label);
+  min-height: 32px;
+  padding: 2px 4px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-secondary);
   font-size: 0.7812rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1484,49 +1666,207 @@ button.primary:disabled {
 .viewToggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 3px;
-  border-radius: var(--radius-pill);
+  height: 40px;
+  border-radius: 10px;
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-subtle);
 }
 
 .viewToggle button {
-  min-width: var(--touch-target);
+  min-width: 34px;
+  width: 34px;
+  min-height: 32px;
+  height: 32px;
   padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  box-shadow: none;
 }
 
 .viewToggle button[aria-pressed='true'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--color-background-surface);
+  border-color: var(--color-border-subtle);
+  color: var(--primary);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
 }
 
 .notice,
 .toast {
-  border-radius: 16px;
+  border-radius: var(--tds-radius-md);
   border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--tds-elevation-01);
 }
 
 .receiptModeSyncBanner {
-  border-radius: 14px;
+  border-radius: var(--tds-radius-md);
   border-color: var(--primary-border);
   background: var(--primary-soft);
 }
 
 .logoControlBox {
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-well);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: transparent;
+  padding: 14px 0 0;
 }
 
-/* Badges */
+.brandPreview {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 4px 0 14px !important;
+  box-shadow: none !important;
+}
+
+.reportReconciliation {
+  background: var(--color-background-surface) !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%) !important;
+  gap: 0 !important;
+  padding: 14px 18px !important;
+}
+
+.reportReconciliation > div {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 14px 8px 0 !important;
+}
+
+@media (min-width: 1024px) {
+  .reportReconciliation > div + div {
+    padding-left: 16px !important;
+    border-left: 1px solid var(--color-border-subtle) !important;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .reportReconciliation {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .reportReconciliation > div:nth-child(even) {
+    padding-left: 16px !important;
+    border-left: 1px solid var(--color-border-subtle) !important;
+  }
+
+  .reportReconciliation > div:nth-child(n + 3) {
+    padding-top: 12px !important;
+    border-top: 1px solid var(--color-border-subtle) !important;
+  }
+}
+
+/* Tablet & Responsive Unified Minimalist Toolbars & Non-Clipping Tables (768px .. 1199px) */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .catalogControlBar,
+  .inventoryToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+  }
+
+  .catalogLeftControls,
+  .toolbarLeftGroup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .catalogToolbarActions,
+  .toolbarRightGroup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .catalogToolbarActions .toolbarSearchPill.isExpanded,
+  .toolbarRightGroup .toolbarSearchPill.isExpanded {
+    flex: 1 1 240px;
+    min-width: 0;
+    width: auto;
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: none;
+  }
+
+  .catalogToolbarActions > .headingActions {
+    flex: none;
+    margin-left: auto;
+  }
+
+  /* Keep Menu/Inventory/Team/Orders tables crisp & never clipped on 768px-1024px tablets */
+  .tableWrap,
+  .inventoryTableFrame {
+    padding: 12px 14px;
+    overflow-x: auto;
+  }
+
+  .tableWrap table,
+  .inventoryTable {
+    width: 100%;
+  }
+
+  .tableWrap th,
+  .tableWrap td,
+  .inventoryTable th,
+  .inventoryTable td {
+    padding: 11px 8px;
+    font-size: 0.8125rem;
+  }
+
+  .thPill {
+    padding: 4px 6px;
+    font-size: 0.6875rem;
+  }
+
+  .tableWrap td button,
+  .inventoryTable td button {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.7812rem;
+    white-space: nowrap;
+  }
+
+  /* On portrait tablets (768px-960px), fold secondary Resep column & hide Pesanan promo footer */
+  @media (max-width: 960px) {
+    .tableWrap td .muted,
+    .tableWrap td small {
+      font-size: 0.72rem;
+      overflow-wrap: anywhere;
+    }
+
+    .tableWrap table:has(td[data-label='Resep']) :is(th:nth-child(4), td[data-label='Resep']) {
+      display: none;
+    }
+  }
+
+  .activityBrandCard {
+    display: none !important;
+  }
+}
+
+/* Passport Labels & Status Badges (4px radius) */
 .badge,
 .inventoryStatus,
 .conditionStatus {
-  border-radius: 999px;
+  border-radius: var(--tds-radius-xs);
   font-weight: 600;
 }
 
@@ -1557,13 +1897,13 @@ button.primary:disabled {
   border: 1px solid color-mix(in srgb, var(--color-warning-foreground) 22%, transparent);
 }
 
-/* Unified Bakehouse Data Tables with Signature Individual Pill-Capsule Column Headers (Image 7) */
+/* Unified Passport Data Tables with Clean Header Cells */
 .tableWrap,
 .inventoryTableFrame {
   background: var(--color-background-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--tds-radius-lg);
+  box-shadow: var(--tds-elevation-00);
   padding: 16px;
 }
 
@@ -1575,9 +1915,9 @@ button.primary:disabled {
 
 .tableWrap thead th,
 .inventoryTable thead th {
-  background: var(--color-background-surface);
-  border-bottom: 0;
-  padding: 0 4px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 0 4px 6px;
   vertical-align: middle;
 }
 
@@ -1596,15 +1936,16 @@ button.primary:disabled {
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tds-n600, #71747d);
+  font-size: 0.7188rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1643,18 +1984,18 @@ thead th.tableColCenter .thPill {
   }
 }
 
-/* Modals, Dialogs & Action Menus (Image 3 soft-red circular close button) */
+/* Passport Modals, Dialogs & Popovers (12px radius, elevation-03, flat body sections) */
 .modalDialog[open] {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 24px;
+  border-radius: var(--tds-radius-lg);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--tds-elevation-03);
 }
 
 .modalDialog .modalHeader {
   background: var(--color-background-surface);
   border-bottom: 1px solid var(--color-border-subtle);
-  padding: 16px 22px;
+  padding: 16px 20px;
 }
 
 .modalDialog .modalHeader h2 {
@@ -1668,7 +2009,34 @@ thead th.tableColCenter .thPill {
 }
 
 .modalDialog .modalBody {
-  padding: 18px 22px 22px;
+  padding: 18px 20px 20px;
+}
+
+/* Keep modal action footers cleanly anchored and never half-clipped at scroll fold */
+.modalDialog .modalBody :is(.orderDetailModalActions, .inventoryDialogActions, .connectionModalActions) {
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+  background: var(--color-background-surface);
+  margin: 16px -20px -20px;
+  padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 767px) {
+  .modalDialog[open][data-mobile-mode='sheet'] {
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* Eliminate nested cards/boxes inside modal & sheet bodies */
+.modalDialog .modalBody :is(.panel, .card, .sectionCard, .detailCard, .orderSummaryBox, .shiftSummaryBox),
+.mbsBody :is(.panel, .card, .sectionCard, .detailCard) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
 }
 
 .modalDialog .formFooter,
@@ -1745,14 +2113,14 @@ thead th.tableColCenter .thPill {
   height: auto;
   padding-block: 8px;
   padding-inline: 16px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
 }
 
 .modalDialog .modalBody button:not(.tableChoice, .calendarDay, .pinKey, .stepperBtn) {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
 }
 
 :is(.modalDialog, .mbsDialog, .pos-feedback, .v8MoreMenuDialog):modal,
@@ -1766,7 +2134,9 @@ thead th.tableColCenter .thPill {
 
 @media (max-width: 479px) {
   .modalDialog :is(.formFooter, .pickerActions) > :is(button, a.button) {
-    flex: 1 1 8rem;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 46px;
   }
 }
 
@@ -1801,16 +2171,16 @@ thead th.tableColCenter .thPill {
 }
 
 .modalDialog .modalHeaderRow .iconButton {
-  background: var(--color-critical-background);
+  background: transparent;
   border-color: transparent;
-  color: var(--color-critical-foreground);
-  border-radius: 50%;
+  color: var(--color-text-secondary);
+  border-radius: var(--tds-radius-md);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .modalDialog .modalHeaderRow .iconButton:hover:not(:disabled) {
-    filter: brightness(0.95);
-    color: var(--color-critical-foreground);
+    background: var(--color-background-hover);
+    color: var(--color-text-primary);
   }
 }
 
@@ -1818,14 +2188,14 @@ thead th.tableColCenter .thPill {
   display: grid;
   gap: 4px;
   border: 1px solid var(--color-border-control);
-  border-radius: 14px;
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--tds-elevation-02);
 }
 
 .actionMenuPanel button,
 .actionMenuPanel a {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-sm);
 }
 
 /* Standalone Receipt Screen Frame (thermal print CSS untouched under @media print) */

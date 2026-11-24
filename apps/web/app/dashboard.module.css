@@ -106,7 +106,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   border: 0;
   background: var(--primary);
   color: var(--primary-foreground);
@@ -120,7 +120,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-well);
   color: var(--color-obsidian);
@@ -229,8 +229,8 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--pill-pad-x);
-  border: 0;
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
   color: var(--color-text-primary);
   font-size: var(--text-small);
@@ -293,24 +293,24 @@
 }
 .dateControls button[aria-haspopup='dialog'] {
   max-width: 100%;
-  border-radius: var(--radius-pill) !important;
-  border: 0 !important;
+  border-radius: var(--tds-radius-md) !important;
+  border: 1px solid var(--color-border-subtle) !important;
   background: var(--color-background-surface) !important;
-  box-shadow: var(--shadow-card) !important;
+  box-shadow: none !important;
 }
 .periodMeta {
   display: inline-flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: 8px;
-  min-height: var(--touch-target);
-  height: var(--touch-target);
+  min-height: 40px;
+  height: 40px;
   max-width: 100%;
-  padding: 4px 16px;
-  border: 0;
-  border-radius: var(--radius-pill);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
@@ -343,8 +343,8 @@
   flex: none;
 }
 .toolbarActions :global(.topbarDownloadButton) {
-  min-height: var(--touch-target);
-  height: var(--touch-target);
+  min-height: 40px;
+  height: 40px;
   white-space: nowrap;
   flex: 0 0 auto;
 }
@@ -367,9 +367,9 @@
   height: var(--touch-target);
   padding: 4px 14px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--tds-elevation-00);
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
@@ -430,11 +430,11 @@
   gap: 10px;
   min-height: var(--touch-target);
   height: var(--touch-target);
-  padding: 6px 10px 6px 16px;
-  border: 0;
-  border-radius: var(--radius-pill);
+  padding: 6px 10px 6px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--tds-elevation-00);
   color: var(--color-text-primary);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
@@ -497,14 +497,14 @@
   align-items: stretch;
   background: var(--color-background-well);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   min-width: 0;
 }
 .segmented button {
   min-height: var(--touch-target);
   padding: 8px 14px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-sm);
   margin: 0;
   line-height: 1.25;
   box-shadow: none;
@@ -607,8 +607,8 @@
     overflow-y: auto;
     margin: 0;
     padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
-    border-radius: 22px 22px 0 0;
-    box-shadow: var(--shadow-float);
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--tds-elevation-03);
     z-index: 60;
     animation: sheet-rise var(--motion-fast) var(--ease-out);
   }
@@ -626,7 +626,7 @@
     min-height: 48px;
     padding: 12px 14px;
     font-size: 0.9375rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--tds-radius-md);
   }
 }
 .cards {
@@ -643,8 +643,8 @@
   justify-content: space-between;
 }
 .cardFooter > span {
-  border-radius: var(--radius-full);
-  padding: 4px 10px;
+  border-radius: 0;
+  padding: 0;
   font-size: var(--text-badge);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -652,9 +652,9 @@
 }
 .cardFooter .previous {
   color: var(--color-text-secondary);
-  background: var(--color-background-well);
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
 }
 .chartEmpty {
   padding: var(--space-5) 0 var(--space-3);
@@ -677,15 +677,15 @@
 }
 .positive {
   color: var(--green-text);
-  background: var(--green-soft);
+  background: transparent;
 }
 .negative {
   color: var(--coral-text);
-  background: var(--coral-soft);
+  background: transparent;
 }
 .neutral {
   color: var(--muted);
-  background: var(--color-background-subtle);
+  background: transparent;
 }
 .upText {
   color: var(--green-text);
@@ -763,10 +763,10 @@
 .operationsPanel {
   min-width: 0;
   background: var(--color-background-surface);
-  border: 0;
-  border-radius: 22px;
-  padding: 20px 22px;
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
 @media (forced-colors: active) {
   .chartPanel,
@@ -872,16 +872,22 @@
 .chartSummaryStrip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  gap: 0;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 .chartStatBox {
   display: grid;
   gap: 4px;
-  padding: 12px 14px;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
+  padding: 2px 16px 2px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+}
+.chartStatBox + .chartStatBox {
+  padding-left: 16px;
+  border-left: 1px solid var(--color-border-subtle);
 }
 .chartStatBox span {
   font-size: var(--text-badge);
@@ -960,11 +966,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
   color: var(--color-text-secondary);
   font-size: 0.75rem;
   font-weight: var(--weight-semibold);
@@ -1035,9 +1042,9 @@
 .productSearchInput {
   width: 100%;
   min-height: 38px;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill) !important;
-  border: 0 !important;
+  padding: 6px 12px;
+  border-radius: var(--tds-radius-md) !important;
+  border: 1px solid var(--color-border-subtle) !important;
   background: var(--color-background-subtle) !important;
   font-size: 0.8125rem;
 }
@@ -1140,7 +1147,8 @@
     minmax(110px, 0.9fr)
     72px;
   gap: 8px;
-  padding-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .activityTableHeader :global(.thPill):nth-child(5),
 .activityTableHeader :global(.thPill):nth-child(6) {
@@ -1198,17 +1206,17 @@
 .activityIcon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
-  background: var(--color-background-well);
-  color: var(--color-text-primary);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
 }
 .activityIcon svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: var(--icon-stroke);
@@ -1273,9 +1281,9 @@
   min-height: var(--touch-target);
   padding: 8px 16px;
   border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--tds-elevation-00);
   color: var(--primary-deep);
   text-decoration: none;
   flex: none;
@@ -1327,18 +1335,18 @@
   background: var(--color-warning-background);
 }
 .conditionSection {
-  padding: 14px 16px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  background: var(--color-background-surface);
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .conditionSection:last-child {
-  padding-bottom: 14px;
+  padding-bottom: 4px;
 }
 .conditionRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .conditionRow h3 {
@@ -1350,13 +1358,13 @@
   line-height: 1.4;
 }
 .conditionIcon {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  color: var(--primary-deep);
-  background: var(--primary-soft);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: var(--primary);
+  background: transparent;
   flex: none;
 }
 .conditionIcon svg {
@@ -1526,7 +1534,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .periodControls {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
   }
   .toolbarActions {
     flex: 0 0 auto;
@@ -1543,17 +1551,32 @@
 @media (max-width: 800px) {
 }
 @media (max-width: 520px) {
+  .toolbar {
+    gap: 8px;
+    padding: 2px 0;
+  }
   .periodControls {
+    display: contents;
+  }
+  .dateControls {
+    flex: 1 1 100%;
     width: 100%;
   }
-  .dateControls,
   .dateControls > div,
   .dateControls button[aria-haspopup='dialog'] {
     width: 100%;
   }
+  .periodMeta {
+    flex: 0 1 auto;
+    min-height: var(--touch-target);
+    height: var(--touch-target);
+    padding: 6px 14px;
+    font-size: 0.8125rem;
+  }
   .toolbarActions {
-    width: 100%;
-    margin-left: 0;
+    width: auto;
+    flex: 0 0 auto;
+    margin-left: auto;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
@@ -1603,15 +1626,6 @@
   .chartSummaryStrip {
     grid-template-columns: minmax(0, 1fr);
   }
-  .toolbar {
-    padding: 2px 0;
-  }
-  .periodMeta {
-    width: auto;
-    min-height: var(--touch-target);
-    height: auto;
-    padding: 10px 14px;
-  }
   .comparisonChip {
     padding-left: 0;
     border-left: 0;
@@ -1642,7 +1656,7 @@
 
 /* Chart empty state & activity rows */
 .chartEmpty button {
-  border-radius: var(--radius-pill);
+  border-radius: var(--tds-radius-md);
 }
 
 .activityRow {

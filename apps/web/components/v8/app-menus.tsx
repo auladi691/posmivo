@@ -20,6 +20,10 @@ import { useOverlayBack } from '@/lib/overlay-back';
 import { useOptionalI18n } from '@/lib/v8/i18n';
 import { resolveTransition, v8Transitions, v8Variants } from '@/lib/v8/motion';
 import { BrandLogo, OutletPicker } from '@/app/components';
+import {
+  MobileServiceIcon,
+  hasMobileServiceIcon,
+} from '@/app/mobile-home-icons';
 import { ThemeSwitcher } from './navigation';
 import { APPEARANCE_CUSTOMIZATION_ENABLED } from '@/app/brand-theme';
 
@@ -235,44 +239,56 @@ export function MobileMoreMenuSheet({
                 {group.label}
               </h3>
               <div className="moreMenuGrid">
-                {group.items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-current={item.active ? 'page' : undefined}
-                    onPointerDown={() => item.onPrefetch?.()}
-                    onFocus={() => item.onPrefetch?.()}
-                    onClick={() => {
-                      item.onSelect();
-                      onClose();
-                    }}
-                    className={cn(
-                      'v8-ghost-control flex moreMenuItem min-h-12 cursor-pointer items-center gap-2 rounded-full px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
-                      item.active
-                        ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)] ring-1 ring-[var(--primary-border)]'
-                        : 'bg-[var(--color-background-surface)] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-card)] active:scale-[0.98]',
-                    )}
-                  >
-                    <span
+                {group.items.map((item) => {
+                  const useIllustratedIcon = hasMobileServiceIcon(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={item.active ? 'page' : undefined}
+                      onPointerDown={() => item.onPrefetch?.()}
+                      onFocus={() => item.onPrefetch?.()}
+                      onClick={() => {
+                        item.onSelect();
+                        onClose();
+                      }}
                       className={cn(
-                        'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
+                        'v8-ghost-control flex moreMenuItem min-h-13 cursor-pointer items-center gap-2.5 rounded-[20px] px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
                         item.active
-                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-                          : 'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
+                          ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)] ring-1 ring-[var(--primary-border)]'
+                          : 'bg-[var(--color-background-surface)] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-card)] active:scale-[0.98]',
                       )}
-                      aria-hidden="true"
                     >
-                      {item.icon}
-                    </span>
-                    <span className="min-w-0 flex-1 leading-tight [overflow-wrap:anywhere]">{item.label}</span>
-                    {item.active && (
-                      <Check
-                        className="mr-1 size-3.5 shrink-0 text-[var(--primary-deep)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                ))}
+                      {useIllustratedIcon ? (
+                        <span
+                          className="moreMenuServiceIcon inline-flex shrink-0 items-center justify-center"
+                          aria-hidden="true"
+                        >
+                          <MobileServiceIcon id={item.id} size={38} variant="service" />
+                        </span>
+                      ) : (
+                        <span
+                          className={cn(
+                            'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
+                            item.active
+                              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                              : 'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
+                          )}
+                          aria-hidden="true"
+                        >
+                          {item.icon}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 leading-tight [overflow-wrap:anywhere]">{item.label}</span>
+                      {item.active && (
+                        <Check
+                          className="mr-1 size-3.5 shrink-0 text-[var(--primary-deep)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}

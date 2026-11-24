@@ -2,20 +2,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  BarChart3,
-  BookOpen,
-  Boxes,
   ChevronDown,
-  ClipboardList,
-  Clock,
-  Power,
-  Settings as SettingsIcon,
-  ShoppingBag,
-  Store,
-  Users,
+  ChevronRight,
+  Eye,
+  EyeOff,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { posmivoBrand } from '@pos/contracts';
+import { MobileServiceIcon } from './mobile-home-icons';
 import { useOptionalI18n } from '../lib/v8/i18n';
 import { Row, categoryTagBucket, rupiah } from './lib';
 import styles from './dashboard.module.css';
@@ -78,6 +73,24 @@ const formatRange = (rows: Row[], withYear = false) => {
     : `${shortDate(start, withYear)} – ${shortDate(end, withYear)}`;
 };
 
+const greetingForTimezone = (timezone: string) => {
+  try {
+    const hour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        hour: 'numeric',
+        hour12: false,
+        timeZone: timezone,
+      }).format(new Date()),
+    );
+    if (hour >= 4 && hour < 11) return 'Selamat pagi,';
+    if (hour >= 11 && hour < 15) return 'Selamat siang,';
+    if (hour >= 15 && hour < 18) return 'Selamat sore,';
+    return 'Selamat malam,';
+  } catch {
+    return 'Selamat beraktivitas,';
+  }
+};
+
 export function DashboardAnalytics({
   trend = [],
   products = [],
@@ -102,8 +115,11 @@ export function DashboardAnalytics({
   onOpenOutletPicker,
   onOpenConnectionInfo,
   onOpenShiftAction,
+  walletActions,
   quickActions = [],
+  onExportCsv,
   onNavigateTab,
+  onOpenAllMenus,
   notificationTrigger,
 }: {
   trend?: Row[];
@@ -129,13 +145,17 @@ export function DashboardAnalytics({
   onOpenOutletPicker?: () => void;
   onOpenConnectionInfo?: () => void;
   onOpenShiftAction?: () => void;
+  walletActions?: { id: string; label: string }[];
   quickActions?: { id: string; label: string }[];
+  onExportCsv?: () => void;
   onNavigateTab?: (tab: string) => void;
+  onOpenAllMenus?: () => void;
   notificationTrigger?: ReactNode;
 }) {
   const isPhone = useIsPhoneViewport();
   const [metric, setMetric] = useState('revenue');
   const [metricMenuOpen, setMetricMenuOpen] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const metricMenuRef = useRef<HTMLDivElement>(null);
@@ -219,26 +239,18 @@ export function DashboardAnalytics({
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
   const hasEditorialContext = Boolean(outletName || userName || onOpenCashier);
-  const quickIcon = (id: string) => {
-    switch (id) {
-      case 'cashier':
-        return <ShoppingBag size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'orders':
-        return <ClipboardList size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'shifts':
-        return <Clock size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'catalog':
-        return <BookOpen size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'inventory':
-        return <Boxes size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'reports':
-        return <BarChart3 size={18} strokeWidth={2} aria-hidden="true" />;
-      case 'team':
-        return <Users size={18} strokeWidth={2} aria-hidden="true" />;
-      default:
-        return <SettingsIcon size={18} strokeWidth={2} aria-hidden="true" />;
-    }
-  };
+  const walletQuickActions = (
+    walletActions && walletActions.length > 0
+      ? walletActions
+      : quickActions.filter((qa) =>
+          ['cashier', 'orders', 'shifts', 'inventory'].includes(qa.id),
+        )
+  ).slice(0, 4);
+  const mobilePeriodOptions = [
+    [1, 'Hari ini', 'Hari ini'],
+    [7, '7 hr', '7 hari terakhir'],
+    [30, '30 hr', '30 hari terakhir'],
+  ] as const;
   return (
     <div className={styles.analytics}>
       {hasEditorialContext && isPhone && (
@@ -246,29 +258,19 @@ export function DashboardAnalytics({
           <MobileTopBarPortal active>
             <MobileTopAppBar
               variant="home"
+              sticky={false}
               leading={
-                onOpenOutletPicker && multiOutlet ? (
-                  <button
-                    type="button"
-                    className="mtaOutletPill"
-                    onClick={onOpenOutletPicker}
-                    aria-label={`Outlet aktif: ${outletName || 'posmivo'}. Ketuk untuk ganti outlet`}
-                  >
-                    <Store size={15} strokeWidth={2.2} aria-hidden="true" />
-                    <span>{outletName || 'posmivo'}</span>
-                    <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="mtaOutletPill"
-                    onClick={onOpenConnectionInfo}
-                    aria-label={`Outlet aktif: ${outletName || 'posmivo'}`}
-                  >
-                    <Store size={15} strokeWidth={2.2} aria-hidden="true" />
-                    <span>{outletName || 'posmivo'}</span>
-                  </button>
-                )
+                <div className="mtaAppBrand" aria-label={posmivoBrand.name}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/posmivo-symbol-color.svg?v=zenith3"
+                    alt=""
+                    width={26}
+                    height={26}
+                    aria-hidden="true"
+                  />
+                  <span>{posmivoBrand.name}</span>
+                </div>
               }
               trailing={
                 <>
@@ -295,23 +297,6 @@ export function DashboardAnalytics({
                     />
                   )}
                   {notificationTrigger}
-                  {(onOpenShiftAction || onOpenShifts) && (
-                    <MobileTopAppBarAction
-                      icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
-                      label={
-                        typeof openShiftsCount === 'number' && openShiftsCount > 0
-                          ? `${openShiftsCount} ${tx('shell.heroShiftActiveLabel', 'shift aktif')}. ${tx('shell.heroShiftActiveBody', 'Ketuk untuk kelola')}`
-                          : 'Buka shift kasir'
-                      }
-                      tone="glass"
-                      statusDot={
-                        typeof openShiftsCount === 'number' && openShiftsCount > 0
-                          ? 'online'
-                          : undefined
-                      }
-                      onClick={onOpenShiftAction ?? onOpenShifts}
-                    />
-                  )}
                 </>
               }
             >
@@ -319,129 +304,355 @@ export function DashboardAnalytics({
             </MobileTopAppBar>
           </MobileTopBarPortal>
           <section
-            className="mobileHomeShellHero"
+            className="mobileZenithHero"
             aria-label="Sorotan operasional hari ini"
           >
-            <div className="mobileHomeGreeting">
-              <h2>Halo, {userName || 'Tim Kedai'}</h2>
-              <p>
-                {lowStockCount && lowStockCount > 0
-                  ? `${lowStockCount} ${tx('shell.heroLowStockLabel', 'bahan menipis')} ${tx('shell.heroLowStockBody', 'perlu dipantau hari ini.')}`
-                  : 'Semua jalur transaksi dan stok siap beroperasi.'}
-              </p>
-            </div>
-            <div className="mobileHomeSummaryGlass">
-              <div className="mobileHomeSummaryCell">
-                <span>Omzet periode</span>
-                <strong>{rupiah(totalRevenue)}</strong>
-              </div>
-              <div className="mobileHomeSummaryCell">
-                <span>Laba kotor · {number(totalOrders)} tagihan</span>
-                <strong>{rupiah(totalProfit)}</strong>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/mobile-home-hero.png"
+              alt=""
+              width={1376}
+              height={768}
+              className="mobileZenithHeroArt"
+              aria-hidden="true"
+            />
+            <div className="mobileZenithHeroScrim" aria-hidden="true" />
+            <div className="mobileZenithHeroBar">
+              <div className="mobileZenithHeroCopy">
+                <span className="mobileZenithGreetingSub">
+                  {greetingForTimezone(timezone)}
+                </span>
+                <h2>{userName || 'Tim Kedai'}</h2>
+                <p className="mobileZenithFriendlyNote">
+                  <span
+                    className={`mobileZenithFriendlyDot ${typeof openShiftsCount === 'number' && openShiftsCount > 0 ? 'isActive' : 'isIdle'}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {typeof openShiftsCount === 'number' && openShiftsCount > 0
+                      ? `${outletName || 'Kedai'} siap melayani`
+                      : `Yuk, buka shift ${outletName || 'kedai'}`}
+                  </span>
+                </p>
               </div>
             </div>
           </section>
-          {quickActions.length > 0 && onNavigateTab && (
-            <nav className="mobileQuickGrid" aria-label="Akses cepat operasional">
-              {quickActions.map((qa) => (
-                <button
-                  key={qa.id}
-                  type="button"
-                  className="mobileQuickTile"
-                  onClick={() => onNavigateTab(qa.id)}
+          <section
+            className="mobileZenithWalletCard"
+            aria-label="Ringkasan omzet dan akses cepat"
+          >
+            <div className="mobileZenithBalanceBox">
+              <div className="mobileZenithBalanceHead">
+                <span className="mobileZenithBalanceLabel">Omzet</span>
+                <div
+                  className="mobileZenithPeriodPills"
+                  role="group"
+                  aria-label="Pilih periode ringkasan"
                 >
-                  <span className="mobileQuickTileIcon">{quickIcon(qa.id)}</span>
-                  <span>{qa.label}</span>
+                  {mobilePeriodOptions.map(([value, shortLabel, fullLabel]) => {
+                    const isSelected = !customRange && days === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`mobileZenithPeriodBtn ${isSelected ? 'isActive' : ''}`}
+                        aria-label={fullLabel}
+                        aria-pressed={isSelected}
+                        onClick={() => onPeriodChange(value)}
+                      >
+                        {shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="mobileZenithBalanceBody">
+                <div className="mobileZenithBalanceInfo">
+                  <strong className="mobileZenithBalanceAmount">
+                    {hideBalance ? 'Rp ••••••' : rupiah(totalRevenue)}
+                  </strong>
+                  <small className="mobileZenithBalanceSub">
+                    {hideBalance
+                      ? 'Nominal disembunyikan'
+                      : `Laba ${rupiah(totalProfit)} · ${number(totalOrders)} tagihan`}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="mobileZenithEyeBtn"
+                  aria-label={
+                    hideBalance ? 'Tampilkan nominal omzet' : 'Sembunyikan nominal omzet'
+                  }
+                  aria-pressed={hideBalance}
+                  onClick={() => setHideBalance((prev) => !prev)}
+                >
+                  {hideBalance ? (
+                    <EyeOff size={18} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Eye size={18} strokeWidth={2} aria-hidden="true" />
+                  )}
                 </button>
-              ))}
+              </div>
+            </div>
+            {walletQuickActions.length > 0 && (onNavigateTab || onExportCsv) && (
+              <div className="mobileZenithQuickBlock">
+                <span className="mobileZenithQuickHeading">Akses cepat</span>
+                <div className="mobileZenithQuickRow">
+                  {walletQuickActions.map((qa) => {
+                    const showShiftActive =
+                      qa.id === 'shifts' &&
+                      typeof openShiftsCount === 'number' &&
+                      openShiftsCount > 0;
+                    return (
+                      <button
+                        key={qa.id}
+                        type="button"
+                        data-quick-action={qa.id}
+                        className="mobileZenithQuickBtn"
+                        onClick={() =>
+                          qa.id === 'export_csv'
+                            ? onExportCsv?.()
+                            : onNavigateTab?.(qa.id)
+                        }
+                      >
+                        <span className="mobileZenithIconWrap">
+                          <MobileServiceIcon id={qa.id} size={46} variant="quick" />
+                          {showShiftActive && (
+                            <span
+                              className="mobileZenithIconDot isOk"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                        <span>{qa.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+          {quickActions.length > 0 && onNavigateTab && (
+            <nav
+              className="mobileZenithMenuCard"
+              aria-label="Semua layanan operasional"
+            >
+              <div className="mobileZenithMenuGrid">
+                {quickActions.map((qa) => {
+                  const showStockCount =
+                    qa.id === 'inventory' &&
+                    typeof lowStockCount === 'number' &&
+                    lowStockCount > 0;
+                  return (
+                    <button
+                      key={qa.id}
+                      type="button"
+                      data-action={qa.id}
+                      className="mobileZenithMenuTile"
+                      onClick={() =>
+                        qa.id === 'all_menus'
+                          ? onOpenAllMenus?.()
+                          : qa.id === 'device'
+                            ? onOpenConnectionInfo?.()
+                            : qa.id === 'outlet'
+                              ? (onOpenOutletPicker ?? onOpenConnectionInfo)?.()
+                              : onNavigateTab(qa.id)
+                      }
+                    >
+                      <span className="mobileZenithIconWrap">
+                        <MobileServiceIcon id={qa.id} size={50} variant="service" />
+                        {showStockCount && (
+                          <span
+                            className="mobileZenithIconBadge"
+                            aria-hidden="true"
+                          >
+                            {lowStockCount > 99 ? '99+' : lowStockCount}
+                          </span>
+                        )}
+                      </span>
+                      <span>{qa.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </nav>
           )}
-        </>
-      )}
-      <div className={styles.toolbar}>
-        <div className={styles.periodControls}>
-          <div className={styles.dateControls}>
-            <DateRangePicker
-              singleTrigger
-              presets={presetOptions.map(([value, label]) => {
-                const presetRange = recentRangeForDays(value);
-                return {
-                  label,
-                  selected: customRange
-                    ? customRange.from === presetRange.from &&
-                      customRange.to === presetRange.to
-                    : days === value,
-                  onSelect: () => onPeriodChange(value),
-                };
-              })}
-              from={activeRangeFrom}
-              to={activeRangeTo}
-              maxDate={today}
-              maxSpanDays={90}
-              label="Rentang tanggal"
-              onApply={(range) => onCustomRangeChange(range.from, range.to)}
-            />
-          </div>
-          {current.length > 0 && previous.length > 0 && (
-            <div className={styles.periodMeta} aria-live="polite">
-              <span className={styles.comparisonChip}>
-                <span className={styles.comparisonBadge}>vs</span>
-                <span>{formatRange(previous, showYear)}</span>
+          {lowStockCount && lowStockCount > 0 ? (
+            <button
+              type="button"
+              className="mobileZenithStatusCard"
+              onClick={() => onNavigateTab?.('inventory')}
+            >
+              <MobileServiceIcon id="alert_stock" size={44} />
+              <span className="mobileZenithStatusCopy">
+                <strong>
+                  {lowStockCount} {tx('shell.heroLowStockLabel', 'bahan menipis')}
+                </strong>
+                <span className="mobileZenithStatusPill isWarn">
+                  Pantau &amp; isi ulang stok
+                </span>
+              </span>
+              <ChevronRight
+                size={18}
+                strokeWidth={2.2}
+                className="mobileZenithStatusChevron"
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <div className="mobileZenithStatusCard isStatic">
+              <MobileServiceIcon id="ok_stock" size={44} />
+              <span className="mobileZenithStatusCopy">
+                <strong>Operasional siap</strong>
+                <span className="mobileZenithStatusPill isOk">
+                  Semua bahan baku dalam kondisi aman
+                </span>
               </span>
             </div>
           )}
-        </div>
-        {action && <div className={styles.toolbarActions}>{action}</div>}
-      </div>
-
-      <div className={styles.cards}>
-        {metrics.map((card) => {
-          const now = amount(current, card.key),
-            prior = amount(previous, card.key),
-            change = now - prior;
-          const toneClass =
-            prior <= 0
-              ? styles.neutral
-              : change < 0
-                ? styles.negative
-                : change > 0
-                  ? styles.positive
-                  : styles.neutral;
-          const deltaText =
-            prior <= 0
-              ? 'Belum terukur'
-              : `${change > 0 ? '+ ' : change < 0 ? '− ' : ''}${fullValue(card.key, Math.abs(change))}`;
-          const percentText =
-            prior > 0
-              ? `${Math.abs((change / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% ${change > 0 ? '↑' : change < 0 ? '↓' : ''}`
-              : `dari ${fullValue(card.key, prior)}`;
-          return (
-            <SummaryCard
-              key={card.key}
-              className={styles.kpiCard}
-              title={card.label}
-              icon={card.key}
-              value={number(now)}
-              unit={card.key === 'orders' ? 'Tagihan' : 'IDR'}
-            >
-              <div className={styles.cardFooter}>
-                <span className={toneClass}>{deltaText}</span>
-                <span className={prior > 0 ? toneClass : styles.previous}>
-                  {percentText}
-                </span>
-                <span className="srOnly">
-                  {prior > 0
-                    ? `, dibanding periode lalu: ${fullValue(card.key, prior)}`
-                    : ', persentase tidak tersedia karena nilai pembanding nol atau negatif'}
+          <div className="mobileHomeSectionHead">
+            <h3>Performa {customRange ? 'periode' : `${days} hari`}</h3>
+            {onNavigateTab && (
+              <button
+                type="button"
+                className="mobileHomeSectionLink"
+                onClick={() => onNavigateTab('reports')}
+              >
+                <span>Lihat laporan</span>
+                <ChevronRight size={14} strokeWidth={2.3} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {!isPhone && (
+        <div className={styles.toolbar}>
+          <div className={styles.periodControls}>
+            <div className={styles.dateControls}>
+              <DateRangePicker
+                singleTrigger
+                presets={presetOptions.map(([value, label]) => {
+                  const presetRange = recentRangeForDays(value);
+                  return {
+                    label,
+                    selected: customRange
+                      ? customRange.from === presetRange.from &&
+                        customRange.to === presetRange.to
+                      : days === value,
+                    onSelect: () => onPeriodChange(value),
+                  };
+                })}
+                from={activeRangeFrom}
+                to={activeRangeTo}
+                maxDate={today}
+                maxSpanDays={90}
+                label="Rentang tanggal"
+                onApply={(range) => onCustomRangeChange(range.from, range.to)}
+              />
+            </div>
+            {current.length > 0 && previous.length > 0 && (
+              <div className={styles.periodMeta} aria-live="polite">
+                <span className={styles.comparisonChip}>
+                  <span className={styles.comparisonBadge}>vs</span>
+                  <span>{formatRange(previous, showYear)}</span>
                 </span>
               </div>
-            </SummaryCard>
-          );
-        })}
-      </div>
+            )}
+          </div>
+          {action && <div className={styles.toolbarActions}>{action}</div>}
+        </div>
+      )}
 
-      <div className={styles.contentGrid}>
-        <div className={styles.mainColumn}>
+      {isPhone ? (
+        <div className="mobileHomeKpiGrid" aria-label="Ringkasan performa periode">
+          {metrics.map((card) => {
+            const now = amount(current, card.key),
+              prior = amount(previous, card.key),
+              change = now - prior;
+            const tone =
+              prior <= 0
+                ? 'isNeutral'
+                : change > 0
+                  ? 'isPositive'
+                  : change < 0
+                    ? 'isNegative'
+                    : 'isNeutral';
+            const compactCaption =
+              prior > 0
+                ? `${change > 0 ? '↑' : change < 0 ? '↓' : ''} ${Math.abs((change / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% vs periode lalu`
+                : 'Belum ada pembanding';
+            const formattedVal =
+              card.key === 'orders' ? number(now) : rupiah(now);
+            return (
+              <article key={card.key} className="mobileHomeKpiCard">
+                <span className="mobileHomeKpiLabel">{card.label}</span>
+                <div className="mobileHomeKpiValueRow">
+                  <strong className="mobileHomeKpiValue">{formattedVal}</strong>
+                  {card.key === 'orders' && (
+                    <span className="mobileHomeKpiUnit">tagihan</span>
+                  )}
+                </div>
+                <span className={`mobileHomeKpiDelta ${tone}`}>
+                  {compactCaption}
+                </span>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={styles.cards}>
+          {metrics.map((card) => {
+            const now = amount(current, card.key),
+              prior = amount(previous, card.key),
+              change = now - prior;
+            const toneClass =
+              prior <= 0
+                ? styles.neutral
+                : change < 0
+                  ? styles.negative
+                  : change > 0
+                    ? styles.positive
+                    : styles.neutral;
+            const deltaText =
+              prior <= 0
+                ? 'Belum terukur'
+                : `${change > 0 ? '+ ' : change < 0 ? '− ' : ''}${fullValue(card.key, Math.abs(change))}`;
+            const percentText =
+              prior > 0
+                ? `${Math.abs((change / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% ${change > 0 ? '↑' : change < 0 ? '↓' : ''}`
+                : `dari ${fullValue(card.key, prior)}`;
+            return (
+              <SummaryCard
+                key={card.key}
+                className={styles.kpiCard}
+                title={card.label}
+                icon={card.key}
+                value={number(now)}
+                unit={card.key === 'orders' ? 'Tagihan' : 'IDR'}
+              >
+                <div className={styles.cardFooter}>
+                  <span className={toneClass}>{deltaText}</span>
+                  <span className={prior > 0 ? toneClass : styles.previous}>
+                    {percentText}
+                  </span>
+                  <span className="srOnly">
+                    {prior > 0
+                      ? `, dibanding periode lalu: ${fullValue(card.key, prior)}`
+                      : ', persentase tidak tersedia karena nilai pembanding nol atau negatif'}
+                  </span>
+                </div>
+              </SummaryCard>
+            );
+          })}
+        </div>
+      )}
+
+      <div
+        className={styles.contentGrid}
+        data-mobile-curated={isPhone ? 'true' : undefined}
+      >
+        {!isPhone && (
+          <div className={styles.mainColumn}>
               <section className={styles.chartPanel}>
                 <svg
                   width="0"
@@ -761,11 +972,14 @@ export function DashboardAnalytics({
                   </div>
                 </details>
               </section>
-        </div>
+          </div>
+        )}
 
-        <div className={styles.sideBentoColumn}>
-          <div className={styles.operationsSlot}>{operations}</div>
-        </div>
+        {!isPhone && (
+          <div className={styles.sideBentoColumn}>
+            <div className={styles.operationsSlot}>{operations}</div>
+          </div>
+        )}
         <section className={styles.productsPanel}>
           <div className={styles.panelTitle}>
             <div className={styles.panelHeading}>

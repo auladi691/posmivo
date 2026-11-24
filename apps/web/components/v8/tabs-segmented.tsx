@@ -9,6 +9,7 @@ export interface TabOption<T extends string = string> {
   value: T;
   label: string;
   badge?: string | number;
+  badgeTone?: 'default' | 'critical' | 'success';
   icon?: ReactNode;
   disabled?: boolean;
 }
@@ -68,13 +69,22 @@ export function SegmentedTabs<T extends string = string>({
       className={cn(
         'v8-hscroll max-w-full',
         variant === 'segmented'
-          ? 'gap-1 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1'
-          : 'gap-2 border-b border-[var(--color-border-subtle)] bg-transparent pb-0',
+          ? 'gap-1 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1'
+          : 'gap-1 border-b border-[var(--color-border-subtle)] bg-transparent pb-0',
         className,
       )}
     >
       {options.map((opt) => {
         const active = opt.value === value;
+        const badgeClass =
+          opt.badgeTone === 'critical'
+            ? 'bg-[var(--tds-r500)] text-[var(--tds-n0)]'
+            : opt.badgeTone === 'success'
+              ? 'bg-[var(--tds-g500)] text-[var(--tds-n0)]'
+              : active && variant === 'segmented'
+                ? 'bg-[var(--tds-b100)] text-[var(--primary)]'
+                : 'bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]';
+
         return (
           <button
             key={opt.value}
@@ -86,15 +96,15 @@ export function SegmentedTabs<T extends string = string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'v8-ghost-control relative inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3.5 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
+              'v8-ghost-control relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3.5 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
               variant === 'segmented'
-                ? 'rounded-full'
-                : 'rounded-t-[var(--radius-sm)] pb-2.5',
+                ? 'min-h-10 rounded-[var(--tds-radius-sm)]'
+                : 'min-h-[48px] rounded-t-[var(--tds-radius-xs)] pb-2.5',
               active
                 ? variant === 'segmented'
-                  ? 'font-semibold text-[var(--primary-foreground)]'
-                  : 'font-semibold text-[var(--color-text-primary)]'
-                : 'font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
+                  ? 'font-bold text-[var(--primary-foreground)]'
+                  : 'font-bold text-[var(--primary)]'
+                : 'font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
             )}
           >
             {active && variant === 'segmented' && (
@@ -104,7 +114,7 @@ export function SegmentedTabs<T extends string = string>({
                   v8Transitions.tabIndicator,
                   reducedMotion,
                 )}
-                className="absolute inset-0 rounded-full bg-[var(--primary)]"
+                className="absolute inset-0 rounded-[var(--tds-radius-sm)] bg-[var(--primary)]"
                 aria-hidden="true"
               />
             )}
@@ -115,7 +125,7 @@ export function SegmentedTabs<T extends string = string>({
                   v8Transitions.tabIndicator,
                   reducedMotion,
                 )}
-                className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-[var(--primary)]"
+                className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-[var(--tds-b400)]"
                 aria-hidden="true"
               />
             )}
@@ -125,10 +135,8 @@ export function SegmentedTabs<T extends string = string>({
               {opt.badge !== undefined && (
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0.5 text-xs font-semibold v8-tabular',
-                    active
-                      ? 'bg-[var(--primary-soft)] text-[var(--surface-tint-foreground)]'
-                      : 'bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]',
+                    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] leading-none font-bold v8-tabular',
+                    badgeClass,
                   )}
                 >
                   {opt.badge}

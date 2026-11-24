@@ -150,12 +150,6 @@ export default async function RootLayout({
         {/* Dynamic Type / OS text scaling (Apple HIG): seluruh tipografi
             berbasis rem sehingga aman diskalakan mengikuti preferensi OS. */}
         <meta name="text-scale" content="scale" />
-        {/* Polyfill sementara khusus audit di host preview non-HTTPS; dikembalikan setelah audit. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "if(!crypto.randomUUID)crypto.randomUUID=function(){var b=crypto.getRandomValues(new Uint16Array(8));b[3]=(b[3]&4095)|16384;b[4]=(b[4]&16383)|32768;var h=Array.from(b,function(v){return v.toString(16).padStart(4,'0')}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)};",
-          }}
-        />
         {APPEARANCE_CUSTOMIZATION_ENABLED && (
           <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
         )}
