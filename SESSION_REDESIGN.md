@@ -43,10 +43,14 @@ Diperbarui **25 November 2026**. Dokumen ini menyimpan status lengkap sesi lokal
 
 ---
 
-## 4. Infrastruktur Live & Langkah Lanjutan
+## 4. Infrastruktur Live & Status Produksi (Freestyle)
 
-- **Server Produksi (Freestyle)**: `posmivo-vm` (`https://posmivo.style.dev/`), unit `posmivo-web.service` & `posmivo-api.service` dengan PostgreSQL + API pada loopback.
-- **Konfigurasi lokal**: Kredensial Freestyle ada di `~/.freestyle/config.json` (jangan pernah dibaca/dicetak ke laporan atau Git). Jika CLI Freestyle (`npx freestyle-sandboxes` / script deploy) belum aktif di mesin lokal saat push Git, jalankan pembaruan kandidat build di `posmivo-vm` dari commit terbaru di `origin/main` sambil menjaga direktori rilis sebelumnya untuk rollback cepat.
+- **Live aktif sekarang**: `https://posmivo.style.dev/` (`posmivo-vm`) menjalankan rilis **`153a133`** dari `/home/ubuntu/releases/posmivo-live-153a133/apps/web/.next-release-153a133/standalone/apps/web` pada unit `posmivo-web.service` (`NEXT_DIST_DIR=.next-release-153a133`).
+- **Verifikasi live (25 November 2026)**:
+  - `https://posmivo.style.dev/`, `/icon.svg` (simbol Zenith `512×512`), `/offline`, `/api/offline-shell` (`46` aset statis), dan `/images/posmivo-symbol-color.svg` seluruhnya **HTTP 200**.
+  - Smoke check BrowserOS neo read-only di `https://posmivo.style.dev/`: `hasNextError: false`, `overflowX: false`, `--primary: #0064d2`.
+  - `posmivo-api.service` dan PostgreSQL tidak disentuh/restart (`active`).
+- **Rollback cepat**: Rilis sebelumnya `/home/ubuntu/releases/posmivo-live-085da44` tetap utuh dan backup unit tersimpan di `/home/ubuntu/releases/.posmivo-web-rollbacks/posmivo-web.service.before-153a133`.
 - **Tugas Opsional Berikutnya (untuk agen lanjut)**:
   1. Verifikasi live pada perangkat fisik Android APK (muat ulang WebView) & uji cetak printer thermal.
   2. Audit tambahan pada halaman `Persediaan` (`Stok`), `Shift & kas`, `Tim & akses`, dan `Kasir` split-view pada `834×1194` & `1024×768` bila diperlukan penyesuaian lanjutan.
