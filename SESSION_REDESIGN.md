@@ -10,7 +10,7 @@ Diperbarui **25 November 2026**. Dokumen ini menyimpan status lengkap sesi lokal
 - **Web dev lokal**: `NEXT_DIST_DIR=.next-dev pnpm --filter @pos/web dev --port 3000` (API di `http://127.0.0.1:4000/`).
 - **Showcase Design System**: `http://localhost:3000/dev/design-system` (mencakup 8 kategori komponen Passport × Zenith & 12 component states).
 - **File lokal yang sengaja TIDAK masuk Git**: `tiket.com.apks` (referensi APK pihak ketiga), `apps/web/public/images/illustrations.zip`, `.playwright-mcp/`, `AUDIT_REPORT.md`, `screenshots/` (tangkapan layar audit lokal).
-- **Aturan inti**: Baca [AGENTS.md](AGENTS.md), [apps/web/AGENTS.md](apps/web/AGENTS.md), [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan seluruh folder [design-system/](design-system/) sebelum mengubah UI.
+- **Aturan inti**: Baca [AGENTS.md](AGENTS.md), [apps/web/AGENTS.md](apps/web/AGENTS.md), [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), seluruh folder [design-system/](design-system/), serta referensi visual di [design-references/](design-references/README.md) (`design-references/zenith/` & `design-references/responsive-layout/`) sebelum mengubah UI.
 - **Proteksi sistem**: Pertahankan seluruh fitur, route, izin, kalkulasi, API/database, auth, pembayaran, printer, bridge Android, offline behavior, state transaksi, dan **pembekuan foto produk Kasir** (`apps/web/public/images/products/`, `menu-book/`, `product-image.tsx`).
 
 ---
