@@ -12,7 +12,7 @@ import {
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { BrandSplash } from './splash';
 import './globals.css';
-import { Inter, Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { V8RootProviders } from '@/components/v8/providers';
 import {
@@ -27,25 +27,11 @@ import {
   type Locale,
 } from '@/lib/v8/i18n';
 
-const jakarta = Plus_Jakarta_Sans({
+const geist = Geist({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-jakarta',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: 'italic',
-  variable: '--font-instrument-serif',
+  weight: ['300', '400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-geist',
   display: 'swap',
 });
 
@@ -62,7 +48,7 @@ export const metadata: Metadata = {
     'posmivo: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
   icons: {
     icon: '/icon.svg',
-    apple: '/icon.svg',
+    apple: '/images/brand/posmivo-apple-touch-180.png',
   },
 };
 
@@ -140,9 +126,7 @@ export default async function RootLayout({
       className={cn(
         'font-sans antialiased',
         htmlThemeClass,
-        inter.variable,
-        jakarta.variable,
-        instrumentSerif.variable,
+        geist.variable,
       )}
     >
       <head>

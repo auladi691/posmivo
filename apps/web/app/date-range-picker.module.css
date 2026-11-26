@@ -436,3 +436,197 @@
   border-radius: var(--tds-radius-md);
   white-space: normal;
 }
+
+/* ===== Velodrome: pill trigger, soft floating calendar, black range ends ===== */
+.triggerPill {
+  gap: 10px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 6px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111);
+}
+
+.triggerIconCircle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--vd-surface, #fff);
+  color: var(--vd-ink, #111);
+}
+
+.triggerOpen,
+.triggerPill[aria-expanded='true'] {
+  border: 0;
+  background: var(--vd-ink, #111);
+  color: #fff;
+}
+
+.triggerOpen .triggerIconCircle,
+.triggerPill[aria-expanded='true'] .triggerIconCircle {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .triggerPill:hover:not(:disabled) {
+    border: 0;
+    background: var(--vd-track, #e6e7ea);
+  }
+  .triggerOpen:hover:not(:disabled),
+  .triggerPill[aria-expanded='true']:hover:not(:disabled) {
+    background: var(--vd-ink, #111);
+  }
+}
+
+.calendarCard,
+.periodPopover {
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 24px 56px -20px rgb(17 17 17 / 32%), 0 0 0 1px rgb(17 17 17 / 5%);
+}
+
+.calendarCard {
+  gap: 12px;
+  padding: 16px;
+}
+
+.periodPopover {
+  animation: vd-pop 160ms cubic-bezier(0.2, 0, 0, 1);
+  transform-origin: top right;
+}
+
+@keyframes vd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periodPopover {
+    animation: none;
+  }
+}
+
+.pickerPresets {
+  margin: 16px 16px 0;
+  padding: 4px;
+  background: var(--vd-subtle, #f5f5f7);
+}
+
+.pickerPresets button {
+  min-height: 36px;
+  border: 0;
+  color: var(--vd-ink-2, #55585f);
+  font-size: 0.8125rem;
+}
+
+.pickerPresets button[aria-pressed='true'] {
+  border: 0;
+  background: var(--vd-ink, #111);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pickerPresets button:hover:not([aria-pressed='true']) {
+    background: var(--vd-surface, #fff);
+    color: var(--vd-ink, #111);
+  }
+}
+
+.monthTitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--vd-ink, #111);
+}
+
+.navBtn {
+  border: 0;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navBtn:hover:not(:disabled) {
+    background: var(--vd-track, #e6e7ea);
+  }
+}
+
+.weekdays {
+  color: var(--vd-ink-3, #6b6e75);
+  font-size: 0.6875rem;
+}
+
+.dayBtn {
+  color: var(--vd-ink, #111);
+  font-size: 0.8125rem;
+}
+
+.dayBtn:disabled {
+  color: #b8bac0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dayBtn:hover:not(:disabled):not(.edgeDay) {
+    background: var(--vd-subtle, #f5f5f7);
+  }
+}
+
+.dayBtn.inRange,
+.dayBtn.rangeStart,
+.dayBtn.rangeEnd {
+  background: var(--lime-100, #eef5d6);
+  color: var(--vd-ink, #111);
+}
+
+.dayBtn.edgeDay > span {
+  background: var(--vd-ink, #111);
+  color: #fff;
+}
+
+.dayBtn.today:not(.edgeDay) > span {
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--violet-500, #7a5cd6);
+  color: var(--vd-ink, #111);
+}
+
+.calSummary {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--vd-subtle, #f5f5f7);
+}
+
+.selectionPreview {
+  color: var(--vd-ink, #111);
+  font-weight: 600;
+}
+
+.calHint {
+  color: var(--vd-ink-3, #6b6e75);
+}
+
+.calFooter button {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Range band rounds off at week edges */
+.daysGrid > .dayBtn.inRange:nth-child(7n + 1),
+.daysGrid > .dayBtn.rangeEnd:nth-child(7n + 1) {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.daysGrid > .dayBtn.inRange:nth-child(7n),
+.daysGrid > .dayBtn.rangeStart:nth-child(7n) {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}

@@ -1,5 +1,10 @@
 'use client';
 import { DataTransfer } from './data-transfer';
+import {
+  KpiSummaryCard,
+  SegmentedTabs,
+  V8Button,
+} from '../components/v8';
 import { useOptionalI18n } from '../lib/v8/i18n';
 import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
@@ -30,11 +35,11 @@ import {
 } from './inventory-fields';
 import {
   CurrencyField,
-  Empty,
   ExpandableSearch,
   Field,
   Modal,
 } from './components';
+import { V8EmptyBlock as Empty } from '../components/v8/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
 
 const areas = preparationAreas.filter((a) => a.value !== 'unassigned');
@@ -228,27 +233,16 @@ export function Inventory() {
             }
             secondaryContent={
               <div className="mtaSecondaryStack">
-                <div
-                  className="tabs statusFilter inventoryTabs mtaSubTabs"
-                  role="group"
-                  aria-label="Tampilan persediaan"
-                >
-                  <button
-                    type="button"
-                    aria-pressed
-                    className="selected"
-                    onClick={() => setView('stock')}
-                  >
-                    Stok bahan
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={false}
-                    onClick={() => setView('history')}
-                  >
-                    Riwayat bahan baku
-                  </button>
-                </div>
+                <SegmentedTabs
+                  variant="outline"
+                  ariaLabel="Tampilan persediaan"
+                  value={view}
+                  onChange={setView}
+                  options={[
+                    { value: 'stock', label: 'Stok bahan' },
+                    { value: 'history', label: 'Riwayat bahan baku' },
+                  ]}
+                />
                 <div className="mtaSecondaryToolRow">
                   <button
                     type="button"
@@ -305,25 +299,16 @@ export function Inventory() {
         </MobileTopBarPortal>
       )}
       <div className="pageToolbarRow desktopTabletToolbarRow">
-        <div
-          className="tabs statusFilter inventoryTabs"
-          aria-label="Tampilan persediaan"
-        >
-          <button
-            aria-pressed={view === 'stock'}
-            className={view === 'stock' ? 'selected' : ''}
-            onClick={() => setView('stock')}
-          >
-            Stok bahan
-          </button>
-          <button
-            aria-pressed={view === 'history'}
-            className={view === 'history' ? 'selected' : ''}
-            onClick={() => setView('history')}
-          >
-            Riwayat bahan baku
-          </button>
-        </div>
+        <SegmentedTabs
+          variant="outline"
+          ariaLabel="Tampilan persediaan"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'stock', label: 'Stok bahan' },
+            { value: 'history', label: 'Riwayat bahan baku' },
+          ]}
+        />
         {view === 'stock' && (
           <div className="headingActions">
             <DataTransfer
@@ -343,20 +328,19 @@ export function Inventory() {
               }
             />
             {manage && (
-              <button
+              <V8Button
                 type="button"
-                className="primary"
                 onClick={() => open('receiving')}
               >
                 Stok masuk
-              </button>
+              </V8Button>
             )}
           </div>
         )}
       </div>
       <ErrorLine error={error} />
       {!data && !error && <p role="status">Memuat persediaan…</p>}
-      {error && <button onClick={() => void reload()}>Coba lagi</button>}
+      {error && <V8Button variant="outline" type="submit" onClick={() => void reload()}>Coba lagi</V8Button>}
       {view === 'stock' && data && (
         <>
           {isPhone ? (
@@ -448,71 +432,45 @@ export function Inventory() {
             </>
           ) : (
             <>
-              <section className="rexoraMetricStrip" aria-label="Ringkasan kondisi stok">
-                <button
-                  type="button"
-                  className={`rexoraMetricTile ${condition === 'all' ? 'isActive' : ''}`}
-                  aria-pressed={condition === 'all'}
+              <section className="v8KpiGrid" aria-label="Ringkasan kondisi stok">
+                <KpiSummaryCard
+                  label="Total bahan"
+                  value={number(ingredients.length)}
+                  icon={<Package size={18} />}
                   onClick={() => setCondition('all')}
-                >
-                  <span className="rexoraMetricHead">
-                    <span className="rexoraMetricIcon" aria-hidden="true">
-                      <Package />
-                    </span>
-                    <span>Total bahan</span>
-                  </span>
-                  <strong>{number(ingredients.length)}</strong>
-                </button>
-                <button
-                  type="button"
-                  className={`rexoraMetricTile isWarning ${condition === 'low' ? 'isActive' : ''}`}
-                  aria-pressed={condition === 'low'}
+                />
+                <KpiSummaryCard
+                  label="Stok menipis"
+                  value={number(lowCount)}
+                  icon={<AlertTriangle size={18} />}
+                  tone="warning"
+                  pressed={condition === 'low'}
                   onClick={() =>
                     setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
                   }
-                >
-                  <span className="rexoraMetricHead">
-                    <span className="rexoraMetricIcon" aria-hidden="true">
-                      <AlertTriangle />
-                    </span>
-                    <span>Stok menipis</span>
-                  </span>
-                  <strong>{number(lowCount)}</strong>
-                </button>
-                <button
-                  type="button"
-                  className={`rexoraMetricTile isCritical ${condition === 'empty' ? 'isActive' : ''}`}
-                  aria-pressed={condition === 'empty'}
+                />
+                <KpiSummaryCard
+                  label="Stok habis"
+                  value={number(emptyCount)}
+                  icon={<PackageX size={18} />}
+                  tone="critical"
+                  pressed={condition === 'empty'}
                   onClick={() =>
                     setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
                   }
-                >
-                  <span className="rexoraMetricHead">
-                    <span className="rexoraMetricIcon" aria-hidden="true">
-                      <PackageX />
-                    </span>
-                    <span>Stok habis</span>
-                  </span>
-                  <strong>{number(emptyCount)}</strong>
-                </button>
-                <button
-                  type="button"
-                  className={`rexoraMetricTile isCritical ${condition === 'expired' ? 'isActive' : ''}`}
-                  aria-pressed={condition === 'expired'}
+                />
+                <KpiSummaryCard
+                  label="Kedaluwarsa"
+                  value={number(expiredCount)}
+                  icon={<CalendarX2 size={18} />}
+                  tone="critical"
+                  pressed={condition === 'expired'}
                   onClick={() =>
                     setCondition((prev) =>
                       prev === 'expired' ? 'all' : 'expired',
                     )
                   }
-                >
-                  <span className="rexoraMetricHead">
-                    <span className="rexoraMetricIcon" aria-hidden="true">
-                      <CalendarX2 />
-                    </span>
-                    <span>Kedaluwarsa</span>
-                  </span>
-                  <strong>{number(expiredCount)}</strong>
-                </button>
+                />
               </section>
               <div className="inventoryToolbar">
                 <div className="toolbarLeftGroup">
@@ -836,17 +794,19 @@ export function Inventory() {
           </details>
           {manage && (
             <div className="inventoryDialogActions">
-              <button
-                className="primary"
+              <V8Button
+                type="submit"
                 disabled={!ingredient.active}
                 onClick={() => open('receiving', ingredient)}
               >
                 Stok masuk
-              </button>
-              <button onClick={() => open('ingredient', ingredient)}>
+              </V8Button>
+              <V8Button variant="outline" type="submit" onClick={() => open('ingredient', ingredient)}>
                 Ubah bahan
-              </button>
-              <button
+              </V8Button>
+              <V8Button
+                variant="outline"
+                type="submit"
                 disabled={!ingredient.active}
                 onClick={() => {
                   setMovementType('waste');
@@ -854,7 +814,7 @@ export function Inventory() {
                 }}
               >
                 Koreksi stok
-              </button>
+              </V8Button>
             </div>
           )}
         </Modal>
@@ -1389,28 +1349,16 @@ function InventoryHistory({
               trailing={notificationsControl}
               secondaryContent={
                 <div className="mtaSecondaryStack">
-                  <div
-                    className="tabs statusFilter inventoryTabs mtaSubTabs"
-                    role="group"
-                    aria-label="Tampilan persediaan"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={view === 'stock'}
-                      className={view === 'stock' ? 'selected' : ''}
-                      onClick={() => onSwitchView?.('stock')}
-                    >
-                      Stok bahan
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={view === 'history'}
-                      className={view === 'history' ? 'selected' : ''}
-                      onClick={() => onSwitchView?.('history')}
-                    >
-                      Riwayat bahan baku
-                    </button>
-                  </div>
+                  <SegmentedTabs
+                    variant="outline"
+                    ariaLabel="Tampilan persediaan"
+                    value={view}
+                    onChange={(next) => onSwitchView?.(next as 'stock' | 'history')}
+                    options={[
+                      { value: 'stock', label: 'Stok bahan' },
+                      { value: 'history', label: 'Riwayat bahan baku' },
+                    ]}
+                  />
                   <div className="mtaSecondaryToolRow">
                     <button
                       type="button"
@@ -1582,8 +1530,10 @@ function InventoryHistory({
               : 'Coba rentang tanggal lain atau reset filter yang aktif.'}
           </Empty>
           <div className="inventoryEmptyActions">
-            <button onClick={reset}>Reset filter</button>
-            <button
+            <V8Button variant="outline" type="submit" onClick={reset}>Reset filter</V8Button>
+            <V8Button
+              variant="outline"
+              type="submit"
               onClick={() => {
                 setFrom('');
                 setTo('');
@@ -1591,7 +1541,7 @@ function InventoryHistory({
               }}
             >
               Lihat semua tanggal
-            </button>
+            </V8Button>
           </div>
         </>
       ) : isPhone ? (

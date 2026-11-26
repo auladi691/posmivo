@@ -259,8 +259,7 @@
 .actions:has(:only-child) {
   grid-template-columns: minmax(0, 1fr);
 }
-.actions button,
-.actions :global(.printSelect) {
+.actions button {
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
@@ -279,29 +278,17 @@
 .payAction {
   font-weight: var(--weight-medium);
 }
-.discountAction,
 .addAction {
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   color: var(--primary-deep);
   font-weight: var(--weight-medium);
 }
-.cancelAction {
-  border: 1px solid rgb(196 41 41 / 32%);
-  color: var(--color-critical-foreground);
-  background: var(--coral-soft);
-  font-weight: var(--weight-medium);
-}
 @media (hover: hover) and (pointer: fine) {
   .detailAction:hover,
-  .discountAction:hover,
   .addAction:hover {
     background: color-mix(in srgb, var(--primary) 16%, var(--color-background-surface));
     border-color: var(--primary);
-  }
-  .cancelAction:hover {
-    background: color-mix(in srgb, var(--coral-text) 14%, var(--color-background-surface));
-    border-color: var(--color-critical-foreground);
   }
 }
 .detailModal {
@@ -477,8 +464,7 @@
   gap: 10px;
   margin-left: auto;
 }
-.detailActions button,
-.detailActions :global(.printSelect) {
+.detailActions button {
   min-height: 44px;
   max-width: 100%;
   padding: 8px 16px;
@@ -487,14 +473,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.overflowAction :global(.actionMenuTrigger) {
-  background: var(--color-background-well);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
-}
-.detailActions .cancelAction {
-  margin-right: auto;
-}
 .empty {
   border: 0;
   border-radius: 0;
@@ -502,10 +480,6 @@
   box-shadow: none;
   padding: 32px 20px;
   text-align: center;
-}
-.empty :global(.uiIllustration) {
-  display: block;
-  margin: 0 auto 16px;
 }
 .empty p {
   color: var(--muted);
@@ -526,9 +500,6 @@
   .primaryActionGroup {
     flex: 1 1 auto;
     justify-content: flex-end;
-  }
-  .detailActions .cancelAction {
-    margin-right: 0;
   }
 }
 @media (max-width: 767px) {
@@ -571,33 +542,11 @@
   font-size: var(--text-small);
   margin-bottom: 8px;
 }
-.browse :global(.productMeta) {
-  gap: 4px;
-}
-.browse :global(.productMeta > span) {
-  font-size: var(--text-small);
-}
-.browse :global(.productMeta small) {
-  display: none;
-}
-.browse :global(.productImage) {
-  margin-bottom: 8px;
-  border-radius: var(--radius-thumb);
-}
 .billCard > * {
   flex-shrink: 0;
 }
-.actions :global(.printSelect) {
-  padding-right: 8px;
-  gap: 6px;
-}
-.actions :global(.printSelect) > svg {
-  width: 14px;
-  height: 14px;
-}
 @media (min-width: 768px) and (max-width: 900px) {
-  .browse :global(.product > strong),
-  .browse :global(.productMeta > span) {
+  .browse :global(.product > strong) {
     font-size: var(--text-badge);
   }
 }

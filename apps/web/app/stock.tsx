@@ -1,5 +1,9 @@
 'use client';
 import { DataTransfer } from './data-transfer';
+import {
+  KpiSummaryCard,
+  V8Button,
+} from '../components/v8';
 import { useOptionalI18n } from '../lib/v8/i18n';
 import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
@@ -25,15 +29,14 @@ import {
   MobileTopBarPortal,
   useIsPhoneViewport,
 } from './mobile-primitives';
-import { api, categoryTagBucket, date, number, Row, rupiah, today } from './lib';
+import { api, categoryTagBucket, Row, rupiah } from './lib';
 import {
   CurrencyField,
-  Empty,
   ExpandableSearch,
   Field,
   Modal,
-  Table,
 } from './components';
+import { V8EmptyBlock as Empty, V8DataTable as Table } from '../components/v8/data-table';
 import { useFeedback } from './feedback';
 import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
@@ -447,69 +450,72 @@ export function Catalog() {
         </>
       ) : (
         <>
-          <section className="rexoraMetricStrip" aria-label="Ringkasan status menu">
-            <button
-              type="button"
-              className={`rexoraMetricTile ${statusFilter === 'all' ? 'isActive' : ''}`}
-              aria-pressed={statusFilter === 'all'}
+          {can('catalog.manage') && (
+            <div className="pageToolbarRow">
+              <div className="headingActions">
+                <DataTransfer
+                  kind="menu"
+                  canImport={can('catalog.manage')}
+                  onDone={changed}
+                  leadingItems={
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => setModal('category')}
+                    >
+                      Kelola kategori ({data?.categories.length ?? 0})
+                    </button>
+                  }
+                />
+                <V8Button
+                  type="submit"
+                  onClick={() => {
+                    setSelected(null);
+                    setModal('product');
+                  }}
+                >
+                  Tambah menu
+                </V8Button>
+              </div>
+            </div>
+          )}
+          <section className="v8KpiGrid" aria-label="Ringkasan status menu">
+            <KpiSummaryCard
+              label="Total menu"
+              value={allProducts.length.toLocaleString('id-ID')}
+              icon={<UtensilsCrossed size={18} />}
               onClick={() => setStatusFilter('all')}
-            >
-              <span className="rexoraMetricHead">
-                <span className="rexoraMetricIcon" aria-hidden="true">
-                  <UtensilsCrossed />
-                </span>
-                <span>Total menu</span>
-              </span>
-              <strong>{allProducts.length.toLocaleString('id-ID')}</strong>
-            </button>
-            <button
-              type="button"
-              className={`rexoraMetricTile isSuccess ${statusFilter === 'active' ? 'isActive' : ''}`}
-              aria-pressed={statusFilter === 'active'}
+            />
+            <KpiSummaryCard
+              label="Menu aktif"
+              value={activeCount.toLocaleString('id-ID')}
+              icon={<CircleCheck size={18} />}
+              tone="success"
+              pressed={statusFilter === 'active'}
               onClick={() =>
                 setStatusFilter(statusFilter === 'active' ? 'all' : 'active')
               }
-            >
-              <span className="rexoraMetricHead">
-                <span className="rexoraMetricIcon" aria-hidden="true">
-                  <CircleCheck />
-                </span>
-                <span>Menu aktif</span>
-              </span>
-              <strong>{activeCount.toLocaleString('id-ID')}</strong>
-            </button>
-            <button
-              type="button"
-              className={`rexoraMetricTile isWarning ${statusFilter === 'unready' ? 'isActive' : ''}`}
-              aria-pressed={statusFilter === 'unready'}
+            />
+            <KpiSummaryCard
+              label="Resep belum diatur"
+              value={unreadyCount.toLocaleString('id-ID')}
+              icon={<ChefHat size={18} />}
+              tone="warning"
+              pressed={statusFilter === 'unready'}
               onClick={() =>
                 setStatusFilter(statusFilter === 'unready' ? 'all' : 'unready')
               }
-            >
-              <span className="rexoraMetricHead">
-                <span className="rexoraMetricIcon" aria-hidden="true">
-                  <ChefHat />
-                </span>
-                <span>Resep belum diatur</span>
-              </span>
-              <strong>{unreadyCount.toLocaleString('id-ID')}</strong>
-            </button>
-            <button
-              type="button"
-              className={`rexoraMetricTile isCritical ${statusFilter === 'archived' ? 'isActive' : ''}`}
-              aria-pressed={statusFilter === 'archived'}
+            />
+            <KpiSummaryCard
+              label="Diarsipkan"
+              value={archivedCount.toLocaleString('id-ID')}
+              icon={<Archive size={18} />}
+              tone="critical"
+              pressed={statusFilter === 'archived'}
               onClick={() =>
                 setStatusFilter(statusFilter === 'archived' ? 'all' : 'archived')
               }
-            >
-              <span className="rexoraMetricHead">
-                <span className="rexoraMetricIcon" aria-hidden="true">
-                  <Archive />
-                </span>
-                <span>Diarsipkan</span>
-              </span>
-              <strong>{archivedCount.toLocaleString('id-ID')}</strong>
-            </button>
+            />
           </section>
           <div className="catalogControlBar">
             <div className="catalogLeftControls">
@@ -570,33 +576,6 @@ export function Catalog() {
                 >
                   Reset
                 </button>
-              )}
-              {can('catalog.manage') && (
-                <div className="headingActions">
-                  <DataTransfer
-                    kind="menu"
-                    canImport={can('catalog.manage')}
-                    onDone={changed}
-                    leadingItems={
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => setModal('category')}
-                      >
-                        Kelola kategori ({data?.categories.length ?? 0})
-                      </button>
-                    }
-                  />
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      setSelected(null);
-                      setModal('product');
-                    }}
-                  >
-                    Tambah menu
-                  </button>
-                </div>
               )}
             </div>
           </div>
@@ -677,20 +656,18 @@ export function Catalog() {
                       >
                         Edit menu
                       </button>
-                      {has('recipes') && (
-                        <button
-                          type="button"
-                          className="actionBtn"
-                          aria-label={`Resep ${p.name}`}
-                          onClick={() => {
-                            setSelected(p);
-                            setModal('recipe');
-                          }}
-                        >
-                          Resep
-                        </button>
-                      )}
                       <ActionMenu label="Lainnya" context={p.name}>
+                        {has('recipes') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(p);
+                              setModal('recipe');
+                            }}
+                          >
+                            Resep
+                          </button>
+                        )}
                         {has('recipes') && (
                           <button
                             type="button"
@@ -711,9 +688,9 @@ export function Catalog() {
                         >
                           Pilihan ({p.options.length})
                         </button>
-                        <button
+                        <V8Button
+                          variant="destructive"
                           type="button"
-                          className="danger"
                           onClick={() =>
                             confirm({
                               title: `Hapus menu ${p.name}?`,
@@ -729,7 +706,7 @@ export function Catalog() {
                           }
                         >
                           Hapus menu
-                        </button>
+                        </V8Button>
                       </ActionMenu>
                     </div>
                   )}
@@ -841,7 +818,7 @@ export function Catalog() {
                   >
                     Edit menu
                   </button>
-                  <ActionMenu label="Lainnya" context={p.name}>
+                    <ActionMenu label="Lainnya" context={p.name} iconOnly>
                     {has('recipes') && (
                       <button
                         type="button"
@@ -874,9 +851,9 @@ export function Catalog() {
                     >
                       Pilihan ({p.options.length})
                     </button>
-                    <button
+                    <V8Button
+                      variant="destructive"
                       type="button"
-                      className="danger"
                       aria-label={`Hapus menu ${p.name}`}
                       onClick={() =>
                         confirm({
@@ -893,7 +870,7 @@ export function Catalog() {
                       }
                     >
                       Hapus menu
-                    </button>
+                    </V8Button>
                   </ActionMenu>
                 </div>
               ) : (
@@ -1231,14 +1208,13 @@ function CategoriesModal({
                       }}
                     />
                     <div className="rowActions">
-                      <button
+                      <V8Button
                         type="button"
-                        className="primary"
                         disabled={savingId === c.id}
                         onClick={() => void saveCategory(c.id)}
                       >
                         {savingId === c.id ? 'Menyimpan…' : 'Simpan'}
-                      </button>
+                      </V8Button>
                       <button
                         type="button"
                         className="ghostAction"
@@ -1270,9 +1246,9 @@ function CategoriesModal({
                       >
                         Edit
                       </button>
-                      <button
+                      <V8Button
+                        variant="destructive"
                         type="button"
-                        className="danger"
                         aria-label={`Hapus kategori ${c.name}`}
                         onClick={() =>
                           confirm({
@@ -1291,7 +1267,7 @@ function CategoriesModal({
                         }
                       >
                         Hapus
-                      </button>
+                      </V8Button>
                     </div>
                   </>
                 )}

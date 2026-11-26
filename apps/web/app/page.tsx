@@ -14,10 +14,8 @@ import { posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
 import {
   api,
-  date,
   resolveProductImage,
   Row,
-  rupiah,
   setReauthenticationHandler,
   announceAuthChange,
   today,
@@ -37,10 +35,7 @@ import { DashboardAnalytics } from './dashboard-analytics';
 import {
   AccountControl,
   ConnectionStatus,
-  PrinterStatusControl,
   TopbarClock,
-  TopbarDownloadButton,
-  downloadCsvFile,
 } from './workspace-header';
 import {
   ShiftActionModal,
@@ -53,6 +48,7 @@ import {
   MobileMoreMenuSheet,
   TabletMorePopover,
   ThemeSwitcher,
+  V8Button,
   type AppMenuGroup,
 } from '../components/v8';
 import {
@@ -72,10 +68,7 @@ import {
   Clock,
   FileText,
   Hourglass,
-  LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   PlayCircle,
   Power,
   Printer,
@@ -86,6 +79,8 @@ import {
   VolumeX,
   Wifi,
   WifiOff,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from 'lucide-react';
 import { useOverlayBack } from '../lib/overlay-back';
@@ -94,7 +89,6 @@ import {
   MobileRadioFilterGroup,
   MobileTopAppBar,
   MobileTopAppBarAction,
-  MobileTopAppBarPill,
 } from './mobile-primitives';
 import { NavIcon } from './navigation-icon';
 import { DashboardOperations } from './dashboard-operations';
@@ -109,14 +103,12 @@ import {
 } from './dashboard-period';
 import { Notice, useFeedback, useOptionalFeedback } from './feedback';
 import {
-  badge,
   BrandLogo,
-  Empty,
   OutletPicker,
   PasswordField,
   Modal,
-  Table,
 } from './components';
+import { V8EmptyBlock as Empty } from '../components/v8/data-table';
 
 const PageLoading = () => (
   <p className="loadingState" role="status">
@@ -463,7 +455,7 @@ export function Form({
       {children}
       <ErrorLine error={error} />
       <div className="formFooter">
-        <button className="primary" disabled={busy}>
+        <V8Button type="submit" disabled={busy}>
           {busy
             ? refreshOnly
               ? 'Memuat ulang…'
@@ -471,7 +463,7 @@ export function Form({
             : refreshOnly
               ? 'Muat ulang tampilan'
               : label}
-        </button>
+        </V8Button>
       </div>
     </form>
   );
@@ -488,6 +480,14 @@ const nav = [
   ['settings', 'Pengaturan', '09', 'settings.manage', ''],
   ['audit', 'Jejak aktivitas', '10', 'audit.read', ''],
 ] as const;
+function heroGreeting() {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
 function defaultTabForRole(role: string) {
   if (role === 'cashier') return 'cashier';
   if (role === 'waiter' || role === 'staff') return 'orders';
@@ -801,9 +801,7 @@ function NotificationCenter({
           <>
             <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
             {unreadCount > 0 && (
-              <span className="notificationBadge" aria-hidden="true">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
+              <span className="topbarIconStatusDot" aria-hidden="true" />
             )}
           </>
         ) : (
@@ -812,9 +810,7 @@ function NotificationCenter({
               <Bell size={18} strokeWidth={2.1} aria-hidden="true" />
             </span>
             {unreadCount > 0 && (
-              <span className="mtaBadge" aria-hidden="true">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
+              <span className="mtaBadge is-dot" aria-hidden="true" />
             )}
           </>
         )}
@@ -829,6 +825,58 @@ function NotificationCenter({
           <header>
             <h2 id="notification-title">Notifikasi</h2>
             <div className="notificationHeaderActions">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  className="notificationMarkAll"
+                  onClick={async () => {
+                    await api('/notifications/read-all', 'POST', {});
+                    await reload();
+                  }}
+                >
+                  Tandai semua dibaca
+                </button>
+              )}
+              <button
+                type="button"
+                className="notificationIconControl"
+                aria-label="Tutup notifikasi"
+                title="Tutup"
+                onClick={() => setOpen(false)}
+              >
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+          <div className="notificationTools">
+            <div className="notificationTabs" aria-label="Filter notifikasi">
+              {availableCategories.map((key) => {
+                const count =
+                  key === 'all'
+                    ? (data?.notifications ?? []).length
+                    : key === 'unread'
+                      ? unreadCount
+                      : (data?.notifications ?? []).filter(
+                          (item: Row) => item.category === key,
+                        ).length;
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={category === key}
+                    onClick={() => setCategory(key)}
+                  >
+                    {notificationCategoryLabels[key]}
+                    {count > 0 && (
+                      <span className="notificationTabCount">
+                        {count > 99 ? '99+' : count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="notificationToolIcons">
               <button
                 type="button"
                 className="notificationIconControl"
@@ -888,29 +936,6 @@ function NotificationCenter({
                   />
                 </button>
               )}
-              <button
-                type="button"
-                className="notificationIconControl"
-                aria-label="Tutup notifikasi"
-                title="Tutup"
-                onClick={() => setOpen(false)}
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
-          <div className="notificationTools">
-            <div className="notificationTabs" aria-label="Filter notifikasi">
-              {availableCategories.map((key) => (
-                <button
-                  type="button"
-                  key={key}
-                  aria-pressed={category === key}
-                  onClick={() => setCategory(key)}
-                >
-                  {notificationCategoryLabels[key]}
-                </button>
-              ))}
             </div>
           </div>
           {error && <Notice>{error}</Notice>}
@@ -948,36 +973,20 @@ function NotificationCenter({
                     <span className="notificationItemContent">
                       <span className="notificationItemTitle">
                         <strong>{item.title}</strong>
-                        {!item.read_at && (
-                          <span
-                            className="notificationUnreadDot"
-                            aria-hidden="true"
-                          />
-                        )}
                       </span>
                       <small>{item.message}</small>
                       <time dateTime={item.created_at}>
                         {notificationTime(item.created_at)}
                       </time>
                     </span>
+                    {!item.read_at && (
+                      <span className="notificationUnreadDot" aria-hidden="true" />
+                    )}
                   </button>
                 ))}
               </section>
             ))}
           </div>
-          {unreadCount > 0 && (
-            <footer>
-              <button
-                type="button"
-                onClick={async () => {
-                  await api('/notifications/read-all', 'POST', {});
-                  await reload();
-                }}
-              >
-                Tandai semua dibaca
-              </button>
-            </footer>
-          )}
         </section>
       </div>
       )}
@@ -1016,6 +1025,11 @@ export default function Home() {
     [isPhoneViewport, setIsPhoneViewport] = useState(false),
     [visitedCashier, setVisitedCashier] = useState(false);
   const theme = useOptionalTheme();
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
+    } catch {}
+  }, []);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const resolvedTheme = theme?.resolvedTheme ?? 'light';
@@ -1047,6 +1061,10 @@ export default function Home() {
         );
       }
       const applyTab = () => {
+        if (typeof document !== 'undefined') {
+          document.documentElement.removeAttribute('data-nav-compact');
+          document.documentElement.removeAttribute('data-hero-scrolled');
+        }
         if (
           typeof window !== 'undefined' &&
           nextTab !== 'cashier' &&
@@ -1089,22 +1107,6 @@ export default function Home() {
   }, []);
   useOverlayBack(mobileMenu, () => setMobileMenu(false));
   useEffect(() => {
-    try {
-      setSidebarCollapsed(
-        localStorage.getItem('posmivo:sidebar-collapsed') === '1',
-      );
-    } catch {}
-  }, []);
-  const toggleSidebarCollapsed = useCallback(() => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('posmivo:sidebar-collapsed', next ? '1' : '0');
-      } catch {}
-      return next;
-    });
-  }, []);
-  useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
@@ -1122,6 +1124,228 @@ export default function Home() {
       phoneMedia.removeEventListener('change', syncViewport);
     };
   }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (mobileMenu) {
+      root.removeAttribute('data-nav-compact');
+      root.removeAttribute('data-nav-scrolling');
+      return;
+    }
+
+    let lastY = Math.max(0, window.scrollY);
+    let anchorY = lastY;
+    let activeScroller: EventTarget | null = window;
+    let rafId = 0;
+    let pendingTarget: EventTarget | null = window;
+    let idleTimer = 0;
+    let scrollEndTimer = 0;
+    let pointerDown = false;
+    let pendingIdleExpand = false;
+
+    const clearTimers = () => {
+      if (idleTimer) {
+        window.clearTimeout(idleTimer);
+        idleTimer = 0;
+      }
+      if (scrollEndTimer) {
+        window.clearTimeout(scrollEndTimer);
+        scrollEndTimer = 0;
+      }
+    };
+
+    const scheduleIdleRestore = () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        idleTimer = 0;
+        if (pointerDown) {
+          pendingIdleExpand = true;
+          return;
+        }
+        pendingIdleExpand = false;
+        root.removeAttribute('data-nav-compact');
+        root.removeAttribute('data-nav-scrolling');
+      }, 1150);
+    };
+
+    const getScrollMetrics = (target: EventTarget | null) => {
+      if (
+        target instanceof HTMLElement &&
+        target !== document.documentElement &&
+        target !== document.body
+      ) {
+        if (
+          target.closest(
+            'dialog, [role="dialog"], .topbarPopover, .tableWrap, .mobileHomeQuickRail, .mobileBottomNav',
+          )
+        ) {
+          return null;
+        }
+        const maxScroll = Math.max(0, target.scrollHeight - target.clientHeight);
+        if (maxScroll < 140 || target.clientHeight < 220) {
+          return null;
+        }
+        return {
+          isWindow: false,
+          y: Math.min(maxScroll, Math.max(0, target.scrollTop)),
+          maxScroll,
+        };
+      }
+      const docEl = document.scrollingElement ?? document.documentElement;
+      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+      return {
+        isWindow: true,
+        y: Math.min(maxScroll, Math.max(0, window.scrollY)),
+        maxScroll,
+      };
+    };
+
+    const syncScrollState = () => {
+      rafId = 0;
+      const target = pendingTarget;
+      const metrics = getScrollMetrics(target);
+      if (!metrics) return;
+
+      const { isWindow, y, maxScroll } = metrics;
+      if (isWindow) {
+        const isPhone = window.innerWidth < 768;
+        const heroThreshold = isPhone ? 104 : 172;
+        const wasHeroScrolled = root.hasAttribute('data-hero-scrolled');
+        const nextHeroScrolled = wasHeroScrolled
+          ? y > heroThreshold - 18
+          : y > heroThreshold;
+        root.toggleAttribute('data-hero-scrolled', nextHeroScrolled);
+      }
+
+      if (maxScroll < 140) {
+        clearTimers();
+        pendingIdleExpand = false;
+        root.removeAttribute('data-nav-compact');
+        root.removeAttribute('data-nav-scrolling');
+        lastY = y;
+        anchorY = y;
+        activeScroller = target;
+        return;
+      }
+
+      if (target !== activeScroller) {
+        activeScroller = target;
+        lastY = y;
+        anchorY = y;
+      }
+
+      const nearTop = y <= 36;
+      const nearBottom = y >= maxScroll - 56;
+      if (nearTop || nearBottom) {
+        clearTimers();
+        pendingIdleExpand = false;
+        root.removeAttribute('data-nav-compact');
+        root.removeAttribute('data-nav-scrolling');
+        anchorY = y;
+        lastY = y;
+        return;
+      }
+
+      const moved = Math.abs(y - lastY);
+      if (moved < 2) return;
+
+      pendingIdleExpand = false;
+      root.setAttribute('data-nav-scrolling', '');
+      if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
+      scrollEndTimer = window.setTimeout(() => {
+        scrollEndTimer = 0;
+        root.removeAttribute('data-nav-scrolling');
+      }, 180);
+
+      const directionChanged =
+        (y > lastY && lastY < anchorY) || (y < lastY && lastY > anchorY);
+      if (directionChanged) {
+        anchorY = lastY;
+      }
+
+      const deltaFromAnchor = y - anchorY;
+      if (deltaFromAnchor >= 22 && y > 88) {
+        root.setAttribute('data-nav-compact', '');
+        anchorY = y;
+        scheduleIdleRestore();
+      } else if (deltaFromAnchor <= -12) {
+        if (idleTimer) {
+          window.clearTimeout(idleTimer);
+          idleTimer = 0;
+        }
+        root.removeAttribute('data-nav-compact');
+        anchorY = y;
+      } else if (root.hasAttribute('data-nav-compact')) {
+        scheduleIdleRestore();
+      }
+      lastY = y;
+    };
+
+    const scheduleSync = (target: EventTarget | null) => {
+      pendingTarget = target;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(syncScrollState);
+      }
+    };
+
+    const onWindowScroll = () => scheduleSync(window);
+    const onCaptureScroll = (event: Event) => {
+      const target = event.target;
+      if (target === document || target === document.documentElement || target === document.body) {
+        scheduleSync(window);
+        return;
+      }
+      if (target instanceof HTMLElement) {
+        scheduleSync(target);
+      }
+    };
+    const onPointerStart = () => {
+      pointerDown = true;
+    };
+    const onPointerEnd = () => {
+      pointerDown = false;
+      if (pendingIdleExpand) {
+        pendingIdleExpand = false;
+        if (idleTimer) window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => {
+          idleTimer = 0;
+          root.removeAttribute('data-nav-compact');
+          root.removeAttribute('data-nav-scrolling');
+        }, 320);
+      }
+    };
+
+    root.removeAttribute('data-nav-compact');
+    root.removeAttribute('data-nav-scrolling');
+    syncScrollState();
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    document.addEventListener('scroll', onCaptureScroll, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener('resize', onWindowScroll, { passive: true });
+    window.addEventListener('pointerdown', onPointerStart, { passive: true });
+    window.addEventListener('pointerup', onPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', onPointerEnd, { passive: true });
+    window.addEventListener('touchstart', onPointerStart, { passive: true });
+    window.addEventListener('touchend', onPointerEnd, { passive: true });
+    window.addEventListener('touchcancel', onPointerEnd, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      clearTimers();
+      window.removeEventListener('scroll', onWindowScroll);
+      document.removeEventListener('scroll', onCaptureScroll, true);
+      window.removeEventListener('resize', onWindowScroll);
+      window.removeEventListener('pointerdown', onPointerStart);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      window.removeEventListener('touchstart', onPointerStart);
+      window.removeEventListener('touchend', onPointerEnd);
+      window.removeEventListener('touchcancel', onPointerEnd);
+      root.removeAttribute('data-nav-compact');
+      root.removeAttribute('data-nav-scrolling');
+      root.removeAttribute('data-hero-scrolled');
+    };
+  }, [tab, mobileMenu]);
   useEffect(() => {
     const root = document.documentElement;
     const editableFocused = () => {
@@ -1667,7 +1891,6 @@ export default function Home() {
         className={`navItem ${isCurrent ? 'active' : ''}`}
         aria-current={isCurrent ? 'page' : undefined}
         aria-label={compact ? fullLabel : undefined}
-        title={compact && !sidebarCollapsed ? fullLabel : undefined}
         onPointerEnter={() => {
           preloadTab(n[0]);
           warmPageData(n[0], me);
@@ -1700,19 +1923,16 @@ export default function Home() {
         )}
       </button>
     );
-    if (compact && sidebarCollapsed) {
-      return (
-        <Tooltip key={n[0]}>
-          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
-          <TooltipContent side="right" sideOffset={10}>
-            {fullLabel}
-          </TooltipContent>
-        </Tooltip>
-      );
-    }
     return buttonEl;
   };
-  const renderGroupedNav = (compact: boolean, closeDrawerOnClick = false) =>
+  const toggleSidebarCollapsed = () =>
+    setSidebarCollapsed((prev) => {
+      try {
+        localStorage.setItem('posmivo:sidebar-collapsed', prev ? '0' : '1');
+      } catch {}
+      return !prev;
+    });
+  const renderGroupedNav = () =>
     navGroups
       .map((group) => {
         const items = group.ids
@@ -1720,22 +1940,20 @@ export default function Home() {
           .filter((item): item is (typeof nav)[number] => Boolean(item));
         if (!items.length) return null;
         return (
-          <div
-            key={group.label}
-            className={compact ? 'navGroup' : 'drawerSheetNavGroup'}
-          >
-            <p
-              className={
-                compact ? 'navGroupLabel' : 'drawerSheetNavGroupLabel'
-              }
-            >
-              {groupLabelFor(group.label)}
-            </p>
-            <div className={compact ? undefined : 'drawerSheetNavGrid'}>
-              {items.map((item) =>
-                renderNavButton(item, compact, closeDrawerOnClick),
-              )}
-            </div>
+          <div key={group.label} className="navGroup">
+            <p className="navGroupLabel">{groupLabelFor(group.label)}</p>
+            {items.map((item) =>
+              sidebarCollapsed ? (
+                <Tooltip key={item[0]}>
+                  <TooltipTrigger asChild>{renderNavButton(item, true)}</TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={10}>
+                    {navLabelFor(item)}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                renderNavButton(item, false)
+              ),
+            )}
           </div>
         );
       })
@@ -1775,7 +1993,7 @@ export default function Home() {
     <AppContext.Provider value={context}>
       <TooltipProvider delayDuration={180}>
         <main
-        className={`shell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${sidebarCollapsed ? 'sidebarCollapsed' : ''}`}
+        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${isDesktopWide && sidebarCollapsed ? 'vdSidebarCollapsed' : ''}`}
         style={
           brandTheme(
             resolveShellBrandAccent(me.organization.settings?.accentColor),
@@ -1783,107 +2001,61 @@ export default function Home() {
           ) as React.CSSProperties
         }
       >
-        <aside
-          className={`appSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
-          aria-label="Navigasi samping"
-        >
-          <div className="sidebarHeader">
-            {sidebarCollapsed || !isDesktopWide ? (
+        {isDesktopWide && (
+          <aside
+            className={`vdSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
+            aria-label="Navigasi samping"
+          >
+            <div className="vdSidebarBrand">
+              <img
+                src="/images/posmivo-symbol-ink.svg"
+                alt=""
+                width={32}
+                height={32}
+                aria-hidden="true"
+              />
+              <strong>{posmivoBrand.name}</strong>
               <button
                 type="button"
-                className="sidebarLogoExpandBtn"
+                className="vdSidebarToggle"
                 aria-label={
-                  isDesktopWide
+                  sidebarCollapsed
                     ? tx('shell.expandSidebar', 'Perluas menu samping')
-                    : tx('shell.openAllMenu', 'Buka menu lengkap dan outlet')
+                    : tx('shell.collapseSidebar', 'Ciutkan menu samping')
                 }
-                title={
-                  isDesktopWide
-                    ? tx('shell.expandSidebar', 'Perluas menu samping')
-                    : tx('shell.allMenus', 'Semua menu')
-                }
-                aria-controls={!isDesktopWide ? 'drawer-navigation' : undefined}
-                aria-expanded={isDesktopWide ? false : mobileMenu}
-                onClick={() => {
-                  if (isDesktopWide) {
-                    toggleSidebarCollapsed();
-                  } else {
-                    setMobileMenu(true);
-                  }
-                }}
+                aria-expanded={!sidebarCollapsed}
+                onClick={toggleSidebarCollapsed}
               >
-                <PanelLeftOpen size={20} strokeWidth={1.85} aria-hidden="true" />
-              </button>
-            ) : (
-              <>
-                <div className="posmivoShellBrand">
-                  <img
-                    src="/images/posmivo-symbol-color.svg?v=zenith3"
-                    alt=""
-                    width={30}
-                    height={30}
-                    className="posmivoShellGlyph"
-                    aria-hidden="true"
-                  />
-                  <div className="posmivoShellText">
-                    <strong>{posmivoBrand.name}</strong>
-                    <small>Smart POS for Every Business</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="iconButton sidebarCollapseBtn"
-                  aria-label={tx('shell.collapseSidebar', 'Ciutkan menu samping')}
-                  aria-expanded={!sidebarCollapsed}
-                  title={tx('shell.collapseSidebar', 'Ciutkan menu samping')}
-                  onClick={toggleSidebarCollapsed}
-                >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+                ) : (
                   <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
-          <div className="drawerOutletRow sidebarOutletRow">
-            <div className="sidebarOutletCard">
-              <OutletPicker
-                outlets={me.outlets}
-                value={me.user.outletId}
-                onChange={switchOutlet}
-                leading={
-                  <BrandLogo
-                    src={me.organization.settings?.logoUrl}
-                    name={me.organization.name}
-                    color={me.organization.settings?.accentColor}
-                  />
-                }
-              />
+                )}
+              </button>
             </div>
-          </div>
-          <nav id="main-navigation" aria-label="Menu utama">
-            {renderGroupedNav(true, false)}
-          </nav>
-          <div className="drawerFooter sidebarFooter">
-            <div className="sidebarUserLogoutCapsule">
-              <div className="sidebarUserAccountSlot">
-                <AccountControl
-                  name={me.user.displayName}
-                  role={roleLabels[me.user.role] ?? me.user.role}
-                  outlet={currentOutletName}
-                  onSignOut={requestSignOut}
+            {!sidebarCollapsed && (
+              <div className="vdSidebarOutlet">
+                <OutletPicker
+                  outlets={me.outlets}
+                  value={me.user.outletId}
+                  onChange={switchOutlet}
+                  leading={<Store size={18} strokeWidth={1.9} />}
                 />
               </div>
-              <button
-                type="button"
-                className="sidebarLogoutCircle"
-                aria-label={tx('shell.signOut', 'Keluar')}
-                title={tx('shell.signOut', 'Keluar')}
-                onClick={requestSignOut}
-              >
-                <LogOut size={16} strokeWidth={2.1} aria-hidden="true" />
-              </button>
+            )}
+            <nav id="main-navigation" aria-label="Menu utama">
+              {renderGroupedNav()}
+            </nav>
+            <div className="vdSidebarFooter">
+              <AccountControl
+                name={me.user.displayName}
+                role={roleLabels[me.user.role] ?? me.user.role}
+                outlet={currentOutletName}
+                onSignOut={requestSignOut}
+              />
             </div>
-          </div>
-        </aside>
+          </aside>
+        )}
         {isPhoneViewport ? (
           <MobileMoreMenuSheet
             open={mobileMenu}
@@ -1922,9 +2094,33 @@ export default function Home() {
         <section className="workspace">
           {active?.[0] !== 'cashier' && (
             <header
-              className="topbar desktopTabletTopbar"
+              className={`topbar desktopTabletTopbar ${active?.[0] === 'dashboard' ? 'vdHero' : 'vdTopbar'}`}
               data-section={active?.[0] ?? ''}
             >
+              <div className="vdHeroTop">
+                <div className="vdHeroOutlet">
+                  <OutletPicker
+                    outlets={me.outlets}
+                    value={me.user.outletId}
+                    onChange={switchOutlet}
+                    leading={
+                      <BrandLogo
+                        src={me.organization.settings?.logoUrl}
+                        name={me.organization.name}
+                        color={me.organization.settings?.accentColor}
+                      />
+                    }
+                  />
+                </div>
+                <div className="vdHeroAccount">
+                  <AccountControl
+                    name={me.user.displayName}
+                    role={roleLabels[me.user.role] ?? me.user.role}
+                    outlet={currentOutletName}
+                    onSignOut={requestSignOut}
+                  />
+                </div>
+              </div>
               <div className="topbarStart">
                 <button
                   type="button"
@@ -1937,15 +2133,23 @@ export default function Home() {
                   <Menu aria-hidden="true" />
                 </button>
                 <span className="topbarIdentity">
-                  <h1 className="topbarTitle">
-                    {active ? navLabelFor(active) : ''}
-                  </h1>
+                  {active?.[0] === 'dashboard' && (
+                    <span className="vdHeroDate">
+                      <TopbarClock showTime={false} />
+                    </span>
+                  )}
                   <small className="topbarOutlet">
-                    {
-                      me.outlets.find((o: Row) => o.id === me.user.outletId)
-                        ?.name
-                    }
+                    {active?.[0] === 'dashboard'
+                      ? heroGreeting()
+                      : currentOutletName}
                   </small>
+                  <h1 className="topbarTitle">
+                    {active?.[0] === 'dashboard'
+                      ? currentOutletName
+                      : active
+                        ? navLabelFor(active)
+                        : ''}
+                  </h1>
                 </span>
               </div>
               <div className="topbarMeta">
@@ -1957,12 +2161,6 @@ export default function Home() {
                   externalOpen={connectionInfoOpen}
                   onExternalOpenChange={setConnectionInfoOpen}
                 />
-                {(can('settings.manage') || can('sales.create')) && (
-                  <PrinterStatusControl
-                    canManageSettings={can('settings.manage')}
-                    onOpenSettings={() => navigateTo('settings')}
-                  />
-                )}
                 <NotificationCenter />
                 <ShiftHeaderControl
                   externalModal={shiftModalRequest}
@@ -2114,6 +2312,7 @@ export default function Home() {
                   warmPageData(n[0], me);
                 }}
                 onClick={() => {
+                  document.documentElement.removeAttribute('data-nav-compact');
                   navigateTo(n[0]);
                   setMobileMenu(false);
                 }}
@@ -2133,7 +2332,10 @@ export default function Home() {
             aria-controls="drawer-navigation"
             aria-haspopup="dialog"
             aria-expanded={mobileMenu}
-            onClick={() => setMobileMenu((prev) => !prev)}
+            onClick={() => {
+              document.documentElement.removeAttribute('data-nav-compact');
+              setMobileMenu((prev) => !prev);
+            }}
           >
             <span className="bottomNavIcon">
               <NavIcon name="more" />
@@ -2328,20 +2530,6 @@ function Dashboard() {
   );
   const allowed = (permission: string, feature = '') =>
     can(permission) && (!feature || has(feature));
-  const exportTrend = () => {
-    const activeDays = Number(data?.periodDays ?? days);
-    const rows: Row[] = (data?.trend ?? []).slice(-activeDays);
-    downloadCsvFile(
-      `ringkasan-${today()}.csv`,
-      ['Tanggal', 'Penjualan lunas', 'Tagihan lunas', 'Laba kotor'],
-      rows.map((r) => [
-        String(r.day ?? ''),
-        Number(r.revenue ?? 0),
-        Number(r.orders ?? 0),
-        Number(r.profit ?? 0),
-      ]),
-    );
-  };
   const currentOutlet =
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
     me.organization.name;
@@ -2355,7 +2543,7 @@ function Dashboard() {
     )
       .filter(([, , perm, feat]) => allowed(perm, feat))
       .map(([id, label]) => ({ id, label })),
-    { id: 'export_csv', label: 'Ekspor' },
+    ...(allowed('reports.read', 'reports') ? [{ id: 'reports', label: 'Laporan' }] : []),
   ].slice(0, 4);
   const quickActionItems = [
     ...(
@@ -2385,9 +2573,13 @@ function Dashboard() {
       {data ? (
         <>
           <DashboardAnalytics
-            action={<TopbarDownloadButton label="Ekspor CSV" onClick={exportTrend} />}
             trend={data.trend}
             products={data.topProducts}
+            hourly={data.hourly}
+            paymentMix={data.paymentMix}
+            channels={data.channels}
+            reversals={data.reversals}
+            openBills={data.openBills}
             days={Number(data.periodDays ?? days)}
             customRange={customRange}
             updatedAt={data.updatedAt}
@@ -2401,7 +2593,6 @@ function Dashboard() {
             lowStockCount={Array.isArray(data.lowStock) ? data.lowStock.length : 0}
             walletActions={walletQuickItems}
             quickActions={quickActionItems}
-            onExportCsv={exportTrend}
             onNavigateTab={goTo}
             onOpenAllMenus={openNavigation}
             onOpenOutletPicker={openOutletPicker}

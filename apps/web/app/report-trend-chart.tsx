@@ -119,7 +119,7 @@ export function ReportTrendSection({
     <section className="reportSection reportChartSection">
       <div className="sectionTitle">
         <div>
-          <h2>Grafik Laporan</h2>
+          <h2>Grafik laporan</h2>
           <p className="muted">
             Berdasarkan tagihan lunas dalam periode terpilih.
           </p>

@@ -19,16 +19,17 @@ import {
 } from './server-connection';
 import type { OfflineQueueSummary } from './offline-queue';
 import {
-  AlertCircle,
   CalendarDays,
+  ChevronsUpDown,
   Clock3,
   Download,
-  Printer,
+  Gauge,
+  Loader2,
   Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
-import { api, type Row } from './lib';
+import { V8Button } from '@/components/v8/button';
 
 const clockZone = 'Asia/Jakarta';
 
@@ -138,14 +139,6 @@ export function downloadCsvFile(
 }
 
 /** Mengembalikan elemen portal aksi kontekstual di top bar saat shell aktif. */
-export function useTopbarActions() {
-  const [target, setTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setTarget(document.getElementById('topbar-actions'));
-  }, []);
-  return target;
-}
-
 /** Tombol ekspor CSV kontekstual untuk area konten halaman. */
 export function TopbarDownloadButton({
   label = 'Unduh',
@@ -204,6 +197,12 @@ export function AccountControl({
           <strong>{name.trim().split(/\s+/)[0] || name}</strong>{' '}
           <small>{role}</small>
         </span>
+        <ChevronsUpDown
+          className="accountChevron"
+          size={16}
+          strokeWidth={1.9}
+          aria-hidden="true"
+        />
       </button>
       {open && (
         <Modal
@@ -226,14 +225,16 @@ export function AccountControl({
             </div>
           </dl>
           <div className="accountActions">
-            <button
+            <V8Button
+              variant="outline"
+              type="submit"
               onClick={() => {
                 setOpen(false);
                 onSignOut();
               }}
             >
               Keluar
-            </button>
+            </V8Button>
           </div>
         </Modal>
       )}
@@ -357,6 +358,35 @@ export function ConnectionStatus({
       window.removeEventListener('online', reconnected);
     };
   }, []);
+  const [speed, setSpeed] = useState<{
+    state: 'idle' | 'running' | 'done' | 'failed';
+    ms: number;
+  }>({ state: 'idle', ms: 0 });
+  // Round-trip to the readiness endpoint; also refreshes the shared server state.
+  const runNetworkTest = async () => {
+    setSpeed({ state: 'running', ms: 0 });
+    const request = beginServerRequest();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    const started = performance.now();
+    try {
+      const response = await fetch('/api/ready', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      const ok = response.ok && (await response.json()).status === 'ready';
+      finishServerRequest(request, ok);
+      setSpeed({
+        state: ok ? 'done' : 'failed',
+        ms: Math.round(performance.now() - started),
+      });
+    } catch {
+      finishServerRequest(request, false);
+      setSpeed({ state: 'failed', ms: 0 });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  };
   const presentation = connectionPresentation(online, server, queue);
   const last = server.lastSuccess
     ? ` Pemeriksaan berhasil terakhir ${new Date(server.lastSuccess).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}.`
@@ -407,11 +437,6 @@ export function ConnectionStatus({
         )}
         <span className="topbarIconStatusDot" aria-hidden="true" />
         <span className="srOnly" aria-live="polite">{network.text}</span>
-        {queue.total > 0 && (
-          <span className="topbarIconBadge" aria-hidden="true">
-            {queue.total}
-          </span>
-        )}
       </button>
       {open && (
         <div className="topbarPopover" role="region" aria-label="Koneksi perangkat">
@@ -448,6 +473,38 @@ export function ConnectionStatus({
               <dd>{queue.failed + queue.conflict}</dd>
             </div>
           </dl>
+          <section className="networkTest" aria-live="polite">
+            <span
+              className={`networkTestGauge ${speed.state}`}
+              aria-hidden="true"
+            >
+              {speed.state === 'running' ? (
+                <Loader2 size={22} strokeWidth={1.85} />
+              ) : (
+                <Gauge size={22} strokeWidth={1.85} />
+              )}
+            </span>
+            <span className="networkTestCopy">
+              <small>Tes jaringan</small>
+              <strong>
+                {speed.state === 'running'
+                  ? 'Mengukur…'
+                  : speed.state === 'done'
+                    ? `${speed.ms} ms · ${speed.ms < 300 ? 'Cepat' : speed.ms < 1000 ? 'Normal' : 'Lambat'}`
+                    : speed.state === 'failed'
+                      ? 'Server tidak menjawab'
+                      : 'Ukur respons server'}
+              </strong>
+            </span>
+            <button
+              type="button"
+              className="networkTestBtn"
+              disabled={speed.state === 'running'}
+              onClick={() => void runNetworkTest()}
+            >
+              {speed.state === 'idle' ? 'Tes' : 'Ulangi'}
+            </button>
+          </section>
           {last && <p className="muted">{last.trim()}</p>}
         </div>
       )}
@@ -455,169 +512,3 @@ export function ConnectionStatus({
   );
 }
 
-export function PrinterStatusControl({
-  canManageSettings = false,
-  onOpenSettings,
-}: {
-  canManageSettings?: boolean;
-  onOpenSettings?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [status, setStatus] = useState<{
-    agents: Row[];
-    queue: { pending: number; failed: number; history: number; printed_today: number };
-    failedJobs: Row[];
-  } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const fetchStatus = async () => {
-      if (document.visibilityState !== 'visible') return;
-      try {
-        const data = await api('/print-agent/status');
-        if (active) setStatus(data);
-      } catch {
-        // When not permitted or offline, status remains null or previous
-      }
-    };
-    fetchStatus();
-    const interval = window.setInterval(fetchStatus, 30_000);
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') fetchStatus();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  const agents = status?.agents ?? [];
-  const onlineAgent = agents.find((a) => a.live_status === 'online');
-  const failedCount = status?.queue?.failed ?? 0;
-  const pendingCount = status?.queue?.pending ?? 0;
-  const printedToday = status?.queue?.printed_today ?? 0;
-
-  const toneClass = failedCount > 0 ? 'warning' : onlineAgent ? 'online' : 'offline';
-  const connectionText = onlineAgent
-    ? `Terhubung · ${onlineAgent.device_name}`
-    : agents.length > 0
-      ? 'Tidak terhubung'
-      : 'Belum ada printer diatur';
-
-  return (
-    <div className="topbarPopoverWrap" ref={wrapRef}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`topbarPill printerStatusPill topbarIconOnlyBtn ${toneClass}`}
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`Status printer: ${connectionText}. Antrean ${pendingCount}, riwayat ${printedToday} tiket hari ini`}
-        aria-haspopup="true"
-        aria-expanded={open}
-        title={`Printer: ${connectionText}`}
-      >
-        <Printer size={18} strokeWidth={1.85} aria-hidden="true" />
-        <span className="topbarIconStatusDot" aria-hidden="true" />
-        <span className="srOnly">Printer</span>
-        {pendingCount > 0 && (
-          <span className="topbarIconBadge" aria-hidden="true">
-            {pendingCount > 99 ? '99+' : pendingCount}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="topbarPopover" role="region" aria-label="Status printer">
-          <header className="topbarPopoverHeader">
-            <h2>Status printer</h2>
-            <button
-              type="button"
-              className="topbarPopoverClose"
-              aria-label="Tutup panel printer"
-              onClick={() => {
-                setOpen(false);
-                triggerRef.current?.focus();
-              }}
-            >
-              <X size={18} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </header>
-
-          <section className="printerInfoSection">
-            <p className="printerInfoTitle">Koneksi</p>
-            <div className="printerInfoRow">
-              <span
-                className={`printerLiveDot ${onlineAgent ? 'online' : 'offline'}`}
-                aria-hidden="true"
-              />
-              <strong>{connectionText}</strong>
-            </div>
-          </section>
-
-          <section className="printerInfoSection">
-            <p className="printerInfoTitle">Antrean cetak</p>
-            <div className="printerInfoRow">
-              <span>Menunggu cetak</span>
-              <strong>{pendingCount}</strong>
-            </div>
-            <div className="printerInfoRow">
-              <span>Gagal, perlu dicek</span>
-              <strong>{failedCount}</strong>
-            </div>
-          </section>
-
-          <section className="printerInfoSection">
-            <p className="printerInfoTitle">Riwayat cetak</p>
-            <div className="printerInfoRow">
-              <span>Tercetak 24 jam terakhir</span>
-              <strong>{printedToday} tiket</strong>
-            </div>
-            <div className="printerInfoRow">
-              <span>Total riwayat tersimpan</span>
-              <strong>{status?.queue?.history ?? 0} tiket</strong>
-            </div>
-          </section>
-
-          {canManageSettings && onOpenSettings && (
-            <div className="connectionModalActions">
-              <button
-                type="button"
-                className="button primary connectionActionBtn"
-                onClick={() => {
-                  setOpen(false);
-                  onOpenSettings();
-                }}
-              >
-                Buka Pengaturan Printer
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}

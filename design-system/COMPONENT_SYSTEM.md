@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Katalog Komponen — Passport (`tiket.design` / TDS) × Zenith
 
 > **Status: Acuan Resmi & Aktif.** Seluruh komponen reusable diekspor terpusat dari [components/v8/index.ts](../apps/web/components/v8/index.ts) (`@/components/v8`) dan dapat diuji secara interaktif di `/dev/design-system`.

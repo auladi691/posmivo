@@ -1,11 +1,20 @@
 'use client';
 import {
+  Activity,
   Download,
+  FileText,
+  KeyRound,
+  ListChecks,
   Plus,
   Printer,
+  ReceiptText,
   Search,
   SlidersHorizontal,
+  TrendingUp,
   Upload,
+  UserCheck,
+  Users,
+  Wallet,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -35,8 +44,8 @@ import {
   Field,
   Modal,
   Switch,
-  Table,
 } from './components';
+import { V8DataTable as Table } from '../components/v8/data-table';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
   brandTheme,
@@ -46,7 +55,13 @@ import {
 } from './brand-theme';
 import { useOptionalTheme } from '../lib/v8/theme';
 import { useOptionalI18n } from '../lib/v8/i18n';
-import { LocaleSwitcher, ThemeSwitcher } from '../components/v8';
+import {
+  KpiSummaryCard,
+  LocaleSwitcher,
+  SegmentedTabs,
+  ThemeSwitcher,
+  V8Button,
+} from '../components/v8';
 
 const accentSwatches = accentPresets;
 import {
@@ -59,7 +74,6 @@ import {
 } from '@pos/contracts';
 import { permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, useApp, useData } from './page';
-import { SummaryCard } from './summary-card';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';
@@ -160,6 +174,12 @@ export function Reports() {
   const [view, setView] = useState<
     'summary' | 'products' | 'transactions' | 'inventory'
   >('summary');
+  const reportTabOptions: { value: typeof view; label: string }[] = [
+    { value: 'summary', label: 'Ringkasan' },
+    { value: 'products', label: 'Menu terjual' },
+    { value: 'inventory', label: 'Bahan baku' },
+    { value: 'transactions', label: 'Transaksi' },
+  ];
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [draftRange, setDraftRange] = useState({
     from: today(),
@@ -198,33 +218,7 @@ export function Reports() {
       to: range.to,
     }));
   };
-  const renderPresetButtons = () => {
-    const presets = [
-      { days: 1, label: 'Hari ini' },
-      { days: 7, label: '7 hari' },
-      { days: 30, label: '30 hari' },
-    ];
-    return (
-      <div className="reportPresets" aria-label="Pilihan periode cepat">
-        {presets.map((preset) => {
-          const range = recentRangeForDays(preset.days);
-          const selected =
-            applied.from === range.from && applied.to === range.to;
-          return (
-            <button
-              key={preset.days}
-              type="button"
-              className={selected ? 'selected' : ''}
-              aria-pressed={selected}
-              onClick={() => chooseRecentDays(preset.days)}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
+
   const query = `from=${applied.from}&to=${applied.to}${applied.method ? `&method=${applied.method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
   return (
@@ -289,36 +283,13 @@ export function Reports() {
             }
             secondaryContent={
               data ? (
-                <div
-                  className="tabs statusFilter reportViewTabs mtaSubTabs"
-                  role="group"
-                  aria-label="Bagian laporan"
-                >
-                  {[
-                    ['summary', 'Ringkasan'],
-                    ['products', 'Menu terjual'],
-                    ['inventory', 'Bahan baku'],
-                    ['transactions', 'Transaksi'],
-                  ].map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={view === key}
-                      className={view === key ? 'selected' : ''}
-                      onClick={() =>
-                        setView(
-                          key as
-                            | 'summary'
-                            | 'products'
-                            | 'transactions'
-                            | 'inventory',
-                        )
-                      }
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs
+                  variant="outline"
+                  ariaLabel="Bagian laporan"
+                  value={view}
+                  onChange={setView}
+                  options={reportTabOptions}
+                />
               ) : undefined
             }
           />
@@ -380,13 +351,13 @@ export function Reports() {
                 Unduh Excel
               </a>
             </ActionMenu>
-            <button
+            <V8Button
+              className="printReportBtn"
               type="button"
-              className="primary printReportBtn"
               onClick={() => window.print()}
             >
               Cetak / PDF
-            </button>
+            </V8Button>
           </div>
         </section>
       )}
@@ -405,70 +376,48 @@ export function Reports() {
       {data && (
         <>
           <div className="metrics reportKpiGrid reportKpiGrid4">
-            <SummaryCard
-              title="Penjualan lunas"
-              icon="revenue"
+            <KpiSummaryCard
+              label="Penjualan lunas"
+              icon={<TrendingUp size={18} strokeWidth={1.75} />}
               value={currencyValue(data.totals.revenue)}
-              unit="IDR"
+              prefix="Rp"
               detail={`${number(data.totals.orders)} pesanan · termasuk pajak & layanan`}
             />
-            <SummaryCard
-              title="Produk terjual"
-              icon="orders"
+            <KpiSummaryCard
+              label="Produk terjual"
+              icon={<ReceiptText size={18} strokeWidth={1.75} />}
               value={number(
                 (data.products ?? []).reduce(
                   (sumQty: number, item: Row) => sumQty + Number(item.quantity ?? 0),
                   0,
                 ),
               )}
-              unit="Porsi"
+              unit="porsi"
               detail={`${number((data.products ?? []).length)} jenis menu terjual`}
             />
-            <SummaryCard
-              title="Penjualan bersih"
-              icon="net"
+            <KpiSummaryCard
+              label="Penjualan bersih"
+              icon={<FileText size={18} strokeWidth={1.75} />}
               value={currencyValue(data.totals.net)}
-              unit="IDR"
+              prefix="Rp"
               detail="Omzet setelah diskon, sebelum pajak & layanan"
             />
-            <SummaryCard
-              title="Laba kotor"
-              icon="profit"
+            <KpiSummaryCard
+              label="Laba kotor"
+              icon={<Wallet size={18} strokeWidth={1.75} />}
               value={currencyValue(data.totals.grossProfit)}
-              unit="IDR"
+              prefix="Rp"
               detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
-          <div
-            className="tabs statusFilter reportViewTabs desktopTabletReportTabs"
-            role="group"
-            aria-label="Bagian laporan"
-          >
-            {[
-              ['summary', 'Ringkasan'],
-              ['products', 'Menu terjual'],
-              ['inventory', 'Bahan baku'],
-              ['transactions', 'Transaksi'],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={view === key}
-                className={view === key ? 'selected' : ''}
-                onClick={() =>
-                  setView(
-                    key as
-                      | 'summary'
-                      | 'products'
-                      | 'transactions'
-                      | 'inventory',
-                  )
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            variant="outline"
+            ariaLabel="Bagian laporan"
+            className="desktopTabletReportTabs"
+            value={view}
+            onChange={setView}
+            options={reportTabOptions}
+          />
           {view === 'summary' && (
             <>
               <section
@@ -508,31 +457,33 @@ export function Reports() {
                 <section className="reportSection reportTopProductsCard">
                   <div className="sectionTitle">
                     <div>
-                      <h2>Produk Unggulan</h2>
+                      <h2>Produk unggulan</h2>
                       <p className="muted">Menu paling banyak terjual di periode ini.</p>
                     </div>
                   </div>
-                  <div className="reportFavHeader" aria-hidden="true">
-                    <span className="thPill">#</span>
-                    <span className="thPill">Nama Menu</span>
-                    <span className="thPill">Terjual</span>
-                  </div>
                   {(data.products ?? []).length > 0 ? (
-                    <ol className="reportFavList">
-                      {(data.products ?? []).slice(0, 5).map((item: Row, idx: number) => (
-                        <li key={`${item.name}-${idx}`} className="reportFavRow">
-                          <span className="reportFavRank">{idx + 1}</span>
-                          <div className="reportFavName">
-                            <strong>{item.name}</strong>
-                            <small>{rupiah(item.total)}</small>
-                          </div>
-                          <span className="reportFavQty">
-                            <strong>{number(Number(item.quantity))}</strong>
-                            <small> porsi</small>
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
+                    <>
+                      <div className="reportFavHeader" aria-hidden="true">
+                        <span className="thPill">#</span>
+                        <span className="thPill">Nama menu</span>
+                        <span className="thPill">Terjual</span>
+                      </div>
+                      <ol className="reportFavList">
+                        {(data.products ?? []).slice(0, 5).map((item: Row, idx: number) => (
+                          <li key={`${item.name}-${idx}`} className="reportFavRow">
+                            <span className="reportFavRank">{idx + 1}</span>
+                            <div className="reportFavName">
+                              <strong>{item.name}</strong>
+                              <small>{rupiah(item.total)}</small>
+                            </div>
+                            <span className="reportFavQty">
+                              <strong>{number(Number(item.quantity))}</strong>
+                              <small> porsi</small>
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
                   ) : (
                     <p className="muted">Belum ada menu terjual pada periode ini.</p>
                   )}
@@ -891,13 +842,7 @@ export function Team() {
   const isFiltered =
     roleFilter !== 'all' || Boolean(q) || sortBy !== 'default';
   const createButton = (
-    <button
-      type="button"
-      className="primary"
-      onClick={() => setModal('create')}
-    >
-      Tambah anggota
-    </button>
+    <V8Button onClick={() => setModal('create')}>Tambah anggota</V8Button>
   );
   const activeMembersCount = users.filter((u) => u.active).length;
   const readyPinsCount = users.filter((u) => u.has_pin).length;
@@ -1024,21 +969,27 @@ export function Team() {
         </>
       ) : (
         <>
-          <section className="rexoraMetricStrip isCompact3" aria-label="Ringkasan anggota tim">
-            <div className="rexoraMetricTile isStatic">
-              <span>Total anggota</span>
-              <strong>{number(users.length)}</strong>
-            </div>
-            <div className="rexoraMetricTile isStatic isSuccess">
-              <span>Akun aktif</span>
-              <strong>{number(activeMembersCount)}</strong>
-            </div>
-            <div className="rexoraMetricTile isStatic isInfo">
-              <span>PIN siap / perlu atur</span>
-              <strong>
-                {number(readyPinsCount)} / {number(missingPinsCount)}
-              </strong>
-            </div>
+          <div className="pageToolbarRow">
+            <div className="headingActions">{createButton}</div>
+          </div>
+          <section className="v8KpiGrid" aria-label="Ringkasan anggota tim">
+            <KpiSummaryCard
+              label="Total anggota"
+              value={number(users.length)}
+              icon={<Users size={18} />}
+            />
+            <KpiSummaryCard
+              label="Akun aktif"
+              value={number(activeMembersCount)}
+              icon={<UserCheck size={18} />}
+              tone="success"
+            />
+            <KpiSummaryCard
+              label="PIN siap / perlu atur"
+              value={`${number(readyPinsCount)} / ${number(missingPinsCount)}`}
+              icon={<KeyRound size={18} />}
+              tone="info"
+            />
           </section>
           <div className="catalogControlBar">
             <div className="catalogLeftControls">
@@ -1081,7 +1032,6 @@ export function Team() {
                   Reset
                 </button>
               )}
-              <div className="headingActions">{createButton}</div>
             </div>
           </div>
         </>
@@ -1121,18 +1071,6 @@ export function Team() {
                     </span>
                   </div>
                   <div className="mobileCardActionRow">
-                    {me.user.role === 'owner' && u.active && (
-                      <button
-                        type="button"
-                        className="actionBtn"
-                        onClick={() => {
-                          setSelected(u);
-                          setModal('pin');
-                        }}
-                      >
-                        {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="actionBtn"
@@ -1143,28 +1081,44 @@ export function Team() {
                     >
                       {u.user_id === me.user.sub ? 'Ubah profil' : 'Ubah akses'}
                     </button>
-                    {u.user_id !== me.user.sub && me.user.role === 'owner' && (
-                      <button
-                        type="button"
-                        className="actionBtn danger"
-                        onClick={() =>
-                          confirm({
-                            title: `Hapus akses ${u.display_name}?`,
-                            description:
-                              'Akun ini tidak dapat masuk lagi ke sistem, sedangkan riwayat transaksinya tetap tersimpan.',
-                            actionLabel: 'Hapus akses',
-                            successMessage:
-                              'Akses anggota tim berhasil dihapus.',
-                            action: async () => {
-                              await api(`/team/${u.id}`, 'DELETE');
-                              changed();
-                            },
-                          })
-                        }
-                      >
-                        Hapus
-                      </button>
-                    )}
+                    {me.user.role === 'owner' &&
+                      (u.active || u.user_id !== me.user.sub) && (
+                        <ActionMenu label="Lainnya" context={u.display_name}>
+                          {u.active && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelected(u);
+                                setModal('pin');
+                              }}
+                            >
+                              {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
+                            </button>
+                          )}
+                          {u.user_id !== me.user.sub && (
+                            <V8Button
+                              variant="destructive"
+                              type="button"
+                              onClick={() =>
+                                confirm({
+                                  title: `Hapus akses ${u.display_name}?`,
+                                  description:
+                                    'Akun ini tidak dapat masuk lagi ke sistem, sedangkan riwayat transaksinya tetap tersimpan.',
+                                  actionLabel: 'Hapus akses',
+                                  successMessage:
+                                    'Akses anggota tim berhasil dihapus.',
+                                  action: async () => {
+                                    await api(`/team/${u.id}`, 'DELETE');
+                                    changed();
+                                  },
+                                })
+                              }
+                            >
+                              Hapus akses
+                            </V8Button>
+                          )}
+                        </ActionMenu>
+                      )}
                   </div>
                 </div>
               </article>
@@ -1201,19 +1155,9 @@ export function Team() {
           {
             label: 'PIN',
             render: (u) => (
-              <div className="rowActions">
-                <span>{u.has_pin ? 'Siap digunakan' : 'Belum diatur'}</span>
-                {me.user.role === 'owner' && u.active && (
-                  <button
-                    onClick={() => {
-                      setSelected(u);
-                      setModal('pin');
-                    }}
-                  >
-                    {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
-                  </button>
-                )}
-              </div>
+                <span className={`badge ${u.has_pin ? 'paid' : 'preparing'}`}>
+                  {u.has_pin ? 'Siap digunakan' : 'Belum diatur'}
+                </span>
             ),
           },
           {
@@ -1244,9 +1188,20 @@ export function Team() {
                 >
                   {u.user_id === me.user.sub ? 'Ubah profil' : 'Ubah akses'}
                 </button>
+                  {me.user.role === 'owner' && u.active && (
+                    <button
+                      onClick={() => {
+                        setSelected(u);
+                        setModal('pin');
+                      }}
+                    >
+                      {u.has_pin ? 'Ubah PIN' : 'Atur PIN'}
+                    </button>
+                  )}
                 {u.user_id !== me.user.sub && me.user.role === 'owner' && (
-                  <button
-                    className="danger"
+                  <V8Button
+                    variant="destructive"
+                    type="submit"
                     onClick={() =>
                       confirm({
                         title: `Hapus akses ${u.display_name}?`,
@@ -1262,7 +1217,7 @@ export function Team() {
                     }
                   >
                     Hapus
-                  </button>
+                  </V8Button>
                 )}
               </div>
             ),
@@ -2363,49 +2318,29 @@ function ReceiptTemplateEditor({
           </p>
         </div>
 
-        <div
-          className="tabs receiptTemplateSubtabs"
-          role="group"
-          aria-label="Jenis template struk"
-        >
-          <button
-            type="button"
-            aria-pressed={templateTab === 'customer'}
-            className={templateTab === 'customer' ? 'selected' : ''}
-            onClick={() => {
-              setTemplateTab('customer');
+        <SegmentedTabs
+          variant="outline"
+          ariaLabel="Jenis template struk"
+          className="mb-4"
+          value={templateTab}
+          onChange={(next) => {
+            setTemplateTab(next);
+            if (next === 'customer') {
               if (previewKind !== 'paid' && previewKind !== 'unpaid')
                 setPreviewKind('paid');
-            }}
-          >
-            Struk Pelanggan & Tagihan
-          </button>
-          <button
-            type="button"
-            aria-pressed={templateTab === 'production'}
-            className={templateTab === 'production' ? 'selected' : ''}
-            onClick={() => {
-              setTemplateTab('production');
+            } else if (next === 'production') {
               setPreviewKind((current) => {
                 if (!stations) return 'staff';
                 return current === 'bar' ? 'bar' : 'kitchen';
               });
-            }}
-          >
-            Tiket Dapur & Bar
-          </button>
-          <button
-            type="button"
-            aria-pressed={templateTab === 'split'}
-            className={templateTab === 'split' ? 'selected' : ''}
-            onClick={() => {
-              setTemplateTab('split');
-              setPreviewKind('split');
-            }}
-          >
-            Bukti Split / Cicilan
-          </button>
-        </div>
+            } else setPreviewKind('split');
+          }}
+          options={[
+            { value: 'customer', label: 'Struk Pelanggan & Tagihan' },
+            { value: 'production', label: 'Tiket Dapur & Bar' },
+            { value: 'split', label: 'Bukti Split / Cicilan' },
+          ]}
+        />
 
         <div
           className="receiptTemplatePanel"
@@ -3048,11 +2983,11 @@ export function Settings() {
     'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
     string,
   ][] = [
-    ['identitas', 'Profil & Identitas'],
-    ['struk', 'Template Struk & Printer'],
-    ['pembayaran', 'Pembayaran, Pajak & Diskon'],
-    ['fitur', 'Fitur Operasional'],
-    ['outlet', 'Outlet & Perangkat'],
+    ['identitas', 'Profil & identitas'],
+    ['struk', 'Template struk & printer'],
+    ['pembayaran', 'Pembayaran, pajak & diskon'],
+    ['fitur', 'Fitur operasional'],
+    ['outlet', 'Outlet & perangkat'],
   ];
   const settingsTabShortLabels: Record<
     'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
@@ -3103,23 +3038,13 @@ export function Settings() {
             }
             secondaryContent={
               data ? (
-                <div
-                  className="tabs settingsNavTabs mtaSubTabs"
-                  role="group"
-                  aria-label="Kategori pengaturan kedai"
-                >
-                  {settingsTabItems.map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={settingsTab === key}
-                      className={settingsTab === key ? 'selected' : ''}
-                      onClick={() => setSettingsTab(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs
+                  variant="outline"
+                  ariaLabel="Kategori pengaturan kedai"
+                  value={settingsTab}
+                  onChange={setSettingsTab}
+                  options={settingsTabItems.map(([value, label]) => ({ value, label }))}
+                />
               ) : undefined
             }
           />
@@ -3132,23 +3057,14 @@ export function Settings() {
       )}
       {data && (
         <>
-          <div
-            className="tabs settingsNavTabs desktopTabletSettingsTabs"
-            role="group"
-            aria-label="Kategori pengaturan kedai"
-          >
-            {settingsTabItems.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={settingsTab === key}
-                className={settingsTab === key ? 'selected' : ''}
-                onClick={() => setSettingsTab(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            variant="outline"
+            ariaLabel="Kategori pengaturan kedai"
+            className="desktopTabletSettingsTabs"
+            value={settingsTab}
+            onChange={setSettingsTab}
+            options={settingsTabItems.map(([value, label]) => ({ value, label }))}
+          />
 
           <div
             className="settingsFormContainer"
@@ -3324,9 +3240,6 @@ export function Settings() {
                         Pratinjau identitas. Simpan untuk menerapkan.
                       </small>
                     </span>
-                    <span className="brandActionPreview" aria-hidden="true">
-                      Contoh tombol
-                    </span>
                   </div>
                   <div className="field">
                     <span>Logo kedai</span>
@@ -3406,7 +3319,7 @@ export function Settings() {
                                 {Boolean(currentLogo) && (
                                   <button
                                     type="button"
-                                    className="button qrisDeleteBtn"
+                                    className="button"
                                     disabled={logoUploading}
                                     onClick={() => {
                                       setLogoDraft('');
@@ -3961,12 +3874,12 @@ export function Settings() {
                 </p>
               </div>
               {can('organization.manage') && (
-                <button
-                  className="primary"
+                <V8Button
+                  type="submit"
                   onClick={() => setOutletModal(true)}
                 >
                   Tambah outlet
-                </button>
+                </V8Button>
               )}
             </div>
             <Table
@@ -4295,19 +4208,24 @@ export function Audit() {
         </>
       ) : (
         <>
-          <section className="rexoraMetricStrip isCompact3" aria-label="Ringkasan jejak aktivitas">
-            <div className="rexoraMetricTile isStatic">
-              <span>Total aktivitas</span>
-              <strong>{number(events.length)}</strong>
-            </div>
-            <div className="rexoraMetricTile isStatic isInfo">
-              <span>Jenis tindakan</span>
-              <strong>{number(availableActions.length)}</strong>
-            </div>
-            <div className="rexoraMetricTile isStatic isSuccess">
-              <span>Petugas tercatat</span>
-              <strong>{number(uniqueActorsCount)}</strong>
-            </div>
+          <section className="v8KpiGrid" aria-label="Ringkasan jejak aktivitas">
+            <KpiSummaryCard
+              label="Total aktivitas"
+              value={number(events.length)}
+              icon={<Activity size={18} />}
+            />
+            <KpiSummaryCard
+              label="Jenis tindakan"
+              value={number(availableActions.length)}
+              icon={<ListChecks size={18} />}
+              tone="info"
+            />
+            <KpiSummaryCard
+              label="Petugas tercatat"
+              value={number(uniqueActorsCount)}
+              icon={<UserCheck size={18} />}
+              tone="success"
+            />
           </section>
           <div className="catalogControlBar">
             <div className="catalogLeftControls">

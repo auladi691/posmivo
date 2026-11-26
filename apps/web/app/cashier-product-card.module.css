@@ -94,6 +94,11 @@ button.card[data-in-cart='true'] {
   letter-spacing: 0.015em;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  /* Category names are stored uppercase; render sentence case. */
+  text-transform: lowercase;
+}
+.category::first-letter {
+  text-transform: uppercase;
 }
 .inCartPill {
   display: inline-flex;

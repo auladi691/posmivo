@@ -1,0 +1,1992 @@
+/* Velodrome skin (2026-11-26). Loaded in its own layer after `components`,
+   so it beats legacy/page CSS without !important; Tailwind utilities still win.
+   Never put bare element selectors that set colors here: layer order beats
+   specificity, so `button {}` would override `.primary` from older layers. */
+
+/* ---------- Canvas & type ---------- */
+body {
+  background: var(--vd-canvas);
+  color: var(--vd-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+.vdShell {
+  background: var(--vd-canvas);
+}
+
+:is(h1, h2, h3, .topbarTitle, .v8-type-page-title, .v8-type-section-title) {
+  font-family: var(--font-sans);
+  letter-spacing: -0.025em;
+}
+
+.muted,
+.topbarOutlet,
+.thPill {
+  color: var(--vd-ink-3);
+}
+
+/* ---------- Shell: sidebar on desktop, dock on tablet, pill on phone ---------- */
+.vdShell .appSidebar {
+  display: none !important;
+}
+
+.vdShell {
+  --vd-sidebar-w: 264px;
+}
+
+.vdShell.vdSidebarCollapsed {
+  --vd-sidebar-w: 80px;
+}
+
+@media (min-width: 768px) {
+  .vdShell,
+  .vdShell:not(.cashierShell) {
+    display: block;
+    grid-template-columns: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .vdShell,
+  .vdShell:not(.cashierShell) {
+    display: grid;
+    grid-template-columns: var(--vd-sidebar-w) minmax(0, 1fr);
+    min-height: 100dvh;
+    transition: grid-template-columns 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.vdShell .pageContent {
+  padding: 20px clamp(16px, 2.4vw, 32px) 40px;
+}
+
+/* ---------- Sidebar (desktop >= 1200px): white floating card ---------- */
+.vdSidebar {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: calc(100dvh - 24px);
+  margin: 12px 0 12px 12px;
+  padding: 16px 12px 12px;
+  overflow: hidden;
+  scrollbar-width: none;
+  border-radius: 28px;
+  background: var(--vd-surface);
+  box-shadow: 0 1px 2px rgb(17 17 17 / 4%), 0 20px 40px -28px rgb(17 17 17 / 22%);
+}
+
+.vdSidebarBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 0 0 6px;
+  color: var(--vd-ink);
+}
+
+.vdSidebarBrand img {
+  flex: none;
+  border-radius: 10px;
+}
+
+.vdSidebarBrand strong {
+  flex: 1;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.vdSidebarToggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-3);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.vdSidebarToggle:hover {
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+}
+
+/* Outlet switcher: subtle pill with round icon */
+.vdSidebarOutlet .outletPicker {
+  position: relative;
+  width: 100%;
+  margin: 0;
+}
+
+.vdSidebar .outletTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle);
+  box-shadow: none;
+  color: var(--vd-ink);
+}
+
+.vdSidebar .outletTrigger:hover {
+  background: var(--vd-track);
+}
+
+.vdSidebar .outletTriggerLogo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+}
+
+.vdSidebar .outletTriggerCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  text-align: start;
+}
+
+.vdSidebar .outletCaption {
+  margin: 0;
+  color: var(--vd-ink-3);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.vdSidebar .outletTriggerValue {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vdSidebar .outletTrigger .chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--vd-ink-3);
+}
+
+.vdSidebarOutlet .outletOptions {
+  min-width: 232px;
+}
+
+/* Nav */
+.vdSidebar nav {
+  display: grid;
+  gap: 18px;
+  flex: 1;
+  align-content: start;
+}
+
+.vdSidebar .navGroup {
+  display: grid;
+  gap: 2px;
+}
+
+.vdSidebar .navGroup + .navGroup {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.vdSidebar .navGroupLabel {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.vdSidebar .navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 12px 2px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--vd-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.vdSidebar .navIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.vdSidebar .navIcon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.vdSidebar .navItem:hover {
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+}
+
+.vdSidebar .navItem.active {
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+  font-weight: 600;
+}
+
+.vdSidebar .navItem.active .navIcon {
+  background: var(--vd-ink);
+  color: #ffffff;
+}
+
+.vdSidebar :focus-visible {
+  outline: 2px solid var(--violet-500);
+  outline-offset: 2px;
+}
+
+/* Account */
+.vdSidebarFooter {
+  padding-top: 12px;
+  border-top: 1px solid var(--vd-subtle);
+}
+
+.vdSidebar .accountControl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--vd-ink);
+}
+
+.vdSidebar .accountControl:hover {
+  background: var(--vd-subtle);
+}
+
+.vdSidebar .accountInitial {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 999px;
+  background: var(--lime-300);
+  color: var(--vd-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.vdSidebar .accountIdentity {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  text-align: start;
+}
+
+.vdSidebar .accountIdentity strong {
+  max-width: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.vdSidebar .accountIdentity small {
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+}
+
+/* One icon column: brand, outlet, nav and account icons share x = 24px */
+.vdSidebar {
+  gap: 16px;
+  padding: 16px 12px 12px;
+}
+
+.vdSidebarBrand {
+  min-height: 48px;
+  padding: 0 0 0 8px;
+}
+
+.vdSidebar .outletTrigger,
+.vdSidebar .navItem,
+.vdSidebar .accountControl {
+  min-height: 48px;
+  padding: 4px 12px 4px 4px;
+}
+
+/* Brand and account stay pinned; only the nav scrolls on short screens */
+.vdSidebar nav {
+  gap: 14px;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin-inline: -12px;
+  padding: 2px 12px;
+}
+
+.vdSidebar nav::-webkit-scrollbar {
+  display: none;
+}
+
+.vdSidebarBrand,
+.vdSidebarOutlet,
+.vdSidebarFooter {
+  flex: none;
+}
+
+.vdSidebar .navGroupLabel {
+  margin: 0 0 2px;
+  padding: 0 16px;
+  line-height: 20px;
+}
+
+.vdSidebarFooter {
+  margin-inline: -12px;
+  padding: 12px 12px 0;
+}
+
+/* Collapsed: 68px icon rail, every control a 48px circle on one axis */
+.vdSidebar.collapsed {
+  align-items: center;
+  gap: 14px;
+  padding: 14px 10px 10px;
+}
+
+.vdSidebar.collapsed .vdSidebarBrand {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 0;
+}
+
+.vdSidebar.collapsed .vdSidebarToggle {
+  width: 40px;
+  height: 40px;
+}
+
+.vdSidebar.collapsed nav {
+  gap: 8px;
+  width: auto;
+  align-self: stretch;
+  margin-inline: -10px;
+  padding: 2px 10px;
+}
+
+.vdSidebar.collapsed :is(
+    .vdSidebarBrand strong,
+    .navTextFull,
+    .navTextCompact,
+    .accountIdentity
+  ) {
+  display: none;
+}
+
+.vdSidebar.collapsed .navGroup {
+  justify-items: center;
+  gap: 2px;
+}
+
+.vdSidebar.collapsed .navGroupLabel {
+  width: 20px;
+  height: 1px;
+  margin: 0 0 6px;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  background: var(--vd-track);
+}
+
+.vdSidebar.collapsed .navGroup:first-child .navGroupLabel {
+  display: none;
+}
+
+.vdSidebar.collapsed :is(.navItem, .accountControl) {
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  margin-inline: auto;
+  padding: 4px;
+}
+
+.vdSidebar.collapsed .navItem.active,
+.vdSidebar.collapsed .navItem:hover {
+  background: transparent;
+}
+
+.vdSidebar.collapsed .navItem:hover .navIcon {
+  background: var(--vd-subtle);
+}
+
+.vdSidebar.collapsed .navItem.active .navIcon {
+  background: var(--vd-ink);
+}
+
+.vdSidebar.collapsed .vdSidebarFooter {
+  width: 100%;
+  margin: 0;
+  padding: 10px 0 0;
+  display: grid;
+  justify-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vdShell,
+  .vdShell:not(.cashierShell) {
+    transition: none;
+  }
+}
+
+/* Plain topbar for every page except Beranda */
+.vdShell .vdTopbar {
+  min-height: 0;
+  padding: 24px clamp(16px, 2.4vw, 32px) 4px;
+}
+
+.vdTopbar .topbarIdentity {
+  display: grid;
+  gap: 2px;
+}
+
+.vdTopbar .topbarTitle {
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 500;
+  color: var(--vd-ink);
+}
+
+.vdTopbar .topbarOutlet {
+  color: var(--vd-ink-3);
+}
+
+.vdTopbar .topbarOutlet::before {
+  content: none;
+}
+
+/* ---------- Beranda hero: full-bleed photo that melts into the canvas ---------- */
+.vdShell .vdHero {
+  position: relative;
+  top: auto;
+  z-index: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top'
+    'id meta';
+  align-content: space-between;
+  align-items: start;
+  gap: 24px 16px;
+  margin: 0;
+  padding: 28px clamp(20px, 3vw, 40px) 176px;
+  min-height: 440px;
+  border-radius: 0;
+  color: #ffffff;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(236 236 238 / 0%) 44%,
+      rgb(236 236 238 / 35%) 62%,
+      rgb(236 236 238 / 82%) 82%,
+      var(--vd-canvas) 100%
+    ),
+    linear-gradient(90deg, rgb(6 14 4 / 62%) 0%, rgb(6 14 4 / 0%) 55%),
+    linear-gradient(180deg, rgb(0 0 0 / 22%) 0%, rgb(0 0 0 / 0%) 30%),
+    var(--vd-hero-image) 70% calc(50% + var(--vd-hero-shift, 0px)) / cover no-repeat,
+    #13240c;
+  box-shadow: none;
+}
+
+/* Content rides up onto the faded base of the hero */
+.vdHome .pageContent {
+  position: relative;
+  z-index: 1;
+  margin-top: -200px;
+  padding-top: 0;
+}
+
+.vdHeroTop {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vdHero .topbarStart {
+  grid-area: id;
+  align-self: start;
+}
+
+.vdHero .topbarIdentity {
+  display: grid;
+  gap: 2px;
+}
+
+.vdHeroDate {
+  margin-bottom: 10px;
+}
+
+.vdHero .vdHeroDate .topbarPill {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.vdHeroDate .topbarPillIcon {
+  display: none;
+}
+
+.vdHero .topbarOutlet {
+  overflow: visible;
+  white-space: normal;
+  max-width: none;
+  color: #ffffff;
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.vdHero .topbarOutlet::before {
+  content: none;
+}
+
+.vdHero .topbarTitle {
+  color: #ffffff;
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+/* Status icons: round glass buttons, top right */
+.vdHero .topbarMeta {
+  grid-area: meta;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-self: start;
+  gap: 8px;
+}
+
+.vdHero .topbarMeta > .topbarDate {
+  display: none;
+}
+
+.vdHero :is(
+    .topbarIconOnlyBtn,
+    .notificationTrigger,
+    .topbarPill,
+    .shiftStatusPill,
+    .connection,
+    .accountControl,
+    .outletPicker,
+    .navigationToggle,
+    .topbarDownloadButton
+  ) {
+  background: rgb(20 28 16 / 22%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.92);
+  backdrop-filter: blur(28px) saturate(170%) brightness(0.92);
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 999px;
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.vdHero :is(.topbarIconOnlyBtn, .notificationTrigger, .connection) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.vdHero :is(.topbarPillIcon, .topbarDownloadIcon, .shiftPowerIcon, .accountIdentity small) {
+  color: inherit;
+}
+
+/* Status = one dot inside the icon: lime ok, red offline, amber needs attention */
+.vdShell .topbar .topbarIconStatusDot {
+  right: 9px;
+  bottom: 9px;
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: #7bc043;
+  box-shadow: 0 0 0 2px var(--vd-surface);
+}
+
+.vdHero .topbarIconStatusDot {
+  background: #b9e15a;
+  box-shadow: 0 0 0 2px rgb(17 17 17 / 35%);
+}
+
+.vdShell .topbar :is(.connection.offline, .printerStatusPill.offline) .topbarIconStatusDot,
+.vdShell .topbar .connection.offline .topbarIconStatusDot,
+.vdShell .topbar .printerStatusPill.offline .topbarIconStatusDot {
+  background: #ff5a4f;
+}
+
+.vdShell .topbar .connection.pending .topbarIconStatusDot,
+.vdShell .topbar .printerStatusPill.warning .topbarIconStatusDot {
+  background: #f2b33d;
+}
+
+.vdShell .topbar .notificationTrigger {
+  position: relative;
+}
+
+.vdHero .shiftStatusPill .shiftPowerIcon {
+  background: transparent;
+  color: #ffffff;
+}
+
+.vdHero .shiftStatusPill .shiftLabel {
+  color: #ffffff;
+}
+
+.vdHero .shiftStatusPill.isOpen .shiftDot {
+  background: var(--lime-300);
+}
+
+.vdHero :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vdHero :is(.topbarIconOnlyBtn, .notificationTrigger, .topbarPill, .shiftStatusPill, .connection, .accountControl, .outletPicker) {
+    background: rgb(14 14 14 / 82%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Desktop: hero runs under the floating sidebar, edge to edge */
+@media (min-width: 1200px) {
+  .vdHeroTop {
+    display: none;
+  }
+
+  .vdShell .vdHero {
+    grid-template-areas: 'id meta';
+    margin-left: calc(-1 * var(--vd-sidebar-w));
+    padding-left: calc(var(--vd-sidebar-w) + clamp(20px, 2.4vw, 32px));
+    padding-right: clamp(20px, 2.4vw, 32px);
+    padding-top: 32px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .vdShell .vdHero {
+    min-height: 420px;
+    padding-bottom: 176px;
+    grid-template-areas:
+      'top top'
+      'id meta';
+  }
+
+  .vdHero .topbarMeta {
+    align-self: start;
+  }
+
+  .vdHero .shiftLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .vdShell .vdHero,
+  .vdShell .vdTopbar {
+    display: none;
+  }
+
+  .vdHome .pageContent {
+    margin-top: 0;
+  }
+}
+
+/* ---------- Liquid glass nav (tablet dock + phone pill) ---------- */
+.vdShell .mobileBottomNav.v8-glass-nav {
+  background: var(--vd-glass-fill);
+  -webkit-backdrop-filter: var(--vd-glass-blur);
+  backdrop-filter: var(--vd-glass-blur);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--vd-glass-edge), var(--vd-glass-shadow);
+  transition: padding 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vdShell .mobileBottomNav.v8-glass-nav {
+    background: #ffffff;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vdShell .mobileBottomNav.v8-glass-nav {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.vdShell .mobileBottomNav .bottomNavItem {
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-2);
+}
+
+.vdShell .mobileBottomNav .bottomNavItem.active,
+.vdShell .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active {
+  background: var(--vd-ink);
+  color: #ffffff;
+}
+
+.vdShell .mobileBottomNav .bottomNavItem.active .bottomNavIcon {
+  background: transparent;
+  color: inherit;
+}
+
+/* Shrink to icons while scrolling down (html[data-nav-compact] set by page.tsx) */
+html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavLabel {
+  display: none;
+}
+
+html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vdShell .mobileBottomNav.v8-glass-nav {
+    transition: none;
+  }
+}
+
+/* ---------- Surfaces ---------- */
+:is(
+    .panel,
+    .settingsGroupCard,
+    .shiftDetailSection,
+    .connectionStatusCard,
+    .discountPresetCard,
+    .v8-surface-solid,
+    .v8-surface-form,
+    .v8-surface-table
+  ) {
+  background: var(--vd-surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Buttons ---------- */
+:is(button, .button):not(.navItem, .bottomNavItem, [class*='rounded-'], [data-slot]) {
+  border-radius: 999px;
+}
+
+.primary:not([data-slot]) {
+  background: var(--vd-ink);
+  border-color: var(--vd-ink);
+  color: #ffffff;
+}
+
+.vd-cta,
+.primary.positive {
+  background: var(--lime-500);
+  border-color: var(--lime-500);
+  color: var(--vd-ink);
+}
+
+/* ---------- Inputs ---------- */
+:is(input, select):not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [class*='rounded-']) {
+  border-radius: 999px;
+}
+
+:is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--violet-500);
+  outline-offset: 1px;
+}
+
+/* ---------- Tables (V8DataTable + legacy .tableWrap) ---------- */
+.vdTableCard {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--vd-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.vdTableCard .tableWrap {
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.vdTableToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vdTableTitle {
+  margin: 0;
+  color: var(--vd-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.vdTableControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vdTableControls :is(input[type='search'], .toolbarSearch) {
+  border-radius: 999px;
+}
+
+.tableWrap,
+.inventoryTableFrame {
+  background: var(--vd-surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 12px;
+}
+
+.tableWrap table,
+.inventoryTable {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.tableWrap thead th,
+.inventoryTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--vd-subtle);
+  border: 0;
+  padding: 0 14px;
+  height: 40px;
+}
+
+.tableWrap thead th:first-child,
+.inventoryTable thead th:first-child {
+  border-radius: 999px 0 0 999px;
+  padding-left: 18px;
+}
+
+.tableWrap thead th:last-child,
+.inventoryTable thead th:last-child {
+  border-radius: 0 999px 999px 0;
+  padding-right: 18px;
+}
+
+.thPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.thSort {
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.thSort:hover,
+th[aria-sort='ascending'] .thSort,
+th[aria-sort='descending'] .thSort {
+  color: var(--vd-ink);
+}
+
+.tableWrap td,
+.inventoryTable td {
+  height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  vertical-align: middle;
+  transition: background 140ms ease;
+}
+
+.tableWrap tbody td:first-child,
+.inventoryTable tbody td:first-child {
+  position: relative;
+  border-radius: 16px 0 0 16px;
+  padding-left: 22px;
+}
+
+.tableWrap tbody td:last-child,
+.inventoryTable tbody td:last-child {
+  border-radius: 0 16px 16px 0;
+  padding-right: 18px;
+}
+
+.tableWrap tbody tr[aria-selected='true'] td,
+.inventoryTable tbody tr[aria-selected='true'] td {
+  background: var(--vd-subtle);
+}
+
+/* Selected row: lime dot before the first cell */
+.tableWrap tbody tr[aria-selected='true'] td:first-child::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--lime-500);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tableWrap tbody tr:hover td,
+  .inventoryTable tbody tr:hover td {
+    background: var(--vd-subtle);
+  }
+
+  /* Row actions: quiet until the row is hovered or focused */
+  .tableWrap .vdRowActions {
+    opacity: 0.55;
+    transition: opacity 140ms ease;
+  }
+
+  .tableWrap tbody tr:is(:hover, :focus-within) .vdRowActions {
+    opacity: 1;
+  }
+}
+
+.vdRowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tableWrap :is(td, th)[data-label='Tindakan'],
+.tableWrap td:has(> .vdRowActions) {
+  text-align: right;
+}
+
+.tableWrap .vdRowActions :is(button, .button, a.button) {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 8%), 0 4px 10px -8px rgb(17 17 17 / 40%);
+  color: var(--vd-ink);
+}
+
+.tableWrap .vdRowActions :is(button, .button):hover:not(:disabled) {
+  background: var(--vd-surface);
+}
+
+.tableWrap .vdRowActions :is(button, .button).danger {
+  color: var(--color-critical-foreground);
+}
+
+.tableWrap :is(.tableColRight, .num),
+.tableWrap td.v8-tabular {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vdTablePagination {
+  justify-content: flex-end;
+}
+
+.vdTablePagination > div {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--vd-subtle);
+}
+
+.vdTablePagination button {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--vd-ink-2) !important;
+}
+
+.vdTablePagination button[aria-current='page'] {
+  background: var(--vd-ink) !important;
+  color: #ffffff !important;
+}
+
+/* Skeleton */
+.vdTableSkeleton {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--vd-surface);
+}
+
+.vdTableCard .vdTableSkeleton {
+  padding: 0;
+}
+
+.vdSkeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 18px;
+}
+
+.vdSkeletonRow > span {
+  border-radius: 999px;
+  background: var(--vd-track);
+  animation: vdPulse 1.4s ease-in-out infinite;
+}
+
+.vdSkeletonThumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px !important;
+}
+
+.vdSkeletonLine {
+  flex: 1;
+  max-width: 260px;
+  height: 12px;
+}
+
+.vdSkeletonLine.short {
+  max-width: 96px;
+  margin-left: auto;
+}
+
+@keyframes vdPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vdSkeletonRow > span {
+    animation: none;
+  }
+}
+
+.vdTable > .empty,
+.vdTableCard > .empty {
+  border-radius: var(--radius-card);
+  background: var(--vd-surface);
+}
+
+.vdTableCard > .empty {
+  background: var(--vd-subtle);
+}
+
+.vdCellMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vdCellThumb,
+.tableWrap .productThumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--vd-subtle);
+}
+
+.vdCellMain strong,
+.tableWrap tbody td:first-child strong {
+  display: block;
+  font-weight: 600;
+  color: var(--vd-ink);
+}
+
+.vdCellMain small,
+.tableWrap .cellSub {
+  display: block;
+  margin-top: 2px;
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+}
+
+/* Phone + portrait tablet: rows become cards */
+@media (max-width: 899px) {
+  .tableWrap:not([data-mobile-layout='scroll']) {
+    container-type: inline-size;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    max-height: none;
+  }
+
+  @container (width < 900px) {
+    .tableWrap:not([data-mobile-layout='scroll']) table {
+      display: block;
+      min-width: 0 !important;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) thead {
+      display: none;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 10px;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding: 16px;
+      border: 0;
+      border-radius: 22px;
+      background: var(--vd-surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:not([colspan]) {
+      display: block;
+      height: auto;
+      padding: 0 !important;
+      border: 0;
+      border-radius: 0;
+      background: transparent !important;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      color: var(--vd-ink-3);
+      font-size: 0.6875rem;
+      font-weight: 500;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child::before {
+      display: none;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody tr[aria-selected='true'] {
+      box-shadow: inset 0 0 0 2px var(--lime-300), var(--shadow-card);
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian']) {
+      grid-column: 1 / -1;
+      padding-top: 10px !important;
+      border-top: 1px solid var(--vd-subtle);
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian'])::before {
+      display: none;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      opacity: 1;
+    }
+
+    .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions :is(button, .button) {
+      min-height: 44px;
+    }
+  }
+}
+
+/* ---------- Status pills with dot ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle);
+  color: var(--vd-ink-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--vd-ink-3);
+}
+
+.badge:is(.paid, .served, .ready, .success) {
+  background: var(--lime-50);
+  color: var(--lime-ink);
+}
+
+.badge:is(.paid, .served, .ready, .success)::before {
+  background: var(--lime-500);
+}
+
+.badge:is(.preparing, .processing, .info) {
+  background: var(--violet-50);
+  color: var(--violet-700);
+}
+
+.badge:is(.preparing, .processing, .info)::before {
+  background: var(--violet-400);
+}
+
+.badge:is(.refunded, .voided, .cancelled, .danger) {
+  background: #fdecec;
+  color: #b42318;
+  border: 0;
+}
+
+.badge:is(.refunded, .voided, .cancelled, .danger)::before {
+  background: #e5484d;
+}
+
+/* ---------- Velodrome primitives ---------- */
+.vd-hatch {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--vd-hatch-pattern), var(--vd-track);
+}
+
+.vd-hatch > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--vd-gradient-lime);
+}
+
+.vd-subpanel {
+  background: var(--vd-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+.vd-tooltip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--vd-ink);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-black-card {
+  background: var(--gradient-insight);
+  color: #ffffff;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Phone home hero: fluted photo, white type ---------- */
+@media (max-width: 767px) {
+  .mobileZenithHero {
+    margin-inline: -12px;
+    background: #1d2a10;
+  }
+
+  .mobileZenithHeroArt {
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    object-position: 70% center;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .mobileZenithHeroScrim {
+    background:
+      linear-gradient(180deg, rgb(0 0 0 / 30%) 0%, rgb(0 0 0 / 0%) 40%, rgb(0 0 0 / 55%) 100%),
+      linear-gradient(90deg, rgb(8 14 4 / 60%) 0%, rgb(8 14 4 / 0%) 70%);
+  }
+
+  .mobileZenithHero::after {
+    background: linear-gradient(180deg, transparent 0%, var(--vd-canvas) 100%);
+  }
+
+  .mobileZenithHeroCopy {
+    max-width: 80%;
+  }
+
+  .mobileZenithGreetingSub,
+  .mobileZenithFriendlyNote {
+    color: rgb(255 255 255 / 86%);
+  }
+
+  .mobileZenithGreetingSub {
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+
+  .mobileZenithHeroCopy h2 {
+    color: #ffffff;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 1.75rem;
+  }
+
+  .mobileZenithFriendlyDot.isActive {
+    background: var(--lime-300);
+    box-shadow: 0 0 0 3px rgb(197 217 74 / 30%);
+  }
+
+  .mtaHost.is-home .mtaSurface,
+  .mtaHost.is-home .mtaAppBrand {
+    color: #ffffff;
+  }
+
+  .mtaHost.is-home .mtaActionBtn.is-glass {
+    background: var(--vd-glass-dark);
+    -webkit-backdrop-filter: var(--vd-glass-blur);
+    backdrop-filter: var(--vd-glass-blur);
+    border-color: rgb(255 255 255 / 18%);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+  }
+}
+
+/* Neutral pills stay visible on the hovered/selected row capsule */
+.tableWrap tbody tr:is(:hover, [aria-selected='true']) .badge:not(.paid, .served, .ready, .success, .preparing, .processing, .info, .refunded, .voided, .cancelled, .danger) {
+  background: var(--vd-surface);
+}
+
+
+/* ---------- Scroll motion (native scroll-driven animations) ---------- */
+@property --vd-hero-shift {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes vd-hero-parallax {
+  to {
+    --vd-hero-shift: 140px;
+  }
+}
+
+@keyframes vd-hero-copy {
+  to {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.97);
+  }
+}
+
+@keyframes vd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .vdShell .vdHero {
+      animation: vd-hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 440px;
+    }
+
+    .vdHero .topbarStart {
+      animation: vd-hero-copy linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 300px;
+      transform-origin: left top;
+    }
+
+    .vdHome .pageContent [data-vd-reveal] > * {
+      animation: vd-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+/* Greeting sits a little lower, closer to the filter row */
+.vdHero .topbarStart {
+  margin-top: 28px;
+}
+
+/* ---------- Sidebar account: left aligned, chevron at the end ---------- */
+.accountChevron {
+  display: none;
+}
+
+.vdSidebar .accountControl {
+  justify-content: flex-start;
+}
+
+.vdSidebar .accountIdentity {
+  flex: 1;
+}
+
+.vdSidebar .accountChevron {
+  display: block;
+  flex: none;
+  color: var(--vd-ink-3);
+}
+
+.vdSidebar.collapsed .accountChevron {
+  display: none;
+}
+
+/* ---------- Topbar panels: soft floating cards; notifikasi = side drawer ---------- */
+/* No stacking context on the hero: its panels (z 60) float above the cards (z 1) */
+.vdShell .vdHero {
+  z-index: auto;
+  isolation: auto;
+}
+
+.vdShell .topbarPopover {
+  top: calc(100% + 12px);
+  width: min(360px, calc(100vw - 24px));
+  padding: 20px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+  box-shadow: 0 28px 64px -24px rgb(17 17 17 / 36%), 0 0 0 1px rgb(17 17 17 / 5%);
+  transform-origin: top right;
+}
+
+.vdShell .topbarPopoverHeader h2 {
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--vd-ink);
+}
+
+.vdShell .topbarPopoverClose {
+  width: 40px;
+  height: 40px;
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+}
+
+.vdShell .topbarPopover > p {
+  margin: 0 0 12px;
+  color: var(--vd-ink-2);
+  font-size: 0.8125rem;
+}
+
+.vdShell .topbarPopover :is(.printerInfoSection, .accountDetails > div) {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--vd-subtle);
+}
+
+.vdShell .topbarPopover .printerInfoSection + .printerInfoSection {
+  margin-top: 8px;
+  padding-top: 12px;
+  border: 0;
+}
+
+.vdShell .topbarPopover .accountDetails {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.vdShell .topbarPopover .accountDetails dt,
+.vdShell .printerInfoTitle {
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.vdShell .topbarPopover .accountDetails dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vdShell .printerInfoRow {
+  color: var(--vd-ink-2);
+  font-size: 0.8125rem;
+}
+
+.vdShell .printerInfoRow strong {
+  color: var(--vd-ink);
+  font-weight: 600;
+}
+
+.vdShell .printerLiveDot.online {
+  background: #7bc043;
+}
+
+.vdShell .printerLiveDot.offline {
+  background: #ff5a4f;
+}
+
+.vdShell .topbarPopover .connectionModalActions {
+  margin-top: 12px;
+}
+
+.vdShell .topbarPopover .connectionActionBtn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+
+/* ---------- Koneksi & printer: centered dialog on tablet/desktop ---------- */
+@media (min-width: 768px) {
+  .vdShell .topbarPopover:not(.notificationPopover) {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    width: min(420px, calc(100vw - 48px));
+    max-height: calc(100dvh - 96px);
+    padding: 24px;
+    translate: -50% -50%;
+    box-shadow: 0 0 0 100vmax rgb(17 17 17 / 28%), 0 32px 72px -24px rgb(17 17 17 / 45%);
+    z-index: var(--z-modal);
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .vdShell .topbarPopover:not(.notificationPopover) {
+      animation: vd-dialog-in 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+}
+
+@keyframes vd-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* ---------- Notifikasi: compact floating card, grows from the bell ---------- */
+.vdShell .topbarPopover.notificationPopover {
+  top: calc(100% + 10px);
+  width: min(368px, calc(100vw - 24px));
+  padding: 6px;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 92%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 80%) inset,
+    0 2px 6px -2px rgb(17 17 17 / 10%),
+    0 24px 48px -20px rgb(17 17 17 / 32%);
+  transform-origin: calc(100% - 22px) -8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vdShell .topbarPopover.notificationPopover {
+    animation: vd-pop-in 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@keyframes vd-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-4px);
+  }
+}
+
+.vdShell .topbarPopover.notificationPopover::before {
+  content: none;
+}
+
+.vdShell .topbarPopover.notificationPopover .notificationPanel {
+  position: relative;
+  height: auto;
+  max-height: min(520px, calc(100dvh - 120px));
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vdShell .notificationPanel > header {
+  align-items: center;
+  padding: 6px 4px 6px 12px;
+  border: 0;
+}
+
+.vdShell .notificationPanel h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.vdShell .notificationMarkAll {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--violet-700, #5b3fb8);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.vdShell .notificationMarkAll:hover {
+  background: var(--vd-subtle);
+}
+
+.vdShell .notificationIconControl {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-3);
+}
+
+.vdShell .notificationIconControl svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vdShell .notificationIconControl:hover:not(:disabled) {
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+}
+
+/* Segmented tabs (pill track) + tool icons */
+.vdShell .notificationTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px 6px;
+  border: 0;
+}
+
+.vdShell .notificationTabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle);
+}
+
+.vdShell .notificationTabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.vdShell .notificationTabs button[aria-pressed='true'] {
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+  box-shadow: 0 1px 3px rgb(17 17 17 / 12%);
+}
+
+.vdShell .notificationTabs button[aria-pressed='true']::after {
+  content: none;
+}
+
+.notificationTabCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--vd-track, #e6e7ea);
+  color: var(--vd-ink-2, #55585f);
+  font-size: 0.625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vdShell .notificationTabs button[aria-pressed='true'] .notificationTabCount {
+  background: var(--lime-300, #c5d94a);
+  color: #111;
+}
+
+.notificationToolIcons {
+  display: flex;
+  flex: none;
+  gap: 0;
+}
+
+/* Rows: floating rounded rows, no hairlines */
+.vdShell .notificationList {
+  padding: 0 0 2px;
+}
+
+.vdShell .notificationGroup + .notificationGroup {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.vdShell .notificationGroup > h3 {
+  margin: 0;
+  padding: 8px 12px 4px;
+  color: var(--vd-ink-3);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.vdShell .notificationItem {
+  grid-template-columns: 34px minmax(0, 1fr) 8px;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+
+.vdShell .notificationItem + .notificationItem {
+  border: 0;
+  margin-top: 2px;
+}
+
+.vdShell .notificationItem.unread {
+  background: transparent;
+}
+
+.vdShell .notificationItem:hover,
+.vdShell .notificationItem:focus-visible {
+  background: var(--vd-subtle);
+}
+
+.vdShell .notificationTypeIcon {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
+}
+
+.vdShell .notificationTypeIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vdShell .notificationItem.high .notificationTypeIcon {
+  background: #ffe9e7;
+  color: #c4322a;
+}
+
+.vdShell .notificationItem strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--vd-ink);
+}
+
+.vdShell .notificationItem small {
+  color: var(--vd-ink-3);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.vdShell .notificationItem time {
+  color: var(--vd-ink-3);
+  font-size: 0.6875rem;
+}
+
+.vdShell .notificationItem.read :is(strong, small) {
+  color: var(--vd-ink-3);
+}
+
+.vdShell .notificationUnreadDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--violet-500, #7a5cd6);
+}
+
+/* ---------- Tes jaringan (inside Koneksi perangkat) ---------- */
+.networkTest {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 18px;
+  background: var(--vd-subtle, #f5f5f7);
+}
+
+.networkTestGauge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--vd-surface, #fff);
+  color: var(--vd-ink, #111);
+}
+
+.networkTestGauge.done {
+  background: var(--lime-300, #c5d94a);
+}
+
+.networkTestGauge.failed {
+  background: #ffe9e7;
+  color: #c4322a;
+}
+
+.networkTestGauge.running svg {
+  animation: vd-spin 900ms linear infinite;
+}
+
+@keyframes vd-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.networkTestCopy {
+  display: grid;
+  min-width: 0;
+}
+
+.networkTestCopy small {
+  color: var(--vd-ink-3, #6b6e75);
+  font-size: 0.75rem;
+}
+
+.networkTestCopy strong {
+  color: var(--vd-ink, #111);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.networkTestBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-ink, #111);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.networkTestBtn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.networkTestBtn:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: 2px;
+}
+
+/* Beranda hero: more breathing room above the cards */
+@media (min-width: 768px) {
+  .vdShell .vdHero {
+    min-height: 520px;
+    padding-bottom: 220px;
+  }
+  .vdHome .pageContent {
+    margin-top: -228px;
+  }
+}

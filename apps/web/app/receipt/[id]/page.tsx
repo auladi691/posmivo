@@ -25,6 +25,7 @@ import {
   receiptItemsForTarget,
   receiptPrintTargets,
 } from '../../receipt-items';
+import { V8Button } from '@/components/v8/button';
 export default function Receipt({
   params,
 }: {
@@ -220,7 +221,9 @@ export default function Receipt({
         }
       />
       <div className="printActions desktopTabletOnlyReceiptBar">
-        <button
+        <V8Button
+          variant="outline"
+          type="submit"
           disabled={
             directPrint.busy || (isProductionTicket && !visibleItems.length)
           }
@@ -234,9 +237,11 @@ export default function Receipt({
           }
         >
           {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
-        </button>
+        </V8Button>
         {!paymentId && productionTargets.length > 0 && (
-          <button
+          <V8Button
+            variant="outline"
+            type="submit"
             onClick={() => {
               if (!ticket && effectiveProductionTarget)
                 setProductionTarget(effectiveProductionTarget);
@@ -248,7 +253,7 @@ export default function Receipt({
               : productionTargets.length > 1
                 ? 'Tiket bar / dapur'
                 : printTargetLabels[productionTargets[0]!]}
-          </button>
+          </V8Button>
         )}
         {isProductionTicket && routing.productionPrintMode === 'stations' && (
           <SelectControl

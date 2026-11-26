@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Motion & Micro-interaction — Passport (`tiket.design` / TDS)
 
 > **Status: Acuan Resmi & Aktif.** Token durasi & kurva gerak dikelola terpusat di [lib/v8/motion.ts](../apps/web/lib/v8/motion.ts) dan [v8-tokens.css](../apps/web/app/v8-tokens.css).

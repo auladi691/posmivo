@@ -330,127 +330,6 @@ dialog::backdrop {
   border-color: var(--color-info-border);
 }
 
-/* Container-responsive table wrapper with signature pill-capsule column headers */
-.v8-table-region {
-  container-type: inline-size;
-  container-name: v8table;
-  width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-background-surface);
-  padding: 14px;
-}
-
-.v8-table-region:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.v8-table {
-  width: 100%;
-  min-width: 0;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--v8-type-supporting-size);
-  line-height: 1.45;
-  color: var(--color-text-primary);
-}
-
-.v8-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--color-background-surface);
-  color: var(--tds-n600, #71747d);
-  font-family: var(--v8-font-ui);
-  font-size: 0.7188rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  text-align: left;
-  padding: 0 4px 8px;
-  border-bottom: 1px solid var(--color-border-subtle);
-  white-space: nowrap;
-}
-
-.v8-table thead th:first-child {
-  padding-left: 0;
-}
-
-.v8-table thead th:last-child {
-  padding-right: 0;
-}
-
-/* Financial columns stay optically aligned across rows */
-.v8-table tbody td.v8-tabular {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-}
-
-.v8-table tbody td {
-  padding: var(--v8-table-cell-y) var(--v8-table-cell-x);
-  border-bottom: 1px solid var(--color-border-subtle);
-  vertical-align: middle;
-}
-
-.v8-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .v8-table tbody tr:hover {
-    background: var(--color-background-hover);
-  }
-}
-
-@container v8table (max-width: 560px) {
-  .v8-table[data-responsive-cards='true'] thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .v8-table[data-responsive-cards='true'],
-  .v8-table[data-responsive-cards='true'] tbody,
-  .v8-table[data-responsive-cards='true'] tr,
-  .v8-table[data-responsive-cards='true'] td {
-    display: block;
-    width: 100%;
-  }
-
-  .v8-table[data-responsive-cards='true'] tr {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  .v8-table[data-responsive-cards='true'] tr:last-child {
-    border-bottom: 0;
-  }
-
-  .v8-table[data-responsive-cards='true'] td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    border: 0;
-    text-align: right;
-  }
-
-  .v8-table[data-responsive-cards='true'] td[data-label]::before {
-    content: attr(data-label);
-    color: var(--color-text-secondary);
-    font-size: var(--v8-type-caption-size);
-    font-weight: 600;
-    text-align: left;
-  }
-}
-
 /* ===== Passport (tiket.design / TDS) radius sweep (layer komponen, menang atas legacy) =====
    - Buttons, inputs, selects, topbar status controls, tabs: 8px (--tds-radius-md)
    - Filter chips & labels: 4px (--tds-radius-xs)
@@ -468,25 +347,18 @@ button.primary,
 .shiftStatusPill,
 .toolbarResetBtn,
 .appSidebar .outletTrigger,
-.navDrawer .outletTrigger,
-.heroEditorial button,
 .chartPanel button,
 .operationsPanel button,
 .activityPanel button,
 .panelTitle button,
-.ordersToolbar button,
 .catalogControlBar button,
 .tableActionLink,
-.reportPresets button,
-.settingsTabs button,
 .printReportBtn,
 td > button,
-.shiftDetailActions button,
 .shiftSummaryGrid button,
 .mobileShiftActionBar button,
 .headingActions button,
 .tabs button,
-.tabs.settingsNavTabs button,
 .cashierControlBar button,
 .switcher button,
 .viewToggle button,
@@ -496,13 +368,13 @@ td > button,
 select[class*='select-control'],
 .orderDetailsTrigger,
 .promoPill {
-  border-radius: var(--tds-radius-md) !important;
+  border-radius: var(--tds-radius-md);
 }
 
 .statusFilter button,
-.categoryChips button,
-.mobileFilterTabs button {
-  border-radius: var(--tds-radius-xs) !important;
+.tabs.statusFilter button,
+.mtaSubTabs.statusFilter button {
+  border-radius: var(--tds-radius-xs);
 }
 
 .iconButton,
@@ -510,23 +382,19 @@ select[class*='select-control'],
 .appSidebar .sidebarCollapseBtn,
 .mtaActionBtn,
 .cartEditCustomer {
-  border-radius: var(--tds-radius-full) !important;
-}
-
-.cartCheckout > button.primary.full {
-  border-radius: var(--tds-radius-md) !important;
+  border-radius: var(--tds-radius-full);
 }
 
 .categoryTiles button.categoryCardBtn {
-  border-radius: var(--tds-radius-lg) !important;
+  border-radius: var(--tds-radius-lg);
 }
 
 .trackOrderMiniCard {
-  border-radius: var(--tds-radius-lg) !important;
+  border-radius: var(--tds-radius-lg);
 }
 
 .activitySubNavBtn {
-  border-radius: var(--tds-radius-md) !important;
+  border-radius: var(--tds-radius-md);
 }
 
 .sidebarOutletCard {
@@ -708,15 +576,15 @@ select[class*='select-control'],
 
 /* Passport feedback & topbar popover alignment */
 .pos-feedback[open] {
-  border-radius: var(--tds-radius-lg) !important;
-  border: 1px solid var(--color-border-subtle) !important;
-  box-shadow: var(--tds-elevation-03) !important;
+  border-radius: var(--tds-radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--tds-elevation-03);
 }
 
 .topbarPopover {
-  border-radius: var(--tds-radius-lg) !important;
-  border: 1px solid var(--color-border-subtle) !important;
-  box-shadow: var(--tds-elevation-02) !important;
+  border-radius: var(--tds-radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--tds-elevation-02);
 }
 
 .moreMenuOutlet {
@@ -752,7 +620,7 @@ select[class*='select-control'],
   }
 }
 
-@media (max-width: 339px) {
+@media (max-width: 359px) {
   .moreMenuGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -760,7 +628,7 @@ select[class*='select-control'],
 
 .moreMenuGrid .moreMenuItem {
   min-height: 54px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
 }
 
 .moreMenuGrid .moreMenuItem > span:first-child:not(.moreMenuServiceIcon) {
@@ -801,15 +669,10 @@ select[class*='select-control'],
   min-height: 44px;
 }
 
-.mobileFilterTabs button {
-  border-radius: var(--tds-radius-xs);
-  min-height: 40px;
-}
-
 /* ===== Reflow sempit (zoom 200% / tablet kecil) =====
    Label pill topbar menyusut ke ikon; makna tetap lewat aria-label, dot
    status, dan badge antrean. Meta boleh melipat agar tidak meluber. */
-@media (max-width: 1000px) {
+@media (max-width: 1023px) {
   .topbar .topbarMeta {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -818,7 +681,6 @@ select[class*='select-control'],
   }
 
   .topbar .connection > span[aria-live],
-  .topbar .topbarPillLabel,
   .topbar .shiftStatusPill .shiftLabel {
     display: none;
   }
@@ -831,15 +693,6 @@ select[class*='select-control'],
 }
 
 /* Tile KPI: label boleh melipat agar tidak terpotong saat teks membesar */
-.rexoraMetricHead {
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.rexoraMetricHead > span:last-child {
-  white-space: normal;
-  min-width: 0;
-}
 
 /* Detail pesanan: baris pembayaran rapi di semua lebar (dasar sebelumnya
    hanya ada di media query ponsel, desktop tanpa gaya) */
@@ -864,4 +717,171 @@ select[class*='select-control'],
   align-items: flex-end;
   gap: 8px;
   text-align: right;
+}
+
+/* Target sentuh: perangkat sentuh selalu >= 44px. Desktop (pointer halus)
+   tetap memakai kontrol kompak 36px agar tabel padat. */
+@media (pointer: coarse) {
+
+  :is(.activityCircleBtn, .viewToggle button) {
+    min-width: var(--touch-target) !important;
+  }
+
+  .viewToggle,
+  .statusFilter {
+    height: auto !important;
+  }
+}
+
+/* Tabel tablet: tombol "Lainnya" jadi ikon (nama tetap di aria-label) agar
+   kolom Tindakan tidak memaksa scroll horizontal. */
+@media (max-width: 1199px) {
+  td .actionMenuTrigger:not(.iconOnly) {
+    min-width: var(--touch-target);
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  td .actionMenuTrigger:not(.iconOnly) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tableWrap {
+    padding-inline: 12px;
+  }
+
+  .tableWrap :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .tableWrap .productCell {
+    min-width: 150px;
+  }
+
+  .tableWrap td .actionBtn {
+    padding-inline: 8px;
+  }
+
+  .tableWrap td:not([data-label="Tindakan"]) .rowActions {
+    flex-wrap: wrap;
+  }
+
+  .tableWrap td .cellSub {
+    overflow-wrap: break-word;
+  }
+}
+
+/* Status badge semantics: green = ok, amber = needs action, red = critical, grey = neutral. */
+.inventoryStatus {
+  border-radius: var(--tds-radius-xs);
+  font-size: var(--text-badge, 0.75rem);
+  padding: 4px 10px;
+}
+.inventoryStatus.available {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.inventoryStatus.low {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.inventoryStatus.empty {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+.inventoryStatus.archived {
+  background: var(--color-background-subtle);
+  color: var(--muted);
+}
+
+/* Category is secondary info: one neutral tag, sentence case even when stored uppercase. */
+.catalogCategoryTag,
+.catalogCategoryTag[class*='tag-'] {
+  display: inline-block;
+  border-radius: var(--tds-radius-xs);
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  text-transform: lowercase;
+}
+.catalogCategoryTag::first-letter {
+  text-transform: uppercase;
+}
+
+/* One secondary button look everywhere: surface + subtle border. Primary stays the only filled CTA. */
+:is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not(.iconOnly):not([role='menuitem']) {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not([role='menuitem']):hover:not(:disabled) {
+    background: var(--color-background-subtle);
+    border-color: var(--color-border-strong);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Scrollable chip rows: fade the trailing edge as a scroll hint. */
+  .statusFilter.mtaSubTabs,
+  .mtaSecondary .statusFilter {
+    padding-right: 24px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+}
+
+/* Settings nav uses the same segmented look as every other page tab bar. */
+
+/* Long settings form: keep the save action reachable instead of floating below the cards. */
+@media (min-width: 768px) {
+  #settings-main-form > .formFooter {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 16px;
+    padding: 12px 0;
+    background: var(--color-background-page, var(--background));
+  }
+}
+
+/* Audit "Lihat catatan" follows the shared secondary button look. */
+.auditDetails > summary {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.auditDetails[open] > summary {
+  background: var(--color-background-subtle);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .auditDetails > summary:hover {
+    background: var(--color-background-subtle);
+    border-color: var(--color-border-strong);
+  }
+}
+
+/* KPI grid for v8 KpiSummaryCard. */
+.v8KpiGrid {
+  display: grid;
+  /* One row of equal tiles; 4 tiles fold to 2x2 on narrow tablets (no 3+1 orphan). */
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1023px) {
+  .v8KpiGrid:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { brandThemeForMode } from '@/app/brand-theme';
-import { Table } from '@/app/components';
+import { V8DataTable as Table } from '@/components/v8/data-table';
 import { FeedbackProvider, useFeedback } from '@/app/feedback';
 import {
   SegmentedTabs,

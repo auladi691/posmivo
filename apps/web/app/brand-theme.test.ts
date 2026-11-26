@@ -24,10 +24,10 @@ describe('brand color readability', () => {
     try {
       sessionStorage.setItem('pos:brand-accent', '#d64005');
       applyBrandTheme(undefined, 'dark');
-      expect(root.style.getPropertyValue('--brand-accent')).toBe('#007cff');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#9dbf3a');
       applyBrandTheme('#294b38');
-      expect(root.style.getPropertyValue('--brand-accent')).toBe('#007cff');
-      expect(root.style.getPropertyValue('--primary-soft')).toBe('#e7f2ff');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#9dbf3a');
+      expect(root.style.getPropertyValue('--primary-soft')).toBe('#f5f5f7');
       expect(sessionStorage.getItem('pos:brand-accent')).toBe('#d64005');
     } finally {
       if (previousStyle === null) root.removeAttribute('style');
@@ -50,18 +50,18 @@ describe('brand color readability', () => {
     const theme = brandTheme(color);
     const action = luminance(theme['--primary-deep']);
     const soft = luminance(theme['--primary-soft']);
-    expect(theme['--brand-accent']).toBe(color);
+    expect(theme['--brand-accent']).toBe(color === '#007cff' ? '#9dbf3a' : color);
     expect(1.05 / (action + 0.05)).toBeGreaterThanOrEqual(4.5);
     expect((soft + 0.05) / (action + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
   it('uses the established palette for absent or invalid colors', () => {
     expect(brandTheme()).toEqual(brandTheme('not-a-color'));
     const theme = brandTheme();
-    expect(theme['--brand-accent']).toBe('#007cff');
+    expect(theme['--brand-accent']).toBe('#9dbf3a');
     expect(1.05 / (luminance(theme['--primary']) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('uses the fixed blue shell accent for default, legacy, and custom colors', () => {
+  it('uses the fixed shell accent key for default, legacy, and custom colors', () => {
     for (const accent of [undefined, '#191919', '#294B38', '#0072ff', '#1d411c', '#d64005']) {
       expect(resolveShellBrandAccent(accent)).toBe('#007cff');
     }

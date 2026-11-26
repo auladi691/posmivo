@@ -1,3 +1,13 @@
+## Aset aktif Velodrome
+
+- [Simbol sumber](../apps/web/public/images/brand/posmivo-symbol.svg): Titik Transaksi, siluet P dengan potongan diagonal. Alias `posmivo-symbol-ink.svg` dipakai shell; [`app/icon.svg`](../apps/web/app/icon.svg) memakai bentuk yang sama untuk favicon.
+- [`posmivo-logo.png`](../apps/web/public/images/posmivo-logo.png): fallback merek, fallback gambar produk, dan sumber ikon Expo. URL dipertahankan agar pengaturan yang sudah tersimpan tetap berlaku. Logo kedai yang diunggah pengguna tetap didukung.
+- [Paket aset](../apps/web/public/images/brand/README.md): ekspor SVG/PNG, susunan logo, palet, ikon Android/PWA, dan lokasi kode splash.
+- Android: aset launcher dan splash berada di [`apps/pos/android/app/src/main/res/`](../apps/pos/android/app/src/main/res/). Aset sumber sudah memakai simbol baru; perubahan ikon perangkat memerlukan build APK baru.
+- [Hero Posmivo](../apps/web/public/images/velodrome/hero-pos.webp): foto fluted glass hijau khusus Beranda. [Referensi visual](../docs/references/velodrome/README.md) mencatat gambar acuan dan penerapannya.
+
+> Bagian di bawah ini arsip Passport/TDS. Untuk keputusan desain yang berlaku, ikuti [DESIGN.md](../DESIGN.md) dan daftar aset aktif di atas.
+
 # Aset Posmivo — Logo, Ikon Zenith, Ilustrasi & Android
 
 > **Status: Acuan Resmi & Aktif.** Inventaris sumber aset web dan Android Posmivo. Ikon layanan ekspresif dan ilustrasi memakai gaya **Zenith**; palet dan komponen mengikuti **Passport** ([COLORS.md](COLORS.md), [COMPONENT_SYSTEM.md](COMPONENT_SYSTEM.md)).

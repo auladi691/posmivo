@@ -93,7 +93,7 @@ afterEach(async () => {
 it('submits the edited combined ticket title through the complete settings form', async () => {
   expect(container.querySelector('[name="accentColor"]')).toBeNull();
   const tab = [...container.querySelectorAll('button')].find(
-    (button) => button.textContent === 'Template Struk & Printer',
+    (button) => button.textContent === 'Template struk & printer',
   )!;
   await act(async () => tab.click());
   const production = [...container.querySelectorAll('button')].find(
@@ -170,7 +170,7 @@ it('shows Owner offline release and deletion with an explicit synchronization co
     );
   });
   const tab = [...container.querySelectorAll('button')].find(
-    (b) => b.textContent === 'Outlet & Perangkat',
+    (b) => b.textContent === 'Outlet & perangkat',
   )!;
   await act(async () => tab.click());
   expect(container.textContent).toContain('Terhubung');
@@ -216,7 +216,7 @@ it('removes an unbound device only after Owner confirms synchronization', async 
   );
   await act(async () =>
     [...container.querySelectorAll('button')]
-      .find((b) => b.textContent === 'Outlet & Perangkat')!
+      .find((b) => b.textContent === 'Outlet & perangkat')!
       .click(),
   );
   const remove = [...container.querySelectorAll('button')].find(
@@ -281,7 +281,7 @@ it('uses the safe existing native release when Owner is managing this same APK',
     );
     await act(async () =>
       [...container.querySelectorAll('button')]
-        .find((b) => b.textContent === 'Outlet & Perangkat')!
+        .find((b) => b.textContent === 'Outlet & perangkat')!
         .click(),
     );
     await act(async () =>
@@ -324,7 +324,7 @@ it('shows deleted devices and restores their registration only after Owner confi
   );
   await act(async () =>
     [...container.querySelectorAll('button')]
-      .find((b) => b.textContent === 'Outlet & Perangkat')!
+      .find((b) => b.textContent === 'Outlet & perangkat')!
       .click(),
   );
   expect(container.textContent).toContain('Belum ada perangkat aktif');

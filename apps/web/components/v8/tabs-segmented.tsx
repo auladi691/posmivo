@@ -21,14 +21,18 @@ export function SegmentedTabs<T extends string = string>({
   variant = 'segmented',
   ariaLabel,
   idPrefix,
+  panelId,
   className,
 }: {
   options: TabOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  variant?: 'segmented' | 'underline';
+  /** outline: active tab is a raised white chip (page-level view switch). */
+  variant?: 'segmented' | 'underline' | 'outline';
   ariaLabel: string;
   idPrefix?: string;
+  /** id of the tabpanel the tabs control; tab ids become `${idPrefix}-tab-${value}`. */
+  panelId?: string;
   className?: string;
 }) {
   const autoId = useId();
@@ -68,9 +72,9 @@ export function SegmentedTabs<T extends string = string>({
       onKeyDown={handleKeyDown}
       className={cn(
         'v8-hscroll max-w-full',
-        variant === 'segmented'
-          ? 'gap-1 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1'
-          : 'gap-1 border-b border-[var(--color-border-subtle)] bg-transparent pb-0',
+        variant === 'underline'
+          ? 'gap-1 border-b border-[var(--color-border-subtle)] bg-transparent pb-0'
+          : 'w-fit gap-1 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1',
         className,
       )}
     >
@@ -90,6 +94,8 @@ export function SegmentedTabs<T extends string = string>({
             key={opt.value}
             type="button"
             role="tab"
+            id={panelId ? `${groupId}-tab-${opt.value}` : undefined}
+            aria-controls={panelId}
             data-tab-value={opt.value}
             aria-selected={active}
             disabled={opt.disabled}
@@ -97,13 +103,15 @@ export function SegmentedTabs<T extends string = string>({
             onClick={() => onChange(opt.value)}
             className={cn(
               'v8-ghost-control relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3.5 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
-              variant === 'segmented'
-                ? 'min-h-10 rounded-[var(--tds-radius-sm)]'
-                : 'min-h-[48px] rounded-t-[var(--tds-radius-xs)] pb-2.5',
+              variant === 'underline'
+                ? 'min-h-[48px] rounded-t-[var(--tds-radius-xs)] pb-2.5'
+                : 'min-h-11 rounded-[var(--tds-radius-sm)] border border-transparent pointer-fine:min-h-9',
               active
                 ? variant === 'segmented'
                   ? 'font-bold text-[var(--primary-foreground)]'
-                  : 'font-bold text-[var(--primary)]'
+                  : variant === 'outline'
+                    ? 'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] font-bold text-[var(--color-text-primary)] shadow-[var(--tds-elevation-01)]'
+                    : 'font-bold text-[var(--primary)]'
                 : 'font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
             )}
           >

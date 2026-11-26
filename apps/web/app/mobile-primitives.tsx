@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Calendar,
   Search,
-  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {
@@ -471,132 +470,6 @@ export type FilterChipSummary = {
  * Compact mobile filter & search entry row: pill search bar + compact
  * `Filter & Urutkan` trigger with active count badge + active summary pills.
  */
-export function MobileFilterTriggerBar({
-  searchValue,
-  searchPlaceholder,
-  searchLabel,
-  onOpenSearch,
-  onSearchChange,
-  filterCount = 0,
-  onOpenFilter,
-  filterButtonLabel = 'Filter',
-  summaries = [],
-  onResetAll,
-  trailingAction,
-}: {
-  searchValue: string;
-  searchPlaceholder: string;
-  searchLabel: string;
-  onOpenSearch?: () => void;
-  onSearchChange: (next: string) => void;
-  filterCount?: number;
-  onOpenFilter: () => void;
-  filterButtonLabel?: string;
-  summaries?: FilterChipSummary[];
-  onResetAll?: () => void;
-  trailingAction?: ReactNode;
-}) {
-  return (
-    <div className="mobileFilterBarWrap">
-      <div className="mobileFilterSearchRow">
-        {onOpenSearch ? (
-          <button
-            type="button"
-            className="mobileSearchTriggerPill"
-            aria-label={searchLabel}
-            onClick={onOpenSearch}
-          >
-            <Search size={17} strokeWidth={2} aria-hidden="true" />
-            <span className={searchValue ? 'hasValue' : undefined}>
-              {searchValue || searchPlaceholder}
-            </span>
-            {searchValue && (
-              <span
-                className="mobileSearchClearTag"
-                aria-hidden="true"
-              >
-                Aktif
-              </span>
-            )}
-          </button>
-        ) : (
-          <div className="mobileSearchInlineWrap" role="search">
-            <Search size={17} strokeWidth={2} aria-hidden="true" />
-            <input
-              type="search"
-              enterKeyHint="search"
-              aria-label={searchLabel}
-              placeholder={searchPlaceholder}
-              value={searchValue}
-              onChange={(e) => onSearchChange(e.target.value)}
-            />
-            {searchValue && (
-              <button
-                type="button"
-                className="mobileSearchClearBtn"
-                aria-label={`Hapus ${searchLabel.toLowerCase()}`}
-                onClick={() => onSearchChange('')}
-              >
-                <X size={15} strokeWidth={2.2} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
-        <button
-          type="button"
-          className={`mobileFilterBtn${filterCount > 0 ? ' isActive' : ''}`}
-          aria-haspopup="dialog"
-          onClick={onOpenFilter}
-        >
-          <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
-          <span>{filterButtonLabel}</span>
-          {filterCount > 0 && (
-            <span className="mobileFilterCount" aria-label={`${filterCount} filter aktif`}>
-              {filterCount}
-            </span>
-          )}
-        </button>
-        {trailingAction}
-      </div>
-      {(summaries.length > 0 || (searchValue && onResetAll)) && (
-        <div className="mobileActiveFilterChips" role="region" aria-label="Filter aktif">
-          {searchValue && (
-            <button
-              type="button"
-              className="mobileSummaryChip isBlue"
-              onClick={() => onSearchChange('')}
-            >
-              <span>Cari: &ldquo;{searchValue}&rdquo;</span>
-              <X size={13} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          )}
-          {summaries.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className="mobileSummaryChip"
-              onClick={chip.onRemove}
-              disabled={!chip.onRemove}
-            >
-              <span>{chip.label}</span>
-              {chip.onRemove && <X size={13} strokeWidth={2.2} aria-hidden="true" />}
-            </button>
-          ))}
-          {onResetAll && (summaries.length > 1 || (summaries.length >= 1 && searchValue)) && (
-            <button
-              type="button"
-              className="mobileSummaryResetChip"
-              onClick={onResetAll}
-            >
-              Reset semua
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export type FilterOptionItem = {
   value: string;
   label: string;
@@ -652,45 +525,6 @@ export function MobileRadioFilterGroup({
 /**
  * Gojek-inspired multi-select checkbox list for bottom sheets.
  */
-export function MobileCheckboxFilterGroup({
-  title,
-  values,
-  options,
-  onToggle,
-}: {
-  title: string;
-  values: string[];
-  options: FilterOptionItem[];
-  onToggle: (value: string) => void;
-}) {
-  return (
-    <div className="mfsSection" role="group" aria-label={title}>
-      <h3 className="mfsSectionTitle">{title}</h3>
-      <div className="mfsRadioList">
-        {options.map((opt) => {
-          const checked = values.includes(opt.value);
-          return (
-            <label
-              key={opt.value}
-              className={`mfsRadioRow${checked ? ' isSelected' : ''}`}
-            >
-              <span className="mfsRowText">
-                <strong>{opt.label}</strong>
-                {opt.description && <small>{opt.description}</small>}
-              </span>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => onToggle(opt.value)}
-              />
-            </label>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 export type DateRangePresetOption = {
   id: string;
   label: string;

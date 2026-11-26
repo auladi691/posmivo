@@ -245,8 +245,6 @@
   --v8-row-gap: 12px;
   --v8-toolbar-gap: 12px;
   --v8-dialog-pad: 24px;
-  --v8-table-cell-x: 14px;
-  --v8-table-cell-y: 12px;
   --v8-form-label-gap: 6px;
   --v8-form-help-gap: 6px;
 
@@ -477,15 +475,15 @@
   --focus-ring: 0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--ring);
 
   /* Adaptive navigation: crisp white surface */
-  --nav-glass-fill: rgb(255 255 255 / 78%);
+  --nav-glass-fill: rgb(255 255 255 / 62%);
   --nav-glass-fill-solid: #ffffff;
   --nav-glass-header-fill: #f4f7fe;
   --nav-glass-border: var(--color-border-subtle);
   --nav-glass-border-solid: #d8dce8;
-  --nav-glass-blur: 16px;
-  --nav-glass-saturate: 145%;
-  --nav-glass-edge: inset 0 1px 0 rgb(255 255 255 / 85%);
-  --nav-glass-shadow: 0 8px 24px rgb(11 12 13 / 7%), 0 1px 2px rgb(11 12 13 / 4%);
+  --nav-glass-blur: 22px;
+  --nav-glass-saturate: 180%;
+  --nav-glass-edge: inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 35%);
+  --nav-glass-shadow: 0 16px 36px -10px rgb(11 12 13 / 22%), 0 1px 2px rgb(11 12 13 / 6%);
 
   --v8-glass-floating-fill: rgb(255 255 255 / 98%);
   --v8-glass-floating-solid: #ffffff;
@@ -912,8 +910,6 @@
     --v8-section-gap: 16px;
     --v8-card-pad: 16px;
     --v8-dialog-pad: 16px;
-    --v8-table-cell-x: 12px;
-    --v8-table-cell-y: 10px;
   }
 }
 
@@ -975,5 +971,293 @@
 
   .v8-scroll-y::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
+  }
+}
+
+/* =====================================================================
+   Velodrome (2026-11-26): redesign total. This block overrides every
+   Passport/TDS value above; old names stay as aliases so existing pages
+   inherit the new look. Spec: /DESIGN.md.
+   ===================================================================== */
+:root,
+:root[data-theme='dark'],
+:root.dark {
+  color-scheme: light;
+  accent-color: #9dbf3a;
+
+  /* Velodrome primitives */
+  --vd-canvas: #ececee;
+  --vd-canvas-2: #f3f3f5;
+  --vd-surface: #ffffff;
+  --vd-subtle: #f5f5f7;
+  --vd-track: #e6e7ea;
+  --vd-hatch: #d5d8dd;
+  --vd-ink: #111111;
+  --vd-ink-2: #55585f;
+  --vd-ink-3: #6b6e75;
+  --vd-black: #0e0e0e;
+  --lime-50: #f3f7e3;
+  --lime-100: #e6efc3;
+  --lime-300: #c5d94a;
+  --lime-500: #9dbf3a;
+  --lime-600: #7a9a2a;
+  --lime-800: #5a7420;
+  --lime-ink: #3f5216;
+  --violet-50: #efeafc;
+  --violet-100: #e1d8f8;
+  --violet-300: #b49cf0;
+  --violet-400: #8c6fe0;
+  --violet-500: #7a5cd6;
+  --violet-700: #6b4fc8;
+  --violet: var(--violet-500);
+  --vd-gradient-lime: linear-gradient(180deg, #b3d045 0%, #8aad30 55%, #6e8e24 100%);
+  --vd-gradient-violet: linear-gradient(160deg, #b49cf0 0%, #8c6fe0 100%);
+  --vd-hatch-pattern: repeating-linear-gradient(135deg, var(--vd-hatch) 0 2px, transparent 2px 7px);
+  --vd-hero-image: url('/images/velodrome/hero-pos.webp');
+  --vd-glass-fill: rgb(255 255 255 / 55%);
+  --vd-glass-dark: rgb(14 14 14 / 55%);
+  --vd-glass-blur: blur(20px) saturate(180%);
+  --vd-glass-edge: inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 -1px 0 rgb(255 255 255 / 25%), inset 0 0 0 1px rgb(255 255 255 / 35%);
+  --vd-glass-shadow: 0 18px 40px -12px rgb(17 17 17 / 28%), 0 2px 6px rgb(17 17 17 / 8%);
+
+  /* Remap TDS scales: blue -> violet (secondary accent), green -> lime */
+  --tds-n0: #ffffff;
+  --tds-n50: #f8f8f9;
+  --tds-n100: #f5f5f7;
+  --tds-n100-alt: #efeff1;
+  --tds-n200: #e6e7ea;
+  --tds-n300: #d5d8dd;
+  --tds-n400: #a9acb3;
+  --tds-n500: #8a8d93;
+  --tds-n600: #6b6e75;
+  --tds-n700: #55585f;
+  --tds-n800: #111111;
+  --tds-n900: #0e0e0e;
+  --tds-b100: var(--violet-50);
+  --tds-b200: var(--violet-100);
+  --tds-b300: var(--violet-300);
+  --tds-b400: var(--violet-400);
+  --tds-b500: var(--violet-500);
+  --tds-b600: var(--violet-700);
+  --tds-b700: #563ca8;
+  --tds-g100: var(--lime-50);
+  --tds-g200: var(--lime-100);
+  --tds-g300: var(--lime-300);
+  --tds-g400: var(--lime-300);
+  --tds-g500: var(--lime-500);
+  --tds-g600: var(--lime-600);
+  --tds-g700: var(--lime-ink);
+  --tds-p100: var(--violet-50);
+  --tds-p500: var(--violet-500);
+  --tds-r100: #fce9e7;
+  --tds-r400: #d9534b;
+  --tds-r500: #c2362f;
+  --tds-r600: #a12b25;
+  --tds-gradient-blue: var(--vd-gradient-violet);
+  --tds-gradient-green: var(--vd-gradient-lime);
+  --tds-gradient-light-blue: linear-gradient(180deg, #f5f5f7 0%, #efeff1 100%);
+  --tds-text-he: var(--vd-ink);
+  --tds-text-le: var(--vd-ink-3);
+  --tds-text-activity: var(--violet-500);
+  --tds-text-positive: var(--lime-ink);
+  --tds-icon-he: var(--vd-ink);
+  --tds-icon-le: var(--vd-ink-3);
+  --tds-icon-activity: var(--violet-500);
+  --tds-icon-positive: var(--lime-600);
+
+  /* Radius: big cards, pill controls */
+  --tds-radius-xs: 999px;
+  --tds-radius-sm: 999px;
+  --tds-radius-md: 16px;
+  --tds-radius-lg: 24px;
+  --tds-radius-sheet: 28px;
+  --tds-radius-hero-card: 28px;
+  --radius-xs: 10px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-control: 999px;
+  --radius-thumb: 14px;
+  --radius-card: 24px;
+  --radius-panel: 24px;
+  --v8-radius-sheet: 28px;
+  --radius: 1rem;
+
+  --tds-elevation-01: 0 8px 30px rgb(17 17 17 / 6%);
+  --tds-elevation-02: 0 14px 40px -6px rgb(17 17 17 / 12%);
+  --tds-elevation-03: 0 24px 60px -12px rgb(17 17 17 / 22%), 0 4px 12px rgb(17 17 17 / 6%);
+  --shadow-card: 0 8px 30px rgb(17 17 17 / 6%);
+  --shadow-control: 0 2px 10px rgb(17 17 17 / 5%);
+  --shadow-navigation: var(--vd-glass-shadow);
+  --shadow-float: 0 24px 60px -12px rgb(17 17 17 / 22%), 0 4px 12px rgb(17 17 17 / 6%);
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--violet-500);
+
+  /* Typography: Geist only */
+  --v8-font-display: var(--font-geist), 'Geist', system-ui, sans-serif;
+  --v8-font-ui: var(--font-geist), 'Geist', system-ui, sans-serif;
+  --v8-font-editorial: var(--font-geist), 'Geist', system-ui, sans-serif;
+  --font-display: var(--v8-font-display);
+  --font-ui: var(--v8-font-ui);
+  --font-editorial: var(--v8-font-editorial);
+  --v8-type-display-size: clamp(2rem, 3.4vw, 2.75rem);
+  --v8-type-display-tracking: -0.035em;
+  --v8-type-page-title-size: clamp(1.375rem, 2vw, 1.75rem);
+  --v8-type-page-title-tracking: -0.03em;
+  --v8-type-amount-size: clamp(1.875rem, 3vw, 2.5rem);
+  --v8-type-table-head-size: 0.75rem;
+  --v8-type-table-head-tracking: 0;
+
+  /* Semantic */
+  --brand-accent: var(--lime-500);
+  --brand-vivid: var(--lime-300);
+  --primary: var(--vd-ink);
+  --primary-deep: #2a2a2a;
+  --primary-foreground: #ffffff;
+  --primary-soft: var(--vd-subtle);
+  --primary-border: var(--vd-track);
+  --surface-tint: var(--lime-50);
+  --surface-tint-foreground: var(--lime-ink);
+  --tinted-label: var(--violet-500);
+  --segment-active-bg: #ffffff;
+  --segment-active-border: transparent;
+  --mobile-nav-active-bg: var(--vd-ink);
+  --mobile-nav-active-fg: #ffffff;
+  --dark-azure: var(--vd-ink-2);
+  --graphite: var(--vd-ink-2);
+  --onyx: var(--vd-ink);
+
+  --color-background-page: var(--vd-canvas);
+  --color-background-workspace: var(--vd-canvas);
+  --color-background-surface: #ffffff;
+  --color-background-elevated: #ffffff;
+  --color-background-popover: #ffffff;
+  --color-background-subtle: var(--vd-subtle);
+  --color-background-well: #efeff1;
+  --color-background-muted: #e8e8eb;
+  --color-background-hover: #f2f2f4;
+  --color-obsidian: var(--vd-ink);
+  --color-obsidian-soft: var(--vd-ink-2);
+  --color-sky-soft: var(--vd-subtle);
+  --color-sky-tint: var(--violet-50);
+  --color-text-primary: var(--vd-ink);
+  --color-text-secondary: var(--vd-ink-2);
+  --color-text-tertiary: var(--vd-ink-3);
+  --color-border-subtle: var(--vd-track);
+  --color-border-dashed: var(--vd-hatch);
+  --color-border-control: #dcdde1;
+  --color-border-emphasis: #8a8d93;
+  --color-border-strong: #c9cbd0;
+  --color-success-foreground: var(--lime-ink);
+  --color-success-background: var(--lime-50);
+  --color-success-border: var(--lime-100);
+  --color-critical-foreground: #a12b25;
+  --color-critical-background: #fce9e7;
+  --color-critical-border: #f3c4bf;
+  --color-critical-action: #c2362f;
+  --color-warning-foreground: #8a5a00;
+  --color-warning-background: #fbf1d9;
+  --color-warning-border: #ecd39a;
+  --color-info-foreground: var(--violet-700);
+  --color-info-background: var(--violet-50);
+  --color-info-border: var(--violet-100);
+  --color-neutral-foreground: var(--vd-ink-2);
+  --color-neutral-background: var(--vd-subtle);
+  --color-neutral-border: var(--vd-track);
+  --color-overlay: rgb(17 17 17 / 40%);
+
+  --hero-spotlight-bg: var(--vd-subtle);
+  --hero-spotlight-border: transparent;
+  --hero-spotlight-divider: var(--vd-track);
+  --hero-spotlight-track: var(--vd-track);
+  --hero-spotlight-badge-bg: #ffffff;
+  --hero-spotlight-badge-fg: var(--vd-ink);
+  --hero-spotlight-cta-bg: var(--brand-accent);
+  --hero-spotlight-cta-fg: var(--vd-ink);
+
+  --gradient-brand: var(--vd-gradient-lime);
+  --gradient-hero: linear-gradient(180deg, #f3f3f5 0%, #ececee 100%);
+  --gradient-insight: linear-gradient(160deg, #1b1b1b 0%, #0e0e0e 100%);
+  --gradient-insight-foreground: #ffffff;
+  --gradient-insight-muted: #c9cbd0;
+  --gradient-success: linear-gradient(135deg, var(--lime-50) 0%, #ffffff 82%);
+  --gradient-info: linear-gradient(135deg, var(--violet-50) 0%, #ffffff 82%);
+  --gradient-amber: linear-gradient(140deg, #fbf1d9 0%, #ffffff 78%);
+
+  --background: var(--vd-canvas);
+  --foreground: var(--vd-ink);
+  --card: #ffffff;
+  --card-foreground: var(--vd-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--vd-ink);
+  --secondary: var(--vd-subtle);
+  --secondary-foreground: var(--vd-ink);
+  --surface-muted: var(--vd-subtle);
+  --muted-foreground: var(--vd-ink-3);
+  --accent: var(--vd-subtle);
+  --accent-foreground: var(--vd-ink);
+  --destructive: #c2362f;
+  --destructive-foreground: #ffffff;
+  --border: var(--vd-track);
+  --input: #dcdde1;
+  --ring: var(--violet-500);
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--vd-ink);
+  --sidebar-primary: var(--vd-ink);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--vd-subtle);
+  --sidebar-accent-foreground: var(--vd-ink);
+  --sidebar-border: var(--vd-track);
+  --sidebar-ring: var(--violet-500);
+
+  --tag-1-bg: var(--violet-50);
+  --tag-1-ink: var(--violet-700);
+  --tag-2-bg: var(--lime-50);
+  --tag-2-ink: var(--lime-ink);
+  --tag-3-bg: #fbeef3;
+  --tag-3-ink: #9a2f5c;
+  --tag-4-bg: var(--vd-subtle);
+  --tag-4-ink: var(--vd-ink-2);
+  --tag-5-bg: #fbf1d9;
+  --tag-5-ink: #8a5a00;
+
+  --chart-1: var(--violet-400);
+  --chart-2: #c9cbd0;
+  --chart-3: var(--lime-500);
+  --chart-4: var(--lime-800);
+  --chart-5: var(--violet-300);
+
+  --nav-glass-fill: var(--vd-glass-fill);
+  --nav-glass-fill-solid: #ffffff;
+  --nav-glass-header-fill: transparent;
+  --nav-glass-border: rgb(255 255 255 / 60%);
+  --nav-glass-border-solid: var(--vd-track);
+  --nav-glass-blur: 20px;
+  --nav-glass-saturate: 180%;
+  --nav-glass-edge: var(--vd-glass-edge);
+  --nav-glass-shadow: var(--vd-glass-shadow);
+  --glass-fill: #ffffff;
+  --glass-fill-strong: #ffffff;
+  --glass-border: var(--vd-track);
+  --glass-separator: var(--vd-track);
+  --v8-glass-floating-fill: rgb(255 255 255 / 92%);
+  --v8-glass-toolbar-fill: rgb(255 255 255 / 92%);
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #c9cbd0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light) {
+    color-scheme: light;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --vd-glass-fill: #ffffff;
+    --vd-glass-dark: #0e0e0e;
+    --vd-glass-blur: none;
+    --nav-glass-fill: #ffffff;
   }
 }

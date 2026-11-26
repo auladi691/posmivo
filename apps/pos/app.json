@@ -3,7 +3,7 @@
     "name": "Posmivo POS",
     "slug": "coffee-shop-pos",
     "version": "0.3.6",
-    "icon": "../web/public/images/posmivo-logo.png",
+    "icon": "../web/public/images/brand/posmivo-app-icon-dark-512.png",
     "orientation": "default",
     "scheme": "coffeeshoppos",
     "userInterfaceStyle": "light",
@@ -11,8 +11,8 @@
       "package": "com.coffeeshop.pos",
       "versionCode": 14,
       "adaptiveIcon": {
-        "foregroundImage": "../web/public/images/posmivo-logo.png",
-        "backgroundColor": "#F7F5EF"
+        "foregroundImage": "../web/public/images/brand/posmivo-app-icon-foreground-432.png",
+        "backgroundColor": "#111111"
       }
     },
     "plugins": ["expo-router", "expo-secure-store", "expo-sharing"]

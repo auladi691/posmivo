@@ -68,11 +68,9 @@ export {
   V8PageHeader,
   V8SectionHeader,
   V8SplitView,
-  V8StickyBar,
 } from './layout-primitives';
 export {
   GlassContextualToolbar,
-  GlassDesktopSidebar,
   GlassPhoneBottomBar,
   GlassTabletDock,
   LocaleSwitcher,

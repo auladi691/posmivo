@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import manifest from './manifest';
 
 describe('application shell performance', () => {
   it('caches static assets without caching operational API responses', () => {
@@ -23,5 +24,16 @@ describe('application shell performance', () => {
 
     expect(loginPhoto).toBeLessThan(120_000);
     expect(logo).toBeLessThan(120_000);
+  });
+
+  it('ships launch icons at the dimensions declared in the manifest', () => {
+    const { icons } = manifest();
+    expect(icons).toHaveLength(3);
+    for (const { src, sizes } of icons ?? []) {
+      const bytes = readFileSync(new URL(`../public${src}`, import.meta.url));
+
+      expect(bytes.subarray(12, 16).toString()).toBe('IHDR');
+      expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe(sizes);
+    }
   });
 });

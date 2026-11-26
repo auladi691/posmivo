@@ -839,7 +839,6 @@ export function ShowcaseClient() {
                 rows={DEMO_PRODUCTS}
                 rowKey={(row) => row.id}
                 regionLabel="Daftar menu contoh"
-                responsiveCards
               />
             </div>
           </SurfaceCard>

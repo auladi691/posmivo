@@ -28,6 +28,7 @@ import {
   type V8ToastTone,
 } from '@/components/v8/toast';
 import { useOptionalI18n } from '@/lib/v8/i18n';
+import { V8Button } from '@/components/v8/button';
 
 export type Tone = 'success' | 'error' | 'info' | 'warning';
 export type PopupAction = { label: string; href?: string; onClick?: () => void };
@@ -365,20 +366,19 @@ function FeedbackPopup({
             {item.action.label}
           </a>
         ) : item.action ? (
-          <button
+          <V8Button
+            variant="outline"
             type="button"
-            className="secondary"
             onClick={() => {
               close();
               item.action?.onClick?.();
             }}
           >
             {item.action.label}
-          </button>
+          </V8Button>
         ) : null}
-        <button
+        <V8Button
           type="button"
-          className="primary"
           autoFocus
           onClick={close}
         >
@@ -387,7 +387,7 @@ function FeedbackPopup({
             : item.tone === 'error'
               ? 'Tutup'
               : 'Mengerti'}
-        </button>
+        </V8Button>
       </div>
     </dialog>
   );
@@ -528,22 +528,21 @@ function ConfirmationPopup({
         </p>
       )}
       <div className="pos-feedback-actions">
-        <button
+        <V8Button
+          variant="outline"
           type="button"
-          className="secondary"
           disabled={busy}
           onClick={close}
         >
           Batal
-        </button>
-        <button
-          type="button"
-          className={destructive ? 'danger' : 'primary'}
+        </V8Button>
+        <V8Button
+          variant={destructive ? 'danger-solid' : 'primary'}
           disabled={busy}
           onClick={() => void run()}
         >
           {busy ? 'Memproses…' : options.actionLabel}
-        </button>
+        </V8Button>
       </div>
     </dialog>
   );

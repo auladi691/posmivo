@@ -5,6 +5,7 @@ import { Modal } from './components';
 import { ErrorLine } from './page';
 import { useFeedback } from './feedback';
 import { PinPad } from './pin-pad';
+import { V8Button } from '@/components/v8/button';
 
 export function PinEditor({
   member,
@@ -62,10 +63,11 @@ export function PinEditor({
       <ErrorLine error={error} />
       {busy && <p role="status">Menyimpan PIN…</p>}
       {member.has_pin && (
-        <button
+        <V8Button
+          variant="destructive"
+          className="spaced"
           type="button"
           disabled={busy}
-          className="danger spaced"
           onClick={async () => {
             setBusy(true);
             setError('');
@@ -81,7 +83,7 @@ export function PinEditor({
           }}
         >
           Hapus PIN
-        </button>
+        </V8Button>
       )}
     </Modal>
   );

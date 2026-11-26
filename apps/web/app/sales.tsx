@@ -8,11 +8,9 @@ import {
 } from './product-temperature';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  BellRing,
-  ChefHat,
+  Banknote,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Download,
   LayoutGrid,
   Menu,
@@ -27,10 +25,16 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Tag,
+  TrendingUp,
   Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
+import {
+  KpiSummaryCard,
+  SegmentedTabs,
+  V8Button,
+} from '../components/v8';
 import {
   buildDateRangePresets,
   MobileActiveFilterStrip,
@@ -72,22 +76,18 @@ import { ActionMenu } from './action-menu';
 import {
   badge,
   CurrencyField,
-  Empty,
-  ExpandableSearch,
   Field,
   Modal,
-  Table,
 } from './components';
+import { V8EmptyBlock as Empty, V8DataTable as Table } from '../components/v8/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
 import {
   ConnectionStatus,
-  PrinterStatusControl,
   TopbarClock,
   TopbarDownloadButton,
   downloadCsvFile,
 } from './workspace-header';
 import { ShiftActionModal, type ShiftModalMode } from './shift-control';
-import { SummaryCard } from './summary-card';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
 import { OrderTypePicker } from './order-type-picker';
@@ -434,7 +434,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const catalogPanel = useRef<HTMLElement>(null);
   const cartCheckoutRef = useRef<HTMLDivElement>(null);
   const menuTab = useRef<HTMLButtonElement>(null);
-  const [cartCheckoutInView, setCartCheckoutInView] = useState(false);
   const [trackDetailOrder, setTrackDetailOrder] = useState<Row | null>(null);
   useOverlayBack(!isWideCashier && cartSheetOpen, () =>
     setCartSheetOpen(false),
@@ -469,21 +468,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isWideCashier, cartSheetOpen]);
-  useEffect(() => {
-    const target = cartCheckoutRef.current;
-    if (!target || typeof IntersectionObserver === 'undefined') {
-      setCartCheckoutInView(false);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setCartCheckoutInView(Boolean(entries[0]?.isIntersecting));
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [cart.length]);
   useEffect(() => {
     const list = categoryList.current;
     if (!list) return;
@@ -1298,28 +1282,31 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   </div>
                   <div className="offlineQueueActions">
                     {online && item.syncStatus === 'pending' && (
-                      <button
+                      <V8Button
+                        variant="outline"
                         type="button"
                         onClick={() => void syncOfflineQueue()}
                       >
                         Kirim
-                      </button>
+                      </V8Button>
                     )}
                     {online && needsReview && (
-                      <button
+                      <V8Button
+                        variant="outline"
                         type="button"
                         onClick={() => retryQueuedOrder(item.id)}
                       >
                         Coba lagi
-                      </button>
+                      </V8Button>
                     )}
                     {needsReview && (
-                      <button
+                      <V8Button
+                        variant="outline"
                         type="button"
                         onClick={() => discardQueuedOrder(item.id)}
                       >
                         Hapus
-                      </button>
+                      </V8Button>
                     )}
                   </div>
                 </div>
@@ -1327,9 +1314,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             })}
           </div>
           {online && offlineQueue.pending > 1 && (
-            <button type="button" onClick={() => void syncOfflineQueue()}>
+            <V8Button variant="outline" type="button" onClick={() => void syncOfflineQueue()}>
               Kirim semua pesanan menunggu
-            </button>
+            </V8Button>
           )}
         </Notice>
       )}
@@ -1364,16 +1351,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 online={online}
                 queue={offlineQueue}
               />
-              {can('settings.manage') && (
-                <PrinterStatusControl
-                  canManageSettings
-                  onOpenSettings={() =>
-                    window.__posmivoOpenPrinterSettings
-                      ? window.__posmivoOpenPrinterSettings()
-                      : goTo('settings')
-                  }
-                />
-              )}
               {themeControl}
               {notificationsControl}
               {shiftControl}
@@ -1723,7 +1700,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 menuTab.current?.focus();
               }}
               renderActions={(order, onOpenDetail) => {
-                const paidAmt = Number(order.paid_total ?? 0);
                 return (
                   <>
                     <button
@@ -1734,14 +1710,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       Detail
                     </button>
                     {can('sales.create') && (
-                      <button
+                      <V8Button
+                        className={billStyles.payAction}
                         type="button"
-                        className={`primary ${billStyles.payAction}`}
                         disabled={busy || !!pending}
                         onClick={() => payTable(order)}
                       >
                         Bayar
-                      </button>
+                      </V8Button>
                     )}
                   </>
                 );
@@ -1799,9 +1775,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                               </button>
                             ))}
                           {canCancel && (
-                            <button
+                            <V8Button
+                              variant="destructive"
                               type="button"
-                              className="danger"
                               disabled={busy || !!pending}
                               onClick={() => {
                                 onClose();
@@ -1828,7 +1804,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                               }}
                             >
                               Batalkan tagihan
-                            </button>
+                            </V8Button>
                           )}
                         </ActionMenu>
                       </div>
@@ -1857,9 +1833,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                         </button>
                       )}
                       {can('sales.create') && (
-                        <button
+                        <V8Button
+                          className={billStyles.payAction}
                           type="button"
-                          className={`primary ${billStyles.payAction}`}
                           disabled={busy || !!pending}
                           onClick={() => {
                             onClose();
@@ -1867,7 +1843,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           }}
                         >
                           Bayar
-                        </button>
+                        </V8Button>
                       )}
                     </div>
                   </>
@@ -1990,7 +1966,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           >
             {!cart.length ? (
               <div className="cartEmptyState">
-                <p>Belum Ada Item Dipilih</p>
+                <p>Belum ada item dipilih</p>
                 <span className="cartEmptyRule" aria-hidden="true" />
               </div>
             ) : (
@@ -2133,7 +2109,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     onClick={() => setDiscountOpen(true)}
                   >
                     <span>
-                      {discount > 0 ? 'Promo Terpasang' : 'Tambah Promo'}
+                      {discount > 0 ? 'Promo terpasang' : 'Tambah promo'}
                     </span>
                     <span className="promoPillIcon" aria-hidden="true">
                       <Tag size={14} strokeWidth={1.9} />
@@ -2168,13 +2144,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     />
                   </label>
                   <div className="formFooter">
-                    <button
+                    <V8Button
                       type="button"
-                      className="primary"
                       onClick={() => setOrderDetailsOpen(false)}
                     >
                       Selesai
-                    </button>
+                    </V8Button>
                   </div>
                 </Modal>
               )}
@@ -2213,18 +2188,18 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     onClearDiscount={clearDiscount}
                   />
                   <div className="formFooter">
-                    <button
+                    <V8Button
                       type="button"
-                      className="primary"
                       onClick={() => setDiscountOpen(false)}
                     >
                       Terapkan diskon
-                    </button>
+                    </V8Button>
                   </div>
                 </Modal>
               )}
-              <button
-                className="primary full"
+              <V8Button
+                fullWidth
+                type="submit"
                 disabled={busy || !cart.length || !!discountError}
                 onClick={() =>
                   pending
@@ -2245,7 +2220,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                         : isDeliveryOrder(orderType)
                           ? 'Periksa pesanan online'
                           : 'Periksa & bayar'}
-              </button>
+              </V8Button>
             </div>
           )}
           {!cart.length && (
@@ -2268,16 +2243,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     className="orderDetailsTrigger promoPill"
                     disabled
                   >
-                    <span>Tambah Promo</span>
+                    <span>Tambah promo</span>
                     <span className="promoPillIcon" aria-hidden="true">
                       <Tag size={14} strokeWidth={1.9} />
                     </span>
                   </button>
                 </div>
               )}
-              <button className="primary full" disabled>
-                Proses Pesanan
-              </button>
+              <V8Button fullWidth type="submit" disabled>
+                Proses pesanan
+              </V8Button>
             </div>
           )}
         </aside>
@@ -2310,9 +2285,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 </small>
               </span>
             </div>
-            <button
-              type="button"
-              className={cart.length > 0 ? 'primary' : ''}
+            <V8Button
               aria-expanded={cartSheetOpen}
               aria-controls="cashier-cart"
               onClick={() => {
@@ -2323,7 +2296,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               }}
             >
               {cart.length > 0 ? 'Lihat keranjang' : 'Keranjang'}
-            </button>
+            </V8Button>
           </div>
         )}
       </div>
@@ -2411,7 +2384,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             </dl>
             <div className="formFooter">
               {order.order_type === 'dine_in' && order.table_number && (
-                <button
+                <V8Button
+                  variant="outline"
                   type="button"
                   onClick={() => {
                     setOrderType('dine_in');
@@ -2424,9 +2398,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   }}
                 >
                   Tambah menu
-                </button>
+                </V8Button>
               )}
-              <button
+              <V8Button
+                variant="outline"
                 type="button"
                 onClick={() => {
                   setTrackDetailOrder(null);
@@ -2434,11 +2409,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 }}
               >
                 Semua tagihan
-              </button>
+              </V8Button>
               {can('sales.create') && (
-                <button
+                <V8Button
                   type="button"
-                  className="primary"
                   disabled={busy || !!pending}
                   onClick={() => {
                     setTrackDetailOrder(null);
@@ -2446,7 +2420,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   }}
                 >
                   Bayar
-                </button>
+                </V8Button>
               )}
             </div>
           </Modal>
@@ -2647,8 +2621,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   · {paymentLabels[pending.body.method] ?? pending.body.method}
                 </p>
               )}
-              <button
-                className="primary full"
+              <V8Button
+                fullWidth
+                type="submit"
                 disabled={busy}
                 onClick={() => void pay({})}
               >
@@ -2657,7 +2632,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   : pending.kind === 'order'
                     ? 'Periksa / kirim ulang pesanan'
                     : 'Periksa / kirim ulang pembayaran'}
-              </button>
+              </V8Button>
             </>
           ) : (
             quote && (
@@ -2792,8 +2767,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     <p>
                       Dana mitra dicatat terpisah dari kas tunai laci.
                     </p>
-                    <button
-                      className="primary full"
+                    <V8Button
+                      fullWidth
+                      type="submit"
                       disabled={busy}
                       onClick={() =>
                         void pay({
@@ -2804,7 +2780,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       }
                     >
                       {busy ? 'Menyimpan…' : 'Konfirmasi & simpan pesanan'}
-                    </button>
+                    </V8Button>
                   </div>
                 ) : (
                   <PaymentForm
@@ -2985,7 +2961,7 @@ export function Orders() {
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 10000);
-  const { can, has, changed, me, notificationsControl, goTo } = useApp();
+  const { can, has, changed, me, notificationsControl } = useApp();
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
@@ -3114,15 +3090,17 @@ export function Orders() {
     });
   }
 
-  const actions = (o: Row) => (
+  const actions = (o: Row, withDetail = true) => (
     <div className="rowActions compactRowActions">
-      <button
-        type="button"
-        className="actionBtn"
-        onClick={() => void openDetail(o)}
-      >
-        Detail
-      </button>
+      {withDetail && (
+        <button
+          type="button"
+          className="actionBtn"
+          onClick={() => void openDetail(o)}
+        >
+          Detail
+        </button>
+      )}
       {activeOrder(o) &&
         o.fulfillment !== 'served' &&
         canAdvanceFulfillment(
@@ -3131,7 +3109,7 @@ export function Orders() {
         ) && (
           <button
             type="button"
-            className="primary actionBtn"
+            className="actionBtn"
             disabled={updating === o.id}
             onClick={() => void advanceFulfillment(o)}
           >
@@ -3151,117 +3129,7 @@ export function Orders() {
   /* Kartu antrean gaya referensi order management: header + status pill,
      daftar item, meta, total, lalu tombol aksi berpasangan. */
   const effectiveView: 'cards' | 'table' = isPhone ? 'cards' : viewMode;
-  /* Umur pesanan terbuka: dirender ulang tiap 30 detik agar angka tetap hidup.
-     Hanya tampil untuk pesanan yang belum lunas (R-19: menandai antrean yang
-     perlu ditindak, bukan dekorasi). */
-  const [ageTick, setAgeTick] = useState(0);
-  useEffect(() => {
-    if (!visibleOrders.some((order) => order.status === 'open')) return;
-    const timer = window.setInterval(() => setAgeTick((t) => t + 1), 30_000);
-    return () => window.clearInterval(timer);
-  }, [visibleOrders]);
-  const orderAge = (order: Row) => {
-    void ageTick;
-    if (order.status !== 'open') return null;
-    const created = new Date(String(order.created_at)).getTime();
-    if (Number.isNaN(created)) return null;
-    return Math.max(0, Math.floor((Date.now() - created) / 60_000));
-  };
-  const renderOrderCard = (order: Row) => {
-    const ageMin = orderAge(order);
-    const ageTone =
-      ageMin === null
-        ? null
-        : ageMin <= 20
-          ? 'var(--primary)'
-          : ageMin <= 45
-            ? 'var(--color-warning-foreground)'
-            : 'var(--color-critical-foreground)';
-    const circumference = 2 * Math.PI * 19;
-    const ageLabel =
-      ageMin === null
-        ? ''
-        : ageMin >= 60
-          ? `${Math.floor(ageMin / 60)}j`
-          : `${ageMin}m`;
-    // Ring hanya bermakna untuk pesanan hari ini; umur lebih lama sudah
-    // terbaca di baris tanggal dan dibiarkan tanpa ring.
-    const showRing = ageMin !== null && ageMin < 24 * 60;
-    return (
-    <article className="orderQueueCard" key={order.id}>
-      <header>
-        <div>
-          <h2>
-            {order.table_number
-              ? `Meja ${order.table_number}`
-              : order.customer_name || orderTypeLabel(order.order_type)}
-          </h2>
-          <p>
-            {order.table_number
-              ? order.customer_name || 'Tanpa nama'
-              : orderTypeLabel(order.order_type)}{' '}
-            · {date(order.created_at)} · {order.order_number}
-          </p>
-        </div>
-        <div className="orderQueueSide">
-          {showRing && ageTone && (
-            <span
-              className="orderAgeRing"
-              role="img"
-              aria-label={`Umur pesanan ${ageLabel}`}
-            >
-              <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-                <circle
-                  cx="22"
-                  cy="22"
-                  r="19"
-                  fill="none"
-                  stroke="var(--color-background-muted)"
-                  strokeWidth="4"
-                />
-                <circle
-                  cx="22"
-                  cy="22"
-                  r="19"
-                  fill="none"
-                  stroke={ageTone}
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={circumference * (1 - Math.min(ageMin, 60) / 60)}
-                  transform="rotate(-90 22 22)"
-                />
-              </svg>
-              <strong>{ageLabel}</strong>
-            </span>
-          )}
-          {badge(order.fulfillment)}
-        </div>
-      </header>
-      <ul>
-        {(order.items ?? []).map((item: Row, index: number) => (
-          <li key={index}>
-            <strong>
-              {number(item.quantity)} × {item.name}
-            </strong>
-            {item.note && <span>{item.note}</span>}
-          </li>
-        ))}
-      </ul>
-      {order.note && <p className="orderQueueNote">Catatan: {order.note}</p>}
-      <footer>
-        <div className="orderQueueMeta">
-          <small>
-            {order.status === 'open' ? 'Belum lunas' : 'Sudah dibayar'} ·{' '}
-            Petugas: {order.display_name}
-          </small>
-          <strong className="orderQueueTotal">{rupiah(order.grand_total)}</strong>
-        </div>
-        {actions(order)}
-      </footer>
-    </article>
-    );
-  };
+
   async function openDetail(order: Row) {
     setDetail(order);
     setDetailData(null);
@@ -3464,7 +3332,7 @@ export function Orders() {
                   aria-pressed={subQueueMode === 'queue'}
                   onClick={() => setSubQueueMode('queue')}
                 >
-                  <span>Antrean Tagihan</span>
+                  <span>Antrean tagihan</span>
                 </button>
                 <button
                   type="button"
@@ -3472,7 +3340,7 @@ export function Orders() {
                   aria-pressed={subQueueMode === 'tables'}
                   onClick={() => setSubQueueMode('tables')}
                 >
-                  <span>Meja &amp; Dine-In</span>
+                  <span>Meja &amp; dine-in</span>
                 </button>
                 <button
                   type="button"
@@ -3480,40 +3348,9 @@ export function Orders() {
                   aria-pressed={subQueueMode === 'history'}
                   onClick={() => setSubQueueMode('history')}
                 >
-                  <span>Riwayat Pesanan</span>
+                  <span>Riwayat pesanan</span>
                 </button>
               </nav>
-            </div>
-            <div className="activityBrandCard">
-              <div className="activityBrandTitle">
-                <strong>posmivo</strong>
-                <span>• POS System</span>
-              </div>
-              <p>
-                Operasional kasir, antrean meja, dan laporan penjualan dalam satu
-                layar terpadu.
-              </p>
-              <div className="activityBrandMeta">
-                <span className="activityBrandChip">© 2026 posmivo</span>
-                {has('cashier') && (
-                  <button
-                    type="button"
-                    className="activityBrandChip"
-                    onClick={() => goTo('cashier')}
-                  >
-                    Kasir
-                  </button>
-                )}
-                {has('reports') && (
-                  <button
-                    type="button"
-                    className="activityBrandChip"
-                    onClick={() => goTo('reports')}
-                  >
-                    Laporan
-                  </button>
-                )}
-              </div>
             </div>
           </aside>
           <div className="activityMainSheet">
@@ -3549,7 +3386,7 @@ export function Orders() {
                 </div>
                 <div className="ordersToolbarActions">
                   <span className="activeQueueBadge">
-                    {number(queuedCount + preparingCount + readyCount)} Antrean Aktif
+                    {number(queuedCount + preparingCount + readyCount)} antrean aktif
                   </span>
                   {!operational && (
                     <DateRangePicker
@@ -3640,26 +3477,27 @@ export function Orders() {
                         >
                           <div className="activityQueueRowLeft">
                             <h3>
-                              {order.customer_name ||
-                                (order.table_number
-                                  ? `Meja ${order.table_number}`
-                                  : orderTypeLabel(order.order_type))}
+                              {/* Whole row opens detail via a stretched button; keeps one action per row. */}
+                              <button
+                                type="button"
+                                className="activityQueueOpen"
+                                onClick={() => void openDetail(order)}
+                              >
+                                {order.customer_name ||
+                                  (order.table_number
+                                    ? `Meja ${order.table_number}`
+                                    : orderTypeLabel(order.order_type))}
+                              </button>
                             </h3>
                             <p className="activityQueueMetaLine">
-                              <span>Nomor Pesanan: <strong>#{order.order_number}</strong></span>
-                            </p>
-                            <p className="activityQueueMetaLine">
+                              <span>#{order.order_number}</span>
                               <span>
-                                {order.table_number ? (
-                                  <>Meja: <strong>{order.table_number}</strong></>
-                                ) : (
-                                  <>Tipe: <strong>{orderTypeLabel(order.order_type)}</strong></>
-                                )}
+                                {order.table_number
+                                  ? `Meja ${order.table_number}`
+                                  : orderTypeLabel(order.order_type)}
                               </span>
+                              <time dateTime={order.created_at}>{date(order.created_at)}</time>
                             </p>
-                            <time className="activityQueueTime" dateTime={order.created_at}>
-                              {date(order.created_at)}
-                            </time>
                           </div>
                           <div className="activityQueueRowRight">
                             <strong className="activityQueuePrice">
@@ -3671,7 +3509,7 @@ export function Orders() {
                               >
                                 {isActiveQueue ? 'Aktif' : 'Selesai'}
                               </span>
-                              {actions(order)}
+                              {actions(order, false)}
                             </div>
                           </div>
                         </article>
@@ -3752,7 +3590,7 @@ export function Orders() {
 
             <section className="activityTrackCard" aria-label="Lacak pesanan berjalan">
               <div className="activityTrackHeader">
-                <h2>Lacak Pesanan</h2>
+                <h2>Lacak pesanan</h2>
                 <div className="activityTrackControls">
                   {trackSearchOpen && (
                     <input
@@ -3895,6 +3733,7 @@ export function Orders() {
                   </strong>
                   <span className="mobileCardSub">
                     {date(o.created_at)} · {o.order_number}
+                    {o.method ? ` · ${paymentLabels[o.method] ?? o.method}` : ''}
                   </span>
                   {o.note && (
                     <span className="mobileCardSub">Catatan: {o.note}</span>
@@ -3909,7 +3748,7 @@ export function Orders() {
               </div>
               <div className="mobileCardFooterRow">
                 <div className="mobileCardBadges">
-                  {badge(o.status)} {badge(o.method)} {badge(o.fulfillment)}
+                  {badge(o.status)} {badge(o.fulfillment)}
                   {o.sync_status === 'pending' && (
                     <span className="badge pending">Belum sinkron</span>
                   )}
@@ -4099,9 +3938,9 @@ export function Orders() {
                       me.user.role,
                       detail.fulfillment as FulfillmentStatus,
                     ) && (
-                      <button
+                      <V8Button
+                        className="actionBtn"
                         type="button"
-                        className="primary actionBtn"
                         disabled={updating === detail.id}
                         onClick={async () => {
                           await advanceFulfillment(detail);
@@ -4119,7 +3958,7 @@ export function Orders() {
                                 ready: 'Konfirmasi selesai diserahkan',
                               } as Row
                             )[detail.fulfillment]}
-                      </button>
+                      </V8Button>
                     )}
                   {activeOrder(detail) &&
                     detail.status === 'open' &&
@@ -4383,21 +4222,21 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
       </div>
 
       <div className="shiftSummaryGrid">
-        <SummaryCard
-          title="Total penerimaan"
-          icon="revenue"
+        <KpiSummaryCard
+          label="Total penerimaan"
+          icon={<TrendingUp size={18} strokeWidth={1.75} />}
           value={rupiah(summary.paidTotal)}
           detail={`${summary.paidOrders} transaksi dibayar`}
         />
-        <SummaryCard
-          title="Menu terjual"
-          icon="orders"
+        <KpiSummaryCard
+          label="Menu terjual"
+          icon={<ReceiptText size={18} strokeWidth={1.75} />}
           value={`${summary.soldQuantity}`}
           detail={`${summary.refundedQuantity} item direfund`}
         />
-        <SummaryCard
-          title="Selisih kas"
-          icon="cash"
+        <KpiSummaryCard
+          label="Selisih kas"
+          icon={<Banknote size={18} strokeWidth={1.75} />}
           value={shift.closed_at ? rupiah(variance) : 'Shift aktif'}
           detail={
             shift.closed_at
@@ -4668,85 +4507,45 @@ export function Shifts() {
             </>
           }
           secondaryContent={
-            <div
-              className="tabs statusFilter shiftTabs mtaSubTabs"
-              role="group"
-              aria-label="Tampilan shift"
-            >
-              <button
-                type="button"
-                aria-pressed={view === 'current'}
-                className={view === 'current' ? 'selected' : ''}
-                onClick={() => setView('current')}
-              >
-                Shift saat ini
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === 'history'}
-                className={view === 'history' ? 'selected' : ''}
-                onClick={() => setView('history')}
-              >
-                Riwayat shift
-              </button>
-            </div>
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Tampilan shift"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'current', label: 'Shift saat ini' },
+                { value: 'history', label: 'Riwayat shift' },
+              ]}
+            />
           }
         />
       </MobileTopBarPortal>
       <ErrorLine error={error} />
       <div className="pageToolbarRow">
-        <div
-          className="tabs statusFilter shiftTabs desktopTabletTopTabs"
-          role="group"
-          aria-label="Tampilan shift"
-        >
-          <button
-            type="button"
-            aria-pressed={view === 'current'}
-            className={view === 'current' ? 'selected' : ''}
-            onClick={() => setView('current')}
-          >
-            Shift saat ini
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'history'}
-            className={view === 'history' ? 'selected' : ''}
-            onClick={() => setView('history')}
-          >
-            Riwayat shift
-          </button>
-        </div>
-        {(active || has('shifts')) && (
+        <SegmentedTabs
+          variant="outline"
+          ariaLabel="Tampilan shift"
+          className="desktopTabletTopTabs"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'current', label: 'Shift saat ini' },
+            { value: 'history', label: 'Riwayat shift' },
+          ]}
+        />
+        {/* Buka/tutup shift lives in the global topbar pill; no duplicate here. */}
+        {active && (
           <div className="headingActions mobileShiftActionBar">
-            {active ? (
-              <>
-                <button
-                  onClick={() => {
-                    setModalShift(active);
-                    setModal('cash');
-                  }}
-                >
-                  Kas masuk / keluar
-                </button>
-                <button
-                  className="primary desktopTabletOnlyAction"
-                  onClick={() => {
-                    setModalShift(active);
-                    setModal('close');
-                  }}
-                >
-                  Tutup shift
-                </button>
-              </>
-            ) : (
-              <button
-                className="primary desktopTabletOnlyAction"
-                onClick={() => setModal('open')}
-              >
-                Buka shift
-              </button>
-            )}
+            <V8Button
+              variant="outline"
+              type="submit"
+              onClick={() => {
+                setModalShift(active);
+                setModal('cash');
+              }}
+            >
+              Kas masuk / keluar
+            </V8Button>
           </div>
         )}
       </div>
@@ -4769,9 +4568,9 @@ export function Shifts() {
             illustration="sales"
             action={
               has('shifts') ? (
-                <button className="primary" onClick={() => setModal('open')}>
+                <V8Button type="submit" onClick={() => setModal('open')}>
                   Buka shift
-                </button>
+                </V8Button>
               ) : undefined
             }
           >

@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Aksesibilitas & Matriks Uji — Posmivo (Passport × Zenith)
 
 > **Status: Acuan Resmi & Aktif.** Setiap komponen dan halaman Posmivo wajib memenuhi standar **WCAG 2.1 Level AA** untuk kontras, navigasi keyboard, pembaca layar, target sentuh, zoom, dan pengurangan gerak.

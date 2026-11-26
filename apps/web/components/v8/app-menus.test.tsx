@@ -205,6 +205,8 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
       );
     });
 
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
     const auditBtn = Array.from(container.querySelectorAll('button')).find(
       (b) => b.textContent?.includes('Jejak aktivitas'),
     )!;
@@ -215,6 +217,25 @@ describe('V8 Navigation, Overlays & Brand Theme Adaptation', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     expect(onClose).toHaveBeenCalled();
+
+    await act(async () => {
+      root.render(
+        <TabletMorePopover
+          open={false}
+          onClose={onClose}
+          anchorEl={anchor}
+          groups={groups}
+          outlets={[{ id: 'out-1', name: 'Posmivo Store' }]}
+          activeOutletId="out-1"
+          activeOutletName="Posmivo Store"
+          onSwitchOutlet={async () => undefined}
+          userName="User-1"
+          userRole="Pemilik"
+          onSignOut={() => undefined}
+        />,
+      );
+    });
+    expect(document.documentElement.style.overflow).toBe('');
 
     anchor.remove();
   });

@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { Clock3, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { orderTypeLabel } from '@pos/contracts';
 import { api, date, number, rupiah, type Row } from './lib';
 import { Modal } from './components';
 import { paymentSourceLabel } from './payment-options';
 import styles from './dashboard.module.css';
+import { V8Button } from '@/components/v8/button';
 
 export function DashboardActivity({
   rows,
@@ -18,35 +19,47 @@ export function DashboardActivity({
 }) {
   const [selected, setSelected] = useState<Row | null>(null);
   return (
-    <section className={styles.activityPanel}>
-      <div className={styles.panelTitle}>
+    <section className={styles.activityPanel} aria-label="Aktivitas terbaru">
+      <header className={styles.pkCardHead}>
+        <span className={styles.pkChip} aria-hidden="true">
+          <Clock3 size={15} strokeWidth={2} />
+        </span>
         <div className={styles.panelHeading}>
-          <h2>Aktivitas terbaru</h2>
+          <h2 className={styles.pkLabel}>Aktivitas terbaru</h2>
           <p className={styles.caption}>
             Pesanan terbaru di luar filter periode.
           </p>
         </div>
-        {onViewOrders && <button onClick={onViewOrders}>Lihat pesanan</button>}
-      </div>
+        {onViewOrders && (
+          <button
+            type="button"
+            className={styles.pkInkPill}
+            onClick={onViewOrders}
+          >
+            Lihat pesanan
+          </button>
+        )}
+      </header>
       {rows.length ? (
         <div className={styles.activityTableWrap}>
           <div className={styles.activityTableHeader} aria-hidden="true">
-            <span className="thPill">Pesanan</span>
-            <span className="thPill">Jenis</span>
-            <span className="thPill">Waktu</span>
-            <span className="thPill">Status</span>
-            <span className="thPill">Total</span>
-            <span className="thPill">Rincian</span>
+            <span>Pesanan</span>
+            <span>Pelanggan</span>
+            <span>Status</span>
+            <span>Bayar</span>
+            <span className={styles.activityCashierHead}>Kasir</span>
+            <span>Waktu</span>
+            <span className={styles.activityAmountHead}>Total</span>
           </div>
           <ul className={styles.activityList}>
             {rows.slice(0, 5).map((row) => {
               const dineIn = row.order_type === 'dine_in';
-              const label = dineIn
-                ? row.table_number
-                  ? `Meja ${row.table_number}`
-                  : 'Makan di sini'
-                : orderTypeLabel(row.order_type);
-              const kindLabel = orderTypeLabel(row.order_type);
+              const hasTable = dineIn && Boolean(row.table_number);
+              const label = hasTable
+                ? `Meja ${row.table_number}`
+                : dineIn
+                  ? 'Makan di sini'
+                  : orderTypeLabel(row.order_type);
               const status =
                 (
                   {
@@ -57,6 +70,14 @@ export function DashboardActivity({
                     draft: 'Draft',
                   } as Record<string, string>
                 )[row.status] ?? row.status;
+              const paymentText = row.method
+                ? row.method === 'mixed'
+                  ? 'Campuran'
+                  : paymentSourceLabel(
+                      String(row.method),
+                      String(row.provider_name ?? row.provider ?? ''),
+                    )
+                : '–';
               return (
                 <li key={row.id}>
                   <button
@@ -75,37 +96,56 @@ export function DashboardActivity({
                       </span>
                       <span className={styles.activityIdentity}>
                         <strong>{label}</strong>
-                        <span className="srOnly">, </span>
-                        <small>{row.customer_name || 'Tanpa nama'}</small>
+                        {hasTable && (
+                          <em className={styles.activityChannelSub}>
+                            Makan di sini
+                          </em>
+                        )}
+                        <small aria-hidden="true">
+                          {row.customer_name || 'Tanpa nama'} ·{' '}
+                          {date(row.created_at)}
+                        </small>
                       </span>
                     </span>
-                    <span className={styles.activityTypeCell}>
+                    <span className={styles.activityCustomer}>
                       <span className="srOnly">, </span>
-                      {kindLabel}
-                    </span>
-                    <span className={styles.activityTimeCell}>
-                      <span className="srOnly">, </span>
-                      <time dateTime={row.created_at}>
-                        {date(row.created_at)}
-                      </time>
+                      <span>{row.customer_name || 'Tanpa nama'}</span>
+                      {row.cashier_name && (
+                        <small className={styles.activityCustomerCashier}>
+                          {row.cashier_name}
+                        </small>
+                      )}
                     </span>
                     <span className={styles.activityStatusCell}>
                       <span className="srOnly">, </span>
                       <span
-                        className={`${styles.activityStatus} ${row.status === 'paid' ? styles.positive : row.status === 'open' || row.status === 'voided' || row.status === 'refunded' ? styles.negative : styles.neutral}`}
+                        className={`${styles.activityStatus} ${
+                          {
+                            paid: styles.statusPaid,
+                            open: styles.statusOpen,
+                            voided: styles.statusVoid,
+                            refunded: styles.statusVoid,
+                          }[row.status as string] ?? ''
+                        }`}
                       >
                         {status}
                       </span>
                     </span>
+                    <span className={styles.activityMethodCell}>
+                      <span className="srOnly">, </span>
+                      {paymentText}
+                    </span>
+                    <span className={styles.activityCashierCell}>
+                      <span className="srOnly">, </span>
+                      {row.cashier_name || '–'}
+                    </span>
+                    <span className={styles.activityTimeCell}>
+                      <span className="srOnly">, </span>
+                      <time dateTime={row.created_at}>{date(row.created_at)}</time>
+                    </span>
                     <span className={styles.activityAmount}>
                       <span className="srOnly">, </span>
                       <strong>{rupiah(row.grand_total)}</strong>
-                    </span>
-                    <span
-                      className={styles.activityDetailLink}
-                      aria-hidden="true"
-                    >
-                      Detail
                     </span>
                   </button>
                 </li>
@@ -120,9 +160,9 @@ export function DashboardActivity({
             akan tampil di sini.
           </p>
           {onCreateOrder && (
-            <button className="primary" onClick={onCreateOrder}>
+            <V8Button type="submit" onClick={onCreateOrder}>
               Buka kasir
-            </button>
+            </V8Button>
           )}
         </div>
       )}
@@ -137,7 +177,7 @@ export function DashboardActivity({
   );
 }
 
-function ActivityDetail({
+export function ActivityDetail({
   orderId,
   onClose,
 }: {

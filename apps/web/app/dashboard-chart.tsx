@@ -25,10 +25,12 @@ const DashboardAreaChart = dynamic(() => import('./dashboard-area-chart'), {
 
 export function DashboardChart({
   rows,
+  compareRows,
   metric,
   formatValue,
 }: {
   rows: Row[];
+  compareRows?: Row[];
   metric: string;
   formatValue: (value: number) => string;
 }) {
@@ -76,6 +78,7 @@ export function DashboardChart({
       >
         <DashboardAreaChart
           rows={rows}
+          compareRows={compareRows}
           metric={metric}
           selectedDay={selectedDay}
           onSelect={setSelectedDay}

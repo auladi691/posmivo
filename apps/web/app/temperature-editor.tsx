@@ -4,6 +4,7 @@ import { CurrencyField, Modal } from './components';
 import { ErrorLine, Form, useData } from './page';
 import { api, type Row } from './lib';
 import { SelectControl } from './select-control';
+import { SegmentedTabs } from '../components/v8';
 import { temperatureLabel, type Temperature } from './product-temperature';
 
 export function TemperatureEditor({
@@ -108,44 +109,18 @@ export function TemperatureEditor({
                 dari Hot, dan sesuaikan takaran sebelum menyimpan.
               </p>
             )}
-            <div className="tabs" role="tablist" aria-label="Resep suhu">
-              {(['hot', 'ice'] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  aria-controls="temperature-recipe-panel"
-                  id={`temperature-tab-${key}`}
-                  tabIndex={tab === key ? 0 : -1}
-                  className={tab === key ? 'selected' : ''}
-                  onClick={() => setTab(key)}
-                  onKeyDown={(event) => {
-                    if (
-                      ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                        event.key,
-                      )
-                    ) {
-                      event.preventDefault();
-                      const next =
-                        event.key === 'Home'
-                          ? 'hot'
-                          : event.key === 'End'
-                            ? 'ice'
-                            : key === 'hot'
-                              ? 'ice'
-                              : 'hot';
-                      setTab(next);
-                      document
-                        .getElementById(`temperature-tab-${next}`)
-                        ?.focus();
-                    }
-                  }}
-                >
-                  {temperatureLabel(key)} · {variants[key].items.length} bahan
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Resep suhu"
+              value={tab}
+              onChange={setTab}
+              options={(['hot', 'ice'] as const).map((key) => ({
+                value: key,
+                label: `${temperatureLabel(key)} · ${variants[key].items.length} bahan`,
+              }))}
+              idPrefix="temperature"
+              panelId="temperature-recipe-panel"
+            />
             <section
               id="temperature-recipe-panel"
               role="tabpanel"

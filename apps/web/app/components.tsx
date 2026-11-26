@@ -7,24 +7,23 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { ActionMenu } from './action-menu';
-import { resolveShellBrandAccent } from './brand-theme';
+import {
+  APPEARANCE_CUSTOMIZATION_ENABLED,
+  resolveShellBrandAccent,
+} from './brand-theme';
 import { DatePickerField } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useIsPhoneViewport } from './mobile-primitives';
 import {
-  Children,
-  isValidElement,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { posmivoBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
-import { Illustration, type IllustrationKind } from './ui-illustration';
 import { keepDialogFocus } from './dialog-focus';
 import { keepControlAboveStickyFooter } from '@/lib/v8/scroll';
 import { useOverlayBack } from '../lib/overlay-back';
@@ -432,14 +431,16 @@ export function BrandLogo({
   const valid = !!src && isBrandLogoUrl(src) && failedUrl !== src;
   // Aksen legacy toko (hijau/biru/forest) dimigrasi ke ink seperti shell,
   // agar identitas kedai lama tetap konsisten dengan arah Warm Document.
-  const resolvedColor = resolveShellBrandAccent(color);
+  const resolvedColor = APPEARANCE_CUSTOMIZATION_ENABLED
+    ? resolveShellBrandAccent(color)
+    : '#111111';
   return (
     <span
       className={`brandLogo${valid ? '' : ' brandLogoFallback'}`}
       style={{
         color: /^#[0-9a-f]{6}$/i.test(resolvedColor)
           ? resolvedColor
-          : posmivoBrand.accentColor,
+          : '#111111',
       }}
     >
       {valid ? (
@@ -771,166 +772,6 @@ export function Modal({
         {children}
       </div>
     </dialog>
-  );
-}
-export function Empty({
-  title,
-  children,
-  illustration = 'empty-data',
-  action,
-}: {
-  title: string;
-  children?: ReactNode;
-  illustration?: IllustrationKind;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="empty">
-      {illustration && <Illustration kind={illustration} />}
-      <h3>{title}</h3>
-      {children && <p>{children}</p>}
-      {action && <div className="emptyAction">{action}</div>}
-    </div>
-  );
-}
-function TableActions({
-  children,
-  context,
-}: {
-  children: ReactNode;
-  context: string;
-}) {
-  /* Pola referensi tabel: 1-2 aksi tampil sebagai pill setara; lebih dari itu
-     aksi terpenting (kelas "primary", atau yang pertama) tetap terlihat dan
-     sisanya masuk menu kebab agar baris mudah dipindai. */
-  function flatten(
-    nodes: ReactNode,
-    acc: ReactElement<{ className?: string; children?: ReactNode }>[],
-  ): ReactElement<{ className?: string; children?: ReactNode }>[] {
-    Children.forEach(nodes, (node) => {
-      if (
-        !isValidElement<{ className?: string; children?: ReactNode }>(node)
-      )
-        return;
-      if (node.type === 'button' || node.type === 'a') {
-        acc.push(node);
-        return;
-      }
-      flatten(node.props.children, acc);
-    });
-    return acc;
-  }
-  const controls = flatten(children, []);
-  if (controls.length <= 2) return children;
-  const primaryIdx = controls.findIndex(
-    (n) =>
-      typeof n.props.className === 'string' &&
-      n.props.className.includes('primary'),
-  );
-  const primary = primaryIdx >= 0 ? controls[primaryIdx] : controls[0];
-  const rest = controls.filter((n) => n !== primary);
-  return (
-    <div className="rowActions tableRowActions">
-      {primary}
-      <ActionMenu label="Lainnya" context={context}>
-        {rest}
-      </ActionMenu>
-    </div>
-  );
-}
-export type TableColumn = {
-  label: string;
-  align?: 'left' | 'right' | 'center';
-  isActions?: boolean;
-  render: (row: any) => ReactNode;
-};
-
-export function Table({
-  columns,
-  rows,
-  empty = 'Belum ada data',
-  loading = false,
-  illustration,
-  emptyDescription,
-  className,
-  mobileLayout = 'cards',
-}: {
-  columns: TableColumn[];
-  rows: any[];
-  empty?: string;
-  loading?: boolean;
-  illustration?: IllustrationKind;
-  emptyDescription?: string;
-  className?: string;
-  mobileLayout?: 'cards' | 'scroll';
-}) {
-  if (loading) return <p role="status">Memuat data…</p>;
-  if (!rows.length)
-    return (
-      <Empty title={empty} illustration={illustration}>
-        {emptyDescription}
-      </Empty>
-    );
-
-  return (
-    <div
-      className={`tableWrap${className ? ` ${className}` : ''}`}
-      data-mobile-layout={mobileLayout}
-      tabIndex={0}
-      role="region"
-      aria-label="Tabel data, dapat digeser mendatar dan vertikal"
-    >
-      <table>
-        <thead>
-          <tr>
-            {columns.map((c) => {
-              const alignClass =
-                c.align === 'right'
-                  ? 'tableColRight'
-                  : c.align === 'center'
-                    ? 'tableColCenter'
-                    : undefined;
-              return (
-                <th
-                  key={c.label}
-                  scope="col"
-                  className={alignClass}
-                >
-                  <span className="thPill">{c.label}</span>
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.id ?? i}>
-              {columns.map((c) => {
-                const alignClass =
-                  c.align === 'right'
-                    ? 'tableColRight'
-                    : c.align === 'center'
-                      ? 'tableColCenter'
-                      : undefined;
-                return (
-                  <td key={c.label} data-label={c.label} className={alignClass}>
-                    {c.isActions || c.label === 'Tindakan' ? (
-                      <TableActions
-                        context={r.name || r.display_name || r.order_number || ''}
-                      >
-                        {c.render(r)}
-                      </TableActions>
-                    ) : (
-                      c.render(r)
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 /** Compact search input rendered directly open for instant filtering. */

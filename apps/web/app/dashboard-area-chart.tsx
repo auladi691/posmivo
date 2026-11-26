@@ -1,8 +1,9 @@
 'use client';
 import {
   Area,
-  AreaChart,
+  ComposedChart,
   CartesianGrid,
+  Line,
   ReferenceLine,
   ResponsiveContainer,
   XAxis,
@@ -23,27 +24,30 @@ const dayLabel = (day: string) =>
  */
 export default function DashboardAreaChart({
   rows,
+  compareRows = [],
   metric,
   selectedDay,
   onSelect,
   formatTick,
 }: {
   rows: Row[];
+  compareRows?: Row[];
   metric: string;
   selectedDay: string | null;
   onSelect: (day: string | null) => void;
   formatTick: (value: number) => string;
 }) {
-  const data = rows.map((row) => ({
+  const data = rows.map((row, index) => ({
     day: String(row.day),
     label: dayLabel(String(row.day)),
     value: Number(row[metric] || 0),
+    prev: compareRows[index] ? Number(compareRows[index]![metric] || 0) : null,
   }));
   const active = data.find((point) => point.day === selectedDay);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart
+      <ComposedChart
         data={data}
         margin={{ top: 18, right: 14, bottom: 2, left: 0 }}
         onClick={(state) => {
@@ -53,47 +57,57 @@ export default function DashboardAreaChart({
           if (point?.day) onSelect(String(point.day));
         }}
       >
-        <CartesianGrid
-          vertical={false}
-          stroke="var(--color-border-subtle)"
-          strokeDasharray="3 5"
-        />
+        <defs>
+          <linearGradient id="pkAreaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7a5cd6" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="#7a5cd6" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke="#ececef" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
           minTickGap={28}
-          tick={{ fontSize: 12, fill: 'var(--muted)' }}
+          tick={{ fontSize: 11, fill: '#6b6e75' }}
           dy={6}
         />
         <YAxis
           width={52}
           tickLine={false}
           axisLine={false}
-          tick={{ fontSize: 12, fill: 'var(--muted)' }}
+          tick={{ fontSize: 11, fill: '#6b6e75' }}
           tickFormatter={formatTick}
         />
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="var(--brand-vivid, #007cff)"
-            strokeOpacity={0.35}
-            strokeDasharray="3 5"
+            stroke="#6b6e75"
+            strokeOpacity={0.5}
+            strokeDasharray="3 4"
           />
         )}
-        <Area
-          type="monotone"
-          dataKey="value"
-          stroke="var(--brand-vivid, #007cff)"
-          strokeWidth={2.25}
-          fill="var(--brand-vivid, #007cff)"
-          fillOpacity={0.14}
+        <Line
+          type="linear"
+          dataKey="prev"
+          stroke="#c9cbd1"
+          strokeWidth={2}
           dot={false}
           activeDot={false}
           isAnimationActive={false}
         />
-      </AreaChart>
+        <Area
+          type="linear"
+          dataKey="value"
+          stroke="#7a5cd6"
+          strokeWidth={2.5}
+          fill="url(#pkAreaFill)"
+          dot={false}
+          activeDot={false}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
     </ResponsiveContainer>
   );
 }

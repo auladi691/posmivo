@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Navigasi & Layout Responsif — Mobile, Tablet & Desktop
 
 > **Status: Acuan Resmi & Aktif.** Posmivo mengadaptasi shell navigasi dan overlay secara otomatis untuk tiga kelas layar utama: **Mobile (`< 768px`)**, **Tablet (`768px–1199px`)**, dan **Desktop (`>= 1200px`)**.

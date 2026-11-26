@@ -389,6 +389,11 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       openShifts,
       activity,
       topProducts,
+      hourly,
+      paymentMix,
+      channels,
+      [reversals],
+      openBills,
     ] = await Promise.all([
       app.sql`
       with daily as (
@@ -415,9 +420,12 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       req.user.features.includes('shifts')
         ? app.sql`select s.id,s.opened_at,s.opening_cash,u.display_name,coalesce((select sum(p.amount) from payments p join orders o on o.id=p.order_id where o.shift_id=s.id and p.method='cash' and p.status='paid'),0) as cash_sales,coalesce((select sum(amount) from cash_movements where shift_id=s.id),0) as cash_movements from shifts s join users u on u.id=s.user_id where s.organization_id=${req.user.organizationId} and s.outlet_id=${req.user.outletId} and s.closed_at is null order by s.opened_at`
         : Promise.resolve([]),
-      app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number from orders o where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} order by created_at desc limit 6`,
+      app.sql`select o.id,o.order_number,o.status,o.grand_total,o.created_at,o.customer_name,o.order_type,o.table_number,u.display_name as cashier_name,
+        (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
+        (select case when count(distinct concat(method,':',coalesce(provider_name,'')))>1 then null else min(provider_name) end from payments where order_id=o.id) as provider_name
+        from orders o left join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 6`,
       app.sql`select i.product_id, i.product_name_snapshot as name,
-      p.image_url, c.name as category, sum(i.quantity) as quantity
+      p.image_url, c.name as category, sum(i.quantity) as quantity, coalesce(sum(i.line_total),0) as revenue
       from order_items i join orders o on o.id=i.order_id
       left join products p on p.id=i.product_id and p.organization_id=o.organization_id
       left join categories c on c.id=p.category_id
@@ -425,6 +433,27 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         and o.created_at >= ${periodFrom}::date::timestamp at time zone ${outlet!.timezone}
         and o.created_at < (${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
       group by i.product_id,i.product_name_snapshot,p.image_url,c.name order by quantity desc,i.product_name_snapshot limit 5`,
+      app.sql`select extract(hour from created_at at time zone ${outlet!.timezone})::int as hour,count(*)::int as orders,coalesce(sum(grand_total),0) as revenue
+        from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='paid'
+          and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
+        group by 1 order by 1`,
+      app.sql`select p.method,p.provider_name as provider,count(*)::int as count,coalesce(sum(p.amount),0) as total
+        from payments p join orders o on o.id=p.order_id
+        where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} and o.status='paid' and p.status='paid'
+          and o.created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and o.created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
+        group by p.method,p.provider_name order by total desc`,
+      app.sql`select order_type,count(*)::int as orders,coalesce(sum(grand_total),0) as revenue
+        from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='paid'
+          and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}
+        group by order_type order by orders desc`,
+      app.sql`select count(*) filter (where status in ('voided','refunded'))::int as count,
+          coalesce(sum(grand_total) filter (where status in ('voided','refunded')),0) as total,
+          coalesce(sum(discount_total) filter (where status='paid'),0) as discount
+        from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
+          and created_at>=${periodFrom}::date::timestamp at time zone ${outlet!.timezone} and created_at<(${periodTo}::date+1)::timestamp at time zone ${outlet!.timezone}`,
+      app.sql`select id,order_number,order_type,table_number,customer_name,grand_total,created_at
+        from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open'
+        order by created_at`,
     ]);
     return {
       sales,
@@ -444,6 +473,12 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       openShifts,
       lowStock,
       activity,
+      hourly,
+      paymentMix,
+      channels,
+      reversals,
+      openBills,
+      cost: sales!.cost,
       updatedAt: new Date().toISOString(),
       timezone: outlet!.timezone,
     };

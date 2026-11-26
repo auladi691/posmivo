@@ -2,6 +2,19 @@
 
 Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Remote: GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`. Bagian bertanggal di file ini adalah riwayat sesi, terbaru di atas; ikuti catatan paling baru, dan abaikan istilah lama "Posmivo" pada bagian lama sebagai nama sebelumnya dari produk Posmivo.
 
+## Sesi terbaru: 27 November 2026
+
+- **Identitas:** opsi 1, Titik Transaksi, dipilih dan terpasang di kode lokal. [Paket aset](apps/web/public/images/brand/README.md) berisi varian logo SVG/PNG, ikon web dan Android, serta rujukan kode splash.
+- **Verifikasi terakhir:** animasi dan ukuran splash web diperiksa pada tujuh lebar dari 320px sampai 1440px. Pembukaan pertama menampilkan splash; refresh menampilkan garis tipis. Lint/TypeScript, 210 tes web, 88 tes Android, build Next.js, dan ekspor Expo Android lulus. Splash Android belum diuji di perangkat.
+- **Status:** perubahan masih lokal. Logo dipilih, tetapi pengerjaan UI dan splash belum final. Tinjau keduanya, lalu lanjutkan penyesuaian Ringkasan ponsel sebelum migrasi halaman lain.
+- **APK:** build Gradle dihentikan atas arahan pemilik. Tidak ada APK baru yang dipasang atau dirilis. Tunggu permintaan pemilik setelah desain beres sebelum membangun APK.
+
+[Checkpoint Velodrome](docs/references/velodrome/README.md) menyimpan referensi gambar, susunan Ringkasan, dan file sumber. [DESIGN.md](DESIGN.md) dan [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) menjadi acuan aktif.
+
+# Sesi tersimpan — 25 November 2026
+
+[Checkpoint 25 November](docs/SESSION_CHECKPOINT_2026-11-25.md): polish UI per halaman (antislop + better-*), mulai dari Ringkasan, di atas `3641f05`. Lokal saja, belum commit/push/deploy. Patch: `output/checkpoints/2026-11-25-ui-polish.patch`. tsc/lint, 209 tes, build lulus.
+
 # Pemeliharaan kredensial dan riwayat Git — 17 November 2026
 
 Atas izin pemilik, password database live sudah dirotasi, environment privat diperbarui, serta API/web dimuat ulang pada build yang sama. Credential baru berhasil dan password lama ditolak. Data, struktur database dan aset tetap identik; layanan HTTPS/API siap dan 44 hash aset offline cocok. Riwayat GitHub disanitasi melalui salinan terpisah dan main lokal diselaraskan tanpa membuang perubahan lokal. Commit referensi aplikasi setelah sanitasi `077df3b`; nama direktori release tetap menggunakan label historis. [Catatan pemeliharaan dan panduan clone lain](docs/SECURITY_MAINTENANCE_2026-11-17.md). Cadangan/log/hasil pemeriksaan berada di output privat yang diabaikan Git; tidak mencantumkan secret. Catatan hash dan proses sebelum bagian ini adalah riwayat. APK tidak diperbarui.

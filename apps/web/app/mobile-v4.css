@@ -88,7 +88,7 @@ dialog.mbsDialog::backdrop {
   min-height: 0;
   max-height: calc(min(92dvh, var(--visual-viewport-height, 92dvh)) - 58px);
   background: var(--gray-100);
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: var(--tds-elevation-03);
   overflow: hidden;
 }
@@ -189,10 +189,6 @@ dialog.mbsDialog::backdrop {
   padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border-subtle);
   background: var(--gray-100);
-}
-
-.mbsFooter.isSingle {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .mbsFooter button {
@@ -322,7 +318,7 @@ dialog.mbsDialog::backdrop {
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   background: var(--gray-100);
 }
@@ -348,133 +344,6 @@ dialog.mbsDialog::backdrop {
 }
 
 /* Mobile Compact Search & Filter Bar */
-.mobileFilterBarWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.mobileFilterSearchRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
-
-.mobileSearchTriggerPill,
-.mobileSearchInlineWrap {
-  flex: 1 1 170px;
-  min-width: 0;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--gray-100);
-  box-shadow: var(--shadow-control);
-  color: var(--color-text-tertiary);
-  text-align: left;
-  font-size: 0.875rem;
-}
-
-.mobileSearchTriggerPill span {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mobileSearchTriggerPill span.hasValue {
-  color: var(--gray-10);
-  font-weight: 600;
-}
-
-.mobileSearchClearTag {
-  flex: none !important;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary-deep) !important;
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-
-.mobileSearchInlineWrap input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 40px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font-size: 1rem;
-  color: var(--gray-10);
-  box-shadow: none;
-}
-
-.mobileSearchInlineWrap input:focus-visible {
-  outline: none;
-}
-
-.mobileSearchInlineWrap:has(input:focus-visible) {
-  outline: 2.5px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.mobileSearchClearBtn {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--gray-95);
-  color: var(--gray-10);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobileFilterBtn {
-  flex: none;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--gray-100);
-  color: var(--gray-10);
-  font-size: 0.8438rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-shadow: var(--shadow-control);
-}
-
-.mobileFilterBtn.isActive {
-  border-color: var(--primary-border);
-  background: var(--primary-soft);
-  color: var(--primary-deep);
-}
-
-.mobileFilterCount {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 
 .mobileActiveFilterChips {
   display: flex;
@@ -583,7 +452,7 @@ dialog.mobileSearchDialog {
 .mobileSearchEmpty {
   margin: 0;
   padding: 18px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   background: var(--gray-100);
   color: var(--color-text-secondary);
@@ -594,7 +463,7 @@ dialog.mobileSearchDialog {
 .mobileSearchError {
   margin: 0;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-critical-border);
   background: var(--color-critical-background);
   color: var(--color-critical-foreground);
@@ -702,7 +571,7 @@ dialog.mobileSearchDialog {
   width: 100%;
   min-height: 56px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   background: var(--gray-100);
   color: var(--gray-10);
@@ -758,7 +627,7 @@ dialog.mobileSearchDialog {
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   background: var(--gray-100);
   text-align: left;
@@ -922,13 +791,25 @@ dialog.mobileSearchDialog {
   max-width: 100%;
 }
 
-.mobileCardActionRow:has(> :nth-child(2)) {
+.mobileCardActionRow:has(.actionBtn + .actionBtn, > :nth-child(2)) {
   flex: 1 1 100%;
   justify-content: flex-start;
   padding-top: 8px;
   border-top: 1px solid var(--color-border-subtle);
 }
 
+.mobileCardActionRow:has(.actionBtn + .actionBtn) .rowActions {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.mobileCardActionRow:has(.actionBtn + .actionBtn) .actionBtn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+.mobileCardActionRow .actionBtn,
 .mobileCardActionRow > button,
 .mobileCardActionRow .actionMenuTrigger {
   min-height: 44px;
@@ -938,15 +819,20 @@ dialog.mobileSearchDialog {
   white-space: nowrap;
 }
 
-.mobileCardActionRow .actionBtn:not(.danger):not(.primary) {
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-deep);
-  font-weight: 600;
-}
-
 .mobileCardActionRow .actionMenuTrigger {
   margin-left: auto;
+}
+
+/* Multi-action cards: every action gets equal width and one secondary look. */
+.mobileCardActionRow:has(> :nth-child(2)) > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mobileCardActionRow:has(> :nth-child(2)) .actionMenuTrigger {
+  width: 100%;
+  margin-left: 0;
+  justify-content: center;
 }
 
 .mobileCompactStrip {
@@ -958,7 +844,9 @@ dialog.mobileSearchDialog {
   scrollbar-width: none;
   gap: 8px;
   max-width: 100%;
-  padding: 2px 0 10px;
+  padding: 2px 24px 10px 0;
+  /* Fade the trailing edge so a clipped chip reads as "scroll for more". */
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .mobileCompactStrip::-webkit-scrollbar {
@@ -1004,45 +892,6 @@ dialog.mobileSearchDialog {
   color: var(--color-success-foreground);
 }
 
-.mobileActionIconBtn {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
-  min-height: 48px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--gray-100);
-  color: var(--gray-10);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  box-shadow: var(--shadow-control);
-}
-
-.mobileActionPrimaryBtn {
-  min-height: 48px;
-  padding: 6px 14px;
-  border-radius: var(--tds-radius-md);
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mobileActionPrimaryBtn:disabled {
-  opacity: 1;
-  background: var(--color-background-muted);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-tertiary);
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
 .mobileCashierTitle {
   display: none;
 }
@@ -1072,16 +921,10 @@ dialog.mobileSearchDialog {
     scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
-  .mobileOnlyBlock {
-    display: block;
-  }
-
-  .desktopTabletOnly,
   .desktopTabletTopbar,
   .cashierControlBar,
   .desktopTabletToolbarRow,
   .desktopTabletTopTabs,
-  .desktopTabletOnlyAction,
   .desktopTabletReportTabs,
   .desktopTabletSettingsTabs,
   .desktopTabletOnlyReceiptBar {
@@ -1406,16 +1249,12 @@ dialog.mobileSearchDialog {
     display: none !important;
   }
 
-  /* Zenith Docked White Bottom Navigation Bar with Elevated Center Kasir Button */
+  /* Floating liquid-glass bar (glass material from .v8-glass-nav) with raised center Kasir */
   .mobileBottomNav {
     z-index: 80;
-    inset: auto 0 0 0;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-    border-radius: 22px 22px 0 0;
-    border: 0;
-    border-top: 1px solid rgb(15 23 42 / 6%);
-    background: var(--color-background-surface);
-    box-shadow: 0 -8px 24px -12px rgb(15 23 42 / 12%);
+    inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px;
+    padding: 6px;
+    border-radius: 999px;
     gap: 2px;
     overflow: visible;
   }
@@ -1425,7 +1264,7 @@ dialog.mobileSearchDialog {
     min-height: 48px;
     padding: 4px 2px;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--color-text-tertiary);
     gap: 3px;
@@ -1455,6 +1294,7 @@ dialog.mobileSearchDialog {
   }
 
   .mobileBottomNav .bottomNavItem:not(.bottomNavCenterCta).active::before {
+    display: none;
     content: '';
     position: absolute;
     top: -6px;
@@ -1481,14 +1321,14 @@ dialog.mobileSearchDialog {
     min-height: 54px;
     padding: 0;
     gap: 4px;
-    background: transparent !important;
+    background: transparent;
     color: var(--primary-deep);
   }
 
   .mobileBottomNav .bottomNavItem.bottomNavCenterCta .bottomNavIcon {
     width: 48px;
     height: 48px;
-    border-radius: 16px;
+    border-radius: 999px;
     background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: 0 10px 22px -6px color-mix(in srgb, var(--primary) 58%, transparent);
@@ -1523,10 +1363,6 @@ dialog.mobileSearchDialog {
     color: var(--color-text-primary);
   }
 
-  .categoryToolbar {
-    display: none;
-  }
-
   .categoryTiles button.selected {
     background: var(--primary);
     border-color: var(--primary);
@@ -1543,40 +1379,6 @@ dialog.mobileSearchDialog {
   }
 
   /* Floating external white circular X close on legacy navDrawer */
-  dialog.navDrawer[open] {
-    inset: auto 0 0 0;
-    margin: auto 0 0;
-    width: 100%;
-    max-width: 100%;
-    padding-top: 56px;
-    background: transparent;
-    border: 0;
-    overflow: visible;
-    box-shadow: none;
-  }
-
-  dialog.navDrawer[open] .drawerCloseButton {
-    position: absolute;
-    top: 4px;
-    right: 16px;
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    min-height: 48px;
-    border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 72%);
-    background: var(--gray-100);
-    color: var(--gray-10);
-    box-shadow: 0 8px 24px rgb(15 23 42 / 24%);
-    z-index: 4;
-  }
-
-  dialog.navDrawer .rail {
-    border-radius: 24px 24px 0 0;
-    background: var(--gray-100);
-    box-shadow: var(--shadow-float);
-    max-height: calc(min(88dvh, var(--visual-viewport-height, 88dvh)) - 56px);
-  }
 
   /* Floating external circular X on shared Modal bottom sheets on mobile */
   .modalDialog[data-mobile-mode='sheet'][open] {
@@ -1702,11 +1504,7 @@ dialog.mobileSearchDialog {
   }
 
   /* Single-row borderless horizontal scrollable tabs across all mobile pages */
-  .settingsNavTabs,
-  .reportViewTabs,
-  .statusFilter,
-  .inventoryTabs,
-  .shiftTabs {
+  .statusFilter {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1720,19 +1518,11 @@ dialog.mobileSearchDialog {
     border: 0;
   }
 
-  .settingsNavTabs::-webkit-scrollbar,
-  .reportViewTabs::-webkit-scrollbar,
-  .statusFilter::-webkit-scrollbar,
-  .inventoryTabs::-webkit-scrollbar,
-  .shiftTabs::-webkit-scrollbar {
+  .statusFilter::-webkit-scrollbar {
     display: none;
   }
 
-  .settingsNavTabs button,
-  .reportViewTabs button,
-  .statusFilter button,
-  .inventoryTabs button,
-  .shiftTabs button {
+  .statusFilter button {
     flex: none;
     white-space: nowrap;
     scroll-snap-align: start;
@@ -1746,11 +1536,7 @@ dialog.mobileSearchDialog {
     font-weight: 600;
   }
 
-  .settingsNavTabs button.selected,
-  .reportViewTabs button.selected,
-  .statusFilter button.selected,
-  .inventoryTabs button.selected,
-  .shiftTabs button.selected {
+  .statusFilter button.selected {
     background: var(--color-background-surface);
     color: var(--primary-deep);
     border-color: var(--primary-border);
@@ -1901,40 +1687,6 @@ dialog.mobileSearchDialog {
     background: #94a3b8;
   }
 
-  .mobileZenithStoreBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    max-width: 100%;
-    margin-top: 6px;
-    padding: 8px 13px;
-    border-radius: var(--radius-pill);
-    border: 1px solid rgb(255 255 255 / 90%);
-    background: rgb(255 255 255 / 92%);
-    color: var(--color-obsidian);
-    box-shadow: 0 6px 14px -6px rgb(15 23 42 / 18%);
-    font-size: 0.75rem;
-    font-weight: 700;
-  }
-
-  .mobileZenithStoreBtn svg:first-child {
-    color: var(--primary);
-    flex: none;
-  }
-
-  .mobileZenithStoreChevron {
-    color: var(--color-text-tertiary);
-    flex: none;
-    margin-left: 1px;
-  }
-
-  .mobileZenithStoreBtn span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .mobileZenithWalletCard {
     position: relative;
     z-index: 3;
@@ -1979,7 +1731,20 @@ dialog.mobileSearchDialog {
     flex: none;
   }
 
+  /* Visual pill stays 28px; ::after widens the hit area to 44px */
+  .mobileZenithPeriodBtn::after,
+  .mobileHomeSectionLink::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  .mobileHomeSectionLink {
+    position: relative;
+  }
+
   .mobileZenithPeriodBtn {
+    position: relative;
     min-height: 28px;
     padding: 0 9px;
     border: 0;
@@ -2083,7 +1848,7 @@ dialog.mobileSearchDialog {
     min-height: 70px;
     padding: 4px 2px;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--color-obsidian);
     font-size: 0.7188rem;
@@ -2165,7 +1930,7 @@ dialog.mobileSearchDialog {
     gap: 6px;
     min-height: 76px;
     padding: 4px 2px;
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     border: 0;
     background: transparent;
     color: var(--color-obsidian);
@@ -2230,14 +1995,14 @@ dialog.mobileSearchDialog {
   }
 
   .mobileZenithStatusPill.isWarn {
-    background: linear-gradient(135deg, #fde047 0%, #facc15 100%);
-    color: #713f12;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+    background: var(--color-warning-background, #fbf1d9);
+    color: var(--color-warning-foreground, #8a5a00);
+    box-shadow: none;
   }
 
   .mobileZenithStatusPill.isOk {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--lime-50, #f3f7e3);
+    color: var(--lime-ink, #3f5216);
   }
 
   .mobileZenithStatusChevron {
@@ -2249,7 +2014,7 @@ dialog.mobileSearchDialog {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     padding: 0 2px;
   }
 
@@ -2257,7 +2022,7 @@ dialog.mobileSearchDialog {
     margin: 0;
     font-family: var(--font-heading);
     font-size: 0.9375rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
   }
@@ -2270,9 +2035,9 @@ dialog.mobileSearchDialog {
     padding: 4px 4px 4px 8px;
     border: 0;
     background: transparent;
-    color: var(--primary-deep);
+    color: var(--violet-500, #7a5cd6);
     font-size: 0.8125rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .mobileHomeKpiGrid {
@@ -2285,19 +2050,23 @@ dialog.mobileSearchDialog {
   .mobileHomeKpiCard {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 12px 13px;
-    border-radius: 18px;
-    background: var(--color-background-surface);
-    border: 1px solid rgb(15 23 42 / 4%);
-    box-shadow: 0 6px 18px -12px rgb(15 23 42 / 12%);
+    gap: 6px;
+    padding: 16px;
+    border-radius: 22px;
+    background: var(--vd-surface, #ffffff);
+    border: 0;
+    box-shadow: var(--home-card-shadow, 0 8px 24px -16px rgb(17 17 17 / 12%));
     min-width: 0;
   }
 
+  .mobileHomeKpiCard[data-metric='profit'] {
+    grid-column: 1 / -1;
+  }
+
   .mobileHomeKpiLabel {
-    font-size: 0.7188rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--vd-ink-3, #6b6e75);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2306,93 +2075,73 @@ dialog.mobileSearchDialog {
   .mobileHomeKpiValueRow {
     display: flex;
     align-items: baseline;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 6px;
     min-width: 0;
   }
 
   .mobileHomeKpiValue {
     font-family: var(--font-heading);
-    font-size: 1.0625rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
-    color: var(--color-obsidian);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: var(--vd-ink, #111111);
   }
 
   .mobileHomeKpiUnit {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--color-text-tertiary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--vd-ink-3, #6b6e75);
     flex: none;
   }
 
-  .mobileHomeKpiDelta {
-    font-size: 0.6875rem;
+  .mobileHomeKpiBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--lime-50, #f3f7e3);
+    color: var(--lime-ink, #3f5216);
+    font-size: 0.75rem;
     font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobileHomeKpiDelta {
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
   }
 
   .mobileHomeKpiDelta.isPositive {
-    color: #059669;
+    color: var(--lime-ink, #3f5216);
   }
 
   .mobileHomeKpiDelta.isNegative {
-    color: #dc2626;
+    color: var(--color-critical-foreground, #a12b25);
   }
 
   .mobileHomeKpiDelta.isNeutral {
-    color: var(--color-text-tertiary);
+    color: var(--vd-ink-3, #6b6e75);
   }
 
   [data-mobile-curated='true'] {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'orders'
-      'products' !important;
+      'side'
+      'bills'
+      'types'
+      'mix'
+      'products'
+      'orders';
+    gap: 14px;
   }
 
   /* Summary-first Reports & Mobile Sticky Form Footer */
   .reportControlPanel {
     display: none;
-  }
-
-  .mobileReportTopStrip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .mobileReportFilterPill {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--color-border-subtle);
-    background: var(--gray-100);
-    color: var(--gray-10);
-    box-shadow: var(--shadow-control);
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 0.8125rem;
-    font-weight: 700;
-  }
-
-  .mobileReportFilterPill span {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .reportReconciliation {
@@ -2406,17 +2155,12 @@ dialog.mobileSearchDialog {
     bottom: calc(84px + env(safe-area-inset-bottom));
     left: 12px;
     right: 12px;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     padding: 10px 12px;
   }
 
   .cashierShell .cashierTopSearch {
     display: none;
-  }
-
-  .cashierShell .mobileFilterBarWrap {
-    margin-top: 8px;
-    margin-bottom: 6px;
   }
 
   body:has(.mobileCartBar) .pageContent.cashierContent {
@@ -2444,46 +2188,14 @@ dialog.mobileSearchDialog {
     font-size: 0.8438rem;
   }
 
-  .mobileUtilRow {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-
-  .mobileUtilBtn {
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: var(--tds-radius-md);
-    border: 1px solid var(--color-border-subtle);
-    background: var(--gray-100);
-    color: var(--gray-10);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .mobileUtilRow .actionMenuTrigger {
-    min-height: 44px;
-    border-radius: var(--tds-radius-md);
-  }
-
   /* Settings bottom submit row kept non-floating because Top App Bar carries sticky Save pill */
   .settingsFormContainer .formFooter {
     position: static;
     padding: 12px;
     margin-top: 16px;
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     background: var(--gray-100, #ffffff);
     border: 1px solid var(--color-border-subtle);
-  }
-
-  .mobileReportTopStrip > .mobileCardActionRow {
-    width: auto;
-    flex: none;
   }
 
   @media (min-height: 521px) {
@@ -2506,7 +2218,7 @@ dialog.mobileSearchDialog {
     display: none;
   }
 
-  @media (max-width: 340px) {
+  @media (max-width: 359px) {
     .mobileZenithHeroCopy {
       max-width: 60%;
     }
@@ -2567,7 +2279,7 @@ dialog.mobileSearchDialog {
     gap: 6px;
     padding: 14px 12px 16px;
     margin-bottom: 14px;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     background: var(--color-background-subtle);
     border: 1px solid var(--color-border-subtle);
   }
@@ -2720,7 +2432,6 @@ dialog.mobileSearchDialog {
 @media (min-width: 768px) {
   .mobileTopBarHost,
   .mobileReceiptAppBar,
-  .mobileOnlyBlock,
   .bottomNavPhoneOnly,
   .cartExternalCloseBtn {
     display: none !important;
@@ -2827,4 +2538,17 @@ dialog.mobileSearchDialog {
   .mobileBottomNav .bottomNavItem {
     border-radius: var(--radius-pill);
   }
+}
+
+/* Velodrome: unread = dot, no count */
+.mtaBadge.is-dot {
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  min-width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  background: #7bc043;
+  box-shadow: 0 0 0 2px var(--color-background-surface, #fff);
 }

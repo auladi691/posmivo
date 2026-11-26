@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Tema (Light & Dark) — Passport TDS
 
 > **Status: Acuan Resmi & Aktif.** Posmivo saat ini mengunci antarmuka publik dan operasional ke **Light Mode** sebagai standar seragam (`APPEARANCE_CUSTOMIZATION_ENABLED = false`), sementara seluruh token **Dark Mode** tetap disinkronkan penuh dengan skala resmi **Passport `TDS_ND0..ND900`** agar siap diaktifkan kapan saja.

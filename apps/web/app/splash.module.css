@@ -2,13 +2,12 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  background: linear-gradient(180deg, #007cff 0%, #3aa3ff 42%, #a8d8ff 72%, #eaf4ff 100%);
-  color: #ffffff;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--vd-canvas, #ececee);
   pointer-events: none;
   opacity: 1;
   transition: opacity 240ms cubic-bezier(0.2, 0, 0, 1);
@@ -42,7 +41,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--primary, #0064d2) 0%, var(--brand-accent, #007cff) 100%);
+  background: var(--lime-500, #9dbf3a);
   transform-origin: left center;
   animation: posmivoReloadFill 260ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
@@ -57,44 +56,22 @@
 }
 
 .heroCenter {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding-top: 8vh;
-  z-index: 2;
-}
-
-.brandRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.glyph {
-  width: 46px;
-  height: 46px;
-  flex: none;
-  filter: drop-shadow(0 6px 14px rgb(0 45 114 / 22%));
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.5vw, 24px);
 }
 
 .wordmark {
-  font-family: var(--font-heading, 'Plus Jakarta Sans', system-ui, sans-serif);
-  font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: #ffffff;
-  text-shadow: 0 4px 16px rgb(0 45 114 / 18%);
+  display: block;
+  width: min(72vw, max(190px, 28vw), 420px);
+  height: auto;
 }
 
 .loaderTrack {
   width: 116px;
   height: 4px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 28%);
+  background: rgb(17 17 17 / 10%);
   overflow: hidden;
 }
 
@@ -103,35 +80,17 @@
   width: 50%;
   height: 100%;
   border-radius: 999px;
-  background: #ffffff;
-  transform: translateX(-50%);
-}
-
-.sceneBottom {
-  width: min(560px, 100%);
-  height: min(36dvh, 300px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 1;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 100%);
-}
-
-.sceneImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: right bottom;
+  background: var(--lime-500, #9dbf3a);
+  transform: translateX(100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .splash[data-stage='show'] .heroCenter {
-    animation: zenithSplashIn 280ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  .splash .wordmark {
+    animation: posmivoReveal 460ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
-  .splash[data-stage='show'] .loaderBar {
-    animation: zenithSplashBar 560ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  .splash .loaderBar {
+    animation: posmivoSweep 760ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 }
 
@@ -144,20 +103,26 @@
     width: 100%;
     transform: none;
   }
+
+  .reloadFill {
+    animation: none;
+  }
 }
 
-@keyframes zenithSplashIn {
+@keyframes posmivoReveal {
   from {
+    clip-path: inset(0 100% 0 0);
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(6px);
   }
   to {
+    clip-path: inset(0);
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-@keyframes zenithSplashBar {
+@keyframes posmivoSweep {
   from {
     transform: translateX(-90%);
   }

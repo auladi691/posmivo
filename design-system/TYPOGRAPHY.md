@@ -1,3 +1,5 @@
+> **Diganti Velodrome (2026-11-26).** Isi di bawah adalah arsip Passport/TDS dan tidak berlaku lagi. Acuan aktif: [../DESIGN.md](../DESIGN.md).
+
 # Tipografi — Passport Scale (Plus Jakarta Sans & Inter)
 
 > **Status: Acuan Resmi & Aktif.** Posmivo memetakan skala tipografi resmi **Passport (`tiket.design`)** ke dua font open-source Google Fonts: **Plus Jakarta Sans** dan **Inter**. Dilarang menyalin atau menggunakan font proprietary pihak ketiga.

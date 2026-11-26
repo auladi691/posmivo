@@ -76,16 +76,13 @@ export function SurfaceCard({
 export type KpiAccent = 'default' | 'hero' | 'insight' | 'success' | 'info' | 'amber';
 
 const kpiAccentClass: Record<KpiAccent, string> = {
-  default:
-    'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)]',
-  hero: 'border-[var(--color-border-subtle)] bg-[image:var(--gradient-hero)] text-[var(--color-text-primary)]',
+  default: 'bg-[var(--vd-surface)] text-[var(--vd-ink)]',
+  hero: 'bg-[var(--vd-surface)] text-[var(--vd-ink)] shadow-[inset_0_-4px_0_var(--lime-300)]',
   insight:
-    'border-transparent bg-[image:var(--gradient-insight)] text-[var(--gradient-insight-foreground)]',
-  success:
-    'border-[var(--color-success-border)]/55 bg-[image:var(--gradient-success)] text-[var(--color-text-primary)]',
-  info: 'border-[var(--color-info-border)]/55 bg-[image:var(--gradient-info)] text-[var(--color-text-primary)]',
-  amber:
-    'border-[var(--color-warning-border)]/55 bg-[image:var(--gradient-amber)] text-[var(--color-text-primary)]',
+    'bg-[image:var(--gradient-insight)] text-[var(--gradient-insight-foreground)]',
+  success: 'bg-[var(--lime-50)] text-[var(--vd-ink)]',
+  info: 'bg-[var(--violet-50)] text-[var(--vd-ink)]',
+  amber: 'bg-[#fbf3e2] text-[var(--vd-ink)]',
 };
 
 export function KpiSummaryCard({
@@ -99,10 +96,14 @@ export function KpiSummaryCard({
   badgeTone = 'neutral',
   accent = 'default',
   highlight = false,
+  tone,
+  onClick,
+  pressed,
+  children,
   className,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   prefix?: string;
   unit?: string;
   detail?: string;
@@ -111,17 +112,39 @@ export function KpiSummaryCard({
   badgeTone?: StatusTone;
   accent?: KpiAccent;
   highlight?: boolean;
+  /** Icon color for status tiles. */
+  tone?: 'success' | 'warning' | 'critical' | 'info';
+  /** Makes the tile a filter toggle button. */
+  onClick?: () => void;
+  pressed?: boolean;
+  /** Footer slot, e.g. period comparison. */
+  children?: ReactNode;
   className?: string;
 }) {
   const resolvedAccent: KpiAccent =
     accent !== 'default' ? accent : highlight ? 'hero' : 'default';
   const isInsight = resolvedAccent === 'insight';
+  const Root = onClick ? 'button' : 'section';
+  const toneClass = tone
+    ? {
+        success: 'bg-[var(--lime-50)] text-[var(--lime-ink)]',
+        warning: 'bg-[#fbf3e2] text-[#8a5a00]',
+        critical: 'bg-[#fdecec] text-[#b42318]',
+        info: 'bg-[var(--violet-50)] text-[var(--violet-700)]',
+      }[tone]
+    : null;
 
   return (
-    <article
+    <Root
+      {...(onClick
+        ? { type: 'button' as const, onClick, 'aria-pressed': !!pressed }
+        : { 'aria-label': label })}
       className={cn(
-        'flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-[var(--v8-card-pad)]',
+        'v8-kpi flex min-w-0 flex-col items-stretch justify-between gap-3 rounded-[var(--radius-panel)] border-0 p-[var(--v8-card-pad)] text-left shadow-[var(--shadow-card)]',
         kpiAccentClass[resolvedAccent],
+        onClick &&
+          'v8-kpi-toggle cursor-pointer transition-[border-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+        pressed && 'shadow-[inset_0_0_0_2px_var(--vd-ink)]',
         className,
       )}
     >
@@ -130,26 +153,26 @@ export function KpiSummaryCard({
           {icon && (
             <span
               className={cn(
-                'inline-flex size-6 shrink-0 items-center justify-center',
+                'inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]',
                 isInsight
-                  ? 'text-[var(--gradient-insight-foreground)]'
-                  : 'text-[var(--primary)]',
+                  ? 'bg-white/12 text-[var(--gradient-insight-foreground)]'
+                  : (toneClass ?? 'bg-[var(--vd-subtle)] text-[var(--vd-ink)]'),
               )}
               aria-hidden="true"
             >
               {icon}
             </span>
           )}
-          <h3
+          <span
             className={cn(
-              'text-sm font-semibold',
+              'text-sm font-medium',
               isInsight
                 ? 'text-[var(--gradient-insight-muted)]'
-                : 'text-[var(--color-text-secondary)]',
+                : 'text-[var(--vd-ink-3)]',
             )}
           >
             {label}
-          </h3>
+          </span>
         </div>
         {badgeText && (
           <StatusBadge tone={badgeTone} showDefaultIcon={false}>
@@ -174,7 +197,7 @@ export function KpiSummaryCard({
           )}
           <strong
             className={cn(
-              'v8-type-amount break-words',
+              'v8-type-amount break-words font-medium tabular-nums tracking-[-0.03em]',
               isInsight
                 ? 'text-[var(--gradient-insight-foreground)]'
                 : 'text-[var(--color-text-primary)]',
@@ -182,33 +205,34 @@ export function KpiSummaryCard({
           >
             {value}
           </strong>
+          {unit && (
+            <span
+              className={cn(
+                'text-xs font-medium',
+                isInsight
+                  ? 'text-[var(--gradient-insight-muted)]'
+                  : 'text-[var(--color-text-secondary)]',
+              )}
+            >
+              {unit}
+            </span>
+          )}
         </div>
-        {unit && (
-          <span
-            className={cn(
-              'text-xs font-medium',
-              isInsight
-                ? 'text-[var(--gradient-insight-muted)]'
-                : 'text-[var(--color-text-secondary)]',
-            )}
-          >
-            {unit}
-          </span>
-        )}
       </div>
 
+      {children && <div className="min-w-0">{children}</div>}
       {detail && (
         <p
           className={cn(
             'border-t pt-2.5 text-xs leading-relaxed',
             isInsight
               ? 'border-white/12 text-[var(--gradient-insight-muted)]'
-              : 'border-[var(--color-border-subtle)]/75 text-[var(--color-text-secondary)]',
+              : 'border-[var(--vd-subtle)] text-[var(--vd-ink-3)]',
           )}
         >
           {detail}
         </p>
       )}
-    </article>
+    </Root>
   );
 }

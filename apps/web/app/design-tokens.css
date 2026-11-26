@@ -8,9 +8,9 @@
    × Graphite (#4d4f56) × Dark Azure (#4d4f56). */
 :root {
   color-scheme: light dark;
-  --font-display: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-ui: var(--font-inter), 'Inter', system-ui, sans-serif;
-  --font-editorial: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: var(--font-geist), 'Geist', system-ui, sans-serif;
+  --font-ui: var(--font-geist), 'Geist', system-ui, sans-serif;
+  --font-editorial: var(--font-geist), 'Geist', system-ui, sans-serif;
 
   /* Core palette primitives (Passport TDS) */
   --azure-900: #004fa7;

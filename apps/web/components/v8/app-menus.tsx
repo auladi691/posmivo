@@ -64,7 +64,7 @@ function MoreMenuHeader({
   return (
     <header className="moreMenuHeader">
       <span className="moreMenuMark" aria-hidden="true">
-        <img src="/images/posmivo-symbol-color.svg" alt="" width={22} height={22} />
+        <img src="/images/posmivo-symbol-ink.svg" alt="" width={22} height={22} />
       </span>
       <div className="moreMenuHeaderCopy">
         <h2 id={titleId}>{title}</h2>
@@ -202,7 +202,7 @@ export function MobileMoreMenuSheet({
         <div
           data-more-sheet-body
           tabIndex={-1}
-          className="v8-scroll-y flex min-h-0 flex-1 flex-col gap-3.5 px-4 py-3.5 pb-[calc(24px+env(safe-area-inset-bottom))] focus:outline-none"
+          className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 px-4 py-3.5 pb-[calc(24px+env(safe-area-inset-bottom))] focus:outline-none"
         >
           {outlets.length > 0 && (
             <section aria-label={tx('shell.activeOutlet', 'Outlet aktif')}>
@@ -405,9 +405,31 @@ export function TabletMorePopover({
     };
 
     updatePosition();
+    const dockEl = anchorEl?.closest('.mobileBottomNav') ?? anchorEl ?? null;
+    let ro: ResizeObserver | null = null;
+    if (dockEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updatePosition);
+      ro.observe(dockEl);
+    }
+    const rafId = window.requestAnimationFrame(updatePosition);
+    const settleTimer = window.setTimeout(updatePosition, 280);
     window.addEventListener('resize', updatePosition);
-    return () => window.removeEventListener('resize', updatePosition);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      ro?.disconnect();
+      window.removeEventListener('resize', updatePosition);
+    };
   }, [anchorEl, open]);
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -496,7 +518,7 @@ export function TabletMorePopover({
           onClose={onClose}
         />
 
-        <div className="v8-scroll-y flex min-h-0 flex-1 flex-col gap-3.5 p-3.5">
+        <div className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 p-3.5">
           {outlets.length > 1 && (
             <div className="rounded-[18px] bg-[var(--color-background-surface)] p-3 shadow-[var(--shadow-card)]">
               <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[var(--color-text-tertiary)] uppercase">

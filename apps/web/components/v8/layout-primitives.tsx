@@ -191,26 +191,3 @@ export function V8ActionToolbar({
   );
 }
 
-export function V8StickyBar({
-  position = 'bottom',
-  className,
-  children,
-}: {
-  position?: 'top' | 'bottom';
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        'sticky z-[var(--z-toolbar)] flex flex-wrap items-center justify-between gap-3 border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] px-4 py-3 shadow-[var(--tds-elevation-02)]',
-        position === 'top'
-          ? 'top-0 border-b pt-[calc(12px+env(safe-area-inset-top))]'
-          : 'bottom-0 border-t pb-[calc(12px+env(safe-area-inset-bottom))]',
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}

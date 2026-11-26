@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { useOptionalTheme, type ThemeMode } from '@/lib/v8/theme';
@@ -152,128 +152,6 @@ export function LocaleSwitcher({ className }: { className?: string }) {
         );
       })}
     </div>
-  );
-}
-
-/**
- * Glass Desktop Navigation Rail/Sidebar primitive (1 glass shell on desktop viewport).
- */
-export function GlassDesktopSidebar({
-  items,
-  activeId,
-  onSelect,
-  collapsed = false,
-  onToggleCollapse,
-  header,
-  footer,
-  ariaLabel = 'Navigasi utama',
-  className,
-}: {
-  items: NavItemSpec[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
-  header?: ReactNode;
-  footer?: ReactNode;
-  ariaLabel?: string;
-  className?: string;
-}) {
-  const reducedMotion = useReducedMotion();
-  const groupId = useId();
-
-  return (
-    <aside
-      aria-label={ariaLabel}
-      className={cn(
-        'v8-glass-nav flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] p-3 transition-[width] duration-200',
-        collapsed ? 'w-[76px]' : 'w-[248px]',
-        className,
-      )}
-    >
-      <div className="flex flex-col gap-3">
-        {(header || onToggleCollapse) && (
-          <div className="flex items-center justify-between gap-2 rounded-[var(--radius-card)] bg-[var(--nav-glass-header-fill)] p-2">
-            {!collapsed && <div className="min-w-0 flex-1">{header}</div>}
-            {onToggleCollapse && (
-              <button
-                type="button"
-                aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-                aria-expanded={!collapsed}
-                onClick={onToggleCollapse}
-                className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-              >
-                {collapsed ? (
-                  <PanelLeftOpen className="size-4" aria-hidden="true" />
-                ) : (
-                  <PanelLeftClose className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-        )}
-
-        <nav className="flex flex-col gap-1">
-          {items.map((item) => {
-            const active = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                title={collapsed ? item.label : undefined}
-                onClick={() => onSelect(item.id)}
-                className={cn(
-                  'v8-ghost-control relative flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
-                  collapsed && 'justify-center px-0',
-                  active
-                    ? 'font-bold text-[var(--tinted-label)]'
-                    : 'font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]/70',
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId={`${groupId}-sidebar-active`}
-                    transition={resolveTransition(
-                      v8Transitions.navActivate,
-                      reducedMotion,
-                    )}
-                    className="absolute inset-0 rounded-2xl bg-[var(--primary-soft)]"
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className={cn(
-                    'relative z-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full',
-                    active
-                      ? 'bg-[var(--brand-vivid)] text-white'
-                      : 'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
-                  )}
-                >
-                  {item.icon}
-                </span>
-                {!collapsed && (
-                  <span className="relative z-1 min-w-0 flex-1 truncate">
-                    {item.label}
-                  </span>
-                )}
-                {!collapsed && item.badge !== undefined && (
-                  <span className="relative z-1 rounded-full bg-[var(--color-background-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-primary)] v8-tabular">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {footer && (
-        <div className="rounded-[var(--radius-card)] bg-[var(--nav-glass-header-fill)] p-2.5">
-          {footer}
-        </div>
-      )}
-    </aside>
   );
 }
 

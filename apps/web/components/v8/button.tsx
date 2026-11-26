@@ -33,28 +33,28 @@ export type V8ButtonSize = 'sm' | 'md' | 'lg';
    - Disabled: TDS_N200 fill, text TDS_N400 */
 const variantClasses: Record<V8ButtonVariant, string> = {
   primary:
-    'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent hover:bg-[var(--primary-deep)] active:bg-[var(--primary-deep)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--tds-n400)]',
+    'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent hover:bg-[var(--primary-deep)] active:bg-[var(--primary-deep)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--vd-ink-3,#6b6e75)]',
   secondary:
-    'bg-[var(--tds-b100)] text-[var(--primary)] border-transparent hover:bg-[var(--tds-b200)]/65 active:bg-[var(--tds-b200)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--tds-n400)]',
+    'bg-[var(--tds-b100)] text-[var(--primary)] border-transparent hover:bg-[var(--tds-b200)]/65 active:bg-[var(--tds-b200)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--vd-ink-3,#6b6e75)]',
   tertiary:
-    'bg-transparent text-[var(--primary)] border-transparent hover:bg-[var(--tds-b100)] active:bg-[var(--tds-b200)]/55 disabled:bg-transparent disabled:text-[var(--tds-n400)]',
+    'bg-transparent text-[var(--primary)] border-transparent hover:bg-[var(--tds-b100)] active:bg-[var(--tds-b200)]/55 disabled:bg-transparent disabled:text-[var(--vd-ink-3,#6b6e75)]',
   outline:
-    'bg-[var(--color-background-surface)] text-[var(--color-text-primary)] border-[var(--color-border-control)] hover:bg-[var(--color-background-hover)] hover:border-[var(--tds-b300)] active:bg-[var(--tds-b100)]/55 disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] disabled:border-[var(--tds-n200)]',
+    'bg-[var(--color-background-surface)] text-[var(--color-text-primary)] border-[var(--color-border-control)] hover:bg-[var(--color-background-hover)] hover:border-[var(--tds-b300)] active:bg-[var(--tds-b100)]/55 disabled:bg-[var(--tds-n100)] disabled:text-[var(--vd-ink-3,#6b6e75)] disabled:border-[var(--tds-n200)]',
   destructive:
-    'bg-[var(--tds-r100)] text-[var(--tds-r600)] border-transparent hover:bg-[var(--tds-r200)]/70 active:bg-[var(--tds-r200)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--tds-n400)]',
+    'bg-[var(--tds-r100)] text-[var(--tds-r600)] border-transparent hover:bg-[var(--tds-r200)]/70 active:bg-[var(--tds-r200)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--vd-ink-3,#6b6e75)]',
   'danger-solid':
-    'bg-[var(--tds-r500)] text-[var(--tds-n0)] border-transparent hover:bg-[var(--tds-r600)] active:bg-[var(--tds-r700)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--tds-n400)]',
+    'bg-[var(--tds-r500)] text-[var(--tds-n0)] border-transparent hover:bg-[var(--tds-r600)] active:bg-[var(--tds-r700)] disabled:bg-[var(--tds-n200)] disabled:text-[var(--vd-ink-3,#6b6e75)]',
   invert:
-    'bg-[var(--tds-n0)] text-[var(--primary)] border-transparent hover:bg-[var(--tds-b100)] active:bg-[var(--tds-b200)]/60 disabled:bg-[var(--tds-n200)] disabled:text-[var(--tds-n400)]',
+    'bg-[var(--tds-n0)] text-[var(--primary)] border-transparent hover:bg-[var(--tds-b100)] active:bg-[var(--tds-b200)]/60 disabled:bg-[var(--tds-n200)] disabled:text-[var(--vd-ink-3,#6b6e75)]',
   'glass-floating':
     'v8-glass-floating text-[var(--color-text-primary)] hover:brightness-98',
-  link: 'bg-transparent text-[var(--primary)] border-transparent underline-offset-4 hover:underline px-1 disabled:text-[var(--tds-n400)]',
+  link: 'bg-transparent text-[var(--primary)] border-transparent underline-offset-4 hover:underline px-1 disabled:text-[var(--vd-ink-3,#6b6e75)]',
 };
 
 const sizeClasses: Record<V8ButtonSize, string> = {
-  sm: 'min-h-11 md:min-h-9 px-3.5 text-xs font-bold rounded-[var(--tds-radius-sm)] gap-1.5',
-  md: 'min-h-11 px-4 text-sm font-bold rounded-[var(--tds-radius-md)] gap-2',
-  lg: 'min-h-12 px-5 text-base font-bold rounded-[var(--tds-radius-md)] gap-2',
+  sm: 'min-h-11 xl:min-h-9 px-3.5 text-xs font-semibold rounded-full gap-1.5',
+  md: 'min-h-11 px-4 text-sm font-semibold rounded-full gap-2',
+  lg: 'min-h-12 px-5 text-base font-semibold rounded-full gap-2',
 };
 
 export interface V8ButtonProps

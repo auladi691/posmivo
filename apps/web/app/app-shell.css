@@ -52,8 +52,8 @@
   border-radius: var(--tds-radius-md);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
-  min-height: 40px;
-  height: 40px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
   padding: 0 12px;
   gap: 8px;
   box-shadow: none;
@@ -75,16 +75,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px !important;
-  max-width: 40px !important;
-  height: 40px !important;
-  min-width: 40px !important;
-  min-height: 40px !important;
-  padding: 0 !important;
-  gap: 0 !important;
-  border: 1px solid var(--color-border-subtle) !important;
-  border-radius: 10px !important;
-  background: var(--color-background-surface) !important;
+  width: var(--touch-target);
+  max-width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-background-surface);
   color: var(--color-text-primary);
   box-shadow: none;
   flex: none;
@@ -155,9 +155,9 @@
   border: 1px solid var(--color-border-subtle);
   background: var(--color-background-surface);
   padding: 0 12px;
-  gap: 7px;
-  min-height: 40px;
-  height: 40px;
+  gap: 8px;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
   font-weight: 600;
   color: var(--color-text-primary);
   box-shadow: none;
@@ -170,31 +170,31 @@
 .topbar .topbarPillIcon,
 .shiftPowerIcon,
 .topbarPillIcon {
-  width: auto !important;
-  height: auto !important;
-  flex: none !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  width: auto;
+  height: auto;
+  flex: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .topbarDownloadIcon,
 .topbar .topbarDownloadIcon {
-  color: var(--primary) !important;
+  color: var(--primary);
 }
 
 .topbar .topbarPillIcon,
 .topbarPillIcon {
-  color: var(--primary) !important;
+  color: var(--primary);
 }
 
 .shiftStatusPill.isOpen .shiftPowerIcon {
-  color: var(--color-success-foreground, #0f7a4c) !important;
+  color: var(--color-success-foreground, #0f7a4c);
 }
 
 .shiftStatusPill.isClosed .shiftPowerIcon {
-  color: var(--color-critical-foreground, #dc2626) !important;
+  color: var(--color-critical-foreground, #dc2626);
 }
 
 /* Brand lockup & Outlet switcher card */
@@ -232,9 +232,8 @@
   letter-spacing: -0.01em;
   font-weight: 500;
   color: var(--color-text-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 
@@ -283,29 +282,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-}
-
-.navDrawer .navItem {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--tds-radius-md);
-  background: var(--color-background-surface);
-}
-
-.navDrawer .navItem.active {
-  border-color: transparent;
-  background: var(--mobile-nav-active-bg);
-  color: var(--mobile-nav-active-fg);
-  font-weight: 700;
-}
-
-.navDrawer .navItem .navIcon {
-  background: transparent;
-  color: var(--color-text-primary);
-}
-
-.navDrawer .navItem.active .navIcon {
-  background: var(--primary-soft);
-  color: var(--mobile-nav-active-fg);
 }
 
 @media (min-width: 768px) {
@@ -373,11 +349,11 @@
   }
 
   .appSidebar .sidebarCollapseBtn {
-    flex: 0 0 38px;
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
+    flex: 0 0 var(--touch-target);
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
     border-radius: 50%;
     border: 0;
     background: var(--color-background-subtle);
@@ -423,10 +399,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
     flex: none;
     padding: 0;
     border: 0;
@@ -469,7 +445,7 @@
     height: 44px;
     min-width: 44px;
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--color-border-subtle);
     background: var(--color-background-subtle);
     color: var(--color-text-secondary);
@@ -491,7 +467,7 @@
     height: 44px;
     min-height: 44px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--color-border-subtle);
     background: var(--color-background-subtle);
     color: var(--color-obsidian);
@@ -528,7 +504,7 @@
     min-height: 46px;
     padding: 5px 12px;
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     background: transparent;
     color: var(--color-text-primary);
     font-size: 0.875rem;
@@ -605,7 +581,7 @@
     width: 100%;
     min-height: 50px;
     padding: 6px 4px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     text-align: center;
   }
 
@@ -630,24 +606,6 @@
   }
 
   /* Image 4 bottom bar: soft pill container + solid coral-red circular logout button */
-  .appSidebar .sidebarFooter .drawerUserBar {
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-border-subtle);
-    background: var(--color-background-subtle);
-    padding: 4px 6px 4px 6px;
-  }
-
-  .appSidebar .drawerUserBar .accountControl {
-    border-radius: var(--radius-pill);
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .appSidebar .drawerLogoutIconBtn {
-    background: var(--color-critical-action, #ef4444);
-    color: #ffffff;
-  }
 
   .appSidebar.collapsed .sidebarFooter {
     width: 100%;
@@ -655,33 +613,59 @@
     display: flex;
     justify-content: center;
   }
+}
 
-  .appSidebar.collapsed .drawerUserBar {
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .appSidebar.collapsed .drawerUserBar .accountControl {
-    width: 44px;
-    min-height: 44px;
-    padding: 3px;
-    justify-content: center;
-  }
-
-  .appSidebar.collapsed .drawerUserBar .accountIdentity,
-  .appSidebar.collapsed .drawerLogoutIconBtn {
+/* Tablet (768px .. 1199px): floating liquid-glass bottom bar replaces the rail.
+   ponytail: Kasir keeps the rail on tablet so the bar never covers the cart checkout. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .shell:not(.cashierShell) .appSidebar {
     display: none;
   }
 
-  .appSidebar.collapsed .drawerUserBar .accountInitial {
-    display: grid;
+  .shell:not(.cashierShell) {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-/* Tablet (768px .. 1199px): Sleek 72px Left Icon Rail (matches clean SaaS tablet layout) */
-@media (min-width: 768px) and (max-width: 1199px) {
+  .shell:not(.cashierShell) .mobileBottomNav {
+    position: fixed;
+    z-index: 80;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 6px;
+    border-radius: 999px;
+  }
+
+  .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem {
+    min-height: 52px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem.active .bottomNavIcon {
+    color: inherit;
+  }
+
+  .shell:not(.cashierShell) .pageContent {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
   .appSidebar {
     flex: 0 0 72px;
     width: 72px;
@@ -704,9 +688,7 @@
   .appSidebar .posmivoShellText,
   .appSidebar .sidebarOutletRow,
   .appSidebar .navTextFull,
-  .appSidebar .sidebarUserAccountSlot,
-  .appSidebar .drawerUserBar .accountIdentity,
-  .appSidebar .drawerLogoutIconBtn {
+  .appSidebar .sidebarUserAccountSlot {
     display: none;
   }
 
@@ -722,7 +704,7 @@
     width: 100%;
     min-height: 48px;
     padding: 6px 2px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     text-align: center;
   }
 
@@ -742,24 +724,6 @@
     padding-top: 8px;
     display: flex;
     justify-content: center;
-  }
-
-  .appSidebar .drawerUserBar {
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .appSidebar .drawerUserBar .accountControl {
-    width: 40px;
-    min-height: 40px;
-    padding: 2px;
-    justify-content: center;
-  }
-
-  .appSidebar .drawerUserBar .accountInitial {
-    display: grid;
   }
 
   .appSidebar .sidebarUserLogoutCapsule {
@@ -885,59 +849,7 @@
     right: 12px;
     z-index: 30;
     padding: 12px 14px;
-    border-radius: 18px;
-  }
-
-  .toastRegion {
-    bottom: calc(90px + env(safe-area-inset-bottom));
-  }
-
-  body:has(.mobileCartBar) .toastRegion {
-    bottom: calc(168px + env(safe-area-inset-bottom));
-  }
-
-  .navDrawer {
-    inset: auto 0 0 0;
-    margin: auto 0 0;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: min(88dvh, var(--visual-viewport-height, 88dvh));
-    border-radius: 24px 24px 0 0;
-  }
-
-  .navDrawer .rail {
-    height: auto;
-    max-height: min(88dvh, var(--visual-viewport-height, 88dvh));
-    padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
-    gap: 12px;
-  }
-
-  .navDrawer nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .navDrawer .navItem {
-    min-height: 46px;
-    padding: 8px 12px 8px 8px;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-control);
-    background: var(--color-background-surface);
-  }
-
-  .navDrawer .navItem.active {
-    border-color: var(--color-border-strong);
-    background: var(--gradient-insight-soft);
-    color: var(--color-text-primary);
-    font-weight: 700;
-  }
-
-  .navDrawer .navItem .navIcon,
-  .navDrawer .navItem.active .navIcon {
-    background: transparent;
-    color: var(--color-text-primary);
+    border-radius: var(--radius-lg);
   }
 }
 

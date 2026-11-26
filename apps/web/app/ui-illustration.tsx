@@ -43,11 +43,6 @@ const aliases: Record<string, IllustrationState> = {
   error: 'general-error',
 };
 
-export function illustrationSrc(kind: IllustrationKind) {
-  const state = aliases[kind] ?? kind;
-  return `/images/illustrations/${state}.png`;
-}
-
 /** Tiny Zenith 4-point editorial sparkle star. */
 function Sparkle({
   cx,

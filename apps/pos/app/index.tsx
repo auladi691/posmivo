@@ -3,9 +3,11 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  Image,
   Linking,
   Modal,
   Pressable,
+  StyleSheet,
   Text,
   ToastAndroid,
   View,
@@ -13,6 +15,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import * as Print from 'expo-print';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import {
@@ -69,11 +76,52 @@ const offlineStoreKey = Crypto.digestStringAsync(
 ).then((hash) => `terminal-v1:${hash}`);
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
+const launchLogo = require('../../web/public/images/brand/posmivo-wordmark-1200.png');
+
+function LaunchSplash() {
+  const { width, height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <Animated.View
+      accessibilityLabel="Memuat Posmivo"
+      accessibilityRole="progressbar"
+      accessible
+      pointerEvents="none"
+      exiting={reduceMotion ? undefined : FadeOut.duration(180)}
+      style={splashStyles.screen}
+    >
+      <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(360)}>
+        <Image
+          source={launchLogo}
+          resizeMode="contain"
+          style={{
+            width: Math.min(width * 0.72, Math.max(190, width * 0.28), 420),
+            height: Math.min(height * 0.25, 125),
+          }}
+          accessible={false}
+        />
+      </Animated.View>
+      {!reduceMotion && <ActivityIndicator color="#7a9a2a" />}
+    </Animated.View>
+  );
+}
+
+const splashStyles = StyleSheet.create({
+  screen: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: '#ececee',
+  },
+});
 
 export default function PosmivoWebApp() {
   const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
   const [shellInstalled, setShellInstalled] = useState(false);
+  const [launchPending, setLaunchPending] = useState(true);
   const [shellUpdateAvailable, setShellUpdateAvailable] = useState(false);
   const shellLoaded = useRef(false);
   const shellRefresh = useRef<Promise<void> | null>(null);
@@ -558,6 +606,10 @@ export default function PosmivoWebApp() {
           void Linking.openURL(url).catch(() => undefined);
           return false;
         }}
+        onLoadEnd={(event) => {
+          if (shellInstalled && event.nativeEvent.url !== 'about:blank')
+            setLaunchPending(false);
+        }}
         onError={(event) => setLoadError(event.nativeEvent.description)}
         onHttpError={(event) => {
           if (
@@ -567,19 +619,6 @@ export default function PosmivoWebApp() {
             setLoadError(`HTTP ${event.nativeEvent.statusCode}`);
         }}
         onRenderProcessGone={() => web.current?.reload()}
-        startInLoadingState
-        renderLoading={() => (
-          <View
-            style={{
-              ...({ position: 'absolute', inset: 0 } as object),
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#ffffff',
-            }}
-          >
-            <ActivityIndicator size="large" color="#0064D2" />
-          </View>
-        )}
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled
@@ -595,8 +634,9 @@ export default function PosmivoWebApp() {
         overScrollMode="never"
         pullToRefreshEnabled={false}
         mixedContentMode="never"
-        applicationNameForUserAgent={`PosmivoPOS/${APP_VERSION}`}
+        applicationNameForUserAgent={`PosmivoPOS/${APP_VERSION} PosmivoNativeSplash`}
       />
+      {launchPending && !loadError && <LaunchSplash />}
       <Modal
         visible={settingsOpen}
         animationType="slide"

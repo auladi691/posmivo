@@ -343,4 +343,74 @@ describe('Ringkasan sesuai referensi', () => {
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
     expect(container.querySelector('[class*="productBar"]')).toBeNull();
   });
+  it('membuka detail pesanan saat baris tagihan terbuka diklik dan menampilkan provider pembayaran di aktivitas', async () => {
+    vi.mocked(api).mockResolvedValue({
+      order: {
+        id: 'bill-1',
+        order_type: 'dine_in',
+        table_number: '7',
+        customer_name: 'Hani',
+        status: 'open',
+        created_at: '2026-11-10T01:00:00Z',
+        subtotal: 94000,
+        grand_total: 94000,
+      },
+      items: [
+        {
+          id: 'i-1',
+          quantity: 2,
+          product_name_snapshot: 'Es Kopi Susu',
+          line_total: 94000,
+        },
+      ],
+      payments: [],
+    });
+    await act(async () =>
+      root.render(
+        <DashboardAnalytics
+          days={7}
+          trend={rows}
+          onPeriodChange={() => {}}
+          openBills={[
+            {
+              id: 'bill-1',
+              order_type: 'dine_in',
+              table_number: '7',
+              customer_name: 'Hani',
+              grand_total: 94000,
+              created_at: '2026-11-10T01:00:00Z',
+            },
+          ]}
+          orders={
+            <DashboardActivity
+              rows={[
+                {
+                  id: 'act-1',
+                  order_type: 'takeaway',
+                  created_at: '2026-11-26T10:00:00Z',
+                  customer_name: 'Sari',
+                  status: 'paid',
+                  method: 'qris_static',
+                  provider_name: 'BCA',
+                  cashier_name: 'Arsyila',
+                  grand_total: 60000,
+                },
+              ]}
+            />
+          }
+        />,
+      ),
+    );
+    expect(container.textContent).toContain('QRIS BCA');
+    const billButton = container.querySelector<HTMLButtonElement>(
+      'section[aria-label="Tagihan terbuka"] button[aria-haspopup="dialog"]',
+    );
+    expect(billButton).not.toBeNull();
+    expect(billButton?.textContent).toContain('Meja 7');
+    await act(async () => billButton!.click());
+    expect(api).toHaveBeenCalledWith('/sales/bill-1');
+    expect(container.querySelector('dialog')?.textContent).toContain(
+      '2 × Es Kopi Susu',
+    );
+  });
 });
