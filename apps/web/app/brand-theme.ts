@@ -4,19 +4,19 @@ export const THEME_MODE_ENABLED = true;
 export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
-  { hex: '#007cff', name: 'Biru Posmivo' },
-  { hex: '#0054b3', name: 'Biru tua' },
+  { hex: '#9dbf3a', name: 'Lime Posmivo' },
   { hex: '#333f48', name: 'Dark Azure' },
   { hex: '#0b0c0d', name: 'Onyx' },
-  { hex: '#2c6bf2', name: 'Biru Bakehouse' },
   { hex: '#5a3a22', name: 'Espresso' },
   { hex: '#8a2f45', name: 'Berry' },
   { hex: '#1c8370', name: 'Emerald' },
   { hex: '#a32b2b', name: 'Merah' },
 ];
 
-const DEFAULT_ACCENT = '#007cff';
-const LEGACY_STORE_ACCENT = '#294b38';
+const DEFAULT_ACCENT = '#9dbf3a';
+const LEGACY_PASSPORT_ACCENT = '#007cff'; // audit:legacy-map
+const LEGACY_ORANGE_ACCENT = '#fa5f05';
+const LEGACY_STORE_ACCENT = '#294b38'; // audit:legacy-map
 const LEGACY_BLUE_ACCENT = '#0072ff';
 const LEGACY_V9_FOREST_ACCENT = '#1d411c';
 const LEGACY_INK_ACCENT = '#191919';
@@ -26,6 +26,8 @@ export function resolveShellBrandAccent(accent?: string | null): string {
   const normalized = normalizeBrandAccent(accent);
   if (
     !normalized ||
+    normalized === LEGACY_PASSPORT_ACCENT ||
+    normalized === LEGACY_ORANGE_ACCENT ||
     normalized === LEGACY_STORE_ACCENT ||
     normalized === LEGACY_BLUE_ACCENT ||
     normalized === LEGACY_V9_FOREST_ACCENT ||

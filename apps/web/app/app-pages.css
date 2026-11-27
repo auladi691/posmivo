@@ -602,7 +602,7 @@ button.primary:disabled {
     textarea
   ):focus {
   background-color: var(--tds-n0, #ffffff);
-  border-color: var(--tds-b400, #007cff);
+  border-color: var(--tds-b400);
 }
 
 .topbarDownloadButton,

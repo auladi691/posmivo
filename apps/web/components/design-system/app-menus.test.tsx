@@ -84,11 +84,11 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('delegates brandTheme(..., "dark") to dark-mode tokens and resolves the shell to blue', () => {
-    expect(resolveShellBrandAccent('#294b38')).toBe('#007cff');
-    expect(resolveShellBrandAccent('#191919')).toBe('#007cff');
-    expect(resolveShellBrandAccent(undefined)).toBe('#007cff');
-    expect(resolveShellBrandAccent('#0f766e')).toBe('#007cff');
+  it('delegates brandTheme(..., "dark") to dark-mode tokens and resolves the shell to Velodrome lime', () => {
+    expect(resolveShellBrandAccent('#294b38')).toBe('#9dbf3a');
+    expect(resolveShellBrandAccent('#191919')).toBe('#9dbf3a');
+    expect(resolveShellBrandAccent(undefined)).toBe('#9dbf3a');
+    expect(resolveShellBrandAccent('#0f766e')).toBe('#9dbf3a');
 
     expect(brandTheme('#0072ff', 'dark')).toEqual(
       brandThemeForMode('#0072ff', 'dark'),

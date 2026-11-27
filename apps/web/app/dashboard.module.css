@@ -2392,6 +2392,11 @@
   padding-bottom: 12px;
   border-bottom: 1px solid #e8e9ec;
 }
+.pkInset dd {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .pkInset p {
   margin: 10px 0 0;
   color: var(--vd-ink-3, #6b6e75);

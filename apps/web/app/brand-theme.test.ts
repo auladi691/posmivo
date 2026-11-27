@@ -46,7 +46,7 @@ describe('brand color readability', () => {
     '#00ff00',
     '#000000',
     '#ff0000',
-    '#007cff',
+    '#9dbf3a',
     '#1c8370',
     '#2d71f8',
     '#294b38',
@@ -54,7 +54,7 @@ describe('brand color readability', () => {
     const theme = brandTheme(color);
     const action = luminance(theme['--primary-deep']);
     const soft = luminance(theme['--primary-soft']);
-    expect(theme['--brand-accent']).toBe(color === '#007cff' ? '#9dbf3a' : color);
+    expect(theme['--brand-accent']).toBe(color);
     expect(1.05 / (action + 0.05)).toBeGreaterThanOrEqual(4.5);
     expect((soft + 0.05) / (action + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
@@ -66,8 +66,8 @@ describe('brand color readability', () => {
   });
 
   it('uses the fixed shell accent key for default, legacy, and custom colors', () => {
-    for (const accent of [undefined, '#191919', '#294B38', '#0072ff', '#1d411c', '#d64005']) {
-      expect(resolveShellBrandAccent(accent)).toBe('#007cff');
+    for (const accent of [undefined, '#007cff', '#fa5f05', '#191919', '#294B38', '#0072ff', '#1d411c', '#d64005']) {
+      expect(resolveShellBrandAccent(accent)).toBe('#9dbf3a');
     }
   });
 });

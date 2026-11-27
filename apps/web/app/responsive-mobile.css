@@ -2200,7 +2200,7 @@ dialog.mobileSearchDialog {
 
   @media (min-height: 521px) {
     .cartSheetCloseBtn {
-      display: none !important;
+      display: none;
     }
   }
 
@@ -2348,6 +2348,10 @@ dialog.mobileSearchDialog {
     border-radius: var(--tds-radius-md);
   }
 
+  .orderDetailModalActions .cancelOrderBtn {
+    grid-column: 1 / -1;
+  }
+
   .receiptPage {
     margin: 0 auto;
     padding: 0 14px calc(28px + env(safe-area-inset-bottom));
@@ -2434,7 +2438,7 @@ dialog.mobileSearchDialog {
   .mobileReceiptAppBar,
   .bottomNavPhoneOnly,
   .cartExternalCloseBtn {
-    display: none !important;
+    display: none;
   }
 
   .offlineFallbackPage .mtaHost {

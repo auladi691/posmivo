@@ -48,6 +48,21 @@ Runtime helper di [apps/web/app/brand-theme.ts](../apps/web/app/brand-theme.ts) 
 | Grafik | `--chart-1` .. `--chart-5` | `#7A5CD6`, `#9CA0AA`, `#9DBF3A`, `#5A7420`, `#B49CF0` | `#A78BFA`, `#686E7C`, `#B2D444`, `#C5D94A`, `#C4B5FD` |
 | Liquid Glass | `--nav-glass-fill` / `--nav-glass-border` | `rgb(255 255 255 / 72%)` / `rgb(255 255 255 / 65%)` | `rgb(25 27 32 / 80%)` / `rgb(255 255 255 / 12%)` |
 
+### Peran warna brand (status 2026-11-28)
+
+Pengguna mengonfirmasi pembersihan aksen lama (`#FA5F05`, `#007CFF`). Pemisahan dual-lime (Light `#9DBF3A` / Dark `#B2D444`) dan aksi primer monokrom adalah perilaku yang berjalan saat ini dan belum dikonfirmasi ulang secara eksplisit.
+
+| Peran | Nilai | Catatan |
+| :--- | :--- | :--- |
+| Brand | `#9DBF3A` (Light) / `#B2D444` (Dark), highlight `#C5D94A` | Titik logo, progress, sorotan positif. Teks di atasnya `#111111`. |
+| Aksi primer | `#111111` / `#F3F4F6` | Monokrom, bukan lime. |
+| Fokus & tautan | `#7A5CD6` / `#A78BFA` | `--ring`, tidak dipakai untuk status. |
+| Semantik | `--color-success/warning/critical/info-*` | Selalu dengan ikon atau teks. |
+| Grafik | `--chart-1..5` | Lavender, netral, lime. |
+| Dekoratif | `StateIllustration`, `MobileServiceIcon` | Palet ilustrasi lama dibekukan sebagai aset (lihat `ASSETS.md`), bukan token UI. |
+
+Default `posmivoBrand.accentColor` dan `DEFAULT_ACCENT` sekarang `#9DBF3A`. Nilai lama `#FA5F05` (oranye) dan `#007CFF` (biru Passport) dari data organisasi dipetakan ke lime oleh `resolveShellBrandAccent`; data DB tidak diubah. Preset biru dihapus dari `accentPresets`.
+
 ## 3. Kompatibilitas Alias Legacy
 
 Nama token `--tds-*` dan alias lama dipertahankan di `tokens.css` hanya untuk kompatibilitas mundur dan dipetakan langsung ke palet Velodrome Light dan Dark. Komponen kanonik wajib memakai token semantik (`--color-*`, `--vd-*`, `--primary`, `--ring`, `--chart-*`) dan tidak boleh menulis hex literal untuk warna permukaan, teks, atau border.

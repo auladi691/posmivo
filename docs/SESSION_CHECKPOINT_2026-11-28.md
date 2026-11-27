@@ -3,12 +3,14 @@
 Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bisa langsung melanjutkan tanpa mengulang audit atau kehilangan konteks.
 
 - **Workspace:** `/Users/definiteuxd/Documents/PosMivo`
-- **Branch & HEAD baseline:** `main` (`3bc9eb8`, `2026-11-27` - `feat(ui): revamp login, navigation, and all operational pages under Velodrome`)
-- **Status Git:** Seluruh perubahan masih **lokal dan belum di-stage/commit/push/deploy** (sesuai batas aturan kerja lokal).
-- **Status Server Lokal saat disimpan:**
+- **Branch & HEAD baseline:** `main` (`bb4105d` - `feat(design-system): consolidate Velodrome tokens, Light/Dark/System themes, legacy cleanup & automated QA`). Bagian 1-6 di bawah sudah ter-commit di HEAD itu.
+- **Status Git:** Pekerjaan **hardening pass** (bagian 7) masih **lokal, belum di-stage/commit/push/deploy**.
+- **Status Server Lokal saat disimpan (hardening pass):**
   - API: `http://127.0.0.1:4000` (`GET /v1/ready` -> `200`)
-  - Web: `http://localhost:3000` (`NEXT_DIST_DIR=.next-local-dev`, `GET /dev/design-system` -> `200`)
-- **Status BrowserOS Neo saat disimpan:** Semua tab milik sesi agen sudah ditutup bersih; sesi login pengguna tidak disentuh.
+  - Web: `http://localhost:3001` (port 3000 dipakai OpenChamber): `NEXT_DIST_DIR=.next-local-dev pnpm --filter @pos/web exec next dev -p 3001`
+- **Status BrowserOS Neo saat disimpan:** Tab milik agen (page 20, `http://localhost:3001/`, login owner via cookie localhost bersama) masih terbuka, emulasi viewport sudah dibersihkan. Tema tab terakhir: Dark (`pos:theme`).
+
+> **Agen penerus: mulai dari [bagian 7](#7-hardening-pass-design-system--final-visual-acceptance-lanjutan-belum-di-commit).**
 
 ## 1. Wajib Dibaca Agen Penerus Sebelum Mengubah Apa Pun
 
@@ -80,14 +82,8 @@ Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bis
 ## 4. Catatan Penting & Jebakan Lokal
 
 1. **Jangan jalankan perintah Git mutatif tanpa izin eksplisit pengguna** (`git add`, `git commit`, `git push`, `git mv`, PR, merge, deploy).
-2. **Saat pengguna nanti meminta commit (penting untuk macOS case-insensitive APFS):**
-   - Di disk, `design-system/accessibility.md`, `design-system/navigation.md`, dan `design-system/themes.md` sudah huruf kecil, tetapi indeks Git masih mencatat nama huruf besar lama (`ACCESSIBILITY.md`, `NAVIGATION.md`, `THEMES.md`).
-   - Sebelum commit, sinkronkan casing indeks Git agar Linux/CI tidak putus:
-     ```bash
-     git mv design-system/ACCESSIBILITY.md design-system/accessibility.md.tmp && git mv design-system/accessibility.md.tmp design-system/accessibility.md
-     git mv design-system/NAVIGATION.md design-system/navigation.md.tmp && git mv design-system/navigation.md.tmp design-system/navigation.md
-     git mv design-system/THEMES.md design-system/themes.md.tmp && git mv design-system/themes.md.tmp design-system/themes.md
-     ```
+2. **Saat pengguna nanti meminta commit:**
+   - Casing `design-system/accessibility.md`, `navigation.md`, `themes.md` di indeks Git sudah huruf kecil (selesai di `bb4105d`); tidak perlu `git mv` lagi.
    - **Jangan ikutkan** file untracked lama yang sudah ada sebelum sesi ini: `AUDIT_REPORT.md`, `gojek.apk`, `tiket.com.apks`, `screenshots/`, `v9-1-results/`, `.playwright-mcp/`, `.agents/skills-disabled-2026-11-20/`, `apps/web/public/images/illustrations.zip`.
 3. **Izin `.next` lokal:** Selalu jalankan server dev memakai `NEXT_DIST_DIR=.next-local-dev` dan build verifikasi memakai `NEXT_DIST_DIR=.next-verify-build` lalu hapus direktori sementara dan pulihkan `apps/web/next-env.d.ts` jika berubah.
 4. **Direktori arsip milik root:** Jika pengguna ingin menutup 1 warning tersisa di `pnpm audit:design-system`, pengguna dapat menjalankan `sudo chown -R $(whoami) docs/references/velodrome`, lalu agen mengganti `v8-tokens.css` -> `tokens.css` di `docs/references/velodrome/README.md:30` dan menghapus pengecualian warning di [scripts/audit-design-system.mjs](../scripts/audit-design-system.mjs).
@@ -112,9 +108,77 @@ pnpm test:visual
 NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build && rm -rf apps/web/.next-verify-build
 ```
 
-## 6. Pilihan Langkah Lanjutan untuk Agen Berikutnya
+## 6. Pilihan Langkah Lanjutan (lama, digantikan bagian 7)
 
 1. **Review & Commit (bila pengguna sudah setuju):** Tangani `git mv` casing untuk 3 file `design-system/*.md`, stage hanya perubahan sesi ini (kecualikan file untracked lama), lalu commit/push sesuai instruksi pengguna.
 2. **Tutup 1 warning arsip (opsional):** Setelah pengguna menjalankan `sudo chown -R $(whoami) docs/references/velodrome`, perbarui tautan di `docs/references/velodrome/README.md:30` dan hapus pengecualian di `scripts/audit-design-system.mjs`.
 3. **Perluas regresi visual rute terautentikasi (opsional):** Tambahkan skenario rute terautentikasi memakai akun uji lokal khusus di `scripts/visual-regression.mjs` bila diinginkan.
 4. **Uji perangkat fisik & printer termal (opsional):** Jalankan checklist [quality/device-matrix.md](../quality/device-matrix.md) dan cetak uji pada hardware nyata saat tersedia.
+
+## 7. Hardening Pass: Design System & Final Visual Acceptance (lanjutan, belum di-commit)
+
+Tugas induk: prompt pengguna "POSMIVO — DESIGN SYSTEM HARDENING & FINAL VISUAL ACCEPTANCE" (bagian 01-20). Aturan inti: jangan redesign, jangan pustaka baru, jangan laporan Markdown baru (perbarui dokumen otoritatif), jangan naikkan ambang, jangan auto-accept baseline, tidak ada transaksi/printer/tutup shift nyata, tidak ada `git add/commit/push`. Laporan akhir memakai format bagian 18 prompt dengan status `PASS/FAIL/BLOCKED/NOT TESTED/NOT APPLICABLE`.
+
+### 7.1 Keputusan pengguna
+
+| Pertanyaan | Jawaban | Status |
+| :--- | :--- | :--- |
+| Sisa aksen lama `#fa5f05`, `#007cff` | "Bersihkan sisa lama" | Dikonfirmasi, selesai di kode |
+| Dual-lime (Light `#9DBF3A` / Dark `#B2D444`) | Tidak dijawab | Perilaku saat ini dipertahankan, **belum dikonfirmasi** |
+| Aksi primer monokrom (`#111111` / `#F3F4F6`) | Tidak dijawab | Perilaku saat ini dipertahankan, **belum dikonfirmasi** |
+| Biru Passport di ilustrasi dekoratif (`ui-illustration.tsx`, `mobile-home-icons.tsx`, beku per `ASSETS.md:27`) | Belum ditanyakan | **Perlu keputusan pengguna** sebelum diubah |
+
+Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; dipetakan ke lime saat runtime.
+
+### 7.2 Selesai (lokal, belum di-commit)
+
+1. **Pembersihan aksen lama:** `apps/web/app/brand-theme.ts` (`DEFAULT_ACCENT='#9dbf3a'`, peta `#007cff`/`#fa5f05` -> default, preset biru dihapus, preset `Lime Posmivo`), `packages/contracts/src/brand.ts` (`accentColor: '#9dbf3a'`, contracts sudah di-build ulang), `apps/web/app/app-pages.css` (fallback `#007cff` dihapus), test diperbarui (`brand-theme.test.ts`, `components/design-system/app-menus.test.tsx`). `design-system/design-tokens.md` dapat tabel peran warna brand + status konfirmasi yang jujur.
+2. **`!important` 233 -> 160:** 74 deklarasi inert dihapus (`velodrome-hig.css` 180 -> 109, `cashier.css`, `responsive-mobile.css`). Metode: probe runtime di Neo menghapus tiap deklarasi lalu membandingkan computed style 10 layar x 5 viewport. Verifikasi akhir: **0 perbedaan computed style di Light dan Dark** (100 kombinasi) terhadap baseline yang direkam dari CSS asli.
+3. **Kebijakan `!important`** di `scripts/audit-design-system.mjs`: `IMPORTANT_ALLOWLIST` per file = jumlah nyata saat ini (hanya boleh turun; file tak terdaftar = 0). Budget global 240 dihapus. `guardedFiles` drift ditambah `brand-theme.ts`, `app-pages.css`, `packages/contracts/src/brand.ts`. Baris dengan penanda `// audit:legacy-map` dikecualikan dari cek drift (dipakai 2 konstanta pemetaan data lama di `brand-theme.ts`).
+4. **Regresi visual terautentikasi** di `scripts/visual-regression.mjs` (runner yang sama, tanpa dependensi baru):
+   - Flag `--auth`; kredensial **hanya** dari env `VISUAL_AUTH_EMAIL` / `VISUAL_AUTH_PASSWORD` (minta lewat `openchamber_secret` `secret.run`, jangan pernah ditulis ke file). Login via `fetch('/api/auth/login')` di profil Chromium sekali pakai.
+   - Cakupan: 10 layar x 5 viewport (390x844, 844x390, 768x1024, 1024x768, 1440x900) x Light/Dark lewat System + 8 state (`cashier-search`, `cashier-empty-search`, `cashier-category`, `cashier-cart`, `cashier-checkout` (pilih "Bawa pulang" lalu "Periksa & bayar", dialog hanya dibuka), `orders-detail`, `notifications-sheet`, `offline-error`) di mobile + desktop, plus cek tema eksplisit Terang mengalahkan OS gelap.
+   - Asersi komponen per tangkapan: tema, overflow-x, kontrol tanpa nama aksesibel, target sentuh < 24px (mengabaikan `aria-hidden`/`tabindex=-1`), gambar gagal, font, badge hydration.
+   - Gagal -> tulis `<id>.expected.png`, `.actual.png`, `.diff.png` (encoder PNG stdlib, piksel berubah merah) ke `artifacts/ui-verification/visual-regression/`. Baseline hilang -> FAIL + `.actual.png`. Baseline auth ada di `tests/visual-baselines/auth/` (**belum direkam**).
+   - Run terakhir (`--auth --capture-only artifacts/ui-verification/auth-capture`): 132 tangkapan, semua asersi lulus. Tangkapan diambil **sebelum** perbaikan 7.2.5, jadi harus diambil ulang.
+5. **Cacat visual dari review, diperbaiki & diverifikasi di Neo:**
+   - `apps/web/app/responsive-mobile.css`: `.orderDetailModalActions .cancelOrderBtn { grid-column: 1 / -1; }`, karena label "Batalkan transaksi" pecah 2 baris di dalam pill pada 390px (sekarang 342x44, satu baris; 844 landscape tetap satu baris).
+   - `apps/web/app/dashboard.module.css`: `.pkInset dd` boleh wrap, karena "Bawa pulang" terpotong jadi "Bawa pulan" tanpa elipsis di kartu Pola transaksi.
+
+### 7.3 Status verifikasi terakhir (setelah edit terakhir)
+
+| Gerbang | Status | Catatan |
+| :--- | :--- | :--- |
+| `pnpm audit:design-system` | PASS | `!important` 160/160, 18 guarded files, 1 warning arsip root-owned |
+| `VISUAL_BASE_URL=http://localhost:3001 pnpm test:visual` | PASS | 11 skenario publik |
+| `test:visual --auth` (asersi) | PASS | 132 tangkapan; baseline pixel auth belum ada |
+| Web typecheck / lint | PASS | |
+| Web test | PASS | 41 file, 218 tes |
+| Contracts test | PASS | 6 file, 55 tes |
+| Build (`NEXT_DIST_DIR=.next-verify-build`) | PASS | artefak dihapus, `next-env.d.ts` dipulihkan |
+| Review penuh Neo seluruh matriks perangkat & tema | NOT TESTED | sisa pekerjaan |
+| `docs/references/velodrome/README.md:30` | BLOCKED | direktori `root:staff`; perlu `sudo chown -R $(whoami) docs/references/velodrome` dari pengguna |
+| Perangkat fisik & printer termal | NOT TESTED | |
+
+### 7.4 Sisa pekerjaan (urut)
+
+1. **Sisa `!important` efektif (~74 di runtime):** perbaiki lewat cascade/layer/specificity, bukan override: mtaBelowBar tabs, tableWrap scroll padding/radius, shiftCardRevamp, vdTablePagination, catalog/report/inventory SlimBar, settingsFormContainer radius, mobileConsumerCard, mtaSecondaryInlineBar, mobileZenithHero, pageContent padding, `dashboard.module.css` (2), `app-shell.css` (4), `cashier.css` (1), `responsive-mobile.css` (3). Pengecualian sah yang dipertahankan: print/receipt, reduced-motion, `[hidden]`, sr-only native input di `*.module.css`, hook pihak ketiga `data-slot`/`[class*=]`. Tambahkan komentar `/* important: alasan */` pada yang dipertahankan, lalu turunkan angka di `IMPORTANT_ALLOWLIST`. Jangan hapus 7 deklarasi selected-tab di `velodrome-hig.css` (sekitar baris 6295-6299 dan 6424-6427): tampak inert saat diuji sendiri tetapi efektif di mobile.
+2. **Selector mati:** `moreMenuSquareGrid/Tile` (`velodrome-hig.css`), `activityCircleBtn` (`shared-components.css`). `velodrome.css` `.appSidebar`: grep bilang mati, tapi elemen ada saat runtime. Verifikasi dulu.
+3. **Baseline auth:** data live (tagihan aktif, salam per jam) membuat pixel diff tidak stabil. Opsi: seed DB tetap, atau rekam `--update` setelah pengguna me-review tangkapan baru. Jangan auto-accept.
+4. **Review penuh Neo** sesuai `quality/device-matrix.md` (semua lebar mobile, landscape, tablet, desktop, breakpoint, tinggi pendek, resize, zoom 200%, teks besar) x tema (Light, Dark, System->Light, System->Dark, perpindahan langsung, persistensi reload). Loop: tangkap, perbaiki akar masalah, verifikasi ulang. Simpan bukti + contact sheet di `artifacts/ui-verification/`.
+5. **Audit kontrak komponen (bagian 06) & spacing/layout (bagian 07)** dengan computed style; pastikan `/dev/design-system` menampilkan komponen produksi asli dan tetap dev-only.
+6. **Dokumen:** perbarui `artifacts/ui-verification/verification-report.md`, `quality/visual-regression.md` (flag `--auth`, env, output diff), `quality/*`, `design-system/*` bila ada perubahan kontrak, dan checkpoint ini.
+7. **Paket akhir** (lihat bagian 5, gunakan `VISUAL_BASE_URL=http://localhost:3001`), lalu laporan format bagian 18.
+
+### 7.5 Alat & jebakan untuk melanjutkan
+
+- **Alat sweep `!important`** (disalin dari `/private/tmp/opencode`, diabaikan Git): `artifacts/ui-verification/hardening-tools/`
+  - `imp-src.json`: setiap `!important` asli (file, baris, selector, properti, status runtime effective/inert/unmatched). Nomor baris merujuk file **asli**.
+  - `velodrome-hig.orig.css`, `velodrome.orig.css`: CSS sebelum sweep. Versi asli `cashier.css`/`responsive-mobile.css`: `git show HEAD:apps/web/app/<file>`.
+  - `sweep.js`, `mk.js`, `cap2.json`: generator skrip Neo (`node mk.js <base|cmp> <light|dark> <reload:true|false> <1|2>` -> tempel isi ke `execute`). Baseline computed style tersimpan di localStorage tab Neo dengan kunci `qa:<theme>-<label>-<width>`; baseline itu merepresentasikan CSS **asli**.
+- **Neo:** `run` timeout maksimal 60000; `p.evaluateInPage` tidak meneruskan argumen (pakai string `"... return x"`); `page.navigate` tidak ada di handle `run` (pakai tool `navigate`); klik `button.navItem` kadang diabaikan, jadi ulangi sampai `button.navItem[aria-current=page]` cocok (di <1024px nav ini tersembunyi: pilih layar di 1440 lalu ubah viewport); ganti tema = `localStorage 'pos:theme'` + cookie `pos_theme` lalu reload; viewport = `p.cdp('Emulation.setDeviceMetricsOverride', JSON)`, bersihkan dengan `Emulation.clearDeviceMetricsOverride`. **Jangan tutup dialog lewat `dialog.close()`**: state React tetap "terbuka" dan klik berikutnya tampak gagal. Pakai tombol Kembali/Tutup aplikasi atau reload.
+- **Validasi bisnis kasir:** "Periksa & bayar" menolak tanpa jenis pesanan ("Pilih jenis pesanan terlebih dahulu"); pilih "Bawa pulang" agar tidak perlu meja. Jangan pernah klik "Catat pembayaran".
+- Label nav: Ringkasan, Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, Jejak aktivitas.
+- `APPEARANCE_CUSTOMIZATION_ENABLED=false` sehingga `resolveShellBrandAccent` selalu mengembalikan `DEFAULT_ACCENT`. Var runtime Dark: `--brand-accent #b2d444`, `--primary #f3f4f6`, `--ring #a78bfa`.
+- DB lokal `coffee_pos` punya user `owner@`/`manager@`/`kasir@halmit.com`; kata sandi tidak diketahui agen, jadi jangan pernah hardcode.
+- Chromium headless runner: `~/Library/Caches/ms-playwright/chromium_headless_shell-1255/...`. File di `artifacts/ui-verification/visual-regression/` bisa milik root bila runner dijalankan via kartu secret; hapus manual bila perlu.

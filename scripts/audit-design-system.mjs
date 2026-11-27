@@ -383,6 +383,9 @@ const guardedFiles = [
   'apps/web/components/design-system/states-feedback.tsx',
   'apps/web/components/design-system/app-menus.tsx',
   'apps/web/components/design-system/navigation.tsx',
+  'apps/web/app/brand-theme.ts',
+  'apps/web/app/app-pages.css',
+  'packages/contracts/src/brand.ts',
 ];
 
 for (const file of guardedFiles) {
@@ -391,6 +394,8 @@ for (const file of guardedFiles) {
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('//')) return;
+    // Legacy values kept only so stored data can be mapped back to the current accent.
+    if (line.includes('audit:legacy-map')) return;
     for (const rule of forbiddenPatterns) {
       if (rule.regex.test(line)) {
         errors.push(`[DRIFT] ${file}:${idx + 1} contains ${rule.label}`);
@@ -422,15 +427,31 @@ if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*true\s*;/.test(brandThemeTs)) {
 // ---------------------------------------------------------------------------
 // 8. CSS !important Budget Check (Prevents New Override Bloat)
 // ---------------------------------------------------------------------------
+// Per-file ceiling = real count after the 2026-11-28 runtime sweep (inert declarations removed,
+// Light + Dark computed style unchanged across 10 views x 5 viewports). Lower only; files not
+// listed allow zero. Remaining entries: print/receipt, reduced-motion, [hidden], sr-only native
+// inputs, third-party data-slot hooks, and shell overrides still pending a cascade fix.
+const IMPORTANT_ALLOWLIST = {
+  'apps/web/app/velodrome-hig.css': 109,
+  'apps/web/app/velodrome.css': 13,
+  'apps/web/app/date-range-picker.module.css': 11,
+  'apps/web/app/select-control.module.css': 7,
+  'apps/web/app/styles.css': 7,
+  'apps/web/app/app-shell.css': 4,
+  'apps/web/app/responsive-mobile.css': 3,
+  'apps/web/app/shared-components.css': 2,
+  'apps/web/app/dashboard.module.css': 2,
+  'apps/web/app/cashier.css': 1,
+  'apps/web/app/tokens.css': 1,
+};
 let totalImportant = 0;
 for (const file of cssFiles) {
   const count = (fs.readFileSync(file, 'utf8').match(/!important/g) || []).length;
   totalImportant += count;
+  const cap = IMPORTANT_ALLOWLIST[rel(file)] ?? 0;
+  if (count > cap) errors.push(`[CSS] ${rel(file)} has ${count} !important (allowed ${cap}); fix cascade/specificity instead`);
 }
-const MAX_IMPORTANT_BUDGET = 240; // Current baseline ~234; never allow unbounded growth
-if (totalImportant > MAX_IMPORTANT_BUDGET) {
-  errors.push(`[CSS] !important budget exceeded: ${totalImportant} > ${MAX_IMPORTANT_BUDGET}`);
-}
+const MAX_IMPORTANT_BUDGET = Object.values(IMPORTANT_ALLOWLIST).reduce((a, b) => a + b, 0);
 
 // ---------------------------------------------------------------------------
 // Output Report

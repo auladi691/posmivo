@@ -880,7 +880,7 @@
   .cartSheetCloseBtn,
   .cartSheetBackdrop,
   .mobileCartBar {
-    display: none !important;
+    display: none;
   }
 }
 
