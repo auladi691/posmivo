@@ -25,8 +25,8 @@ Sejak 2026-11-26 seluruh UI memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)
 
 ## 3. Logo, Wordmark, App Icon & Splash
 
-- **Logo aktif: Titik Transaksi (opsi 1).** Siluet P dengan potongan diagonal, hitam `#111111` sebagai versi utama. Wordmark **posmivo** memakai Geist 600. [Paket aset logo dan app icon](apps/web/public/images/brand/README.md).
-- **Splash**: wordmark pada kanvas abu, dengan indikator lime. Web menampilkan sapuan logo sekali per sesi dan garis tipis saat refresh. Android menampilkan splash native ketika WebView dimuat. Keduanya mengikuti preferensi pengurangan gerak.
+- **Logo aktif: Titik Transaksi (Velodrome Precision P).** Monogram P kurva kontinyu terbuka hitam `#111111` (atau putih `#FFFFFF` di latar gelap) dengan titik inti Velodrome Lime (`#9DBF3A` / `#C5D94A`) di pusat lengkungan. Wordmark **posmivo** memakai Geist 600. [Paket aset logo dan app icon](apps/web/public/images/brand/README.md).
+- **Splash**: emblem squircle obsidian `#111111` + animasi gambar pita P putih mengelilingi titik inti lime `#C5D94A` + wordmark `posmivo` + bilah sinyal lime adaptif di Mobile (tumpuk vertikal), Tablet, dan Desktop (horizontal). Web menjalankannya sekali per sesi dingin dan garis tipis saat refresh. Android memakai splash native yang serasi saat WebView dimuat. Keduanya patuh `prefers-reduced-motion`.
 - **Multi-Outlet / Logo Kedai**: Logo masing-masing outlet yang diunggah melalui Pengaturan dapat tampil bersama identitas Posmivo melalui `BrandLogo` dengan fallback inisial bersih.
 - Inventaris file lengkap web & Android: [design-system/ASSETS.md](design-system/ASSETS.md).
 

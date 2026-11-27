@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   BackHandler,
   Image,
@@ -16,9 +15,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, {
+  Easing,
   FadeIn,
+  FadeInDown,
   FadeOut,
+  ZoomIn,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
 } from 'react-native-reanimated';
 import * as Print from 'expo-print';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
@@ -76,11 +83,33 @@ const offlineStoreKey = Crypto.digestStringAsync(
 ).then((hash) => `terminal-v1:${hash}`);
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
-const launchLogo = require('../../web/public/images/brand/posmivo-wordmark-1200.png');
+const launchSymbol = require('../../web/public/images/brand/posmivo-symbol-inverse-512.png');
 
 function LaunchSplash() {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
+  const isWide = width >= 640;
+  const tileSize = isWide ? 82 : width < 360 ? 64 : 72;
+  const signalProgress = useSharedValue(0.18);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      signalProgress.value = 1;
+      return;
+    }
+    signalProgress.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }),
+        withTiming(0.28, { duration: 600, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [reduceMotion, signalProgress]);
+
+  const signalBarStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: signalProgress.value }],
+  }));
 
   return (
     <Animated.View
@@ -88,21 +117,60 @@ function LaunchSplash() {
       accessibilityRole="progressbar"
       accessible
       pointerEvents="none"
-      exiting={reduceMotion ? undefined : FadeOut.duration(180)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(220)}
       style={splashStyles.screen}
     >
-      <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(360)}>
-        <Image
-          source={launchLogo}
-          resizeMode="contain"
-          style={{
-            width: Math.min(width * 0.72, Math.max(190, width * 0.28), 420),
-            height: Math.min(height * 0.25, 125),
-          }}
-          accessible={false}
-        />
+      <View style={[splashStyles.lockup, isWide && splashStyles.lockupWide]}>
+        <Animated.View
+          entering={
+            reduceMotion
+              ? undefined
+              : ZoomIn.duration(420).springify().damping(16).stiffness(190)
+          }
+          style={[
+            splashStyles.emblemTile,
+            {
+              width: tileSize,
+              height: tileSize,
+              borderRadius: Math.round(tileSize * 0.29),
+            },
+          ]}
+        >
+          <Image
+            source={launchSymbol}
+            resizeMode="contain"
+            style={{ width: tileSize * 0.66, height: tileSize * 0.66 }}
+            accessible={false}
+          />
+        </Animated.View>
+        <Animated.View
+          entering={
+            reduceMotion
+              ? undefined
+              : FadeInDown.delay(180).duration(380).easing(Easing.out(Easing.cubic))
+          }
+          style={[
+            splashStyles.wordmarkGroup,
+            isWide && splashStyles.wordmarkGroupWide,
+          ]}
+        >
+          <Text
+            style={[
+              splashStyles.wordmark,
+              { fontSize: isWide ? 46 : width < 360 ? 28 : 34 },
+            ]}
+          >
+            posmivo
+          </Text>
+          <Text style={splashStyles.tagline}>SMART POS</Text>
+        </Animated.View>
+      </View>
+      <Animated.View
+        entering={reduceMotion ? undefined : FadeIn.delay(240).duration(280)}
+        style={[splashStyles.signalTrack, { width: isWide ? 124 : 96 }]}
+      >
+        <Animated.View style={[splashStyles.signalFill, signalBarStyle]} />
       </Animated.View>
-      {!reduceMotion && <ActivityIndicator color="#7a9a2a" />}
     </Animated.View>
   );
 }
@@ -112,8 +180,60 @@ const splashStyles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 24,
     backgroundColor: '#ececee',
+    paddingHorizontal: 24,
+  },
+  lockup: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 16,
+  },
+  lockupWide: {
+    flexDirection: 'row',
+    gap: 20,
+  },
+  emblemTile: {
+    backgroundColor: '#111111',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  wordmarkGroup: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  wordmarkGroupWide: {
+    alignItems: 'flex-start',
+    gap: 5,
+  },
+  wordmark: {
+    fontWeight: '600',
+    letterSpacing: -1.4,
+    color: '#111111',
+    lineHeight: 50,
+  },
+  tagline: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 2.2,
+    color: '#55585f',
+  },
+  signalTrack: {
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(17, 17, 17, 0.09)',
+    overflow: 'hidden',
+  },
+  signalFill: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#9dbf3a',
   },
 });
 

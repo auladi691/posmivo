@@ -4,6 +4,7 @@ import {
   KpiSummaryCard,
   SegmentedTabs,
   V8Button,
+  V8Pagination,
 } from '../components/v8';
 import { useOptionalI18n } from '../lib/v8/i18n';
 import { DateRangePicker } from './date-range-picker';
@@ -85,23 +86,26 @@ function InventoryTable({
   label: string;
 }) {
   return (
-    <div
-      className="inventoryTableFrame"
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <table className="inventoryTable">
-        <thead>{head}</thead>
-        <tbody>{children}</tbody>
-      </table>
+    <div className="vdTable vdTableCard">
+      <div
+        className="tableWrap inventoryTableFrame"
+        data-mobile-layout="scroll"
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+      >
+        <table className="inventoryTable">
+          <thead>{head}</thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
     </div>
   );
 }
 export function Inventory() {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
-  const { data, error, reload } = useData('/inventory?view=stock', 20000);
+  const { data, error, reload } = useData('/inventory?view=stock', 30_000);
   const { me, can, changed, notificationsControl } = useApp();
   const isPhone = useIsPhoneViewport();
   const [view, setView] = useState('stock'),
@@ -123,6 +127,10 @@ export function Inventory() {
     [selectedIds, setSelectedIds] = useState<string[]>([]),
     [movementType, setMovementType] = useState('waste');
   const [receivingId, setReceivingId] = useState('');
+  const [stockPage, setStockPage] = useState(1);
+  useEffect(() => {
+    setStockPage(1);
+  }, [area, search, condition, sortBy]);
   const ingredients: Row[] = data?.ingredients ?? [];
   const ingredient = ingredients.find((i) => i.id === selected?.id) ?? selected;
   const receiving = ingredients.find((i) => i.id === receivingId);
@@ -154,6 +162,13 @@ export function Inventory() {
           }
           return usableStock(b) - usableStock(a);
         });
+  const stockPageSize = 25;
+  const stockTotalPages = Math.max(1, Math.ceil(rows.length / stockPageSize));
+  const currentStockPage = Math.min(stockPage, stockTotalPages);
+  const pagedRows = rows.slice(
+    (currentStockPage - 1) * stockPageSize,
+    currentStockPage * stockPageSize,
+  );
   const lowCount = ingredients.filter(
     (i) => stockCondition(i).value === 'low',
   ).length;
@@ -212,16 +227,14 @@ export function Inventory() {
           <MobileTopAppBar
             variant="main"
             title={tx('shell.navInventory', 'Persediaan')}
-            subtitle={
-              data
-                ? rows.length === ingredients.length
-                  ? `${ingredients.length} bahan`
-                  : `${rows.length} dari ${ingredients.length} bahan`
-                : 'Memuat stok'
-            }
             trailing={
               <>
-                {notificationsControl}
+                <MobileTopAppBarAction
+                  icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
+                  label="Cari bahan"
+                  active={Boolean(search.trim())}
+                  onClick={() => setSearchSheetOpen(true)}
+                />
                 {manage && (
                   <MobileTopAppBarPill
                     icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
@@ -538,7 +551,7 @@ export function Inventory() {
             </Empty>
           ) : isPhone ? (
             <div className="mobileConsumerCards" role="region" aria-label="Daftar stok bahan">
-              {rows.map((i) => {
+              {pagedRows.map((i) => {
                 const state = stockCondition(i);
                 const areaText =
                   preparationAreas.find((a) => a.value === i.preparation_area)
@@ -653,7 +666,7 @@ export function Inventory() {
                 </tr>
               }
             >
-              {rows.map((i) => {
+              {pagedRows.map((i) => {
                 const state = stockCondition(i);
                 return (
                   <tr key={i.id}>
@@ -715,6 +728,14 @@ export function Inventory() {
                 );
               })}
             </InventoryTable>
+          )}
+          {stockTotalPages > 1 && (
+            <V8Pagination
+              className="vdTablePagination"
+              page={currentStockPage}
+              totalPages={stockTotalPages}
+              onPageChange={setStockPage}
+            />
           )}
           <p className="inventoryCount">
             {number(rows.length)} dari {number(ingredients.length)} bahan · stok
@@ -1345,8 +1366,34 @@ function InventoryHistory({
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navInventory', 'Persediaan')}
-              subtitle="Riwayat keluar-masuk bahan baku"
-              trailing={notificationsControl}
+              trailing={
+                <>
+                  <MobileTopAppBarAction
+                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
+                    label="Cari riwayat bahan"
+                    active={Boolean(search.trim())}
+                    onClick={() => setSearchSheetOpen(true)}
+                  />
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter riwayat bahan baku"
+                    badgeCount={historyFilterCount}
+                    active={historyFilterCount > 0}
+                    onClick={() => {
+                      setDraftArea(area);
+                      setDraftType(type);
+                      setDraftRange({ from, to });
+                      setFilterSheetOpen(true);
+                    }}
+                  />
+                </>
+              }
               secondaryContent={
                 <div className="mtaSecondaryStack">
                   <SegmentedTabs
@@ -1359,38 +1406,6 @@ function InventoryHistory({
                       { value: 'history', label: 'Riwayat bahan baku' },
                     ]}
                   />
-                  <div className="mtaSecondaryToolRow">
-                    <button
-                      type="button"
-                      className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
-                      onClick={() => setSearchSheetOpen(true)}
-                    >
-                      <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                      <span>
-                        {search.trim()
-                          ? `Cari: ${search.trim()}`
-                          : 'Cari riwayat bahan…'}
-                      </span>
-                    </button>
-                    <MobileTopAppBarAction
-                      icon={
-                        <SlidersHorizontal
-                          size={18}
-                          strokeWidth={2.1}
-                          aria-hidden="true"
-                        />
-                      }
-                      label="Filter riwayat bahan baku"
-                      badgeCount={historyFilterCount}
-                      active={historyFilterCount > 0}
-                      onClick={() => {
-                        setDraftArea(area);
-                        setDraftType(type);
-                        setDraftRange({ from, to });
-                        setFilterSheetOpen(true);
-                      }}
-                    />
-                  </div>
                 </div>
               }
             />

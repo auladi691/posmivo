@@ -486,8 +486,11 @@ button[type='submit']:disabled {
 
 /* Tablet Landscape (960px..1199px): Liquid Glass dock centered exclusively under left catalog pane */
 @media (min-width: 960px) and (max-width: 1199px) {
-  .vdShell.cashierShell .mobileBottomNav.v8-glass-nav {
-    left: calc((100vw - var(--cashier-cart-width, 336px) - 12px) / 2);
+  .vdShell.cashierShell .vdDockAnchor {
+    right: calc(var(--cashier-cart-width, 336px) + 12px);
+  }
+
+  .vdShell.cashierShell .mobileBottomNav.v8-glass-nav.vdMotionDock {
     max-width: calc(100vw - var(--cashier-cart-width, 336px) - 28px);
   }
 
@@ -499,7 +502,7 @@ button[type='submit']:disabled {
 }
 
 @media (min-width: 960px) and (max-width: 1099px) {
-  .vdShell.cashierShell .mobileBottomNav .bottomNavItem {
+  .vdShell.cashierShell .mobileBottomNav.vdMotionDock:not(.isCompact) .bottomNavItem {
     padding: 0 12px;
   }
 }
@@ -818,10 +821,11 @@ button[type='submit']:disabled {
   .cashierShell .mobileCartBar {
     bottom: calc(88px + env(safe-area-inset-bottom));
     width: min(460px, calc(100vw - 40px));
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html[data-nav-compact] .cashierShell .mobileCartBar {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    transform: translate3d(-50%, 10px, 0);
   }
 }
 
@@ -897,10 +901,11 @@ button[type='submit']:disabled {
     left: 12px;
     right: 12px;
     bottom: calc(82px + env(safe-area-inset-bottom));
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html[data-nav-compact] .cashierShell .mobileCartBar {
-    bottom: calc(70px + env(safe-area-inset-bottom));
+    transform: translate3d(0, 10px, 0);
   }
 
   .cashierShell .cart {
@@ -3543,22 +3548,19 @@ dialog.mbsDialog::backdrop {
   }
 
   /* Unified Apple HIG Floating Liquid Glass Bottom Dock on Phone
-     Uses inline-flex + symmetric item widths just like Tablet so morphing
-     between expanded pill and exact 46×46 circular icons is 60fps & dead-center. */
+     Positioning is owned by .vdDockAnchor; Motion FLIP owns geometry & springs. */
   .vdShell .mobileBottomNav.v8-glass-nav {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
-    transform: translate3d(-50%, 0, 0);
     width: auto;
     max-width: calc(100vw - 24px);
     padding: 5px;
     gap: 4px;
     border-radius: 999px;
     background: rgb(255 255 255 / 78%);
-    -webkit-backdrop-filter: blur(26px) saturate(190%);
-    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 90%),
       inset 0 0 0 1px rgb(17 17 17 / 6%),
@@ -3667,211 +3669,177 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* Scroll-driven dock morphing and motion with reduced-motion guards */
-
-/* Smooth Apple-grade Liquid Glass dock morphing (scroll <-> idle)
-   Uses Apple's iOS 26 / iPadOS spring-deceleration curve cubic-bezier(0.32, 0.72, 0, 1)
-   with asymmetric label fade choreography (fast-out on compact, delayed bloom-in on expand). */
-.vdShell .mobileBottomNav.v8-glass-nav {
-  --apple-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  will-change: width, transform, padding;
-  transition:
-    width 420ms var(--apple-ease),
-    padding 400ms var(--apple-ease),
-    gap 400ms var(--apple-ease),
-    transform 420ms var(--apple-ease),
-    background-color 320ms ease,
-    box-shadow 360ms ease;
+/* Motion-powered Apple Liquid Glass dock (GPU FLIP springs, zero CSS layout thrashing) */
+.vdDockAnchor {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
 
-.vdShell .mobileBottomNav .bottomNavItem {
-  --apple-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  transition:
-    width 400ms var(--apple-ease),
-    height 400ms var(--apple-ease),
-    min-height 400ms var(--apple-ease),
-    min-width 400ms var(--apple-ease),
-    padding 400ms var(--apple-ease),
-    gap 380ms var(--apple-ease),
-    background-color 240ms ease,
-    color 220ms ease,
-    box-shadow 260ms ease,
-    transform 120ms var(--apple-ease);
-}
-
-.vdShell .mobileBottomNav .bottomNavItem:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-/* Tablet (768px..1199px): true inline-flex liquid pill across all pages including Kasir */
 @media (min-width: 768px) and (max-width: 1199px) {
-  .vdShell .mobileBottomNav.v8-glass-nav {
-    align-items: center;
-    justify-content: center;
-    width: auto;
+  .vdDockAnchor {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1200px) {
+  .vdDockAnchor {
+    display: none;
+  }
+}
+
+html[data-keyboard-open='true'] .vdDockAnchor {
+  display: none;
+}
+
+.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock {
+  position: relative;
+  inset: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: calc(100vw - 24px);
+  pointer-events: auto;
+  background: rgb(255 255 255 / 80%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    inset 0 0 0 1px rgb(17 17 17 / 6%),
+    0 16px 38px -16px rgb(17 17 17 / 28%);
+  /* Keep geometry transitions off CSS so Motion FLIP owns transform & scale smoothly */
+  transition:
+    background-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.isCompact {
+  background: rgb(255 255 255 / 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    inset 0 0 0 1px rgb(17 17 17 / 6%),
+    0 10px 26px -12px rgb(17 17 17 / 24%);
+}
+
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavItem,
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.bottomNavCenterCta {
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--vd-ink-2, #55585f);
+  transition: color 180ms ease;
+}
+
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.active,
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.bottomNavCenterCta.active {
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.vdDockActiveBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--vd-ink, #111111);
+  box-shadow: 0 6px 16px -8px rgb(17 17 17 / 54%);
+  pointer-events: none;
+}
+
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavIcon,
+.vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
+  position: relative;
+  z-index: 1;
+}
+
+/* Override legacy velodrome.css display:none so AnimatePresence handles label exit smoothly */
+html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
+  display: inline-block;
+}
+
+/* Tablet (768px..1199px): horizontal liquid pill morphing cleanly into exact 48x48 circles */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock {
     max-width: calc(100vw - 32px);
     padding: 6px;
     gap: 4px;
-    transform: translate3d(-50%, 0, 0);
-    background: rgb(255 255 255 / 80%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 92%),
-      inset 0 0 0 1px rgb(17 17 17 / 6%),
-      0 16px 38px -16px rgb(17 17 17 / 28%);
   }
 
-  .vdShell .mobileBottomNav .bottomNavItem {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.isCompact {
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem {
     display: inline-flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    flex: 0 0 auto;
     min-width: 48px;
+    height: 48px;
     min-height: 48px;
     padding: 0 16px;
+    gap: 8px;
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact .bottomNavItem {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
     gap: 0;
   }
 
-  .vdShell .mobileBottomNav .bottomNavIcon {
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavIcon {
     flex: none;
     display: grid;
     place-items: center;
     width: 22px;
     height: 22px;
-    transition: transform 340ms var(--apple-ease);
   }
 
-  /* Expand direction: width opens smoothly first, then label blooms in */
-  .vdShell .mobileBottomNav .bottomNavLabel,
-  html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavLabel {
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
     display: inline-block;
-    max-width: 96px;
-    margin-left: 8px;
-    opacity: 1;
-    overflow: hidden;
     white-space: nowrap;
-    transform: translate3d(0, 0, 0);
-    transition:
-      max-width 420ms var(--apple-ease),
-      margin-left 420ms var(--apple-ease),
-      opacity 220ms ease-out 70ms,
-      transform 380ms var(--apple-ease);
-  }
-
-  /* Compact direction: label vanishes fast (130ms), then capsule glides closed */
-  html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav:not(:has(:focus-visible)) {
-    padding: 5px;
-    gap: 4px;
-    transform: translate3d(-50%, 2px, 0);
-    background: rgb(255 255 255 / 68%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 88%),
-      inset 0 0 0 1px rgb(17 17 17 / 6%),
-      0 10px 26px -12px rgb(17 17 17 / 24%);
-    transition:
-      width 380ms var(--apple-ease),
-      padding 360ms var(--apple-ease),
-      gap 360ms var(--apple-ease),
-      transform 380ms var(--apple-ease),
-      background-color 280ms ease,
-      box-shadow 300ms ease;
-  }
-
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavItem {
-    min-width: 48px;
-    min-height: 48px;
-    padding: 0 13px;
-  }
-
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavLabel {
-    max-width: 0;
-    margin-left: 0;
-    opacity: 0;
-    transform: translate3d(-6px, 0, 0);
-    pointer-events: none;
-    transition:
-      opacity 130ms ease-out,
-      transform 260ms var(--apple-ease),
-      max-width 360ms var(--apple-ease) 30ms,
-      margin-left 360ms var(--apple-ease) 30ms;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav:hover {
-      padding: 6px;
-      transform: translate3d(-50%, 0, 0);
-      background: rgb(255 255 255 / 82%);
-    }
-
-    html[data-nav-compact] .vdShell .mobileBottomNav:hover .bottomNavItem {
-      min-width: 48px;
-      min-height: 48px;
-      padding: 0 16px;
-    }
-
-    html[data-nav-compact] .vdShell .mobileBottomNav:hover .bottomNavLabel {
-      max-width: 96px;
-      margin-left: 8px;
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-      pointer-events: auto;
-      transition:
-        max-width 400ms var(--apple-ease),
-        margin-left 400ms var(--apple-ease),
-        opacity 220ms ease-out 70ms,
-        transform 360ms var(--apple-ease);
-    }
+    margin: 0;
   }
 }
 
-/* Mobile (< 768px): identical Apple inline-flex liquid pill morph to exact 46×46 circles */
+/* Mobile (< 768px): stacked liquid pill morphing cleanly into exact 46x46 circles */
 @media (max-width: 767px) {
-  .vdShell .mobileBottomNav.v8-glass-nav {
-    transform: translate3d(-50%, 0, 0);
-    background: rgb(255 255 255 / 80%);
-  }
-
-  .vdShell .mobileBottomNav .bottomNavLabel,
-  html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavLabel {
-    display: block;
-    max-height: 14px;
-    line-height: 14px;
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition:
-      max-height 380ms var(--apple-ease),
-      opacity 220ms ease-out 75ms,
-      transform 340ms var(--apple-ease);
-  }
-
-  .vdShell .mobileCartBar {
-    transition: bottom 380ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
-  html[data-nav-compact] .vdShell .mobileCartBar {
-    bottom: calc(74px + env(safe-area-inset-bottom));
-  }
-
-  html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav:not(:has(:focus-visible)) {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock {
     padding: 5px;
     gap: 4px;
-    transform: translate3d(-50%, 2px, 0);
-    background: rgb(255 255 255 / 68%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 88%),
-      inset 0 0 0 1px rgb(17 17 17 / 6%),
-      0 10px 26px -12px rgb(17 17 17 / 24%);
-    transition:
-      padding 360ms var(--apple-ease),
-      gap 360ms var(--apple-ease),
-      transform 380ms var(--apple-ease),
-      background-color 280ms ease,
-      box-shadow 300ms ease;
   }
 
-  /* Exact 46x46 1:1 balanced circular icon pills with 0px icon X/Y offset */
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavItem,
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavItem.bottomNavCenterCta {
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.bottomNavCenterCta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: min(70px, calc((100vw - 50px) / 5));
+    min-width: 56px;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 2px;
+    gap: 2px;
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact .bottomNavItem.bottomNavCenterCta {
     width: 46px;
     min-width: 46px;
     height: 46px;
@@ -3880,17 +3848,12 @@ dialog.mbsDialog::backdrop {
     gap: 0;
   }
 
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavLabel {
-    max-height: 0;
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel,
+  html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
+    display: block;
+    line-height: 14px;
+    white-space: nowrap;
     margin: 0;
-    opacity: 0;
-    overflow: hidden;
-    transform: translate3d(0, 3px, 0);
-    pointer-events: none;
-    transition:
-      opacity 120ms ease-out,
-      transform 240ms var(--apple-ease),
-      max-height 340ms var(--apple-ease) 20ms;
   }
 
   /* Global Mobile inner-page sticky topbar frosted glass transition on scroll */
@@ -3913,24 +3876,24 @@ dialog.mbsDialog::backdrop {
 }
 
 @media (max-width: 359px) {
-  .vdShell .mobileBottomNav.v8-glass-nav {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock {
     padding: 4px;
     gap: 2px;
   }
 
-  .vdShell .mobileBottomNav .bottomNavItem,
-  .vdShell .mobileBottomNav .bottomNavItem.bottomNavCenterCta {
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.bottomNavCenterCta {
     width: calc((100vw - 36px) / 5);
     min-width: 52px;
   }
 
-  html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav:not(:has(:focus-visible)) {
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact {
     padding: 4px;
     gap: 3px;
   }
 
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavItem,
-  html[data-nav-compact] .vdShell .mobileBottomNav:not(:has(:focus-visible)) .bottomNavItem.bottomNavCenterCta {
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock.isCompact .bottomNavItem.bottomNavCenterCta {
     width: 44px;
     min-width: 44px;
     height: 44px;
@@ -3940,9 +3903,8 @@ dialog.mbsDialog::backdrop {
 
 @media (prefers-reduced-transparency: reduce) {
   .vdShell .mobileBottomNav.v8-glass-nav,
-  html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav,
-  html[data-nav-compact] .vdShell:not(.cashierShell) .mobileBottomNav.v8-glass-nav:not(:has(:focus-visible)),
-  html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav:not(:has(:focus-visible)) {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.isCompact {
     background: #ffffff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -4122,7 +4084,7 @@ dialog.mbsDialog::backdrop {
   }
 
   html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav {
-    transform: translateX(-50%);
+    transform: none;
   }
 }
 
@@ -4356,4 +4318,1111 @@ dialog.mbsDialog::backdrop {
 .pageHeading p,
 .mobileTopBarHost .mtaSubtitle {
   color: var(--vd-ink-2, #55585f);
+}
+
+/* ============================================================================
+   15-Point Revamp: Ultra-Fast Skeleton, 100% Authentic Apple iOS 26 / iPadOS
+   Liquid Glass 2-Piece Dock, Shadowless Show All Menu, Clean Compact Mobile
+   Top Bar, Unified Apple Bottom Sheets & Tablet Popups, Scrollable Velodrome
+   Tables, and 7-Page Layout Polish (Ringkasan stays locked).
+   ============================================================================ */
+
+/* 1. Instant Velodrome Page Skeleton (Point #12) */
+@keyframes vd-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.vdPageSkeleton {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0 32px;
+}
+
+.vdPageSkeletonKpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vdSkeletonCard {
+  height: 96px;
+  border-radius: 22px;
+  background: var(--vd-surface, #ffffff);
+  animation: vd-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.vdPageSkeletonSurface {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--vd-surface, #ffffff);
+}
+
+.vdSkeletonBar {
+  display: block;
+  height: 16px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f2f2f7);
+  animation: vd-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.vdSkeletonBar.short {
+  width: 62%;
+}
+
+@media (max-width: 767px) {
+  .vdPageSkeletonKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vdPageSkeletonKpis > :last-child {
+    display: none;
+  }
+}
+
+/* 2. 100% Authentic Apple iOS 26 / iPadOS Liquid Glass 2-Piece Navigation (Point #15) */
+.vdAppleDockGroup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: calc(100vw - 20px);
+  pointer-events: auto;
+}
+
+.vdAppleDockGroup.isCompact {
+  gap: 8px;
+}
+
+.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  translate: none;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 78%) 0%,
+    rgb(245 246 250 / 64%) 100%
+  );
+  -webkit-backdrop-filter: blur(36px) saturate(215%) brightness(1.03);
+  backdrop-filter: blur(36px) saturate(215%) brightness(1.03);
+  border: 0;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 96%),
+    inset 0 -1px 1px rgb(17 17 17 / 6%),
+    0 0 0 0.5px rgb(17 17 17 / 8%),
+    0 18px 40px -14px rgb(17 17 17 / 24%),
+    0 4px 14px -4px rgb(17 17 17 / 10%);
+}
+
+.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill::before {
+  content: '';
+  position: absolute;
+  inset: 0 14% auto 14%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 95%),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill.isCompact {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 74%) 0%,
+    rgb(245 246 250 / 58%) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 92%),
+    inset 0 -1px 1px rgb(17 17 17 / 6%),
+    0 0 0 0.5px rgb(17 17 17 / 8%),
+    0 12px 28px -10px rgb(17 17 17 / 22%);
+}
+
+/* Apple iOS 26 Liquid Selection Lens (frosted bright refractive pill, obsidian ink) */
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
+  color: var(--vd-ink-2, #55585f);
+  font-weight: 500;
+}
+
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active,
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta.active {
+  color: var(--vd-ink, #111111);
+  font-weight: 600;
+}
+
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active .bottomNavLabel,
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta.active .bottomNavLabel,
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem:not(.bottomNavCenterCta).active .bottomNavIcon {
+  color: var(--vd-ink, #111111);
+}
+
+.vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active .bottomNavIcon svg {
+  stroke-width: 2.2;
+}
+
+.vdDockActiveBg.vdAppleGlassLens {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 96%) 0%,
+    rgb(236 238 243 / 90%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -0.5px 0 rgb(17 17 17 / 6%),
+    0 2px 10px -2px rgb(17 17 17 / 14%),
+    0 0 0 0.5px rgb(17 17 17 / 7%);
+}
+
+/* Detached Circular Apple Liquid Glass "Lainnya" Orb */
+.vdAppleGlassOrb {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  min-height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  color: var(--vd-ink, #111111);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 78%) 0%,
+    rgb(245 246 250 / 64%) 100%
+  );
+  -webkit-backdrop-filter: blur(36px) saturate(215%) brightness(1.03);
+  backdrop-filter: blur(36px) saturate(215%) brightness(1.03);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 96%),
+    inset 0 -1px 1px rgb(17 17 17 / 6%),
+    0 0 0 0.5px rgb(17 17 17 / 8%),
+    0 18px 40px -14px rgb(17 17 17 / 24%),
+    0 4px 14px -4px rgb(17 17 17 / 10%);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    color 180ms ease;
+}
+
+.vdAppleGlassOrb.isCompact {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.vdAppleGlassOrb.isActive,
+.vdAppleGlassOrb.isMenuOpen {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 95%) 0%,
+    rgb(236 238 243 / 88%) 100%
+  );
+  color: var(--vd-ink, #111111);
+  box-shadow:
+    inset 0 1px 1px #ffffff,
+    0 0 0 1.5px rgb(17 17 17 / 78%),
+    0 16px 34px -12px rgb(17 17 17 / 28%);
+}
+
+.vdAppleGlassOrb:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: 2px;
+}
+
+.vdAppleOrbIcon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.vdAppleOrbIcon svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.95;
+}
+
+.vdAppleOrbDot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lime-500, #9dbf3a);
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+@media (max-width: 767px) {
+  .vdAppleDockGroup {
+    gap: 8px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill {
+    padding: 5px;
+    gap: 2px;
+    max-width: calc(100vw - 78px);
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
+    width: min(74px, calc((100vw - 108px) / 4));
+    min-width: 56px;
+    height: 50px;
+    min-height: 50px;
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill.isCompact .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill.isCompact .bottomNavItem.bottomNavCenterCta {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .vdAppleGlassOrb {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    min-height: 56px;
+  }
+
+  .vdAppleGlassOrb.isCompact {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+  }
+
+  .vdAppleOrbDot {
+    top: 9px;
+    right: 9px;
+  }
+}
+
+@media (max-width: 359px) {
+  .vdAppleDockGroup {
+    gap: 6px;
+  }
+
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill {
+    padding: 4px;
+    max-width: calc(100vw - 68px);
+  }
+
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
+  .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
+    width: calc((100vw - 90px) / 4);
+    min-width: 50px;
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .vdAppleGlassOrb {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
+  }
+
+  .vdAppleGlassOrb.isCompact {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1199px) {
+  .vdShell.cashierShell .vdAppleDockGroup {
+    max-width: calc(100vw - var(--cashier-cart-width, 336px) - 24px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
+  .vdAppleGlassOrb {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 3. Shadowless Clean Show All Menu (Point #13) */
+dialog.v8MoreMenuDialog::backdrop {
+  background: rgb(17 17 17 / 38%);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.moreMenuSheetSurface {
+  box-shadow:
+    0 -20px 56px -14px rgb(17 17 17 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+
+.moreMenuSheetGrabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 16%);
+  margin: 10px auto 2px;
+  flex: none;
+}
+
+.moreMenuSheetSurface .moreMenuHeader,
+.tabletMorePopoverSurface .moreMenuHeader {
+  background: transparent;
+  box-shadow: 0 1px 0 rgb(17 17 17 / 6%);
+  padding: 10px 18px 14px;
+}
+
+.moreMenuSheetSurface .moreMenuOutlet,
+.tabletMorePopoverSurface .moreMenuOutlet,
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile,
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile[aria-current='page'],
+.moreMenuSheetSurface .outletTrigger,
+.tabletMorePopoverSurface .outletTrigger {
+  box-shadow: none !important;
+}
+
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile {
+  border: 1px solid rgb(17 17 17 / 4.5%);
+  border-radius: 20px;
+}
+
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile[aria-current='page'] {
+  border-color: transparent;
+}
+
+.moreMenuSheetSurface .moreMenuOutlet {
+  border: 1px solid rgb(17 17 17 / 4.5%);
+  border-radius: 20px;
+}
+
+/* 4. Clean Compact Apple iOS Mobile Top Bar — Only 52px Single Row Sticks (Point #10) */
+@media (max-width: 767px) {
+  .vdShell:not(.vdHome) .mobileTopBarHost,
+  .vdShell:not(.vdHome) .mobileTopBarPortal,
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) {
+    display: contents;
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) > .mtaSurface {
+    position: sticky;
+    top: 0;
+    z-index: 48;
+    width: 100%;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+    background: rgb(255 255 255 / 88%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border-bottom: 1px solid rgb(17 17 17 / 6%);
+    box-shadow: none;
+    transition:
+      background-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  html[data-page-scrolled] .vdShell:not(.vdHome) .mtaHost:not(.is-home) > .mtaSurface {
+    background: rgb(255 255 255 / 82%);
+    box-shadow: 0 8px 24px -16px rgb(17 17 17 / 22%);
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaBarRow {
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTitle {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--vd-ink, #111111);
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTrailing {
+    gap: 6px;
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaActionBtn,
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTrailing .actionMenuTrigger.mtaActionBtn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 999px;
+    background: var(--vd-subtle, #f2f2f7);
+    color: var(--vd-ink, #111111);
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaActionBtn.isActive {
+    background: var(--vd-ink, #111111);
+    color: #ffffff;
+  }
+
+  .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaPillBtn {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
+    gap: 5px;
+  }
+
+  /* Scrollable control strip below the clean sticky 52px bar */
+  .mtaBelowBar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 16px 4px;
+    background: transparent;
+  }
+
+  .mtaBelowBar .mtaSecondaryStack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mtaBelowBar .mtaSecondaryToolRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mtaBelowBar .mtaSecondarySearchBtn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vd-surface, #ffffff);
+    color: var(--vd-ink-2, #55585f);
+    box-shadow: none;
+    border: 1px solid rgb(17 17 17 / 5%);
+  }
+
+  .mtaBelowBar .mtaSecondarySearchBtn.isActive {
+    background: var(--vd-ink, #111111);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  .mtaBelowBar .mtaActionBtn,
+  .mtaBelowBar .actionMenuTrigger.mtaActionBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    background: var(--vd-surface, #ffffff);
+    border: 1px solid rgb(17 17 17 / 5%);
+  }
+
+  .mtaBelowBar .statusFilter.mtaSubTabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 !important;
+  }
+
+  .mtaBelowBar .statusFilter.mtaSubTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mtaBelowBar .statusFilter.mtaSubTabs button {
+    flex: none;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid rgb(17 17 17 / 5%);
+    border-radius: 999px;
+    background: var(--vd-surface, #ffffff);
+    color: var(--vd-ink-2, #55585f);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .mtaBelowBar .statusFilter.mtaSubTabs button.selected {
+    background: var(--vd-ink, #111111);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .mtaReportPeriodRow {
+    display: flex;
+    align-items: center;
+  }
+
+  .mtaPeriodPill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--vd-surface, #ffffff);
+    border: 1px solid rgb(17 17 17 / 5%);
+    color: var(--vd-ink-2, #55585f);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* Clean mobile grouped list cards (zero heavy drop shadow, native iOS feel) */
+  .mobileConsumerCards {
+    box-shadow: none;
+    border: 1px solid rgb(17 17 17 / 5%);
+    border-radius: 22px;
+    overflow: hidden;
+  }
+}
+
+/* 5. Redesigned Native Apple iOS 26 Bottom Sheets (Points #9 & #14) */
+dialog.vdIosSheetDialog::backdrop {
+  background: rgb(17 17 17 / 38%);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.vdIosSheetDialog .mbsOuterStack {
+  width: min(100%, 560px);
+  max-height: min(90dvh, var(--visual-viewport-height, 90dvh));
+  align-items: stretch;
+}
+
+.vdIosSheet.mbsSheet {
+  max-height: min(90dvh, var(--visual-viewport-height, 90dvh));
+  border-radius: 30px 30px 0 0;
+  background: var(--vd-surface, #ffffff);
+  box-shadow:
+    0 -20px 56px -14px rgb(17 17 17 / 24%),
+    inset 0 1px 0 rgb(255 255 255 / 95%);
+}
+
+.vdIosSheet .mbsSheetHeader {
+  padding: 10px 20px 14px;
+  border-bottom: 1px solid rgb(17 17 17 / 6%);
+  background: var(--vd-surface, #ffffff);
+}
+
+.vdIosSheet .mbsDragHandle {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 16%);
+  margin: 0 auto 12px;
+}
+
+.vdIosSheet .mbsTitleGroup h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--vd-ink, #111111);
+}
+
+.vdIosSheet .mbsSubtitle {
+  font-size: 0.7812rem;
+  color: var(--vd-ink-2, #55585f);
+  margin-top: 2px;
+}
+
+.vdIosSheet .mbsHeaderFallbackClose.vdIosSheetClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f2f2f7);
+  color: var(--vd-ink, #111111);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.vdIosSheet .mbsHeaderFallbackClose.vdIosSheetClose:hover:not(:disabled) {
+  background: var(--vd-track, #e6e7ea);
+}
+
+.vdIosSheet .mbsHeaderFallbackClose.vdIosSheetClose:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.vdIosSheet .mbsBody {
+  padding: 16px 20px;
+}
+
+.vdIosSheet .mfsSectionTitle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--vd-ink-2, #55585f);
+  letter-spacing: 0.01em;
+  margin-bottom: 8px;
+  padding-inline: 4px;
+}
+
+.vdIosSheet .mfsRadioList {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--vd-subtle, #f2f2f7);
+}
+
+.vdIosSheet .mfsRadioRow {
+  border-radius: 14px;
+  padding: 11px 14px;
+  margin: 0;
+  background: transparent;
+}
+
+.vdIosSheet .mfsRadioRow.isSelected {
+  background: var(--vd-surface, #ffffff);
+  box-shadow: 0 1px 3px rgb(17 17 17 / 6%);
+}
+
+.vdIosSheet .mfsRadioRow input[type='radio'] {
+  accent-color: var(--vd-ink, #111111);
+  width: 18px;
+  height: 18px;
+}
+
+.vdIosSheet .mbsFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(17 17 17 / 6%);
+  background: var(--vd-surface, #ffffff);
+}
+
+.vdIosSheet .mbsFooter button {
+  flex: 1 1 0;
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Also align Modal[data-mobile-mode='sheet'] to the exact same Apple iOS 26 sheet (no floating X) */
+@media (max-width: 767px) {
+  .modalDialog[data-mobile-mode='sheet'][open] {
+    border-radius: 30px 30px 0 0;
+    background: var(--vd-surface, #ffffff);
+    box-shadow: 0 -20px 56px -14px rgb(17 17 17 / 24%);
+    max-height: min(90dvh, var(--visual-viewport-height, 90dvh));
+  }
+
+  .modalDialog[data-mobile-mode='sheet'][open] > .modalHeader {
+    border-radius: 30px 30px 0 0;
+    padding: 10px 20px 14px;
+    border-bottom: 1px solid rgb(17 17 17 / 6%);
+  }
+
+  .modalDialog[data-mobile-mode='sheet'][open] .modalSheetHandle {
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgb(17 17 17 / 16%);
+    margin: 0 auto 12px;
+  }
+
+  .modalDialog[data-mobile-mode='sheet'][open] .modalHeaderRow > .iconButton {
+    position: static;
+    top: auto;
+    right: auto;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    background: var(--vd-subtle, #f2f2f7);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+/* 6. Unified Apple iPadOS Popups on Tablet (Point #8) */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .modalDialog[open],
+  .pos-feedback[open] {
+    width: min(560px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: min(82dvh, 720px);
+    border-radius: 28px;
+    border: 0;
+    box-shadow:
+      0 28px 72px -20px rgb(17 17 17 / 32%),
+      0 0 0 0.5px rgb(17 17 17 / 7%);
+  }
+
+  .modalDialog.paymentDialog[open],
+  .modalDialog.shiftDetailModal[open] {
+    width: min(700px, calc(100vw - 32px));
+  }
+
+  .vdShell .topbarPopover {
+    max-width: min(400px, calc(100vw - 32px));
+    max-height: min(74dvh, 560px);
+    border-radius: 24px;
+  }
+}
+
+/* 7. Unified Scrollable Velodrome Tables Across ALL 7 Pages & ALL Viewports (Point #11) */
+/* Remove brittle 100dvh overflow:hidden trap on non-cashier pages */
+@media (min-width: 768px) {
+  .vdShell:not(.cashierShell),
+  .vdShell:not(.cashierShell) .workspace {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
+
+/* Guarantee flex/grid ancestors never block inner table horizontal scroll */
+.vdShell .workspace,
+.vdShell .pageContent,
+.ordersRevampLayout,
+.shiftCurrentPanel,
+.shiftHistoryPanel,
+.shiftDetailSection,
+.reportSection,
+.reportGrid,
+.reportSplitGrid,
+.inventoryPage,
+.inventoryHistory,
+.vdTable,
+.vdTableCard {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vdTable,
+.vdTableCard {
+  border: 0;
+  border-radius: var(--radius-card, 24px);
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  overflow: hidden;
+}
+
+/* Prevent nested double-card shadows when a table lives inside a white section card */
+:is(.reportSection, .shiftDetailSection, .settingsGroupCard, .panel) .vdTable,
+:is(.reportSection, .shiftDetailSection, .settingsGroupCard, .panel) .vdTableCard {
+  border-radius: 18px;
+  border: 1px solid rgb(17 17 17 / 6%);
+  box-shadow: none;
+}
+
+/* Unified horizontal + vertical scroll viewport for ALL tables */
+.vdShell .tableWrap[data-mobile-layout='scroll'],
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: auto;
+  max-height: min(68dvh, 640px);
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  border: 0;
+  border-radius: 0;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Defeat legacy @container (width < 640px) block-card shattering so EVERY table stays a clean scrollable table */
+.vdShell .tableWrap[data-mobile-layout='scroll'] table,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable {
+  display: table !important;
+  width: 100% !important;
+  min-width: max(100%, 620px);
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] thead,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable thead {
+  display: table-header-group !important;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] tbody,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody {
+  display: table-row-group !important;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] tr,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tr {
+  display: table-row !important;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] th,
+.vdShell .tableWrap[data-mobile-layout='scroll'] td,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable th,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable td {
+  display: table-cell !important;
+  vertical-align: middle;
+  border-left: 0;
+  border-right: 0;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] td::before,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable td::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Consistent Sticky Frosted Table Header & Clean Row Rhythm */
+.vdShell .tableWrap[data-mobile-layout='scroll'] thead th,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vd-subtle, #f5f5f7);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--vd-ink-2, #55585f);
+  white-space: nowrap;
+  border-top: 0;
+  border-bottom: 1px solid rgb(17 17 17 / 6%);
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] tbody td,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody td {
+  padding: 14px 16px;
+  font-size: 0.875rem;
+  color: var(--vd-ink, #111111);
+  background: var(--vd-surface, #ffffff);
+  border-bottom: 1px solid rgb(17 17 17 / 5%);
+  white-space: normal;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] tbody tr:last-child td,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] tbody tr:hover td,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody tr:hover td {
+  background: #fafafb;
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] th .thPill,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable th .thPill {
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--vd-ink-2, #55585f);
+}
+
+.vdShell .tableWrap[data-mobile-layout='scroll'] .v8-tabular,
+.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryNumeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 8. 7-Page Layout Cohesion & Polish (Points #1–#7) */
+.ordersRevampLayout {
+  display: grid;
+  gap: 16px;
+}
+
+.ordersControlBar {
+  flex-wrap: wrap;
+}
+
+.ordersStatusFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f2f2f7);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ordersStatusFilter::-webkit-scrollbar {
+  display: none;
+}
+
+.ordersStatusFilter button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-2, #55585f);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ordersStatusFilter button.selected {
+  background: var(--vd-surface, #ffffff);
+  color: var(--vd-ink, #111111);
+  font-weight: 600;
+  box-shadow: 0 2px 8px -2px rgb(17 17 17 / 14%);
+}
+
+.orderChannelCell {
+  display: grid;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+/* Unified White Velodrome Control Bar (Pesanan, Menu, Persediaan, Tim, Jejak) */
+.catalogControlBar,
+.inventoryToolbar {
+  border: 0;
+  border-radius: var(--radius-card, 24px);
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  padding: 14px 16px;
+  gap: 12px;
+}
+
+.catalogControlBar .toolbarSearchPill,
+.inventoryToolbar .toolbarSearchPill {
+  background: var(--vd-subtle, #f2f2f7);
+  box-shadow: none;
+  min-width: 248px;
+}
+
+.catalogControlBar .catalogCountPill {
+  background: var(--vd-subtle, #f2f2f7);
+  box-shadow: none;
+}
+
+/* Tim & akses avatar cell */
+.vdMemberCell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 180px;
+}
+
+.vdMemberAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--vd-ink, #111111);
+  color: var(--lime-300, #c5d94a);
+  font-size: 0.7812rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vdMemberCopy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.teamSectionHeading {
+  margin-top: 22px;
+  margin-bottom: 10px;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--vd-ink, #111111);
+}
+
+/* Settings iOS-clean grouped rhythm */
+.settingsFormContainer .formFooter {
+  position: sticky;
+  bottom: 16px;
+  z-index: 12;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 90%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 14px 36px -14px rgb(17 17 17 / 20%),
+    0 0 0 0.5px rgb(17 17 17 / 7%);
+}
+
+@media (max-width: 1199px) {
+  .settingsFormContainer .formFooter {
+    position: static;
+    background: var(--vd-surface, #ffffff);
+    box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  }
+}
+
+@media (max-width: 767px) {
+  .vdShell:not(.vdHome) .pageContent {
+    padding: 8px 16px calc(108px + env(safe-area-inset-bottom));
+  }
+
+  .shiftSpotlightHero {
+    border-radius: 24px;
+    padding: 18px;
+  }
+
+  .reportReconciliation {
+    padding: 16px;
+  }
+
+  .settingsGroupCard,
+  .settingsFullCard,
+  .reportSection,
+  .shiftDetailSection {
+    padding: 18px;
+    border-radius: 22px;
+  }
 }

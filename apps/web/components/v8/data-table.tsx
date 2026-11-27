@@ -114,7 +114,7 @@ export function V8DataTable<T = any>({
   loading = false,
   error,
   onRetry,
-  mobileLayout = 'cards',
+  mobileLayout = 'scroll',
   title,
   toolbar,
   selectedKey,

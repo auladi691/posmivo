@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import dynamic from 'next/dynamic';
 import { posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
 import {
@@ -45,10 +44,12 @@ import {
 import { useOptionalTheme } from '../lib/v8/theme';
 import { useOptionalI18n } from '../lib/v8/i18n';
 import {
+  FloatingLiquidDock,
   MobileMoreMenuSheet,
   TabletMorePopover,
   ThemeSwitcher,
   V8Button,
+  useDockScrollState,
   type AppMenuGroup,
 } from '../components/v8';
 import {
@@ -94,6 +95,9 @@ import { NavIcon } from './navigation-icon';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
 import { Cashier, Orders, Shifts } from './sales';
+import { Catalog } from './stock';
+import { Inventory } from './inventory';
+import { Audit, Reports, Settings, Team } from './settings';
 import {
   dashboardPeriodKey,
   dashboardPeriodStorage,
@@ -110,36 +114,10 @@ import {
 } from './components';
 import { V8EmptyBlock as Empty } from '../components/v8/data-table';
 
-const PageLoading = () => (
-  <p className="loadingState" role="status">
-    Menyiapkan halaman…
-  </p>
-);
-const Catalog = dynamic(() => import('./stock').then((mod) => mod.Catalog), {
-  loading: PageLoading,
-});
-const Inventory = dynamic(
-  () => import('./inventory').then((mod) => mod.Inventory),
-  { loading: PageLoading },
-);
-const Audit = dynamic(() => import('./settings').then((mod) => mod.Audit), {
-  loading: PageLoading,
-});
-const Reports = dynamic(() => import('./settings').then((mod) => mod.Reports), {
-  loading: PageLoading,
-});
-const Settings = dynamic(
-  () => import('./settings').then((mod) => mod.Settings),
-  { loading: PageLoading },
-);
-const Team = dynamic(() => import('./settings').then((mod) => mod.Team), {
-  loading: PageLoading,
-});
-
 const dataCache = new Map<string, { data: Row; updatedAt: number }>();
 const pendingRequests = new Map<string, Promise<Row>>();
 const lastPersistedAt = new Map<string, number>();
-const dataCacheTtl = 60_000;
+const dataCacheTtl = 180_000;
 const sessionCacheMaxAge = 30 * 60_000;
 const sessionCachePrefix = 'posmivo:data:v1:';
 let dataCacheGeneration = 0;
@@ -212,31 +190,41 @@ function prepareOperationalContext(context: Row) {
   return context;
 }
 
-function preloadTab(tab: string) {
-  if (tab === 'catalog') void import('./stock');
-  if (tab === 'inventory') void import('./inventory');
-  if (['reports', 'team', 'settings', 'audit'].includes(tab))
-    void import('./settings');
+function preloadTab(_tab: string) {
+  // All primary operational routes are bundled statically for zero-stall tab switches.
 }
 
 const prewarmedCatalogUrls = new Set<string>();
 
 function prewarmProductImages(products: unknown) {
   if (typeof Image === 'undefined' || !Array.isArray(products)) return;
-  let warmed = 0;
-  for (const product of products) {
-    if (warmed >= 24) break;
-    if (!product || product.active === false) continue;
-    const url = resolveProductImage(
-      typeof product.name === 'string' ? product.name : undefined,
-      typeof product.image_url === 'string' ? product.image_url : null,
-    );
-    warmed++;
-    if (prewarmedCatalogUrls.has(url)) continue;
-    prewarmedCatalogUrls.add(url);
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = url;
+  const run = () => {
+    let warmed = 0;
+    for (const product of products) {
+      if (warmed >= 12) break;
+      if (!product || product.active === false) continue;
+      const url = resolveProductImage(
+        typeof product.name === 'string' ? product.name : undefined,
+        typeof product.image_url === 'string' ? product.image_url : null,
+      );
+      warmed++;
+      if (prewarmedCatalogUrls.has(url)) continue;
+      prewarmedCatalogUrls.add(url);
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    }
+  };
+  if (typeof window === 'undefined') return;
+  const idle = (
+    window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }
+  ).requestIdleCallback;
+  if (typeof idle === 'function') {
+    idle(run, { timeout: 2000 });
+  } else {
+    window.setTimeout(run, 400);
   }
 }
 
@@ -534,13 +522,13 @@ function mobilePrimaryNav(
       ? ['cashier', 'orders', 'shifts']
       : role === 'waiter' || role === 'staff'
         ? ['orders', 'cashier']
-        : ['dashboard', 'orders', 'cashier', 'shifts', 'reports'];
+        : ['dashboard', 'orders', 'cashier', 'shifts'];
   const picked: Array<(typeof nav)[number]> = [];
   for (const id of priority) {
     const match = items.find((item) => item[0] === id);
     if (match) picked.push(match);
   }
-  const maxItems = role === 'cashier' || role === 'waiter' || role === 'staff' ? 3 : 5;
+  const maxItems = role === 'cashier' || role === 'waiter' || role === 'staff' ? 3 : 4;
   for (const item of items) {
     if (picked.length >= maxItems) break;
     if (!picked.some((existing) => existing[0] === item[0])) picked.push(item);
@@ -655,7 +643,7 @@ function NotificationCenter({
 } = {}) {
   const { goTo } = useApp();
   const { notify } = useFeedback();
-  const { data, error, reload } = useData('/notifications', 10_000);
+  const { data, error, reload } = useData('/notifications', 30_000);
   const popoverWrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -1077,17 +1065,7 @@ export default function Home() {
         setTab(nextTab);
         setError('');
       };
-      if (
-        typeof document !== 'undefined' &&
-        'startViewTransition' in document &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        // Quiet cross-fade between tabs; reduced-motion users and older
-        // browsers get the instant swap (view-transition CSS in v8-tokens.css).
-        document.startViewTransition(applyTab);
-      } else {
-        applyTab();
-      }
+      applyTab();
     },
     [me],
   );
@@ -1125,232 +1103,10 @@ export default function Home() {
       phoneMedia.removeEventListener('change', syncViewport);
     };
   }, []);
-  useEffect(() => {
-    const root = document.documentElement;
-    if (mobileMenu) {
-      root.removeAttribute('data-nav-compact');
-      root.removeAttribute('data-nav-scrolling');
-      return;
-    }
-
-    let lastY = Math.max(0, window.scrollY);
-    let anchorY = lastY;
-    let activeScroller: EventTarget | null = window;
-    let rafId = 0;
-    let pendingTarget: EventTarget | null = window;
-    let idleTimer = 0;
-    let scrollEndTimer = 0;
-    let pointerDown = false;
-    let pendingIdleExpand = false;
-
-    const clearTimers = () => {
-      if (idleTimer) {
-        window.clearTimeout(idleTimer);
-        idleTimer = 0;
-      }
-      if (scrollEndTimer) {
-        window.clearTimeout(scrollEndTimer);
-        scrollEndTimer = 0;
-      }
-    };
-
-    const scheduleIdleRestore = () => {
-      if (idleTimer) window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(() => {
-        idleTimer = 0;
-        if (pointerDown) {
-          pendingIdleExpand = true;
-          return;
-        }
-        pendingIdleExpand = false;
-        root.removeAttribute('data-nav-compact');
-        root.removeAttribute('data-nav-scrolling');
-      }, 1150);
-    };
-
-    const getScrollMetrics = (target: EventTarget | null) => {
-      if (
-        target instanceof HTMLElement &&
-        target !== document.documentElement &&
-        target !== document.body
-      ) {
-        if (
-          target.closest(
-            'dialog, [role="dialog"], .topbarPopover, .tableWrap, .mobileHomeQuickRail, .mobileBottomNav, .cartLines',
-          )
-        ) {
-          return null;
-        }
-        const maxScroll = Math.max(0, target.scrollHeight - target.clientHeight);
-        if (maxScroll < 140 || target.clientHeight < 220) {
-          return null;
-        }
-        return {
-          isWindow: false,
-          y: Math.min(maxScroll, Math.max(0, target.scrollTop)),
-          maxScroll,
-        };
-      }
-      const docEl = document.scrollingElement ?? document.documentElement;
-      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
-      return {
-        isWindow: true,
-        y: Math.min(maxScroll, Math.max(0, window.scrollY)),
-        maxScroll,
-      };
-    };
-
-    const syncScrollState = () => {
-      rafId = 0;
-      const target = pendingTarget;
-      const metrics = getScrollMetrics(target);
-      if (!metrics) return;
-
-      const { isWindow, y, maxScroll } = metrics;
-      const wasPageScrolled = root.hasAttribute('data-page-scrolled');
-      const nextPageScrolled = wasPageScrolled ? y > 6 : y > 18;
-      root.toggleAttribute('data-page-scrolled', nextPageScrolled);
-
-      if (isWindow) {
-        const isPhone = window.innerWidth < 768;
-        const heroThreshold = isPhone ? 104 : 172;
-        const wasHeroScrolled = root.hasAttribute('data-hero-scrolled');
-        const nextHeroScrolled = wasHeroScrolled
-          ? y > heroThreshold - 18
-          : y > heroThreshold;
-        root.toggleAttribute('data-hero-scrolled', nextHeroScrolled);
-      }
-
-      if (maxScroll < 140) {
-        clearTimers();
-        pendingIdleExpand = false;
-        root.removeAttribute('data-nav-compact');
-        root.removeAttribute('data-nav-scrolling');
-        lastY = y;
-        anchorY = y;
-        activeScroller = target;
-        return;
-      }
-
-      if (target !== activeScroller) {
-        activeScroller = target;
-        lastY = y;
-        anchorY = y;
-      }
-
-      const nearTop = y <= 36;
-      const nearBottom = y >= maxScroll - 56;
-      if (nearTop || nearBottom) {
-        clearTimers();
-        pendingIdleExpand = false;
-        root.removeAttribute('data-nav-compact');
-        root.removeAttribute('data-nav-scrolling');
-        anchorY = y;
-        lastY = y;
-        return;
-      }
-
-      const moved = Math.abs(y - lastY);
-      if (moved < 2) return;
-
-      pendingIdleExpand = false;
-      root.setAttribute('data-nav-scrolling', '');
-      if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
-      scrollEndTimer = window.setTimeout(() => {
-        scrollEndTimer = 0;
-        root.removeAttribute('data-nav-scrolling');
-      }, 180);
-
-      const directionChanged =
-        (y > lastY && lastY < anchorY) || (y < lastY && lastY > anchorY);
-      if (directionChanged) {
-        anchorY = lastY;
-      }
-
-      const deltaFromAnchor = y - anchorY;
-      if (deltaFromAnchor >= 22 && y > 88) {
-        root.setAttribute('data-nav-compact', '');
-        anchorY = y;
-        scheduleIdleRestore();
-      } else if (deltaFromAnchor <= -12) {
-        if (idleTimer) {
-          window.clearTimeout(idleTimer);
-          idleTimer = 0;
-        }
-        root.removeAttribute('data-nav-compact');
-        anchorY = y;
-      } else if (root.hasAttribute('data-nav-compact')) {
-        scheduleIdleRestore();
-      }
-      lastY = y;
-    };
-
-    const scheduleSync = (target: EventTarget | null) => {
-      pendingTarget = target;
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(syncScrollState);
-      }
-    };
-
-    const onWindowScroll = () => scheduleSync(window);
-    const onCaptureScroll = (event: Event) => {
-      const target = event.target;
-      if (target === document || target === document.documentElement || target === document.body) {
-        scheduleSync(window);
-        return;
-      }
-      if (target instanceof HTMLElement) {
-        scheduleSync(target);
-      }
-    };
-    const onPointerStart = () => {
-      pointerDown = true;
-    };
-    const onPointerEnd = () => {
-      pointerDown = false;
-      if (pendingIdleExpand) {
-        pendingIdleExpand = false;
-        if (idleTimer) window.clearTimeout(idleTimer);
-        idleTimer = window.setTimeout(() => {
-          idleTimer = 0;
-          root.removeAttribute('data-nav-compact');
-          root.removeAttribute('data-nav-scrolling');
-        }, 320);
-      }
-    };
-
-    root.removeAttribute('data-nav-compact');
-    root.removeAttribute('data-nav-scrolling');
-    syncScrollState();
-    window.addEventListener('scroll', onWindowScroll, { passive: true });
-    document.addEventListener('scroll', onCaptureScroll, {
-      passive: true,
-      capture: true,
-    });
-    window.addEventListener('resize', onWindowScroll, { passive: true });
-    window.addEventListener('pointerdown', onPointerStart, { passive: true });
-    window.addEventListener('pointerup', onPointerEnd, { passive: true });
-    window.addEventListener('pointercancel', onPointerEnd, { passive: true });
-    window.addEventListener('touchstart', onPointerStart, { passive: true });
-    window.addEventListener('touchend', onPointerEnd, { passive: true });
-    window.addEventListener('touchcancel', onPointerEnd, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      clearTimers();
-      window.removeEventListener('scroll', onWindowScroll);
-      document.removeEventListener('scroll', onCaptureScroll, true);
-      window.removeEventListener('resize', onWindowScroll);
-      window.removeEventListener('pointerdown', onPointerStart);
-      window.removeEventListener('pointerup', onPointerEnd);
-      window.removeEventListener('pointercancel', onPointerEnd);
-      window.removeEventListener('touchstart', onPointerStart);
-      window.removeEventListener('touchend', onPointerEnd);
-      window.removeEventListener('touchcancel', onPointerEnd);
-      root.removeAttribute('data-nav-compact');
-      root.removeAttribute('data-nav-scrolling');
-      root.removeAttribute('data-hero-scrolled');
-    };
-  }, [tab, mobileMenu]);
+  const { compact: dockCompact, expandNow: expandDock } = useDockScrollState(
+    mobileMenu,
+    tab,
+  );
   useEffect(() => {
     const root = document.documentElement;
     const editableFocused = () => {
@@ -1686,43 +1442,12 @@ export default function Home() {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [me?.user.sub, me?.user.outletId, canAccessCashier, visitedCashier]);
-  const preloadPlan = accessible
+  const accessibleTabsKey = accessible
     .map((item) => item[0])
     .filter((item) => item !== active?.[0])
-    .filter((item) =>
-      [
-        'cashier',
-        'orders',
-        'shifts',
-        'catalog',
-        'inventory',
-        'reports',
-        'team',
-        'settings',
-        'audit',
-      ].includes(item),
-    )
-    .filter(
-      (item, index, items) =>
-        items.findIndex((candidate) => {
-          if (['cashier', 'orders', 'shifts'].includes(item))
-            return ['cashier', 'orders', 'shifts'].includes(candidate);
-          if (['catalog', 'inventory'].includes(item))
-            return ['catalog', 'inventory'].includes(candidate);
-          return ['reports', 'team', 'settings', 'audit'].includes(candidate);
-        }) === index,
-    )
-    .slice(0, 3)
     .join('|');
   useEffect(() => {
     if (!me) return;
-    if (
-      me.user.permissions?.includes('sales.create') &&
-      me.user.features?.includes('sales')
-    ) {
-      warmPageData('cashier', me);
-    }
-    if (!preloadPlan) return;
     const connection = (
       navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
@@ -1730,16 +1455,44 @@ export default function Home() {
     ).connection;
     if (connection?.saveData || connection?.effectiveType === 'slow-2g') return;
 
-    const timers = preloadPlan.split('|').map((nextTab, index) =>
-      window.setTimeout(
-        () => {
-          if (document.visibilityState === 'visible') preloadTab(nextTab);
-        },
-        1800 + index * 2400,
-      ),
-    );
+    const tabs = accessibleTabsKey ? accessibleTabsKey.split('|') : [];
+    const timers: number[] = [];
+
+    // Staggered API data pre-warm for instant tab switches without blocking initial paint.
+    const batchA = tabs.filter((t) => ['cashier', 'orders', 'shifts'].includes(t));
+    const batchB = tabs.filter((t) => ['catalog', 'inventory'].includes(t));
+    const batchC = tabs.filter((t) => ['reports', 'team', 'settings'].includes(t));
+
+    if (batchA.length) {
+      timers.push(
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            batchA.forEach((t) => warmPageData(t, me));
+          }
+        }, 140),
+      );
+    }
+    if (batchB.length) {
+      timers.push(
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            batchB.forEach((t) => warmPageData(t, me));
+          }
+        }, 420),
+      );
+    }
+    if (batchC.length) {
+      timers.push(
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            batchC.forEach((t) => warmPageData(t, me));
+          }
+        }, 820),
+      );
+    }
+
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [Boolean(me), me?.user.sub, me?.user.outletId, preloadPlan]);
+  }, [Boolean(me), me?.user.sub, me?.user.outletId, accessibleTabsKey]);
   if (!me)
     return (
       <PinLogin
@@ -1988,10 +1741,7 @@ export default function Home() {
     .filter((group) => group.items.length > 0);
   const mobilePrimary = mobilePrimaryNav(accessible, me.user.role);
   const hasDashboardTab = accessible.some((item) => item[0] === 'dashboard');
-  const phoneDockItems =
-    hasDashboardTab ? mobilePrimary.slice(0, 5) : mobilePrimary.slice(0, 3);
-  const tabletDockItems = mobilePrimary.slice(0, 4);
-  const visibleDockPrimary = isPhoneViewport ? phoneDockItems : tabletDockItems;
+  const visibleDockPrimary = mobilePrimary.slice(0, 4);
   const mobileMoreActive =
     !!active && !visibleDockPrimary.some((item) => item[0] === active[0]);
   return (
@@ -2296,60 +2046,42 @@ export default function Home() {
             </div>
           )}
         </section>
-        <nav className="mobileBottomNav v8-glass-nav" aria-label="Navigasi utama">
-          {mobilePrimary.map((n, index) => {
+        <FloatingLiquidDock
+          compact={dockCompact}
+          onExpand={expandDock}
+          items={visibleDockPrimary.map((n) => {
             const isCurrent = active?.[0] === n[0];
             const isCenterCashier = hasDashboardTab && n[0] === 'cashier';
-            const isPhoneOnlyFifth = hasDashboardTab && index === 4;
-            const isTabletFourthWithoutHome = !hasDashboardTab && index === 3;
             const label = compactLabelFor(
               n[0],
               navCompactLabels[n[0]] ?? n[1],
             );
-            return (
-              <button
-                key={n[0]}
-                type="button"
-                className={`bottomNavItem ${isPhoneOnlyFifth ? 'bottomNavPhoneOnly ' : ''}${isTabletFourthWithoutHome ? 'bottomNavTabletOnly ' : ''}${isCenterCashier ? 'bottomNavCenterCta ' : ''}${isCurrent ? 'active' : ''}`}
-                aria-current={isCurrent ? 'page' : undefined}
-                onPointerDown={() => {
-                  preloadTab(n[0]);
-                  warmPageData(n[0], me);
-                }}
-                onClick={() => {
-                  document.documentElement.removeAttribute('data-nav-compact');
-                  navigateTo(n[0]);
-                  setMobileMenu(false);
-                }}
-              >
-                <span className="bottomNavIcon">
-                  <NavIcon name={n[0]} />
-                </span>
-                <span className="bottomNavLabel">{label}</span>
-              </button>
-            );
+            return {
+              id: n[0],
+              label,
+              icon: <NavIcon name={n[0]} />,
+              active: isCurrent,
+              isCenterCta: isCenterCashier,
+              onPrefetch: () => {
+                preloadTab(n[0]);
+                warmPageData(n[0], me);
+              },
+              onSelect: () => {
+                navigateTo(n[0]);
+                setMobileMenu(false);
+              },
+            };
           })}
-          <button
-            ref={moreTriggerRef}
-            type="button"
-            className={`bottomNavItem ${hasDashboardTab ? 'bottomNavTabletOnly ' : ''}${mobileMoreActive ? 'active' : mobileMenu ? 'isMenuOpen' : ''}`}
-            aria-label={tx('shell.navMore', 'Lainnya')}
-            aria-controls="drawer-navigation"
-            aria-haspopup="dialog"
-            aria-expanded={mobileMenu}
-            onClick={() => {
-              document.documentElement.removeAttribute('data-nav-compact');
-              setMobileMenu((prev) => !prev);
-            }}
-          >
-            <span className="bottomNavIcon">
-              <NavIcon name="more" />
-            </span>
-            <span className="bottomNavLabel">
-              {tx('shell.navMore', 'Lainnya')}
-            </span>
-          </button>
-        </nav>
+          moreAction={{
+            active: mobileMoreActive,
+            menuOpen: mobileMenu,
+            isTabletOnly: false,
+            label: tx('shell.navMore', 'Lainnya'),
+            icon: <NavIcon name="more" />,
+            triggerRef: moreTriggerRef,
+            onToggle: () => setMobileMenu((prev) => !prev),
+          }}
+        />
       </main>
       <MobileBottomSheet
         open={outletPickerOpen}

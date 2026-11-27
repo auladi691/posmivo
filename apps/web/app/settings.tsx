@@ -162,7 +162,6 @@ const currencyValue = (value: unknown) => {
 };
 
 export function Reports() {
-  const { notificationsControl } = useApp();
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -228,14 +227,8 @@ export function Reports() {
           <MobileTopAppBar
             variant="main"
             title={tx('shell.navReports', 'Laporan')}
-            subtitle={
-              applied.method
-                ? `${formatPeriodLabel()} · ${reportMethodLabels[applied.method] ?? applied.method}`
-                : formatPeriodLabel()
-            }
             trailing={
               <>
-                {notificationsControl}
                 <MobileTopAppBarAction
                   icon={
                     <SlidersHorizontal
@@ -254,7 +247,7 @@ export function Reports() {
                   }}
                 />
                 <ActionMenu
-                  label="Unduh data"
+                  label="Ekspor & cetak"
                   iconOnly
                   icon={
                     <Download
@@ -271,25 +264,34 @@ export function Reports() {
                   <a role="menuitem" href={`/api/reports?${query}&format=xlsx`}>
                     Unduh Excel
                   </a>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => window.print()}
+                  >
+                    Cetak / Simpan PDF
+                  </button>
                 </ActionMenu>
-                <MobileTopAppBarAction
-                  icon={
-                    <Printer size={18} strokeWidth={2.1} aria-hidden="true" />
-                  }
-                  label="Cetak atau simpan PDF laporan"
-                  onClick={() => window.print()}
-                />
               </>
             }
             secondaryContent={
               data ? (
-                <SegmentedTabs
-                  variant="outline"
-                  ariaLabel="Bagian laporan"
-                  value={view}
-                  onChange={setView}
-                  options={reportTabOptions}
-                />
+                <div className="mtaSecondaryStack">
+                  <div className="mtaReportPeriodRow">
+                    <span className="mtaPeriodPill">
+                      {applied.method
+                        ? `${formatPeriodLabel()} · ${reportMethodLabels[applied.method] ?? applied.method}`
+                        : formatPeriodLabel()}
+                    </span>
+                  </div>
+                  <SegmentedTabs
+                    variant="outline"
+                    ariaLabel="Bagian laporan"
+                    value={view}
+                    onChange={setView}
+                    options={reportTabOptions}
+                  />
+                </div>
               ) : undefined
             }
           />
@@ -541,6 +543,7 @@ export function Reports() {
               </div>
               <Table
                 rows={data.products}
+                pageSize={25}
                 empty="Belum ada menu terjual"
                 columns={[
                   {
@@ -669,6 +672,7 @@ export function Reports() {
               </div>
               <Table
                 rows={data.rows}
+                pageSize={25}
                 columns={[
                   {
                     label: 'Nomor',
@@ -785,7 +789,7 @@ export function Reports() {
 export function Team() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/team');
-  const { me, refresh, changed, can, notificationsControl } = useApp();
+  const { me, refresh, changed, can } = useApp();
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -868,10 +872,28 @@ export function Team() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navTeam', 'Tim & akses')}
-              subtitle={`${users.length} anggota`}
               trailing={
                 <>
-                  {notificationsControl}
+                  <MobileTopAppBarAction
+                    icon={
+                      <SlidersHorizontal
+                        size={18}
+                        strokeWidth={2.1}
+                        aria-hidden="true"
+                      />
+                    }
+                    label="Filter peran & urutan tim"
+                    badgeCount={
+                      (roleFilter !== 'all' ? 1 : 0) +
+                      (sortBy !== 'default' ? 1 : 0)
+                    }
+                    active={roleFilter !== 'all' || sortBy !== 'default'}
+                    onClick={() => {
+                      setDraftRole(roleFilter);
+                      setDraftSortBy(sortBy);
+                      setFilterSheetOpen(true);
+                    }}
+                  />
                   {can('users.manage') && (
                     <MobileTopAppBarPill
                       icon={
@@ -897,26 +919,6 @@ export function Team() {
                         : 'Cari nama atau email tim…'}
                     </span>
                   </button>
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={18}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter peran & urutan tim"
-                    badgeCount={
-                      (roleFilter !== 'all' ? 1 : 0) +
-                      (sortBy !== 'default' ? 1 : 0)
-                    }
-                    active={roleFilter !== 'all' || sortBy !== 'default'}
-                    onClick={() => {
-                      setDraftRole(roleFilter);
-                      setDraftSortBy(sortBy);
-                      setFilterSheetOpen(true);
-                    }}
-                  />
                 </div>
               }
             />
@@ -969,9 +971,6 @@ export function Team() {
         </>
       ) : (
         <>
-          <div className="pageToolbarRow">
-            <div className="headingActions">{createButton}</div>
-          </div>
           <section className="v8KpiGrid" aria-label="Ringkasan anggota tim">
             <KpiSummaryCard
               label="Total anggota"
@@ -1032,6 +1031,7 @@ export function Team() {
                   Reset
                 </button>
               )}
+              {createButton}
             </div>
           </div>
         </>
@@ -1142,10 +1142,15 @@ export function Team() {
           {
             label: 'Nama',
             render: (u) => (
-              <>
-                <strong>{u.display_name}</strong>
-                <small className="cellSub">{u.email}</small>
-              </>
+              <div className="vdMemberCell">
+                <span className="vdMemberAvatar" aria-hidden="true">
+                  {userInitials(String(u.display_name ?? ''))}
+                </span>
+                <span className="vdMemberCopy">
+                  <strong>{u.display_name}</strong>
+                  <small className="cellSub">{u.email}</small>
+                </span>
+              </div>
             ),
           },
           {
@@ -2881,10 +2886,6 @@ export function Settings() {
     refresh,
     changed,
     can,
-    online,
-    offlineQueue,
-    openConnectionInfo,
-    notificationsControl,
   } = useApp();
   const theme = useOptionalTheme();
   const i18n = useOptionalI18n();
@@ -2989,16 +2990,6 @@ export function Settings() {
     ['fitur', 'Fitur operasional'],
     ['outlet', 'Outlet & perangkat'],
   ];
-  const settingsTabShortLabels: Record<
-    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
-    string
-  > = {
-    identitas: 'Profil & identitas kedai',
-    struk: 'Template struk & printer',
-    pembayaran: 'Pembayaran, pajak & diskon',
-    fitur: 'Fitur operasional aktif',
-    outlet: 'Daftar outlet & perangkat',
-  };
   return (
     <>
       {isPhone && (
@@ -3006,35 +2997,14 @@ export function Settings() {
           <MobileTopAppBar
             variant="main"
             title={tx('shell.navSettings', 'Pengaturan')}
-            subtitle={settingsTabShortLabels[settingsTab]}
             trailing={
-              <>
-                <MobileTopAppBarAction
-                  icon={
-                    online ? (
-                      <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
-                    ) : (
-                      <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
-                    )
-                  }
-                  label={
-                    online
-                      ? 'Koneksi dan status perangkat'
-                      : 'Sedang offline'
-                  }
-                  badgeCount={offlineQueue.total}
-                  statusDot={online ? 'online' : 'offline'}
-                  onClick={openConnectionInfo}
+              data && settingsTab !== 'fitur' && settingsTab !== 'outlet' ? (
+                <MobileTopAppBarPill
+                  label="Simpan"
+                  type="submit"
+                  form="settings-main-form"
                 />
-                {notificationsControl}
-                {data && settingsTab !== 'fitur' && settingsTab !== 'outlet' && (
-                  <MobileTopAppBarPill
-                    label="Simpan"
-                    type="submit"
-                    form="settings-main-form"
-                  />
-                )}
-              </>
+              ) : null
             }
             secondaryContent={
               data ? (
@@ -4063,8 +4033,7 @@ export function Settings() {
   );
 }
 export function Audit() {
-  const { notificationsControl } = useApp();
-  const { data, error } = useData('/audit', 15000);
+  const { data, error } = useData('/audit', 30_000);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -4122,22 +4091,14 @@ export function Audit() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navAudit', 'Jejak aktivitas')}
-              subtitle={`${visibleEvents.length} aktivitas tercatat`}
-              trailing={notificationsControl}
-              secondaryContent={
-                <div className="mtaSecondaryToolRow">
-                  <button
-                    type="button"
-                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
+              trailing={
+                <>
+                  <MobileTopAppBarAction
+                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
+                    label="Cari jejak aktivitas"
+                    active={Boolean(search.trim())}
                     onClick={() => setSearchSheetOpen(true)}
-                  >
-                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                    <span>
-                      {search.trim()
-                        ? `Cari: ${search.trim()}`
-                        : 'Cari petugas, tindakan, atau objek…'}
-                    </span>
-                  </button>
+                  />
                   <MobileTopAppBarAction
                     icon={
                       <SlidersHorizontal
@@ -4158,7 +4119,7 @@ export function Audit() {
                       setFilterSheetOpen(true);
                     }}
                   />
-                </div>
+                </>
               }
             />
           </MobileTopBarPortal>

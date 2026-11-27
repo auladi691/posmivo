@@ -111,20 +111,20 @@ export function V8Dialog({
         initial="initial"
         animate="animate"
         transition={resolveTransition(v8Transitions.dialog, reducedMotion)}
-        className="flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] flex-col overflow-hidden rounded-[var(--tds-radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-03)]"
+        className="flex max-h-[min(84dvh,var(--visual-viewport-height,84dvh))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-surface,#ffffff)] shadow-[0_28px_72px_-20px_rgb(17_17_17/34%),0_0_0_0.5px_rgb(17_17_17/7%)]"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] px-[var(--v8-dialog-pad)] py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-black/6 px-6 pt-5 pb-4">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="v8-type-section-title text-[var(--color-text-primary)]"
+              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)]"
             >
               {title}
             </h2>
             {description && (
               <p
                 id={descId}
-                className="mt-1 text-sm text-[var(--color-text-secondary)]"
+                className="mt-1 text-sm text-[var(--vd-ink-2,#55585f)]"
               >
                 {description}
               </p>
@@ -135,14 +135,14 @@ export function V8Dialog({
             aria-label="Tutup dialog"
             disabled={locked}
             onClick={onClose}
-            className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="v8-ghost-control inline-flex size-10 min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] transition-colors hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
         <div
-          className="v8-dialog-body v8-scroll-y flex-1 px-[var(--v8-dialog-pad)] py-4"
+          className="v8-dialog-body v8-scroll-y flex-1 px-6 py-4"
           onFocusCapture={(e) => {
             if (
               footer &&
@@ -157,7 +157,7 @@ export function V8Dialog({
         </div>
 
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] px-[var(--v8-dialog-pad)] py-3.5">
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-6 py-3.5">
             {footer}
           </footer>
         )}
@@ -336,12 +336,12 @@ export function V8BottomSheet({
         animate="animate"
         transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
-        className="mx-auto flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-01)]"
+        className="mx-auto flex max-h-[min(90dvh,var(--visual-viewport-height,90dvh))] w-full max-w-[680px] flex-col overflow-hidden rounded-t-[30px] border-0 bg-[var(--vd-surface,#ffffff)] shadow-[0_-18px_50px_-14px_rgb(17_17_17/24%)]"
       >
         <div
           className={cn(
-            'cursor-grab touch-pan-x border-b border-[var(--color-border-subtle)] px-[var(--v8-dialog-pad)] pt-2.5 pb-3 transition-shadow',
-            scrolled && 'shadow-[var(--tds-elevation-01)]',
+            'cursor-grab touch-pan-x border-b border-black/6 px-5 pt-2.5 pb-3.5 transition-shadow',
+            scrolled && 'shadow-[0_6px_18px_-12px_rgb(17_17_17/18%)]',
           )}
           onPointerDown={(e) => {
             if (locked || (e.target as HTMLElement).closest('button')) return;
@@ -364,7 +364,7 @@ export function V8BottomSheet({
           }}
         >
           <div
-            className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--tds-n300)]"
+            className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-black/15"
             aria-hidden="true"
           />
           <div className="flex items-start justify-between gap-3">
@@ -372,28 +372,28 @@ export function V8BottomSheet({
               <h2
                 id={titleId}
                 className={cn(
-                  'font-bold text-[var(--color-text-primary)] transition-[font-size] duration-150',
+                  'font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)] transition-[font-size] duration-150',
                   scrolled
                     ? 'truncate text-base leading-6'
-                    : 'text-lg leading-6',
+                    : 'text-[1.0625rem] leading-6',
                 )}
               >
                 {title}
               </h2>
               {subtitle && !scrolled && (
-                <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                <p className="mt-0.5 text-xs text-[var(--vd-ink-2,#55585f)]">
                   {subtitle}
                 </p>
               )}
             </div>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1.5">
               {action}
               <button
                 type="button"
                 aria-label="Tutup panel"
                 disabled={locked}
                 onClick={onClose}
-                className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--tds-icon-he)] hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                className="v8-ghost-control inline-flex size-10 min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -402,7 +402,7 @@ export function V8BottomSheet({
         </div>
 
         <div
-          className="v8-sheet-body v8-scroll-y flex-1 px-[var(--v8-dialog-pad)] py-4"
+          className="v8-sheet-body v8-scroll-y flex-1 px-5 py-4"
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}
           onFocusCapture={(e) => {
             if (
@@ -418,7 +418,7 @@ export function V8BottomSheet({
         </div>
 
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] px-[var(--v8-dialog-pad)] pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
             {footer}
           </footer>
         )}
@@ -524,20 +524,20 @@ export function V8SideSheet({
         animate="animate"
         transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
         className={cn(
-          'flex h-dvh flex-col border-l border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] shadow-[var(--tds-elevation-03)]',
+          'm-3 flex h-[calc(100dvh-24px)] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-surface,#ffffff)] shadow-[0_28px_72px_-20px_rgb(17_17_17/34%),0_0_0_0.5px_rgb(17_17_17/7%)]',
           widthClass,
         )}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-black/6 px-6 py-4">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="v8-type-section-title text-[var(--color-text-primary)]"
+              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)]"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+              <p className="mt-0.5 text-xs text-[var(--vd-ink-2,#55585f)]">
                 {subtitle}
               </p>
             )}
@@ -547,14 +547,14 @@ export function V8SideSheet({
             aria-label="Tutup panel samping"
             disabled={locked}
             onClick={onClose}
-            className="v8-ghost-control inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--tds-icon-he)] hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            className="v8-ghost-control inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
-        <div className="v8-scroll-y flex-1 px-5 py-4">{children}</div>
+        <div className="v8-scroll-y flex-1 px-6 py-4">{children}</div>
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] px-5 py-3.5">
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-6 py-3.5">
             {footer}
           </footer>
         )}
@@ -618,7 +618,7 @@ export function V8Popover({
           animate="animate"
           transition={resolveTransition(v8Transitions.popover, reducedMotion)}
           className={cn(
-            'absolute top-[calc(100%+6px)] z-[var(--z-popover)] w-72 max-w-[calc(100dvw-24px)] rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-3.5 shadow-[var(--tds-elevation-02)]',
+            'absolute top-[calc(100%+8px)] z-[var(--z-popover)] w-72 max-w-[calc(100dvw-24px)] rounded-[22px] border-0 bg-[var(--vd-surface,#ffffff)] p-4 shadow-[0_24px_56px_-18px_rgb(17_17_17/28%),0_0_0_0.5px_rgb(17_17_17/7%)]',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >

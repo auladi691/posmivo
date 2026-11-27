@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import { useOverlayBack } from '../lib/overlay-back';
 import { keepDialogFocus } from './dialog-focus';
 
@@ -177,29 +178,31 @@ export function MobileTopAppBar({
   children?: ReactNode;
 }) {
   const Heading = headingTag;
+  const showSubtitle =
+    Boolean(subtitle) && (variant === 'detail' || variant === 'transaction' || variant === 'focused');
   return (
     <header
-      className={`mtaHost is-${variant}${sticky ? ' isSticky' : ''}${className ? ` ${className}` : ''}`}
+      className={`mtaHost is-${variant}${sticky ? ' isSticky' : ''}${secondaryContent ? ' hasSecondary' : ''}${className ? ` ${className}` : ''}`}
       data-variant={variant}
     >
       <div className="mtaSurface">
         <div className="mtaBarRow">
           <div className="mtaStart">
             {leading}
-            {(title || subtitle) && (
+            {(title || showSubtitle) && (
               <div className="mtaTitleGroup">
                 {title && <Heading className="mtaTitle">{title}</Heading>}
-                {subtitle && <p className="mtaSubtitle">{subtitle}</p>}
+                {showSubtitle && <p className="mtaSubtitle">{subtitle}</p>}
               </div>
             )}
           </div>
           {trailing && <div className="mtaTrailing">{trailing}</div>}
         </div>
         {children}
-        {secondaryContent && (
-          <div className="mtaSecondary">{secondaryContent}</div>
-        )}
       </div>
+      {secondaryContent && (
+        <div className="mtaBelowBar">{secondaryContent}</div>
+      )}
     </header>
   );
 }
@@ -343,6 +346,7 @@ export function MobileBottomSheet({
   const dragStartY = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
   const titleId = useId();
+  const reducedMotion = useReducedMotion();
 
   useOverlayBack(open, onClose, locked);
 
@@ -372,7 +376,7 @@ export function MobileBottomSheet({
   return (
     <dialog
       ref={ref}
-      className={`mbsDialog${className ? ` ${className}` : ''}`}
+      className={`mbsDialog vdIosSheetDialog${className ? ` ${className}` : ''}`}
       aria-labelledby={titleId}
       onKeyDown={keepDialogFocus}
       onClick={(e) => {
@@ -391,22 +395,21 @@ export function MobileBottomSheet({
       }}
     >
       <div className="mbsBackdropTap">
-        <div
+        <motion.div
           className="mbsOuterStack"
-          style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+          initial={reducedMotion ? false : { y: 40, opacity: 0.92 }}
+          animate={{ y: dragY > 0 ? dragY : 0, opacity: 1 }}
+          transition={
+            dragY > 0
+              ? { duration: 0 }
+              : reducedMotion
+                ? { duration: 0.01 }
+                : { type: 'spring', stiffness: 400, damping: 36, mass: 0.8 }
+          }
         >
-          <button
-            type="button"
-            className="mbsExternalClose"
-            aria-label={`Tutup ${title}`}
-            disabled={locked}
-            onClick={onClose}
-          >
-            <X size={20} strokeWidth={2.2} aria-hidden="true" />
-          </button>
-          <section ref={sheetRef} className="mbsSheet" data-tone={headerTone} tabIndex={-1}>
+          <section ref={sheetRef} className="mbsSheet vdIosSheet" data-tone={headerTone} tabIndex={-1}>
             <div
-              className={`mbsSheetHeader${headerTone === 'blue' ? ' isBlueBanner' : ''}`}
+              className="mbsSheetHeader"
               onPointerDown={(e) => {
                 if (
                   !canSwipe ||
@@ -441,7 +444,7 @@ export function MobileBottomSheet({
                   {headerAction}
                   <button
                     type="button"
-                    className="mbsHeaderFallbackClose"
+                    className="mbsHeaderFallbackClose vdIosSheetClose"
                     aria-label={`Tutup ${title}`}
                     disabled={locked}
                     onClick={onClose}
@@ -454,7 +457,7 @@ export function MobileBottomSheet({
             <div className="mbsBody">{children}</div>
             {footer && <div className="mbsFooter">{footer}</div>}
           </section>
-        </div>
+        </motion.div>
       </div>
     </dialog>
   );

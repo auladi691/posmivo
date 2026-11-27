@@ -179,15 +179,16 @@ export function MobileMoreMenuSheet({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="v8MoreMenuDialog fixed inset-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-[var(--color-text-primary)]"
+      className="v8MoreMenuDialog fixed inset-x-0 bottom-0 top-auto m-0 flex max-h-dvh w-full max-w-none flex-col justify-end overflow-hidden border-0 bg-transparent p-0 text-[var(--color-text-primary)]"
     >
       <motion.div
         variants={v8Variants.sheet}
         initial="initial"
         animate="animate"
         transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
-        className="flex h-full w-full flex-col bg-[var(--color-background-page)]"
+        className="moreMenuSheetSurface flex max-h-[min(90dvh,var(--visual-viewport-height,90dvh))] w-full flex-col overflow-hidden rounded-t-[30px] bg-[var(--vd-canvas,#f2f2f7)]"
       >
+        <div className="moreMenuSheetGrabber" aria-hidden="true" />
         <MoreMenuHeader
           title={tx('shell.allMenus', 'Semua menu')}
           titleId={titleId}
@@ -198,7 +199,7 @@ export function MobileMoreMenuSheet({
         <div
           data-more-sheet-body
           tabIndex={-1}
-          className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 px-4 py-3.5 pb-[calc(24px+env(safe-area-inset-bottom))] focus:outline-none"
+          className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-4 px-4 pt-2 pb-[calc(24px+env(safe-area-inset-bottom))] focus:outline-none"
         >
           {outlets.length > 0 && (
             <section aria-label={tx('shell.activeOutlet', 'Outlet aktif')}>
@@ -247,10 +248,10 @@ export function MobileMoreMenuSheet({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[22px] p-2.5 text-center text-[12.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] p-2.5 text-center text-[12.5px] shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                       item.active
-                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(17_17_17/50%)]'
-                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] shadow-[var(--shadow-card)] active:scale-[0.97]',
+                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white'
+                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] active:scale-[0.97]',
                     )}
                   >
                     {item.active && (
@@ -282,7 +283,7 @@ export function MobileMoreMenuSheet({
           ))}
 
           <section
-            className="mt-1 flex flex-col gap-3 rounded-[24px] bg-[var(--vd-surface,#ffffff)] p-3.5 shadow-[var(--shadow-card)]"
+            className="mt-1 flex flex-col gap-3 rounded-[22px] bg-[var(--vd-surface,#ffffff)] p-3 shadow-none"
           >
             {APPEARANCE_CUSTOMIZATION_ENABLED && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -373,9 +374,12 @@ export function TabletMorePopover({
       const panelWidth = Math.min(436, vw - 32);
       if (anchorEl && anchorEl.isConnected) {
         const rect = anchorEl.getBoundingClientRect();
-        const dockEl = anchorEl.closest('.mobileBottomNav') ?? anchorEl;
+        const dockEl =
+          anchorEl.closest('.vdAppleDockGroup') ??
+          anchorEl.closest('.mobileBottomNav') ??
+          anchorEl;
         const dockRect = dockEl.getBoundingClientRect();
-        const bottom = Math.max(82, vh - dockRect.top + 12);
+        const bottom = Math.max(84, vh - dockRect.top + 14);
         const preferredRight = vw - rect.right;
         const right = Math.max(
           16,
@@ -393,7 +397,11 @@ export function TabletMorePopover({
     };
 
     updatePosition();
-    const dockEl = anchorEl?.closest('.mobileBottomNav') ?? anchorEl ?? null;
+    const dockEl =
+      anchorEl?.closest('.vdAppleDockGroup') ??
+      anchorEl?.closest('.mobileBottomNav') ??
+      anchorEl ??
+      null;
     let ro: ResizeObserver | null = null;
     if (dockEl && typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(updatePosition);
@@ -474,8 +482,8 @@ export function TabletMorePopover({
 
   return (
     <div
-      className="fixed inset-0 z-[70]"
-      style={{ backgroundColor: 'var(--color-overlay)' }}
+      className="fixed inset-0 z-[70] backdrop-blur-[4px]"
+      style={{ backgroundColor: 'rgb(17 17 17 / 32%)' }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -496,7 +504,7 @@ export function TabletMorePopover({
           right: `${pos.right}px`,
           maxHeight: `${pos.maxHeight}px`,
         }}
-        className="fixed flex w-[min(436px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--color-background-page)] shadow-[var(--shadow-float)] focus:outline-none"
+        className="tabletMorePopoverSurface fixed flex w-[min(436px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-canvas,#f2f2f7)] shadow-[0_28px_72px_-20px_rgb(17_17_17/34%),0_0_0_0.5px_rgb(17_17_17/8%)] focus:outline-none"
       >
         <MoreMenuHeader
           title={tx('shell.allNavMenus', 'Semua menu navigasi')}
@@ -508,7 +516,7 @@ export function TabletMorePopover({
 
         <div className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 p-3.5">
           {outlets.length > 1 && (
-            <div className="rounded-[20px] bg-[var(--vd-surface,#ffffff)] p-3.5 shadow-[var(--shadow-card)]">
+            <div className="rounded-[20px] bg-[var(--vd-surface,#ffffff)] p-3.5 shadow-none">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
                 <Store className="size-3.5" aria-hidden="true" />
                 <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
@@ -539,10 +547,10 @@ export function TabletMorePopover({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[20px] p-2.5 text-center text-[12.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] p-2.5 text-center text-[12.5px] shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                       item.active
-                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(17_17_17/50%)]'
-                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] shadow-[var(--shadow-card)] hover:bg-[var(--vd-subtle,#f5f5f7)]',
+                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white'
+                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-subtle,#f5f5f7)]',
                     )}
                   >
                     {item.active && (
@@ -574,7 +582,7 @@ export function TabletMorePopover({
           ))}
         </div>
 
-        <footer className="flex items-center justify-end gap-2.5 bg-[var(--vd-surface,#ffffff)] px-3.5 py-3 shadow-[0_-4px_18px_rgb(11_12_13/4%)]">
+        <footer className="flex items-center justify-end gap-2.5 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-3.5 py-3 shadow-none">
           {APPEARANCE_CUSTOMIZATION_ENABLED && <ThemeSwitcher className="mr-auto" compact />}
           <button
             type="button"

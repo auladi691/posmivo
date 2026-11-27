@@ -186,7 +186,7 @@ export function Catalog() {
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { confirm } = useFeedback();
   const { data, error } = useData('/catalog');
-  const { can, has, changed, notificationsControl } = useApp();
+  const { can, has, changed } = useApp();
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
@@ -288,14 +288,14 @@ export function Catalog() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navCatalog', 'Menu & resep')}
-              subtitle={
-                products.length === allProducts.length
-                  ? `${allProducts.length} menu`
-                  : `${products.length} dari ${allProducts.length} menu`
-              }
               trailing={
                 <>
-                  {notificationsControl}
+                  <MobileTopAppBarAction
+                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
+                    label="Cari menu"
+                    active={Boolean(search.trim())}
+                    onClick={() => setSearchSheetOpen(true)}
+                  />
                   {can('catalog.manage') && (
                     <MobileTopAppBarPill
                       icon={
@@ -450,35 +450,6 @@ export function Catalog() {
         </>
       ) : (
         <>
-          {can('catalog.manage') && (
-            <div className="pageToolbarRow">
-              <div className="headingActions">
-                <DataTransfer
-                  kind="menu"
-                  canImport={can('catalog.manage')}
-                  onDone={changed}
-                  leadingItems={
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => setModal('category')}
-                    >
-                      Kelola kategori ({data?.categories.length ?? 0})
-                    </button>
-                  }
-                />
-                <V8Button
-                  type="submit"
-                  onClick={() => {
-                    setSelected(null);
-                    setModal('product');
-                  }}
-                >
-                  Tambah menu
-                </V8Button>
-              </div>
-            </div>
-          )}
           <section className="v8KpiGrid" aria-label="Ringkasan status menu">
             <KpiSummaryCard
               label="Total menu"
@@ -576,6 +547,33 @@ export function Catalog() {
                 >
                   Reset
                 </button>
+              )}
+              {can('catalog.manage') && (
+                <>
+                  <DataTransfer
+                    kind="menu"
+                    canImport={can('catalog.manage')}
+                    onDone={changed}
+                    leadingItems={
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => setModal('category')}
+                      >
+                        Kelola kategori ({data?.categories.length ?? 0})
+                      </button>
+                    }
+                  />
+                  <V8Button
+                    type="submit"
+                    onClick={() => {
+                      setSelected(null);
+                      setModal('product');
+                    }}
+                  >
+                    Tambah menu
+                  </V8Button>
+                </>
               )}
             </div>
           </div>
@@ -718,6 +716,7 @@ export function Catalog() {
       ) : (
         <Table
         rows={products}
+        pageSize={25}
         illustration={isFiltered ? 'search' : 'welcome'}
         loading={!data && !error}
         empty={isFiltered ? 'Menu tidak ditemukan' : 'Belum ada menu'}

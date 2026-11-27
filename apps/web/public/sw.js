@@ -1,5 +1,5 @@
 const STATIC_CACHE = 'posmivo-static-v1';
-const IMAGE_CACHE = 'posmivo-images-v1';
+const IMAGE_CACHE = 'posmivo-images-v2';
 const MANAGED_CACHES = new Set([STATIC_CACHE, IMAGE_CACHE]);
 
 self.addEventListener('install', () => self.skipWaiting());

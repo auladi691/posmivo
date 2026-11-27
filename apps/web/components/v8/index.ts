@@ -6,6 +6,12 @@ export {
   type AppMenuOutlet,
 } from './app-menus';
 export {
+  FloatingLiquidDock,
+  useDockScrollState,
+  type FloatingDockItem,
+  type FloatingDockMoreAction,
+} from './floating-dock';
+export {
   FilterChip,
   StatusBadge,
   V8Badge,

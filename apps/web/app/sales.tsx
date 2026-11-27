@@ -9,9 +9,12 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   Banknote,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
+  Flame,
   LayoutGrid,
   Menu,
   Minus,
@@ -77,6 +80,7 @@ import { ActionMenu } from './action-menu';
 import {
   badge,
   CurrencyField,
+  ExpandableSearch,
   Field,
   Modal,
 } from './components';
@@ -3089,8 +3093,8 @@ export function Orders() {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { notify, confirm } = useFeedback();
-  const { data, error } = useData('/sales', 10000);
-  const { can, has, changed, me, notificationsControl } = useApp();
+  const { data, error } = useData('/sales', 30_000);
+  const { can, has, changed, me } = useApp();
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
@@ -3110,7 +3114,7 @@ export function Orders() {
     ),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [searchSheetOpen, setSearchSheetOpen] = useState(false),
-    [viewMode, setViewMode] = useState<'cards' | 'table'>('cards'),
+    [viewMode, setViewMode] = useState<'cards' | 'table'>('table'),
     [draftFilter, setDraftFilter] = useState(filter),
     [draftDateRange, setDraftDateRange] = useState(dateRange),
     [draftSortBy, setDraftSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>(
@@ -3118,7 +3122,6 @@ export function Orders() {
     ),
     [updating, setUpdating] = useState('');
   const trackStripRef = useRef<HTMLDivElement>(null);
-  const orderSearchRef = useRef<HTMLInputElement>(null);
   const trackSearchRef = useRef<HTMLInputElement>(null);
   const [trackSearchOpen, setTrackSearchOpen] = useState(false);
   const [trackSearch, setTrackSearch] = useState('');
@@ -3296,6 +3299,10 @@ export function Orders() {
   const readyCount = allOrders.filter(
     (o) => activeOrder(o) && o.fulfillment === 'ready',
   ).length;
+  const activeQueueCount = queuedCount + preparingCount + readyCount;
+  const paidOrdersRevenue = allOrders
+    .filter((o) => o.status === 'paid')
+    .reduce((sum, o) => sum + Number(o.grand_total ?? 0), 0);
   const mobileOrderFilterCount =
     (filter !== defaultFilter ? 1 : 0) +
     (hasDateFilter ? 1 : 0) +
@@ -3322,7 +3329,6 @@ export function Orders() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navOrders', 'Pesanan')}
-              subtitle={`${filteredOrders.length} pesanan${isFiltered ? ' · difilter' : ''}`}
               trailing={
                 <>
                   <MobileTopAppBarAction
@@ -3349,7 +3355,6 @@ export function Orders() {
                       setFilterSheetOpen(true);
                     }}
                   />
-                  {notificationsControl}
                   {!operational && data && (
                     <MobileTopAppBarAction
                       icon={
@@ -3432,472 +3437,471 @@ export function Orders() {
           />
         </>
       ) : (
-        <>
-          <div className="activitySplitLayout">
-          <aside className="activitySubSidebar" aria-label="Kategori tampilan pesanan">
-            <div className="activitySubTop">
-              <div className="activitySubSearchBox">
-                <Search size={16} strokeWidth={2} aria-hidden="true" />
-                <input
-                  ref={orderSearchRef}
-                  type="search"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                  aria-label="Cari pesanan"
-                  placeholder="Cari pesanan…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape' && search) {
-                      e.preventDefault();
-                      setSearch('');
-                    }
-                  }}
-                />
-                {search && (
+        <div className="ordersRevampLayout">
+          <div className="pageToolbarRow">
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Filter jalur pesanan"
+              value={subQueueMode}
+              onChange={(next) => setSubQueueMode(next as 'queue' | 'tables' | 'history')}
+              options={[
+                { value: 'queue', label: 'Antrean tagihan' },
+                { value: 'tables', label: 'Meja & dine-in' },
+                { value: 'history', label: 'Riwayat pesanan' },
+              ]}
+            />
+            {!operational && data && (
+              <div className="headingActions ordersViewActions">
+                <TopbarDownloadButton label="Ekspor" onClick={exportOrders} />
+                <div
+                  className="viewToggle"
+                  role="group"
+                  aria-label="Tampilan pesanan"
+                >
                   <button
                     type="button"
-                    className="activitySubSearchClear"
-                    aria-label="Hapus pencarian"
-                    onClick={() => {
-                      setSearch('');
-                      orderSearchRef.current?.focus();
-                    }}
+                    aria-label="Tabel"
+                    title="Tabel"
+                    aria-pressed={effectiveView === 'table'}
+                    onClick={() => setViewMode('table')}
                   >
-                    <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                    <Rows3 size={18} strokeWidth={1.75} aria-hidden="true" />
                   </button>
-                )}
-              </div>
-              <nav className="activitySubNav" aria-label="Filter jalur pesanan">
-                <button
-                  type="button"
-                  className={`activitySubNavBtn${subQueueMode === 'queue' ? ' active' : ''}`}
-                  aria-pressed={subQueueMode === 'queue'}
-                  onClick={() => setSubQueueMode('queue')}
-                >
-                  <span>Antrean tagihan</span>
-                </button>
-                <button
-                  type="button"
-                  className={`activitySubNavBtn${subQueueMode === 'tables' ? ' active' : ''}`}
-                  aria-pressed={subQueueMode === 'tables'}
-                  onClick={() => setSubQueueMode('tables')}
-                >
-                  <span>Meja &amp; dine-in</span>
-                </button>
-                <button
-                  type="button"
-                  className={`activitySubNavBtn${subQueueMode === 'history' ? ' active' : ''}`}
-                  aria-pressed={subQueueMode === 'history'}
-                  onClick={() => setSubQueueMode('history')}
-                >
-                  <span>Riwayat pesanan</span>
-                </button>
-              </nav>
-            </div>
-          </aside>
-          <div className="activityMainSheet">
-            <section className="activityQueueCard" aria-label="Daftar antrean tagihan">
-              <div className="activityQueueHeader">
-                <div
-                  className="statusFilter"
-                  role="group"
-                  aria-label="Filter status pesanan"
-                >
-                  {[
-                    ['all', 'Semua'],
-                    ['active', 'Aktif'],
-                    ['closed', 'Selesai'],
-                    ...(operational
-                      ? [
-                          ['queued', 'Menunggu'],
-                          ['preparing', 'Disiapkan'],
-                          ['ready', 'Siap'],
-                        ]
-                      : []),
-                  ].map(([v, t]) => (
-                    <button
-                      type="button"
-                      className={filter === v ? 'selected' : ''}
-                      key={v}
-                      aria-pressed={filter === v}
-                      onClick={() => setFilter(v!)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <div className="ordersToolbarActions">
-                  <span className="activeQueueBadge">
-                    {number(queuedCount + preparingCount + readyCount)} antrean aktif
-                  </span>
-                  {!operational && (
-                    <DateRangePicker
-                      from={dateRange.from}
-                      to={dateRange.to}
-                      maxDate={today()}
-                      maxSpanDays={366}
-                      label="Tanggal"
-                      singleTrigger
-                      allowClear
-                      onClear={() => setDateRange({ from: '', to: '' })}
-                      onApply={({ from, to }) => setDateRange({ from, to })}
-                    />
-                  )}
-                  {isFiltered && (
-                    <button
-                      type="button"
-                      className="toolbarResetBtn"
-                      onClick={() => {
-                        setSubQueueMode('queue');
-                        setFilter(defaultFilter);
-                        setSearch('');
-                        setDateRange({ from: '', to: '' });
-                      }}
-                    >
-                      Reset
-                    </button>
-                  )}
-                  {!operational && data && (
-                    <div className="ordersViewActions">
-                      <TopbarDownloadButton label="Ekspor" onClick={exportOrders} />
-                      <div
-                        className="viewToggle"
-                        role="group"
-                        aria-label="Tampilan pesanan"
-                      >
-                        <button
-                          type="button"
-                          aria-label="Daftar"
-                          title="Daftar"
-                          aria-pressed={effectiveView === 'cards'}
-                          onClick={() => setViewMode('cards')}
-                        >
-                          <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Tabel"
-                          title="Tabel"
-                          aria-pressed={effectiveView === 'table'}
-                          onClick={() => setViewMode('table')}
-                        >
-                          <Rows3 size={18} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              {effectiveView === 'cards' || operational ? (
-                !data && !error ? (
-                  <p className="muted" role="status">Memuat pesanan…</p>
-                ) : !visibleOrders.length ? (
-                  <Empty
-                    title={
-                      q
-                        ? 'Pesanan tidak ditemukan'
-                        : filter === 'all'
-                          ? 'Belum ada pesanan'
-                          : 'Tidak ada pesanan pada filter ini'
-                    }
-                    illustration={isFiltered ? 'search' : 'orders'}
+                  <button
+                    type="button"
+                    aria-label="Daftar"
+                    title="Daftar"
+                    aria-pressed={effectiveView === 'cards'}
+                    onClick={() => setViewMode('cards')}
                   >
-                    {q || filter !== 'all'
-                      ? 'Coba kata kunci lain atau pilih Semua untuk melihat pesanan lainnya.'
-                      : 'Pesanan muncul setelah transaksi di kasir.'}
-                  </Empty>
-                ) : (
-                  <div className="activityQueueList" role="list">
-                    {visibleOrders.map((order) => {
-                      const isActiveQueue =
-                        activeOrder(order) && order.fulfillment !== 'served';
-                      return (
-                        <article
-                          className="activityQueueRow"
-                          role="listitem"
-                          key={order.id}
-                        >
-                          <div className="activityQueueRowLeft">
-                            <h3>
-                              {/* Whole row opens detail via a stretched button; keeps one action per row. */}
-                              <button
-                                type="button"
-                                className="activityQueueOpen"
-                                onClick={() => void openDetail(order)}
-                              >
-                                {order.customer_name ||
-                                  (order.table_number
-                                    ? `Meja ${order.table_number}`
-                                    : orderTypeLabel(order.order_type))}
-                              </button>
-                            </h3>
-                            <p className="activityQueueMetaLine">
-                              <span>#{order.order_number}</span>
-                              <span>
-                                {order.table_number
-                                  ? `Meja ${order.table_number}`
-                                  : orderTypeLabel(order.order_type)}
-                              </span>
-                              <time dateTime={order.created_at}>{date(order.created_at)}</time>
-                            </p>
-                          </div>
-                          <div className="activityQueueRowRight">
-                            <strong className="activityQueuePrice">
-                              {rupiah(order.grand_total)}
-                            </strong>
-                            <div className="activityQueueBadges">
-                              <span
-                                className={`activityStatePill ${isActiveQueue ? 'isActive' : 'isClosed'}`}
-                              >
-                                {isActiveQueue ? 'Aktif' : 'Selesai'}
-                              </span>
-                              {actions(order, false)}
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )
-              ) : (
-                <Table
-                  className="ordersTable"
-                  loading={!data && !error}
-                  illustration={isFiltered ? 'search' : 'orders'}
-                  rows={visibleOrders}
-                  empty={
+                    <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <section className="v8KpiGrid" aria-label="Ringkasan antrean pesanan">
+            <KpiSummaryCard
+              label="Total pesanan"
+              value={number(allOrders.length)}
+              icon={<ReceiptText size={18} />}
+              detail={`Omzet lunas ${rupiah(paidOrdersRevenue)}`}
+              pressed={filter === 'all'}
+              onClick={() => setFilter('all')}
+            />
+            <KpiSummaryCard
+              label="Antrean aktif"
+              value={number(activeQueueCount)}
+              icon={<Clock size={18} />}
+              tone="info"
+              detail="Sedang diproses atau siap"
+              pressed={filter === 'active'}
+              onClick={() => setFilter(filter === 'active' ? 'all' : 'active')}
+            />
+            <KpiSummaryCard
+              label="Menunggu & disiapkan"
+              value={number(queuedCount + preparingCount)}
+              icon={<Flame size={18} />}
+              tone="warning"
+              detail={`${number(queuedCount)} tunggu · ${number(preparingCount)} dapur`}
+              pressed={filter === 'preparing'}
+              onClick={() => setFilter(filter === 'preparing' ? 'all' : 'preparing')}
+            />
+            <KpiSummaryCard
+              label="Siap diambil"
+              value={number(readyCount)}
+              icon={<CheckCircle2 size={18} />}
+              tone="success"
+              detail="Menunggu diserahkan"
+              pressed={filter === 'ready'}
+              onClick={() => setFilter(filter === 'ready' ? 'all' : 'ready')}
+            />
+          </section>
+
+          <div className="catalogControlBar ordersControlBar">
+            <div className="catalogLeftControls">
+              <div
+                className="statusFilter ordersStatusFilter"
+                role="group"
+                aria-label="Filter status pesanan"
+              >
+                {[
+                  ['all', 'Semua'],
+                  ['active', 'Aktif'],
+                  ['closed', 'Selesai'],
+                  ['queued', 'Menunggu'],
+                  ['preparing', 'Disiapkan'],
+                  ['ready', 'Siap'],
+                ].map(([v, t]) => (
+                  <button
+                    type="button"
+                    className={filter === v ? 'selected' : ''}
+                    key={v}
+                    aria-pressed={filter === v}
+                    onClick={() => setFilter(v!)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              {!operational && (
+                <DateRangePicker
+                  from={dateRange.from}
+                  to={dateRange.to}
+                  maxDate={today()}
+                  maxSpanDays={366}
+                  label="Tanggal"
+                  singleTrigger
+                  allowClear
+                  onClear={() => setDateRange({ from: '', to: '' })}
+                  onApply={({ from, to }) => setDateRange({ from, to })}
+                />
+              )}
+              <span className="catalogCountPill" aria-live="polite">
+                {visibleOrders.length} pesanan
+              </span>
+            </div>
+            <div className="catalogToolbarActions">
+              <ExpandableSearch
+                value={search}
+                onChange={setSearch}
+                label="Cari pesanan"
+                placeholder="Cari nomor, meja, atau nama…"
+              />
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="toolbarResetBtn"
+                  onClick={() => {
+                    setSubQueueMode('queue');
+                    setFilter(defaultFilter);
+                    setSearch('');
+                    setDateRange({ from: '', to: '' });
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
+          {effectiveView === 'cards' || operational ? (
+            <section className="activityQueueCard" aria-label="Daftar antrean tagihan">
+              {!data && !error ? (
+                <p className="muted" role="status">Memuat pesanan…</p>
+              ) : !visibleOrders.length ? (
+                <Empty
+                  title={
                     q
                       ? 'Pesanan tidak ditemukan'
                       : filter === 'all'
                         ? 'Belum ada pesanan'
-                        : 'Tidak ada pesanan dengan status ini'
+                        : 'Tidak ada pesanan pada filter ini'
                   }
-                  emptyDescription={
-                    q || filter !== 'all'
-                      ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
-                      : 'Pesanan muncul setelah transaksi di kasir.'
-                  }
-                  columns={[
-                    {
-                      label: 'Pesanan',
-                      render: (o) => (
-                        <div className="orderCellMain">
-                          <strong>
-                            {o.table_number
-                              ? `Meja ${o.table_number}`
-                              : orderTypeLabel(o.order_type)}{' '}
-                            · {o.customer_name || 'Tanpa nama'}
-                          </strong>
-                          <small className="cellSub">
-                            {date(o.created_at)} · {o.order_number} · Petugas:{' '}
-                            {o.display_name}
-                          </small>
-                          {o.note && (
-                            <small className="cellSub noteSub">Catatan: {o.note}</small>
-                          )}
-                        </div>
-                      ),
-                    },
-                    {
-                      label: 'Status',
-                      render: (o) => (
-                        <div className="orderStatusStack">
-                          <div className="statusBadges">
-                            {badge(o.status)} {badge(o.method)}
-                            {o.sync_status === 'pending' && (
-                              <span className="badge pending">Belum sinkron</span>
-                            )}
-                          </div>
-                          <div className="statusBadges">{badge(o.fulfillment)}</div>
-                        </div>
-                      ),
-                    },
-                    {
-                      label: 'Total',
-                      align: 'right',
-                      render: (o) => (
-                        <strong className="orderTotalCell">
-                          {rupiah(o.grand_total)}
-                        </strong>
-                      ),
-                    },
-                    {
-                      label: 'Tindakan',
-                      render: actions,
-                    },
-                  ]}
-                />
-              )}
-            </section>
-
-            <section className="activityTrackCard" aria-label="Lacak pesanan berjalan">
-              <div className="activityTrackHeader">
-                <h2>Lacak pesanan</h2>
-                <div className="activityTrackControls">
-                  {trackSearchOpen && (
-                    <div className="activityTrackSearchBox">
-                      <input
-                        ref={trackSearchRef}
-                        type="search"
-                        className="activityTrackSearchInput"
-                        autoCorrect="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        enterKeyHint="search"
-                        aria-label="Filter kartu lacak pesanan"
-                        placeholder="Cari nama / meja…"
-                        value={trackSearch}
-                        onChange={(e) => setTrackSearch(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') {
-                            e.preventDefault();
-                            if (trackSearch) setTrackSearch('');
-                            else setTrackSearchOpen(false);
-                          }
-                        }}
-                      />
-                      {trackSearch && (
-                        <button
-                          type="button"
-                          className="activityTrackSearchClear"
-                          aria-label="Hapus pencarian lacak pesanan"
-                          onClick={() => {
-                            setTrackSearch('');
-                            trackSearchRef.current?.focus();
-                          }}
-                        >
-                          <X size={14} strokeWidth={2.2} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    className={`activityCircleBtn${trackSearchOpen ? ' isActive' : ''}`}
-                    aria-label="Cari di lacak pesanan"
-                    aria-pressed={trackSearchOpen}
-                    onClick={() => {
-                      setTrackSearchOpen((v) => {
-                        const next = !v;
-                        if (next) {
-                          requestAnimationFrame(() => trackSearchRef.current?.focus());
-                        }
-                        return next;
-                      });
-                    }}
-                  >
-                    <Search size={15} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="activityCircleBtn"
-                    aria-label="Geser lacak pesanan ke kiri"
-                    onClick={() =>
-                      trackStripRef.current?.scrollBy({ left: -260, behavior: 'smooth' })
-                    }
-                  >
-                    <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="activityCircleBtn isPrimary"
-                    aria-label="Geser lacak pesanan ke kanan"
-                    onClick={() =>
-                      trackStripRef.current?.scrollBy({ left: 260, behavior: 'smooth' })
-                    }
-                  >
-                    <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-              <div ref={trackStripRef} className="activityTrackStrip" role="list">
-                {allOrders
-                  .filter((o) => {
-                    if (!trackSearch.trim()) return true;
-                    const tq = trackSearch.trim().toLowerCase();
-                    return `${o.customer_name ?? ''} ${o.table_number ?? ''} ${o.order_number ?? ''}`
-                      .toLowerCase()
-                      .includes(tq);
-                  })
-                  .slice(0, 12)
-                  .map((order) => {
-                    const orderItems: Row[] = order.items ?? [];
-                    const totalQty = orderItems.reduce(
-                      (acc, item) => acc + Number(item.quantity ?? 1),
-                      0,
-                    );
-                    const done = order.fulfillment === 'served' || order.fulfillment === 'ready';
+                  illustration={isFiltered ? 'search' : 'orders'}
+                >
+                  {q || filter !== 'all'
+                    ? 'Coba kata kunci lain atau pilih Semua untuk melihat pesanan lainnya.'
+                    : 'Pesanan muncul setelah transaksi di kasir.'}
+                </Empty>
+              ) : (
+                <div className="activityQueueList" role="list">
+                  {visibleOrders.map((order) => {
+                    const isActiveQueue =
+                      activeOrder(order) && order.fulfillment !== 'served';
                     return (
                       <article
-                        className="activityTrackTicket"
+                        className="activityQueueRow"
                         role="listitem"
-                        key={`track-${order.id}`}
+                        key={order.id}
                       >
-                        <div className="activityTrackTicketTop">
-                          <strong>
-                            {order.customer_name ||
-                              (order.table_number
+                        <div className="activityQueueRowLeft">
+                          <h3>
+                            <button
+                              type="button"
+                              className="activityQueueOpen"
+                              onClick={() => void openDetail(order)}
+                            >
+                              {order.customer_name ||
+                                (order.table_number
+                                  ? `Meja ${order.table_number}`
+                                  : orderTypeLabel(order.order_type))}
+                            </button>
+                          </h3>
+                          <p className="activityQueueMetaLine">
+                            <span>#{order.order_number}</span>
+                            <span>
+                              {order.table_number
                                 ? `Meja ${order.table_number}`
-                                : `#${order.order_number}`)}
-                          </strong>
-                          <span
-                            className={`activityTrackBadge ${done ? 'isDone' : 'isCooking'}`}
-                          >
-                            {order.fulfillment === 'ready'
-                              ? 'Siap diambil'
-                              : order.fulfillment === 'served'
-                                ? 'Selesai'
-                                : order.fulfillment === 'preparing'
-                                  ? 'Di dapur'
-                                  : 'Antrean'}
-                          </span>
+                                : orderTypeLabel(order.order_type)}
+                            </span>
+                            <time dateTime={order.created_at}>{date(order.created_at)}</time>
+                          </p>
                         </div>
-                        <p className="activityTrackMeta">
-                          {order.table_number
-                            ? `Meja ${order.table_number} · ${orderTypeLabel(order.order_type)}`
-                            : orderTypeLabel(order.order_type)}
-                        </p>
-                        <time className="activityTrackTime" dateTime={order.created_at}>
-                          {new Date(order.created_at).toLocaleTimeString('id-ID', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            timeZone: 'Asia/Jakarta',
-                          })}
-                        </time>
-                        <ul className="activityTrackItems">
-                          {orderItems.slice(0, 3).map((item, idx) => (
-                            <li key={idx}>
-                              {number(item.quantity)}× {item.name}
-                            </li>
-                          ))}
-                        </ul>
-                        {orderItems.length > 3 && (
-                          <button
-                            type="button"
-                            className="activityTrackSeeMore"
-                            onClick={() => void openDetail(order)}
-                          >
-                            Lihat selengkapnya
-                          </button>
-                        )}
-                        <div className="activityTrackFooter">
-                          <span>Total pesanan</span>
-                          <strong>{number(totalQty || orderItems.length)} item</strong>
+                        <div className="activityQueueRowRight">
+                          <strong className="activityQueuePrice">
+                            {rupiah(order.grand_total)}
+                          </strong>
+                          <div className="activityQueueBadges">
+                            <span
+                              className={`activityStatePill ${isActiveQueue ? 'isActive' : 'isClosed'}`}
+                            >
+                              {isActiveQueue ? 'Aktif' : 'Selesai'}
+                            </span>
+                            {actions(order, false)}
+                          </div>
                         </div>
                       </article>
                     );
                   })}
-                {allOrders.length === 0 && (
-                  <p className="muted">Belum ada pesanan untuk dilacak.</p>
-                )}
-              </div>
+                </div>
+              )}
             </section>
-          </div>
+          ) : (
+            <Table
+              className="ordersTable"
+              pageSize={25}
+              loading={!data && !error}
+              illustration={isFiltered ? 'search' : 'orders'}
+              rows={visibleOrders}
+              empty={
+                q
+                  ? 'Pesanan tidak ditemukan'
+                  : filter === 'all'
+                    ? 'Belum ada pesanan'
+                    : 'Tidak ada pesanan dengan status ini'
+              }
+              emptyDescription={
+                q || filter !== 'all'
+                  ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
+                  : 'Pesanan muncul setelah transaksi di kasir.'
+              }
+              columns={[
+                {
+                  label: 'Pesanan',
+                  render: (o) => (
+                    <div className="orderCellMain">
+                      <strong>
+                        {o.customer_name || 'Tanpa nama'}
+                      </strong>
+                      <small className="cellSub">
+                        #{o.order_number} · {o.display_name}
+                      </small>
+                      {o.note && (
+                        <small className="cellSub noteSub">Catatan: {o.note}</small>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  label: 'Saluran',
+                  render: (o) => (
+                    <div className="orderChannelCell">
+                      <strong>
+                        {o.table_number
+                          ? `Meja ${o.table_number}`
+                          : orderTypeLabel(o.order_type)}
+                      </strong>
+                      <small className="cellSub">{date(o.created_at)}</small>
+                    </div>
+                  ),
+                },
+                {
+                  label: 'Status',
+                  render: (o) => (
+                    <div className="orderStatusStack">
+                      <div className="statusBadges">
+                        {badge(o.status)} {badge(o.method)}
+                        {o.sync_status === 'pending' && (
+                          <span className="badge pending">Belum sinkron</span>
+                        )}
+                      </div>
+                      <div className="statusBadges">{badge(o.fulfillment)}</div>
+                    </div>
+                  ),
+                },
+                {
+                  label: 'Total',
+                  align: 'right',
+                  tabular: true,
+                  render: (o) => (
+                    <strong className="orderTotalCell">
+                      {rupiah(o.grand_total)}
+                    </strong>
+                  ),
+                },
+                {
+                  label: 'Tindakan',
+                  render: actions,
+                },
+              ]}
+            />
+          )}
+
+          <section className="activityTrackCard" aria-label="Lacak pesanan berjalan">
+            <div className="activityTrackHeader">
+              <h2>Lacak pesanan</h2>
+              <div className="activityTrackControls">
+                {trackSearchOpen && (
+                  <div className="activityTrackSearchBox">
+                    <input
+                      ref={trackSearchRef}
+                      type="search"
+                      className="activityTrackSearchInput"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      enterKeyHint="search"
+                      aria-label="Filter kartu lacak pesanan"
+                      placeholder="Cari nama / meja…"
+                      value={trackSearch}
+                      onChange={(e) => setTrackSearch(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          if (trackSearch) setTrackSearch('');
+                          else setTrackSearchOpen(false);
+                        }
+                      }}
+                    />
+                    {trackSearch && (
+                      <button
+                        type="button"
+                        className="activityTrackSearchClear"
+                        aria-label="Hapus pencarian lacak pesanan"
+                        onClick={() => {
+                          setTrackSearch('');
+                          trackSearchRef.current?.focus();
+                        }}
+                      >
+                        <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className={`activityCircleBtn${trackSearchOpen ? ' isActive' : ''}`}
+                  aria-label="Cari di lacak pesanan"
+                  aria-pressed={trackSearchOpen}
+                  onClick={() => {
+                    setTrackSearchOpen((v) => {
+                      const next = !v;
+                      if (next) {
+                        requestAnimationFrame(() => trackSearchRef.current?.focus());
+                      }
+                      return next;
+                    });
+                  }}
+                >
+                  <Search size={15} strokeWidth={2} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="activityCircleBtn"
+                  aria-label="Geser lacak pesanan ke kiri"
+                  onClick={() =>
+                    trackStripRef.current?.scrollBy({ left: -260, behavior: 'smooth' })
+                  }
+                >
+                  <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="activityCircleBtn isPrimary"
+                  aria-label="Geser lacak pesanan ke kanan"
+                  onClick={() =>
+                    trackStripRef.current?.scrollBy({ left: 260, behavior: 'smooth' })
+                  }
+                >
+                  <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div ref={trackStripRef} className="activityTrackStrip" role="list">
+              {allOrders
+                .filter((o) => {
+                  if (!trackSearch.trim()) return true;
+                  const tq = trackSearch.trim().toLowerCase();
+                  return `${o.customer_name ?? ''} ${o.table_number ?? ''} ${o.order_number ?? ''}`
+                    .toLowerCase()
+                    .includes(tq);
+                })
+                .slice(0, 12)
+                .map((order) => {
+                  const orderItems: Row[] = order.items ?? [];
+                  const totalQty = orderItems.reduce(
+                    (acc, item) => acc + Number(item.quantity ?? 1),
+                    0,
+                  );
+                  const done = order.fulfillment === 'served' || order.fulfillment === 'ready';
+                  return (
+                    <article
+                      className="activityTrackTicket"
+                      role="listitem"
+                      key={`track-${order.id}`}
+                    >
+                      <div className="activityTrackTicketTop">
+                        <strong>
+                          {order.customer_name ||
+                            (order.table_number
+                              ? `Meja ${order.table_number}`
+                              : `#${order.order_number}`)}
+                        </strong>
+                        <span
+                          className={`activityTrackBadge ${done ? 'isDone' : 'isCooking'}`}
+                        >
+                          {order.fulfillment === 'ready'
+                            ? 'Siap diambil'
+                            : order.fulfillment === 'served'
+                              ? 'Selesai'
+                              : order.fulfillment === 'preparing'
+                                ? 'Di dapur'
+                                : 'Antrean'}
+                        </span>
+                      </div>
+                      <p className="activityTrackMeta">
+                        {order.table_number
+                          ? `Meja ${order.table_number} · ${orderTypeLabel(order.order_type)}`
+                          : orderTypeLabel(order.order_type)}
+                      </p>
+                      <time className="activityTrackTime" dateTime={order.created_at}>
+                        {new Date(order.created_at).toLocaleTimeString('id-ID', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Asia/Jakarta',
+                        })}
+                      </time>
+                      <ul className="activityTrackItems">
+                        {orderItems.slice(0, 3).map((item, idx) => (
+                          <li key={idx}>
+                            {number(item.quantity)}× {item.name}
+                          </li>
+                        ))}
+                      </ul>
+                      {orderItems.length > 3 && (
+                        <button
+                          type="button"
+                          className="activityTrackSeeMore"
+                          onClick={() => void openDetail(order)}
+                        >
+                          Lihat selengkapnya
+                        </button>
+                      )}
+                      <div className="activityTrackFooter">
+                        <span>Total pesanan</span>
+                        <strong>{number(totalQty || orderItems.length)} item</strong>
+                      </div>
+                    </article>
+                  );
+                })}
+              {allOrders.length === 0 && (
+                <p className="muted">Belum ada pesanan untuk dilacak.</p>
+              )}
+            </div>
+          </section>
         </div>
-        </>
       )}
       {isPhone && data && visibleOrders.length > 0 && (
         <div className="mobileConsumerCards" role="region" aria-label="Daftar pesanan">
@@ -4622,15 +4626,8 @@ function ShiftDetail({
 export function Shifts() {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
-  const { data, error } = useData('/shifts', 10000);
-  const {
-    has,
-    changed,
-    online,
-    offlineQueue,
-    openConnectionInfo,
-    notificationsControl,
-  } = useApp();
+  const { data, error } = useData('/shifts', 30_000);
+  const { has, changed } = useApp();
   const [modal, setModal] = useState('');
   const [modalShift, setModalShift] = useState<Row | null>(null);
   const [view, setView] = useState<'current' | 'history'>('current');
@@ -4647,44 +4644,21 @@ export function Shifts() {
         <MobileTopAppBar
           variant="main"
           title={tx('shell.navShifts', 'Shift & kas')}
-          subtitle={
-            active ? 'Shift kasir sedang aktif' : 'Belum ada shift yang dibuka'
-          }
           trailing={
-            <>
-              <MobileTopAppBarAction
-                icon={
-                  online ? (
-                    <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
-                  ) : (
-                    <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
-                  )
-                }
-                label={
-                  online
-                    ? 'Koneksi dan status perangkat'
-                    : 'Sedang offline'
-                }
-                badgeCount={offlineQueue.total}
-                statusDot={online ? 'online' : 'offline'}
-                onClick={openConnectionInfo}
+            active ? (
+              <MobileTopAppBarPill
+                label="Tutup shift"
+                onClick={() => {
+                  setModalShift(active);
+                  setModal('close');
+                }}
               />
-              {notificationsControl}
-              {active ? (
-                <MobileTopAppBarPill
-                  label="Tutup shift"
-                  onClick={() => {
-                    setModalShift(active);
-                    setModal('close');
-                  }}
-                />
-              ) : has('shifts') ? (
-                <MobileTopAppBarPill
-                  label="Buka shift"
-                  onClick={() => setModal('open')}
-                />
-              ) : null}
-            </>
+            ) : has('shifts') ? (
+              <MobileTopAppBarPill
+                label="Buka shift"
+                onClick={() => setModal('open')}
+              />
+            ) : null
           }
           secondaryContent={
             <SegmentedTabs
