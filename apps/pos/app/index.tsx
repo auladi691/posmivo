@@ -163,8 +163,8 @@ export default function PosmivoWebApp() {
           '/images/posmivo-logo.png',
           '/images/menu-placeholder.svg',
           '/images/velodrome/hero-pos.webp',
-          '/images/brand/posmivo-symbol-ink.svg',
-          '/images/brand/posmivo-symbol-light.svg',
+          '/images/posmivo-symbol-ink.svg',
+          '/images/brand/posmivo-symbol-inverse.svg',
           ...state.snapshot.catalog.products
             .map((p: Row) => p.image_url)
             .filter(
