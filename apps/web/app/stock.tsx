@@ -1,7 +1,7 @@
 'use client';
 import { DataTransfer } from './data-transfer';
 import {
-  KpiSummaryCard,
+  SegmentedTabs,
   V8Button,
 } from '../components/v8';
 import { useOptionalI18n } from '../lib/v8/i18n';
@@ -9,14 +9,10 @@ import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import {
-  Archive,
-  ChefHat,
-  CircleCheck,
   Plus,
   Search,
   SlidersHorizontal,
   Upload,
-  UtensilsCrossed,
 } from 'lucide-react';
 import {
   MobileActiveFilterStrip,
@@ -311,37 +307,24 @@ export function Catalog() {
                 </>
               }
               secondaryContent={
-                <div className="mtaSecondaryToolRow">
+                <div className="mtaSecondaryInlineBar">
                   <button
                     type="button"
-                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
-                    onClick={() => setSearchSheetOpen(true)}
-                  >
-                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                    <span>
-                      {search.trim()
-                        ? `Cari: ${search.trim()}`
-                        : 'Cari menu atau kategori…'}
-                    </span>
-                  </button>
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={18}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter kategori & status menu"
-                    badgeCount={catalogFilterCount}
-                    active={catalogFilterCount > 0}
+                    className={`mtaInlineFilterBtn ${catalogFilterCount > 0 ? 'isActive' : ''}`}
                     onClick={() => {
                       setDraftCategory(categoryFilter);
                       setDraftStatus(statusFilter);
                       setDraftSortBy(sortBy);
                       setFilterSheetOpen(true);
                     }}
-                  />
+                  >
+                    <SlidersHorizontal size={15} strokeWidth={2.1} aria-hidden="true" />
+                    <span>
+                      {catalogFilterCount > 0
+                        ? `Filter (${catalogFilterCount})`
+                        : 'Filter & urutkan'}
+                    </span>
+                  </button>
                   {can('catalog.manage') && (
                     <DataTransfer
                       kind="menu"
@@ -449,46 +432,73 @@ export function Catalog() {
           />
         </>
       ) : (
-        <>
-          <section className="v8KpiGrid" aria-label="Ringkasan status menu">
-            <KpiSummaryCard
-              label="Total menu"
-              value={allProducts.length.toLocaleString('id-ID')}
-              icon={<UtensilsCrossed size={18} />}
-              onClick={() => setStatusFilter('all')}
-            />
-            <KpiSummaryCard
-              label="Menu aktif"
-              value={activeCount.toLocaleString('id-ID')}
-              icon={<CircleCheck size={18} />}
-              tone="success"
-              pressed={statusFilter === 'active'}
-              onClick={() =>
-                setStatusFilter(statusFilter === 'active' ? 'all' : 'active')
+        <div className="catalogRevampLayout">
+          <div className="pageToolbarRow catalogToolbarRow">
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Filter status menu"
+              value={statusFilter}
+              onChange={(next) =>
+                setStatusFilter(
+                  next as 'all' | 'active' | 'archived' | 'unready',
+                )
               }
+              options={[
+                {
+                  value: 'all',
+                  label: 'Semua',
+                  badge:
+                    allProducts.length > 0 ? allProducts.length : undefined,
+                },
+                {
+                  value: 'active',
+                  label: 'Aktif',
+                  badge: activeCount > 0 ? activeCount : undefined,
+                },
+                {
+                  value: 'unready',
+                  label: 'Resep belum diatur',
+                  badge: unreadyCount > 0 ? unreadyCount : undefined,
+                  badgeTone: unreadyCount > 0 ? 'critical' : 'default',
+                },
+                {
+                  value: 'archived',
+                  label: 'Diarsipkan',
+                  badge: archivedCount > 0 ? archivedCount : undefined,
+                },
+              ]}
             />
-            <KpiSummaryCard
-              label="Resep belum diatur"
-              value={unreadyCount.toLocaleString('id-ID')}
-              icon={<ChefHat size={18} />}
-              tone="warning"
-              pressed={statusFilter === 'unready'}
-              onClick={() =>
-                setStatusFilter(statusFilter === 'unready' ? 'all' : 'unready')
-              }
-            />
-            <KpiSummaryCard
-              label="Diarsipkan"
-              value={archivedCount.toLocaleString('id-ID')}
-              icon={<Archive size={18} />}
-              tone="critical"
-              pressed={statusFilter === 'archived'}
-              onClick={() =>
-                setStatusFilter(statusFilter === 'archived' ? 'all' : 'archived')
-              }
-            />
-          </section>
-          <div className="catalogControlBar">
+            {can('catalog.manage') && (
+              <div className="headingActions catalogTopActions">
+                <DataTransfer
+                  kind="menu"
+                  canImport={can('catalog.manage')}
+                  onDone={changed}
+                  leadingItems={
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => setModal('category')}
+                    >
+                      Kelola kategori ({data?.categories.length ?? 0})
+                    </button>
+                  }
+                />
+                <button
+                  type="button"
+                  className="ordersNewBtn"
+                  onClick={() => {
+                    setSelected(null);
+                    setModal('product');
+                  }}
+                >
+                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Tambah menu</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="catalogControlBar catalogSlimBar">
             <div className="catalogLeftControls">
               <label className="catalogCategoryFilter">
                 <span className="srOnly">Filter kategori menu</span>
@@ -504,23 +514,6 @@ export function Catalog() {
                     </option>
                   ))}
                   <option value="__none__">Tanpa kategori</option>
-                </SelectControl>
-              </label>
-              <label className="catalogStatusFilter">
-                <span className="srOnly">Filter status menu</span>
-                <SelectControl
-                  aria-label="Filter status menu"
-                  value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(
-                      e.target.value as 'all' | 'active' | 'archived' | 'unready',
-                    )
-                  }
-                >
-                  <option value="all">Semua status</option>
-                  <option value="active">Aktif</option>
-                  <option value="archived">Diarsipkan</option>
-                  <option value="unready">Resep belum diatur</option>
                 </SelectControl>
               </label>
               <span className="catalogCountPill" aria-live="polite">
@@ -548,36 +541,9 @@ export function Catalog() {
                   Reset
                 </button>
               )}
-              {can('catalog.manage') && (
-                <>
-                  <DataTransfer
-                    kind="menu"
-                    canImport={can('catalog.manage')}
-                    onDone={changed}
-                    leadingItems={
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => setModal('category')}
-                      >
-                        Kelola kategori ({data?.categories.length ?? 0})
-                      </button>
-                    }
-                  />
-                  <V8Button
-                    type="submit"
-                    onClick={() => {
-                      setSelected(null);
-                      setModal('product');
-                    }}
-                  >
-                    Tambah menu
-                  </V8Button>
-                </>
-              )}
             </div>
           </div>
-        </>
+        </div>
       )}
       {isPhone && data && products.length > 0 ? (
         <div className="mobileConsumerCards" role="region" aria-label="Daftar menu">
@@ -727,7 +693,7 @@ export function Catalog() {
         }
         columns={[
           {
-            label: 'Produk',
+            label: 'Menu',
             render: (p) => (
               <div className="productCell">
                 <ProductImage
@@ -766,6 +732,7 @@ export function Catalog() {
           {
             label: 'Harga',
             align: 'right',
+            tabular: true,
             render: (p) =>
               p.temperature_variants ? (
                 <span className="catalogPriceStack">
@@ -788,7 +755,7 @@ export function Catalog() {
                   v{p.recipe_version} · {p.recipe.length} bahan
                 </span>
               ) : (
-                <span className="muted">Belum diatur</span>
+                <span className="catalogRecipeWarn">Belum diatur</span>
               ),
           },
           {
@@ -800,11 +767,11 @@ export function Catalog() {
             ),
           },
           {
-            label: 'Tindakan',
+            label: 'Aksi',
+            isActions: true,
             render: (p) =>
               can('catalog.manage') ? (
-                /* Pola referensi tabel dokumen: satu aksi primer pill + sisanya
-                   di menu kebab agar baris tetap lega dan mudah dipindai. */
+                /* Satu aksi primer pill + sisanya di menu kebab agar baris tetap lega. */
                 <div className="rowActions catalogRowActions">
                   <button
                     type="button"
@@ -859,7 +826,7 @@ export function Catalog() {
                           title: `Hapus menu ${p.name}?`,
                           description:
                             'Menu yang belum pernah dipakai pada transaksi akan dihapus permanen beserta resep dan pilihannya.',
-                          actionLabel: 'Hapus menu',
+                          actionLabel: 'Ya, hapus',
                           successMessage: 'Menu dihapus.',
                           action: async () => {
                             await api(`/products/${p.id}`, 'DELETE', {});

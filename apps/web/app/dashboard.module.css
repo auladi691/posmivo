@@ -2940,16 +2940,17 @@
 }
 .pkValueRow {
   flex-wrap: wrap;
-  row-gap: 8px;
+  align-items: center;
+  gap: 6px 10px;
 }
 .pkValue {
-  font-size: clamp(1.75rem, 10.5cqi, 2.75rem);
+  font-size: clamp(1.5rem, 8.8cqi, 2.5rem);
   overflow: visible;
 }
 .pkHoursCopy .pkValue,
 .pkTypes .pkValue,
 .pkBills .pkValue {
-  font-size: clamp(1.75rem, 11cqi, 2.5rem);
+  font-size: clamp(1.625rem, 9.6cqi, 2.375rem);
 }
 .pkHoursBody {
   flex: 1;
@@ -3081,13 +3082,13 @@
 }
 .pkValueRow:has(.pkMark) {
   position: relative;
-  padding-right: 44px;
+  padding-right: 40px;
 }
 .pkValueRow .pkMark {
   position: absolute;
-  top: 50%;
+  top: 2px;
   right: 0;
-  translate: 0 -50%;
+  translate: none;
 }
 
 /* Phone: Aktivitas stays a 2-line list (name+meta | total+status) */
@@ -3484,14 +3485,77 @@
   line-height: 1.45;
 }
 
-/* Dark focal Shift card (03-portfolio-bento Holding style: zero nested boxes!) */
+/* Dark focal Shift card with Velodrome mesh glow, frosted depth & architectural P emblem */
 .sideBentoColumn .conditionSection.conditionDark {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   grid-column: 1 / -1;
-  padding: 18px 20px;
-  border-radius: 20px;
-  background: linear-gradient(155deg, #19191c 0%, #0e0e10 100%);
+  padding: 20px 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 100% at 96% 0%, rgb(197 217 74 / 20%) 0%, transparent 52%),
+    radial-gradient(90% 90% at 0% 100%, rgb(122 92 214 / 24%) 0%, transparent 56%),
+    linear-gradient(148deg, #1b1e19 0%, #111214 55%, #0c0d0f 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 14px 32px -18px rgb(17 17 17 / 42%);
   color: #ffffff;
   gap: 14px;
+}
+
+.conditionDark[data-tone='warning'] {
+  background:
+    radial-gradient(115% 100% at 95% 4%, rgb(246 196 83 / 24%) 0%, transparent 52%),
+    radial-gradient(90% 95% at 6% 100%, rgb(157 191 58 / 22%) 0%, transparent 58%),
+    linear-gradient(148deg, #1d1b15 0%, #121314 55%, #0b0c0d 100%) !important;
+}
+
+.conditionDarkMesh {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.conditionDarkOrbLime {
+  position: absolute;
+  top: -42px;
+  right: -24px;
+  width: 170px;
+  height: 170px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(197 217 74 / 38%) 0%, transparent 70%);
+  filter: blur(26px);
+}
+
+.conditionDarkOrbViolet {
+  position: absolute;
+  bottom: -56px;
+  left: -30px;
+  width: 160px;
+  height: 160px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(122 92 214 / 32%) 0%, transparent 70%);
+  filter: blur(28px);
+}
+
+.conditionDarkArt {
+  position: absolute;
+  right: -14px;
+  bottom: -24px;
+  width: 164px;
+  height: 164px;
+  color: #ffffff;
+  opacity: 0.9;
+}
+
+.conditionDarkHead,
+.conditionDarkMetric,
+.conditionDarkFoot {
+  position: relative;
+  z-index: 1;
 }
 .conditionDarkHead {
   display: flex;

@@ -1,10 +1,7 @@
 'use client';
 import {
-  Activity,
   Download,
   FileText,
-  KeyRound,
-  ListChecks,
   Plus,
   Printer,
   ReceiptText,
@@ -12,8 +9,6 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Upload,
-  UserCheck,
-  Users,
   Wallet,
   Wifi,
   WifiOff,
@@ -155,12 +150,6 @@ const entityLabels: Record<string, string> = {
 const paymentSource = (row: Row) =>
   paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
 
-const currencyValue = (value: unknown) => {
-  const numeric = Number(value || 0);
-  if (!Number.isFinite(numeric)) return '0';
-  return numeric < 0 ? `−${number(Math.abs(numeric))}` : number(numeric);
-};
-
 export function Reports() {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
@@ -297,55 +286,81 @@ export function Reports() {
           />
         </MobileTopBarPortal>
       ) : (
-        <section className="reportControlPanel" aria-label="Filter laporan">
-          <div className="reportFilterGroup">
-            <span className="reportFilterLabel">Periode laporan</span>
-            <div className="reportFilterRow">
-              <DateRangePicker
-                singleTrigger
-                presets={[
-                  { days: 1, label: 'Hari ini' },
-                  { days: 7, label: '7 hari' },
-                  { days: 30, label: '30 hari' },
-                ].map((preset) => {
-                  const range = recentRangeForDays(preset.days);
-                  return {
-                    label: preset.label,
-                    selected:
-                      applied.from === range.from && applied.to === range.to,
-                    onSelect: () => chooseRecentDays(preset.days),
-                  };
-                })}
-                from={applied.from}
-                to={applied.to}
-                maxDate={today()}
-                maxSpanDays={366}
-                label="Pilih tanggal laporan"
-                onApply={({ from, to }) =>
-                  setApplied((prev) => ({ ...prev, from, to }))
-                }
-              />
-            </div>
-          </div>
-          <label className="reportMethodField">
-            <span className="reportFilterLabel">Metode pada tagihan</span>
-            <SelectControl
-              aria-label="Filter metode pembayaran"
-              value={applied.method}
-              onChange={(e) =>
-                setApplied((prev) => ({ ...prev, method: e.target.value }))
-              }
+        <section
+          className="reportControlPanel reportSlimBar"
+          aria-label="Filter laporan"
+        >
+          <div className="reportSlimLeft">
+            <div
+              className="statusFilter ordersStatusFilter"
+              role="group"
+              aria-label="Periode cepat laporan"
             >
-              <option value="">Semua pembayaran</option>
-              <option value="cash">Tunai</option>
-              <option value="qris_static">QRIS</option>
-              <option value="edc">EDC</option>
-              <option value="gofood">GoFood</option>
-              <option value="grabfood">GrabFood</option>
-            </SelectControl>
-          </label>
+              {[
+                { days: 1, label: 'Hari ini' },
+                { days: 7, label: '7 hari' },
+                { days: 30, label: '30 hari' },
+              ].map((preset) => {
+                const range = recentRangeForDays(preset.days);
+                const selected =
+                  applied.from === range.from && applied.to === range.to;
+                return (
+                  <button
+                    key={preset.days}
+                    type="button"
+                    className={selected ? 'selected' : ''}
+                    aria-pressed={selected}
+                    onClick={() => chooseRecentDays(preset.days)}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <DateRangePicker
+              singleTrigger
+              presets={[
+                { days: 1, label: 'Hari ini' },
+                { days: 7, label: '7 hari' },
+                { days: 30, label: '30 hari' },
+              ].map((preset) => {
+                const range = recentRangeForDays(preset.days);
+                return {
+                  label: preset.label,
+                  selected:
+                    applied.from === range.from && applied.to === range.to,
+                  onSelect: () => chooseRecentDays(preset.days),
+                };
+              })}
+              from={applied.from}
+              to={applied.to}
+              maxDate={today()}
+              maxSpanDays={366}
+              label="Pilih tanggal laporan"
+              onApply={({ from, to }) =>
+                setApplied((prev) => ({ ...prev, from, to }))
+              }
+            />
+            <label className="reportMethodField">
+              <span className="srOnly">Metode pembayaran</span>
+              <SelectControl
+                aria-label="Filter metode pembayaran"
+                value={applied.method}
+                onChange={(e) =>
+                  setApplied((prev) => ({ ...prev, method: e.target.value }))
+                }
+              >
+                <option value="">Semua pembayaran</option>
+                <option value="cash">Tunai</option>
+                <option value="qris_static">QRIS</option>
+                <option value="edc">EDC</option>
+                <option value="gofood">GoFood</option>
+                <option value="grabfood">GrabFood</option>
+              </SelectControl>
+            </label>
+          </div>
           <div className="reportActions headingActions">
-            <ActionMenu label="Unduh data">
+            <ActionMenu label="Unduh">
               <a role="menuitem" href={`/api/reports?${query}&format=csv`}>
                 Unduh CSV
               </a>
@@ -353,13 +368,14 @@ export function Reports() {
                 Unduh Excel
               </a>
             </ActionMenu>
-            <V8Button
-              className="printReportBtn"
+            <button
+              className="ordersNewBtn"
               type="button"
               onClick={() => window.print()}
             >
-              Cetak / PDF
-            </V8Button>
+              <Printer size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Cetak / PDF</span>
+            </button>
           </div>
         </section>
       )}
@@ -375,40 +391,55 @@ export function Reports() {
           Sumber dana di bawah hanya menunjukkan porsi metode terpilih.
         </p>
       )}
+      {data &&
+        Number(data.totals?.orders ?? 0) === 0 &&
+        applied.from === today() &&
+        applied.to === today() && (
+          <div className="reportEmptyDayBanner" role="status">
+            <span>
+              Belum ada penjualan lunas hari ini. Kamu bisa cek tren 7 hari
+              terakhir untuk melihat perbandingan performa.
+            </span>
+            <button
+              type="button"
+              className="reportEmptyDayBtn"
+              onClick={() => chooseRecentDays(7)}
+            >
+              Lihat 7 hari terakhir
+            </button>
+          </div>
+        )}
       {data && (
         <>
           <div className="metrics reportKpiGrid reportKpiGrid4">
             <KpiSummaryCard
               label="Penjualan lunas"
               icon={<TrendingUp size={18} strokeWidth={1.75} />}
-              value={currencyValue(data.totals.revenue)}
-              prefix="Rp"
+              value={rupiah(data.totals.revenue)}
               detail={`${number(data.totals.orders)} pesanan · termasuk pajak & layanan`}
             />
             <KpiSummaryCard
-              label="Produk terjual"
+              label="Menu terjual"
               icon={<ReceiptText size={18} strokeWidth={1.75} />}
-              value={number(
+              value={`${number(
                 (data.products ?? []).reduce(
-                  (sumQty: number, item: Row) => sumQty + Number(item.quantity ?? 0),
+                  (sumQty: number, item: Row) =>
+                    sumQty + Number(item.quantity ?? 0),
                   0,
                 ),
-              )}
-              unit="porsi"
+              )} porsi`}
               detail={`${number((data.products ?? []).length)} jenis menu terjual`}
             />
             <KpiSummaryCard
               label="Penjualan bersih"
               icon={<FileText size={18} strokeWidth={1.75} />}
-              value={currencyValue(data.totals.net)}
-              prefix="Rp"
+              value={rupiah(data.totals.net)}
               detail="Omzet setelah diskon, sebelum pajak & layanan"
             />
             <KpiSummaryCard
               label="Laba kotor"
               icon={<Wallet size={18} strokeWidth={1.75} />}
-              value={currencyValue(data.totals.grossProfit)}
-              prefix="Rp"
+              value={rupiah(data.totals.grossProfit)}
               detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
@@ -459,7 +490,7 @@ export function Reports() {
                 <section className="reportSection reportTopProductsCard">
                   <div className="sectionTitle">
                     <div>
-                      <h2>Produk unggulan</h2>
+                      <h2>Menu terlaris</h2>
                       <p className="muted">Menu paling banyak terjual di periode ini.</p>
                     </div>
                   </div>
@@ -487,7 +518,10 @@ export function Reports() {
                       </ol>
                     </>
                   ) : (
-                    <p className="muted">Belum ada menu terjual pada periode ini.</p>
+                    <div className="shiftCompactEmpty">
+                      <strong>Belum ada menu terjual</strong>
+                      <p>Daftar menu terlaris muncul setelah ada transaksi di periode ini.</p>
+                    </div>
                   )}
                 </section>
               </div>
@@ -502,31 +536,41 @@ export function Reports() {
                       </p>
                     </div>
                   </div>
-                  <Table
-                    rows={data.payments}
-                    empty="Belum ada pembayaran"
-                    columns={[
-                      {
-                        label: 'Sumber dana',
-                        render: paymentSource,
-                      },
-                      {
-                        label: 'Pembayaran',
-                        align: 'right',
-                        render: (r) => r.count,
-                      },
-                      {
-                        label: 'Diterima',
-                        align: 'right',
-                        render: (r) => rupiah(r.total),
-                      },
-                      {
-                        label: 'Refund',
-                        align: 'right',
-                        render: (r) => rupiah(r.refundedTotal),
-                      },
-                    ]}
-                  />
+                  {(data.payments ?? []).length === 0 ? (
+                    <div className="shiftCompactEmpty">
+                      <strong>Belum ada pembayaran pada periode ini</strong>
+                      <p>Rincian tunai, QRIS, EDC, dan mitra akan tampil otomatis di sini.</p>
+                    </div>
+                  ) : (
+                    <Table
+                      rows={data.payments}
+                      empty="Belum ada pembayaran"
+                      columns={[
+                        {
+                          label: 'Sumber dana',
+                          render: paymentSource,
+                        },
+                        {
+                          label: 'Pembayaran',
+                          align: 'right',
+                          tabular: true,
+                          render: (r) => r.count,
+                        },
+                        {
+                          label: 'Diterima',
+                          align: 'right',
+                          tabular: true,
+                          render: (r) => <strong>{rupiah(r.total)}</strong>,
+                        },
+                        {
+                          label: 'Refund',
+                          align: 'right',
+                          tabular: true,
+                          render: (r) => rupiah(r.refundedTotal),
+                        },
+                      ]}
+                    />
+                  )}
                 </section>
               </div>
             </>
@@ -688,7 +732,7 @@ export function Reports() {
                   },
                   {
                     label: 'Atas nama',
-                    render: (r) => r.customer_name || 'Tanpa nama',
+                    render: (r) => r.customer_name || 'Pelanggan walk-in',
                   },
                   {
                     label: 'Kasir',
@@ -794,6 +838,7 @@ export function Team() {
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
+    [teamTab, setTeamTab] = useState<'members' | 'roles'>('members'),
     [selected, setSelected] = useState<Row | null>(null),
     [search, setSearch] = useState(''),
     [roleFilter, setRoleFilter] = useState('all'),
@@ -846,7 +891,14 @@ export function Team() {
   const isFiltered =
     roleFilter !== 'all' || Boolean(q) || sortBy !== 'default';
   const createButton = (
-    <V8Button onClick={() => setModal('create')}>Tambah anggota</V8Button>
+    <button
+      type="button"
+      className="ordersNewBtn"
+      onClick={() => setModal('create')}
+    >
+      <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+      <span>Tambah anggota</span>
+    </button>
   );
   const activeMembersCount = users.filter((u) => u.active).length;
   const readyPinsCount = users.filter((u) => u.has_pin).length;
@@ -970,71 +1022,85 @@ export function Team() {
           />
         </>
       ) : (
-        <>
-          <section className="v8KpiGrid" aria-label="Ringkasan anggota tim">
-            <KpiSummaryCard
-              label="Total anggota"
-              value={number(users.length)}
-              icon={<Users size={18} />}
+        <div className="catalogRevampLayout">
+          <div className="pageToolbarRow catalogToolbarRow">
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Bagian tim dan akses"
+              value={teamTab}
+              onChange={(next) => setTeamTab(next as 'members' | 'roles')}
+              options={[
+                {
+                  value: 'members',
+                  label: 'Anggota tim',
+                  badge: users.length > 0 ? users.length : undefined,
+                },
+                {
+                  value: 'roles',
+                  label: 'Izin per peran',
+                  badge:
+                    (data?.roles?.length ?? 0) > 0
+                      ? data?.roles?.length
+                      : undefined,
+                },
+              ]}
             />
-            <KpiSummaryCard
-              label="Akun aktif"
-              value={number(activeMembersCount)}
-              icon={<UserCheck size={18} />}
-              tone="success"
-            />
-            <KpiSummaryCard
-              label="PIN siap / perlu atur"
-              value={`${number(readyPinsCount)} / ${number(missingPinsCount)}`}
-              icon={<KeyRound size={18} />}
-              tone="info"
-            />
-          </section>
-          <div className="catalogControlBar">
-            <div className="catalogLeftControls">
-              <label className="catalogStatusFilter">
-                <span className="srOnly">Filter peran anggota</span>
-                <SelectControl
-                  aria-label="Filter peran anggota"
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                >
-                  <option value="all">Semua peran</option>
-                  {Object.entries(roleLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </SelectControl>
-              </label>
-              <span className="catalogCountPill" aria-live="polite">
-                {visibleUsers.length} anggota
-              </span>
-            </div>
-            <div className="catalogToolbarActions">
-              <ExpandableSearch
-                value={search}
-                onChange={setSearch}
-                label="Cari anggota tim"
-                placeholder="Cari nama atau email…"
-              />
-              {isFiltered && (
-                <button
-                  type="button"
-                  className="toolbarResetBtn"
-                  onClick={() => {
-                    setRoleFilter('all');
-                    setSortBy('default');
-                    setSearch('');
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-              {createButton}
-            </div>
+            {teamTab === 'members' && can('users.manage') && (
+              <div className="headingActions">{createButton}</div>
+            )}
           </div>
-        </>
+          {teamTab === 'members' && (
+            <div className="catalogControlBar catalogSlimBar">
+              <div className="catalogLeftControls">
+                <label className="catalogStatusFilter">
+                  <span className="srOnly">Filter peran anggota</span>
+                  <SelectControl
+                    aria-label="Filter peran anggota"
+                    value={roleFilter}
+                    onChange={(e) => setRoleFilter(e.target.value)}
+                  >
+                    <option value="all">Semua peran</option>
+                    {Object.entries(roleLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </label>
+                <span className="catalogCountPill" aria-live="polite">
+                  {number(activeMembersCount)} aktif · {number(readyPinsCount)}{' '}
+                  PIN siap
+                </span>
+                {missingPinsCount > 0 && (
+                  <span className="catalogRecipeWarn">
+                    {number(missingPinsCount)} PIN belum diatur
+                  </span>
+                )}
+              </div>
+              <div className="catalogToolbarActions">
+                <ExpandableSearch
+                  value={search}
+                  onChange={setSearch}
+                  label="Cari anggota tim"
+                  placeholder="Cari nama atau email…"
+                />
+                {isFiltered && (
+                  <button
+                    type="button"
+                    className="toolbarResetBtn"
+                    onClick={() => {
+                      setRoleFilter('all');
+                      setSortBy('default');
+                      setSearch('');
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       )}
       {isPhone && data && visibleUsers.length > 0 ? (
         <div className="mobileConsumerCards" role="region" aria-label="Daftar anggota tim">
@@ -1125,7 +1191,7 @@ export function Team() {
             );
           })}
         </div>
-      ) : (
+      ) : teamTab === 'members' ? (
         <Table
           rows={visibleUsers}
         loading={!data && !error}
@@ -1182,7 +1248,8 @@ export function Team() {
             ),
           },
           {
-            label: 'Tindakan',
+            label: 'Aksi',
+            isActions: true,
             render: (u) => (
               <div className="rowActions">
                 <button
@@ -1212,7 +1279,7 @@ export function Team() {
                         title: `Hapus akses ${u.display_name}?`,
                         description:
                           'Akun ini tidak dapat masuk lagi ke sistem, sedangkan riwayat transaksinya tetap tersimpan.',
-                        actionLabel: 'Hapus akses',
+                        actionLabel: 'Ya, hapus akses',
                         successMessage: 'Akses anggota tim berhasil dihapus.',
                         action: async () => {
                           await api(`/team/${u.id}`, 'DELETE');
@@ -1229,44 +1296,49 @@ export function Team() {
           },
         ]}
       />
+      ) : null}
+      {(isPhone || teamTab === 'roles') && (
+        <>
+          {isPhone && <h2 className="spaced teamSectionHeading">Izin per peran</h2>}
+          <Table
+            rows={data?.roles ?? []}
+            loading={!data && !error}
+            columns={[
+              { label: 'Peran', render: (r) => <strong>{roleLabels[r.key] ?? r.name}</strong> },
+              {
+                label: 'Izin',
+                render: (r) => (
+                  <div className="permissionList">
+                    {r.permissions.map((p: string) => (
+                      <span className="badge" key={p}>
+                        {permissionLabels[p] ?? p}
+                      </span>
+                    ))}
+                  </div>
+                ),
+              },
+              {
+                label: 'Aksi',
+                isActions: true,
+                render: (r) =>
+                  can('roles.manage') && r.key !== 'owner' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(r);
+                        setModal('role');
+                      }}
+                    >
+                      Atur izin
+                    </button>
+                  ) : (
+                    <span className="muted">Bawaan</span>
+                  ),
+              },
+            ]}
+          />
+        </>
       )}
-      <h2 className="spaced teamSectionHeading">Izin per peran</h2>
-      <Table
-        rows={data?.roles ?? []}
-        loading={!data && !error}
-        columns={[
-          { label: 'Peran', render: (r) => roleLabels[r.key] ?? r.name },
-          {
-            label: 'Izin',
-            render: (r) => (
-              <div className="permissionList">
-                {r.permissions.map((p: string) => (
-                  <span className="badge" key={p}>
-                    {permissionLabels[p] ?? p}
-                  </span>
-                ))}
-              </div>
-            ),
-          },
-          {
-            label: 'Tindakan',
-            render: (r) =>
-              can('roles.manage') && r.key !== 'owner' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected(r);
-                    setModal('role');
-                  }}
-                >
-                  Atur izin
-                </button>
-              ) : (
-                'Tidak tersedia'
-              ),
-          },
-        ]}
-      />
       {(modal === 'create' || modal === 'edit') && (
         <Modal
           mobileMode="fullscreen"
@@ -3212,7 +3284,7 @@ export function Settings() {
                     </span>
                   </div>
                   <div className="field">
-                    <span>Logo kedai</span>
+                    <span className="srOnly">Logo kedai</span>
                     <input
                       type="hidden"
                       name="logoUrl"
@@ -4168,70 +4240,50 @@ export function Audit() {
           />
         </>
       ) : (
-        <>
-          <section className="v8KpiGrid" aria-label="Ringkasan jejak aktivitas">
-            <KpiSummaryCard
-              label="Total aktivitas"
-              value={number(events.length)}
-              icon={<Activity size={18} />}
-            />
-            <KpiSummaryCard
-              label="Jenis tindakan"
-              value={number(availableActions.length)}
-              icon={<ListChecks size={18} />}
-              tone="info"
-            />
-            <KpiSummaryCard
-              label="Petugas tercatat"
-              value={number(uniqueActorsCount)}
-              icon={<UserCheck size={18} />}
-              tone="success"
-            />
-          </section>
-          <div className="catalogControlBar">
-            <div className="catalogLeftControls">
-              <label className="catalogStatusFilter">
-                <span className="srOnly">Filter jenis tindakan</span>
-                <SelectControl
-                  aria-label="Filter jenis tindakan"
-                  value={actionFilter}
-                  onChange={(e) => setActionFilter(e.target.value)}
-                >
-                  <option value="all">Semua tindakan</option>
-                  {availableActions.map((action) => (
-                    <option key={action} value={action}>
-                      {auditLabels[action] ?? action}
-                    </option>
-                  ))}
-                </SelectControl>
-              </label>
-              <span className="catalogCountPill" aria-live="polite">
-                {visibleEvents.length} aktivitas
-              </span>
-            </div>
-            <div className="catalogToolbarActions">
-              <ExpandableSearch
-                value={search}
-                onChange={setSearch}
-                label="Cari jejak aktivitas"
-                placeholder="Cari petugas atau objek…"
-              />
-              {isFiltered && (
-                <button
-                  type="button"
-                  className="toolbarResetBtn"
-                  onClick={() => {
-                    setActionFilter('all');
-                    setSortOrder('newest');
-                    setSearch('');
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
+        <div className="catalogControlBar catalogSlimBar auditSlimBar">
+          <div className="catalogLeftControls">
+            <label className="catalogStatusFilter">
+              <span className="srOnly">Filter jenis tindakan</span>
+              <SelectControl
+                aria-label="Filter jenis tindakan"
+                value={actionFilter}
+                onChange={(e) => setActionFilter(e.target.value)}
+              >
+                <option value="all">Semua tindakan</option>
+                {availableActions.map((action) => (
+                  <option key={action} value={action}>
+                    {auditLabels[action] ?? action}
+                  </option>
+                ))}
+              </SelectControl>
+            </label>
+            <span className="catalogCountPill" aria-live="polite">
+              {number(visibleEvents.length)} aktivitas ·{' '}
+              {number(uniqueActorsCount)} petugas
+            </span>
           </div>
-        </>
+          <div className="catalogToolbarActions">
+            <ExpandableSearch
+              value={search}
+              onChange={setSearch}
+              label="Cari jejak aktivitas"
+              placeholder="Cari petugas atau objek…"
+            />
+            {isFiltered && (
+              <button
+                type="button"
+                className="toolbarResetBtn"
+                onClick={() => {
+                  setActionFilter('all');
+                  setSortOrder('newest');
+                  setSearch('');
+                }}
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
       )}
       {isPhone && data && visibleEvents.length > 0 ? (
         <div className="mobileConsumerCards" role="region" aria-label="Daftar jejak aktivitas">

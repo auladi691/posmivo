@@ -512,6 +512,35 @@ export function OutletPicker({
       setBusy(false);
     }
   }
+  const singleOutlet = outlets.length <= 1;
+  const activeOutletLabel =
+    outlets.find((o) => o.id === value)?.name ?? 'Pilih outlet';
+
+  if (singleOutlet) {
+    return (
+      <div
+        className={leading ? 'outletPicker isWithLogo isStatic' : 'outletPicker isStatic'}
+        ref={root}
+      >
+        {!leading && <span className="outletCaption">Outlet aktif</span>}
+        <div
+          className="outletTrigger isStatic"
+          aria-label={`Outlet aktif: ${activeOutletLabel}`}
+        >
+          {leading && (
+            <span className="outletTriggerLogo" aria-hidden="true">
+              {leading}
+            </span>
+          )}
+          <span className="outletTriggerCopy">
+            {leading && <span className="outletCaption">Outlet aktif</span>}
+            <span className="outletTriggerValue">{activeOutletLabel}</span>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={leading ? 'outletPicker isWithLogo' : 'outletPicker'}
@@ -572,9 +601,7 @@ export function OutletPicker({
         )}
         <span className="outletTriggerCopy">
           {leading && <span className="outletCaption">Outlet aktif</span>}
-          <span className="outletTriggerValue">
-            {outlets.find((o) => o.id === value)?.name ?? 'Pilih outlet'}
-          </span>
+          <span className="outletTriggerValue">{activeOutletLabel}</span>
         </span>
         <ChevronDown className="chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
       </button>

@@ -8,19 +8,16 @@ import {
 } from './product-temperature';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Banknote,
-  CheckCircle2,
+  ArrowLeftRight,
   ChevronLeft,
-  ChevronRight,
-  Clock,
   Download,
-  Flame,
   LayoutGrid,
   Menu,
   Minus,
   Pencil,
   Plus,
   Power,
+  Printer,
   Receipt,
   ReceiptText,
   Rows3,
@@ -29,13 +26,11 @@ import {
   SlidersHorizontal,
   Star,
   Tag,
-  TrendingUp,
   Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
 import {
-  KpiSummaryCard,
   SegmentedTabs,
   V8Button,
 } from '../components/v8';
@@ -362,6 +357,19 @@ function CashierActiveBills({
 
 const FAVORITES_CATEGORY = '__favorites__';
 
+type CashierIntent = { area: 'menu' | 'bills'; payOrderId?: string };
+const CASHIER_INTENT_EVENT = 'posmivo:cashier-intent';
+let pendingCashierIntent: CashierIntent | null = null;
+
+function dispatchCashierIntent(intent: CashierIntent) {
+  pendingCashierIntent = intent;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent<CashierIntent>(CASHIER_INTENT_EVENT, { detail: intent }),
+    );
+  }
+}
+
 export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
@@ -463,6 +471,60 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   useEffect(() => {
     if (!isActive || isWideCashier) setCartSheetOpen(false);
   }, [isActive, isWideCashier]);
+  const tableOrdersRef = useRef<Row[]>([]);
+  tableOrdersRef.current = tableData?.orders ?? [];
+  useEffect(() => {
+    const applyIntent = (intent: CashierIntent | null) => {
+      if (!intent) return;
+      pendingCashierIntent = null;
+      setBrowseArea(intent.area);
+      if (intent.payOrderId && can('sales.create')) {
+        const orderId = intent.payOrderId;
+        const cached = tableOrdersRef.current.find((row) => row.id === orderId);
+        if (cached) {
+          setTablePayment(cached);
+          setQuote({
+            subtotal: Number(cached.subtotal),
+            discountTotal: Number(cached.discount_total),
+            serviceTotal: Number(cached.service_total),
+            taxTotal: Number(cached.tax_total),
+            grandTotal: Number(cached.grand_total),
+          });
+          setPayError('');
+          setCheckout(true);
+          return;
+        }
+        void api('/table-orders')
+          .then((res) => {
+            reloadTables();
+            const found = (res?.orders ?? []).find(
+              (row: Row) => row.id === orderId,
+            );
+            if (!found) return;
+            setTablePayment(found);
+            setQuote({
+              subtotal: Number(found.subtotal),
+              discountTotal: Number(found.discount_total),
+              serviceTotal: Number(found.service_total),
+              taxTotal: Number(found.tax_total),
+              grandTotal: Number(found.grand_total),
+            });
+            setPayError('');
+            setCheckout(true);
+          })
+          .catch(() => {});
+      }
+    };
+    if (isActive && pendingCashierIntent) {
+      applyIntent(pendingCashierIntent);
+    }
+    const onIntent = (event: Event) => {
+      const detail = (event as CustomEvent<CashierIntent>).detail;
+      applyIntent(detail ?? pendingCashierIntent);
+    };
+    window.addEventListener(CASHIER_INTENT_EVENT, onIntent);
+    return () => window.removeEventListener(CASHIER_INTENT_EVENT, onIntent);
+  }, [isActive, can, reloadTables]);
   useEffect(() => {
     if (prevCartLen.current > 0 && cart.length === 0) {
       setCartSheetOpen(false);
@@ -1447,47 +1509,46 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   )
                 }
                 trailing={
-                  <>
-                    {browseArea === 'menu' && (
-                      <>
-                        <MobileTopAppBarAction
-                          icon={
-                            <Search size={18} strokeWidth={2.1} aria-hidden="true" />
-                          }
-                          label="Cari produk kasir"
-                          active={Boolean(search.trim())}
-                          onClick={() => setMobileSearchOpen(true)}
-                        />
-                        <MobileTopAppBarAction
-                          icon={
-                            <SlidersHorizontal
-                              size={18}
-                              strokeWidth={2.1}
-                              aria-hidden="true"
-                            />
-                          }
-                          label="Filter kategori & urutan"
-                          badgeCount={
-                            (category ? 1 : 0) + (sortOrder !== 'default' ? 1 : 0)
-                          }
-                          active={Boolean(category || sortOrder !== 'default')}
-                          onClick={() => {
-                            setDraftCategory(category);
-                            setDraftSortOrder(sortOrder);
-                            setMobileCategorySheetOpen(true);
-                          }}
-                        />
-                      </>
-                    )}
-                    {notificationsControl}
-                    {has('shifts') && can('sales.create') && (
+                  browseArea === 'menu' ? (
+                    <>
                       <MobileTopAppBarAction
-                        icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
-                        label="Kelola shift kasir"
-                        onClick={() => openShiftModal?.('auto')}
+                        icon={
+                          <Search size={18} strokeWidth={2.1} aria-hidden="true" />
+                        }
+                        label="Cari produk kasir"
+                        active={Boolean(search.trim())}
+                        onClick={() => setMobileSearchOpen(true)}
                       />
-                    )}
-                  </>
+                      <MobileTopAppBarAction
+                        icon={
+                          <SlidersHorizontal
+                            size={18}
+                            strokeWidth={2.1}
+                            aria-hidden="true"
+                          />
+                        }
+                        label="Urutkan & filter produk"
+                        badgeCount={sortOrder !== 'default' ? 1 : 0}
+                        active={sortOrder !== 'default'}
+                        onClick={() => {
+                          setDraftCategory(category);
+                          setDraftSortOrder(sortOrder);
+                          setMobileCategorySheetOpen(true);
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {notificationsControl}
+                      {has('shifts') && can('sales.create') && (
+                        <MobileTopAppBarAction
+                          icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
+                          label="Kelola shift kasir"
+                          onClick={() => openShiftModal?.('auto')}
+                        />
+                      )}
+                    </>
+                  )
                 }
                 secondaryContent={
                   <div
@@ -1523,19 +1584,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               searchValue={search}
               onClearSearch={() => setSearch('')}
               summaries={[
-                ...(category
-                  ? [
-                      {
-                        id: 'category',
-                        label:
-                          category === FAVORITES_CATEGORY
-                            ? 'Favorit'
-                            : data?.categories.find((c: Row) => c.id === category)
-                                ?.name ?? 'Kategori',
-                        onRemove: () => setCategory(''),
-                      },
-                    ]
-                  : []),
                 ...(sortOrder !== 'default'
                   ? [
                       {
@@ -1551,7 +1599,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               ]}
               onResetAll={() => {
                 setSearch('');
-                setCategory('');
                 setSortOrder('default');
               }}
             />
@@ -3089,12 +3136,87 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     </>
   );
 }
+type OrdersTab = 'active' | 'unpaid' | 'history';
+type ActiveStageFilter = 'all' | 'queued' | 'preparing' | 'ready';
+type ChannelFilter = 'all' | 'dine_in' | 'takeaway';
+type HistoryFilter = 'all' | 'paid' | 'served' | 'reversed';
+
+const ORDER_PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cash: 'Tunai',
+  qris_static: 'QRIS',
+  edc: 'EDC',
+  gofood: 'GoFood',
+  grabfood: 'GrabFood',
+  mixed: 'Gabungan',
+};
+
+const orderTimeOnlyFormatter = new Intl.DateTimeFormat('id-ID', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+
+const orderShortDayFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+
+function isDineInOrder(order: Row): boolean {
+  return Boolean(order.table_number || order.order_type === 'dine_in');
+}
+
+function orderCustomerTitle(order: Row): string {
+  const customer = String(order.customer_name ?? '').trim();
+  if (customer) return customer;
+  if (order.table_number) return `Meja ${order.table_number}`;
+  return 'Pelanggan walk-in';
+}
+
+function orderServiceLabel(order: Row): string {
+  if (order.table_number) return `Meja ${order.table_number}`;
+  return orderTypeLabel(order.order_type);
+}
+
+function summarizeOrderItems(items: unknown): string {
+  if (!Array.isArray(items) || items.length === 0) return '';
+  const visible = items
+    .slice(0, 2)
+    .map((item: Row) => `${number(item.quantity ?? 1)}× ${item.name}`)
+    .join(', ');
+  if (items.length > 2) return `${visible} +${items.length - 2} menu lain`;
+  return visible;
+}
+
+function formatOrderTime(iso: unknown): string {
+  const parsed = new Date(String(iso ?? ''));
+  if (Number.isNaN(parsed.getTime())) return '';
+  const timeText = orderTimeOnlyFormatter.format(parsed);
+  if (formatLocalDayKey(parsed) === today()) return `Hari ini, ${timeText}`;
+  return `${orderShortDayFormatter.format(parsed)}, ${timeText}`;
+}
+
+function orderPaymentSubtitle(order: Row): string {
+  if (order.status === 'open') return 'Belum dibayar';
+  const method = ORDER_PAYMENT_METHOD_LABELS[String(order.method ?? '')] ?? '';
+  if (order.status === 'paid') return method ? `Lunas · ${method}` : 'Lunas';
+  if (order.status === 'refunded') {
+    return method ? `Dana kembali · ${method}` : 'Dana kembali';
+  }
+  if (order.status === 'voided') return 'Transaksi dibatalkan';
+  return '';
+}
+
 export function Orders() {
   const i18n = useOptionalI18n();
-  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const tx = (key: string, fallback: string) => {
+    if (!i18n) return fallback;
+    const value = i18n.t(key);
+    return value === key ? fallback : value;
+  };
   const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 30_000);
-  const { can, has, changed, me } = useApp();
+  const { can, has, changed, me, goTo } = useApp();
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
@@ -3102,8 +3224,11 @@ export function Orders() {
     [detailData, setDetailData] = useState<Row | null>(null),
     [detailError, setDetailError] = useState(''),
     [message, setMessage] = useState(''),
-    [subQueueMode, setSubQueueMode] = useState<'queue' | 'tables' | 'history'>('queue'),
-    [filter, setFilter] = useState(operational ? 'active' : 'all'),
+    [ordersTab, setOrdersTab] = useState<OrdersTab>('active'),
+    [stageFilter, setStageFilter] = useState<ActiveStageFilter>('all'),
+    [activeChannel, setActiveChannel] = useState<ChannelFilter>('all'),
+    [unpaidChannel, setUnpaidChannel] = useState<ChannelFilter>('all'),
+    [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all'),
     [dateRange, setDateRange] = useState<{ from: string; to: string }>({
       from: '',
       to: '',
@@ -3115,62 +3240,125 @@ export function Orders() {
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [viewMode, setViewMode] = useState<'cards' | 'table'>('table'),
-    [draftFilter, setDraftFilter] = useState(filter),
+    [draftStageFilter, setDraftStageFilter] =
+      useState<ActiveStageFilter>('all'),
+    [draftActiveChannel, setDraftActiveChannel] =
+      useState<ChannelFilter>('all'),
+    [draftUnpaidChannel, setDraftUnpaidChannel] =
+      useState<ChannelFilter>('all'),
+    [draftHistoryFilter, setDraftHistoryFilter] =
+      useState<HistoryFilter>('all'),
     [draftDateRange, setDraftDateRange] = useState(dateRange),
-    [draftSortBy, setDraftSortBy] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>(
-      'newest',
-    ),
+    [draftSortBy, setDraftSortBy] = useState<
+      'newest' | 'oldest' | 'highest' | 'lowest'
+    >('newest'),
     [updating, setUpdating] = useState('');
-  const trackStripRef = useRef<HTMLDivElement>(null);
-  const trackSearchRef = useRef<HTMLInputElement>(null);
-  const [trackSearchOpen, setTrackSearchOpen] = useState(false);
-  const [trackSearch, setTrackSearch] = useState('');
+
   const activeOrder = (order: Row) =>
     order.status === 'paid' ||
     (order.status === 'open' && order.order_type === 'dine_in');
+
+  const allOrders: Row[] = data?.orders ?? [];
+  const activeQueueOrders = allOrders.filter(
+    (o) => activeOrder(o) && o.fulfillment !== 'served',
+  );
+  const unpaidOrders = allOrders.filter((o) => o.status === 'open');
+  const historyOrders = allOrders.filter((o) => o.status !== 'open');
+
+  const dineInActiveCount = activeQueueOrders.filter(isDineInOrder).length;
+  const activeChannelOrders = activeQueueOrders.filter((o) =>
+    activeChannel === 'all'
+      ? true
+      : activeChannel === 'dine_in'
+        ? isDineInOrder(o)
+        : !isDineInOrder(o),
+  );
+  const queuedCount = activeChannelOrders.filter(
+    (o) => o.fulfillment === 'queued',
+  ).length;
+  const preparingCount = activeChannelOrders.filter(
+    (o) => o.fulfillment === 'preparing',
+  ).length;
+  const readyCount = activeChannelOrders.filter(
+    (o) => o.fulfillment === 'ready',
+  ).length;
+
+  const unpaidDineInCount = unpaidOrders.filter(isDineInOrder).length;
+  const unpaidTakeawayCount = unpaidOrders.length - unpaidDineInCount;
+
+  const hasDateFilter =
+    ordersTab === 'history' &&
+    !operational &&
+    Boolean(dateRange.from || dateRange.to);
+
+  const historyDateOrders = historyOrders.filter((order) => {
+    if (!hasDateFilter) return true;
+    const orderDay = formatLocalDayKey(order.created_at);
+    if (dateRange.from && orderDay < dateRange.from) return false;
+    if (dateRange.to && orderDay > dateRange.to) return false;
+    return true;
+  });
+  const historyPaidCount = historyDateOrders.filter(
+    (o) => o.status === 'paid',
+  ).length;
+  const historyServedCount = historyDateOrders.filter(
+    (o) => o.status === 'paid' && o.fulfillment === 'served',
+  ).length;
+  const historyReversedCount = historyDateOrders.filter(
+    (o) => o.status === 'voided' || o.status === 'refunded',
+  ).length;
+
   const q = search.trim().toLowerCase();
-  const defaultFilter = operational ? 'active' : 'all';
-  const hasDateFilter = !operational && Boolean(dateRange.from || dateRange.to);
-  const isFiltered =
-    subQueueMode !== 'queue' ||
-    filter !== defaultFilter ||
-    Boolean(q) ||
-    hasDateFilter ||
-    sortBy !== 'newest';
-  const filteredOrders: Row[] = (data?.orders ?? []).filter((order: Row) => {
-    if (subQueueMode === 'tables' && !order.table_number && order.order_type !== 'dine_in') {
-      return false;
-    }
-    if (subQueueMode === 'history' && order.status === 'open') {
-      return false;
-    }
-      const matchesFilter =
-      filter === 'all' ||
-      (filter === 'closed'
-        ? order.status === 'paid' && order.fulfillment === 'served'
-        : activeOrder(order) &&
-          (filter === 'active'
-            ? order.fulfillment !== 'served'
-            : order.fulfillment === filter));
-    if (!matchesFilter) return false;
-    if (hasDateFilter) {
-      const orderDay = formatLocalDayKey(order.created_at);
-      if (dateRange.from && orderDay < dateRange.from) return false;
-      if (dateRange.to && orderDay > dateRange.to) return false;
-    }
+  const isTabSubFiltered =
+    ordersTab === 'active'
+      ? stageFilter !== 'all' || activeChannel !== 'all'
+      : ordersTab === 'unpaid'
+        ? unpaidChannel !== 'all'
+        : historyFilter !== 'all' || hasDateFilter;
+  const isFiltered = isTabSubFiltered || Boolean(q) || sortBy !== 'newest';
+
+  const tabBaseOrders: Row[] =
+    ordersTab === 'active'
+      ? activeChannelOrders.filter((o) =>
+          stageFilter === 'all' ? true : o.fulfillment === stageFilter,
+        )
+      : ordersTab === 'unpaid'
+        ? unpaidOrders.filter((o) =>
+            unpaidChannel === 'all'
+              ? true
+              : unpaidChannel === 'dine_in'
+                ? isDineInOrder(o)
+                : !isDineInOrder(o),
+          )
+        : historyDateOrders.filter((o) =>
+            historyFilter === 'all'
+              ? true
+              : historyFilter === 'paid'
+                ? o.status === 'paid'
+                : historyFilter === 'served'
+                  ? o.status === 'paid' && o.fulfillment === 'served'
+                  : o.status === 'voided' || o.status === 'refunded',
+          );
+
+  const filteredOrders: Row[] = tabBaseOrders.filter((order) => {
     if (!q) return true;
+    const itemNames = Array.isArray(order.items)
+      ? order.items.map((item: Row) => String(item.name ?? '')).join(' ')
+      : '';
     const haystack = [
       order.order_number,
       order.customer_name,
       order.table_number ? `Meja ${order.table_number}` : '',
       order.display_name,
       orderTypeLabel(order.order_type),
+      itemNames,
     ]
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
     return haystack.includes(q);
   });
+
   const visibleOrders: Row[] =
     sortBy === 'newest'
       ? filteredOrders
@@ -3181,6 +3369,43 @@ export function Orders() {
               ? Number(b.grand_total ?? 0) - Number(a.grand_total ?? 0)
               : Number(a.grand_total ?? 0) - Number(b.grand_total ?? 0),
           );
+
+  const visibleUnpaidTotal =
+    ordersTab === 'unpaid'
+      ? visibleOrders.reduce(
+          (sum, o) =>
+            sum +
+            Math.max(0, Number(o.grand_total ?? 0) - Number(o.paid_total ?? 0)),
+          0,
+        )
+      : 0;
+
+  const openNewOrderInCashier = () => {
+    dispatchCashierIntent({ area: 'menu' });
+    goTo('cashier');
+  };
+
+  const openBillForPayment = (order: Row) => {
+    setDetail(null);
+    setDetailData(null);
+    dispatchCashierIntent({ area: 'bills', payOrderId: order.id });
+    goTo('cashier');
+  };
+
+  const resetCurrentFilters = () => {
+    if (ordersTab === 'active') {
+      setStageFilter('all');
+      setActiveChannel('all');
+    } else if (ordersTab === 'unpaid') {
+      setUnpaidChannel('all');
+    } else {
+      setHistoryFilter('all');
+      setDateRange({ from: '', to: '' });
+    }
+    setSearch('');
+    setSortBy('newest');
+  };
+
   async function advanceFulfillment(o: Row) {
     if (updating === o.id) return;
     setUpdating(o.id);
@@ -3209,7 +3434,7 @@ export function Orders() {
         o.table_number ? `Meja ${o.table_number}` : o.order_number
       }?`,
       description: 'Pesanan yang belum dibayar ini akan dibatalkan.',
-      actionLabel: 'Batalkan pesanan',
+      actionLabel: 'Ya, batalkan',
       successMessage: 'Pesanan berhasil dibatalkan.',
       action: async () => {
         setUpdating(o.id);
@@ -3224,45 +3449,96 @@ export function Orders() {
     });
   }
 
-  const actions = (o: Row, withDetail = true) => (
-    <div className="rowActions compactRowActions">
-      {withDetail && (
-        <button
-          type="button"
-          className="actionBtn"
-          onClick={() => void openDetail(o)}
-        >
-          Detail
-        </button>
-      )}
-      {activeOrder(o) &&
-        o.fulfillment !== 'served' &&
-        canAdvanceFulfillment(
-          me.user.role,
-          o.fulfillment as FulfillmentStatus,
-        ) && (
+  const renderPrimaryStatus = (o: Row) => {
+    const primaryBadge =
+      ordersTab === 'active'
+        ? badge(o.fulfillment)
+        : ordersTab === 'unpaid'
+          ? badge('open')
+          : badge(
+              o.status === 'paid' && o.fulfillment === 'served'
+                ? 'served'
+                : o.status,
+            );
+    const secondaryKitchenBadge =
+      ordersTab === 'unpaid' &&
+      (o.fulfillment === 'preparing' || o.fulfillment === 'ready')
+        ? badge(o.fulfillment)
+        : null;
+    const paymentLine = orderPaymentSubtitle(o);
+    return (
+      <div className="orderStatusClean">
+        <div className="statusBadges">
+          {primaryBadge}
+          {secondaryKitchenBadge}
+          {o.sync_status === 'pending' && (
+            <span className="badge pending">Belum sinkron</span>
+          )}
+        </div>
+        {paymentLine && ordersTab !== 'unpaid' && (
+          <small
+            className={`orderStatusPaymentText${o.status === 'open' ? ' isUnpaid' : ''}`}
+          >
+            {paymentLine}
+          </small>
+        )}
+      </div>
+    );
+  };
+
+  const actions = (o: Row, withDetail = true) => {
+    const canPayOpen = o.status === 'open' && can('sales.create');
+    const canAdvance =
+      activeOrder(o) &&
+      o.fulfillment !== 'served' &&
+      canAdvanceFulfillment(me.user.role, o.fulfillment as FulfillmentStatus);
+    const showPayPrimary =
+      canPayOpen && (ordersTab === 'unpaid' || !canAdvance);
+    return (
+      <div className="rowActions compactRowActions">
+        {withDetail && (
           <button
             type="button"
-            className="actionBtn"
-            disabled={updating === o.id}
-            onClick={() => void advanceFulfillment(o)}
+            className="actionBtn isSecondaryAction"
+            onClick={() => void openDetail(o)}
           >
-            {updating === o.id
-              ? '…'
-              : (
-                  {
-                    queued: 'Siapkan',
-                    preparing: 'Tandai siap',
-                    ready: 'Selesai',
-                  } as Row
-                )[o.fulfillment]}
+            Detail
           </button>
         )}
-    </div>
-  );
-  /* Kartu antrean gaya referensi order management: header + status pill,
-     daftar item, meta, total, lalu tombol aksi berpasangan. */
-  const effectiveView: 'cards' | 'table' = isPhone ? 'cards' : viewMode;
+        {showPayPrimary ? (
+          <button
+            type="button"
+            className="actionBtn isPrimaryAction"
+            onClick={() => openBillForPayment(o)}
+          >
+            Bayar
+          </button>
+        ) : (
+          canAdvance && (
+            <button
+              type="button"
+              className="actionBtn isPrimaryAction"
+              disabled={updating === o.id}
+              onClick={() => void advanceFulfillment(o)}
+            >
+              {updating === o.id
+                ? '…'
+                : (
+                    {
+                      queued: 'Siapkan',
+                      preparing: 'Tandai siap',
+                      ready: 'Selesai',
+                    } as Row
+                  )[o.fulfillment]}
+            </button>
+          )
+        )}
+      </div>
+    );
+  };
+
+  const effectiveView: 'cards' | 'table' =
+    isPhone || operational ? 'cards' : viewMode;
 
   async function openDetail(order: Row) {
     setDetail(order);
@@ -3274,13 +3550,14 @@ export function Orders() {
       setDetailError((e as Error).message);
     }
   }
+
   const exportOrders = () => {
     downloadCsvFile(
       'pesanan.csv',
-      ['Nomor', 'Pelanggan', 'Tipe', 'Meja', 'Status', 'Total', 'Waktu'],
+      ['Nomor', 'Pelanggan', 'Layanan', 'Meja', 'Status', 'Total', 'Waktu'],
       visibleOrders.map((o) => [
         String(o.order_number ?? ''),
-        String(o.customer_name || 'Tanpa nama'),
+        orderCustomerTitle(o),
         String(orderTypeLabel(o.order_type)),
         String(o.table_number || '-'),
         String(o.status ?? ''),
@@ -3289,30 +3566,33 @@ export function Orders() {
       ]),
     );
   };
-  const allOrders: Row[] = data?.orders ?? [];
-  const queuedCount = allOrders.filter(
-    (o) => activeOrder(o) && o.fulfillment === 'queued',
-  ).length;
-  const preparingCount = allOrders.filter(
-    (o) => activeOrder(o) && o.fulfillment === 'preparing',
-  ).length;
-  const readyCount = allOrders.filter(
-    (o) => activeOrder(o) && o.fulfillment === 'ready',
-  ).length;
-  const activeQueueCount = queuedCount + preparingCount + readyCount;
-  const paidOrdersRevenue = allOrders
-    .filter((o) => o.status === 'paid')
-    .reduce((sum, o) => sum + Number(o.grand_total ?? 0), 0);
+
   const mobileOrderFilterCount =
-    (filter !== defaultFilter ? 1 : 0) +
-    (hasDateFilter ? 1 : 0) +
+    (ordersTab === 'active'
+      ? (stageFilter !== 'all' ? 1 : 0) + (activeChannel !== 'all' ? 1 : 0)
+      : ordersTab === 'unpaid'
+        ? unpaidChannel !== 'all'
+          ? 1
+          : 0
+        : (historyFilter !== 'all' ? 1 : 0) + (hasDateFilter ? 1 : 0)) +
     (sortBy !== 'newest' ? 1 : 0);
-  const orderFilterLabelMap: Record<string, string> = {
-    active: 'Berjalan',
-    all: 'Semua status',
+
+  const stageLabelMap: Record<ActiveStageFilter, string> = {
+    all: 'Semua tahap',
     queued: 'Menunggu',
     preparing: 'Disiapkan',
     ready: 'Siap diambil',
+  };
+  const channelLabelMap: Record<ChannelFilter, string> = {
+    all: 'Semua layanan',
+    dine_in: 'Makan di sini',
+    takeaway: 'Bawa pulang',
+  };
+  const historyLabelMap: Record<HistoryFilter, string> = {
+    all: 'Semua riwayat',
+    paid: 'Lunas',
+    served: 'Selesai',
+    reversed: 'Dibatalkan',
   };
   const orderSortLabelMap: Record<string, string> = {
     newest: 'Terbaru',
@@ -3320,6 +3600,120 @@ export function Orders() {
     highest: 'Total tertinggi',
     lowest: 'Total terendah',
   };
+
+  const emptyStateNode = (
+    <Empty
+      title={
+        isFiltered
+          ? 'Pesanan tidak ditemukan'
+          : ordersTab === 'active'
+            ? 'Semua pesanan sudah beres'
+            : ordersTab === 'unpaid'
+              ? 'Belum ada tagihan belum dibayar'
+              : 'Belum ada riwayat pesanan'
+      }
+      illustration={isFiltered ? 'search' : 'orders'}
+      action={
+        isFiltered ? (
+          <button
+            type="button"
+            className="ordersEmptyActionBtn"
+            onClick={resetCurrentFilters}
+          >
+            Reset filter
+          </button>
+        ) : ordersTab !== 'history' && can('orders.create') ? (
+          <button
+            type="button"
+            className="ordersEmptyActionBtn isPrimary"
+            onClick={openNewOrderInCashier}
+          >
+            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>Buat pesanan</span>
+          </button>
+        ) : undefined
+      }
+    >
+      {isFiltered
+        ? 'Coba ganti kata kunci atau reset filter untuk melihat pesanan lainnya.'
+        : ordersTab === 'active'
+          ? 'Pesanan baru yang dicatat di kasir akan langsung muncul di sini.'
+          : ordersTab === 'unpaid'
+            ? 'Tagihan meja atau pesanan bayar nanti akan tampil di sini.'
+            : 'Transaksi yang sudah selesai atau dibatalkan akan tercatat di sini.'}
+    </Empty>
+  );
+
+  const mobileActiveSummaries = [
+    ...(ordersTab === 'active' && stageFilter !== 'all'
+      ? [
+          {
+            id: 'stage',
+            label: stageLabelMap[stageFilter],
+            onRemove: () => setStageFilter('all'),
+          },
+        ]
+      : []),
+    ...(ordersTab === 'active' && activeChannel !== 'all'
+      ? [
+          {
+            id: 'active-channel',
+            label: channelLabelMap[activeChannel],
+            onRemove: () => setActiveChannel('all'),
+          },
+        ]
+      : []),
+    ...(ordersTab === 'unpaid' && unpaidChannel !== 'all'
+      ? [
+          {
+            id: 'unpaid-channel',
+            label: channelLabelMap[unpaidChannel],
+            onRemove: () => setUnpaidChannel('all'),
+          },
+        ]
+      : []),
+    ...(ordersTab === 'history' && historyFilter !== 'all'
+      ? [
+          {
+            id: 'history-status',
+            label: historyLabelMap[historyFilter],
+            onRemove: () => setHistoryFilter('all'),
+          },
+        ]
+      : []),
+    ...(hasDateFilter
+      ? [
+          {
+            id: 'date',
+            label:
+              dateRange.from && dateRange.to
+                ? `${dateRange.from} s.d. ${dateRange.to}`
+                : dateRange.from || dateRange.to,
+            onRemove: () => setDateRange({ from: '', to: '' }),
+          },
+        ]
+      : []),
+    ...(sortBy !== 'newest'
+      ? [
+          {
+            id: 'sort',
+            label: orderSortLabelMap[sortBy] ?? sortBy,
+            onRemove: () => setSortBy('newest'),
+          },
+        ]
+      : []),
+  ];
+
+  const openMobileFilterSheet = () => {
+    setDraftStageFilter(stageFilter);
+    setDraftActiveChannel(activeChannel);
+    setDraftUnpaidChannel(unpaidChannel);
+    setDraftHistoryFilter(historyFilter);
+    setDraftDateRange(dateRange);
+    setDraftSortBy(sortBy);
+    setFilterSheetOpen(true);
+  };
+
   return (
     <>
       <ErrorLine error={error || message} />
@@ -3345,240 +3739,306 @@ export function Orders() {
                         aria-hidden="true"
                       />
                     }
-                    label="Filter status, tanggal & urutan"
+                    label="Filter, urutkan & ekspor"
                     badgeCount={mobileOrderFilterCount}
                     active={mobileOrderFilterCount > 0}
-                    onClick={() => {
-                      setDraftFilter(filter);
-                      setDraftDateRange(dateRange);
-                      setDraftSortBy(sortBy);
-                      setFilterSheetOpen(true);
-                    }}
+                    onClick={openMobileFilterSheet}
                   />
-                  {!operational && data && (
-                    <MobileTopAppBarAction
-                      icon={
-                        <Download size={18} strokeWidth={2.1} aria-hidden="true" />
-                      }
-                      label="Ekspor CSV pesanan"
-                      onClick={exportOrders}
-                    />
-                  )}
                 </>
               }
               secondaryContent={
                 <div
                   className="statusFilter mtaSubTabs"
-                  role="group"
-                  aria-label="Filter status pesanan"
+                  role="tablist"
+                  aria-label="Kategori daftar pesanan"
                 >
-                  {[
-                    ...(operational ? [['active', 'Berjalan']] : []),
-                    ['all', `Semua (${allOrders.length})`],
-                    ['queued', `Menunggu (${queuedCount})`],
-                    ['preparing', `Disiapkan (${preparingCount})`],
-                    ['ready', `Siap (${readyCount})`],
-                  ].map(([v, t]) => (
+                  {(
+                    [
+                      ['active', 'Perlu diproses', activeQueueOrders.length],
+                      ['unpaid', 'Belum bayar', unpaidOrders.length],
+                      ['history', 'Riwayat', historyOrders.length],
+                    ] as const
+                  ).map(([value, label, count]) => (
                     <button
                       type="button"
-                      className={filter === v ? 'selected' : ''}
-                      key={v}
-                      aria-pressed={filter === v}
-                      onClick={() => setFilter(v!)}
+                      role="tab"
+                      aria-selected={ordersTab === value}
+                      className={ordersTab === value ? 'selected' : ''}
+                      key={value}
+                      onClick={() => setOrdersTab(value)}
                     >
-                      {t}
+                      {label}
+                      {count > 0 ? ` (${number(count)})` : ''}
                     </button>
                   ))}
                 </div>
               }
             />
           </MobileTopBarPortal>
+
+          {ordersTab === 'active' && activeQueueOrders.length > 0 && (
+            <div
+              className="mobileOrdersSubStrip"
+              role="group"
+              aria-label="Tahap pengerjaan pesanan"
+            >
+              {(
+                [
+                  ['all', `Semua (${number(activeChannelOrders.length)})`],
+                  ['queued', `Menunggu (${number(queuedCount)})`],
+                  ['preparing', `Disiapkan (${number(preparingCount)})`],
+                  ['ready', `Siap (${number(readyCount)})`],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={stageFilter === value}
+                  className={`mobileOrdersStagePill${stageFilter === value ? ' isSelected' : ''}`}
+                  onClick={() => setStageFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {ordersTab === 'unpaid' && visibleOrders.length > 0 && (
+            <div className="mobileUnpaidBanner" role="status">
+              <span>{number(visibleOrders.length)} tagihan belum dibayar</span>
+              <strong>{rupiah(visibleUnpaidTotal)}</strong>
+            </div>
+          )}
+
           <MobileActiveFilterStrip
             searchValue={search}
             onClearSearch={() => setSearch('')}
-            summaries={[
-              ...(filter !== defaultFilter
-                ? [
-                    {
-                      id: 'status',
-                      label: orderFilterLabelMap[filter] ?? filter,
-                      onRemove: () => setFilter(defaultFilter),
-                    },
-                  ]
-                : []),
-              ...(hasDateFilter
-                ? [
-                    {
-                      id: 'date',
-                      label:
-                        dateRange.from && dateRange.to
-                          ? `${dateRange.from} s.d. ${dateRange.to}`
-                          : dateRange.from || dateRange.to,
-                      onRemove: () => setDateRange({ from: '', to: '' }),
-                    },
-                  ]
-                : []),
-              ...(sortBy !== 'newest'
-                ? [
-                    {
-                      id: 'sort',
-                      label: orderSortLabelMap[sortBy] ?? sortBy,
-                      onRemove: () => setSortBy('newest'),
-                    },
-                  ]
-                : []),
-            ]}
-            onResetAll={() => {
-              setFilter(defaultFilter);
-              setDateRange({ from: '', to: '' });
-              setSortBy('newest');
-              setSearch('');
-            }}
+            summaries={mobileActiveSummaries}
+            onResetAll={resetCurrentFilters}
           />
         </>
       ) : (
         <div className="ordersRevampLayout">
-          <div className="pageToolbarRow">
+          <div className="pageToolbarRow ordersToolbarRow">
             <SegmentedTabs
               variant="outline"
-              ariaLabel="Filter jalur pesanan"
-              value={subQueueMode}
-              onChange={(next) => setSubQueueMode(next as 'queue' | 'tables' | 'history')}
+              ariaLabel="Kategori daftar pesanan"
+              value={ordersTab}
+              onChange={(next) => setOrdersTab(next as OrdersTab)}
               options={[
-                { value: 'queue', label: 'Antrean tagihan' },
-                { value: 'tables', label: 'Meja & dine-in' },
-                { value: 'history', label: 'Riwayat pesanan' },
+                {
+                  value: 'active',
+                  label: 'Perlu diproses',
+                  badge:
+                    activeQueueOrders.length > 0
+                      ? activeQueueOrders.length
+                      : undefined,
+                },
+                {
+                  value: 'unpaid',
+                  label: 'Belum bayar',
+                  badge:
+                    unpaidOrders.length > 0 ? unpaidOrders.length : undefined,
+                  badgeTone: unpaidOrders.length > 0 ? 'critical' : 'default',
+                },
+                {
+                  value: 'history',
+                  label: 'Riwayat',
+                  badge:
+                    historyOrders.length > 0 ? historyOrders.length : undefined,
+                },
               ]}
             />
-            {!operational && data && (
-              <div className="headingActions ordersViewActions">
-                <TopbarDownloadButton label="Ekspor" onClick={exportOrders} />
-                <div
-                  className="viewToggle"
-                  role="group"
-                  aria-label="Tampilan pesanan"
+            <div className="headingActions ordersViewActions">
+              {can('orders.create') && (
+                <button
+                  type="button"
+                  className="ordersNewBtn"
+                  onClick={openNewOrderInCashier}
                 >
-                  <button
-                    type="button"
-                    aria-label="Tabel"
-                    title="Tabel"
-                    aria-pressed={effectiveView === 'table'}
-                    onClick={() => setViewMode('table')}
+                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Pesanan baru</span>
+                </button>
+              )}
+              {!operational && data && (
+                <>
+                  <TopbarDownloadButton label="Ekspor" onClick={exportOrders} />
+                  <div
+                    className="viewToggle"
+                    role="group"
+                    aria-label="Tampilan pesanan"
                   >
-                    <Rows3 size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Daftar"
-                    title="Daftar"
-                    aria-pressed={effectiveView === 'cards'}
-                    onClick={() => setViewMode('cards')}
-                  >
-                    <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
+                    <button
+                      type="button"
+                      aria-label="Tabel"
+                      title="Tabel"
+                      aria-pressed={effectiveView === 'table'}
+                      onClick={() => setViewMode('table')}
+                    >
+                      <Rows3 size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Daftar"
+                      title="Daftar"
+                      aria-pressed={effectiveView === 'cards'}
+                      onClick={() => setViewMode('cards')}
+                    >
+                      <LayoutGrid
+                        size={18}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-
-          <section className="v8KpiGrid" aria-label="Ringkasan antrean pesanan">
-            <KpiSummaryCard
-              label="Total pesanan"
-              value={number(allOrders.length)}
-              icon={<ReceiptText size={18} />}
-              detail={`Omzet lunas ${rupiah(paidOrdersRevenue)}`}
-              pressed={filter === 'all'}
-              onClick={() => setFilter('all')}
-            />
-            <KpiSummaryCard
-              label="Antrean aktif"
-              value={number(activeQueueCount)}
-              icon={<Clock size={18} />}
-              tone="info"
-              detail="Sedang diproses atau siap"
-              pressed={filter === 'active'}
-              onClick={() => setFilter(filter === 'active' ? 'all' : 'active')}
-            />
-            <KpiSummaryCard
-              label="Menunggu & disiapkan"
-              value={number(queuedCount + preparingCount)}
-              icon={<Flame size={18} />}
-              tone="warning"
-              detail={`${number(queuedCount)} tunggu · ${number(preparingCount)} dapur`}
-              pressed={filter === 'preparing'}
-              onClick={() => setFilter(filter === 'preparing' ? 'all' : 'preparing')}
-            />
-            <KpiSummaryCard
-              label="Siap diambil"
-              value={number(readyCount)}
-              icon={<CheckCircle2 size={18} />}
-              tone="success"
-              detail="Menunggu diserahkan"
-              pressed={filter === 'ready'}
-              onClick={() => setFilter(filter === 'ready' ? 'all' : 'ready')}
-            />
-          </section>
 
           <div className="catalogControlBar ordersControlBar">
             <div className="catalogLeftControls">
-              <div
-                className="statusFilter ordersStatusFilter"
-                role="group"
-                aria-label="Filter status pesanan"
-              >
-                {[
-                  ['all', 'Semua'],
-                  ['active', 'Aktif'],
-                  ['closed', 'Selesai'],
-                  ['queued', 'Menunggu'],
-                  ['preparing', 'Disiapkan'],
-                  ['ready', 'Siap'],
-                ].map(([v, t]) => (
-                  <button
-                    type="button"
-                    className={filter === v ? 'selected' : ''}
-                    key={v}
-                    aria-pressed={filter === v}
-                    onClick={() => setFilter(v!)}
+              {ordersTab === 'active' && (
+                <>
+                  <div
+                    className="statusFilter ordersStatusFilter"
+                    role="group"
+                    aria-label="Filter tahap pesanan"
                   >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              {!operational && (
-                <DateRangePicker
-                  from={dateRange.from}
-                  to={dateRange.to}
-                  maxDate={today()}
-                  maxSpanDays={366}
-                  label="Tanggal"
-                  singleTrigger
-                  allowClear
-                  onClear={() => setDateRange({ from: '', to: '' })}
-                  onApply={({ from, to }) => setDateRange({ from, to })}
-                />
+                    {(
+                      [
+                        ['all', 'Semua', activeChannelOrders.length],
+                        ['queued', 'Menunggu', queuedCount],
+                        ['preparing', 'Disiapkan', preparingCount],
+                        ['ready', 'Siap', readyCount],
+                      ] as const
+                    ).map(([value, label, count]) => (
+                      <button
+                        type="button"
+                        className={stageFilter === value ? 'selected' : ''}
+                        key={value}
+                        aria-pressed={stageFilter === value}
+                        onClick={() => setStageFilter(value)}
+                      >
+                        <span>{label}</span>
+                        <span className="ordersFilterCount">
+                          {number(count)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {dineInActiveCount > 0 && (
+                    <button
+                      type="button"
+                      className={`ordersChannelToggle${activeChannel === 'dine_in' ? ' isActive' : ''}`}
+                      aria-pressed={activeChannel === 'dine_in'}
+                      onClick={() =>
+                        setActiveChannel((prev) =>
+                          prev === 'dine_in' ? 'all' : 'dine_in',
+                        )
+                      }
+                    >
+                      Meja ({number(dineInActiveCount)})
+                    </button>
+                  )}
+                </>
               )}
-              <span className="catalogCountPill" aria-live="polite">
-                {visibleOrders.length} pesanan
-              </span>
+
+              {ordersTab === 'unpaid' && (
+                <>
+                  <div
+                    className="statusFilter ordersStatusFilter"
+                    role="group"
+                    aria-label="Filter layanan tagihan belum dibayar"
+                  >
+                    {(
+                      [
+                        ['all', 'Semua', unpaidOrders.length],
+                        ['dine_in', 'Makan di sini', unpaidDineInCount],
+                        ['takeaway', 'Bawa pulang', unpaidTakeawayCount],
+                      ] as const
+                    ).map(([value, label, count]) => (
+                      <button
+                        type="button"
+                        className={unpaidChannel === value ? 'selected' : ''}
+                        key={value}
+                        aria-pressed={unpaidChannel === value}
+                        onClick={() => setUnpaidChannel(value)}
+                      >
+                        <span>{label}</span>
+                        <span className="ordersFilterCount">
+                          {number(count)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {visibleOrders.length > 0 && (
+                    <span className="ordersUnpaidSummary" aria-live="polite">
+                      Total belum dibayar{' '}
+                      <strong>{rupiah(visibleUnpaidTotal)}</strong>
+                    </span>
+                  )}
+                </>
+              )}
+
+              {ordersTab === 'history' && (
+                <>
+                  <div
+                    className="statusFilter ordersStatusFilter"
+                    role="group"
+                    aria-label="Filter status riwayat pesanan"
+                  >
+                    {(
+                      [
+                        ['all', 'Semua', historyDateOrders.length],
+                        ['paid', 'Lunas', historyPaidCount],
+                        ['served', 'Selesai', historyServedCount],
+                        ['reversed', 'Dibatalkan', historyReversedCount],
+                      ] as const
+                    ).map(([value, label, count]) => (
+                      <button
+                        type="button"
+                        className={historyFilter === value ? 'selected' : ''}
+                        key={value}
+                        aria-pressed={historyFilter === value}
+                        onClick={() => setHistoryFilter(value)}
+                      >
+                        <span>{label}</span>
+                        <span className="ordersFilterCount">
+                          {number(count)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {!operational && (
+                    <DateRangePicker
+                      from={dateRange.from}
+                      to={dateRange.to}
+                      maxDate={today()}
+                      maxSpanDays={366}
+                      label="Tanggal"
+                      singleTrigger
+                      allowClear
+                      onClear={() => setDateRange({ from: '', to: '' })}
+                      onApply={({ from, to }) => setDateRange({ from, to })}
+                    />
+                  )}
+                </>
+              )}
             </div>
+
             <div className="catalogToolbarActions">
               <ExpandableSearch
                 value={search}
                 onChange={setSearch}
                 label="Cari pesanan"
-                placeholder="Cari nomor, meja, atau nama…"
+                placeholder="Cari nama, meja, atau menu…"
               />
               {isFiltered && (
                 <button
                   type="button"
                   className="toolbarResetBtn"
-                  onClick={() => {
-                    setSubQueueMode('queue');
-                    setFilter(defaultFilter);
-                    setSearch('');
-                    setDateRange({ from: '', to: '' });
-                  }}
+                  onClick={resetCurrentFilters}
                 >
                   Reset
                 </button>
@@ -3586,140 +4046,118 @@ export function Orders() {
             </div>
           </div>
 
-          {effectiveView === 'cards' || operational ? (
-            <section className="activityQueueCard" aria-label="Daftar antrean tagihan">
-              {!data && !error ? (
-                <p className="muted" role="status">Memuat pesanan…</p>
-              ) : !visibleOrders.length ? (
-                <Empty
-                  title={
-                    q
-                      ? 'Pesanan tidak ditemukan'
-                      : filter === 'all'
-                        ? 'Belum ada pesanan'
-                        : 'Tidak ada pesanan pada filter ini'
-                  }
-                  illustration={isFiltered ? 'search' : 'orders'}
-                >
-                  {q || filter !== 'all'
-                    ? 'Coba kata kunci lain atau pilih Semua untuk melihat pesanan lainnya.'
-                    : 'Pesanan muncul setelah transaksi di kasir.'}
-                </Empty>
-              ) : (
-                <div className="activityQueueList" role="list">
-                  {visibleOrders.map((order) => {
-                    const isActiveQueue =
-                      activeOrder(order) && order.fulfillment !== 'served';
-                    return (
-                      <article
-                        className="activityQueueRow"
-                        role="listitem"
-                        key={order.id}
-                      >
-                        <div className="activityQueueRowLeft">
+          {effectiveView === 'cards' ? (
+            !data && !error ? (
+              <section className="activityQueueCard" aria-label="Daftar pesanan">
+                <p className="muted" role="status">
+                  Memuat pesanan…
+                </p>
+              </section>
+            ) : !visibleOrders.length ? (
+              <section className="activityQueueCard" aria-label="Daftar pesanan">
+                {emptyStateNode}
+              </section>
+            ) : (
+              <section
+                className="ordersCardGrid"
+                role="list"
+                aria-label="Daftar kartu pesanan"
+              >
+                {visibleOrders.map((order) => {
+                  const itemsSummary = summarizeOrderItems(order.items);
+                  return (
+                    <article
+                      className="orderRichCard"
+                      role="listitem"
+                      key={order.id}
+                    >
+                      <div className="orderRichCardTop">
+                        <div className="orderRichCardTitleWrap">
                           <h3>
                             <button
                               type="button"
-                              className="activityQueueOpen"
+                              className="orderRichCardOpen"
                               onClick={() => void openDetail(order)}
                             >
-                              {order.customer_name ||
-                                (order.table_number
-                                  ? `Meja ${order.table_number}`
-                                  : orderTypeLabel(order.order_type))}
+                              {orderCustomerTitle(order)}
                             </button>
                           </h3>
-                          <p className="activityQueueMetaLine">
+                          <p className="orderRichCardMeta">
+                            <strong>{orderServiceLabel(order)}</strong>
+                            <span>{formatOrderTime(order.created_at)}</span>
                             <span>#{order.order_number}</span>
-                            <span>
-                              {order.table_number
-                                ? `Meja ${order.table_number}`
-                                : orderTypeLabel(order.order_type)}
-                            </span>
-                            <time dateTime={order.created_at}>{date(order.created_at)}</time>
                           </p>
                         </div>
-                        <div className="activityQueueRowRight">
-                          <strong className="activityQueuePrice">
-                            {rupiah(order.grand_total)}
-                          </strong>
-                          <div className="activityQueueBadges">
-                            <span
-                              className={`activityStatePill ${isActiveQueue ? 'isActive' : 'isClosed'}`}
-                            >
-                              {isActiveQueue ? 'Aktif' : 'Selesai'}
-                            </span>
-                            {actions(order, false)}
-                          </div>
+                        <strong className="orderRichCardPrice">
+                          {rupiah(order.grand_total)}
+                        </strong>
+                      </div>
+
+                      {itemsSummary && (
+                        <p className="orderItemsPreview">{itemsSummary}</p>
+                      )}
+                      {order.note && (
+                        <p className="orderNoteLine">Catatan: {order.note}</p>
+                      )}
+
+                      <div className="orderRichCardFooter">
+                        {renderPrimaryStatus(order)}
+                        <div className="orderRichCardActions">
+                          {actions(order, true)}
                         </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            )
           ) : (
             <Table
+              key={ordersTab}
               className="ordersTable"
               pageSize={25}
               loading={!data && !error}
-              illustration={isFiltered ? 'search' : 'orders'}
+              emptyState={emptyStateNode}
               rows={visibleOrders}
-              empty={
-                q
-                  ? 'Pesanan tidak ditemukan'
-                  : filter === 'all'
-                    ? 'Belum ada pesanan'
-                    : 'Tidak ada pesanan dengan status ini'
-              }
-              emptyDescription={
-                q || filter !== 'all'
-                  ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
-                  : 'Pesanan muncul setelah transaksi di kasir.'
-              }
               columns={[
                 {
                   label: 'Pesanan',
-                  render: (o) => (
-                    <div className="orderCellMain">
-                      <strong>
-                        {o.customer_name || 'Tanpa nama'}
-                      </strong>
-                      <small className="cellSub">
-                        #{o.order_number} · {o.display_name}
-                      </small>
-                      {o.note && (
-                        <small className="cellSub noteSub">Catatan: {o.note}</small>
-                      )}
-                    </div>
-                  ),
+                  render: (o) => {
+                    const itemsSummary = summarizeOrderItems(o.items);
+                    return (
+                      <div className="orderCellMain">
+                        <strong>{orderCustomerTitle(o)}</strong>
+                        {itemsSummary && (
+                          <span className="orderItemsPreview">
+                            {itemsSummary}
+                          </span>
+                        )}
+                        <small className="cellSub">
+                          #{o.order_number} · {o.display_name}
+                        </small>
+                        {o.note && (
+                          <small className="cellSub noteSub">
+                            Catatan: {o.note}
+                          </small>
+                        )}
+                      </div>
+                    );
+                  },
                 },
                 {
-                  label: 'Saluran',
+                  label: 'Layanan',
                   render: (o) => (
                     <div className="orderChannelCell">
-                      <strong>
-                        {o.table_number
-                          ? `Meja ${o.table_number}`
-                          : orderTypeLabel(o.order_type)}
-                      </strong>
-                      <small className="cellSub">{date(o.created_at)}</small>
+                      <strong>{orderServiceLabel(o)}</strong>
+                      <small className="cellSub">
+                        {formatOrderTime(o.created_at)}
+                      </small>
                     </div>
                   ),
                 },
                 {
                   label: 'Status',
-                  render: (o) => (
-                    <div className="orderStatusStack">
-                      <div className="statusBadges">
-                        {badge(o.status)} {badge(o.method)}
-                        {o.sync_status === 'pending' && (
-                          <span className="badge pending">Belum sinkron</span>
-                        )}
-                      </div>
-                      <div className="statusBadges">{badge(o.fulfillment)}</div>
-                    </div>
-                  ),
+                  render: (o) => renderPrimaryStatus(o),
                 },
                 {
                   label: 'Total',
@@ -3732,245 +4170,81 @@ export function Orders() {
                   ),
                 },
                 {
-                  label: 'Tindakan',
-                  render: actions,
+                  label: 'Aksi',
+                  isActions: true,
+                  render: (o) => actions(o, true),
                 },
               ]}
             />
           )}
+        </div>
+      )}
 
-          <section className="activityTrackCard" aria-label="Lacak pesanan berjalan">
-            <div className="activityTrackHeader">
-              <h2>Lacak pesanan</h2>
-              <div className="activityTrackControls">
-                {trackSearchOpen && (
-                  <div className="activityTrackSearchBox">
-                    <input
-                      ref={trackSearchRef}
-                      type="search"
-                      className="activityTrackSearchInput"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="search"
-                      aria-label="Filter kartu lacak pesanan"
-                      placeholder="Cari nama / meja…"
-                      value={trackSearch}
-                      onChange={(e) => setTrackSearch(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') {
-                          e.preventDefault();
-                          if (trackSearch) setTrackSearch('');
-                          else setTrackSearchOpen(false);
-                        }
-                      }}
-                    />
-                    {trackSearch && (
-                      <button
-                        type="button"
-                        className="activityTrackSearchClear"
-                        aria-label="Hapus pencarian lacak pesanan"
-                        onClick={() => {
-                          setTrackSearch('');
-                          trackSearchRef.current?.focus();
-                        }}
-                      >
-                        <X size={14} strokeWidth={2.2} aria-hidden="true" />
-                      </button>
+      {isPhone && data && visibleOrders.length > 0 && (
+        <div
+          className="mobileConsumerCards mobileOrdersList"
+          role="region"
+          aria-label="Daftar pesanan"
+        >
+          {visibleOrders.map((o) => {
+            const itemsSummary = summarizeOrderItems(o.items);
+            return (
+              <article className="mobileConsumerCard mobileOrderCard" key={o.id}>
+                <div className="mobileCardTopRow">
+                  <div className="mobileCardMain">
+                    <strong className="mobileCardTitle">
+                      {orderCustomerTitle(o)}
+                    </strong>
+                    <span className="mobileCardSub">
+                      {orderServiceLabel(o)} · {formatOrderTime(o.created_at)}
+                    </span>
+                    {itemsSummary && (
+                      <span className="orderItemsPreview isMobile">
+                        {itemsSummary}
+                      </span>
+                    )}
+                    {o.note && (
+                      <span className="mobileCardSub noteSub">
+                        Catatan: {o.note}
+                      </span>
                     )}
                   </div>
-                )}
-                <button
-                  type="button"
-                  className={`activityCircleBtn${trackSearchOpen ? ' isActive' : ''}`}
-                  aria-label="Cari di lacak pesanan"
-                  aria-pressed={trackSearchOpen}
-                  onClick={() => {
-                    setTrackSearchOpen((v) => {
-                      const next = !v;
-                      if (next) {
-                        requestAnimationFrame(() => trackSearchRef.current?.focus());
-                      }
-                      return next;
-                    });
-                  }}
-                >
-                  <Search size={15} strokeWidth={2} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="activityCircleBtn"
-                  aria-label="Geser lacak pesanan ke kiri"
-                  onClick={() =>
-                    trackStripRef.current?.scrollBy({ left: -260, behavior: 'smooth' })
-                  }
-                >
-                  <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="activityCircleBtn isPrimary"
-                  aria-label="Geser lacak pesanan ke kanan"
-                  onClick={() =>
-                    trackStripRef.current?.scrollBy({ left: 260, behavior: 'smooth' })
-                  }
-                >
-                  <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-            <div ref={trackStripRef} className="activityTrackStrip" role="list">
-              {allOrders
-                .filter((o) => {
-                  if (!trackSearch.trim()) return true;
-                  const tq = trackSearch.trim().toLowerCase();
-                  return `${o.customer_name ?? ''} ${o.table_number ?? ''} ${o.order_number ?? ''}`
-                    .toLowerCase()
-                    .includes(tq);
-                })
-                .slice(0, 12)
-                .map((order) => {
-                  const orderItems: Row[] = order.items ?? [];
-                  const totalQty = orderItems.reduce(
-                    (acc, item) => acc + Number(item.quantity ?? 1),
-                    0,
-                  );
-                  const done = order.fulfillment === 'served' || order.fulfillment === 'ready';
-                  return (
-                    <article
-                      className="activityTrackTicket"
-                      role="listitem"
-                      key={`track-${order.id}`}
-                    >
-                      <div className="activityTrackTicketTop">
-                        <strong>
-                          {order.customer_name ||
-                            (order.table_number
-                              ? `Meja ${order.table_number}`
-                              : `#${order.order_number}`)}
-                        </strong>
-                        <span
-                          className={`activityTrackBadge ${done ? 'isDone' : 'isCooking'}`}
-                        >
-                          {order.fulfillment === 'ready'
-                            ? 'Siap diambil'
-                            : order.fulfillment === 'served'
-                              ? 'Selesai'
-                              : order.fulfillment === 'preparing'
-                                ? 'Di dapur'
-                                : 'Antrean'}
-                        </span>
-                      </div>
-                      <p className="activityTrackMeta">
-                        {order.table_number
-                          ? `Meja ${order.table_number} · ${orderTypeLabel(order.order_type)}`
-                          : orderTypeLabel(order.order_type)}
-                      </p>
-                      <time className="activityTrackTime" dateTime={order.created_at}>
-                        {new Date(order.created_at).toLocaleTimeString('id-ID', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: 'Asia/Jakarta',
-                        })}
-                      </time>
-                      <ul className="activityTrackItems">
-                        {orderItems.slice(0, 3).map((item, idx) => (
-                          <li key={idx}>
-                            {number(item.quantity)}× {item.name}
-                          </li>
-                        ))}
-                      </ul>
-                      {orderItems.length > 3 && (
-                        <button
-                          type="button"
-                          className="activityTrackSeeMore"
-                          onClick={() => void openDetail(order)}
-                        >
-                          Lihat selengkapnya
-                        </button>
-                      )}
-                      <div className="activityTrackFooter">
-                        <span>Total pesanan</span>
-                        <strong>{number(totalQty || orderItems.length)} item</strong>
-                      </div>
-                    </article>
-                  );
-                })}
-              {allOrders.length === 0 && (
-                <p className="muted">Belum ada pesanan untuk dilacak.</p>
-              )}
-            </div>
-          </section>
+                  <div className="mobileCardPriceCol">
+                    <strong className="mobileCardPrice">
+                      {rupiah(o.grand_total)}
+                    </strong>
+                    <span className="mobileCardSub">{o.display_name}</span>
+                  </div>
+                </div>
+                <div className="mobileCardBadges mobileOrderBadgeStrip">
+                  {renderPrimaryStatus(o)}
+                </div>
+                <div className="mobileOrderActionStrip">{actions(o, true)}</div>
+              </article>
+            );
+          })}
         </div>
       )}
-      {isPhone && data && visibleOrders.length > 0 && (
-        <div className="mobileConsumerCards" role="region" aria-label="Daftar pesanan">
-          {visibleOrders.map((o) => (
-            <article className="mobileConsumerCard" key={o.id}>
-              <div className="mobileCardTopRow">
-                <div className="mobileCardMain">
-                  <strong className="mobileCardTitle">
-                    {o.table_number
-                      ? `Meja ${o.table_number}`
-                      : orderTypeLabel(o.order_type)}{' '}
-                    · {o.customer_name || 'Tanpa nama'}
-                  </strong>
-                  <span className="mobileCardSub">
-                    {date(o.created_at)} · {o.order_number}
-                    {o.method ? ` · ${paymentLabels[o.method] ?? o.method}` : ''}
-                  </span>
-                  {o.note && (
-                    <span className="mobileCardSub">Catatan: {o.note}</span>
-                  )}
-                </div>
-                <div className="mobileCardPriceCol">
-                  <strong className="mobileCardPrice">
-                    {rupiah(o.grand_total)}
-                  </strong>
-                  <span className="mobileCardSub">{o.display_name}</span>
-                </div>
-              </div>
-              <div className="mobileCardFooterRow">
-                <div className="mobileCardBadges">
-                  {badge(o.status)} {badge(o.fulfillment)}
-                  {o.sync_status === 'pending' && (
-                    <span className="badge pending">Belum sinkron</span>
-                  )}
-                </div>
-                <div className="mobileCardActionRow">{actions(o)}</div>
-              </div>
-            </article>
-          ))}
+
+      {isPhone && (!data || visibleOrders.length === 0) && (
+        <div className="mobileOrdersEmptyWrap">
+          {!data && !error ? (
+            <p className="muted" role="status">
+              Memuat pesanan…
+            </p>
+          ) : (
+            emptyStateNode
+          )}
         </div>
       )}
-      {isPhone && !operational && (!data || visibleOrders.length === 0) && (
-        <Table
-          className="ordersTable"
-          loading={!data && !error}
-          illustration={isFiltered ? 'search' : 'orders'}
-          rows={[]}
-          empty={
-            q
-              ? 'Pesanan tidak ditemukan'
-              : filter === 'all'
-                ? 'Belum ada pesanan'
-                : 'Tidak ada pesanan dengan status ini'
-          }
-          emptyDescription={
-            q || filter !== 'all'
-              ? 'Coba kata kunci atau pilih Semua untuk melihat pesanan lainnya.'
-              : 'Pesanan muncul setelah transaksi di kasir.'
-          }
-          columns={[{ label: 'Pesanan', render: () => null }]}
-        />
-      )}
+
       {detail && (
         <Modal
           title={`Detail ${detail.order_number}`}
           subtitle={
             detail.table_number
-              ? `Meja ${detail.table_number} · ${detail.customer_name || 'Dine-in'}`
-              : orderTypeLabel(detail.order_type)
+              ? `Meja ${detail.table_number} · ${detail.customer_name || 'Makan di sini'}`
+              : `${orderServiceLabel(detail)} · ${orderCustomerTitle(detail)}`
           }
           headerVariant="detail"
           mobileMode="fullscreen"
@@ -3987,13 +4261,17 @@ export function Orders() {
               <div className="orderDetail">
                 {isPhone && (
                   <div className="mobileOrderDetailHero">
-                    <span className="mobileOrderDetailIconBadge" aria-hidden="true">
+                    <span
+                      className="mobileOrderDetailIconBadge"
+                      aria-hidden="true"
+                    >
                       <Receipt size={22} strokeWidth={2} />
                     </span>
                     {badge(detailData.order.status)}
                     <strong>{rupiah(detailData.order.grand_total)}</strong>
                     <small>
-                      {detailData.order.order_number} · {date(detailData.order.created_at)}
+                      {detailData.order.order_number} ·{' '}
+                      {date(detailData.order.created_at)}
                     </small>
                   </div>
                 )}
@@ -4037,7 +4315,10 @@ export function Orders() {
                     <h3>Rincian pembayaran</h3>
                     <div className="detailList">
                       {detailData.payments.map((payment: Row, idx: number) => (
-                        <div key={payment.id || idx} className="orderPaymentRow">
+                        <div
+                          key={payment.id || idx}
+                          className="orderPaymentRow"
+                        >
                           <div className="orderPaymentMeta">
                             <strong>
                               {paymentSourceLabel(
@@ -4109,6 +4390,15 @@ export function Orders() {
                   </>
                 )}
                 <div className="orderDetailModalActions">
+                  {detail.status === 'open' && can('sales.create') && (
+                    <V8Button
+                      className="actionBtn"
+                      type="button"
+                      onClick={() => openBillForPayment(detail)}
+                    >
+                      Bayar tagihan
+                    </V8Button>
+                  )}
                   {has('receipts') && can('sales.create') && (
                     <DirectPrintControl
                       orderId={detail.id}
@@ -4144,8 +4434,7 @@ export function Orders() {
                             )[detail.fulfillment]}
                       </V8Button>
                     )}
-                  {activeOrder(detail) &&
-                    detail.status === 'open' &&
+                  {detail.status === 'open' &&
                     Number(detail.paid_total ?? 0) === 0 &&
                     can('sales.create') && (
                       <button
@@ -4176,6 +4465,7 @@ export function Orders() {
           )}
         </Modal>
       )}
+
       {selected && (
         <Modal
           title={`Koreksi ${selected.order_number}`}
@@ -4240,6 +4530,7 @@ export function Orders() {
           </Form>
         </Modal>
       )}
+
       {isPhone && (
         <>
           <MobileSearchSheet
@@ -4249,7 +4540,7 @@ export function Orders() {
             onChange={setSearch}
             storageKey="orders"
             label="Cari pesanan"
-            placeholder="Nomor pesanan, meja, nama pelanggan…"
+            placeholder="Nama pelanggan, meja, nomor, atau menu…"
             suggestions={Array.from(
               new Set(
                 allOrders
@@ -4277,21 +4568,38 @@ export function Orders() {
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
             title="Filter & urutkan pesanan"
-            subtitle="Pilih status antrean, tanggal, dan urutan daftar"
+            subtitle={
+              ordersTab === 'active'
+                ? 'Saring antrean aktif berdasarkan tahap dan layanan'
+                : ordersTab === 'unpaid'
+                  ? 'Saring tagihan belum dibayar berdasarkan layanan'
+                  : 'Saring riwayat berdasarkan status dan tanggal'
+            }
             footer={
               <>
                 <button
                   type="button"
                   className="mbsBtnSecondary"
                   disabled={
-                    draftFilter === defaultFilter &&
-                    !draftDateRange.from &&
-                    !draftDateRange.to &&
-                    draftSortBy === 'newest'
+                    (ordersTab === 'active'
+                      ? draftStageFilter === 'all' &&
+                        draftActiveChannel === 'all'
+                      : ordersTab === 'unpaid'
+                        ? draftUnpaidChannel === 'all'
+                        : draftHistoryFilter === 'all' &&
+                          !draftDateRange.from &&
+                          !draftDateRange.to) && draftSortBy === 'newest'
                   }
                   onClick={() => {
-                    setDraftFilter(defaultFilter);
-                    setDraftDateRange({ from: '', to: '' });
+                    if (ordersTab === 'active') {
+                      setDraftStageFilter('all');
+                      setDraftActiveChannel('all');
+                    } else if (ordersTab === 'unpaid') {
+                      setDraftUnpaidChannel('all');
+                    } else {
+                      setDraftHistoryFilter('all');
+                      setDraftDateRange({ from: '', to: '' });
+                    }
                     setDraftSortBy('newest');
                   }}
                 >
@@ -4301,8 +4609,15 @@ export function Orders() {
                   type="button"
                   className="mbsBtnPrimary"
                   onClick={() => {
-                    setFilter(draftFilter);
-                    setDateRange(draftDateRange);
+                    if (ordersTab === 'active') {
+                      setStageFilter(draftStageFilter);
+                      setActiveChannel(draftActiveChannel);
+                    } else if (ordersTab === 'unpaid') {
+                      setUnpaidChannel(draftUnpaidChannel);
+                    } else {
+                      setHistoryFilter(draftHistoryFilter);
+                      setDateRange(draftDateRange);
+                    }
                     setSortBy(draftSortBy);
                     setFilterSheetOpen(false);
                   }}
@@ -4312,34 +4627,81 @@ export function Orders() {
               </>
             }
           >
-            <MobileRadioFilterGroup
-              title="Status pesanan"
-              name="orders-status"
-              value={draftFilter}
-              onChange={setDraftFilter}
-              options={[
-                ...(operational
-                  ? [{ value: 'active', label: 'Sedang berjalan' }]
-                  : []),
-                { value: 'all', label: `Semua (${allOrders.length})` },
-                { value: 'queued', label: `Menunggu (${queuedCount})` },
-                { value: 'preparing', label: `Disiapkan (${preparingCount})` },
-                { value: 'ready', label: `Siap diambil (${readyCount})` },
-              ]}
-            />
-            {!operational && (
-              <MobileDateFilterGroup
-                title="Rentang tanggal"
-                from={draftDateRange.from}
-                to={draftDateRange.to}
-                maxDate={today()}
-                presets={buildDateRangePresets(today(), {
-                  includeAll: true,
-                  includeToday: true,
-                })}
-                onChange={setDraftDateRange}
+            {ordersTab === 'active' && (
+              <>
+                <MobileRadioFilterGroup
+                  title="Tahap pengerjaan"
+                  name="orders-stage"
+                  value={draftStageFilter}
+                  onChange={(v) => setDraftStageFilter(v as ActiveStageFilter)}
+                  options={[
+                    { value: 'all', label: `Semua (${number(activeQueueOrders.length)})` },
+                    { value: 'queued', label: `Menunggu (${number(queuedCount)})` },
+                    { value: 'preparing', label: `Disiapkan (${number(preparingCount)})` },
+                    { value: 'ready', label: `Siap diambil (${number(readyCount)})` },
+                  ]}
+                />
+                <MobileRadioFilterGroup
+                  title="Jenis layanan"
+                  name="orders-active-channel"
+                  value={draftActiveChannel}
+                  onChange={(v) => setDraftActiveChannel(v as ChannelFilter)}
+                  options={[
+                    { value: 'all', label: 'Semua layanan' },
+                    { value: 'dine_in', label: `Makan di sini (${number(dineInActiveCount)})` },
+                    {
+                      value: 'takeaway',
+                      label: `Bawa pulang & antar (${number(activeQueueOrders.length - dineInActiveCount)})`,
+                    },
+                  ]}
+                />
+              </>
+            )}
+
+            {ordersTab === 'unpaid' && (
+              <MobileRadioFilterGroup
+                title="Jenis layanan"
+                name="orders-unpaid-channel"
+                value={draftUnpaidChannel}
+                onChange={(v) => setDraftUnpaidChannel(v as ChannelFilter)}
+                options={[
+                  { value: 'all', label: `Semua (${number(unpaidOrders.length)})` },
+                  { value: 'dine_in', label: `Makan di sini (${number(unpaidDineInCount)})` },
+                  { value: 'takeaway', label: `Bawa pulang (${number(unpaidTakeawayCount)})` },
+                ]}
               />
             )}
+
+            {ordersTab === 'history' && (
+              <>
+                <MobileRadioFilterGroup
+                  title="Status riwayat"
+                  name="orders-history-status"
+                  value={draftHistoryFilter}
+                  onChange={(v) => setDraftHistoryFilter(v as HistoryFilter)}
+                  options={[
+                    { value: 'all', label: `Semua (${number(historyDateOrders.length)})` },
+                    { value: 'paid', label: `Lunas (${number(historyPaidCount)})` },
+                    { value: 'served', label: `Selesai (${number(historyServedCount)})` },
+                    { value: 'reversed', label: `Dibatalkan (${number(historyReversedCount)})` },
+                  ]}
+                />
+                {!operational && (
+                  <MobileDateFilterGroup
+                    title="Rentang tanggal"
+                    from={draftDateRange.from}
+                    to={draftDateRange.to}
+                    maxDate={today()}
+                    presets={buildDateRangePresets(today(), {
+                      includeAll: true,
+                      includeToday: true,
+                    })}
+                    onChange={setDraftDateRange}
+                  />
+                )}
+              </>
+            )}
+
             <MobileRadioFilterGroup
               title="Urutkan pesanan"
               name="orders-sort"
@@ -4356,17 +4718,77 @@ export function Orders() {
                 { value: 'lowest', label: 'Nominal terendah' },
               ]}
             />
+            {!operational && data && (
+              <div className="mfsSection">
+                <div className="mfsSectionTitle">Ekspor data</div>
+                <button
+                  type="button"
+                  className="vdSheetUtilityBtn"
+                  onClick={() => {
+                    exportOrders();
+                    setFilterSheetOpen(false);
+                  }}
+                >
+                  <Download size={16} strokeWidth={2} aria-hidden="true" />
+                  <span>Unduh CSV daftar pesanan ({visibleOrders.length})</span>
+                </button>
+              </div>
+            )}
           </MobileBottomSheet>
         </>
       )}
     </>
   );
 }
-const shiftPaymentSource = (payment: Row) =>
-  paymentSourceLabel(payment.method, payment.provider_name || '');
+const shiftPaymentSource = (payment: Row) => {
+  const source = paymentSourceLabel(payment.method, payment.provider_name || '');
+  const redundantMethodLabels: Record<string, string> = {
+    gofood: 'GoFood',
+    grabfood: 'GrabFood',
+  };
+  if (redundantMethodLabels[String(payment.method ?? '')] === source) {
+    return 'Mitra pesan antar';
+  }
+  return source;
+};
 
-function ShiftReportView({ shiftId }: { shiftId: string }) {
+function formatShiftVarianceBadge(variance: number) {
+  if (variance === 0) {
+    return <span className="shiftVariancePill isMatch">Sesuai</span>;
+  }
+  if (variance > 0) {
+    return (
+      <span className="shiftVariancePill isOver">
+        Lebih {rupiah(variance)}
+      </span>
+    );
+  }
+  return (
+    <span className="shiftVariancePill isShort">
+      Kurang {rupiah(Math.abs(variance))}
+    </span>
+  );
+}
+
+function formatSignedRupiah(amount: number) {
+  if (amount > 0) return `+${rupiah(amount)}`;
+  if (amount < 0) return `−${rupiah(Math.abs(amount))}`;
+  return rupiah(0);
+}
+
+function ShiftReportView({
+  shiftId,
+  onOpenCashModal,
+}: {
+  shiftId: string;
+  onOpenCashModal?: () => void;
+}) {
   const { data, error } = useData(`/shifts/${shiftId}`);
+  const [activityTab, setActivityTab] = useState<'products' | 'cash'>(
+    'products',
+  );
+  const [productQuery, setProductQuery] = useState('');
+  const [showAllPayments, setShowAllPayments] = useState(false);
   const print = () => {
     const cleanup = () => document.body.classList.remove('printShiftDetail');
     document.body.classList.add('printShiftDetail');
@@ -4377,227 +4799,435 @@ function ShiftReportView({ shiftId }: { shiftId: string }) {
   const shift = data?.shift;
   const variance = Number(summary?.variance ?? 0);
   if (error) return <ErrorLine error={error} />;
-  if (!data) return <p role="status">Memuat rekap shift…</p>;
+  if (!data) {
+    return (
+      <div className="shiftLoadingCard" role="status">
+        Memuat rekap shift…
+      </div>
+    );
+  }
+
+  const isClosed = Boolean(shift.closed_at);
+  const payments: Row[] = data.payments ?? [];
+  const products: Row[] = data.products ?? [];
+  const cashMovements: Row[] = data.cashMovements ?? [];
+
+  const totalPaid = Number(summary.paidTotal ?? 0);
+  const cashNet = Math.max(
+    0,
+    Number(summary.cashSales ?? 0) - Number(summary.cashRefunds ?? 0),
+  );
+  const nonCashTotal = Math.max(0, totalPaid - cashNet);
+  const sortedPayments = [...payments].sort(
+    (a, b) => Number(b.total ?? 0) - Number(a.total ?? 0),
+  );
+
+  const pq = productQuery.trim().toLowerCase();
+  const visibleProducts = pq
+    ? products.filter((p) =>
+        String(p.name ?? '')
+          .toLowerCase()
+          .includes(pq),
+      )
+    : products;
+
+  const hasRefundOrVoid =
+    Number(summary.refundedOrders ?? 0) > 0 ||
+    Number(summary.voidedOrders ?? 0) > 0;
 
   return (
-    <div className="shiftPrintArea">
-      <div className="shiftPrintHeading shiftSpotlightHero">
-        <div>
-          <span className="eyebrow">
-            Rekap shift {shift.closed_at ? 'selesai' : 'aktif'}
-          </span>
-          <h2>{shift.display_name}</h2>
-          <p className="muted">
-            {shift.outlet_name} · {date(shift.opened_at)}
-            {shift.closed_at
-              ? ` sampai ${date(shift.closed_at)}`
-              : ' · Sedang berjalan'}
-          </p>
-        </div>
-        <div className="shiftSpotlightActions">
-          <div className="shiftSpotlightStat">
-            <small>Kas seharusnya</small>
-            <strong>{rupiah(summary.expectedCash)}</strong>
+    <div className="shiftPrintArea shiftRevampArea">
+      {/* 1. Unified Obsidian Spotlight Hero (Single source of truth for Shift KPIs & Primary Actions) */}
+      <section className="shiftPrintHeading shiftSpotlightHero shiftHeroRevamp">
+        <div className="shiftHeroHeader">
+          <div className="shiftHeroIdentity">
+            <div className="shiftHeroBadgeRow">
+              <span className="eyebrow">
+                {isClosed ? 'Shift selesai' : 'Shift aktif'}
+              </span>
+              {isClosed && formatShiftVarianceBadge(variance)}
+            </div>
+            <h2>{shift.display_name}</h2>
+            <p className="muted">
+              {shift.outlet_name} · Mulai {formatOrderTime(shift.opened_at)}
+              {isClosed
+                ? ` · Selesai ${formatOrderTime(shift.closed_at)}`
+                : ' · Sedang berjalan'}
+              {hasRefundOrVoid &&
+                ` · ${number(summary.refundedOrders)} refund · ${number(summary.voidedOrders)} batal`}
+            </p>
           </div>
-          <button type="button" className="printReportBtn" onClick={print}>
-            Cetak rekap
-          </button>
+          <div className="shiftHeroBtns">
+            {!isClosed && onOpenCashModal && (
+              <button
+                type="button"
+                className="printReportBtn shiftHeroLimeBtn"
+                onClick={onOpenCashModal}
+              >
+                <ArrowLeftRight size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Kas masuk / keluar</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={
+                !isClosed && onOpenCashModal
+                  ? 'shiftHeroGhostBtn'
+                  : 'printReportBtn'
+              }
+              onClick={print}
+            >
+              <Printer size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Cetak rekap</span>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div className="shiftSummaryGrid">
-        <KpiSummaryCard
-          label="Total penerimaan"
-          icon={<TrendingUp size={18} strokeWidth={1.75} />}
-          value={rupiah(summary.paidTotal)}
-          detail={`${summary.paidOrders} transaksi dibayar`}
-        />
-        <KpiSummaryCard
-          label="Menu terjual"
-          icon={<ReceiptText size={18} strokeWidth={1.75} />}
-          value={`${summary.soldQuantity}`}
-          detail={`${summary.refundedQuantity} item direfund`}
-        />
-        <KpiSummaryCard
-          label="Selisih kas"
-          icon={<Banknote size={18} strokeWidth={1.75} />}
-          value={shift.closed_at ? rupiah(variance) : 'Shift aktif'}
-          detail={
-            shift.closed_at
-              ? variance === 0
-                ? 'Kas sesuai'
-                : variance > 0
-                  ? 'Kas lebih'
-                  : 'Kas kurang'
-              : `Kas seharusnya ${rupiah(summary.expectedCash)}`
-          }
-        />
-      </div>
+        <div className="shiftHeroMetrics">
+          <div className="shiftHeroMetricCard isHighlight">
+            <small>Kas seharusnya di laci</small>
+            <strong>{rupiah(summary.expectedCash)}</strong>
+            <span>
+              {isClosed
+                ? `Kas aktual ${rupiah(summary.actualCash)}`
+                : `Modal awal ${rupiah(shift.opening_cash)}`}
+            </span>
+          </div>
+          <div className="shiftHeroMetricCard">
+            <small>Total penerimaan</small>
+            <strong>{rupiah(totalPaid)}</strong>
+            <span>
+              {number(summary.paidOrders)} transaksi · {number(summary.soldQuantity)} menu
+            </span>
+          </div>
+          <div className="shiftHeroMetricCard">
+            <small>Pembayaran non-tunai</small>
+            <strong>{rupiah(nonCashTotal)}</strong>
+            <span>QRIS, EDC & mitra antar</span>
+          </div>
+        </div>
+      </section>
 
-      <div className="shiftDetailGrid">
-        <section className="shiftDetailSection">
-          <h2>Detail shift</h2>
-          <dl className="valueList">
+      {/* 2. Balanced Two-Column Core: Cash Drawer Math + Payment Channel Breakdown */}
+      <div className="shiftCoreGrid">
+        <section className="shiftDetailSection shiftCardRevamp">
+          <div className="shiftCardHead">
             <div>
-              <dt>Petugas</dt>
-              <dd>{shift.display_name}</dd>
+              <h2>Hitung kas laci</h2>
+              <p className="muted">
+                Alur uang tunai fisik di laci selama shift ini.
+              </p>
             </div>
+            {!isClosed && onOpenCashModal && (
+              <button
+                type="button"
+                className="shiftInlinePillBtn"
+                onClick={onOpenCashModal}
+              >
+                <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>Catat kas</span>
+              </button>
+            )}
+          </div>
+          <dl className="valueList shiftCashLedger">
             <div>
-              <dt>Outlet</dt>
-              <dd>{shift.outlet_name}</dd>
-            </div>
-            <div>
-              <dt>Mulai</dt>
-              <dd>{date(shift.opened_at)}</dd>
-            </div>
-            <div>
-              <dt>Selesai</dt>
-              <dd>{shift.closed_at ? date(shift.closed_at) : 'Masih aktif'}</dd>
-            </div>
-            <div>
-              <dt>Transaksi refund / batal</dt>
-              <dd>
-                {summary.refundedOrders} / {summary.voidedOrders}
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="shiftDetailSection">
-          <h2>Rekonsiliasi tunai</h2>
-          <dl className="valueList">
-            <div>
-              <dt>Kas awal</dt>
+              <dt>Modal kas awal</dt>
               <dd>{rupiah(shift.opening_cash)}</dd>
             </div>
             <div>
-              <dt>Pembayaran tunai</dt>
-              <dd>{rupiah(summary.cashSales)}</dd>
+              <dt>Penjualan tunai</dt>
+              <dd className="isPositive">
+                {Number(summary.cashSales ?? 0) > 0
+                  ? `+${rupiah(summary.cashSales)}`
+                  : rupiah(0)}
+              </dd>
             </div>
             <div>
-              <dt>Refund tunai</dt>
-              <dd>{rupiah(summary.cashRefunds)}</dd>
+              <dt>Pengembalian tunai</dt>
+              <dd className={Number(summary.cashRefunds ?? 0) > 0 ? 'isNegative' : ''}>
+                {Number(summary.cashRefunds ?? 0) > 0
+                  ? `−${rupiah(summary.cashRefunds)}`
+                  : rupiah(0)}
+              </dd>
             </div>
             <div>
               <dt>Kas masuk / keluar</dt>
-              <dd>{rupiah(summary.movementTotal)}</dd>
+              <dd
+                className={
+                  Number(summary.movementTotal ?? 0) > 0
+                    ? 'isPositive'
+                    : Number(summary.movementTotal ?? 0) < 0
+                      ? 'isNegative'
+                      : ''
+                }
+              >
+                {formatSignedRupiah(Number(summary.movementTotal ?? 0))}
+              </dd>
             </div>
             <div className="valueTotal">
-              <dt>Kas seharusnya</dt>
+              <dt>Kas seharusnya di laci</dt>
               <dd>{rupiah(summary.expectedCash)}</dd>
             </div>
-            <div>
-              <dt>Kas aktual</dt>
-              <dd>
-                {summary.actualCash === null
-                  ? 'Belum dihitung'
-                  : rupiah(summary.actualCash)}
-              </dd>
-            </div>
-            <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
-              <dt>Selisih</dt>
-              <dd>
-                {summary.variance === null
-                  ? 'Belum dihitung'
-                  : rupiah(summary.variance)}
-              </dd>
-            </div>
+            {isClosed && (
+              <>
+                <div>
+                  <dt>Kas aktual dihitung</dt>
+                  <dd>{rupiah(summary.actualCash)}</dd>
+                </div>
+                <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
+                  <dt>Selisih kas</dt>
+                  <dd>{formatSignedRupiah(variance)}</dd>
+                </div>
+              </>
+            )}
           </dl>
+          {!isClosed && (
+            <p className="shiftLedgerHint">
+              Hitung uang fisik di laci lalu ketuk <strong>Tutup shift</strong>{' '}
+              untuk mencocokkan selisih kas.
+            </p>
+          )}
+        </section>
+
+        <section className="shiftDetailSection shiftCardRevamp">
+          <div className="shiftCardHead">
+            <div>
+              <h2>Rincian pembayaran</h2>
+              <p className="muted">
+                Dipisahkan per metode dan akun tujuan dana.
+              </p>
+            </div>
+            {sortedPayments.length > 0 && (
+              <span className="shiftCountChip">
+                {number(sortedPayments.length)} kanal
+              </span>
+            )}
+          </div>
+          {!sortedPayments.length ? (
+            <div className="shiftCompactEmpty">
+              <strong>Belum ada pembayaran pada shift ini</strong>
+              <p>Transaksi tunai, QRIS, EDC, dan mitra akan tampil di sini.</p>
+            </div>
+          ) : (
+            <>
+              <ul className="shiftPaymentList">
+                {sortedPayments.map((p, idx) => {
+                  const amount = Number(p.total ?? 0);
+                  const refunded = Number(p.refunded_total ?? 0);
+                  const share =
+                    totalPaid > 0
+                      ? Math.min(
+                          100,
+                          Math.max(4, Math.round((amount / totalPaid) * 100)),
+                        )
+                      : 0;
+                  const hiddenByCollapse = !showAllPayments && idx >= 5;
+                  return (
+                    <li
+                      key={`${p.method}-${p.provider_name || idx}`}
+                      className={`shiftPaymentItem${hiddenByCollapse ? ' isCollapsedPrintOnly' : ''}`}
+                    >
+                      <div className="shiftPaymentTop">
+                        <div className="shiftPaymentLeft">
+                          {badge(p.method)}
+                          <strong className="shiftPaymentName">
+                            {shiftPaymentSource(p)}
+                          </strong>
+                        </div>
+                        <div className="shiftPaymentRight">
+                          <strong>{rupiah(amount)}</strong>
+                          <small>
+                            {number(p.count)} transaksi
+                            {refunded > 0 ? ` · Refund ${rupiah(refunded)}` : ''}
+                          </small>
+                        </div>
+                      </div>
+                      <div className="shiftPaymentBarTrack" aria-hidden="true">
+                        <span
+                          className={`shiftPaymentBarFill isMethod-${p.method}`}
+                          style={{ width: `${share}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {sortedPayments.length > 5 && (
+                <button
+                  type="button"
+                  className="shiftPaymentToggleBtn"
+                  onClick={() => setShowAllPayments((v) => !v)}
+                >
+                  {showAllPayments
+                    ? 'Tampilkan ringkas'
+                    : `Lihat semua (${number(sortedPayments.length)} kanal)`}
+                </button>
+              )}
+            </>
+          )}
         </section>
       </div>
 
-      <section className="shiftDetailSection spaced">
-        <div className="sectionTitle">
-          <div>
-            <h2>Sumber pembayaran</h2>
-            <p className="muted">
-              Dipisahkan per akun tujuan, termasuk QRIS dan EDC.
-            </p>
-          </div>
+      {/* 3. Tabbed Activity Card (Menu terjual + Kas masuk/keluar) — keeps screen concise & unclipped */}
+      <section className="shiftDetailSection shiftCardRevamp shiftActivitySection">
+        <div className="shiftActivityHead">
+          <SegmentedTabs
+            variant="outline"
+            ariaLabel="Rincian aktivitas shift"
+            value={activityTab}
+            onChange={(v) => setActivityTab(v as 'products' | 'cash')}
+            options={[
+              {
+                value: 'products',
+                label: 'Menu terjual',
+                badge: products.length > 0 ? products.length : undefined,
+              },
+              {
+                value: 'cash',
+                label: 'Kas masuk / keluar',
+                badge:
+                  cashMovements.length > 0 ? cashMovements.length : undefined,
+              },
+            ]}
+          />
+          {activityTab === 'products' && products.length > 5 && (
+            <ExpandableSearch
+              value={productQuery}
+              onChange={setProductQuery}
+              label="Cari menu terjual"
+              placeholder="Cari nama menu…"
+            />
+          )}
+          {activityTab === 'cash' && !isClosed && onOpenCashModal && (
+            <button
+              type="button"
+              className="shiftInlinePillBtn isDark"
+              onClick={onOpenCashModal}
+            >
+              <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
+              <span>Catat kas masuk / keluar</span>
+            </button>
+          )}
         </div>
-        <Table
-          rows={data.payments}
-          empty="Belum ada pembayaran pada shift ini"
-          columns={[
-            {
-              label: 'Kanal',
-              render: (p) => badge(p.method),
-            },
-            {
-              label: 'Sumber dana',
-              render: shiftPaymentSource,
-            },
-            {
-              label: 'Transaksi',
-              align: 'right',
-              render: (p) => p.count,
-            },
-            {
-              label: 'Penerimaan',
-              align: 'right',
-              render: (p) => rupiah(p.total),
-            },
-            {
-              label: 'Refund',
-              align: 'right',
-              render: (p) => rupiah(p.refunded_total),
-            },
-          ]}
-        />
+
+        <div
+          className={`shiftActivityPanel${activityTab === 'products' ? ' isActive' : ' isPrintOnly'}`}
+        >
+          <h3 className="shiftPrintSubhead">Menu terjual</h3>
+          {!products.length ? (
+            <div className="shiftCompactEmpty">
+              <strong>Belum ada menu terjual pada shift ini</strong>
+              <p>Menu yang dipesan pelanggan akan diringkas otomatis di sini.</p>
+            </div>
+          ) : !visibleProducts.length ? (
+            <div className="shiftCompactEmpty">
+              <strong>Menu tidak ditemukan</strong>
+              <p>Coba ganti kata kunci pencarian untuk melihat menu lainnya.</p>
+            </div>
+          ) : (
+            <Table
+              className="shiftProductsTable"
+              pageSize={10}
+              rows={visibleProducts}
+              empty="Belum ada menu terjual pada shift ini"
+              columns={[
+                {
+                  label: 'Menu',
+                  render: (p) => <strong>{p.name}</strong>,
+                },
+                {
+                  label: 'Terjual',
+                  align: 'right',
+                  tabular: true,
+                  render: (p) => `${number(p.sold_quantity)} pcs`,
+                },
+                {
+                  label: 'Dikembalikan',
+                  align: 'right',
+                  tabular: true,
+                  render: (p) =>
+                    Number(p.refunded_quantity) > 0 ? (
+                      <span className="shiftRefundNum">
+                        {number(p.refunded_quantity)}
+                      </span>
+                    ) : (
+                      <span className="muted">0</span>
+                    ),
+                },
+                {
+                  label: 'Total',
+                  align: 'right',
+                  tabular: true,
+                  render: (p) => <strong>{rupiah(p.total)}</strong>,
+                },
+              ]}
+            />
+          )}
+        </div>
+
+        <div
+          className={`shiftActivityPanel${activityTab === 'cash' ? ' isActive' : ' isPrintOnly'}`}
+        >
+          <h3 className="shiftPrintSubhead">Kas masuk / keluar</h3>
+          {!cashMovements.length ? (
+            <div className="shiftCompactEmpty">
+              <strong>Belum ada pergerakan kas tambahan</strong>
+              <p>
+                Catat saat kamu mengambil uang belanja kedai atau menambah uang
+                kembalian ke laci.
+              </p>
+              {!isClosed && onOpenCashModal && (
+                <button
+                  type="button"
+                  className="ordersEmptyActionBtn isPrimary"
+                  onClick={onOpenCashModal}
+                >
+                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Catat kas masuk / keluar</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <Table
+              className="shiftCashTable"
+              pageSize={10}
+              rows={cashMovements}
+              empty="Belum ada pergerakan kas"
+              columns={[
+                {
+                  label: 'Waktu',
+                  render: (m) => formatOrderTime(m.created_at),
+                },
+                {
+                  label: 'Petugas',
+                  render: (m) => m.display_name,
+                },
+                {
+                  label: 'Keterangan',
+                  render: (m) => m.reason,
+                },
+                {
+                  label: 'Nominal',
+                  align: 'right',
+                  tabular: true,
+                  render: (m) => {
+                    const amt = Number(m.amount ?? 0);
+                    return (
+                      <strong
+                        className={amt >= 0 ? 'shiftCashIn' : 'shiftCashOut'}
+                      >
+                        {formatSignedRupiah(amt)}
+                      </strong>
+                    );
+                  },
+                },
+              ]}
+            />
+          )}
+        </div>
       </section>
 
-      <section className="shiftDetailSection spaced">
-        <h3>Produk terjual</h3>
-        <Table
-          rows={data.products}
-          empty="Belum ada produk terjual pada shift ini"
-          columns={[
-            {
-              label: 'Menu',
-              render: (p) => p.name,
-            },
-            {
-              label: 'Terjual',
-              align: 'right',
-              render: (p) => Number(p.sold_quantity),
-            },
-            {
-              label: 'Direfund',
-              align: 'right',
-              render: (p) => Number(p.refunded_quantity),
-            },
-            {
-              label: 'Nilai',
-              align: 'right',
-              render: (p) => rupiah(p.total),
-            },
-          ]}
-        />
-      </section>
-
-      <section className="shiftDetailSection spaced">
-        <h3>Kas masuk / keluar</h3>
-        <Table
-          rows={data.cashMovements}
-          empty="Tidak ada kas masuk atau keluar"
-          columns={[
-            {
-              label: 'Waktu',
-              render: (m) => date(m.created_at),
-            },
-            {
-              label: 'Petugas',
-              render: (m) => m.display_name,
-            },
-            { label: 'Alasan', render: (m) => m.reason },
-            {
-              label: 'Nominal',
-              align: 'right',
-              render: (m) => rupiah(m.amount),
-            },
-          ]}
-        />
-      </section>
-      {shift.note && <p className="shiftNote">Catatan: {shift.note}</p>}
+      {shift.note && <p className="shiftNote">Catatan penutupan: {shift.note}</p>}
     </div>
   );
 }
@@ -4612,7 +5242,7 @@ function ShiftDetail({
   return (
     <Modal
       title="Detail shift"
-      subtitle="Rincian kas, pemasukan, dan rekap penjualan shift"
+      subtitle="Rincian kas laci, metode pembayaran, dan menu terjual"
       headerVariant="detail"
       mobileMode="fullscreen"
       className="shiftDetailModal"
@@ -4625,19 +5255,37 @@ function ShiftDetail({
 
 export function Shifts() {
   const i18n = useOptionalI18n();
-  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const tx = (key: string, fallback: string) => {
+    if (!i18n) return fallback;
+    const value = i18n.t(key);
+    return value === key ? fallback : value;
+  };
   const { data, error } = useData('/shifts', 30_000);
   const { has, changed } = useApp();
+  const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState('');
   const [modalShift, setModalShift] = useState<Row | null>(null);
   const [view, setView] = useState<'current' | 'history'>('current');
   const [selectedShiftId, setSelectedShiftId] = useState('');
   const active = data?.shifts.find((s: Row) => !s.closed_at);
-  const history = data?.shifts.filter((s: Row) => s.closed_at) ?? [];
+  const history: Row[] = data?.shifts.filter((s: Row) => s.closed_at) ?? [];
   const done = () => {
     setModal('');
     changed();
   };
+
+  const openCloseShift = () => {
+    if (!active) return;
+    setModalShift(active);
+    setModal('close');
+  };
+
+  const openCashMovement = () => {
+    if (!active) return;
+    setModalShift(active);
+    setModal('cash');
+  };
+
   return (
     <>
       <MobileTopBarPortal active>
@@ -4648,10 +5296,7 @@ export function Shifts() {
             active ? (
               <MobileTopAppBarPill
                 label="Tutup shift"
-                onClick={() => {
-                  setModalShift(active);
-                  setModal('close');
-                }}
+                onClick={openCloseShift}
               />
             ) : has('shifts') ? (
               <MobileTopAppBarPill
@@ -4668,14 +5313,18 @@ export function Shifts() {
               onChange={setView}
               options={[
                 { value: 'current', label: 'Shift saat ini' },
-                { value: 'history', label: 'Riwayat shift' },
+                {
+                  value: 'history',
+                  label: 'Riwayat shift',
+                  badge: history.length > 0 ? history.length : undefined,
+                },
               ]}
             />
           }
         />
       </MobileTopBarPortal>
       <ErrorLine error={error} />
-      <div className="pageToolbarRow">
+      <div className="pageToolbarRow shiftToolbarRow">
         <SegmentedTabs
           variant="outline"
           ariaLabel="Tampilan shift"
@@ -4684,101 +5333,184 @@ export function Shifts() {
           onChange={setView}
           options={[
             { value: 'current', label: 'Shift saat ini' },
-            { value: 'history', label: 'Riwayat shift' },
+            {
+              value: 'history',
+              label: 'Riwayat shift',
+              badge: history.length > 0 ? history.length : undefined,
+            },
           ]}
         />
-        {/* Buka/tutup shift lives in the global topbar pill; no duplicate here. */}
-        {active && (
-          <div className="headingActions mobileShiftActionBar">
-            <V8Button
-              variant="outline"
-              type="submit"
-              onClick={() => {
-                setModalShift(active);
-                setModal('cash');
-              }}
-            >
-              Kas masuk / keluar
-            </V8Button>
-          </div>
-        )}
       </div>
-      {active && shiftOpenedOnEarlierDay(active.opened_at) && (
-        <div className="shiftAgeNotice">
-          <Notice tone="info">
-            Shift dibuka {date(active.opened_at)} dan belum ditutup. Periksa
-            jumlah kas sebelum menutup shift.
-          </Notice>
+
+      {view === 'current' && active && shiftOpenedOnEarlierDay(active.opened_at) && (
+        <div className="shiftAgeBanner" role="status">
+          <div className="shiftAgeBannerCopy">
+            <strong>Shift hari sebelumnya belum ditutup</strong>
+            <span>
+              Dibuka {date(active.opened_at)}. Periksa uang tunai di laci lalu
+              ketuk Tutup shift sebelum memulai hari baru.
+            </span>
+          </div>
         </div>
       )}
+
       {view === 'current' ? (
         active ? (
           <section className="shiftCurrentPanel">
-            <ShiftReportView shiftId={active.id} />
+            <ShiftReportView
+              shiftId={active.id}
+              onOpenCashModal={openCashMovement}
+            />
           </section>
         ) : (
-          <Empty
-            title="Belum ada shift aktif"
-            illustration="sales"
-            action={
-              has('shifts') ? (
-                <V8Button type="submit" onClick={() => setModal('open')}>
-                  Buka shift
-                </V8Button>
-              ) : undefined
-            }
-          >
-            Buka shift untuk mulai mencatat pesanan dan menghitung kas hari ini.
-          </Empty>
+          <section className="shiftEmptyCard">
+            <Empty
+              title="Belum ada shift aktif"
+              illustration="sales"
+              action={
+                has('shifts') ? (
+                  <button
+                    type="button"
+                    className="ordersEmptyActionBtn isPrimary"
+                    onClick={() => setModal('open')}
+                  >
+                    <Power size={15} strokeWidth={2.1} aria-hidden="true" />
+                    <span>Buka shift</span>
+                  </button>
+                ) : undefined
+              }
+            >
+              Buka shift untuk mulai mencatat pesanan dan menghitung kas laci hari
+              ini.
+            </Empty>
+          </section>
         )
+      ) : isPhone ? (
+        <section className="shiftMobileHistoryWrap" aria-label="Riwayat shift">
+          {!data && !error ? (
+            <div className="shiftLoadingCard" role="status">
+              Memuat riwayat shift…
+            </div>
+          ) : !history.length ? (
+            <div className="mobileOrdersEmptyWrap">
+              <Empty
+                title="Belum ada shift yang ditutup"
+                illustration="orders"
+              >
+                Rekap shift yang sudah selesai akan tersimpan di sini.
+              </Empty>
+            </div>
+          ) : (
+            <div className="mobileConsumerCards">
+              {history.map((s) => {
+                const diff = Number(s.closing_cash) - Number(s.expected_cash);
+                return (
+                  <article className="mobileConsumerCard shiftHistoryCard" key={s.id}>
+                    <div className="mobileCardTopRow">
+                      <div className="mobileCardMain">
+                        <strong className="mobileCardTitle">
+                          {s.display_name}
+                        </strong>
+                        <span className="mobileCardSub">
+                          {formatOrderTime(s.opened_at)} –{' '}
+                          {formatOrderTime(s.closed_at)}
+                        </span>
+                      </div>
+                      <div className="mobileCardPriceCol">
+                        <strong className="mobileCardPrice">
+                          {rupiah(s.closing_cash)}
+                        </strong>
+                        <span className="mobileCardSub">Kas aktual</span>
+                      </div>
+                    </div>
+                    <div className="shiftHistoryCardFoot">
+                      {formatShiftVarianceBadge(diff)}
+                      <button
+                        type="button"
+                        className="shiftHistoryDetailBtn"
+                        onClick={() => setSelectedShiftId(s.id)}
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       ) : (
         <section className="shiftHistoryPanel">
-          <div className="sectionTitle">
+          <div className="shiftCardHead">
             <div>
               <h2>Riwayat shift</h2>
               <p className="muted">
-                Pilih shift untuk lihat rekap kas, produk, dan sumber dana.
+                Pilih shift untuk melihat rincian kas laci, pembayaran, dan menu
+                terjual.
               </p>
             </div>
           </div>
           <Table
+            className="shiftHistoryTable"
+            pageSize={15}
             rows={history}
             loading={!data && !error}
             empty="Belum ada shift yang ditutup"
-            emptyDescription="Shift yang selesai akan muncul di sini."
+            emptyDescription="Rekap shift yang sudah selesai akan tersimpan di sini."
             columns={[
               {
                 label: 'Petugas',
-                render: (s) => s.display_name,
+                render: (s) => (
+                  <div className="shiftHistoryCell">
+                    <strong>{s.display_name}</strong>
+                    {s.note && (
+                      <small className="cellSub">Catatan: {s.note}</small>
+                    )}
+                  </div>
+                ),
               },
               {
-                label: 'Mulai',
-                render: (s) => date(s.opened_at),
+                label: 'Waktu shift',
+                render: (s) => (
+                  <div className="shiftHistoryCell">
+                    <strong>{formatOrderTime(s.opened_at)}</strong>
+                    <small className="cellSub">
+                      Selesai {formatOrderTime(s.closed_at)}
+                    </small>
+                  </div>
+                ),
               },
               {
-                label: 'Selesai',
-                render: (s) => date(s.closed_at),
+                label: 'Kas seharusnya',
+                align: 'right',
+                tabular: true,
+                render: (s) => rupiah(s.expected_cash),
               },
               {
                 label: 'Kas aktual',
                 align: 'right',
-                render: (s) => rupiah(s.closing_cash),
+                tabular: true,
+                render: (s) => <strong>{rupiah(s.closing_cash)}</strong>,
               },
               {
                 label: 'Selisih',
                 align: 'right',
+                tabular: true,
                 render: (s) =>
-                  rupiah(Number(s.closing_cash) - Number(s.expected_cash)),
+                  formatShiftVarianceBadge(
+                    Number(s.closing_cash) - Number(s.expected_cash),
+                  ),
               },
               {
-                label: 'Tindakan',
+                label: 'Aksi',
+                isActions: true,
                 render: (s) => (
                   <button
                     type="button"
-                    className="tableActionLink"
+                    className="actionBtn isSecondaryAction"
                     onClick={() => setSelectedShiftId(s.id)}
                   >
-                    Lihat detail
+                    Detail
                   </button>
                 ),
               },

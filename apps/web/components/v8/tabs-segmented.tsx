@@ -74,7 +74,7 @@ export function SegmentedTabs<T extends string = string>({
         'v8-hscroll max-w-full',
         variant === 'underline'
           ? 'gap-1 border-b border-[var(--vd-subtle,#f5f5f7)] bg-transparent pb-0'
-          : 'w-fit gap-1 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] p-1',
+          : 'w-fit gap-1 rounded-full border-0 bg-[rgb(17_17_17/6.5%)] p-1',
         className,
       )}
     >

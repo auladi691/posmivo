@@ -33,6 +33,7 @@ import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
 import {
   AccountControl,
+  ConnectionInfoSheet,
   ConnectionStatus,
   TopbarClock,
 } from './workspace-header';
@@ -90,6 +91,7 @@ import {
   MobileRadioFilterGroup,
   MobileTopAppBar,
   MobileTopAppBarAction,
+  useIsPhoneViewport,
 } from './mobile-primitives';
 import { NavIcon } from './navigation-icon';
 import { DashboardOperations } from './dashboard-operations';
@@ -653,7 +655,10 @@ function NotificationCenter({
     NotificationPermission | 'unsupported'
   >('unsupported');
 
-  useOverlayBack(open, () => setOpen(false));
+  const isPhone = useIsPhoneViewport();
+  const useMobileSheet = isPhone || variant !== 'default';
+
+  useOverlayBack(open && !useMobileSheet, () => setOpen(false));
 
   useEffect(() => {
     setSoundEnabled(localStorage.getItem('pos-notification-sound') === 'on');
@@ -665,7 +670,7 @@ function NotificationCenter({
   }, []);
   /* Panel popover: tutup saat klik di luar atau Escape, fokus kembali ke lonceng */
   useEffect(() => {
-    if (!open) return;
+    if (!open || useMobileSheet) return;
     const onPointerDown = (event: PointerEvent) => {
       if (
         popoverWrapRef.current &&
@@ -686,7 +691,7 @@ function NotificationCenter({
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, useMobileSheet]);
   useEffect(() => {
     if (!data?.notifications) return;
     const ids = (data.notifications as Row[]).map((item) => String(item.id));
@@ -803,181 +808,347 @@ function NotificationCenter({
           </>
         )}
       </button>
-      {open && (
-      <div
-        className="topbarPopover notificationPopover"
-        role="region"
-        aria-labelledby="notification-title"
-      >
-        <section className="notificationPanel">
-          <header>
-            <h2 id="notification-title">Notifikasi</h2>
-            <div className="notificationHeaderActions">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  className="notificationMarkAll"
-                  onClick={async () => {
-                    await api('/notifications/read-all', 'POST', {});
-                    await reload();
-                  }}
-                >
-                  Tandai semua dibaca
-                </button>
-              )}
-              <button
-                type="button"
-                className="notificationIconControl"
-                aria-label="Tutup notifikasi"
-                title="Tutup"
-                onClick={() => setOpen(false)}
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
-          <div className="notificationTools">
-            <div className="notificationTabs" aria-label="Filter notifikasi">
-              {availableCategories.map((key) => {
-                const count =
-                  key === 'all'
-                    ? (data?.notifications ?? []).length
-                    : key === 'unread'
-                      ? unreadCount
-                      : (data?.notifications ?? []).filter(
-                          (item: Row) => item.category === key,
-                        ).length;
-                return (
-                  <button
-                    type="button"
-                    key={key}
-                    aria-pressed={category === key}
-                    onClick={() => setCategory(key)}
-                  >
-                    {notificationCategoryLabels[key]}
-                    {count > 0 && (
-                      <span className="notificationTabCount">
-                        {count > 99 ? '99+' : count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="notificationToolIcons">
-              <button
-                type="button"
-                className="notificationIconControl"
-                aria-label={
-                  soundEnabled
-                    ? 'Matikan suara notifikasi'
-                    : 'Aktifkan suara notifikasi'
-                }
-                aria-pressed={soundEnabled}
-                title={soundEnabled ? 'Suara aktif' : 'Suara mati'}
-                onClick={() => {
-                  const next = !soundEnabled;
-                  setSoundEnabled(next);
-                  localStorage.setItem(
-                    'pos-notification-sound',
-                    next ? 'on' : 'off',
-                  );
-                  if (next) playNotificationTone('order');
-                }}
-              >
-                <SoundIcon enabled={soundEnabled} />
-              </button>
-              {devicePermission !== 'unsupported' && (
-                <button
-                  type="button"
-                  className="notificationIconControl"
-                  aria-label={
-                    devicePermission === 'granted'
-                      ? 'Notifikasi perangkat aktif'
-                      : devicePermission === 'denied'
-                        ? 'Notifikasi perangkat diblokir'
-                        : 'Aktifkan notifikasi perangkat'
-                  }
-                  aria-pressed={devicePermission === 'granted'}
-                  title={
-                    devicePermission === 'granted'
-                      ? 'Perangkat aktif'
-                      : devicePermission === 'denied'
-                        ? 'Diblokir oleh browser'
-                        : 'Aktifkan di perangkat'
-                  }
-                  disabled={devicePermission === 'denied'}
-                  onClick={async () => {
-                    if (typeof Notification === 'undefined') return;
-                    const permission = await Notification.requestPermission();
-                    setDevicePermission(permission);
-                    notify(
-                      permission === 'granted'
-                        ? 'Notifikasi perangkat aktif.'
-                        : 'Notifikasi perangkat belum diizinkan.',
-                      permission === 'granted' ? 'success' : 'info',
+      {open &&
+        (useMobileSheet ? (
+          <MobileBottomSheet
+            open={open}
+            title="Notifikasi"
+            subtitle={
+              unreadCount > 0
+                ? `${unreadCount} belum dibaca`
+                : 'Semua aktivitas terbaru kedai'
+            }
+            onClose={() => setOpen(false)}
+          >
+            <section className="notificationPanel isSheet">
+              <div className="notificationTools">
+                <div className="notificationTabs" aria-label="Filter notifikasi">
+                  {availableCategories.map((key) => {
+                    const count =
+                      key === 'all'
+                        ? (data?.notifications ?? []).length
+                        : key === 'unread'
+                          ? unreadCount
+                          : (data?.notifications ?? []).filter(
+                              (item: Row) => item.category === key,
+                            ).length;
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        aria-pressed={category === key}
+                        onClick={() => setCategory(key)}
+                      >
+                        {notificationCategoryLabels[key]}
+                        {count > 0 && (
+                          <span className="notificationTabCount">
+                            {count > 99 ? '99+' : count}
+                          </span>
+                        )}
+                      </button>
                     );
-                  }}
-                >
-                  <DeviceNotificationIcon
-                    enabled={devicePermission === 'granted'}
-                  />
-                </button>
-              )}
-            </div>
-          </div>
-          {error && <Notice>{error}</Notice>}
-          <div className="notificationList v8-scroll-y" aria-live="polite">
-            {!data && !error && (
-              <p className="loadingState" role="status">
-                Memuat notifikasi…
-              </p>
-            )}
-            {data && items.length === 0 && (
-              <Empty title="Belum ada notifikasi" illustration="no-activity">
-                Aktivitas baru kedai akan muncul di sini.
-              </Empty>
-            )}
-            {groupedItems.map((group) => (
-              <section className="notificationGroup" key={group.label}>
-                <h3>{group.label}</h3>
-                {group.items.map((item) => (
+                  })}
+                </div>
+                <div className="notificationToolIcons">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="notificationMarkAll"
+                      onClick={async () => {
+                        await api('/notifications/read-all', 'POST', {});
+                        await reload();
+                      }}
+                    >
+                      Tandai dibaca
+                    </button>
+                  )}
                   <button
                     type="button"
-                    key={item.id}
-                    className={`notificationItem ${item.read_at ? 'read' : 'unread'} ${item.priority === 'high' ? 'high' : ''}`}
-                    onClick={() => void markRead(item)}
+                    className="notificationIconControl"
+                    aria-label={
+                      soundEnabled
+                        ? 'Matikan suara notifikasi'
+                        : 'Aktifkan suara notifikasi'
+                    }
+                    aria-pressed={soundEnabled}
+                    title={soundEnabled ? 'Suara aktif' : 'Suara mati'}
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      setSoundEnabled(next);
+                      localStorage.setItem(
+                        'pos-notification-sound',
+                        next ? 'on' : 'off',
+                      );
+                      if (next) playNotificationTone('order');
+                    }}
                   >
-                    <span
-                      className="notificationTypeIcon"
-                      data-kind={String(item.kind)}
-                      aria-hidden="true"
-                    >
-                      <NotificationGlyph
-                        category={String(item.category)}
-                        kind={String(item.kind)}
-                      />
-                    </span>
-                    <span className="notificationItemContent">
-                      <span className="notificationItemTitle">
-                        <strong>{item.title}</strong>
-                      </span>
-                      <small>{item.message}</small>
-                      <time dateTime={item.created_at}>
-                        {notificationTime(item.created_at)}
-                      </time>
-                    </span>
-                    {!item.read_at && (
-                      <span className="notificationUnreadDot" aria-hidden="true" />
-                    )}
+                    <SoundIcon enabled={soundEnabled} />
                   </button>
+                  {devicePermission !== 'unsupported' && (
+                    <button
+                      type="button"
+                      className="notificationIconControl"
+                      aria-label={
+                        devicePermission === 'granted'
+                          ? 'Notifikasi perangkat aktif'
+                          : devicePermission === 'denied'
+                            ? 'Notifikasi perangkat diblokir'
+                            : 'Aktifkan notifikasi perangkat'
+                      }
+                      aria-pressed={devicePermission === 'granted'}
+                      title={
+                        devicePermission === 'granted'
+                          ? 'Perangkat aktif'
+                          : devicePermission === 'denied'
+                            ? 'Diblokir oleh browser'
+                            : 'Aktifkan di perangkat'
+                      }
+                      disabled={devicePermission === 'denied'}
+                      onClick={async () => {
+                        if (typeof Notification === 'undefined') return;
+                        const permission = await Notification.requestPermission();
+                        setDevicePermission(permission);
+                        notify(
+                          permission === 'granted'
+                            ? 'Notifikasi perangkat aktif.'
+                            : 'Notifikasi perangkat belum diizinkan.',
+                          permission === 'granted' ? 'success' : 'info',
+                        );
+                      }}
+                    >
+                      <DeviceNotificationIcon
+                        enabled={devicePermission === 'granted'}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {error && <Notice>{error}</Notice>}
+              <div className="notificationList" aria-live="polite">
+                {!data && !error && (
+                  <p className="loadingState" role="status">
+                    Memuat notifikasi…
+                  </p>
+                )}
+                {data && items.length === 0 && (
+                  <Empty title="Belum ada notifikasi" illustration="no-activity">
+                    Aktivitas baru kedai akan muncul di sini.
+                  </Empty>
+                )}
+                {groupedItems.map((group) => (
+                  <section className="notificationGroup" key={group.label}>
+                    <h3>{group.label}</h3>
+                    {group.items.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        className={`notificationItem ${item.read_at ? 'read' : 'unread'} ${item.priority === 'high' ? 'high' : ''}`}
+                        onClick={() => void markRead(item)}
+                      >
+                        <span
+                          className="notificationTypeIcon"
+                          data-kind={String(item.kind)}
+                          aria-hidden="true"
+                        >
+                          <NotificationGlyph
+                            category={String(item.category)}
+                            kind={String(item.kind)}
+                          />
+                        </span>
+                        <span className="notificationItemContent">
+                          <span className="notificationItemTitle">
+                            <strong>{item.title}</strong>
+                          </span>
+                          <small>{item.message}</small>
+                          <time dateTime={item.created_at}>
+                            {notificationTime(item.created_at)}
+                          </time>
+                        </span>
+                        {!item.read_at && (
+                          <span className="notificationUnreadDot" aria-hidden="true" />
+                        )}
+                      </button>
+                    ))}
+                  </section>
                 ))}
-              </section>
-            ))}
+              </div>
+            </section>
+          </MobileBottomSheet>
+        ) : (
+          <div
+            className="topbarPopover notificationPopover"
+            role="region"
+            aria-labelledby="notification-title"
+          >
+            <section className="notificationPanel">
+              <header>
+                <h2 id="notification-title">Notifikasi</h2>
+                <div className="notificationHeaderActions">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="notificationMarkAll"
+                      onClick={async () => {
+                        await api('/notifications/read-all', 'POST', {});
+                        await reload();
+                      }}
+                    >
+                      Tandai semua dibaca
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="notificationIconControl"
+                    aria-label="Tutup notifikasi"
+                    title="Tutup"
+                    onClick={() => setOpen(false)}
+                  >
+                    <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </header>
+              <div className="notificationTools">
+                <div className="notificationTabs" aria-label="Filter notifikasi">
+                  {availableCategories.map((key) => {
+                    const count =
+                      key === 'all'
+                        ? (data?.notifications ?? []).length
+                        : key === 'unread'
+                          ? unreadCount
+                          : (data?.notifications ?? []).filter(
+                              (item: Row) => item.category === key,
+                            ).length;
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        aria-pressed={category === key}
+                        onClick={() => setCategory(key)}
+                      >
+                        {notificationCategoryLabels[key]}
+                        {count > 0 && (
+                          <span className="notificationTabCount">
+                            {count > 99 ? '99+' : count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="notificationToolIcons">
+                  <button
+                    type="button"
+                    className="notificationIconControl"
+                    aria-label={
+                      soundEnabled
+                        ? 'Matikan suara notifikasi'
+                        : 'Aktifkan suara notifikasi'
+                    }
+                    aria-pressed={soundEnabled}
+                    title={soundEnabled ? 'Suara aktif' : 'Suara mati'}
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      setSoundEnabled(next);
+                      localStorage.setItem(
+                        'pos-notification-sound',
+                        next ? 'on' : 'off',
+                      );
+                      if (next) playNotificationTone('order');
+                    }}
+                  >
+                    <SoundIcon enabled={soundEnabled} />
+                  </button>
+                  {devicePermission !== 'unsupported' && (
+                    <button
+                      type="button"
+                      className="notificationIconControl"
+                      aria-label={
+                        devicePermission === 'granted'
+                          ? 'Notifikasi perangkat aktif'
+                          : devicePermission === 'denied'
+                            ? 'Notifikasi perangkat diblokir'
+                            : 'Aktifkan notifikasi perangkat'
+                      }
+                      aria-pressed={devicePermission === 'granted'}
+                      title={
+                        devicePermission === 'granted'
+                          ? 'Perangkat aktif'
+                          : devicePermission === 'denied'
+                            ? 'Diblokir oleh browser'
+                            : 'Aktifkan di perangkat'
+                      }
+                      disabled={devicePermission === 'denied'}
+                      onClick={async () => {
+                        if (typeof Notification === 'undefined') return;
+                        const permission = await Notification.requestPermission();
+                        setDevicePermission(permission);
+                        notify(
+                          permission === 'granted'
+                            ? 'Notifikasi perangkat aktif.'
+                            : 'Notifikasi perangkat belum diizinkan.',
+                          permission === 'granted' ? 'success' : 'info',
+                        );
+                      }}
+                    >
+                      <DeviceNotificationIcon
+                        enabled={devicePermission === 'granted'}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {error && <Notice>{error}</Notice>}
+              <div className="notificationList v8-scroll-y" aria-live="polite">
+                {!data && !error && (
+                  <p className="loadingState" role="status">
+                    Memuat notifikasi…
+                  </p>
+                )}
+                {data && items.length === 0 && (
+                  <Empty title="Belum ada notifikasi" illustration="no-activity">
+                    Aktivitas baru kedai akan muncul di sini.
+                  </Empty>
+                )}
+                {groupedItems.map((group) => (
+                  <section className="notificationGroup" key={group.label}>
+                    <h3>{group.label}</h3>
+                    {group.items.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        className={`notificationItem ${item.read_at ? 'read' : 'unread'} ${item.priority === 'high' ? 'high' : ''}`}
+                        onClick={() => void markRead(item)}
+                      >
+                        <span
+                          className="notificationTypeIcon"
+                          data-kind={String(item.kind)}
+                          aria-hidden="true"
+                        >
+                          <NotificationGlyph
+                            category={String(item.category)}
+                            kind={String(item.kind)}
+                          />
+                        </span>
+                        <span className="notificationItemContent">
+                          <span className="notificationItemTitle">
+                            <strong>{item.title}</strong>
+                          </span>
+                          <small>{item.message}</small>
+                          <time dateTime={item.created_at}>
+                            {notificationTime(item.created_at)}
+                          </time>
+                        </span>
+                        {!item.read_at && (
+                          <span className="notificationUnreadDot" aria-hidden="true" />
+                        )}
+                      </button>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            </section>
           </div>
-        </section>
-      </div>
-      )}
+        ))}
     </div>
   );
 }
@@ -1019,7 +1190,11 @@ export default function Home() {
     } catch {}
   }, []);
   const i18n = useOptionalI18n();
-  const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
+  const tx = (key: string, fallback: string) => {
+    if (!i18n) return fallback;
+    const translated = i18n.t(key);
+    return !translated || translated === key ? fallback : translated;
+  };
   const resolvedTheme = theme?.resolvedTheme ?? 'light';
   const activeAccent = resolveShellBrandAccent(
     me?.organization?.settings?.accentColor ?? brand?.accentColor,
@@ -1716,7 +1891,12 @@ export default function Home() {
         );
       })
       .filter(Boolean);
-  const appMenuGroups: AppMenuGroup[] = navGroups
+  const menuModalGroups = [
+    { label: 'Operasional', ids: ['dashboard', 'cashier', 'orders', 'shifts'] },
+    { label: 'Kelola & Laporan', ids: ['catalog', 'inventory', 'reports', 'team'] },
+    { label: 'Sistem', ids: ['settings', 'audit'] },
+  ];
+  const appMenuGroups: AppMenuGroup[] = menuModalGroups
     .map((group) => {
       const items = group.ids
         .map((id) => accessible.find((item) => item[0] === id))
@@ -1736,7 +1916,13 @@ export default function Home() {
             },
           };
         });
-      return { label: groupLabelFor(group.label), items };
+      return {
+        label:
+          group.label === 'Kelola & Laporan'
+            ? tx('shell.navGroupManageReports', 'Kelola & Laporan')
+            : groupLabelFor(group.label),
+        items,
+      };
     })
     .filter((group) => group.items.length > 0);
   const mobilePrimary = mobilePrimaryNav(accessible, me.user.role);
@@ -1895,12 +2081,12 @@ export default function Home() {
                   )}
                   <small className="topbarOutlet">
                     {active?.[0] === 'dashboard'
-                      ? heroGreeting()
+                      ? `${heroGreeting()},`
                       : currentOutletName}
                   </small>
                   <h1 className="topbarTitle">
                     {active?.[0] === 'dashboard'
-                      ? currentOutletName
+                      ? me.user.displayName || currentOutletName
                       : active
                         ? navLabelFor(active)
                         : ''}
@@ -1913,14 +2099,11 @@ export default function Home() {
                 <ConnectionStatus
                   online={online}
                   queue={offlineQueue}
-                  externalOpen={connectionInfoOpen}
+                  externalOpen={!isPhoneViewport && connectionInfoOpen}
                   onExternalOpenChange={setConnectionInfoOpen}
                 />
                 <NotificationCenter />
-                <ShiftHeaderControl
-                  externalModal={shiftModalRequest}
-                  onExternalModalChange={setShiftModalRequest}
-                />
+                <ShiftHeaderControl />
               </div>
             </header>
           )}
@@ -1963,35 +2146,36 @@ export default function Home() {
                 }
                 trailing={
                   <>
-                    <MobileTopAppBarAction
-                      icon={
-                        online ? (
-                          <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
-                        ) : (
-                          <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
-                        )
-                      }
-                      label={
-                        online
-                          ? offlineQueue.total > 0
-                            ? `Koneksi online, ${offlineQueue.total} antrean offline`
-                            : 'Koneksi dan info perangkat'
-                          : 'Sedang offline'
-                      }
-                      tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
-                      badgeCount={offlineQueue.total}
-                      statusDot={online ? 'online' : 'offline'}
-                      onClick={() => setConnectionInfoOpen(true)}
-                    />
                     <NotificationCenter
                       variant={active?.[0] === 'dashboard' ? 'home' : 'mobile'}
                     />
-                    {has('shifts') && can('sales.create') && (
+                    {has('shifts') && can('sales.create') ? (
                       <MobileTopAppBarAction
                         icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
                         label="Kelola shift kasir"
                         tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
                         onClick={() => setShiftModalRequest('auto')}
+                      />
+                    ) : (
+                      <MobileTopAppBarAction
+                        icon={
+                          online ? (
+                            <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
+                          ) : (
+                            <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
+                          )
+                        }
+                        label={
+                          online
+                            ? offlineQueue.total > 0
+                              ? `Koneksi online, ${offlineQueue.total} antrean offline`
+                              : 'Koneksi dan info perangkat'
+                            : 'Sedang offline'
+                        }
+                        tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
+                        badgeCount={offlineQueue.total}
+                        statusDot={online ? 'online' : 'offline'}
+                        onClick={() => setConnectionInfoOpen(true)}
                       />
                     )}
                   </>
@@ -2083,6 +2267,16 @@ export default function Home() {
           }}
         />
       </main>
+      <ConnectionInfoSheet
+        open={isPhoneViewport && connectionInfoOpen}
+        onClose={() => setConnectionInfoOpen(false)}
+        online={online}
+        queue={offlineQueue}
+      />
+      <ShiftModalHost
+        request={shiftModalRequest}
+        onClose={() => setShiftModalRequest('')}
+      />
       <MobileBottomSheet
         open={outletPickerOpen}
         title="Pilih outlet aktif"
@@ -2161,6 +2355,34 @@ export default function Home() {
     </AppContext.Provider>
   );
 }
+function ShiftModalHost({
+  request,
+  onClose,
+}: {
+  request: ShiftModalMode | 'auto';
+  onClose: () => void;
+}) {
+  const { can, has, changed } = useApp();
+  const canQueryShift = has('shifts') && can('sales.create');
+  const { data } = useData(canQueryShift ? '/shifts' : '', 15000);
+  if (!request || !has('shifts') || !canQueryShift) return null;
+  const activeShift = data?.shifts?.find((s: Row) => !s.closed_at) ?? null;
+  const mode: ShiftModalMode =
+    request === 'auto' ? (activeShift ? 'close' : 'open') : request;
+  if (!mode) return null;
+  return (
+    <ShiftActionModal
+      mode={mode}
+      shift={activeShift}
+      onClose={onClose}
+      onDone={() => {
+        onClose();
+        changed(['/shifts', '/dashboard', '/sales']);
+      }}
+    />
+  );
+}
+
 export function ShiftHeaderControl({
   externalModal,
   onExternalModalChange,

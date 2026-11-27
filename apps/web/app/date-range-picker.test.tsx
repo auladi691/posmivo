@@ -28,10 +28,10 @@ afterEach(() => {
 });
 
 const dayButton = (iso: string) =>
-  container.querySelector<HTMLButtonElement>(`button[data-date="${iso}"]`);
+  document.body.querySelector<HTMLButtonElement>(`button[data-date="${iso}"]`);
 
 const clickText = async (text: string) => {
-  const btn = [...container.querySelectorAll('button')].find(
+  const btn = [...document.body.querySelectorAll('button')].find(
     (b) => b.textContent?.trim() === text,
   );
   if (!btn) throw new Error(`Button "${text}" not found`);
@@ -60,7 +60,7 @@ describe('DateRangePicker', () => {
     await act(async () => trigger.click());
     await act(async () => dayButton('2026-10-15')!.click());
     expect(onApply).not.toHaveBeenCalled();
-    await act(async () => container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
+    await act(async () => document.body.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
     expect(trigger.getAttribute('aria-label')).toBe(originalLabel);
     expect(document.activeElement).toBe(trigger);
     expect(onApply).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe('DateRangePicker', () => {
     await clickText('7 hari');
     expect(onPreset).toHaveBeenCalledTimes(1);
     expect(onApply).not.toHaveBeenCalled();
-    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.body.querySelector('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -107,13 +107,13 @@ describe('DateRangePicker', () => {
     for (const trigger of triggers) {
       trigger.focus();
       await act(async () => trigger.click());
-      const dialog = container.querySelector('dialog')!;
+      const dialog = document.body.querySelector('dialog')!;
       expect(dialog.open).toBe(true);
       expect(document.activeElement?.getAttribute('data-date')).toBe(
         trigger === triggers[0] ? '2026-10-10' : '2026-10-12',
       );
       await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
-      expect(container.querySelector('dialog')).toBeNull();
+      expect(document.body.querySelector('dialog')).toBeNull();
       expect(document.activeElement).toBe(trigger);
     }
     expect(onApply).not.toHaveBeenCalled();

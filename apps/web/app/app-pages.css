@@ -316,6 +316,7 @@ h2,
   gap: 8px;
   margin-left: auto;
   flex: none;
+  min-height: 44px;
 }
 
 .reportKpiGrid4 {
@@ -1099,7 +1100,7 @@ button.primary:disabled {
 }
 
 .activityStatePill.isActive::before {
-  background: var(--brand-vivid, #007cff);
+  background: var(--violet-500, #7a5cd6);
 }
 
 .activityStatePill.isClosed {

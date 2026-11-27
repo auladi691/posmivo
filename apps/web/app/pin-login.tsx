@@ -91,25 +91,36 @@ export function PinLogin({
   const authAccent = resolveShellBrandAccent(brand?.accentColor);
   const hasCustomLogo =
     Boolean(brand?.logoUrl) && brand?.logoUrl !== posmivoBrand.logoUrl;
+  const outletDisplayName =
+    terminal?.outlet_name ||
+    (brand?.name && brand.name !== posmivoBrand.name ? brand.name : '');
+
   return (
     <main
       className={styles.scene}
       style={brandTheme(authAccent, resolvedTheme) as React.CSSProperties}
     >
+      <div className={styles.backdrop} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/velodrome/hero-pos.webp"
+          className={styles.backdropPhoto}
+          alt=""
+          width={1600}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className={styles.backdropScrim} />
+        <span className={styles.backdropOrbLime} />
+        <span className={styles.backdropOrbViolet} />
+      </div>
+
       <div className={styles.body}>
         <div className={styles.caption}>
-          <div className={styles.photoFrame}>
-            <img
-              src="/images/velodrome/hero-pos.webp"
-              className={styles.photo}
-              alt=""
-              width={1600}
-              height={540}
-              fetchPriority="high"
-              decoding="async"
-            />
-            <div className={styles.heroChrome}>
-              <div className={styles.heroBrandPill} aria-hidden="true">
+          <div className={styles.heroChrome}>
+            <div className={styles.heroTopRow}>
+              <div className={styles.heroBrandPill}>
                 <img
                   src="/images/brand/posmivo-symbol-inverse.svg"
                   alt=""
@@ -118,71 +129,116 @@ export function PinLogin({
                 />
                 <span>{posmivoBrand.name}</span>
               </div>
-              <div className={styles.heroCopy}>
-                <p className={styles.photoTitle}>
-                  <span className={styles.photoTitleLight}>Kasir cerdas,</span>
-                  <span className={styles.photoTitleItalic}>
-                    untuk setiap bisnis.
-                  </span>
-                </p>
-                <p className={styles.photoSub}>
-                  Kelola transaksi, meja, dan operasional kedai dalam satu tempat.
-                </p>
-              </div>
+              {outletDisplayName && (
+                <div className={styles.heroOutletPill}>
+                  <span className={styles.heroOutletDot} aria-hidden="true" />
+                  <span>{outletDisplayName}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.heroCopy}>
+              <p className={styles.photoTitle}>
+                <span className={styles.photoTitleLight}>Kasir cerdas,</span>
+                <span className={styles.photoTitleItalic}>
+                  untuk setiap bisnis.
+                </span>
+              </p>
+              <span className={styles.heroAccentLine} aria-hidden="true" />
+              <p className={styles.photoSub}>
+                Kelola transaksi, antrean meja, shift kas, dan stok kedai dalam
+                satu ruang kerja yang cepat.
+              </p>
+              <ul className={styles.heroHighlights} aria-hidden="true">
+                <li>Kasir instan</li>
+                <li>Sinkron otomatis</li>
+                <li>Kontrol stok</li>
+              </ul>
             </div>
           </div>
         </div>
+
         <div
           className={styles.access}
           data-login-mode={pinMode ? 'pin' : undefined}
         >
-          <section
-            className={styles.card}
-            aria-label="Masuk ke kedai"
-          >
-            <header className={styles.brand}>
-              {hasCustomLogo ? (
-                <BrandLogo
-                  src={brand?.logoUrl}
-                  name={brand?.name ?? posmivoBrand.name}
-                  color={authAccent}
-                />
-              ) : (
-                <span className={styles.brandMark} aria-hidden="true">
-                  <img
-                    src="/images/posmivo-symbol-ink.svg"
-                    alt=""
-                    width={26}
-                    height={26}
+          <section className={styles.card} aria-label="Masuk ke kedai">
+            {terminal?.has_pins && initialized !== false && (
+              <div
+                className={styles.modeSwitch}
+                role="tablist"
+                aria-label="Metode masuk"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={pinMode}
+                  disabled={busy}
+                  className={pinMode ? styles.modeTabActive : styles.modeTab}
+                  onClick={() => {
+                    if (!pinMode) {
+                      setPassword(false);
+                      setPinError('');
+                      setResetKey((v) => v + 1);
+                    }
+                  }}
+                >
+                  Masuk dengan PIN
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!pinMode}
+                  disabled={busy}
+                  className={!pinMode ? styles.modeTabActive : styles.modeTab}
+                  onClick={() => {
+                    if (pinMode) {
+                      setPassword(true);
+                      setPinError('');
+                      setResetKey((v) => v + 1);
+                    }
+                  }}
+                >
+                  Masuk dengan email
+                </button>
+              </div>
+            )}
+
+            <header className={styles.cardHeader}>
+              {hasCustomLogo && (
+                <div className={styles.customBrandRow}>
+                  <BrandLogo
+                    src={brand?.logoUrl}
+                    name={brand?.name ?? posmivoBrand.name}
+                    color={authAccent}
                   />
-                </span>
+                  {outletDisplayName && (
+                    <span className={styles.outlet}>{outletDisplayName}</span>
+                  )}
+                </div>
               )}
-              <span className={styles.brandWordmark}>{posmivoBrand.name}</span>
-              {terminal &&
-                terminal.outlet_name !== (brand?.name ?? posmivoBrand.name) && (
-                  <p className={styles.outlet}>{terminal.outlet_name}</p>
-                )}
-            </header>
-            <h1>
-              {initialized === false
-                ? 'Siapkan kedai'
-                : pinMode
-                  ? 'Masuk dengan PIN'
-                  : 'Masuk dengan email'}
-            </h1>
-            <p className={styles.intro}>
-              {initialized === false
-                ? 'Buat akun pemilik dan outlet pertamamu.'
-                : loading
-                  ? 'Menyiapkan akses masuk…'
+              <h1>
+                {initialized === false
+                  ? 'Siapkan kedai'
                   : pinMode
-                    ? 'Masukkan PIN 6 digit.'
-                    : !terminal && pinError
-                      ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan email.'
-                      : terminal && !terminal.has_pins
-                        ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
-                        : 'Masukkan email dan kata sandi akunmu.'}
-            </p>
+                    ? 'Masuk dengan PIN'
+                    : 'Masuk dengan email'}
+              </h1>
+              <p className={styles.intro}>
+                {initialized === false
+                  ? 'Buat akun pemilik dan outlet pertamamu.'
+                  : loading
+                    ? 'Menyiapkan akses masuk…'
+                    : pinMode
+                      ? 'Masukkan PIN 6 digit untuk membuka kasir.'
+                      : !terminal && pinError
+                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan email.'
+                        : terminal && !terminal.has_pins
+                          ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
+                          : 'Masukkan email dan kata sandi akunmu.'}
+              </p>
+            </header>
+
             <ErrorLine error={error} />
             {initialized === null && error && (
               <button
@@ -201,7 +257,7 @@ export function PinLogin({
                 </span>
               </div>
             ) : pinMode ? (
-              <>
+              <div className={styles.pinStage}>
                 <PinPad
                   onComplete={(pin) => void login(pin)}
                   disabled={busy || seconds > 0}
@@ -217,9 +273,9 @@ export function PinLogin({
                       ? `Coba lagi dalam ${seconds} detik.`
                       : pinError}
                 </p>
-              </>
+              </div>
             ) : (
-              <>
+              <div className={styles.emailStage}>
                 <ErrorLine error={pinError} />
                 <Form
                   key={String(initialized)}
@@ -250,21 +306,7 @@ export function PinLogin({
                   />
                   <PasswordField setup={!initialized} />
                 </Form>
-              </>
-            )}
-            {terminal?.has_pins && (
-              <button
-                type="button"
-                className={styles.alternate}
-                disabled={busy}
-                onClick={() => {
-                  setPassword(!password);
-                  setPinError('');
-                  setResetKey((v) => v + 1);
-                }}
-              >
-                {pinMode ? 'Masuk dengan email' : 'Masuk dengan PIN'}
-              </button>
+              </div>
             )}
             {!terminal && !loading && pinError && (
               <button

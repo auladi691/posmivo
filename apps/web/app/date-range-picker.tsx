@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import styles from './date-range-picker.module.css';
 import { V8Button } from '@/components/v8/button';
@@ -374,6 +375,41 @@ function AdaptiveCalendarOverlay({
   mobileChildren: ReactNode;
 }) {
   const headingId = useId();
+  const mobileSheetNode =
+    isMobile && open ? (
+      <dialog
+        ref={dialogRef}
+        className="modalDialog vdCalendarSheetDialog"
+        data-mobile-mode="sheet"
+        aria-labelledby={headingId}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.target === e.currentTarget) onClose();
+        }}
+        onCancel={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }}
+      >
+        <div className="modalHeader">
+          <div className="modalSheetHandle" aria-hidden="true" />
+          <div className="modalHeaderRow">
+            <h2 id={headingId}>{title}</h2>
+            <button
+              type="button"
+              className="iconButton"
+              aria-label={closeLabel}
+              onClick={onClose}
+            >
+              <X size={18} strokeWidth={1.85} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="modalBody">{mobileChildren}</div>
+      </dialog>
+    ) : null;
+
   return (
     <>
       {open && !isMobile && (
@@ -388,39 +424,9 @@ function AdaptiveCalendarOverlay({
           {children}
         </div>
       )}
-      {isMobile && open && (
-        <dialog
-          ref={dialogRef}
-          className="modalDialog"
-          data-mobile-mode="sheet"
-          aria-labelledby={headingId}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (e.target === e.currentTarget) onClose();
-          }}
-          onCancel={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose();
-          }}
-        >
-          <div className="modalHeader">
-            <div className="modalSheetHandle" aria-hidden="true" />
-            <div className="modalHeaderRow">
-              <h2 id={headingId}>{title}</h2>
-              <button
-                type="button"
-                className="iconButton"
-                aria-label={closeLabel}
-                onClick={onClose}
-              >
-                <X size={18} strokeWidth={1.85} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div className="modalBody">{mobileChildren}</div>
-        </dialog>
-      )}
+      {mobileSheetNode && typeof document !== 'undefined'
+        ? createPortal(mobileSheetNode, document.body)
+        : mobileSheetNode}
     </>
   );
 }
@@ -700,7 +706,12 @@ export function DateRangeCalendarPanel({
           </button>
         )}
         {mode === 'range' && (
-          <V8Button type="button" onClick={applySelection}>
+          <V8Button
+            type="button"
+            variant="primary"
+            className={styles.applyBtn}
+            onClick={applySelection}
+          >
             Terapkan
           </V8Button>
         )}

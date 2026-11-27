@@ -59,6 +59,23 @@ export function DashboardOperations({
             className={`${styles.conditionSection} ${styles.conditionDark}`}
             data-tone={shiftAttention ? 'warning' : 'ok'}
           >
+            <div className={styles.conditionDarkMesh} aria-hidden="true">
+              <span className={styles.conditionDarkOrbLime} />
+              <span className={styles.conditionDarkOrbViolet} />
+              <svg
+                className={styles.conditionDarkArt}
+                viewBox="0 0 180 180"
+                fill="none"
+              >
+                <circle cx="116" cy="90" r="68" stroke="currentColor" strokeWidth="1" strokeOpacity="0.16" />
+                <circle cx="116" cy="90" r="44" stroke="currentColor" strokeWidth="1" strokeOpacity="0.12" />
+                <path
+                  d="M92 52h26c15.5 0 26 9.8 26 23.5S133.5 99 118 99h-11v29H92V52Zm15 34h10.5c7 0 11.5-3.8 11.5-10.5S124.5 65 117.5 65H107v21Z"
+                  fill="currentColor"
+                  fillOpacity="0.09"
+                />
+              </svg>
+            </div>
             <div className={styles.conditionDarkHead}>
               <span className={styles.conditionDarkBadge}>
                 <i aria-hidden="true" />

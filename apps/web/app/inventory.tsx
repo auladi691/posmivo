@@ -1,7 +1,6 @@
 'use client';
 import { DataTransfer } from './data-transfer';
 import {
-  KpiSummaryCard,
   SegmentedTabs,
   V8Button,
   V8Pagination,
@@ -10,7 +9,7 @@ import { useOptionalI18n } from '../lib/v8/i18n';
 import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AlertTriangle, CalendarX2, Package, PackageX, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import {
   buildDateRangePresets,
   MobileActiveFilterStrip,
@@ -245,7 +244,7 @@ export function Inventory() {
               </>
             }
             secondaryContent={
-              <div className="mtaSecondaryStack">
+              <div className="mtaSecondaryInlineBar">
                 <SegmentedTabs
                   variant="outline"
                   ariaLabel="Tampilan persediaan"
@@ -253,26 +252,14 @@ export function Inventory() {
                   onChange={setView}
                   options={[
                     { value: 'stock', label: 'Stok bahan' },
-                    { value: 'history', label: 'Riwayat bahan baku' },
+                    { value: 'history', label: 'Riwayat' },
                   ]}
                 />
-                <div className="mtaSecondaryToolRow">
-                  <button
-                    type="button"
-                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
-                    onClick={() => setSearchSheetOpen(true)}
-                  >
-                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                    <span>
-                      {search.trim()
-                        ? `Cari: ${search.trim()}`
-                        : 'Cari bahan persediaan…'}
-                    </span>
-                  </button>
+                <div className="mtaInlineControls">
                   <MobileTopAppBarAction
                     icon={
                       <SlidersHorizontal
-                        size={18}
+                        size={17}
                         strokeWidth={2.1}
                         aria-hidden="true"
                       />
@@ -444,70 +431,94 @@ export function Inventory() {
               />
             </>
           ) : (
-            <>
-              <section className="v8KpiGrid" aria-label="Ringkasan kondisi stok">
-                <KpiSummaryCard
-                  label="Total bahan"
-                  value={number(ingredients.length)}
-                  icon={<Package size={18} />}
-                  onClick={() => setCondition('all')}
-                />
-                <KpiSummaryCard
-                  label="Stok menipis"
-                  value={number(lowCount)}
-                  icon={<AlertTriangle size={18} />}
-                  tone="warning"
-                  pressed={condition === 'low'}
-                  onClick={() =>
-                    setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
-                  }
-                />
-                <KpiSummaryCard
-                  label="Stok habis"
-                  value={number(emptyCount)}
-                  icon={<PackageX size={18} />}
-                  tone="critical"
-                  pressed={condition === 'empty'}
-                  onClick={() =>
-                    setCondition((prev) => (prev === 'empty' ? 'all' : 'empty'))
-                  }
-                />
-                <KpiSummaryCard
-                  label="Kedaluwarsa"
-                  value={number(expiredCount)}
-                  icon={<CalendarX2 size={18} />}
-                  tone="critical"
-                  pressed={condition === 'expired'}
-                  onClick={() =>
-                    setCondition((prev) =>
-                      prev === 'expired' ? 'all' : 'expired',
-                    )
-                  }
-                />
-              </section>
-              <div className="inventoryToolbar">
-                <div className="toolbarLeftGroup">
-                  <AreaFilter value={area} onChange={setArea} />
-                </div>
-                <div className="toolbarRightGroup">
-                  <ExpandableSearch
-                    value={search}
-                    onChange={setSearch}
-                    label="Cari bahan"
-                    placeholder="Cari bahan atau SKU…"
-                  />
-                  {filtered && (
-                    <button
-                      type="button"
-                      className="toolbarResetBtn"
-                      onClick={reset}
+            <div className="catalogControlBar inventoryToolbar inventorySlimBar">
+              <div className="catalogLeftControls">
+                <div
+                  className="statusFilter ordersStatusFilter"
+                  role="group"
+                  aria-label="Filter kondisi stok"
+                >
+                  <button
+                    type="button"
+                    className={condition === 'all' ? 'selected' : ''}
+                    aria-pressed={condition === 'all'}
+                    onClick={() => setCondition('all')}
+                  >
+                    <span>Semua</span>
+                    <span className="ordersFilterCount">
+                      {number(ingredients.length)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={condition === 'low' ? 'selected' : ''}
+                    aria-pressed={condition === 'low'}
+                    onClick={() =>
+                      setCondition((prev) => (prev === 'low' ? 'all' : 'low'))
+                    }
+                  >
+                    <span>Menipis</span>
+                    <span
+                      className={`ordersFilterCount${lowCount > 0 ? ' isWarn' : ''}`}
                     >
-                      Reset filter
-                    </button>
-                  )}
+                      {number(lowCount)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={condition === 'empty' ? 'selected' : ''}
+                    aria-pressed={condition === 'empty'}
+                    onClick={() =>
+                      setCondition((prev) =>
+                        prev === 'empty' ? 'all' : 'empty',
+                      )
+                    }
+                  >
+                    <span>Stok habis</span>
+                    <span
+                      className={`ordersFilterCount${emptyCount > 0 ? ' isCritical' : ''}`}
+                    >
+                      {number(emptyCount)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={condition === 'expired' ? 'selected' : ''}
+                    aria-pressed={condition === 'expired'}
+                    onClick={() =>
+                      setCondition((prev) =>
+                        prev === 'expired' ? 'all' : 'expired',
+                      )
+                    }
+                  >
+                    <span>Kedaluwarsa</span>
+                    <span
+                      className={`ordersFilterCount${expiredCount > 0 ? ' isCritical' : ''}`}
+                    >
+                      {number(expiredCount)}
+                    </span>
+                  </button>
                 </div>
+                <AreaFilter value={area} onChange={setArea} />
               </div>
-            </>
+              <div className="catalogToolbarActions">
+                <ExpandableSearch
+                  value={search}
+                  onChange={setSearch}
+                  label="Cari bahan"
+                  placeholder="Cari bahan atau SKU…"
+                />
+                {filtered && (
+                  <button
+                    type="button"
+                    className="toolbarResetBtn"
+                    onClick={reset}
+                  >
+                    Reset filter
+                  </button>
+                )}
+              </div>
+            </div>
           )}
           {!!unassigned && manage && (
             <div className="inventorySetup">
@@ -661,7 +672,7 @@ export function Inventory() {
                     <span className="thPill">Kondisi</span>
                   </th>
                   <th scope="col" className="inventoryAction">
-                    <span className="thPill">Tindakan</span>
+                    <span className="thPill">Aksi</span>
                   </th>
                 </tr>
               }

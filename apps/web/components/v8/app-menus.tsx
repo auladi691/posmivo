@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  Check,
   LogOut,
   Store,
   X,
@@ -186,7 +185,7 @@ export function MobileMoreMenuSheet({
         initial="initial"
         animate="animate"
         transition={resolveTransition(v8Transitions.sheet, reducedMotion)}
-        className="moreMenuSheetSurface flex max-h-[min(90dvh,var(--visual-viewport-height,90dvh))] w-full flex-col overflow-hidden rounded-t-[30px] bg-[var(--vd-canvas,#f2f2f7)]"
+        className="moreMenuSheetSurface flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full flex-col overflow-hidden rounded-t-[30px] bg-[var(--vd-surface,#ffffff)]"
       >
         <div className="moreMenuSheetGrabber" aria-hidden="true" />
         <MoreMenuHeader
@@ -199,7 +198,7 @@ export function MobileMoreMenuSheet({
         <div
           data-more-sheet-body
           tabIndex={-1}
-          className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-4 px-4 pt-2 pb-[calc(24px+env(safe-area-inset-bottom))] focus:outline-none"
+          className="v8-scroll-y vdNoScrollbar overscroll-contain flex min-h-0 flex-1 flex-col gap-5 px-5 pt-4 pb-5 focus:outline-none"
         >
           {outlets.length > 0 && (
             <section aria-label={tx('shell.activeOutlet', 'Outlet aktif')}>
@@ -213,7 +212,7 @@ export function MobileMoreMenuSheet({
                   }
                 />
               ) : (
-                <div className="moreMenuOutlet">
+                <div className="moreMenuOutlet isSoftFlat">
                   <span className="moreMenuOutletLogo" aria-hidden="true">
                     <BrandLogo src={brandLogoUrl} name={brandName} color={brandAccent} />
                   </span>
@@ -230,12 +229,12 @@ export function MobileMoreMenuSheet({
             <section
               key={group.label}
               aria-label={group.label}
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-3"
             >
-              <h3 className="!m-0 px-1 text-xs leading-tight font-semibold text-[var(--vd-ink-2,#55585f)]">
+              <h3 className="!m-0 text-[14px] leading-tight font-bold tracking-[-0.015em] text-[var(--vd-ink,#111111)]">
                 {group.label}
               </h3>
-              <div className="moreMenuGrid moreMenuSquareGrid">
+              <div className="moreMenuGrid moreMenuIconOnlyGrid">
                 {group.items.map((item) => (
                   <button
                     key={item.id}
@@ -248,32 +247,24 @@ export function MobileMoreMenuSheet({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] p-2.5 text-center text-[12.5px] shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1 text-center shadow-none transition-transform active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                       item.active
-                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white'
-                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] active:scale-[0.97]',
+                        ? 'font-semibold text-[var(--vd-ink,#111111)]'
+                        : 'font-medium text-[var(--vd-ink-2,#3f4249)]',
                     )}
                   >
-                    {item.active && (
-                      <span
-                        className="absolute top-2 right-2 inline-flex size-5 items-center justify-center rounded-full bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]"
-                        aria-hidden="true"
-                      >
-                        <Check className="size-3" strokeWidth={2.6} />
-                      </span>
-                    )}
                     <span
                       className={cn(
-                        'moreMenuTileIcon inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors',
+                        'moreMenuTileIcon relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full transition-colors',
                         item.active
-                          ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
-                          : 'bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)]',
+                          ? 'bg-[var(--vd-ink,#111111)] text-white'
+                          : 'bg-[var(--vd-subtle,#f2f3f5)] text-[var(--vd-ink,#111111)]',
                       )}
                       aria-hidden="true"
                     >
                       {item.icon}
                     </span>
-                    <span className="line-clamp-2 max-w-full leading-tight [overflow-wrap:anywhere]">
+                    <span className="max-w-full text-[12px] leading-[1.28] text-balance">
                       {item.label}
                     </span>
                   </button>
@@ -281,43 +272,39 @@ export function MobileMoreMenuSheet({
               </div>
             </section>
           ))}
+        </div>
 
-          <section
-            className="mt-1 flex flex-col gap-3 rounded-[22px] bg-[var(--vd-surface,#ffffff)] p-3 shadow-none"
-          >
-            {APPEARANCE_CUSTOMIZATION_ENABLED && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <span className="text-xs font-semibold text-[var(--vd-ink-2,#55585f)]">
-                  {tx('shell.appearanceTheme', 'Tema tampilan')}
-                </span>
-                <ThemeSwitcher />
-              </div>
-            )}
+        <footer className="flex shrink-0 flex-col gap-2.5 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          {APPEARANCE_CUSTOMIZATION_ENABLED && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <span className="text-xs font-semibold text-[var(--vd-ink-2,#55585f)]">
+                {tx('shell.appearanceTheme', 'Tema tampilan')}
+              </span>
+              <ThemeSwitcher />
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 pl-1">
+              <strong className="block truncate text-sm font-semibold text-[var(--vd-ink,#111111)]">
+                {userName}
+              </strong>
+              <span className="block truncate text-xs font-medium text-[var(--vd-ink-2,#55585f)]">
+                {userRole} · {activeOutletName}
+              </span>
+            </span>
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onSignOut();
               }}
-              className="v8-ghost-control flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-[var(--vd-subtle,#f5f5f7)] py-1.5 pr-1.5 pl-4 text-left transition-colors active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
+              className="v8-ghost-control inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[#fdecec] px-4 py-2 text-xs font-semibold text-[#b42318] transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
             >
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-sm font-semibold text-[var(--vd-ink,#111111)]">
-                  {userName}
-                </strong>
-                <span className="block truncate text-xs font-medium text-[var(--vd-ink-2,#55585f)]">
-                  {userRole} · {tx('shell.signOut', 'Keluar')}
-                </span>
-              </span>
-              <span
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-critical-foreground,#c2362f)] text-white"
-                aria-hidden="true"
-              >
-                <LogOut className="size-4" />
-              </span>
+              <LogOut className="size-3.5" aria-hidden="true" />
+              <span>{tx('shell.signOut', 'Keluar')}</span>
             </button>
-          </section>
-        </div>
+          </div>
+        </footer>
       </motion.div>
     </dialog>
   );
@@ -371,7 +358,7 @@ export function TabletMorePopover({
     const updatePosition = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const panelWidth = Math.min(436, vw - 32);
+      const panelWidth = Math.min(496, vw - 32);
       if (anchorEl && anchorEl.isConnected) {
         const rect = anchorEl.getBoundingClientRect();
         const dockEl =
@@ -379,19 +366,19 @@ export function TabletMorePopover({
           anchorEl.closest('.mobileBottomNav') ??
           anchorEl;
         const dockRect = dockEl.getBoundingClientRect();
-        const bottom = Math.max(84, vh - dockRect.top + 14);
+        const bottom = Math.max(82, vh - dockRect.top + 12);
         const preferredRight = vw - rect.right;
         const right = Math.max(
           16,
           Math.min(preferredRight, vw - panelWidth - 16),
         );
-        const maxHeight = Math.max(0, Math.min(620, vh - bottom - 16));
+        const maxHeight = Math.max(0, Math.min(640, vh - bottom - 16));
         setPos({ bottom, right, maxHeight });
       } else {
         setPos({
-          bottom: 86,
+          bottom: 84,
           right: Math.max(16, (vw - panelWidth) / 2),
-          maxHeight: Math.max(0, Math.min(600, vh - 102)),
+          maxHeight: Math.max(0, Math.min(640, vh - 100)),
         });
       }
     };
@@ -504,7 +491,7 @@ export function TabletMorePopover({
           right: `${pos.right}px`,
           maxHeight: `${pos.maxHeight}px`,
         }}
-        className="tabletMorePopoverSurface fixed flex w-[min(436px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-canvas,#f2f2f7)] shadow-[0_28px_72px_-20px_rgb(17_17_17/34%),0_0_0_0.5px_rgb(17_17_17/8%)] focus:outline-none"
+        className="tabletMorePopoverSurface fixed flex w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-surface,#ffffff)] shadow-[0_28px_72px_-20px_rgb(17_17_17/30%),0_0_0_0.5px_rgb(17_17_17/8%)] focus:outline-none"
       >
         <MoreMenuHeader
           title={tx('shell.allNavMenus', 'Semua menu navigasi')}
@@ -514,9 +501,9 @@ export function TabletMorePopover({
           onClose={onClose}
         />
 
-        <div className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 p-3.5">
+        <div className="v8-scroll-y vdNoScrollbar overscroll-contain flex min-h-0 flex-1 flex-col gap-5 p-5">
           {outlets.length > 1 && (
-            <div className="rounded-[20px] bg-[var(--vd-surface,#ffffff)] p-3.5 shadow-none">
+            <div className="rounded-[18px] bg-[var(--vd-subtle,#f5f5f7)] p-3 shadow-none">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
                 <Store className="size-3.5" aria-hidden="true" />
                 <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
@@ -530,11 +517,11 @@ export function TabletMorePopover({
           )}
 
           {groups.map((group) => (
-            <div key={group.label} className="flex flex-col gap-2">
-              <p className="px-1 text-xs font-semibold text-[var(--vd-ink-2,#55585f)]">
+            <div key={group.label} className="flex flex-col gap-3">
+              <p className="text-[13.5px] font-bold tracking-[-0.015em] text-[var(--vd-ink,#111111)]">
                 {group.label}
               </p>
-              <div className="moreMenuGrid moreMenuSquareGrid">
+              <div className="moreMenuGrid moreMenuIconOnlyGrid">
                 {group.items.map((item) => (
                   <button
                     key={item.id}
@@ -547,32 +534,24 @@ export function TabletMorePopover({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuSquareTile relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] p-2.5 text-center text-[12.5px] shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1.5 text-center shadow-none transition-transform hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                       item.active
-                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white'
-                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-subtle,#f5f5f7)]',
+                        ? 'font-semibold text-[var(--vd-ink,#111111)]'
+                        : 'font-medium text-[var(--vd-ink-2,#3f4249)] hover:text-[var(--vd-ink,#111111)]',
                     )}
                   >
-                    {item.active && (
-                      <span
-                        className="absolute top-2 right-2 inline-flex size-5 items-center justify-center rounded-full bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]"
-                        aria-hidden="true"
-                      >
-                        <Check className="size-3" strokeWidth={2.6} />
-                      </span>
-                    )}
                     <span
                       className={cn(
-                        'moreMenuTileIcon inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
+                        'moreMenuTileIcon relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full transition-colors',
                         item.active
-                          ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
-                          : 'bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)]',
+                          ? 'bg-[var(--vd-ink,#111111)] text-white'
+                          : 'bg-[var(--vd-subtle,#f2f3f5)] text-[var(--vd-ink,#111111)]',
                       )}
                       aria-hidden="true"
                     >
                       {item.icon}
                     </span>
-                    <span className="line-clamp-2 max-w-full leading-tight [overflow-wrap:anywhere]">
+                    <span className="max-w-full text-[12px] leading-[1.28] text-balance">
                       {item.label}
                     </span>
                   </button>
@@ -582,8 +561,16 @@ export function TabletMorePopover({
           ))}
         </div>
 
-        <footer className="flex items-center justify-end gap-2.5 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-3.5 py-3 shadow-none">
-          {APPEARANCE_CUSTOMIZATION_ENABLED && <ThemeSwitcher className="mr-auto" compact />}
+        <footer className="flex items-center justify-between gap-3 border-t border-black/6 bg-[var(--vd-surface,#ffffff)] px-4 py-2.5 shadow-none">
+          <div className="min-w-0 flex-1">
+            <strong className="block truncate text-xs font-semibold text-[var(--vd-ink,#111111)]">
+              {userName}
+            </strong>
+            <span className="block truncate text-[11px] font-medium text-[var(--vd-ink-2,#55585f)]">
+              {userRole} · {activeOutletName}
+            </span>
+          </div>
+          {APPEARANCE_CUSTOMIZATION_ENABLED && <ThemeSwitcher compact />}
           <button
             type="button"
             aria-label={tx('shell.signOut', 'Keluar')}
@@ -591,22 +578,10 @@ export function TabletMorePopover({
               onClose();
               onSignOut();
             }}
-            className="v8-ghost-control flex min-h-11 max-w-[230px] cursor-pointer items-center gap-2.5 rounded-full bg-[var(--vd-subtle,#f5f5f7)] py-1 pr-1 pl-3.5 text-left transition-colors hover:bg-[var(--vd-track,#e6e7ea)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
+            className="v8-ghost-control inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[#fdecec] px-3.5 py-1.5 text-xs font-semibold text-[#b42318] transition-colors hover:bg-[#fad8d8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
           >
-            <span className="min-w-0 flex-1">
-              <strong className="block truncate text-xs font-semibold text-[var(--vd-ink,#111111)]">
-                {userName}
-              </strong>
-              <span className="block truncate text-[11px] font-medium text-[var(--vd-ink-2,#55585f)]">
-                {userRole} · {tx('shell.signOut', 'Keluar')}
-              </span>
-            </span>
-            <span
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-critical-foreground,#c2362f)] text-white"
-              aria-hidden="true"
-            >
-              <LogOut className="size-4" />
-            </span>
+            <LogOut className="size-3.5" aria-hidden="true" />
+            <span>{tx('shell.signOut', 'Keluar')}</span>
           </button>
         </footer>
       </motion.div>

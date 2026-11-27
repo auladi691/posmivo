@@ -8,6 +8,7 @@ import {
 import { OfflineStatusControl } from './offline-status';
 import { useNativeOffline } from './native-offline';
 import { Modal } from './components';
+import { MobileBottomSheet } from './mobile-primitives';
 import {
   beginServerRequest,
   finishServerRequest,
@@ -509,6 +510,143 @@ export function ConnectionStatus({
         </div>
       )}
     </div>
+  );
+}
+
+/** Mobile bottom sheet for connection & server readiness (mounted outside hidden desktop/tablet topbar). */
+export function ConnectionInfoSheet({
+  open,
+  onClose,
+  online,
+  queue,
+}: {
+  open: boolean;
+  onClose: () => void;
+  online: boolean;
+  queue: OfflineQueueSummary;
+}) {
+  const nativeOffline = useNativeOffline();
+  const server = useSyncExternalStore(
+    subscribeServer,
+    serverSnapshot,
+    initialServerSnapshot,
+  );
+  const [speed, setSpeed] = useState<{
+    state: 'idle' | 'running' | 'done' | 'failed';
+    ms: number;
+  }>({ state: 'idle', ms: 0 });
+
+  const runNetworkTest = async () => {
+    setSpeed({ state: 'running', ms: 0 });
+    const request = beginServerRequest();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    const started = performance.now();
+    try {
+      const response = await fetch('/api/ready', {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      const ok = response.ok && (await response.json()).status === 'ready';
+      finishServerRequest(request, ok);
+      setSpeed({
+        state: ok ? 'done' : 'failed',
+        ms: Math.round(performance.now() - started),
+      });
+    } catch {
+      finishServerRequest(request, false);
+      setSpeed({ state: 'failed', ms: 0 });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  };
+
+  const presentation = connectionPresentation(online, server, queue);
+  const last = server.lastSuccess
+    ? `Pemeriksaan berhasil terakhir ${new Date(server.lastSuccess).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}.`
+    : '';
+  const reachable = online && (!nativeOffline.supported || nativeOffline.online);
+  const network = !reachable
+    ? {
+        text: 'Offline',
+        detail: 'Perangkat tidak tersambung ke internet.',
+      }
+    : server.state === 'checking'
+      ? {
+          text: 'Menghubungkan…',
+          detail: 'Sedang memeriksa koneksi ke server.',
+        }
+      : server.state === 'unavailable'
+        ? {
+            text: 'Server terputus',
+            detail: 'Jaringan tersedia, tetapi server belum dapat dihubungi.',
+          }
+        : {
+            text: 'Online',
+            detail: 'Perangkat terhubung ke server.',
+          };
+
+  return (
+    <MobileBottomSheet
+      open={open}
+      title="Koneksi perangkat"
+      subtitle={network.detail}
+      onClose={onClose}
+    >
+      <div className="vdConnectionSheetBody">
+        <dl className="accountDetails">
+          <div>
+            <dt>Jaringan</dt>
+            <dd>{network.text}</dd>
+          </div>
+          <div>
+            <dt>Sinkronisasi</dt>
+            <dd>{presentation.detail}</dd>
+          </div>
+          <div>
+            <dt>Pesanan menunggu</dt>
+            <dd>{queue.pending}</dd>
+          </div>
+          <div>
+            <dt>Perlu ditinjau</dt>
+            <dd>{queue.failed + queue.conflict}</dd>
+          </div>
+        </dl>
+        <section className="networkTest" aria-live="polite">
+          <span
+            className={`networkTestGauge ${speed.state}`}
+            aria-hidden="true"
+          >
+            {speed.state === 'running' ? (
+              <Loader2 size={22} strokeWidth={1.85} />
+            ) : (
+              <Gauge size={22} strokeWidth={1.85} />
+            )}
+          </span>
+          <span className="networkTestCopy">
+            <small>Tes jaringan</small>
+            <strong>
+              {speed.state === 'running'
+                ? 'Mengukur…'
+                : speed.state === 'done'
+                  ? `${speed.ms} ms · ${speed.ms < 300 ? 'Cepat' : speed.ms < 1000 ? 'Normal' : 'Lambat'}`
+                  : speed.state === 'failed'
+                    ? 'Server tidak menjawab'
+                    : 'Ukur respons server'}
+            </strong>
+          </span>
+          <button
+            type="button"
+            className="networkTestBtn"
+            disabled={speed.state === 'running'}
+            onClick={() => void runNetworkTest()}
+          >
+            {speed.state === 'idle' ? 'Tes' : 'Ulangi'}
+          </button>
+        </section>
+        {last && <p className="muted">{last}</p>}
+      </div>
+    </MobileBottomSheet>
   );
 }
 

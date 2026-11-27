@@ -186,10 +186,10 @@ export function KpiSummaryCard({
           {prefix && (
             <span
               className={cn(
-                'text-sm font-semibold',
+                'text-base font-medium tracking-[-0.01em]',
                 isInsight
                   ? 'text-[var(--gradient-insight-muted)]'
-                  : 'text-[var(--color-text-secondary)]',
+                  : 'text-[var(--vd-ink-2,#55585f)]',
               )}
             >
               {prefix}

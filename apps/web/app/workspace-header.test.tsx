@@ -2,7 +2,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AccountControl, ConnectionStatus } from './workspace-header';
+import {
+  AccountControl,
+  ConnectionInfoSheet,
+  ConnectionStatus,
+} from './workspace-header';
+import { OutletPicker } from './components';
 import {
   beginServerRequest,
   markServerChecking,
@@ -174,6 +179,70 @@ describe('top bar tablet', () => {
     );
     expect(container.querySelector('button.connection')?.textContent).toContain(
       'Menghubungkan…',
+    );
+  });
+
+  it('opens ConnectionInfoSheet on mobile outside hidden desktop topbar and runs speed test', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'ready' })));
+    vi.stubGlobal('fetch', fetcher);
+    const onClose = vi.fn();
+    await act(async () =>
+      root.render(
+        <ConnectionInfoSheet open onClose={onClose} online queue={queue} />,
+      ),
+    );
+    const dialog = document.body.querySelector('dialog');
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain('Koneksi perangkat');
+    const testBtn = dialog?.querySelector<HTMLButtonElement>('.networkTestBtn');
+    expect(testBtn?.textContent?.trim()).toBe('Tes');
+    await act(async () => {
+      testBtn?.click();
+      await Promise.resolve();
+    });
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/ready',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+  });
+
+  it('renders OutletPicker as a static badge when only one outlet exists, and interactive listbox when multiple exist', async () => {
+    const onChange = vi.fn().mockResolvedValue(undefined);
+    await act(async () =>
+      root.render(
+        <OutletPicker
+          outlets={[{ id: 'o1', name: 'Cila Store' }]}
+          value="o1"
+          onChange={onChange}
+        />,
+      ),
+    );
+    expect(container.querySelector('button.outletTrigger')).toBeNull();
+    expect(container.querySelector('.outletTrigger.isStatic')?.textContent).toContain(
+      'Cila Store',
+    );
+
+    await act(async () =>
+      root.render(
+        <OutletPicker
+          outlets={[
+            { id: 'o1', name: 'Cila Store' },
+            { id: 'o2', name: 'Cabang Dua' },
+          ]}
+          value="o1"
+          onChange={onChange}
+        />,
+      ),
+    );
+    const trigger = container.querySelector<HTMLButtonElement>(
+      'button.outletTrigger',
+    );
+    expect(trigger).not.toBeNull();
+    await act(async () => trigger?.click());
+    expect(container.querySelector('[role="listbox"]')?.textContent).toContain(
+      'Cabang Dua',
     );
   });
 });

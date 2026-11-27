@@ -499,30 +499,8 @@ export function DashboardAnalytics({
               }
               trailing={
                 <>
-                  {onOpenConnectionInfo && (
-                    <MobileTopAppBarAction
-                      icon={
-                        online ? (
-                          <Wifi size={18} strokeWidth={2} aria-hidden="true" />
-                        ) : (
-                          <WifiOff size={18} strokeWidth={2} aria-hidden="true" />
-                        )
-                      }
-                      label={
-                        online
-                          ? offlineQueue > 0
-                            ? `Online, ${offlineQueue} antrean offline`
-                            : 'Koneksi dan info perangkat'
-                          : 'Sedang offline'
-                      }
-                      tone="glass"
-                      badgeCount={offlineQueue}
-                      statusDot={online ? 'online' : 'offline'}
-                      onClick={onOpenConnectionInfo}
-                    />
-                  )}
                   {notificationTrigger}
-                  {onOpenShiftAction && (
+                  {onOpenShiftAction ? (
                     <MobileTopAppBarAction
                       icon={<Power size={18} strokeWidth={2} aria-hidden="true" />}
                       label={shiftIsOpen ? 'Kelola shift aktif' : 'Buka shift kasir'}
@@ -530,6 +508,29 @@ export function DashboardAnalytics({
                       statusDot={shiftIsOpen ? 'online' : shiftIsClosed ? 'warning' : undefined}
                       onClick={onOpenShiftAction}
                     />
+                  ) : (
+                    onOpenConnectionInfo && (
+                      <MobileTopAppBarAction
+                        icon={
+                          online ? (
+                            <Wifi size={18} strokeWidth={2} aria-hidden="true" />
+                          ) : (
+                            <WifiOff size={18} strokeWidth={2} aria-hidden="true" />
+                          )
+                        }
+                        label={
+                          online
+                            ? offlineQueue > 0
+                              ? `Online, ${offlineQueue} antrean offline`
+                              : 'Koneksi dan info perangkat'
+                            : 'Sedang offline'
+                        }
+                        tone="glass"
+                        badgeCount={offlineQueue}
+                        statusDot={online ? 'online' : 'offline'}
+                        onClick={onOpenConnectionInfo}
+                      />
+                    )
                   )}
                 </>
               }
@@ -561,25 +562,23 @@ export function DashboardAnalytics({
                       onOpenOutletPicker();
                     } else if (shiftIsClosed && onOpenShifts) {
                       onOpenShifts();
-                    } else if (onOpenOutletPicker) {
-                      onOpenOutletPicker();
-                    } else {
-                      onOpenConnectionInfo?.();
+                    } else if (onOpenConnectionInfo) {
+                      onOpenConnectionInfo();
                     }
                   }}
                   aria-label={
                     multiOutlet
                       ? `Outlet aktif: ${outletName || 'Kedai'}. Ketuk untuk ganti outlet`
-                      : `${outletName || 'Kedai'}: ${shiftIsOpen ? 'siap melayani' : 'shift belum dibuka'}`
+                      : `${outletName || 'Kedai'}: ${!online ? 'offline' : shiftIsOpen ? 'aktif' : 'shift belum dibuka'}`
                   }
                 >
                   <span
-                    className={`mobileZenithFriendlyDot ${shiftIsOpen ? 'isActive' : 'isIdle'}`}
+                    className={`mobileZenithFriendlyDot ${!online ? 'isOffline' : shiftIsOpen ? 'isActive' : 'isIdle'}`}
                     aria-hidden="true"
                   />
                   <span className="mobileHeroOutletText">
-                    {outletName || 'Kedai'} ·{' '}
-                    {shiftIsOpen ? 'siap melayani' : 'shift belum dibuka'}
+                    {outletName || 'Kedai'}
+                    {!online ? ' · offline' : shiftIsClosed ? ' · shift tutup' : ''}
                   </span>
                   {multiOutlet && (
                     <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
@@ -589,20 +588,6 @@ export function DashboardAnalytics({
                   {greetingForTimezone(timezone)}
                 </span>
                 <h2>{userName || 'Tim Kedai'}</h2>
-                <ul className="mobileHeroPills" aria-label="Sorotan periode">
-                  <li>
-                    <ReceiptText size={13} strokeWidth={2} aria-hidden="true" />
-                    <span>Transaksi</span>
-                    <strong>{number(ordersNow)}</strong>
-                  </li>
-                  {peak && (
-                    <li>
-                      <Flame size={13} strokeWidth={2} aria-hidden="true" />
-                      <span>Jam ramai</span>
-                      <strong>{hourLabel(peak.hour)}</strong>
-                    </li>
-                  )}
-                </ul>
               </div>
             </div>
           </section>
