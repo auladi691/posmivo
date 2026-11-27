@@ -25,7 +25,7 @@ import type { ReactNode } from 'react';
 import { posmivoBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
 import { keepDialogFocus } from './dialog-focus';
-import { keepControlAboveStickyFooter } from '@/lib/v8/scroll';
+import { keepControlAboveStickyFooter } from '@/lib/design-system/scroll';
 import { useOverlayBack } from '../lib/overlay-back';
 import {
   currencyError,

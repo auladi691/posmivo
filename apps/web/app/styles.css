@@ -2751,7 +2751,7 @@ dialog.pos-feedback[open]::backdrop {
 }
 @media (hover: hover) and (pointer: fine) {
   .qrisDeleteBtn:hover:not(:disabled) {
-    background: var(--surface);
+    background: var(--vd-surface);
     border-color: var(--line);
     color: var(--color-critical-foreground);
   }
@@ -7570,7 +7570,7 @@ td {
 
 /* Gambar menu & lampiran: sumur bersih tanpa bingkai hitam keras. */
 .tableWrap .productCell .productThumb {
-  outline: 1px solid rgb(17 17 17 / 6%);
+  outline: 1px solid var(--color-border-subtle);
   outline-offset: -1px;
 }
 
@@ -7623,7 +7623,7 @@ td {
 /* Penahanan scroll untuk panel, dialog, dan bingkai tabel. */
 dialog {
   overscroll-behavior: contain;
-  border: 1px solid rgb(17 17 17 / 8%);
+  border: 1px solid var(--color-border-subtle);
 }
 
 /* Umpan balik tekan sentuh pada kontrol tombol (kecuali kontrol tersegmentasi/select). */

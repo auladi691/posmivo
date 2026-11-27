@@ -385,17 +385,18 @@ button[type='submit']:disabled {
 }
 
 .vdShell .categoryTiles button.categoryCardBtn.selected {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow: 0 8px 18px -10px rgb(17 17 17 / 42%);
 }
 
 .vdShell .categoryTiles button.categoryCardBtn.selected .categoryCardName {
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
 .vdShell .categoryTiles button.categoryCardBtn.selected .categoryCardCount {
-  color: rgb(255 255 255 / 78%);
+  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
 }
 
 .categoryFavName {
@@ -548,8 +549,8 @@ button[type='submit']:disabled {
 }
 
 .cartEditCustomer.active {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .cartPickers {
@@ -583,7 +584,7 @@ button[type='submit']:disabled {
 
 .orderDetailsTrigger.promoPill.active .promoPillIcon {
   background: var(--lime-500, #9dbf3a);
-  color: var(--vd-ink, #111111);
+  color: var(--vd-accent-ink, #111111);
 }
 
 .cartEmptyState {
@@ -663,8 +664,8 @@ button[type='submit']:disabled {
 }
 
 .itemNoteButton.hasNote {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .cashierShell .cartLineActions .quantity,
@@ -779,7 +780,7 @@ button[type='submit']:disabled {
     height: 38px;
     border-radius: 999px;
     background: var(--lime-300, #c5d94a);
-    color: var(--vd-ink, #111111);
+    color: var(--vd-accent-ink, #111111);
     font-weight: 700;
   }
 
@@ -796,7 +797,7 @@ button[type='submit']:disabled {
 
   .cashierShell .mobileCartBar > button {
     background: var(--lime-300, #c5d94a);
-    color: var(--vd-ink, #111111);
+    color: var(--vd-accent-ink, #111111);
     border: 0;
     border-radius: 999px;
     font-weight: 600;
@@ -836,7 +837,7 @@ button[type='submit']:disabled {
 
   /* Frosted Apple HIG sticky header on mobile Kasir */
   .cashierShell .mtaHost .mtaSurface {
-    background: rgb(255 255 255 / 86%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(22px) saturate(185%);
     backdrop-filter: blur(22px) saturate(185%);
     border-bottom: 1px solid rgb(17 17 17 / 6%);
@@ -866,8 +867,8 @@ button[type='submit']:disabled {
   }
 
   .cashierShell .mtaActionBtn.isActive {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .cashierShell .mtaSecondary .mtaSegmentedBar {
@@ -894,7 +895,7 @@ button[type='submit']:disabled {
 
   .cashierShell .mtaSecondary .mtaSegmentedBar button[aria-pressed='true'] span {
     background: var(--lime-300, #c5d94a);
-    color: var(--vd-ink, #111111);
+    color: var(--vd-accent-ink, #111111);
   }
 
   .cashierShell .mobileCartBar {
@@ -914,7 +915,7 @@ button[type='submit']:disabled {
 
   .cashierShell .cartExternalCloseBtn {
     border: 0;
-    background: rgb(255 255 255 / 90%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
     color: var(--vd-ink, #111111);
@@ -1124,8 +1125,8 @@ button[type='submit']:disabled {
 }
 
 .modalDialog .tableChoiceGrid button.tableChoice[aria-pressed='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow: 0 8px 18px -10px rgb(17 17 17 / 42%);
 }
 
@@ -1166,8 +1167,8 @@ button[type='submit']:disabled {
 }
 
 .modalDialog .guestPresets button[aria-pressed='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* Discount Control & Table Discount Modals */
@@ -1196,8 +1197,8 @@ button[type='submit']:disabled {
 }
 
 .modalDialog .namedDiscountPresets button[aria-pressed='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .modalDialog .namedDiscountPresets button[aria-pressed='true'] small {
@@ -1221,8 +1222,8 @@ button[type='submit']:disabled {
 
 .discountTypeSelector button.selected,
 .discountTypeSelector button[aria-checked='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -1236,8 +1237,8 @@ button[type='submit']:disabled {
 }
 
 .percentPresetBtn.active {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .discountCalculatedPreview,
@@ -1276,8 +1277,8 @@ button[type='submit']:disabled {
 
 .splitModeSelector button.selected,
 .splitModeSelector button[aria-checked='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -1305,8 +1306,8 @@ button[type='submit']:disabled {
 
 .splitCountPills button.selected,
 .splitCountPills button[aria-pressed='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -1357,8 +1358,8 @@ button[type='submit']:disabled {
 }
 
 .detailMenuFavBtn.isFavorite {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .detailMenuFavBtn.isFavorite svg {
@@ -1487,7 +1488,7 @@ dialog.mbsDialog::backdrop {
 
 .mbsExternalClose {
   border: 0;
-  background: rgb(255 255 255 / 92%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   color: var(--vd-ink, #111111);
@@ -1580,8 +1581,8 @@ dialog.mbsDialog::backdrop {
 
 .mbsBtnPrimary {
   border: 0;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* MobileSearchSheet */
@@ -1590,7 +1591,7 @@ dialog.mbsDialog::backdrop {
 }
 
 .mobileSearchTopBar {
-  background: rgb(255 255 255 / 92%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid rgb(17 17 17 / 6%);
@@ -1642,8 +1643,8 @@ dialog.mbsDialog::backdrop {
   height: 40px;
   min-width: 40px;
   min-height: 40px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .mobileSearchChipGroup h3 {
@@ -1663,8 +1664,8 @@ dialog.mbsDialog::backdrop {
 }
 
 .mobileSearchSuggestionPill.isSelected {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -1721,7 +1722,7 @@ dialog.mbsDialog::backdrop {
 
   .modalDialog[data-mobile-mode='sheet'][open] .modalHeaderRow > .iconButton {
     border: 0;
-    background: rgb(255 255 255 / 92%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
     color: var(--vd-ink, #111111);
@@ -1736,7 +1737,7 @@ dialog.mbsDialog::backdrop {
   .modalDialog[open][data-mobile-mode='fullscreen'] > .modalHeader.isMobileAppBarHeader,
   .modalDialog[open][data-mobile-mode='fullscreen']
     > .modalHeader.isMobileAppBarHeader:has(.is-transaction) {
-    background: rgb(255 255 255 / 92%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
     border-bottom: 1px solid rgb(17 17 17 / 6%);
@@ -1806,8 +1807,8 @@ dialog.mbsDialog::backdrop {
 .activityTrackSearchClear:hover:not(:disabled),
 .toolbarSearchClear:hover:not(:disabled),
 .catalogSearchClear:hover:not(:disabled) {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .activitySubSearchClear:active:not(:disabled),
@@ -1830,8 +1831,8 @@ dialog.mbsDialog::backdrop {
 }
 
 .activitySubNavBtn.active {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
   box-shadow: none;
 }
@@ -1962,8 +1963,8 @@ dialog.mbsDialog::backdrop {
 
 .activityCircleBtn.isPrimary,
 .activityCircleBtn.isActive {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* Lacak pesanan inner tickets: borderless #F5F5F7 Velodrome sub-cards */
@@ -2035,13 +2036,13 @@ dialog.mbsDialog::backdrop {
 .cancelOrderBtn {
   border: 0;
   border-radius: 999px;
-  background: #ffe9e7;
-  color: #c4322a;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
   font-weight: 600;
 }
 
 .cancelOrderBtn:hover:not(:disabled) {
-  background: #ffd7d3;
+  background: color-mix(in srgb, var(--color-critical-background) 80%, var(--color-critical-foreground) 20%);
 }
 
 /* Operational pages: Shift & kas, Menu & resep, Persediaan, Laporan, Tim, Pengaturan, Jejak */
@@ -2148,7 +2149,7 @@ dialog.mbsDialog::backdrop {
   border: 0;
   border-radius: 999px;
   background: var(--lime-300, #c5d94a);
-  color: var(--vd-ink, #111111);
+  color: var(--vd-accent-ink, #111111);
   font-weight: 600;
   min-height: 44px;
   padding: 0 18px;
@@ -2282,7 +2283,7 @@ dialog.mbsDialog::backdrop {
   border: 0;
   border-radius: 999px;
   background: var(--lime-300, #c5d94a);
-  color: var(--vd-ink, #111111);
+  color: var(--vd-accent-ink, #111111);
   font-weight: 600;
 }
 
@@ -2330,8 +2331,8 @@ dialog.mbsDialog::backdrop {
 }
 
 .inventoryStatus.empty {
-  background: #ffe9e7;
-  color: #c4322a;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 
 .tableActionLink,
@@ -2350,8 +2351,8 @@ dialog.mbsDialog::backdrop {
 }
 
 .tableActionLink.danger {
-  background: #ffe9e7;
-  color: #c4322a;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 
 .inventoryPagination button {
@@ -2448,7 +2449,7 @@ dialog.mbsDialog::backdrop {
 
 .reportFavRow:first-child .reportFavRank {
   background: var(--lime-300, #c5d94a);
-  color: var(--vd-ink, #111111);
+  color: var(--vd-accent-ink, #111111);
 }
 
 .reportFavQty strong {
@@ -2523,8 +2524,8 @@ dialog.mbsDialog::backdrop {
 .receiptPreviewPills button.active,
 .discountCategoryPills button.selected,
 .printerIssueTabs button.selected {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -2622,8 +2623,8 @@ dialog.mbsDialog::backdrop {
 
   .mobileStatChip.isActive {
     border: 0;
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     box-shadow: 0 6px 16px -8px rgb(17 17 17 / 42%);
   }
 
@@ -2639,15 +2640,15 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaSecondarySearchBtn.isActive {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .mtaPillBtn {
     border: 0;
     border-radius: 999px;
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     font-family: var(--font-sans);
     font-weight: 600;
   }
@@ -2660,8 +2661,8 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaActionBtn.isActive {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .mtaHost:not(.is-home) .statusFilter button {
@@ -2673,8 +2674,8 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaHost:not(.is-home) .statusFilter button.selected {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     font-weight: 600;
     box-shadow: none;
   }
@@ -2687,8 +2688,8 @@ dialog.mbsDialog::backdrop {
   }
 
   .mobileSummaryChip.isBlue {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .mobileSummaryResetChip {
@@ -2745,8 +2746,8 @@ dialog.mbsDialog::backdrop {
   }
 
   .activitySubNavBtn.active {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 }
 
@@ -3107,7 +3108,7 @@ dialog.mbsDialog::backdrop {
 
   /* Scrolled state: Apple HIG frosted liquid glass sticky bar */
   html[data-hero-scrolled] .mtaHost.is-home .mtaSurface {
-    background: rgb(255 255 255 / 80%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(24px) saturate(185%);
     backdrop-filter: blur(24px) saturate(185%);
     border-bottom-color: rgb(17 17 17 / 6%);
@@ -3344,17 +3345,24 @@ dialog.mbsDialog::backdrop {
   }
 
   .mobileZenithPeriodBtn {
-    min-height: 28px;
-    padding: 0 10px;
+    position: relative;
+    min-height: 36px;
+    padding: 0 11px;
     border-radius: 999px;
     color: var(--vd-ink-2, #55585f);
-    font-size: 0.7188rem;
+    font-size: 0.75rem;
     font-weight: 500;
   }
 
+  .mobileZenithPeriodBtn::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+
   .mobileZenithPeriodBtn.isActive {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     font-weight: 600;
     box-shadow: 0 2px 6px -2px rgb(17 17 17 / 36%);
   }
@@ -3462,8 +3470,8 @@ dialog.mbsDialog::backdrop {
     padding: 0 18px;
     border: 0;
     border-radius: 999px;
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3602,7 +3610,7 @@ dialog.mbsDialog::backdrop {
     padding: 5px;
     gap: 4px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 78%);
+    background: var(--vd-glass-fill);
     -webkit-backdrop-filter: blur(24px) saturate(185%);
     backdrop-filter: blur(24px) saturate(185%);
     box-shadow:
@@ -3650,14 +3658,14 @@ dialog.mbsDialog::backdrop {
 
   .vdShell .mobileBottomNav .bottomNavItem.active,
   .vdShell .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
     box-shadow: 0 6px 16px -8px rgb(17 17 17 / 55%);
   }
 
   .vdShell .mobileBottomNav .bottomNavItem.active .bottomNavLabel,
   .vdShell .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active .bottomNavLabel {
-    color: #ffffff;
+    color: var(--mobile-nav-active-fg);
     font-weight: 600;
   }
 
@@ -3668,7 +3676,7 @@ dialog.mbsDialog::backdrop {
 
   .vdShell .mobileBottomNav .bottomNavItem:not(.bottomNavCenterCta).active .bottomNavIcon {
     background: transparent;
-    color: #ffffff;
+    color: var(--mobile-nav-active-fg);
   }
 }
 
@@ -3693,7 +3701,7 @@ dialog.mbsDialog::backdrop {
 
 @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
   html[data-hero-scrolled] .mtaHost.is-home .mtaSurface {
-    background: #ffffff;
+    background: var(--vd-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -3707,7 +3715,7 @@ dialog.mbsDialog::backdrop {
   }
 
   .vdShell .mobileBottomNav.v8-glass-nav {
-    background: #ffffff;
+    background: var(--vd-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -3753,7 +3761,7 @@ html[data-keyboard-open='true'] .vdDockAnchor {
   width: auto;
   max-width: calc(100vw - 24px);
   pointer-events: auto;
-  background: rgb(255 255 255 / 80%);
+  background: var(--vd-glass-fill);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   backdrop-filter: blur(24px) saturate(185%);
   box-shadow:
@@ -3767,7 +3775,7 @@ html[data-keyboard-open='true'] .vdDockAnchor {
 }
 
 .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.isCompact {
-  background: rgb(255 255 255 / 72%);
+  background: var(--vd-glass-fill);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 88%),
     inset 0 0 0 1px rgb(17 17 17 / 6%),
@@ -3789,7 +3797,7 @@ html[data-keyboard-open='true'] .vdDockAnchor {
 .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.bottomNavCenterCta.active {
   background: transparent;
   box-shadow: none;
-  color: #ffffff;
+  color: var(--mobile-nav-active-fg);
 }
 
 .vdDockActiveBg {
@@ -3911,7 +3919,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   }
 
   html[data-page-scrolled] .mtaHost:not(.is-home) .mtaSurface {
-    background: rgb(255 255 255 / 82%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(24px) saturate(185%);
     backdrop-filter: blur(24px) saturate(185%);
     border-bottom-color: rgb(17 17 17 / 7%);
@@ -3949,7 +3957,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   .vdShell .mobileBottomNav.v8-glass-nav,
   .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
   .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.isCompact {
-    background: #ffffff;
+    background: var(--vd-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -4257,8 +4265,8 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 .vdShell .topbarPopover .networkTestBtn {
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -4291,8 +4299,8 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 .receiptPage .printActions a.button {
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -4342,15 +4350,15 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 .offlineHomeCta {
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-family: var(--font-sans);
   font-weight: 600;
   transition: background-color 140ms ease, transform 100ms ease;
 }
 
 .offlineHomeCta:hover {
-  background: #2a2a2a;
+  background: var(--primary-deep);
 }
 
 .offlineHomeCta:active {
@@ -4505,7 +4513,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active,
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta.active {
-  color: #ffffff;
+  color: var(--mobile-nav-active-fg);
   font-weight: 600;
 }
 
@@ -4514,12 +4522,12 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active .bottomNavIcon,
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta.active .bottomNavIcon,
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem:not(.bottomNavCenterCta).active .bottomNavIcon {
-  color: #ffffff !important;
+  color: var(--mobile-nav-active-fg) !important;
 }
 
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active .bottomNavIcon svg {
   stroke-width: 2.15;
-  color: #ffffff;
+  color: var(--mobile-nav-active-fg);
 }
 
 .vdDockActiveBg.vdAppleGlassLens {
@@ -4582,8 +4590,8 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
 .vdAppleGlassOrb.isActive,
 .vdAppleGlassOrb.isMenuOpen {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 18%),
     0 16px 34px -12px rgb(17 17 17 / 38%),
@@ -4718,7 +4726,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 @media (prefers-reduced-transparency: reduce) {
   .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
   .vdAppleGlassOrb {
-    background: #ffffff;
+    background: var(--vd-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -4790,7 +4798,7 @@ dialog.v8MoreMenuDialog::backdrop {
     z-index: 48;
     width: 100%;
     padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-    background: rgb(255 255 255 / 88%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(26px) saturate(190%);
     backdrop-filter: blur(26px) saturate(190%);
     border-bottom: 1px solid rgb(17 17 17 / 6%);
@@ -4801,7 +4809,7 @@ dialog.v8MoreMenuDialog::backdrop {
   }
 
   html[data-page-scrolled] .vdShell:not(.vdHome) .mtaHost:not(.is-home) > .mtaSurface {
-    background: rgb(255 255 255 / 82%);
+    background: var(--v8-glass-floating-fill);
     box-shadow: 0 8px 24px -16px rgb(17 17 17 / 22%);
   }
 
@@ -4834,8 +4842,8 @@ dialog.v8MoreMenuDialog::backdrop {
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaActionBtn.isActive {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaPillBtn {
@@ -4880,9 +4888,9 @@ dialog.v8MoreMenuDialog::backdrop {
   }
 
   .mtaBelowBar .mtaSecondarySearchBtn.isActive {
-    background: var(--vd-ink, #111111);
+    background: var(--primary);
     border-color: transparent;
-    color: #ffffff;
+    color: var(--primary-foreground);
   }
 
   .mtaBelowBar .mtaActionBtn,
@@ -4921,9 +4929,9 @@ dialog.v8MoreMenuDialog::backdrop {
   }
 
   .mtaBelowBar .statusFilter.mtaSubTabs button.selected {
-    background: var(--vd-ink, #111111);
+    background: var(--primary);
     border-color: transparent;
-    color: #ffffff;
+    color: var(--primary-foreground);
     font-weight: 600;
   }
 
@@ -5419,8 +5427,8 @@ dialog.vdIosSheetDialog::backdrop {
   height: 36px;
   flex: none;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: var(--lime-300, #c5d94a);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.7812rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -5453,7 +5461,7 @@ dialog.vdIosSheetDialog::backdrop {
   margin-top: 16px;
   border: 0;
   border-radius: 22px;
-  background: rgb(255 255 255 / 90%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow:
@@ -5944,9 +5952,9 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mtaBelowBar [role='tablist'] [role='tab'][aria-selected='true'] {
-    background: var(--vd-ink, #111111);
+    background: var(--primary);
     border-color: transparent;
-    color: #ffffff;
+    color: var(--primary-foreground);
     font-weight: 600;
     box-shadow: none;
   }
@@ -5986,8 +5994,8 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mobileOrderActionStrip .actionBtn.isPrimaryAction {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .mobileOrderActionStrip .actionBtn:active:not(:disabled) {
@@ -6162,7 +6170,7 @@ dialog.vdIosSheetDialog::backdrop {
 @media (max-width: 767px) {
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) > .mtaSurface {
     padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
-    background: rgb(255 255 255 / 92%);
+    background: var(--v8-glass-floating-fill);
     border-bottom: 1px solid rgb(17 17 17 / 5%);
   }
 
@@ -6252,9 +6260,9 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mtaInlineFilterBtn.isActive {
-    background: var(--vd-ink, #111111);
+    background: var(--primary);
     border-color: transparent;
-    color: #ffffff;
+    color: var(--primary-foreground);
     font-weight: 600;
   }
 
@@ -6284,9 +6292,9 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mtaBelowBar [role='tablist'] [role='tab'][aria-selected='true'] {
-    background: var(--vd-ink, #111111) !important;
+    background: var(--primary) !important;
     border-color: transparent !important;
-    color: #ffffff !important;
+    color: var(--primary-foreground) !important;
     font-weight: 600;
     box-shadow: none !important;
   }
@@ -6541,18 +6549,18 @@ dialog.vdIosSheetDialog::backdrop {
 
 .vdShell .tableWrap .vdRowActions .isPrimaryAction,
 .vdShell .tableWrap .rowActions .actionBtn.isPrimaryAction {
-  background: var(--vd-ink, #111111) !important;
-  color: #ffffff !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
 }
 
 .vdShell .tableWrap .vdRowActions .isPrimaryAction:hover:not(:disabled),
 .vdShell .tableWrap .rowActions .actionBtn.isPrimaryAction:hover:not(:disabled) {
-  background: #2a2a2a !important;
+  background: var(--primary-deep) !important;
 }
 
 .vdShell .tableWrap .vdRowActions :is(button, .button).danger {
-  background: #fdecec !important;
-  color: #b42318 !important;
+  background: var(--color-critical-background) !important;
+  color: var(--color-critical-foreground) !important;
 }
 
 .vdShell .tableWrap .vdRowActions {
@@ -6628,8 +6636,8 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -6639,7 +6647,7 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .ordersNewBtn:hover:not(:disabled) {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 .ordersNewBtn:active:not(:disabled) {
@@ -6689,8 +6697,8 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .ordersChannelToggle.isActive {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .ordersUnpaidSummary {
@@ -6700,7 +6708,7 @@ dialog.vdIosSheetDialog::backdrop {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #fef5e7;
+  background: var(--color-warning-background);
   color: #8a4f00;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -6759,7 +6767,7 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .orderStatusPaymentText.isUnpaid {
-  color: #9a5b00;
+  color: var(--color-warning-foreground);
   font-weight: 600;
 }
 
@@ -6911,12 +6919,12 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .orderRichCardActions .actionBtn.isPrimaryAction {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .orderRichCardActions .actionBtn.isPrimaryAction:hover:not(:disabled) {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 .ordersEmptyActionBtn {
@@ -6941,12 +6949,12 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .ordersEmptyActionBtn.isPrimary {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .ordersEmptyActionBtn.isPrimary:hover {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 /* Mobile Pesanan Secondary Strips & Empty Surface */
@@ -6977,27 +6985,34 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mobileOrdersStagePill {
+    position: relative;
     flex: none;
     display: inline-flex;
     align-items: center;
-    min-height: 34px;
-    padding: 0 12px;
+    min-height: 40px;
+    padding: 0 14px;
     border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
-    color: var(--vd-ink-2, #6b6e75);
+    color: var(--vd-ink-2, #55585f);
     font-size: 0.8125rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
+  .mobileOrdersStagePill::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+  }
+
   .mobileOrdersStagePill.isSelected {
     background: var(--vd-surface, #ffffff);
-    border-color: rgb(17 17 17 / 8%);
+    border-color: var(--color-border-subtle);
     color: var(--vd-ink, #111111);
     font-weight: 600;
-    box-shadow: 0 2px 8px -2px rgb(17 17 17 / 12%);
+    box-shadow: var(--shadow-control);
   }
 
   .mobileUnpaidBanner {
@@ -7008,8 +7023,8 @@ dialog.vdIosSheetDialog::backdrop {
     margin: 2px 0 10px;
     padding: 12px 16px;
     border-radius: 18px;
-    background: #fef5e7;
-    color: #7a4500;
+    background: var(--color-warning-background);
+    color: var(--color-warning-foreground);
     font-size: 0.8125rem;
     font-weight: 550;
     font-variant-numeric: tabular-nums;
@@ -7018,7 +7033,7 @@ dialog.vdIosSheetDialog::backdrop {
   .mobileUnpaidBanner strong {
     font-size: 0.9375rem;
     font-weight: 700;
-    color: #5c3300;
+    color: var(--color-warning-foreground);
   }
 
   .mobileOrdersEmptyWrap {
@@ -7064,8 +7079,8 @@ dialog.vdIosSheetDialog::backdrop {
   margin-bottom: 14px;
   padding: 14px 18px;
   border-radius: 20px;
-  background: #fbf1d9;
-  color: #6b4300;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 
 .shiftAgeBannerCopy {
@@ -7078,13 +7093,14 @@ dialog.vdIosSheetDialog::backdrop {
 .shiftAgeBannerCopy strong {
   font-size: 0.875rem;
   font-weight: 650;
-  color: #4f3100;
+  color: var(--color-warning-foreground);
 }
 
 .shiftAgeBannerCopy span {
   font-size: 0.8125rem;
   line-height: 1.4;
-  color: #7c5000;
+  color: var(--color-warning-foreground);
+  opacity: 0.9;
 }
 
 .shiftAgeBannerBtn {
@@ -7096,8 +7112,8 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -7105,7 +7121,7 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .shiftAgeBannerBtn:hover {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 .shiftHeroRevamp {
@@ -7335,12 +7351,12 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .shiftInlinePillBtn.isDark {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .shiftInlinePillBtn.isDark:hover {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 .shiftCountChip {
@@ -7363,13 +7379,13 @@ dialog.vdIosSheetDialog::backdrop {
 
 .shiftCashLedger dd.isPositive,
 .shiftCashIn {
-  color: #166534 !important;
+  color: var(--color-success-foreground) !important;
 }
 
 .shiftCashLedger dd.isNegative,
 .shiftCashOut,
 .shiftRefundNum {
-  color: #b42318 !important;
+  color: var(--color-critical-foreground) !important;
 }
 
 .shiftLedgerHint {
@@ -7552,8 +7568,8 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .shiftVariancePill.isMatch {
-  background: #e9f6e8;
-  color: #166534;
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
 }
 
 .shiftVariancePill.isOver {
@@ -7562,8 +7578,8 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .shiftVariancePill.isShort {
-  background: #fdecec;
-  color: #b42318;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 
 .shiftHistoryCell {
@@ -7838,15 +7854,15 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .reportEmptyDayBtn:hover {
-  background: #262626;
+  background: var(--primary-deep);
 }
 
 /* Keep Settings tabs comfortably spaced & prevent sticky footer from colliding with Tablet floating dock */
@@ -7881,11 +7897,11 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .ordersFilterCount.isCritical {
-  color: #b42318;
+  color: var(--color-critical-foreground);
 }
 
 .ordersFilterCount.isWarn {
-  color: #9a5b00;
+  color: var(--color-warning-foreground);
 }
 
 .catalogRecipeWarn {
@@ -7894,8 +7910,8 @@ dialog.vdIosSheetDialog::backdrop {
   min-height: 24px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #fef5e7;
-  color: #9a5b00;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -7955,5 +7971,91 @@ dialog.vdIosSheetDialog::backdrop {
   .catalogSlimBar .toolbarSearchPill,
   .inventorySlimBar .toolbarSearchPill {
     max-width: none;
+  }
+}
+
+
+/* =====================================================================
+   Velodrome Dark Mode Refinements & Print-Independent Receipt Paper
+   ===================================================================== */
+html[data-theme='dark'][data-hero-scrolled] .mtaBrandMarkLight,
+html.dark[data-hero-scrolled] .mtaBrandMarkLight {
+  opacity: 1;
+}
+
+html[data-theme='dark'][data-hero-scrolled] .mtaBrandMarkInk,
+html.dark[data-hero-scrolled] .mtaBrandMarkInk {
+  opacity: 0;
+}
+
+/* Dark mode liquid glass floating dock, orb, and sticky bars */
+html[data-theme='dark'] .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
+html.dark .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
+html[data-theme='dark'] .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
+html.dark .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
+html[data-theme='dark'] .vdAppleGlassOrb,
+html.dark .vdAppleGlassOrb {
+  background: var(--vd-glass-fill);
+  box-shadow: var(--vd-glass-edge), var(--vd-glass-shadow);
+}
+
+html[data-theme='dark'] .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.active,
+html.dark .vdShell .mobileBottomNav.vdMotionDock .bottomNavItem.active,
+html[data-theme='dark'] .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active,
+html.dark .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.active {
+  color: var(--mobile-nav-active-fg);
+}
+
+html[data-theme='dark'] .vdShell .mobileBottomNav.vdMotionDock .vdDockActivePill,
+html.dark .vdShell .mobileBottomNav.vdMotionDock .vdDockActivePill {
+  background: var(--mobile-nav-active-bg);
+}
+
+/* Dark mode subtle borders & card edges on forms/modals/tables */
+html[data-theme='dark'] .modalDialog[open],
+html.dark .modalDialog[open] {
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+  box-shadow: var(--shadow-float);
+}
+
+html[data-theme='dark'] .brandLogo,
+html.dark .brandLogo {
+  background: #ffffff;
+  padding: 4px;
+}
+
+/* Receipt paper previews & /receipt/[id] ALWAYS remain ink-on-white */
+.receiptPaperMock,
+.receiptPage .receipt {
+  color-scheme: light;
+  background: #ffffff !important;
+  color: #111111 !important;
+}
+
+.receiptPaperMock :is(h1, h2, h3, h4, h5, p, strong, span, div),
+.receiptPage .receipt :is(h1, h2, h3, h4, h5, p, strong, span, div) {
+  color: #111111;
+}
+
+.receiptPaperMock :is(small, .receiptMockSub, .receiptMockMeta, .receiptMockSplitLabel, .receiptMockFooter),
+.receiptPage .receipt :is(small, .receiptItem small) {
+  color: #4b4f56;
+}
+
+.receiptPaperMock hr,
+.receiptPage .receipt hr {
+  border-color: #d4d6dc;
+}
+
+@media print {
+  :root,
+  html,
+  body,
+  .receiptPage,
+  .receiptPage .receipt {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }

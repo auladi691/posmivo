@@ -59,31 +59,31 @@ export default function DashboardAreaChart({
       >
         <defs>
           <linearGradient id="pkAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7a5cd6" stopOpacity={0.18} />
-            <stop offset="100%" stopColor="#7a5cd6" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--chart-1, #7a5cd6)" stopOpacity={0.2} />
+            <stop offset="100%" stopColor="var(--chart-1, #7a5cd6)" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="#ececef" />
+        <CartesianGrid vertical={false} stroke="var(--chart-grid, #ececef)" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
           minTickGap={28}
-          tick={{ fontSize: 11, fill: '#6b6e75' }}
+          tick={{ fontSize: 11, fill: 'var(--chart-axis, #60636a)' }}
           dy={6}
         />
         <YAxis
           width={52}
           tickLine={false}
           axisLine={false}
-          tick={{ fontSize: 11, fill: '#6b6e75' }}
+          tick={{ fontSize: 11, fill: 'var(--chart-axis, #60636a)' }}
           tickFormatter={formatTick}
         />
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="#6b6e75"
+            stroke="var(--chart-axis, #60636a)"
             strokeOpacity={0.5}
             strokeDasharray="3 4"
           />
@@ -91,7 +91,7 @@ export default function DashboardAreaChart({
         <Line
           type="linear"
           dataKey="prev"
-          stroke="#c9cbd1"
+          stroke="var(--chart-2, #9ca0aa)"
           strokeWidth={2}
           dot={false}
           activeDot={false}
@@ -100,7 +100,7 @@ export default function DashboardAreaChart({
         <Area
           type="linear"
           dataKey="value"
-          stroke="#7a5cd6"
+          stroke="var(--chart-1, #7a5cd6)"
           strokeWidth={2.5}
           fill="url(#pkAreaFill)"
           dot={false}

@@ -7,7 +7,7 @@ import { printTargetLabels, type PrintTarget } from '@pos/contracts';
 import { Illustration } from './ui-illustration';
 import { useFeedback } from './feedback';
 import { AlertCircle, Wifi, WifiOff } from 'lucide-react';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export function OfflineStatusControl({
   network,
@@ -254,19 +254,19 @@ export function OfflineStatusControl({
 
             <div className="connectionModalActions">
               {data?.canConfigurePrinter && (
-                <V8Button
+                <Button
                   variant="outline"
                   className="connectionActionBtn"
                   type="button"
                   onClick={() => window.__posmivoOpenPrinterSettings?.()}
                 >
                   Atur printer tablet
-                </V8Button>
+                </Button>
               )}
               {data?.offlineDeviceControls &&
                 data.canManageOffline &&
                 (status.ready || releasing) && (
-                  <V8Button
+                  <Button
                     variant="outline"
                     className="connectionActionBtn"
                     type="button"
@@ -291,13 +291,13 @@ export function OfflineStatusControl({
                     {releasing
                       ? 'Selesaikan pelepasan offline'
                       : 'Lepaskan offline'}
-                  </V8Button>
+                  </Button>
                 )}
               {data?.offlineDeviceControls &&
                 data.canManageOffline &&
                 !status.ready &&
                 !releasing && (
-                  <V8Button
+                  <Button
                     className="connectionActionBtn"
                     type="button"
                     disabled={busy || !status.online}
@@ -328,10 +328,10 @@ export function OfflineStatusControl({
                     }}
                   >
                     {busy ? 'Menyiapkan…' : 'Hubungkan offline'}
-                  </V8Button>
+                  </Button>
                 )}
               {!released && !releasing && (
-                <V8Button
+                <Button
                   variant={data?.offlineDeviceControls && data.canManageOffline && !status.ready ? 'outline' : 'primary'}
                   className="connectionActionBtn"
                   disabled={busy}
@@ -348,7 +348,7 @@ export function OfflineStatusControl({
                   }}
                 >
                   {busy ? 'Memeriksa…' : 'Coba sinkronkan'}
-                </V8Button>
+                </Button>
               )}
             </div>
           </div>

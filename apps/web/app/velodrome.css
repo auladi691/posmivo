@@ -77,7 +77,7 @@ body {
   scrollbar-width: none;
   border-radius: 28px;
   background: var(--vd-surface);
-  box-shadow: 0 1px 2px rgb(17 17 17 / 4%), 0 20px 40px -28px rgb(17 17 17 / 22%);
+  box-shadow: var(--shadow-card);
 }
 
 .vdSidebarBrand {
@@ -271,8 +271,8 @@ body {
 }
 
 .vdSidebar .navItem.active .navIcon {
-  background: var(--vd-ink);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .vdSidebar :focus-visible {
@@ -311,7 +311,7 @@ body {
   flex: 0 0 40px;
   border-radius: 999px;
   background: var(--lime-300);
-  color: var(--vd-ink);
+  color: var(--vd-accent-ink);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -458,7 +458,8 @@ body {
 }
 
 .vdSidebar.collapsed .navItem.active .navIcon {
-  background: var(--vd-ink);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .vdSidebar.collapsed .vdSidebarFooter {
@@ -523,9 +524,9 @@ body {
   background:
     linear-gradient(
       180deg,
-      rgb(236 236 238 / 0%) 44%,
-      rgb(236 236 238 / 35%) 62%,
-      rgb(236 236 238 / 82%) 82%,
+      rgb(var(--vd-hero-fade-rgb) / 0%) 44%,
+      rgb(var(--vd-hero-fade-rgb) / 38%) 62%,
+      rgb(var(--vd-hero-fade-rgb) / 84%) 82%,
       var(--vd-canvas) 100%
     ),
     linear-gradient(90deg, rgb(6 14 4 / 62%) 0%, rgb(6 14 4 / 0%) 55%),
@@ -764,13 +765,13 @@ body {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vdShell .mobileBottomNav.v8-glass-nav {
-    background: #ffffff;
+    background: var(--vd-surface);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .vdShell .mobileBottomNav.v8-glass-nav {
-    background: #ffffff;
+    background: var(--vd-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -784,8 +785,8 @@ body {
 
 .vdShell .mobileBottomNav .bottomNavItem.active,
 .vdShell .mobileBottomNav .bottomNavItem.bottomNavCenterCta.active {
-  background: var(--vd-ink);
-  color: #ffffff;
+  background: var(--mobile-nav-active-bg);
+  color: var(--mobile-nav-active-fg);
 }
 
 .vdShell .mobileBottomNav .bottomNavItem.active .bottomNavIcon {
@@ -831,16 +832,16 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
 }
 
 .primary:not([data-slot]) {
-  background: var(--vd-ink);
-  border-color: var(--vd-ink);
-  color: #ffffff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .vd-cta,
 .primary.positive {
   background: var(--lime-500);
   border-color: var(--lime-500);
-  color: var(--vd-ink);
+  color: var(--vd-accent-ink);
 }
 
 /* ---------- Inputs ---------- */
@@ -1036,10 +1037,10 @@ th[aria-sort='descending'] .thSort {
   min-height: 36px;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 70%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(12px) saturate(160%);
   backdrop-filter: blur(12px) saturate(160%);
-  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 8%), 0 4px 10px -8px rgb(17 17 17 / 40%);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle), var(--shadow-control);
   color: var(--vd-ink);
 }
 
@@ -1075,8 +1076,8 @@ th[aria-sort='descending'] .thSort {
 }
 
 .vdTablePagination button[aria-current='page'] {
-  background: var(--vd-ink) !important;
-  color: #ffffff !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
 }
 
 /* Skeleton */
@@ -1315,13 +1316,13 @@ th[aria-sort='descending'] .thSort {
 }
 
 .badge:is(.refunded, .voided, .cancelled, .danger) {
-  background: #fdecec;
-  color: #b42318;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
   border: 0;
 }
 
 .badge:is(.refunded, .voided, .cancelled, .danger)::before {
-  background: #e5484d;
+  background: var(--color-critical-action);
 }
 
 /* ---------- Velodrome primitives ---------- */
@@ -1352,8 +1353,8 @@ th[aria-sort='descending'] .thSort {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--vd-ink);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.75rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -1652,13 +1653,10 @@ th[aria-sort='descending'] .thSort {
   padding: 6px;
   border: 0;
   border-radius: 22px;
-  background: rgb(255 255 255 / 92%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 80%) inset,
-    0 2px 6px -2px rgb(17 17 17 / 10%),
-    0 24px 48px -20px rgb(17 17 17 / 32%);
+  box-shadow: var(--shadow-float);
   transform-origin: calc(100% - 22px) -8px;
 }
 
@@ -1866,8 +1864,8 @@ th[aria-sort='descending'] .thSort {
 }
 
 .vdShell .notificationItem.high .notificationTypeIcon {
-  background: #ffe9e7;
-  color: #c4322a;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 
 .vdShell .notificationItem strong {
@@ -1923,11 +1921,12 @@ th[aria-sort='descending'] .thSort {
 
 .networkTestGauge.done {
   background: var(--lime-300, #c5d94a);
+  color: var(--vd-accent-ink, #111111);
 }
 
 .networkTestGauge.failed {
-  background: #ffe9e7;
-  color: #c4322a;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 
 .networkTestGauge.running svg {
@@ -1962,8 +1961,8 @@ th[aria-sort='descending'] .thSort {
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111);
-  color: #fff;
+  background: var(--primary, #111);
+  color: var(--primary-foreground, #fff);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;

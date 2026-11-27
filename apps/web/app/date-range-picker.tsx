@@ -14,7 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import styles from './date-range-picker.module.css';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export type DateRangeValue = { from: string; to: string };
 type DateRangePreset = {
@@ -706,14 +706,14 @@ export function DateRangeCalendarPanel({
           </button>
         )}
         {mode === 'range' && (
-          <V8Button
+          <Button
             type="button"
             variant="primary"
             className={styles.applyBtn}
             onClick={applySelection}
           >
             Terapkan
-          </V8Button>
+          </Button>
         )}
       </div>
     </div>

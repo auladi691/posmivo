@@ -7,8 +7,8 @@ import {
   applyBrandTheme,
   resolveShellBrandAccent,
 } from '../../brand-theme';
-import { useOptionalTheme } from '../../../lib/v8/theme';
-import { ThemeSwitcher } from '../../../components/v8';
+import { useOptionalTheme } from '../../../lib/design-system/theme';
+import { ThemeSwitcher } from '../../../components/design-system';
 import { paymentSourceLabel } from '../../payment-options';
 import {
   orderTypeLabel,
@@ -25,7 +25,7 @@ import {
   receiptItemsForTarget,
   receiptPrintTargets,
 } from '../../receipt-items';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 export default function Receipt({
   params,
 }: {
@@ -221,7 +221,7 @@ export default function Receipt({
         }
       />
       <div className="printActions desktopTabletOnlyReceiptBar">
-        <V8Button
+        <Button
           variant="outline"
           type="submit"
           disabled={
@@ -237,9 +237,9 @@ export default function Receipt({
           }
         >
           {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
-        </V8Button>
+        </Button>
         {!paymentId && productionTargets.length > 0 && (
-          <V8Button
+          <Button
             variant="outline"
             type="submit"
             onClick={() => {
@@ -253,7 +253,7 @@ export default function Receipt({
               : productionTargets.length > 1
                 ? 'Tiket bar / dapur'
                 : printTargetLabels[productionTargets[0]!]}
-          </V8Button>
+          </Button>
         )}
         {isProductionTicket && routing.productionPrintMode === 'stations' && (
           <SelectControl

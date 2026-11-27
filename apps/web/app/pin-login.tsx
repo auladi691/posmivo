@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { posmivoBrand } from '@pos/contracts';
 import { api, type Row } from './lib';
 import {
+  APPEARANCE_CUSTOMIZATION_ENABLED,
   brandTheme,
   applyBrandTheme,
   resolveShellBrandAccent,
 } from './brand-theme';
 import { BrandLogo, Field, PasswordField } from './components';
-import { useOptionalTheme } from '../lib/v8/theme';
+import { useOptionalTheme } from '../lib/design-system/theme';
 import { Form, ErrorLine } from './page';
 import { PinPad } from './pin-pad';
 import styles from './pin-login.module.css';
@@ -98,7 +99,11 @@ export function PinLogin({
   return (
     <main
       className={styles.scene}
-      style={brandTheme(authAccent, resolvedTheme) as React.CSSProperties}
+      style={
+        APPEARANCE_CUSTOMIZATION_ENABLED
+          ? (brandTheme(authAccent, resolvedTheme) as React.CSSProperties)
+          : undefined
+      }
     >
       <div className={styles.backdrop} aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}

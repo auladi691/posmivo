@@ -28,7 +28,7 @@ Dicatat 21 Oktober 2026. Pemeriksaan visual dilakukan pada 18–21 Oktober. Caku
 
 ## Bukti gambar
 
-- [Branding online setelah disimpan](posmivo-brand-online-2026-10-18.png).
+- `posmivo-brand-online-2026-10-18.png` (arsip lokal sebelum migrasi Velodrome).
 - [Dashboard lokal pada tablet](dashboard-ui-2026-10-19.png).
 - [Riwayat bahan lokal](inventory-ui-2026-10-18.png).
 - [Kasir tablet portrait](cashier-tablet-2026-10-21.png).

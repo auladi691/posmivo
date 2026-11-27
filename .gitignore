@@ -31,5 +31,6 @@ keystore.properties
 *.backup
 *.sql.gz
 /output/
+/artifacts/
 /docs/ui-screenshots-*/
 /docs/ui-screenshots-*.zip

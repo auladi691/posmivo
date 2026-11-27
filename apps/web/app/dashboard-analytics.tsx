@@ -39,7 +39,7 @@ const summaryIcon = (key: keyof typeof summaryIcons) => {
   return <Icon size={18} strokeWidth={1.75} />;
 };
 import { posmivoBrand } from '@pos/contracts';
-import { useOptionalI18n } from '../lib/v8/i18n';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import { Row, rupiah } from './lib';
 import styles from './dashboard.module.css';
 import { Illustration } from './ui-illustration';

@@ -9,12 +9,12 @@ import {
   CreditCard,
   Download,
   Home,
+  Info,
   LayoutGrid,
   Plus,
   Receipt,
   Settings,
   ShoppingBag,
-  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -27,66 +27,67 @@ import {
   SegmentedTabs,
   StatusBadge,
   SurfaceCard,
-  V8Accordion,
-  V8ActionToolbar,
-  V8Avatar,
-  V8Badge,
-  V8Banner,
-  V8BottomSheet,
-  V8Breadcrumb,
-  V8Button,
-  V8ButtonGroup,
-  V8CategorySelector,
-  V8Checkbox,
-  V8ConfirmDialog,
-  V8Container,
-  V8CurrencyInput,
-  V8DataTable,
-  V8Dialog,
-  V8Divider,
-  V8DropdownActionMenu,
-  V8EmptyState,
-  V8ErrorState,
-  V8FileUpload,
-  V8FilterBar,
-  V8FormField,
-  V8Grid,
-  V8IconButton,
-  V8Label,
-  V8Link,
-  V8List,
-  V8ListItem,
-  V8MultiSelect,
-  V8NumberInput,
-  V8OfflineBanner,
-  V8PageHeader,
-  V8Pagination,
-  V8PasswordInput,
-  V8PinInput,
-  V8Popover,
-  V8ProgressBar,
-  V8QuantityControl,
-  V8RadioGroup,
-  V8SearchField,
-  V8SearchResultsBar,
-  V8SectionHeader,
-  V8Select,
-  V8SideSheet,
-  V8SkeletonCard,
-  V8SortControl,
-  V8Spinner,
-  V8SplitView,
-  V8StatusIndicator,
-  V8Stepper,
-  V8SuccessState,
-  V8Switch,
-  V8Textarea,
-  V8TextInput,
-  V8TimeInput,
-  ZenithServiceIcon,
+  ThemeSwitcher,
+  Accordion,
+  ActionToolbar,
+  Avatar,
+  Badge,
+  Banner,
+  BottomSheet,
+  Breadcrumb,
+  Button,
+  ButtonGroup,
+  CategorySelector,
+  Checkbox,
+  ConfirmDialog,
+  Container,
+  CurrencyInput,
+  DataTable,
+  Dialog,
+  Divider,
+  DropdownActionMenu,
+  EmptyState,
+  ErrorState,
+  FileUpload,
+  FilterBar,
+  FormField,
+  Grid,
+  IconButton,
+  StatusLabel,
+  ActionLink,
+  List,
+  ListItem,
+  MultiSelect,
+  NumberInput,
+  OfflineBanner,
+  PageHeader,
+  Pagination,
+  PasswordInput,
+  PinInput,
+  Popover,
+  ProgressBar,
+  QuantityControl,
+  RadioGroup,
+  SearchField,
+  SearchResultsBar,
+  SectionHeader,
+  Select,
+  SideSheet,
+  SkeletonCard,
+  SortControl,
+  Spinner,
+  SplitView,
+  StatusIndicator,
+  Stepper,
+  SuccessState,
+  Switch,
+  Textarea,
+  TextInput,
+  TimeInput,
+  MobileServiceIcon,
   type NavItemSpec,
-  type V8TableColumn,
-} from '@/components/v8';
+  type TableColumn,
+} from '@/components/design-system';
 import {
   Tooltip,
   TooltipContent,
@@ -144,30 +145,22 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   },
 ];
 
-const PASSPORT_SWATCHES = [
-  { token: 'N800', hex: '#303135', label: 'Text HE', dark: true },
-  { token: 'N700', hex: '#4D4F56', label: 'Icon HE', dark: true },
-  { token: 'N600', hex: '#71747D', label: 'Text LE', dark: true },
-  { token: 'N400', hex: '#AEB2BE', label: 'Disabled', dark: false },
-  { token: 'N200', hex: '#D8DCE8', label: 'Border', dark: false },
-  { token: 'N100', hex: '#F4F7FE', label: 'Canvas', dark: false },
-  { token: 'N50', hex: '#F8F9FD', label: 'Read-only', dark: false },
-  { token: 'N0', hex: '#FFFFFF', label: 'Surface', dark: false },
-  { token: 'B500', hex: '#0064D2', label: 'Primary AA', dark: true },
-  { token: 'B400', hex: '#007CFF', label: 'Brand Blue', dark: true },
-  { token: 'B200', hex: '#A3CFFF', label: 'Blue Tint', dark: false },
-  { token: 'B100', hex: '#E7F2FF', label: 'Blue Soft', dark: false },
-  { token: 'G500', hex: '#0BAE54', label: 'Positive', dark: true },
-  { token: 'G100', hex: '#E2FBED', label: 'Green Soft', dark: false },
-  { token: 'Y100', hex: '#FEF8D0', label: 'Warning Bg', dark: false },
-  { token: 'O500', hex: '#FF7200', label: 'Analytic', dark: true },
-  { token: 'R500', hex: '#E52424', label: 'Alert/Danger', dark: true },
-  { token: 'R100', hex: '#FFDFDF', label: 'Red Soft', dark: false },
-  { token: 'T500', hex: '#10A4AF', label: 'USP Tosca', dark: true },
-  { token: 'P500', hex: '#6B46E3', label: 'Accent Purple', dark: true },
+const VELODROME_SWATCHES = [
+  { token: '--vd-canvas', bg: 'var(--vd-canvas)', fg: 'var(--vd-ink)', label: 'Canvas' },
+  { token: '--vd-surface', bg: 'var(--vd-surface)', fg: 'var(--vd-ink)', label: 'Card Surface' },
+  { token: '--vd-subtle', bg: 'var(--vd-subtle)', fg: 'var(--vd-ink)', label: 'Subtle / Well' },
+  { token: '--vd-track', bg: 'var(--vd-track)', fg: 'var(--vd-ink)', label: 'Border / Track' },
+  { token: '--primary', bg: 'var(--primary)', fg: 'var(--primary-foreground)', label: 'Primary Action' },
+  { token: '--lime-500', bg: 'var(--lime-500)', fg: 'var(--vd-accent-ink)', label: 'Brand Lime' },
+  { token: '--lime-300', bg: 'var(--lime-300)', fg: 'var(--vd-accent-ink)', label: 'Lime Highlight' },
+  { token: '--violet-500', bg: 'var(--violet-500)', fg: 'var(--vd-ink-inverse)', label: 'Focus & Chart' },
+  { token: '--color-success-background', bg: 'var(--color-success-background)', fg: 'var(--color-success-foreground)', label: 'Success Status' },
+  { token: '--color-warning-background', bg: 'var(--color-warning-background)', fg: 'var(--color-warning-foreground)', label: 'Warning Status' },
+  { token: '--color-critical-background', bg: 'var(--color-critical-background)', fg: 'var(--color-critical-foreground)', label: 'Critical Status' },
+  { token: '--color-info-background', bg: 'var(--color-info-background)', fg: 'var(--color-info-foreground)', label: 'Info Status' },
 ];
 
-const ZENITH_ICON_IDS = [
+const SERVICE_ICON_IDS = [
   'dashboard',
   'cashier',
   'orders',
@@ -238,7 +231,7 @@ export function ShowcaseClient() {
     { id: 'more', label: 'Lainnya', icon: <LayoutGrid className="size-4" /> },
   ];
 
-  const columns: V8TableColumn<DemoProduct>[] = [
+  const columns: TableColumn<DemoProduct>[] = [
     {
       key: 'name',
       label: 'Menu',
@@ -261,11 +254,11 @@ export function ShowcaseClient() {
       key: 'status',
       label: 'Status',
       render: (row) => (
-        <V8Label
+        <StatusLabel
           tone={row.status === 'active' ? 'success' : row.status === 'low' ? 'warning' : 'critical'}
         >
           {row.status === 'active' ? 'Tersedia' : row.status === 'low' ? 'Menipis' : 'Habis'}
-        </V8Label>
+        </StatusLabel>
       ),
     },
   ];
@@ -273,12 +266,12 @@ export function ShowcaseClient() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="min-h-dvh bg-[var(--color-background-page)] pb-16 text-[var(--color-text-primary)]">
-        <V8Container className="flex flex-col gap-6 py-6">
-          <V8PageHeader
+        <Container className="flex flex-col gap-6 py-6">
+          <PageHeader
             title="Posmivo Design System: Velodrome"
             subtitle="Foundations, 8 kategori komponen, 12 state, dan perilaku responsif berbasis sistem desain Velodrome."
             breadcrumb={
-              <V8Breadcrumb
+              <Breadcrumb
                 items={[
                   { label: 'Dev', onClick: () => {} },
                   { label: 'Design System', onClick: () => {} },
@@ -287,31 +280,34 @@ export function ShowcaseClient() {
               />
             }
             actions={
-              <V8Button
-                variant="primary"
-                size="md"
-                leadingIcon={<Bell className="size-4" />}
-                onClick={() =>
-                  feedback.toast
-                    ? feedback.toast('Notifikasi menggunakan token elevasi & kontras resmi.', {
-                        title: 'Passport Toast',
-                        tone: 'success',
-                      })
-                    : feedback.notify(
-                        'Notifikasi menggunakan token elevasi & kontras resmi.',
-                        'success',
-                        undefined,
-                        { title: 'Passport Toast' },
-                      )
-                }
-              >
-                Uji Toast
-              </V8Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <ThemeSwitcher />
+                <Button
+                  variant="primary"
+                  size="md"
+                  leadingIcon={<Bell className="size-4" />}
+                  onClick={() =>
+                    feedback.toast
+                      ? feedback.toast('Notifikasi menggunakan token elevasi & kontras Velodrome.', {
+                          title: 'Notifikasi Velodrome',
+                          tone: 'success',
+                        })
+                      : feedback.notify(
+                          'Notifikasi menggunakan token elevasi & kontras Velodrome.',
+                          'success',
+                          undefined,
+                          { title: 'Notifikasi Velodrome' },
+                        )
+                  }
+                >
+                  Uji Toast
+                </Button>
+              </div>
             }
           />
 
           {/* Interactive Global State Switcher */}
-          <V8ActionToolbar
+          <ActionToolbar
             leading={
               <>
                 <span className="text-xs font-bold text-[var(--color-text-secondary)] uppercase">
@@ -348,25 +344,24 @@ export function ShowcaseClient() {
             <div className="flex flex-col gap-6">
               <div>
                 <p className="mb-2 text-xs font-bold uppercase text-[var(--color-text-secondary)]">
-                  Color Tokens (Light)
+                  Semantic Color Tokens (Adaptive Light &amp; Dark)
                 </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
-                  {PASSPORT_SWATCHES.map((sw) => (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                  {VELODROME_SWATCHES.map((sw) => (
                     <div
                       key={sw.token}
-                      className="overflow-hidden rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)]"
+                      className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)]"
                     >
                       <div
-                        className="flex h-12 items-end justify-between px-2.5 py-1.5 text-[11px] font-bold"
+                        className="flex h-12 items-end justify-between px-3 py-1.5 text-[11px] font-semibold"
                         style={{
-                          backgroundColor: sw.hex,
-                          color: sw.dark ? '#FFFFFF' : '#303135',
+                          backgroundColor: sw.bg,
+                          color: sw.fg,
                         }}
                       >
-                        <span>{sw.token}</span>
-                        <span className="opacity-85 v8-tabular">{sw.hex}</span>
+                        <span className="truncate">{sw.token}</span>
                       </div>
-                      <div className="px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-text-secondary)]">
+                      <div className="px-3 py-1.5 text-[11px] font-medium text-[var(--color-text-secondary)]">
                         {sw.label}
                       </div>
                     </div>
@@ -374,7 +369,7 @@ export function ShowcaseClient() {
                 </div>
               </div>
 
-              <V8Divider />
+              <Divider />
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
@@ -401,10 +396,10 @@ export function ShowcaseClient() {
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {(
                       [
-                        ['Elev 00', 'tds-elev-00', '4px', 'var(--tds-radius-xs)'],
-                        ['Elev 01', 'tds-elev-01', '8px', 'var(--tds-radius-md)'],
-                        ['Elev 02', 'tds-elev-02', '12px', 'var(--tds-radius-lg)'],
-                        ['Elev 03', 'tds-elev-03', '16px', 'var(--tds-radius-sheet)'],
+                        ['Pill', 'tds-elev-00', '999px', 'var(--radius-control)'],
+                        ['Input', 'tds-elev-01', '16px', 'var(--radius-md)'],
+                        ['Card', 'tds-elev-02', '24px', 'var(--radius-card)'],
+                        ['Sheet', 'tds-elev-03', '28px', 'var(--v8-radius-sheet)'],
                       ] as const
                     ).map(([label, elevCls, radLbl, radVal]) => (
                       <div
@@ -421,30 +416,81 @@ export function ShowcaseClient() {
                   </div>
                 </div>
               </div>
+              <Divider />
+
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="flex flex-col gap-3">
+                  <p className="text-xs font-bold uppercase text-[var(--color-text-secondary)]">
+                    Spacing Scale (4px Base Rhythm)
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {(
+                      [
+                        ['--space-1', '4px', '4px'],
+                        ['--space-2', '8px', '8px'],
+                        ['--space-3', '12px', '12px'],
+                        ['--space-4', '16px', '16px'],
+                        ['--space-5', '24px', '24px'],
+                        ['--space-6', '32px', '32px'],
+                        ['--space-7', '48px', '48px'],
+                      ] as const
+                    ).map(([tok, val, w]) => (
+                      <div key={tok} className="flex items-center gap-3 text-xs">
+                        <code className="w-20 shrink-0 text-[var(--color-text-secondary)]">{tok}</code>
+                        <span
+                          className="h-3 rounded-full bg-[var(--lime-500)]"
+                          style={{ width: w }}
+                          aria-hidden="true"
+                        />
+                        <span className="v8-tabular font-medium text-[var(--color-text-primary)]">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <p className="text-xs font-bold uppercase text-[var(--color-text-secondary)]">
+                    Icon Sizes & Stroke Rhythm (Lucide 1.75)
+                  </p>
+                  <div className="flex flex-wrap items-end gap-4">
+                    {([16, 18, 20, 24] as const).map((px) => (
+                      <div
+                        key={px}
+                        className="flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-4 py-3"
+                      >
+                        <ShoppingBag width={px} height={px} strokeWidth={1.75} aria-hidden="true" />
+                        <span className="v8-tabular text-[11px] font-medium text-[var(--color-text-secondary)]">
+                          {px}px
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </SurfaceCard>
 
-          {/* 2. Zenith Icons */}
+          {/* 2. Service Icons */}
           <SurfaceCard
-            title="Zenith Iconography & Service Language"
-            subtitle="Ikon ilustrasi flat-3D melingkar ber-halo pastel (Home & Semua Menu) + varian putih ringan untuk Akses Cepat."
+            title="POS Service Iconography"
+            subtitle="Ikon modul operasional untuk navigasi cepat dan tampilan ringkas ponsel."
           >
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-4">
-                {ZENITH_ICON_IDS.map((iconId) => (
+                {SERVICE_ICON_IDS.map((iconId) => (
                   <div key={iconId} className="flex w-16 flex-col items-center gap-1.5 text-center">
-                    <ZenithServiceIcon id={iconId} size={48} variant="service" />
+                    <MobileServiceIcon id={iconId} size={48} variant="service" />
                     <span className="text-[11px] font-semibold text-[var(--color-text-secondary)]">
                       {iconId}
                     </span>
                   </div>
                 ))}
               </div>
-              <V8Divider label="Quick Access Variant (White Ring)" />
+              <Divider label="Quick Access Variant (White Ring)" />
               <div className="flex flex-wrap items-center gap-4">
                 {(['cashier', 'orders', 'shifts', 'export_csv'] as const).map((iconId) => (
                   <div key={iconId} className="flex w-16 flex-col items-center gap-1.5 text-center">
-                    <ZenithServiceIcon id={iconId} size={46} variant="quick" />
+                    <MobileServiceIcon id={iconId} size={46} variant="quick" />
                     <span className="text-[11px] font-semibold text-[var(--color-text-secondary)]">
                       {iconId}
                     </span>
@@ -457,61 +503,61 @@ export function ShowcaseClient() {
           {/* 3. Actions */}
           <SurfaceCard
             title="2A. Actions: Button, Icon Button, Button Group, Link & Quantity Stepper"
-            subtitle="Varian resmi Passport (Primary, Secondary, Tertiary, Outline, Destructive, Danger Solid, Invert) dengan state aktif."
+            subtitle="Varian resmi Velodrome (Primary, Secondary, Tertiary, Outline, Destructive, Danger Solid, Invert) dengan state aktif."
           >
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-2">
-                <V8Button variant="primary" disabled={isDisabled} loading={isLoading} leadingIcon={<Plus className="size-4" />}>
+                <Button variant="primary" disabled={isDisabled} loading={isLoading} leadingIcon={<Plus className="size-4" />}>
                   Primary
-                </V8Button>
-                <V8Button variant="secondary" disabled={isDisabled} loading={isLoading}>
+                </Button>
+                <Button variant="secondary" disabled={isDisabled} loading={isLoading}>
                   Secondary
-                </V8Button>
-                <V8Button variant="tertiary" disabled={isDisabled}>
+                </Button>
+                <Button variant="tertiary" disabled={isDisabled}>
                   Tertiary
-                </V8Button>
-                <V8Button variant="outline" disabled={isDisabled} leadingIcon={<Download className="size-4" />}>
+                </Button>
+                <Button variant="outline" disabled={isDisabled} leadingIcon={<Download className="size-4" />}>
                   Outline
-                </V8Button>
-                <V8Button variant="destructive" disabled={isDisabled} leadingIcon={<Trash2 className="size-4" />}>
+                </Button>
+                <Button variant="destructive" disabled={isDisabled} leadingIcon={<Trash2 className="size-4" />}>
                   Danger Soft
-                </V8Button>
-                <V8Button variant="danger-solid" disabled={isDisabled}>
+                </Button>
+                <Button variant="danger-solid" disabled={isDisabled}>
                   Danger Solid
-                </V8Button>
-                <span className="rounded-[var(--tds-radius-md)] bg-[image:var(--tds-gradient-blue)] p-1">
-                  <V8Button variant="invert" size="sm" disabled={isDisabled}>
+                </Button>
+                <span className="rounded-[var(--radius-md)] bg-[image:var(--vd-gradient-violet)] p-1">
+                  <Button variant="invert" size="sm" disabled={isDisabled}>
                     Invert
-                  </V8Button>
+                  </Button>
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
-                <V8IconButton aria-label="Notifikasi" variant="outline" disabled={isDisabled} loading={isLoading}>
+                <IconButton aria-label="Notifikasi" variant="outline" disabled={isDisabled} loading={isLoading}>
                   <Bell className="size-4" />
-                </V8IconButton>
-                <V8IconButton aria-label="Tambah" variant="primary" shape="circle" disabled={isDisabled}>
+                </IconButton>
+                <IconButton aria-label="Tambah" variant="primary" shape="circle" disabled={isDisabled}>
                   <Plus className="size-4" />
-                </V8IconButton>
-                <V8ButtonGroup attached ariaLabel="Aksi tampilan">
-                  <V8Button variant="secondary" size="sm" disabled={isDisabled}>
+                </IconButton>
+                <ButtonGroup attached ariaLabel="Aksi tampilan">
+                  <Button variant="secondary" size="sm" disabled={isDisabled}>
                     Harian
-                  </V8Button>
-                  <V8Button variant="outline" size="sm" disabled={isDisabled}>
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={isDisabled}>
                     Mingguan
-                  </V8Button>
-                  <V8Button variant="outline" size="sm" disabled={isDisabled}>
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={isDisabled}>
                     Bulanan
-                  </V8Button>
-                </V8ButtonGroup>
-                <V8QuantityControl value={qty} onChange={setQty} disabled={isDisabled} />
-                <V8Link
+                  </Button>
+                </ButtonGroup>
+                <QuantityControl value={qty} onChange={setQty} disabled={isDisabled} />
+                <ActionLink
                   href="#actions"
                   disabled={isDisabled}
                   trailingIcon={<ArrowRight className="size-3.5" />}
                 >
                   Lihat laporan
-                </V8Link>
+                </ActionLink>
               </div>
             </div>
           </SurfaceCard>
@@ -520,8 +566,8 @@ export function ShowcaseClient() {
           <SurfaceCard
             title="2B. Form & Input: Text, Search, Currency, Number, Password, PIN, Select, Multi-Select, Radio, Checkbox, Switch, Time & Upload"
           >
-            <V8Grid columns={2}>
-              <V8FormField
+            <Grid columns={2}>
+              <FormField
                 label="Nama Outlet"
                 required
                 error={isError ? 'Nama outlet wajib diisi' : undefined}
@@ -529,27 +575,27 @@ export function ShowcaseClient() {
                 success={isSuccess ? 'Nama outlet tersedia' : undefined}
                 hint="Ditampilkan pada struk dan header aplikasi"
               >
-                <V8TextInput
+                <TextInput
                   value={outletName}
                   onChange={(e) => setOutletName(e.target.value)}
                   disabled={isDisabled}
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Harga Jual (Currency)">
-                <V8CurrencyInput
+              <FormField label="Harga Jual (Currency)">
+                <CurrencyInput
                   value={priceValue}
                   onValueChange={setPriceValue}
                   disabled={isDisabled}
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Stok Minimum (Number)">
-                <V8NumberInput
+              <FormField label="Stok Minimum (Number)">
+                <NumberInput
                   value={stockNumber}
                   onValueChange={setStockNumber}
                   unit="porsi"
@@ -557,20 +603,20 @@ export function ShowcaseClient() {
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Kata Sandi">
-                <V8PasswordInput
+              <FormField label="Kata Sandi">
+                <PasswordInput
                   value={passwordValue}
                   onChange={(e) => setPasswordValue(e.target.value)}
                   disabled={isDisabled}
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Outlet Aktif (Select)">
-                <V8Select
+              <FormField label="Outlet Aktif (Select)">
+                <Select
                   value={selectedOutlet}
                   onChange={setSelectedOutlet}
                   searchable
@@ -582,10 +628,10 @@ export function ShowcaseClient() {
                     { value: 'selatan', label: 'Cila Store · Cabang Selatan' },
                   ]}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Akses Peran (Multi Select)">
-                <V8MultiSelect
+              <FormField label="Akses Peran (Multi Select)">
+                <MultiSelect
                   values={selectedRoles}
                   onChange={setSelectedRoles}
                   disabled={isDisabled}
@@ -597,40 +643,40 @@ export function ShowcaseClient() {
                     { value: 'dapur', label: 'Dapur' },
                   ]}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Jam Buka Shift (Time)">
-                <V8TimeInput
+              <FormField label="Jam Buka Shift (Time)">
+                <TimeInput
                   value={timeValue}
                   onChange={(e) => setTimeValue(e.target.value)}
                   disabled={isDisabled}
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="PIN Kasir (4 Digit)">
-                <V8PinInput
+              <FormField label="PIN Kasir (4 Digit)">
+                <PinInput
                   value={pinValue}
                   onChange={setPinValue}
                   length={4}
                   disabled={isDisabled}
                   invalid={isError}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Catatan Pesanan (Textarea)">
-                <V8Textarea
+              <FormField label="Catatan Pesanan (Textarea)">
+                <Textarea
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   disabled={isDisabled}
                   readOnly={isReadOnly}
                   validationState={validationState}
                 />
-              </V8FormField>
+              </FormField>
 
-              <V8FormField label="Logo Struk (File Upload)">
-                <V8FileUpload
+              <FormField label="Logo Struk (File Upload)">
+                <FileUpload
                   fileName={uploadedName}
                   loading={isLoading}
                   disabled={isDisabled}
@@ -638,14 +684,14 @@ export function ShowcaseClient() {
                   onSelectFile={(f) => setUploadedName(f.name)}
                   onClear={() => setUploadedName(null)}
                 />
-              </V8FormField>
-            </V8Grid>
+              </FormField>
+            </Grid>
 
-            <V8Divider className="my-5" />
+            <Divider className="my-5" />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="flex flex-col gap-1">
-                <V8Checkbox
+                <Checkbox
                   checked={includeTax}
                   onChange={setIncludeTax}
                   label="Termasuk pajak PB1 10%"
@@ -653,7 +699,7 @@ export function ShowcaseClient() {
                   readOnly={isReadOnly}
                   invalid={isError}
                 />
-                <V8Checkbox
+                <Checkbox
                   checked={false}
                   indeterminate={indeterminateCheck}
                   onChange={() => setIndeterminateCheck((p) => !p)}
@@ -662,7 +708,7 @@ export function ShowcaseClient() {
                   readOnly={isReadOnly}
                 />
               </div>
-              <V8RadioGroup
+              <RadioGroup
                 name="demo-order-type"
                 value={radioValue}
                 onChange={setRadioValue}
@@ -674,7 +720,7 @@ export function ShowcaseClient() {
                   { value: 'take_away', label: 'Bawa pulang', description: 'Tanpa meja' },
                 ]}
               />
-              <V8Switch
+              <Switch
                 checked={autoPrint}
                 onChange={setAutoPrint}
                 label="Cetak struk otomatis"
@@ -699,7 +745,7 @@ export function ShowcaseClient() {
                     { value: 'shift', label: 'Shift' },
                   ]}
                 />
-                <V8DropdownActionMenu
+                <DropdownActionMenu
                   label="Menu aksi"
                   items={[
                     { id: 'edit', label: 'Ubah data', icon: <Settings className="size-4" />, onSelect: () => {} },
@@ -708,36 +754,42 @@ export function ShowcaseClient() {
                 />
               </div>
 
-              <SegmentedTabs
-                ariaLabel="Tab underline Passport"
-                value={tabLine}
-                onChange={setTabLine}
-                variant="underline"
-                options={[
-                  { value: 'harian', label: 'Penjualan Harian', badge: 'Baru', badgeTone: 'critical' },
-                  { value: 'menu', label: 'Menu Terlaris', badge: 12, badgeTone: 'success' },
-                  { value: 'stok', label: 'Pemakaian Bahan' },
-                ]}
-              />
-
-              <V8Stepper
-                currentStepIndex={1}
-                steps={[
-                  { id: 's1', label: 'Pilih Menu', description: '4 item dipilih' },
-                  { id: 's2', label: 'Pembayaran', description: 'Tunai / QRIS' },
-                  { id: 's3', label: 'Cetak Struk', description: 'Selesai' },
-                ]}
-              />
-
-              <V8Pagination page={page} totalPages={8} onPageChange={setPage} />
-
-              <div className="flex flex-col gap-3">
-                <GlassTabletDock
-                  items={navItems}
-                  activeId={activeNavId}
-                  onSelect={setActiveNavId}
+              <div className="max-w-full overflow-x-auto pb-1">
+                <SegmentedTabs
+                  ariaLabel="Tab underline Velodrome"
+                  value={tabLine}
+                  onChange={setTabLine}
+                  variant="underline"
+                  options={[
+                    { value: 'harian', label: 'Penjualan Harian', badge: 'Baru', badgeTone: 'critical' },
+                    { value: 'menu', label: 'Menu Terlaris', badge: 12, badgeTone: 'success' },
+                    { value: 'stok', label: 'Pemakaian Bahan' },
+                  ]}
                 />
-                <div className="max-w-sm">
+              </div>
+
+              <div className="max-w-full overflow-x-auto pb-1">
+                <Stepper
+                  currentStepIndex={1}
+                  steps={[
+                    { id: 's1', label: 'Pilih Menu', description: '4 item dipilih' },
+                    { id: 's2', label: 'Pembayaran', description: 'Tunai / QRIS' },
+                    { id: 's3', label: 'Cetak Struk', description: 'Selesai' },
+                  ]}
+                />
+              </div>
+
+              <Pagination page={page} totalPages={8} onPageChange={setPage} />
+
+              <div className="flex max-w-full flex-col gap-3">
+                <div className="max-w-full overflow-x-auto pb-1">
+                  <GlassTabletDock
+                    items={navItems}
+                    activeId={activeNavId}
+                    onSelect={setActiveNavId}
+                  />
+                </div>
+                <div className="w-full max-w-sm">
                   <GlassPhoneBottomBar
                     items={navItems.slice(0, 4)}
                     activeId={activeNavId}
@@ -752,20 +804,20 @@ export function ShowcaseClient() {
           <SurfaceCard title="2D. Data Display: KPI, Badges, Labels, Status Indicator, Avatar, List, Accordion & Table">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <V8Badge count={39} tone="critical" />
-                <V8Badge label="BARU" tone="success" />
-                <V8Badge dot tone="brand" />
-                <V8Label tone="info">Menunggu</V8Label>
-                <V8Label tone="success" variant="solid">Lunas</V8Label>
-                <V8Label tone="warning">Stok menipis</V8Label>
-                <V8Label tone="critical">Habis</V8Label>
-                <V8Label tone="usp">Promo Member</V8Label>
-                <V8StatusIndicator tone="success" pulse label="Shift aktif" />
-                <V8Avatar name="Arsyila" size="md" status="online" />
-                <V8Avatar name="Budi Santoso" size="sm" status="busy" />
+                <Badge count={39} tone="critical" />
+                <Badge label="BARU" tone="success" />
+                <Badge dot tone="brand" />
+                <StatusLabel tone="info">Menunggu</StatusLabel>
+                <StatusLabel tone="success" variant="solid">Lunas</StatusLabel>
+                <StatusLabel tone="warning">Stok menipis</StatusLabel>
+                <StatusLabel tone="critical">Habis</StatusLabel>
+                <StatusLabel tone="usp">Promo Member</StatusLabel>
+                <StatusIndicator tone="success" pulse label="Shift aktif" />
+                <Avatar name="Arsyila" size="md" status="online" />
+                <Avatar name="Budi Santoso" size="sm" status="busy" />
               </div>
 
-              <V8Grid columns={3}>
+              <Grid columns={3}>
                 <KpiSummaryCard
                   label="Omzet Hari Ini"
                   value="Rp 1.840.000"
@@ -790,31 +842,31 @@ export function ShowcaseClient() {
                   badgeTone="warning"
                   icon={<Boxes className="size-4" />}
                 />
-              </V8Grid>
+              </Grid>
 
-              <V8SplitView
+              <SplitView
                 primary={
-                  <V8List>
-                    <V8ListItem
-                      leading={<ZenithServiceIcon id="orders" size={38} />}
+                  <List>
+                    <ListItem
+                      leading={<MobileServiceIcon id="orders" size={38} />}
                       title="Meja 15 · Kopi Susu Gula Aren"
                       subtitle="10 Nov 2026, 15.04 · 3 item"
                       trailing={<strong className="text-sm font-bold v8-tabular">Rp 78.000</strong>}
                       showChevron
                       onClick={() => {}}
                     />
-                    <V8ListItem
-                      leading={<ZenithServiceIcon id="shifts" size={38} />}
+                    <ListItem
+                      leading={<MobileServiceIcon id="shifts" size={38} />}
                       title="Rekap Shift Pagi"
                       subtitle="Kasir: Arsyila · Sedang berjalan"
                       trailing={<StatusBadge tone="success">Aktif</StatusBadge>}
                       showChevron
                       onClick={() => {}}
                     />
-                  </V8List>
+                  </List>
                 }
                 secondary={
-                  <V8Accordion
+                  <Accordion
                     defaultOpenIds={['a1']}
                     items={[
                       {
@@ -834,7 +886,7 @@ export function ShowcaseClient() {
                 }
               />
 
-              <V8DataTable
+              <DataTable
                 columns={columns}
                 rows={DEMO_PRODUCTS}
                 rowKey={(row) => row.id}
@@ -847,52 +899,52 @@ export function ShowcaseClient() {
           <SurfaceCard title="2E & 2F. Overlays (Dialog, Confirm, Bottom Sheet, Side Sheet, Popover, Tooltip) & Filter/Search">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2">
-                <V8Button variant="outline" onClick={() => setDialogOpen(true)}>
+                <Button variant="outline" onClick={() => setDialogOpen(true)}>
                   Buka Dialog
-                </V8Button>
-                <V8Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+                </Button>
+                <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
                   Confirmation Dialog
-                </V8Button>
-                <V8Button variant="secondary" onClick={() => setSheetOpen(true)}>
+                </Button>
+                <Button variant="secondary" onClick={() => setSheetOpen(true)}>
                   Bottom Sheet
-                </V8Button>
-                <V8Button variant="primary" onClick={() => setSideSheetOpen(true)}>
+                </Button>
+                <Button variant="primary" onClick={() => setSideSheetOpen(true)}>
                   Side Sheet / Drawer
-                </V8Button>
-                <V8Popover
+                </Button>
+                <Popover
                   trigger={({ toggle, ...aria }) => (
-                    <V8Button variant="outline" onClick={toggle} {...aria}>
+                    <Button variant="outline" onClick={toggle} {...aria}>
                       Buka Popover
-                    </V8Button>
+                    </Button>
                   )}
                 >
                   <p className="text-sm font-bold">Ringkasan Cepat</p>
                   <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    Popover Passport menggunakan elevation-02 dan radius 8px.
+                    Popover Velodrome menggunakan elevasi mengambang dan radius 22px.
                   </p>
-                </V8Popover>
+                </Popover>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <V8Button variant="tertiary" leadingIcon={<Sparkles className="size-4" />}>
+                    <Button variant="tertiary" leadingIcon={<Info className="size-4" />}>
                       Hover Tooltip
-                    </V8Button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    Tooltip gelap N800 dengan radius 8px & teks putih Body 3.
+                    Tooltip kontras tinggi dengan radius membulat & teks ringkas.
                   </TooltipContent>
                 </Tooltip>
               </div>
 
-              <V8Divider />
+              <Divider />
 
-              <V8FilterBar
+              <FilterBar
                 searchValue={searchValue}
                 onSearchChange={setSearchValue}
                 searchPlaceholder="Cari menu, SKU, atau kategori..."
                 activeFilterCount={category === 'semua' ? 0 : 1}
                 onOpenAdvancedFilters={() => setSheetOpen(true)}
                 trailing={
-                  <V8SortControl
+                  <SortControl
                     value={sortBy}
                     onChange={setSortBy}
                     options={[
@@ -903,7 +955,7 @@ export function ShowcaseClient() {
                   />
                 }
                 chips={
-                  <V8CategorySelector
+                  <CategorySelector
                     value={category}
                     onChange={setCategory}
                     options={[
@@ -915,7 +967,7 @@ export function ShowcaseClient() {
                   />
                 }
               />
-              <V8SearchResultsBar
+              <SearchResultsBar
                 totalCount={DEMO_PRODUCTS.length}
                 query={searchValue}
                 hasActiveFilters={category !== 'semua'}
@@ -932,81 +984,81 @@ export function ShowcaseClient() {
           <SurfaceCard title="2G. Feedback: Banners, Progress, Spinner, Skeleton, Empty, Success, Error & Offline">
             <div className="flex flex-col gap-4">
               {showBanner && (
-                <V8Banner
+                <Banner
                   tone="info"
                   title="Sinkronisasi Stok Otomatis Aktif"
                   message="Setiap transaksi lunas langsung memotong resep bahan baku secara real-time."
                   onDismiss={() => setShowBanner(false)}
                 />
               )}
-              <V8Banner
+              <Banner
                 tone="gradient"
                 title="Mode Kasir Cepat"
                 message="Gunakan tombol Kasir di tengah navigasi bawah untuk transaksi satu ketukan."
               />
-              <V8OfflineBanner pendingCount={3} />
+              <OfflineBanner pendingCount={3} />
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <V8ProgressBar value={68} label="Sinkronisasi data menu" showValue />
+                <ProgressBar value={68} label="Sinkronisasi data menu" showValue />
                 <div className="flex items-center gap-3">
-                  <V8Spinner size="md" label="Memuat data" />
+                  <Spinner size="md" label="Memuat data" />
                   <span className="text-sm text-[var(--color-text-secondary)]">
                     Memuat transaksi terbaru...
                   </span>
                 </div>
               </div>
 
-              <V8Grid columns={3}>
-                <V8EmptyState
+              <Grid columns={3}>
+                <EmptyState
                   title="Belum ada pesanan"
                   description="Pesanan baru dari Kasir akan muncul otomatis di sini."
                 />
-                <V8SuccessState
+                <SuccessState
                   title="Pembayaran Berhasil"
                   description="Struk telah dicetak dan stok diperbarui."
                 />
-                <V8ErrorState
+                <ErrorState
                   title="Gagal memuat laporan"
-                  description="Periksa koneksi internet Anda lalu coba kembali."
+                  description="Periksa koneksi internet kamu lalu coba kembali."
                   onRetry={() => {}}
                 />
-              </V8Grid>
+              </Grid>
 
-              <V8SectionHeader title="Skeleton Loading" />
-              <V8Grid columns={2}>
-                <V8SkeletonCard />
-                <V8SkeletonCard />
-              </V8Grid>
+              <SectionHeader title="Skeleton Loading" />
+              <Grid columns={2}>
+                <SkeletonCard />
+                <SkeletonCard />
+              </Grid>
             </div>
           </SurfaceCard>
 
           <GlassContextualToolbar
             visible={false}
             label="2 dipilih"
-            actions={<V8Button size="sm">Aksi</V8Button>}
+            actions={<Button size="sm">Aksi</Button>}
           />
-        </V8Container>
+        </Container>
 
-        <V8Dialog
+        <Dialog
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           title="Detail Outlet"
-          description="Contoh modal dialog Passport dengan radius 12px dan elevation-03."
+          description="Contoh modal dialog Velodrome dengan radius 28px dan elevasi adaptif Light & Dark."
           footer={
             <>
-              <V8Button variant="outline" onClick={() => setDialogOpen(false)}>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Tutup
-              </V8Button>
-              <V8Button variant="primary" onClick={() => setDialogOpen(false)}>
+              </Button>
+              <Button variant="primary" onClick={() => setDialogOpen(false)}>
                 Simpan
-              </V8Button>
+              </Button>
             </>
           }
         >
-          <V8SearchField value={searchValue} onChange={setSearchValue} />
-        </V8Dialog>
+          <SearchField value={searchValue} onChange={setSearchValue} />
+        </Dialog>
 
-        <V8ConfirmDialog
+        <ConfirmDialog
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
           onConfirm={() => setConfirmOpen(false)}
@@ -1016,37 +1068,37 @@ export function ShowcaseClient() {
           confirmLabel="Ya, hapus"
         />
 
-        <V8BottomSheet
+        <BottomSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           title="Filter Lanjutan"
-          subtitle="Radius atas 16px dengan handle bar sesuai spesifikasi Passport"
+          subtitle="Radius atas 28px dengan grabber bar sesuai spesifikasi Velodrome"
           footer={
-            <V8Button variant="primary" fullWidth onClick={() => setSheetOpen(false)}>
+            <Button variant="primary" fullWidth onClick={() => setSheetOpen(false)}>
               Terapkan Filter
-            </V8Button>
+            </Button>
           }
         >
           <p className="text-sm text-[var(--color-text-secondary)]">
             Geser ke bawah pada header atau tekan Escape untuk menutup panel.
           </p>
-        </V8BottomSheet>
+        </BottomSheet>
 
-        <V8SideSheet
+        <SideSheet
           open={sideSheetOpen}
           onClose={() => setSideSheetOpen(false)}
           title="Panel Samping (Adaptif)"
           subtitle="Tampil sebagai Drawer kanan di desktop/tablet, otomatis Bottom Sheet di smartphone."
           footer={
-            <V8Button variant="primary" onClick={() => setSideSheetOpen(false)}>
+            <Button variant="primary" onClick={() => setSideSheetOpen(false)}>
               Selesai
-            </V8Button>
+            </Button>
           }
         >
           <p className="text-sm text-[var(--color-text-secondary)]">
             Cocok untuk panel detail pesanan atau pengeditan cepat tanpa meninggalkan halaman utama.
           </p>
-        </V8SideSheet>
+        </SideSheet>
       </div>
     </TooltipProvider>
   );

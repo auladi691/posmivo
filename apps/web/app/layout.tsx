@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
   BRAND_ACCENT_COOKIE,
-  BRAND_THEME_VARS_KEY,
+  THEME_MODE_ENABLED,
   brandThemeForMode,
   normalizeBrandAccent,
   resolveShellBrandAccent,
@@ -14,18 +14,18 @@ import { BrandSplash } from './splash';
 import './globals.css';
 import { Geist } from 'next/font/google';
 import { cn } from '@/lib/utils';
-import { V8RootProviders } from '@/components/v8/providers';
+import { DesignSystemProviders } from '@/components/design-system/providers';
 import {
   THEME_COOKIE_NAME,
   THEME_STORAGE_KEY,
   normalizeThemeMode,
   type ThemeMode,
-} from '@/lib/v8/theme';
+} from '@/lib/design-system/theme';
 import {
   LOCALE_COOKIE_NAME,
   normalizeLocale,
   type Locale,
-} from '@/lib/v8/i18n';
+} from '@/lib/design-system/i18n';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -52,23 +52,26 @@ export const metadata: Metadata = {
   },
 };
 
-const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,s=d.style,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode||'light';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;if(resolved==='light'&&!s.getPropertyValue('--brand-accent')){var raw=null;try{raw=sessionStorage.getItem('${BRAND_THEME_VARS_KEY}')||localStorage.getItem('${BRAND_THEME_VARS_KEY}');}catch(e){}if(raw){var vars=JSON.parse(raw);var saved=String(vars['--brand-accent']||'').toLowerCase();if(saved&&saved!=='#294b38'&&saved!=='#191919'&&saved!=='#0072ff'&&saved!=='#1d411c'){for(var k in vars){if(Object.prototype.hasOwnProperty.call(vars,k)&&k.indexOf('--')===0)s.setProperty(k,vars[k]);}}}}}catch(e){}`;
+const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode||'system';}if(m!=='light'&&m!=='dark'&&m!=='system'){m='system';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;}catch(e){}`;
 
 async function resolveInitialBootPrefs(): Promise<{
   accent?: string;
   themeMode: ThemeMode;
   locale: Locale;
 }> {
-  let themeMode: ThemeMode = 'light';
+  let themeMode: ThemeMode = THEME_MODE_ENABLED ? 'system' : 'light';
   let locale: Locale = 'id';
   let accent: string | undefined;
 
   try {
     const cookieStore = await cookies();
     locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value) ?? 'id';
+    if (THEME_MODE_ENABLED) {
+      themeMode =
+        normalizeThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value) ??
+        'system';
+    }
     if (!APPEARANCE_CUSTOMIZATION_ENABLED) return { themeMode, locale };
-    themeMode =
-      normalizeThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value) ?? 'light';
     const fromCookie = normalizeBrandAccent(
       cookieStore.get(BRAND_ACCENT_COOKIE)?.value,
     );
@@ -98,8 +101,11 @@ async function resolveInitialBootPrefs(): Promise<{
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const { accent: initialAccent, themeMode: initialThemeMode, locale: initialLocale } =
-    await resolveInitialBootPrefs();
+  const {
+    accent: initialAccent,
+    themeMode: initialThemeMode,
+    locale: initialLocale,
+  } = await resolveInitialBootPrefs();
   const initialStyle =
     initialAccent && initialThemeMode !== 'system'
       ? (brandThemeForMode(
@@ -131,21 +137,19 @@ export default async function RootLayout({
     >
       <head>
         <meta name="color-scheme" content={metaColorScheme} />
-        {/* Dynamic Type / OS text scaling (Apple HIG): seluruh tipografi
-            berbasis rem sehingga aman diskalakan mengikuti preferensi OS. */}
         <meta name="text-scale" content="scale" />
-        {APPEARANCE_CUSTOMIZATION_ENABLED && (
+        {THEME_MODE_ENABLED && (
           <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
         )}
       </head>
       <body>
         <BrandSplash />
-        <V8RootProviders
+        <DesignSystemProviders
           initialThemeMode={initialThemeMode}
           initialLocale={initialLocale}
         >
           {children}
-        </V8RootProviders>
+        </DesignSystemProviders>
         <ServiceWorkerRegistration />
       </body>
     </html>

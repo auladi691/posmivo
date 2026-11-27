@@ -17,14 +17,13 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import './design-tokens.css' layer(base);
-@import './v8-tokens.css' layer(base);
+@import './tokens.css' layer(base);
 @import './styles.css' layer(legacy);
 @import './app-pages.css' layer(components);
 @import './app-shell.css' layer(components);
-@import './cashier-pilot.css' layer(components);
-@import './mobile-v4.css' layer(components);
-@import './v8-components.css' layer(components);
+@import './cashier.css' layer(components);
+@import './responsive-mobile.css' layer(components);
+@import './shared-components.css' layer(components);
 @import './velodrome.css' layer(velodrome);
 @import './velodrome-hig.css' layer(velodrome);
 

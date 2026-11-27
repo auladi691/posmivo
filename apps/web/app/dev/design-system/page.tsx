@@ -5,7 +5,7 @@ import { ShowcaseClient } from './showcase-client';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'posmivo V8 Design System Showcase',
+  title: 'Posmivo Design System Showcase',
   robots: { index: false, follow: false },
 };
 

@@ -40,9 +40,9 @@ Belum commit, push, atau deploy ke Vercel. Ini bukan pengujian APK Android.
 
 ## Bukti visual
 
-- [Login](posmivo-login-preview.png)
-- [Login ponsel](posmivo-login-mobile.png)
-- [Ringkasan tablet](posmivo-dashboard-preview.png)
+- `posmivo-login-preview.png` (arsip lokal sebelum migrasi Velodrome)
+- `posmivo-login-mobile.png` (arsip lokal sebelum migrasi Velodrome)
+- `posmivo-dashboard-preview.png` (arsip lokal sebelum migrasi Velodrome)
 
 ## Anti Slop delivery gate
 

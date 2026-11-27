@@ -23,12 +23,12 @@ import { StateIllustration, type IllustrationState } from './ui-illustration';
 import { useOverlayBack } from '../lib/overlay-back';
 import { keepDialogFocus } from './dialog-focus';
 import {
-  V8ToastViewport,
-  type V8ToastItem,
-  type V8ToastTone,
-} from '@/components/v8/toast';
-import { useOptionalI18n } from '@/lib/v8/i18n';
-import { V8Button } from '@/components/v8/button';
+  ToastViewport,
+  type ToastItem,
+  type ToastTone,
+} from '@/components/design-system/toast';
+import { useOptionalI18n } from '@/lib/design-system/i18n';
+import { Button } from '@/components/design-system/button';
 
 export type Tone = 'success' | 'error' | 'info' | 'warning';
 export type PopupAction = { label: string; href?: string; onClick?: () => void };
@@ -46,7 +46,7 @@ export type NotifyOptions = {
 };
 export type ToastOptions = {
   title?: string;
-  tone?: V8ToastTone;
+  tone?: ToastTone;
   durationMs?: number;
   action?: { label: string; onClick: () => void };
 };
@@ -147,7 +147,7 @@ export function Notice({
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<Item[]>([]);
-  const [toasts, setToasts] = useState<V8ToastItem[]>([]);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const sequence = useRef(0);
   const toastSequence = useRef(0);
   const generation = useRef(0);
@@ -258,7 +258,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext.Provider value={value}>
       {children}
       {!active && (
-        <V8ToastViewport
+        <ToastViewport
           toasts={toasts}
           onDismiss={dismissToast}
           regionLabel={i18n?.t('feedback.toastRegionLabel')}
@@ -366,7 +366,7 @@ function FeedbackPopup({
             {item.action.label}
           </a>
         ) : item.action ? (
-          <V8Button
+          <Button
             variant="outline"
             type="button"
             onClick={() => {
@@ -375,9 +375,9 @@ function FeedbackPopup({
             }}
           >
             {item.action.label}
-          </V8Button>
+          </Button>
         ) : null}
-        <V8Button
+        <Button
           type="button"
           autoFocus
           onClick={close}
@@ -387,7 +387,7 @@ function FeedbackPopup({
             : item.tone === 'error'
               ? 'Tutup'
               : 'Mengerti'}
-        </V8Button>
+        </Button>
       </div>
     </dialog>
   );
@@ -528,21 +528,21 @@ function ConfirmationPopup({
         </p>
       )}
       <div className="pos-feedback-actions">
-        <V8Button
+        <Button
           variant="outline"
           type="button"
           disabled={busy}
           onClick={close}
         >
           Batal
-        </V8Button>
-        <V8Button
+        </Button>
+        <Button
           variant={destructive ? 'danger-solid' : 'primary'}
           disabled={busy}
           onClick={() => void run()}
         >
           {busy ? 'Memproses…' : options.actionLabel}
-        </V8Button>
+        </Button>
       </div>
     </dialog>
   );

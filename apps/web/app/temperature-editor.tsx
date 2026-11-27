@@ -4,7 +4,7 @@ import { CurrencyField, Modal } from './components';
 import { ErrorLine, Form, useData } from './page';
 import { api, type Row } from './lib';
 import { SelectControl } from './select-control';
-import { SegmentedTabs } from '../components/v8';
+import { SegmentedTabs } from '../components/design-system';
 import { temperatureLabel, type Temperature } from './product-temperature';
 
 export function TemperatureEditor({

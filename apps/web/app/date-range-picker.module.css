@@ -465,14 +465,14 @@
 .triggerOpen,
 .triggerPill[aria-expanded='true'] {
   border: 0;
-  background: var(--vd-ink, #111);
-  color: #fff;
+  background: var(--primary, #111);
+  color: var(--primary-foreground, #fff);
 }
 
 .triggerOpen .triggerIconCircle,
 .triggerPill[aria-expanded='true'] .triggerIconCircle {
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
+  background: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  color: var(--primary-foreground, #fff);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -482,7 +482,7 @@
   }
   .triggerOpen:hover:not(:disabled),
   .triggerPill[aria-expanded='true']:hover:not(:disabled) {
-    background: var(--vd-ink, #111);
+    background: var(--primary-deep, #2a2a2a);
   }
 }
 
@@ -490,7 +490,8 @@
 .periodPopover {
   border: 0;
   border-radius: 28px;
-  box-shadow: 0 24px 56px -20px rgb(17 17 17 / 32%), 0 0 0 1px rgb(17 17 17 / 5%);
+  background: var(--vd-elevated, #ffffff);
+  box-shadow: var(--shadow-float);
 }
 
 .calendarCard {
@@ -520,7 +521,7 @@
   margin: 16px 16px 0;
   padding: 4px;
   border-radius: 999px;
-  background: rgb(17 17 17 / 6%);
+  background: var(--color-background-well);
 }
 
 .periodSheet > .pickerPresets {
@@ -536,7 +537,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--vd-ink-2, #55585f);
+  color: var(--vd-ink-2);
   font-size: 0.8125rem;
   font-weight: 500;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
@@ -544,16 +545,16 @@
 
 .pickerPresets button[aria-pressed='true'] {
   border: 0;
-  background: var(--vd-surface, #ffffff);
-  color: var(--vd-ink, #111111);
+  background: var(--segment-active-bg);
+  color: var(--vd-ink);
   font-weight: 600;
-  box-shadow: 0 2px 8px -2px rgb(17 17 17 / 14%);
+  box-shadow: var(--shadow-control);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .pickerPresets button:hover:not([aria-pressed='true']) {
-    background: rgb(255 255 255 / 60%);
-    color: var(--vd-ink, #111111);
+    background: var(--color-background-hover);
+    color: var(--vd-ink);
   }
 }
 
@@ -596,49 +597,49 @@
 }
 
 .dayBtn:disabled {
-  color: #b8bac0;
+  color: var(--tds-text-disabled);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .dayBtn:hover:not(:disabled):not(.edgeDay) {
-    background: var(--vd-subtle, #f2f2f7);
+    background: var(--vd-subtle);
   }
 }
 
 .dayBtn.inRange,
 .dayBtn.rangeStart,
 .dayBtn.rangeEnd {
-  background: var(--lime-100, #eef5d6);
-  color: var(--vd-ink, #111111);
+  background: var(--lime-100);
+  color: var(--vd-ink);
 }
 
 .dayBtn.edgeDay > span {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
 .dayBtn.today:not(.edgeDay) > span {
   border: 0;
-  box-shadow: inset 0 0 0 1.5px var(--violet-500, #7a5cd6);
-  color: var(--vd-ink, #111111);
+  box-shadow: inset 0 0 0 1.5px var(--violet-500);
+  color: var(--vd-ink);
 }
 
 .calSummary {
   padding: 12px 14px;
   border: 0;
   border-radius: 16px;
-  background: var(--vd-subtle, #f2f2f7);
+  background: var(--vd-subtle);
 }
 
 .selectionPreview {
-  color: var(--vd-ink, #111111);
+  color: var(--vd-ink);
   font-weight: 600;
   font-size: 0.8438rem;
 }
 
 .calHint {
-  color: var(--vd-ink-3, #6b6e75);
+  color: var(--vd-ink-3);
 }
 
 .calFooter {
@@ -658,8 +659,8 @@
 }
 
 .applyBtn {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .sheetCalendar {

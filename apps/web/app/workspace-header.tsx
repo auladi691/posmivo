@@ -30,7 +30,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 const clockZone = 'Asia/Jakarta';
 
@@ -226,7 +226,7 @@ export function AccountControl({
             </div>
           </dl>
           <div className="accountActions">
-            <V8Button
+            <Button
               variant="outline"
               type="submit"
               onClick={() => {
@@ -235,7 +235,7 @@ export function AccountControl({
               }}
             >
               Keluar
-            </V8Button>
+            </Button>
           </div>
         </Modal>
       )}

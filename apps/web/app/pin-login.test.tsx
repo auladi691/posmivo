@@ -7,6 +7,7 @@ import { PinLogin } from './pin-login';
 
 vi.mock('./lib', () => ({ api: vi.fn() }));
 vi.mock('./brand-theme', () => ({
+  APPEARANCE_CUSTOMIZATION_ENABLED: false,
   applyBrandTheme: vi.fn(),
   brandTheme: () => ({}),
   resolveShellBrandAccent: () => '#0072ff',

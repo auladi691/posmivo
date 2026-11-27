@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import { V8DataTable as Table } from '../components/v8/data-table';
+import { DataTable as Table } from '../components/design-system/data-table';
 
 describe('table action menus', () => {
   it('shows up to two actions as pills, folds three or more into the kebab menu, and keeps keyboard and click usable', async () => {

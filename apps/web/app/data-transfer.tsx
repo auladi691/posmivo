@@ -5,7 +5,7 @@ import { ActionMenu } from './action-menu';
 import { Modal } from './components';
 import { api, type Row } from './lib';
 import { useFeedback } from './feedback';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export function DataTransfer({
   kind,
@@ -246,15 +246,15 @@ export function DataTransfer({
             </section>
           )}
           <div className="formFooter dataTransferFooter">
-            <V8Button
+            <Button
               variant="outline"
               type="button"
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               Batal
-            </V8Button>
-            <V8Button
+            </Button>
+            <Button
               type="button"
               disabled={
                 busy ||
@@ -265,7 +265,7 @@ export function DataTransfer({
               onClick={() => void save()}
             >
               Simpan impor
-            </V8Button>
+            </Button>
           </div>
         </Modal>
       )}

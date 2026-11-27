@@ -1,6 +1,6 @@
 'use client';
 import { nativeOfflineReady } from './native-offline';
-import { useOptionalI18n } from '../lib/v8/i18n';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   TemperatureChoices,
   temperatureProduct,
@@ -32,8 +32,8 @@ import {
 } from 'lucide-react';
 import {
   SegmentedTabs,
-  V8Button,
-} from '../components/v8';
+  Button,
+} from '../components/design-system';
 import {
   buildDateRangePresets,
   MobileActiveFilterStrip,
@@ -79,7 +79,7 @@ import {
   Field,
   Modal,
 } from './components';
-import { V8EmptyBlock as Empty, V8DataTable as Table } from '../components/v8/data-table';
+import { EmptyBlock as Empty, DataTable as Table } from '../components/design-system/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
 import {
   ConnectionStatus,
@@ -1391,31 +1391,31 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   </div>
                   <div className="offlineQueueActions">
                     {online && item.syncStatus === 'pending' && (
-                      <V8Button
+                      <Button
                         variant="outline"
                         type="button"
                         onClick={() => void syncOfflineQueue()}
                       >
                         Kirim
-                      </V8Button>
+                      </Button>
                     )}
                     {online && needsReview && (
-                      <V8Button
+                      <Button
                         variant="outline"
                         type="button"
                         onClick={() => retryQueuedOrder(item.id)}
                       >
                         Coba lagi
-                      </V8Button>
+                      </Button>
                     )}
                     {needsReview && (
-                      <V8Button
+                      <Button
                         variant="outline"
                         type="button"
                         onClick={() => discardQueuedOrder(item.id)}
                       >
                         Hapus
-                      </V8Button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -1423,9 +1423,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             })}
           </div>
           {online && offlineQueue.pending > 1 && (
-            <V8Button variant="outline" type="button" onClick={() => void syncOfflineQueue()}>
+            <Button variant="outline" type="button" onClick={() => void syncOfflineQueue()}>
               Kirim semua pesanan menunggu
-            </V8Button>
+            </Button>
           )}
         </Notice>
       )}
@@ -1863,14 +1863,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       Detail
                     </button>
                     {can('sales.create') && (
-                      <V8Button
+                      <Button
                         className={billStyles.payAction}
                         type="button"
                         disabled={busy || !!pending}
                         onClick={() => payTable(order)}
                       >
                         Bayar
-                      </V8Button>
+                      </Button>
                     )}
                   </>
                 );
@@ -1928,7 +1928,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                               </button>
                             ))}
                           {canCancel && (
-                            <V8Button
+                            <Button
                               variant="destructive"
                               type="button"
                               disabled={busy || !!pending}
@@ -1957,7 +1957,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                               }}
                             >
                               Batalkan tagihan
-                            </V8Button>
+                            </Button>
                           )}
                         </ActionMenu>
                       </div>
@@ -1986,7 +1986,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                         </button>
                       )}
                       {can('sales.create') && (
-                        <V8Button
+                        <Button
                           className={billStyles.payAction}
                           type="button"
                           disabled={busy || !!pending}
@@ -1996,7 +1996,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           }}
                         >
                           Bayar
-                        </V8Button>
+                        </Button>
                       )}
                     </div>
                   </>
@@ -2305,12 +2305,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     />
                   </label>
                   <div className="formFooter">
-                    <V8Button
+                    <Button
                       type="button"
                       onClick={() => setOrderDetailsOpen(false)}
                     >
                       Selesai
-                    </V8Button>
+                    </Button>
                   </div>
                 </Modal>
               )}
@@ -2349,16 +2349,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     onClearDiscount={clearDiscount}
                   />
                   <div className="formFooter">
-                    <V8Button
+                    <Button
                       type="button"
                       onClick={() => setDiscountOpen(false)}
                     >
                       Terapkan diskon
-                    </V8Button>
+                    </Button>
                   </div>
                 </Modal>
               )}
-              <V8Button
+              <Button
                 fullWidth
                 type="submit"
                 disabled={busy || !cart.length || !!discountError}
@@ -2381,7 +2381,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                         : isDeliveryOrder(orderType)
                           ? 'Periksa pesanan online'
                           : 'Periksa & bayar'}
-              </V8Button>
+              </Button>
             </div>
           )}
           {!cart.length && (
@@ -2411,9 +2411,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   </button>
                 </div>
               )}
-              <V8Button fullWidth type="submit" disabled>
+              <Button fullWidth type="submit" disabled>
                 Proses pesanan
-              </V8Button>
+              </Button>
             </div>
           )}
         </aside>
@@ -2446,7 +2446,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 </small>
               </span>
             </div>
-            <V8Button
+            <Button
               aria-expanded={cartSheetOpen}
               aria-controls="cashier-cart"
               onClick={() => {
@@ -2457,7 +2457,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               }}
             >
               {cart.length > 0 ? 'Lihat keranjang' : 'Keranjang'}
-            </V8Button>
+            </Button>
           </div>
         )}
       </div>
@@ -2545,7 +2545,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             </dl>
             <div className="formFooter">
               {order.order_type === 'dine_in' && order.table_number && (
-                <V8Button
+                <Button
                   variant="outline"
                   type="button"
                   onClick={() => {
@@ -2559,9 +2559,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   }}
                 >
                   Tambah menu
-                </V8Button>
+                </Button>
               )}
-              <V8Button
+              <Button
                 variant="outline"
                 type="button"
                 onClick={() => {
@@ -2570,9 +2570,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 }}
               >
                 Semua tagihan
-              </V8Button>
+              </Button>
               {can('sales.create') && (
-                <V8Button
+                <Button
                   type="button"
                   disabled={busy || !!pending}
                   onClick={() => {
@@ -2581,7 +2581,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   }}
                 >
                   Bayar
-                </V8Button>
+                </Button>
               )}
             </div>
           </Modal>
@@ -2797,7 +2797,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   · {paymentLabels[pending.body.method] ?? pending.body.method}
                 </p>
               )}
-              <V8Button
+              <Button
                 fullWidth
                 type="submit"
                 disabled={busy}
@@ -2808,7 +2808,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   : pending.kind === 'order'
                     ? 'Periksa / kirim ulang pesanan'
                     : 'Periksa / kirim ulang pembayaran'}
-              </V8Button>
+              </Button>
             </>
           ) : (
             quote && (
@@ -2943,7 +2943,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     <p>
                       Dana mitra dicatat terpisah dari kas tunai laci.
                     </p>
-                    <V8Button
+                    <Button
                       fullWidth
                       type="submit"
                       disabled={busy}
@@ -2956,7 +2956,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       }
                     >
                       {busy ? 'Menyimpan…' : 'Konfirmasi & simpan pesanan'}
-                    </V8Button>
+                    </Button>
                   </div>
                 ) : (
                   <PaymentForm
@@ -4391,13 +4391,13 @@ export function Orders() {
                 )}
                 <div className="orderDetailModalActions">
                   {detail.status === 'open' && can('sales.create') && (
-                    <V8Button
+                    <Button
                       className="actionBtn"
                       type="button"
                       onClick={() => openBillForPayment(detail)}
                     >
                       Bayar tagihan
-                    </V8Button>
+                    </Button>
                   )}
                   {has('receipts') && can('sales.create') && (
                     <DirectPrintControl
@@ -4412,7 +4412,7 @@ export function Orders() {
                       me.user.role,
                       detail.fulfillment as FulfillmentStatus,
                     ) && (
-                      <V8Button
+                      <Button
                         className="actionBtn"
                         type="button"
                         disabled={updating === detail.id}
@@ -4432,7 +4432,7 @@ export function Orders() {
                                 ready: 'Konfirmasi selesai diserahkan',
                               } as Row
                             )[detail.fulfillment]}
-                      </V8Button>
+                      </Button>
                     )}
                   {detail.status === 'open' &&
                     Number(detail.paid_total ?? 0) === 0 &&
@@ -5068,7 +5068,7 @@ function ShiftReportView({
         </section>
       </div>
 
-      {/* 3. Tabbed Activity Card (Menu terjual + Kas masuk/keluar) — keeps screen concise & unclipped */}
+      {/* Tabbed activity card for sold items and cash movements */}
       <section className="shiftDetailSection shiftCardRevamp shiftActivitySection">
         <div className="shiftActivityHead">
           <SegmentedTabs

@@ -105,8 +105,8 @@
   box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 60%, transparent);
 }
 .pillGlass {
-  border: 1px solid rgb(255 255 255 / 80%);
-  background: rgb(255 255 255 / 72%);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--v8-glass-floating-fill);
   color: var(--color-obsidian);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   backdrop-filter: blur(12px) saturate(150%);
@@ -116,7 +116,7 @@
     background: var(--primary-deep);
   }
   .pillGlass:hover {
-    background: rgb(255 255 255 / 92%);
+    background: var(--v8-glass-floating-fill);
   }
 }
 .toolbar {
@@ -133,8 +133,8 @@
 }
 .toolbarActions :global(.topbarDownloadButton) {
   border-radius: 999px;
-  border-color: rgb(255 255 255 / 80%);
-  background: rgb(255 255 255 / 72%);
+  border-color: var(--color-border-subtle);
+  background: var(--v8-glass-floating-fill);
 }
 .periodControls {
   display: flex;
@@ -152,8 +152,8 @@
   max-width: 100%;
   min-height: var(--touch-target);
   border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 80%);
-  background: rgb(255 255 255 / 72%);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--v8-glass-floating-fill);
   box-shadow: none;
 }
 .periodMeta {
@@ -165,7 +165,7 @@
   height: 40px;
   max-width: 100%;
   padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 80%);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 999px;
   background: rgb(255 255 255 / 60%);
   box-shadow: none;
@@ -1334,15 +1334,15 @@
     min-height: 44px;
     border: 0;
     border-radius: 999px;
-    background: rgb(255 255 255 / 80%);
+    background: var(--v8-glass-floating-fill);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     backdrop-filter: blur(16px) saturate(160%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 6px 16px -10px rgb(17 17 17 / 30%);
     color: var(--vd-ink, #111111);
   }
   .dateControls button[aria-haspopup='dialog'][aria-expanded='true'] {
-    background: var(--vd-ink, #111111);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   .pillPrimary {
     box-shadow: 0 8px 18px -10px rgb(17 17 17 / 60%);
@@ -1473,7 +1473,7 @@
   width: 40px;
   height: 40px;
   background: var(--lime-300);
-  color: var(--vd-ink);
+  color: var(--vd-accent-ink, #111111);
 }
 
 .salesValue {
@@ -1609,8 +1609,8 @@
   min-height: 40px;
   padding: 0 16px;
   border: 0;
-  background: var(--vd-ink);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.8125rem;
   font-weight: 500;
 }
@@ -1618,8 +1618,8 @@
 .chartTooltip {
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow: 0 10px 24px -12px rgb(17 17 17 / 50%);
 }
 
@@ -1628,7 +1628,7 @@
 }
 
 .chartTooltip strong {
-  color: #ffffff;
+  color: var(--primary-foreground);
   font-family: inherit;
   font-weight: 600;
 }
@@ -1686,8 +1686,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .conditionRow button:hover {
-    background: var(--vd-ink);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 }
 
@@ -1709,8 +1709,8 @@
 }
 
 .conditionStatus.attention {
-  background: #fbf3e2;
-  color: #8a5a00;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 
 .conditionStatus.positive {
@@ -2069,7 +2069,7 @@
   white-space: nowrap;
 }
 .pkDelta.positive { background: var(--lime-50, #f3f7e3); color: var(--lime-ink, #3f5216); }
-.pkDelta.negative { background: #ffeceb; color: #b42318; }
+.pkDelta.negative { background: var(--color-critical-background); color: var(--color-critical-foreground); }
 .pkMark {
   flex: none;
   width: 34px;
@@ -2100,7 +2100,7 @@
   height: 28px;
   overflow: hidden;
   border-radius: 4px;
-  background: #e9eaed;
+  background: var(--vd-track);
 }
 .pkMeterFill {
   position: absolute;
@@ -2112,7 +2112,7 @@
 .pkMeterHatch {
   position: absolute;
   inset: 0 auto;
-  background: repeating-linear-gradient(135deg, #cfd1d6 0 2px, transparent 2px 6px);
+  background: repeating-linear-gradient(135deg, var(--vd-hatch) 0 2px, transparent 2px 6px);
 }
 .pkTicks {
   display: flex;
@@ -2135,7 +2135,7 @@
   left: 0;
   width: 1px;
   height: 16px;
-  background: #d9dade;
+  background: var(--vd-track);
 }
 .pkFloatPill {
   position: absolute;
@@ -2147,7 +2147,7 @@
   min-height: 34px;
   padding: 0 6px 0 12px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
+  background: var(--v8-glass-floating-fill);
   box-shadow: 0 0 0 1px rgb(157 191 58 / 35%), 0 10px 22px -10px rgb(90 116 32 / 45%);
   color: var(--vd-ink, #111);
   font-size: 0.875rem;
@@ -2168,7 +2168,7 @@
   padding: 3px 7px;
   border-radius: 999px;
   background: var(--lime-500, #9dbf3a);
-  color: #111;
+  color: var(--vd-accent-ink);
   font-size: 0.625rem;
   font-style: normal;
   font-weight: 500;
@@ -2205,7 +2205,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e6e7ea;
+  background: var(--vd-track);
 }
 .pkMiniBar span {
   display: block;
@@ -2240,7 +2240,7 @@
   padding: 6px 6px 6px 12px;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 86%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: 0 0 0 1px rgb(122 92 214 / 18%), 0 10px 24px -12px rgb(122 92 214 / 45%);
@@ -2255,7 +2255,7 @@
   padding: 3px 7px;
   border-radius: 999px;
   background: var(--violet-500, #7a5cd6);
-  color: #fff;
+  color: #ffffff;
   font-size: 0.625rem;
 }
 .pkChartEmpty {
@@ -2298,8 +2298,8 @@
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -2373,7 +2373,7 @@
   flex: 1;
   min-height: 8px;
   border-radius: 999px;
-  background: #e8e9ec;
+  background: var(--vd-track);
 }
 .pkColumns li[data-level='1'] { background: #d5e3a6; }
 .pkColumns li[data-level='2'] { background: #a8c64a; }
@@ -2444,7 +2444,7 @@
 }
 .pkMix i,
 .pkSplitBar span {
-  background: #e6e7ea;
+  background: var(--vd-track);
 }
 .pkMix i {
   flex: none;
@@ -2531,10 +2531,10 @@
 .pkGhostPill:hover { background: var(--vd-subtle, #f5f5f7); }
 .pkInkPill,
 .activityPanel .panelTitle .pkInkPill {
-  background: var(--vd-ink, #111);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
-.pkInkPill:hover { background: #2a2a2a; }
+.pkInkPill:hover { background: var(--primary-deep); }
 :is(.pkGhostPill, .pkInkPill):focus-visible {
   outline: 2px solid var(--violet-500, #7a5cd6);
   outline-offset: 2px;
@@ -2916,8 +2916,8 @@
 .pkBillAge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fbf3e2;
-  color: #8a5a00;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 .pkBillTotal {
   min-width: 84px;
@@ -3038,8 +3038,8 @@
     border-radius: 14px;
   }
   .conditionSection[data-tone='warning'] .conditionIcon {
-    background: #fbf3e2;
-    color: #8a5a00;
+    background: var(--color-warning-background);
+    color: var(--color-warning-foreground);
   }
   .conditionSection[data-tone='ok'] .conditionIcon {
     background: var(--lime-50, #f3f7e3);
@@ -3692,15 +3692,15 @@
 .activityStatus.statusOpen {
   padding: 3px 10px;
   border-radius: 999px;
-  background: #fbf1d9;
-  color: #8a5a00;
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
   font-weight: 500;
 }
 .activityStatus.statusVoid {
   padding: 3px 10px;
   border-radius: 999px;
   background: #fce9e7;
-  color: #a12b25;
+  color: var(--color-critical-foreground);
   font-weight: 500;
 }
 

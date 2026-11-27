@@ -2,9 +2,9 @@
 import { DataTransfer } from './data-transfer';
 import {
   SegmentedTabs,
-  V8Button,
-} from '../components/v8';
-import { useOptionalI18n } from '../lib/v8/i18n';
+  Button,
+} from '../components/design-system';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
@@ -32,7 +32,7 @@ import {
   Field,
   Modal,
 } from './components';
-import { V8EmptyBlock as Empty, V8DataTable as Table } from '../components/v8/data-table';
+import { EmptyBlock as Empty, DataTable as Table } from '../components/design-system/data-table';
 import { useFeedback } from './feedback';
 import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
@@ -652,7 +652,7 @@ export function Catalog() {
                         >
                           Pilihan ({p.options.length})
                         </button>
-                        <V8Button
+                        <Button
                           variant="destructive"
                           type="button"
                           onClick={() =>
@@ -670,7 +670,7 @@ export function Catalog() {
                           }
                         >
                           Hapus menu
-                        </V8Button>
+                        </Button>
                       </ActionMenu>
                     </div>
                   )}
@@ -817,7 +817,7 @@ export function Catalog() {
                     >
                       Pilihan ({p.options.length})
                     </button>
-                    <V8Button
+                    <Button
                       variant="destructive"
                       type="button"
                       aria-label={`Hapus menu ${p.name}`}
@@ -836,7 +836,7 @@ export function Catalog() {
                       }
                     >
                       Hapus menu
-                    </V8Button>
+                    </Button>
                   </ActionMenu>
                 </div>
               ) : (
@@ -1174,13 +1174,13 @@ function CategoriesModal({
                       }}
                     />
                     <div className="rowActions">
-                      <V8Button
+                      <Button
                         type="button"
                         disabled={savingId === c.id}
                         onClick={() => void saveCategory(c.id)}
                       >
                         {savingId === c.id ? 'Menyimpan…' : 'Simpan'}
-                      </V8Button>
+                      </Button>
                       <button
                         type="button"
                         className="ghostAction"
@@ -1212,7 +1212,7 @@ function CategoriesModal({
                       >
                         Edit
                       </button>
-                      <V8Button
+                      <Button
                         variant="destructive"
                         type="button"
                         aria-label={`Hapus kategori ${c.name}`}
@@ -1233,7 +1233,7 @@ function CategoriesModal({
                         }
                       >
                         Hapus
-                      </V8Button>
+                      </Button>
                     </div>
                   </>
                 )}

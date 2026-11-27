@@ -1,55 +1,52 @@
-# Posmivo POS
+# Posmivo — Smart POS for Every Business
 
-**Posmivo** — **Modern · Innovative · Versatile · Optimized**
+**Posmivo** (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
 
-Posmivo adalah platform Point of Sale (POS) modern untuk berbagai jenis usaha, dengan kasir, manajemen pesanan, shift, katalog produk/resep, persediaan, laporan, serta cetak struk & tiket thermal dalam satu sistem multi-peran dan multi-outlet.
+## Ringkasan Platform
 
-## Identitas Project & Infrastruktur
-
-| Bagian | Konfigurasi |
-| :--- | :--- |
-| GitHub | [`auladi691/posmivo`](https://github.com/auladi691/posmivo.git) |
-| Server VPS | Freestyle (`posmivo-vm` pada `https://dash.freestyle.sh/`) |
-| Android App | `com.posmivo.pos` (Versi `0.3.6`, versionCode `14`, scheme `posmivopos`) |
-| Design System | **Passport (`tiket.design` / TDS) × Zenith (ikon & ilustrasi)** — lihat [DESIGN.md](DESIGN.md) |
-| Aset & Logo | Inventaris lengkap di [design-system/ASSETS.md](design-system/ASSETS.md) |
-| Database | PostgreSQL (`@pos/database` + Drizzle migrations) |
-
-## Arsitektur Monorepo
-
-| Workspace | Lokasi | Peran |
+| Komponen | Teknologi | Keterangan |
 | :--- | :--- | :--- |
-| `@pos/contracts` | [packages/contracts](packages/contracts) | Schema Zod, peran & izin, saluran order, target printer, konfigurasi brand `posmivoBrand` |
-| `@pos/database` | [packages/database](packages/database) | Koneksi PostgreSQL, schema Drizzle, serta file migrasi SQL |
-| `@pos/api` | [apps/api](apps/api) | Fastify API (`/v1/*`), autentikasi, kasir, persediaan, shift, laporan, antrean cetak |
-| `@pos/web` | [apps/web](apps/web) | Next.js App Router, UI utama POS (Passport × Zenith), service worker `posmivo-*`, proxy `/api/*` |
-| `@pos/mobile` | [apps/pos](apps/pos) | Expo / React Native WebView Shell + modul native Kotlin `com.posmivo.posprinter` |
+| Web App (`apps/web`) | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Motion, Recharts, Lucide | UI operasional POS, manajemen katalog/resep/stok, shift & kas, laporan, pengaturan |
+| API Server (`apps/api`) | Fastify, TypeScript, Zod | REST API `/v1/*`, auth email & PIN, izin peran, idempotency, audit trail |
+| Database (`packages/database`) | PostgreSQL, Drizzle ORM | Skema multi-tenant (`organization_id`, `outlet_id`), ledger stok immutable, 24 migrasi |
+| Kontrak Bersama (`packages/contracts`) | TypeScript, Zod | Skema validasi, izin peran, saluran pesanan, rute cetak tiga tujuan |
+| Android APK Shell (`apps/pos`) | Expo, React Native WebView, Native Kotlin | Shell tablet kasir (`com.posmivo.pos`), agen cetak thermal ESC/POS Bluetooth & LAN |
+| Design System | **Velodrome** ([DESIGN.md](DESIGN.md)) | Soft-minimal SaaS, font **Geist**, dukungan penuh **Terang, Gelap, dan Sistem** |
+| Aset & Brand | **Titik Transaksi** ([BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
 
-## Perintah Pengembangan
+## Mulai Cepat Lokal
 
 ```bash
+# 1. Install dependensi monorepo
 pnpm install
-pnpm dev            # Menjalankan API (:4000) dan Web (:3000)
-pnpm typecheck      # Pemeriksaan TypeScript seluruh workspace
-pnpm lint           # Pemeriksaan lint & formatting check
-pnpm test           # Unit & integrasi test (@pos/contracts, @pos/api, @pos/web, @pos/mobile)
-pnpm build          # Build produksi seluruh workspace
+
+# 2. Jalankan API lokal (port 4000) dan Web dev server (port 3000)
+pnpm --filter @pos/api dev
+NEXT_DIST_DIR=.next-local-dev API_URL=http://127.0.0.1:4000 pnpm --filter @pos/web exec next dev --port 3000
 ```
 
-Katalog interaktif Design System tersedia saat mode pengembangan di `http://localhost:3000/dev/design-system`.
+Panduan setup lengkap, environment, dan perintah verifikasi ada di [docs/development.md](docs/development.md).
 
-## Environment Variables Penting
+## Verifikasi Kualitas
 
-| Variabel | Fungsi |
-| :--- | :--- |
-| `DATABASE_URL` | Connection string PostgreSQL |
-| `JWT_SECRET` | Secret token autentikasi (minimal 48 karakter acak di produksi) |
-| `WEB_ORIGIN` | Origin URL publik web (wajib HTTPS di produksi) |
-| `API_URL` | URL internal API untuk proxy Next.js (default `http://127.0.0.1:4000`) |
-| `POSMIVO_OFFLINE_OPERATIONS` | `1` untuk mengaktifkan mode transaksi offline tablet |
-| `EXPO_PUBLIC_WEB_URL` | URL tujuan WebView pada aplikasi Android `@pos/mobile` |
+```bash
+# Typecheck, lint, test, dan audit design system
+pnpm --filter @pos/web typecheck
+pnpm --filter @pos/web lint
+pnpm --filter @pos/web test
+pnpm --filter @pos/contracts test
 
-## Dokumentasi Utama
+# Build produksi lokal aman tanpa mengganggu .next dev
+NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build
+```
 
-- **Aturan & Desain**: [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [design-system/](design-system/)
-- **Spesifikasi & Teknis**: [docs/SPEC_APLIKASI.md](docs/SPEC_APLIKASI.md), [docs/architecture.md](docs/architecture.md), [docs/ROLE_ACCESS_AND_NOTIFICATIONS.md](docs/ROLE_ACCESS_AND_NOTIFICATIONS.md), [docs/THREE_PRINTERS.md](docs/THREE_PRINTERS.md), dan [docs/APK_SOURCE_CODE_DOCUMENTATION.md](docs/APK_SOURCE_CODE_DOCUMENTATION.md)
+Pratinjau interaktif komponen dan token Light/Dark tersedia pada `/dev/design-system`.
+
+## Peta Dokumentasi Resmi
+
+- **Aturan Kerja Agen & Proteksi Proyek**: [AGENTS.md](AGENTS.md)
+- **Identitas Visual & Brand**: [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)
+- **Sistem Desain**: [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/components.md](design-system/components.md), [design-system/themes.md](design-system/themes.md), [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md)
+- **Arsitektur & Aturan Bisnis**: [docs/architecture.md](docs/architecture.md), [docs/business-rules.md](docs/business-rules.md), [docs/development.md](docs/development.md), [docs/SPEC_APLIKASI.md](docs/SPEC_APLIKASI.md)
+- **Kualitas & Verifikasi BrowserOS Neo**: [quality/acceptance-criteria.md](quality/acceptance-criteria.md), [quality/browser-verification.md](quality/browser-verification.md), [quality/device-matrix.md](quality/device-matrix.md), [quality/theme-verification.md](quality/theme-verification.md)
+- **Skill Penjaga Design System**: [.agents/skills/design-system-guardian/SKILL.md](.agents/skills/design-system-guardian/SKILL.md)

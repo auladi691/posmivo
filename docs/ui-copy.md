@@ -1,4 +1,6 @@
-# Bahasa antarmuka
+> **Status: Arsip Historis (Digantikan).** Aturan sapaan "Anda" pada dokumen lama ini tidak lagi berlaku. Gunakan [design-system/TONE_OF_VOICE.md](../design-system/TONE_OF_VOICE.md) dan [design-system/content-guidelines.md](../design-system/content-guidelines.md) (sapaan "kamu", sentence case, baku-santai).
+
+# Bahasa antarmuka (Arsip Historis)
 
 Nada bahasa: ramah, langsung, dan tenang. Pengguna sedang bekerja di kedai,
 bukan membaca promosi. Pakai “Anda” untuk petunjuk; tombol langsung menyebut tindakan.

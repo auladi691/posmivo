@@ -1,0 +1,458 @@
+#!/usr/bin/env node
+/**
+ * Posmivo — Permanent Automated Design System, Token Integrity, Legacy Naming & Contrast Gate
+ *
+ * Enforces:
+ *  1. Required single-source-of-truth docs, workspace skill, and canonical entry points exist.
+ *  2. Zero broken relative Markdown links across project-owned docs.
+ *  3. Single `:root` token declaration authority (apps/web/app/tokens.css only).
+ *  4. Complete Light, Dark, and pre-hydration System blocks (Dark never forces color-scheme: light).
+ *  5. Mathematical WCAG 2.2 AA contrast verification across 28 Light & Dark semantic pairs.
+ *  6. Zero undefined CSS custom properties (`var(--...)`) across shared components and stylesheets.
+ *  7. Zero legacy versioned filenames (`v8-tokens.css`, `mobile-v4.css`, `cashier-pilot.css`,
+ *     `v8-components.css`, `design-tokens.css`) or active legacy imports (`components/v8`, `lib/v8`, `V8Button`).
+ *  8. Zero deprecated Passport/TDS blue (#007cff / #0064d2) or legacy Astryx forest green (#294b38)
+ *     in core Velodrome tokens, stylesheets, or shared components.
+ *  9. Zero em-dash (`—`) in active TSX/locale UI copy (Anti-Slop R-02).
+ * 10. Theme architecture stays enabled (`THEME_MODE_ENABLED = true`).
+ * 11. CSS `!important` budget check prevents new override accumulation.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+
+const ROOT = process.cwd();
+const errors = [];
+const warnings = [];
+
+function rel(p) {
+  return path.relative(ROOT, p).replace(/\\/g, '/');
+}
+
+function read(file) {
+  return fs.readFileSync(path.join(ROOT, file), 'utf8');
+}
+
+function exists(file) {
+  return fs.existsSync(path.join(ROOT, file));
+}
+
+function walkFiles(dir, extFilter, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (
+      ['node_modules', '.git', '.next', '.next-local-dev', '.next-verify-build', 'dist', 'build', 'artifacts', 'coverage'].includes(
+        entry.name,
+      )
+    ) {
+      continue;
+    }
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(full, extFilter, out);
+    } else if (entry.isFile() && extFilter(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Required Single-Source-of-Truth Files & Canonical Entry Points
+// ---------------------------------------------------------------------------
+const requiredFiles = [
+  'AGENTS.md',
+  'DESIGN.md',
+  'BRAND_GUIDELINES.md',
+  'README.md',
+  'docs/architecture.md',
+  'docs/business-rules.md',
+  'docs/development.md',
+  'design-system/foundations.md',
+  'design-system/design-tokens.md',
+  'design-system/components.md',
+  'design-system/layout.md',
+  'design-system/navigation.md',
+  'design-system/responsive.md',
+  'design-system/interactions.md',
+  'design-system/accessibility.md',
+  'design-system/themes.md',
+  'design-system/content-guidelines.md',
+  'design-system/TONE_OF_VOICE.md',
+  'design-system/ASSETS.md',
+  'quality/ui-audit.md',
+  'quality/browser-verification.md',
+  'quality/device-matrix.md',
+  'quality/theme-verification.md',
+  'quality/visual-regression.md',
+  'quality/testing.md',
+  'quality/acceptance-criteria.md',
+  '.agents/skills/design-system-guardian/SKILL.md',
+  'apps/web/app/tokens.css',
+  'apps/web/app/shared-components.css',
+  'apps/web/app/responsive-mobile.css',
+  'apps/web/app/cashier.css',
+  'apps/web/components/design-system/index.ts',
+  'apps/web/lib/design-system/theme.tsx',
+  'scripts/visual-regression.mjs',
+];
+
+for (const file of requiredFiles) {
+  if (!exists(file)) {
+    errors.push(`[DOCS/ARCH] Missing required authoritative file: ${file}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Markdown Relative Link Integrity Audit
+// ---------------------------------------------------------------------------
+const mdFiles = walkFiles(ROOT, (name) => name.endsWith('.md')).filter((full) => {
+  const r = rel(full);
+  return !(r.startsWith('.agents/skills/') && !r.startsWith('.agents/skills/design-system-guardian'));
+});
+const linkRe = /!?\[[^\]]*\]\(([^)]+)\)/g;
+let brokenLinks = 0;
+
+for (const file of mdFiles) {
+  const raw = fs.readFileSync(file, 'utf8');
+  const content = raw.replace(/```[\s\S]*?```/g, '');
+  let match;
+  while ((match = linkRe.exec(content)) !== null) {
+    const rawTarget = match[1].trim().split(/\s+/)[0].replace(/^<|>$/g, '');
+    if (
+      !rawTarget ||
+      rawTarget.startsWith('#') ||
+      /^(https?:|mailto:|tel:|file:|data:)/i.test(rawTarget)
+    ) {
+      continue;
+    }
+    const cleanPath = rawTarget.split('#')[0].split('?')[0];
+    if (!cleanPath) continue;
+    const resolved = cleanPath.startsWith('/')
+      ? path.join(ROOT, cleanPath)
+      : path.resolve(path.dirname(file), decodeURIComponent(cleanPath));
+    if (!fs.existsSync(resolved)) {
+      const relativeFile = rel(file);
+      if (
+        relativeFile === 'docs/references/velodrome/README.md' &&
+        rawTarget === '../../../apps/web/app/v8-tokens.css'
+      ) {
+        warnings.push(
+          `[LINKS] Documented read-only historical checkpoint (${relativeFile}) still references ${rawTarget} (root-owned directory).`,
+        );
+        continue;
+      }
+      brokenLinks += 1;
+      errors.push(`[LINKS] Broken relative link in ${relativeFile} -> ${rawTarget}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Legacy Versioned Files & Active Import Guard
+// ---------------------------------------------------------------------------
+const forbiddenLegacyPaths = [
+  'apps/web/app/v8-tokens.css',
+  'apps/web/app/v8-components.css',
+  'apps/web/app/design-tokens.css',
+  'apps/web/app/mobile-v4.css',
+  'apps/web/app/cashier-pilot.css',
+  'apps/web/components/v8',
+  'apps/web/lib/v8',
+];
+
+for (const legacy of forbiddenLegacyPaths) {
+  if (exists(legacy)) {
+    errors.push(`[LEGACY] Deprecated versioned path still exists: ${legacy}`);
+  }
+}
+
+const tsFiles = walkFiles(path.join(ROOT, 'apps/web'), (name) => /\.(ts|tsx)$/.test(name));
+const legacyImportRe = /(?:components\/v8|lib\/v8|\bV8Button\b|\bV8DataTable\b|\bV8RootProviders\b|\bZenithServiceIcon\b)/;
+
+for (const file of tsFiles) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, idx) => {
+    if (legacyImportRe.test(line)) {
+      errors.push(`[LEGACY] Active legacy reference in ${rel(file)}:${idx + 1}: ${line.trim().slice(0, 90)}`);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 4. Single `:root` Token Authority & Theme Contrast Audit (apps/web/app/tokens.css)
+// ---------------------------------------------------------------------------
+const cssFiles = walkFiles(path.join(ROOT, 'apps/web/app'), (name) => name.endsWith('.css'));
+for (const file of cssFiles) {
+  const r = rel(file);
+  if (r === 'apps/web/app/tokens.css') continue;
+  const txt = fs.readFileSync(file, 'utf8');
+  if (/(?:^|\n)\s*:root(?:\[[^\]]+\]|\.dark)?\s*\{/.test(txt)) {
+    errors.push(`[CSS] Duplicate :root token block outside apps/web/app/tokens.css in ${r}`);
+  }
+}
+
+const tokensPath = 'apps/web/app/tokens.css';
+const tokensCss = read(tokensPath);
+
+const lightBlockMatch = tokensCss.match(/:root\s*\{([\s\S]*?)\n\}/);
+const darkBlockMatch = tokensCss.match(
+  /:root\[data-theme='dark'\],\s*:root\.dark\s*\{([\s\S]*?)\n\}/,
+);
+const systemDarkMatch = tokensCss.match(
+  /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[\s\S]*?:root:not\(\[data-theme='light'\]\):not\(\.light\)\s*\{([\s\S]*?)\n\s*\}/,
+);
+
+if (!lightBlockMatch) errors.push(`[TOKENS] Missing :root Light token block in ${tokensPath}`);
+if (!darkBlockMatch) errors.push(`[TOKENS] Missing Dark token block in ${tokensPath}`);
+if (!systemDarkMatch) {
+  errors.push(`[TOKENS] Missing pre-hydration prefers-color-scheme: dark block in ${tokensPath}`);
+}
+if (darkBlockMatch && /color-scheme:\s*light\s*;/i.test(darkBlockMatch[1])) {
+  errors.push(`[THEME] Dark token block forces 'color-scheme: light' in ${tokensPath}`);
+}
+
+function parseVars(block) {
+  const map = new Map();
+  const varRe = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi;
+  let m;
+  while ((m = varRe.exec(block)) !== null) {
+    map.set(m[1].trim(), m[2].trim());
+  }
+  return map;
+}
+
+function resolveColor(name, map, seen = new Set()) {
+  if (seen.has(name)) return null;
+  seen.add(name);
+  const val = map.get(name);
+  if (!val) return null;
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) return val.toLowerCase();
+  const ref = val.match(/^var\(\s*(--[a-z0-9-]+)\s*(?:,[^)]+)?\)$/i);
+  if (ref) return resolveColor(ref[1], map, seen);
+  return null;
+}
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  return [
+    parseInt(full.slice(0, 2), 16),
+    parseInt(full.slice(2, 4), 16),
+    parseInt(full.slice(4, 6), 16),
+  ];
+}
+
+function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(fgHex, bgHex) {
+  const l1 = luminance(fgHex);
+  const l2 = luminance(bgHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+const contrastPairs = [
+  ['--vd-ink', '--vd-canvas', 4.5, 'Primary ink on canvas'],
+  ['--vd-ink', '--vd-surface', 4.5, 'Primary ink on surface'],
+  ['--vd-ink-2', '--vd-surface', 4.5, 'Secondary ink on surface'],
+  ['--vd-ink-3', '--vd-surface', 4.5, 'Muted ink on surface'],
+  ['--vd-ink-3', '--vd-canvas', 4.5, 'Muted ink on canvas'],
+  ['--primary-foreground', '--primary', 4.5, 'Primary button text on primary'],
+  ['--vd-accent-ink', '--lime-500', 4.5, 'Accent ink on lime-500'],
+  ['--vd-accent-ink', '--lime-300', 4.5, 'Accent ink on lime-300'],
+  ['--violet-500', '--vd-surface', 3.0, 'Violet focus/link on surface (non-text / UI)'],
+  ['--color-success-foreground', '--color-success-background', 4.5, 'Success text on success bg'],
+  ['--color-warning-foreground', '--color-warning-background', 4.5, 'Warning text on warning bg'],
+  ['--color-critical-foreground', '--color-critical-background', 4.5, 'Critical text on critical bg'],
+  ['--color-info-foreground', '--color-info-background', 4.5, 'Info text on info bg'],
+  ['--color-border-control', '--vd-surface', 3.0, 'Control border on surface'],
+];
+
+const contrastSummary = [];
+
+if (lightBlockMatch && darkBlockMatch) {
+  const lightVars = parseVars(lightBlockMatch[1]);
+  const darkVars = new Map([...lightVars, ...parseVars(darkBlockMatch[1])]);
+
+  for (const [modeName, vars] of [
+    ['Light', lightVars],
+    ['Dark', darkVars],
+  ]) {
+    for (const [fgVar, bgVar, minRatio, label] of contrastPairs) {
+      const fg = resolveColor(fgVar, vars);
+      const bg = resolveColor(bgVar, vars);
+      if (!fg || !bg) {
+        errors.push(`[CONTRAST:${modeName}] Unresolved token pair ${fgVar} (${fg}) on ${bgVar} (${bg})`);
+        continue;
+      }
+      const ratio = contrastRatio(fg, bg);
+      contrastSummary.push({ modeName, label, fg, bg, ratio: Number(ratio.toFixed(2)), minRatio });
+      if (ratio < minRatio) {
+        errors.push(
+          `[CONTRAST:${modeName}] FAIL ${label}: ${fg} on ${bg} = ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`,
+        );
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Undefined CSS Custom Property Detection (Components + Stylesheets)
+// ---------------------------------------------------------------------------
+const allDefinedVars = new Set([
+  '--font-geist',
+  '--font-heading',
+  '--font-sans',
+  '--fade-start',
+  '--fade-end',
+  '--visual-viewport-height',
+  '--brand-accent',
+  '--brand-vivid',
+  '--brand-line',
+  '--brand-wash',
+  '--brand-track',
+  '--color-accent-muted',
+  '--color-on-accent',
+  '--tinted-label',
+  '--surface-tint',
+  '--surface-tint-foreground',
+  '--sidebar-primary',
+  '--sidebar-primary-foreground',
+  '--sidebar-accent',
+  '--sidebar-accent-foreground',
+]);
+
+for (const file of cssFiles) {
+  const txt = fs.readFileSync(file, 'utf8');
+  for (const m of txt.matchAll(/(--[a-z0-9_-]+)\s*:/gi)) {
+    allDefinedVars.add(m[1]);
+  }
+}
+
+const dsComponentFiles = walkFiles(
+  path.join(ROOT, 'apps/web/components/design-system'),
+  (name) => name.endsWith('.tsx') && !name.includes('.test.'),
+);
+
+let undefinedVarCount = 0;
+for (const file of [...cssFiles, ...dsComponentFiles]) {
+  const txt = fs.readFileSync(file, 'utf8');
+  for (const m of txt.matchAll(/var\(\s*(--[a-z0-9_-]+)\s*\)/gi)) {
+    if (!allDefinedVars.has(m[1])) {
+      undefinedVarCount++;
+      errors.push(`[TOKENS] Undefined CSS variable ${m[1]} (no fallback) in ${rel(file)}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Guard Against Deprecated Passport Blue / Legacy Forest Green Drift
+// ---------------------------------------------------------------------------
+const forbiddenPatterns = [
+  { regex: /#007cff\b/i, label: 'Deprecated Passport blue (#007CFF)' },
+  { regex: /#0064d2\b/i, label: 'Deprecated Passport blue (#0064D2)' },
+  { regex: /#294b38\b/i, label: 'Deprecated legacy forest green (#294B38)' },
+];
+
+const guardedFiles = [
+  'apps/web/app/tokens.css',
+  'apps/web/app/velodrome.css',
+  'apps/web/app/velodrome-hig.css',
+  'apps/web/app/dashboard.module.css',
+  'apps/web/app/pin-login.module.css',
+  'apps/web/app/cashier.css',
+  'apps/web/app/responsive-mobile.css',
+  'apps/web/components/design-system/button.tsx',
+  'apps/web/components/design-system/card-kpi.tsx',
+  'apps/web/components/design-system/badge-chip.tsx',
+  'apps/web/components/design-system/tabs-segmented.tsx',
+  'apps/web/components/design-system/overlay-dialog-sheet.tsx',
+  'apps/web/components/design-system/states-feedback.tsx',
+  'apps/web/components/design-system/app-menus.tsx',
+  'apps/web/components/design-system/navigation.tsx',
+];
+
+for (const file of guardedFiles) {
+  if (!exists(file)) continue;
+  const lines = read(file).split('\n');
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('//')) return;
+    for (const rule of forbiddenPatterns) {
+      if (rule.regex.test(line)) {
+        errors.push(`[DRIFT] ${file}:${idx + 1} contains ${rule.label}`);
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 7. Anti-Slop R-02 (No Em-Dash in UI TSX/Locale Copy) & Theme Flag Guard
+// ---------------------------------------------------------------------------
+for (const file of tsFiles) {
+  if (file.includes('.test.')) continue;
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
+    if (line.includes('—')) {
+      errors.push(`[ANTISLOP:R-02] Em-dash found in active UI/code ${rel(file)}:${idx + 1}`);
+    }
+  });
+}
+
+const brandThemeTs = read('apps/web/app/brand-theme.ts');
+if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*true\s*;/.test(brandThemeTs)) {
+  errors.push('[THEME] THEME_MODE_ENABLED must be true in apps/web/app/brand-theme.ts');
+}
+
+// ---------------------------------------------------------------------------
+// 8. CSS !important Budget Check (Prevents New Override Bloat)
+// ---------------------------------------------------------------------------
+let totalImportant = 0;
+for (const file of cssFiles) {
+  const count = (fs.readFileSync(file, 'utf8').match(/!important/g) || []).length;
+  totalImportant += count;
+}
+const MAX_IMPORTANT_BUDGET = 240; // Current baseline ~234; never allow unbounded growth
+if (totalImportant > MAX_IMPORTANT_BUDGET) {
+  errors.push(`[CSS] !important budget exceeded: ${totalImportant} > ${MAX_IMPORTANT_BUDGET}`);
+}
+
+// ---------------------------------------------------------------------------
+// Output Report
+// ---------------------------------------------------------------------------
+console.log('Posmivo Design System, Token Integrity & Anti-Slop Enforcement Audit');
+console.log('====================================================================');
+console.log(`- Authoritative files verified : ${requiredFiles.length}`);
+console.log(`- Markdown files link-checked  : ${mdFiles.length} (${brokenLinks} broken)`);
+console.log(`- Contrast pairs verified      : ${contrastSummary.length} (Light + Dark)`);
+console.log(`- Undefined CSS vars checked   : ${cssFiles.length + dsComponentFiles.length} files (${undefinedVarCount} undefined)`);
+console.log(`- Guarded core UI files        : ${guardedFiles.length}`);
+console.log(`- CSS !important budget        : ${totalImportant}/${MAX_IMPORTANT_BUDGET}`);
+
+if (warnings.length > 0) {
+  console.log('\nWarnings:');
+  for (const w of warnings) console.log(`  ! ${w}`);
+}
+
+if (errors.length > 0) {
+  console.error(`\nFAILED with ${errors.length} error(s):`);
+  for (const e of errors) console.error(`  x ${e}`);
+  process.exit(1);
+}
+
+console.log('\nPASS — All design system, token, contrast, legacy naming, Anti-Slop, and doc checks passed.');

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, WifiOff } from 'lucide-react';
 import Receipt from '../receipt/[id]/page';
-import { ThemeSwitcher } from '../../components/v8';
+import { ThemeSwitcher } from '../../components/design-system';
 import {
   MobileTopAppBar,
   MobileTopAppBarAction,

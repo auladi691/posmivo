@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { KpiSummaryCard } from '../components/v8/card-kpi';
+import { KpiSummaryCard } from '../components/design-system/card-kpi';
 
 describe('KpiSummaryCard (summary use)', () => {
   it('labels the region, hides the icon and preserves zero values', () => {

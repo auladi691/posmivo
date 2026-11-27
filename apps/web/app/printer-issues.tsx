@@ -9,7 +9,7 @@ import { Modal } from './components';
 import { StatusIcon, useFeedback } from './feedback';
 import { ErrorLine, useData } from './page';
 import { api, date, type Row } from './lib';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export type IssueScope = 'active' | 'history';
 export function PrinterIssueSummary({
@@ -236,7 +236,7 @@ export function PrinterIssueDialog({
                   {legacy ? (
                     <small>Cetak ulang dari Pesanan → Bar / Dapur</small>
                   ) : (
-                    <V8Button
+                    <Button
                       variant="outline"
                       type="button"
                       disabled={!!busy}
@@ -245,7 +245,7 @@ export function PrinterIssueDialog({
                       }
                     >
                       {busy === job.id ? 'Memproses…' : 'Coba lagi'}
-                    </V8Button>
+                    </Button>
                   )}
                   {!job.reviewed_at ? (
                     <button
@@ -273,13 +273,13 @@ export function PrinterIssueDialog({
                     >
                       Batal
                     </button>
-                    <V8Button
+                    <Button
                       type="button"
                       disabled={!!busy}
                       onClick={() => void act(job, 'retry', true)}
                     >
                       Sudah dicek, cetak ulang
-                    </V8Button>
+                    </Button>
                   </div>
                 </div>
               ) : null}

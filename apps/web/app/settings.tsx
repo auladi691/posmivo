@@ -40,23 +40,24 @@ import {
   Modal,
   Switch,
 } from './components';
-import { V8DataTable as Table } from '../components/v8/data-table';
+import { DataTable as Table } from '../components/design-system/data-table';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
+  THEME_MODE_ENABLED,
   brandTheme,
   accentPresets,
   applyBrandTheme,
   resolveShellBrandAccent,
 } from './brand-theme';
-import { useOptionalTheme } from '../lib/v8/theme';
-import { useOptionalI18n } from '../lib/v8/i18n';
+import { useOptionalTheme } from '../lib/design-system/theme';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   KpiSummaryCard,
   LocaleSwitcher,
   SegmentedTabs,
   ThemeSwitcher,
-  V8Button,
-} from '../components/v8';
+  Button,
+} from '../components/design-system';
 
 const accentSwatches = accentPresets;
 import {
@@ -1162,7 +1163,7 @@ export function Team() {
                             </button>
                           )}
                           {u.user_id !== me.user.sub && (
-                            <V8Button
+                            <Button
                               variant="destructive"
                               type="button"
                               onClick={() =>
@@ -1181,7 +1182,7 @@ export function Team() {
                               }
                             >
                               Hapus akses
-                            </V8Button>
+                            </Button>
                           )}
                         </ActionMenu>
                       )}
@@ -1271,7 +1272,7 @@ export function Team() {
                     </button>
                   )}
                 {u.user_id !== me.user.sub && me.user.role === 'owner' && (
-                  <V8Button
+                  <Button
                     variant="destructive"
                     type="submit"
                     onClick={() =>
@@ -1289,7 +1290,7 @@ export function Team() {
                     }
                   >
                     Hapus
-                  </V8Button>
+                  </Button>
                 )}
               </div>
             ),
@@ -3225,14 +3226,17 @@ export function Settings() {
                     pattern="https://.*"
                   />
                   <div className="mt-4 flex flex-col gap-3 border-t border-[var(--color-border-subtle)] pt-4">
-                    {APPEARANCE_CUSTOMIZATION_ENABLED && (
+                    {THEME_MODE_ENABLED && (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
-                            {tx('shell.settingsThemeTitle', 'Tema tampilan perangkat ini')}
+                            {tx('theme.label', 'Tampilan')}
                           </strong>
                           <small className="text-xs text-[var(--color-text-secondary)]">
-                            {tx('shell.settingsThemeHint', 'Ikuti sistem, mode terang, atau mode gelap nyaman mata.')}
+                            {tx(
+                              'shell.settingsThemeHint',
+                              'Ikuti perangkat atau pilih terang/gelap. Langsung diterapkan.',
+                            )}
                           </small>
                         </div>
                         <ThemeSwitcher />
@@ -3916,12 +3920,12 @@ export function Settings() {
                 </p>
               </div>
               {can('organization.manage') && (
-                <V8Button
+                <Button
                   type="submit"
                   onClick={() => setOutletModal(true)}
                 >
                   Tambah outlet
-                </V8Button>
+                </Button>
               )}
             </div>
             <Table

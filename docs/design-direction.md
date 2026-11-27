@@ -1,4 +1,6 @@
-# Arah desain antarmuka
+> **Status: Arsip Historis (Digantikan).** Dokumen ini merekam arah desain lama sebelum migrasi ke sistem **Velodrome**. Gunakan [DESIGN.md](../DESIGN.md) dan [BRAND_GUIDELINES.md](../BRAND_GUIDELINES.md) sebagai satu-satunya acuan aktif.
+
+# Arah desain antarmuka (Arsip Historis)
 
 Dokumen ini mencatat arah merek dan konteks desain proyek. Terakhir diperbarui 12 November 2026. Acuan implementasi komponen, token, ilustrasi, dan pola interaksi ada di [Posmivo Design System](design-system.md). Acuan resmi: Apple Human Interface Guidelines untuk UX, Astryx sebagai design system UI utama (token dan pola, komponen dibangun sendiri), Lucide untuk ikon, Recharts untuk grafik, Motion untuk transisi, dan Anti Slop sebagai standar kualitas. Identitas Posmivo tetap mengikuti logo, poster hijau gelap, dan tautan Maps dari pemilik.
 

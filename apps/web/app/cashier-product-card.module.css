@@ -93,11 +93,11 @@ div.grid:global(.productGrid) {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 84%);
+  background: var(--v8-glass-floating-fill);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: var(--vd-ink-3, #6b6e75);
-  box-shadow: 0 2px 8px -2px rgb(17 17 17 / 14%);
+  color: var(--vd-ink-3);
+  box-shadow: var(--shadow-control);
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -110,9 +110,9 @@ div.grid:global(.productGrid) {
   inset: -6px;
 }
 .favBtn[aria-pressed='true'] {
-  background: var(--vd-ink, #111111);
-  color: var(--lime-300, #c5d94a);
-  box-shadow: 0 4px 12px -4px rgb(17 17 17 / 42%);
+  background: var(--primary);
+  color: var(--lime-500);
+  box-shadow: var(--shadow-control);
 }
 .favBtn[aria-pressed='true'] svg {
   fill: currentColor;
@@ -121,17 +121,17 @@ div.grid:global(.productGrid) {
   transform: scale(0.88);
 }
 .favBtn:focus-visible {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .favBtn:hover {
-    background: #ffffff;
-    color: var(--vd-ink, #111111);
+    background: var(--vd-surface);
+    color: var(--vd-ink);
   }
   .favBtn[aria-pressed='true']:hover {
-    background: #242424;
-    color: var(--lime-300, #c5d94a);
+    background: var(--primary-deep);
+    color: var(--lime-300);
   }
 }
 .card[data-card-tone='tag-2'] {
@@ -204,7 +204,7 @@ div.grid:global(.productGrid) {
   padding: 0 8px;
   border-radius: 999px;
   background: var(--lime-300, #c5d94a);
-  color: var(--vd-ink, #111111);
+  color: var(--vd-accent-ink, #111111);
   font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -279,8 +279,8 @@ div.grid:global(.productGrid) {
   margin-top: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   box-shadow: none;
   transition:
     background-color var(--motion-fast) ease,
@@ -288,8 +288,8 @@ div.grid:global(.productGrid) {
     transform var(--motion-fast) var(--ease-out);
 }
 .card[data-in-cart='true'] .add {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
 }
 @media (hover: hover) and (pointer: fine) {
   .card:hover:not(:has(.cardTrigger:disabled)) {
@@ -334,6 +334,9 @@ div.grid:global(.productGrid) {
     height: 30px;
     min-width: 30px;
     min-height: 30px;
+  }
+  .favBtn::after {
+    inset: -7px;
   }
   .cardTopRow {
     padding-right: 32px;

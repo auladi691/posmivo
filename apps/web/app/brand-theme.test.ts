@@ -17,16 +17,20 @@ function luminance(hex: string) {
 }
 
 describe('brand color readability', () => {
-  it('ignores saved and incoming accents without overwriting the saved preference', () => {
+  it('ignores saved and incoming accents without overwriting the saved preference while honoring light and dark modes', () => {
     const root = document.documentElement;
     const previousStyle = root.getAttribute('style');
     const previousAccent = sessionStorage.getItem('pos:brand-accent');
     try {
       sessionStorage.setItem('pos:brand-accent', '#d64005');
       applyBrandTheme(undefined, 'dark');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#b2d444');
+      expect(root.style.getPropertyValue('--primary')).toBe('#f3f4f6');
+      expect(root.style.getPropertyValue('--primary-foreground')).toBe('#111111');
+      expect(root.style.getPropertyValue('--primary-soft')).toBe('#22252c');
+      applyBrandTheme('#294b38', 'light');
       expect(root.style.getPropertyValue('--brand-accent')).toBe('#9dbf3a');
-      applyBrandTheme('#294b38');
-      expect(root.style.getPropertyValue('--brand-accent')).toBe('#9dbf3a');
+      expect(root.style.getPropertyValue('--primary')).toBe('#111111');
       expect(root.style.getPropertyValue('--primary-soft')).toBe('#f5f5f7');
       expect(sessionStorage.getItem('pos:brand-accent')).toBe('#d64005');
     } finally {

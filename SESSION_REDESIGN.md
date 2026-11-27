@@ -1,4 +1,6 @@
-# Serah Terima Sesi & Pengembangan Posmivo
+> **Status: Arsip Sesi Historis (25 Nov 2026 — Passport × Zenith).** Standar aktif telah beralih ke **Velodrome** (Light, Dark, dan System). Ikuti [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md), [design-system/foundations.md](design-system/foundations.md), dan [quality/acceptance-criteria.md](quality/acceptance-criteria.md).
+
+# Serah Terima Sesi & Pengembangan Posmivo (Arsip)
 
 Diperbarui **25 November 2026**. Dokumen ini menyimpan status lengkap sesi lokal agar agen atau developer berikutnya dapat melanjutkan secara langsung tanpa kehilangan konteks.
 

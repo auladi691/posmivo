@@ -10,7 +10,7 @@ import {
   paymentLabels,
   paymentSourceLabel,
 } from './payment-options';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export type SplitBillMode = 'full' | 'item' | 'equal' | 'amount';
 
@@ -758,7 +758,7 @@ export function PaymentForm({
             <span>Dibayar sekarang</span>
             <strong>{rupiah(targetTotal)}</strong>
           </div>
-          <V8Button fullWidth type="submit" disabled={busy || invalid}>
+          <Button fullWidth type="submit" disabled={busy || invalid}>
             {busy
               ? 'Mencatat pembayaran…'
               : splitMode !== 'full' && targetTotal < remainingTotal
@@ -766,7 +766,7 @@ export function PaymentForm({
                 : paidTotal > 0
                   ? 'Lunasi sisa tagihan'
                   : 'Catat pembayaran'}
-          </V8Button>
+          </Button>
         </div>
       </fieldset>
     </form>

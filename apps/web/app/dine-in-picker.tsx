@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Users } from 'lucide-react';
 import { Modal } from './components';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 type ActiveTable = {
   id: string;
@@ -185,9 +185,9 @@ export function DineInPicker({
               </section>
             )}
             <div className="pickerActions">
-              <V8Button variant="outline" type="button" onClick={() => setOpen(null)}>
+              <Button variant="outline" type="button" onClick={() => setOpen(null)}>
                 Batal
-              </V8Button>
+              </Button>
             </div>
           </div>
         </Modal>
@@ -284,12 +284,12 @@ export function DineInPicker({
               ))}
             </div>
             <div className="pickerActions">
-              <V8Button variant="outline" type="button" onClick={() => setOpen(null)}>
+              <Button variant="outline" type="button" onClick={() => setOpen(null)}>
                 Batal
-              </V8Button>
-              <V8Button type="submit">
+              </Button>
+              <Button type="submit">
                 Simpan jumlah tamu
-              </V8Button>
+              </Button>
             </div>
           </form>
         </Modal>

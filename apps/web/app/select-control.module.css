@@ -66,10 +66,8 @@
   padding: 6px;
   border: 0;
   border-radius: 20px;
-  background: var(--vd-surface, #ffffff);
-  box-shadow:
-    0 24px 56px -20px rgb(17 17 17 / 32%),
-    0 0 0 1px rgb(17 17 17 / 6%);
+  background: var(--vd-elevated, #ffffff);
+  box-shadow: var(--shadow-float);
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 1000;
@@ -98,8 +96,8 @@
   transition: background-color 140ms ease;
 }
 .options button[aria-selected='true'] {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   font-weight: 600;
 }
 @media (hover: hover) and (pointer: fine) {

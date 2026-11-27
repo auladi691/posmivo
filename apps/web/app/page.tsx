@@ -27,7 +27,12 @@ import {
   type OfflineQueueSummary,
 } from './offline-queue';
 import { PinLogin } from './pin-login';
-import { brandTheme, applyBrandTheme, resolveShellBrandAccent } from './brand-theme';
+import {
+  APPEARANCE_CUSTOMIZATION_ENABLED,
+  brandTheme,
+  applyBrandTheme,
+  resolveShellBrandAccent,
+} from './brand-theme';
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
@@ -42,17 +47,17 @@ import {
   ShiftStatusPill,
   type ShiftModalMode,
 } from './shift-control';
-import { useOptionalTheme } from '../lib/v8/theme';
-import { useOptionalI18n } from '../lib/v8/i18n';
+import { useOptionalTheme } from '../lib/design-system/theme';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   FloatingLiquidDock,
   MobileMoreMenuSheet,
   TabletMorePopover,
   ThemeSwitcher,
-  V8Button,
+  Button,
   useDockScrollState,
   type AppMenuGroup,
-} from '../components/v8';
+} from '../components/design-system';
 import {
   Tooltip,
   TooltipContent,
@@ -114,7 +119,7 @@ import {
   PasswordField,
   Modal,
 } from './components';
-import { V8EmptyBlock as Empty } from '../components/v8/data-table';
+import { EmptyBlock as Empty } from '../components/design-system/data-table';
 
 const dataCache = new Map<string, { data: Row; updatedAt: number }>();
 const pendingRequests = new Map<string, Promise<Row>>();
@@ -445,7 +450,7 @@ export function Form({
       {children}
       <ErrorLine error={error} />
       <div className="formFooter">
-        <V8Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {busy
             ? refreshOnly
               ? 'Memuat ulang…'
@@ -453,7 +458,7 @@ export function Form({
             : refreshOnly
               ? 'Muat ulang tampilan'
               : label}
-        </V8Button>
+        </Button>
       </div>
     </form>
   );
@@ -1936,10 +1941,12 @@ export default function Home() {
         <main
         className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${isDesktopWide && sidebarCollapsed ? 'vdSidebarCollapsed' : ''}`}
         style={
-          brandTheme(
-            resolveShellBrandAccent(me.organization.settings?.accentColor),
-            resolvedTheme,
-          ) as React.CSSProperties
+          APPEARANCE_CUSTOMIZATION_ENABLED
+            ? (brandTheme(
+                resolveShellBrandAccent(me.organization.settings?.accentColor),
+                resolvedTheme,
+              ) as React.CSSProperties)
+            : undefined
         }
       >
         {isDesktopWide && (
@@ -1949,7 +1956,11 @@ export default function Home() {
           >
             <div className="vdSidebarBrand">
               <img
-                src="/images/posmivo-symbol-ink.svg"
+                src={
+                  resolvedTheme === 'dark'
+                    ? '/images/brand/posmivo-symbol-inverse.svg'
+                    : '/images/posmivo-symbol-ink.svg'
+                }
                 alt=""
                 width={32}
                 height={32}

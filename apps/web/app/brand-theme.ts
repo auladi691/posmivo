@@ -1,5 +1,6 @@
 type Rgb = [number, number, number];
 
+export const THEME_MODE_ENABLED = true;
 export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
@@ -82,7 +83,7 @@ export interface BrandThemeVars {
   '--brand-track': string;
 }
 
-const BRAND_BLUE_LIGHT_THEME: BrandThemeVars = {
+const VELODROME_LIGHT_THEME: BrandThemeVars = {
   '--brand-accent': '#9dbf3a',
   '--brand-vivid': '#c5d94a',
   '--primary': '#111111',
@@ -107,7 +108,30 @@ const BRAND_BLUE_LIGHT_THEME: BrandThemeVars = {
   '--brand-track': '#e6e7ea',
 };
 
-const BRAND_BLUE_DARK_THEME: BrandThemeVars = { ...BRAND_BLUE_LIGHT_THEME };
+const VELODROME_DARK_THEME: BrandThemeVars = {
+  '--brand-accent': '#b2d444',
+  '--brand-vivid': '#c5d94a',
+  '--primary': '#f3f4f6',
+  '--primary-deep': '#dce0e6',
+  '--primary-foreground': '#111111',
+  '--primary-soft': '#22252c',
+  '--primary-border': '#2d313b',
+  '--accent': '#22252c',
+  '--accent-foreground': '#f3f4f6',
+  '--surface-tint': '#1f2b14',
+  '--surface-tint-foreground': '#c9e66b',
+  '--color-accent-muted': '#22252c',
+  '--color-on-accent': '#111111',
+  '--tinted-label': '#a78bfa',
+  '--ring': '#a78bfa',
+  '--sidebar-primary': '#f3f4f6',
+  '--sidebar-primary-foreground': '#111111',
+  '--sidebar-accent': '#22252c',
+  '--sidebar-accent-foreground': '#f3f4f6',
+  '--brand-line': '#2d313b',
+  '--brand-wash': '#22252c',
+  '--brand-track': '#2d313b',
+};
 
 const INK_LIGHT_THEME: BrandThemeVars = {
   '--brand-accent': '#0b0c0d',
@@ -170,7 +194,7 @@ export function brandTheme(
     ? accent!.toLowerCase()
     : DEFAULT_ACCENT;
   if (color === DEFAULT_ACCENT) {
-    return { ...BRAND_BLUE_LIGHT_THEME };
+    return { ...VELODROME_LIGHT_THEME };
   }
   const rgb = channels(color);
   // Monochrome (ink) accents skip the tinted washes entirely: parity with CSS tokens.
@@ -248,7 +272,7 @@ export function brandThemeForMode(
     ? accent!.toLowerCase()
     : DEFAULT_ACCENT;
   if (color === DEFAULT_ACCENT) {
-    return { ...BRAND_BLUE_DARK_THEME };
+    return { ...VELODROME_DARK_THEME };
   }
   const rgb = channels(color);
   const darkBase: Rgb = [11, 12, 13];
@@ -383,10 +407,11 @@ export function applyBrandTheme(
     ? normalizeBrandAccent(accent) ?? getCachedBrandAccent()
     : DEFAULT_ACCENT;
   const root = document.documentElement;
-  const resolvedMode = APPEARANCE_CUSTOMIZATION_ENABLED
-    ? mode ??
-      (root.dataset.theme === 'dark' || root.classList.contains('dark') ? 'dark' : 'light')
-    : 'light';
+  const resolvedMode =
+    mode ??
+    (root.dataset.theme === 'dark' || root.classList.contains('dark')
+      ? 'dark'
+      : 'light');
   const theme = brandThemeForMode(resolvedAccent, resolvedMode);
   for (const [key, value] of Object.entries(theme) as Array<[string, string]>) {
     root.style.setProperty(key, value);

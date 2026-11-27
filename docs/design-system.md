@@ -1,4 +1,6 @@
-# Posmivo Design System
+> **Status: Arsip Historis (Digantikan).** Dokumen ini merekam fondasi lama sebelum migrasi ke sistem **Velodrome** (Light, Dark, dan System). Gunakan [DESIGN.md](../DESIGN.md), [design-system/foundations.md](../design-system/foundations.md), [design-system/design-tokens.md](../design-system/design-tokens.md), dan [design-system/components.md](../design-system/components.md) sebagai satu-satunya acuan aktif.
+
+# Posmivo Design System (Arsip Historis 12 Nov 2026)
 
 Status: fondasi resmi 12 November 2026. Menggantikan acuan sebelumnya; penyesuaian halaman lama di bawah tetap berlaku sampai tahap modernisasi halaman tersebut selesai.
 

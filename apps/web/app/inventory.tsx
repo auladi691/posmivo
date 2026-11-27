@@ -2,10 +2,10 @@
 import { DataTransfer } from './data-transfer';
 import {
   SegmentedTabs,
-  V8Button,
-  V8Pagination,
-} from '../components/v8';
-import { useOptionalI18n } from '../lib/v8/i18n';
+  Button,
+  Pagination,
+} from '../components/design-system';
+import { useOptionalI18n } from '../lib/design-system/i18n';
 import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -39,7 +39,7 @@ import {
   Field,
   Modal,
 } from './components';
-import { V8EmptyBlock as Empty } from '../components/v8/data-table';
+import { EmptyBlock as Empty } from '../components/design-system/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
 
 const areas = preparationAreas.filter((a) => a.value !== 'unassigned');
@@ -328,19 +328,20 @@ export function Inventory() {
               }
             />
             {manage && (
-              <V8Button
+              <Button
                 type="button"
+                size="sm"
                 onClick={() => open('receiving')}
               >
                 Stok masuk
-              </V8Button>
+              </Button>
             )}
           </div>
         )}
       </div>
       <ErrorLine error={error} />
       {!data && !error && <p role="status">Memuat persediaan…</p>}
-      {error && <V8Button variant="outline" type="submit" onClick={() => void reload()}>Coba lagi</V8Button>}
+      {error && <Button variant="outline" type="submit" onClick={() => void reload()}>Coba lagi</Button>}
       {view === 'stock' && data && (
         <>
           {isPhone ? (
@@ -741,7 +742,7 @@ export function Inventory() {
             </InventoryTable>
           )}
           {stockTotalPages > 1 && (
-            <V8Pagination
+            <Pagination
               className="vdTablePagination"
               page={currentStockPage}
               totalPages={stockTotalPages}
@@ -826,17 +827,17 @@ export function Inventory() {
           </details>
           {manage && (
             <div className="inventoryDialogActions">
-              <V8Button
+              <Button
                 type="submit"
                 disabled={!ingredient.active}
                 onClick={() => open('receiving', ingredient)}
               >
                 Stok masuk
-              </V8Button>
-              <V8Button variant="outline" type="submit" onClick={() => open('ingredient', ingredient)}>
+              </Button>
+              <Button variant="outline" type="submit" onClick={() => open('ingredient', ingredient)}>
                 Ubah bahan
-              </V8Button>
-              <V8Button
+              </Button>
+              <Button
                 variant="outline"
                 type="submit"
                 disabled={!ingredient.active}
@@ -846,7 +847,7 @@ export function Inventory() {
                 }}
               >
                 Koreksi stok
-              </V8Button>
+              </Button>
             </div>
           )}
         </Modal>
@@ -1556,8 +1557,8 @@ function InventoryHistory({
               : 'Coba rentang tanggal lain atau reset filter yang aktif.'}
           </Empty>
           <div className="inventoryEmptyActions">
-            <V8Button variant="outline" type="submit" onClick={reset}>Reset filter</V8Button>
-            <V8Button
+            <Button variant="outline" type="submit" onClick={reset}>Reset filter</Button>
+            <Button
               variant="outline"
               type="submit"
               onClick={() => {
@@ -1567,7 +1568,7 @@ function InventoryHistory({
               }}
             >
               Lihat semua tanggal
-            </V8Button>
+            </Button>
           </div>
         </>
       ) : isPhone ? (

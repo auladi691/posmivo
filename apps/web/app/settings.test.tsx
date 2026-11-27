@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Settings } from './settings';
 import { FeedbackProvider } from './feedback';
+import { ThemeProvider } from '@/lib/design-system/theme';
 
 const deviceRows = vi.hoisted(() => ({
   rows: [] as Record<string, any>[],
@@ -77,9 +78,11 @@ beforeEach(async () => {
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <FeedbackProvider>
-        <Settings />
-      </FeedbackProvider>,
+      <ThemeProvider initialMode="system">
+        <FeedbackProvider>
+          <Settings />
+        </FeedbackProvider>
+      </ThemeProvider>,
     ),
   );
 });
@@ -209,9 +212,11 @@ it('removes an unbound device only after Owner confirms synchronization', async 
   ];
   await act(async () =>
     root.render(
-      <FeedbackProvider>
-        <Settings />
-      </FeedbackProvider>,
+      <ThemeProvider initialMode="system">
+        <FeedbackProvider>
+          <Settings />
+        </FeedbackProvider>
+      </ThemeProvider>,
     ),
   );
   await act(async () =>
@@ -317,9 +322,11 @@ it('shows deleted devices and restores their registration only after Owner confi
   ];
   await act(async () =>
     root.render(
-      <FeedbackProvider>
-        <Settings />
-      </FeedbackProvider>,
+      <ThemeProvider initialMode="system">
+        <FeedbackProvider>
+          <Settings />
+        </FeedbackProvider>
+      </ThemeProvider>,
     ),
   );
   await act(async () =>
@@ -349,9 +356,30 @@ it('shows deleted devices and restores their registration only after Owner confi
       .find((b) => b.textContent === 'Aktifkan kembali')!
       .click(),
   );
-  expect(calls.api).toHaveBeenCalledWith(
-    '/devices/device-restore/restore',
-    'POST',
-    { confirmed: true },
-  );
+    expect(calls.api).toHaveBeenCalledWith(
+      '/devices/device-restore/restore',
+      'POST',
+      { confirmed: true },
+    );
+  });
+
+it('switches appearance mode immediately without requiring the settings Save button', async () => {
+  localStorage.clear();
+  const group = container.querySelector('[role="radiogroup"][aria-label="Tampilan"]');
+  expect(group).not.toBeNull();
+  const darkBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Gelap"]')!;
+  const lightBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Terang"]')!;
+  const systemBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Sistem"]')!;
+  expect(darkBtn).not.toBeNull();
+  expect(lightBtn).not.toBeNull();
+  expect(systemBtn).not.toBeNull();
+
+  await act(async () => darkBtn.click());
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  expect(localStorage.getItem('pos:theme')).toBe('dark');
+  expect(calls.api).not.toHaveBeenCalledWith('/settings', 'PUT', expect.anything());
+
+  await act(async () => systemBtn.click());
+  expect(document.documentElement.dataset.themeMode).toBe('system');
+  expect(localStorage.getItem('pos:theme')).toBe('system');
 });

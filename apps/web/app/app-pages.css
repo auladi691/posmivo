@@ -855,7 +855,7 @@ button.primary:disabled {
 
 .activitySubNavBtn.active {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-foreground);
   font-weight: 700;
   box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--brand-accent) 35%, transparent);
 }
@@ -1848,7 +1848,7 @@ thead th.tableColCenter .thPill {
     max-width: none;
     min-height: 100dvh;
     padding: 28px 20px;
-    background: var(--gradient-blue-ambient), var(--gradient-ambient-main);
+    background: var(--color-background-page);
   }
 
   .receiptPage .receipt {

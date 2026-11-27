@@ -6,7 +6,7 @@ import { api, date, number, rupiah, type Row } from './lib';
 import { Modal } from './components';
 import { paymentSourceLabel } from './payment-options';
 import styles from './dashboard.module.css';
-import { V8Button } from '@/components/v8/button';
+import { Button } from '@/components/design-system/button';
 
 export function DashboardActivity({
   rows,
@@ -160,9 +160,9 @@ export function DashboardActivity({
             akan tampil di sini.
           </p>
           {onCreateOrder && (
-            <V8Button type="submit" onClick={onCreateOrder}>
+            <Button type="submit" onClick={onCreateOrder}>
               Buka kasir
-            </V8Button>
+            </Button>
           )}
         </div>
       )}

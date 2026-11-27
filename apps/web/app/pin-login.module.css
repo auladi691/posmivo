@@ -228,14 +228,13 @@
   width: min(100%, 444px);
   padding: clamp(24px, 3vw, 34px);
   border-radius: 34px;
-  background: rgb(255 255 255 / 96%);
+  background: var(--v8-glass-floating-fill, rgb(255 255 255 / 96%));
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgb(255 255 255 / 72%);
+  border: 1px solid var(--color-border-subtle, rgb(255 255 255 / 72%));
   box-shadow:
     0 32px 72px -24px rgb(6 14 5 / 58%),
-    0 10px 28px -14px rgb(6 14 5 / 32%),
-    inset 0 1px 0 #ffffff;
+    0 10px 28px -14px rgb(6 14 5 / 32%);
 }
 
 /* Integrated PIN | Email segmented pill switcher */
@@ -246,7 +245,7 @@
   padding: 4px;
   margin-bottom: 22px;
   border-radius: 999px;
-  background: #eceef2;
+  background: var(--color-background-well, #eceef2);
 }
 
 .modeTab,
@@ -275,10 +274,10 @@
 }
 
 .modeTabActive {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   font-weight: 600;
-  box-shadow: 0 4px 12px -4px rgb(17 17 17 / 38%);
+  box-shadow: var(--shadow-control);
 }
 
 .modeTab:focus-visible,
@@ -373,15 +372,15 @@
   margin-top: 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   font-size: 0.875rem;
   font-weight: 600;
   transition: background-color 140ms ease, transform 100ms ease;
 }
 
 .retryAction:hover:not(:disabled) {
-  background: #2a2a2a;
+  background: var(--primary-deep, #2a2a2a);
 }
 
 .retryAction:active:not(:disabled) {
@@ -410,16 +409,16 @@
   margin: 6px 0 22px;
   padding: 12px 22px;
   border-radius: 999px;
-  background: #f3f4f7;
-  box-shadow: inset 0 1px 2px rgb(17 17 17 / 5%);
+  background: var(--vd-subtle, #f3f4f7);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
 }
 
 .digits span {
   width: 13px;
   height: 13px;
-  border: 1.75px solid #cfd2d8;
+  border: 1.75px solid var(--color-border-strong, #cfd2d8);
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--vd-surface, #ffffff);
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
@@ -428,8 +427,8 @@
 }
 
 .digits .filled {
-  border-color: var(--vd-ink, #111111);
-  background: var(--vd-ink, #111111);
+  border-color: var(--primary, #111111);
+  background: var(--primary, #111111);
   box-shadow: 0 0 0 3.5px rgb(197 217 74 / 58%);
   transform: scale(1.14);
 }
@@ -443,7 +442,7 @@
   margin-inline: auto;
   padding: 16px 20px;
   border-radius: 28px;
-  background: #f5f6f8;
+  background: var(--vd-subtle, #f5f6f8);
 }
 
 .keypad button {
@@ -453,10 +452,8 @@
   border: 0;
   border-radius: 50%;
   overflow: hidden;
-  background: #ffffff;
-  box-shadow:
-    0 2px 8px -2px rgb(17 17 17 / 8%),
-    0 0 0 0.5px rgb(17 17 17 / 6%);
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-control);
   width: var(--key-size);
   height: var(--key-size);
   min-width: var(--key-size);
@@ -483,23 +480,21 @@
 
 @media (hover: hover) and (pointer: fine) {
   .keypad button:hover:not(:disabled) {
-    background: #fafbfc;
-    box-shadow:
-      0 6px 14px -6px rgb(17 17 17 / 14%),
-      0 0 0 0.5px rgb(17 17 17 / 10%);
+    background: var(--color-background-hover, #fafbfc);
+    box-shadow: var(--shadow-card);
   }
 }
 
 .keypad button:focus-visible {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring, #7a5cd6);
   outline-offset: 2px;
 }
 
 .keypad button:active:not(:disabled),
 .keypad button[data-pressed='true']:not(:disabled) {
   transform: scale(0.92);
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   box-shadow: none;
 }
 
@@ -513,7 +508,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .keypad .utility:hover:not(:disabled) {
-    background: rgb(17 17 17 / 6%);
+    background: var(--vd-track);
     color: var(--vd-ink, #111111);
     box-shadow: none;
   }
@@ -521,8 +516,8 @@
 
 .keypad .utility:active:not(:disabled),
 .keypad .utility[data-pressed='true']:not(:disabled) {
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   box-shadow: none;
 }
 
@@ -608,11 +603,11 @@
   display: flex;
   align-items: center;
   border-radius: 14px;
-  background: #f3f4f7;
+  background: var(--vd-subtle, #f3f4f7);
 }
 
 .card :global(.passwordInput:focus-within) {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring, #7a5cd6);
   outline-offset: 2px;
 }
 
@@ -649,7 +644,7 @@
 }
 
 .card :global(.passwordToggle:focus-visible) {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring, #7a5cd6);
   outline-offset: 1px;
 }
 
@@ -659,7 +654,7 @@
   padding: 0 15px;
   border: 0;
   border-radius: 14px;
-  background: #f3f4f7;
+  background: var(--vd-subtle, #f3f4f7);
   color: var(--vd-ink, #111111);
   box-shadow: none;
   font-size: 0.9375rem;
@@ -670,7 +665,7 @@
 }
 
 .card :global(input:focus-visible) {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring, #7a5cd6);
   outline-offset: 2px;
 }
 
@@ -685,13 +680,13 @@
   min-height: 48px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-ink, #111111);
-  color: #ffffff;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
   font-weight: 600;
 }
 
 .card :global(.formFooter button:hover:not(:disabled)) {
-  background: #2a2a2a;
+  background: var(--primary-deep, #2a2a2a);
 }
 
 .card :global(.formFooter button:disabled) {

@@ -1,0 +1,23 @@
+# Navigasi & Application Shell — Posmivo
+
+Seluruh navigasi aplikasi dikelola terpusat oleh shell di [apps/web/app/page.tsx](../apps/web/app/page.tsx), [apps/web/components/design-system/floating-dock.tsx](../apps/web/components/design-system/floating-dock.tsx), [apps/web/components/design-system/app-menus.tsx](../apps/web/components/design-system/app-menus.tsx), dan [apps/web/app/velodrome.css](../apps/web/app/velodrome.css). Halaman individual tidak membuat navigasi terpisah.
+
+## 1. Pola Navigasi per Kelas Layar
+
+| Kelas Layar | Rentang Lebar | Navigasi Utama | Menu Sekunder & Outlet |
+| :--- | :--- | :--- | :--- |
+| **Desktop** | `>= 1200px` | Sidebar mengambang `.vdSidebar` (`264px`, dapat diciutkan `80px`) dengan grup Utama, Operasional, Laporan & Sistem | Pemilih outlet di bagian atas sidebar; akun di footer sidebar |
+| **Tablet** | `768px–1199px` | Floating liquid glass dock (`FloatingLiquidDock`) di bagian bawah dengan 4 tujuan utama + tombol Semua menu | `TabletMorePopover` melayang tepat di atas tombol pemicu, menampilkan outlet, grup menu ikon tanpa kotak, `ThemeSwitcher`, dan tombol keluar |
+| **Ponsel** | `< 768px` | Floating liquid glass dock ringkas di bawah (perilaku scroll normal tanpa animasi mengecil yang patah-patah) | `MobileMoreMenuSheet` (bottom sheet native `<dialog>`) berisi outlet aktif, grid ikon menu tanpa kotak & tanpa indikator ceklis, `ThemeSwitcher`, dan keluar |
+
+## 2. Status Aktif & Konsistensi
+
+- Item aktif pada desktop sidebar menggunakan lingkaran ikon berwarna `--primary` dengan ikon `--primary-foreground`.
+- Item aktif pada mobile/tablet dock menggunakan pil solid `--mobile-nav-active-bg` (`--primary`) dengan ikon dan label `--mobile-nav-active-fg` (`--primary-foreground`) agar kontras tinggi di Light dan Dark.
+- Item aktif di dalam `MobileMoreMenuSheet` dan `TabletMorePopover` memakai lingkaran ikon solid primer tanpa indikator ceklis tambahan.
+
+## 3. Navigasi Sekunder & Overlay
+
+- **Tab halaman**: `SegmentedTabs` berbentuk kapsul pill dengan indikator aktif jelas dan navigasi panah keyboard.
+- **Popover topbar**: Koneksi/printer membuka dialog terpusat pada `>= 768px` dan panel adaptif di ponsel; Notifikasi membuka popover mengambang dari ikon lonceng dengan tab Semua/Belum dibaca/Perangkat.
+- **Filter peran**: Seluruh tujuan navigasi disaring berdasarkan izin peran (`can()`), feature flag (`has()`), dan status offline.

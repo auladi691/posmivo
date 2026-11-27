@@ -1,37 +1,59 @@
-# Posmivo — Aturan Pengerjaan
+# Posmivo: Aturan Pengerjaan dan Gerbang Kualitas
 
-Posmivo (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale yang dibangun di atas fondasi monorepo Web (Next.js), API (Fastify), PostgreSQL (Drizzle), dan Android APK Shell (`com.posmivo.pos`).
+Posmivo (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale (POS) untuk bisnis F&B, kafe, restoran, dan ritel di atas monorepo Web (`apps/web`, Next.js), API (`apps/api`, Fastify), PostgreSQL (`packages/database`, Drizzle), kontrak bersama (`packages/contracts`), dan Android APK Shell (`apps/pos`, `com.posmivo.pos`).
 
-## Standar Design System (Velodrome)
+Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini dan aktifkan skill [design-system-guardian](.agents/skills/design-system-guardian/SKILL.md) sebelum mengubah UI.
 
-- **Acuan desain tunggal**: Seluruh UI Posmivo mengikuti sistem **Velodrome** (keputusan redesign total 2026-11-26, menggantikan Passport/TDS × Zenith). Gaya: soft-minimal SaaS — kanvas abu terang, kartu putih radius besar tanpa border, hero foto fluted-glass hijau, aksen lime + lavender, kontrol pill. Aturan lengkap di [DESIGN.md](DESIGN.md).
-- **Referensi terkunci**: Gambar acuan, urutan kartu Ringkasan, dan status migrasi ada di [checkpoint Velodrome](docs/references/velodrome/README.md). Identitas aktif adalah **Titik Transaksi** (opsi 1), siluet P dengan potongan diagonal. Gunakan [paket aset Posmivo](apps/web/public/images/brand/README.md).
-- Baca [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [design-system/](design-system/) sebelum mengubah UI. Jangan kembalikan warna biru TDS, radius 4–12px, atau Plus Jakarta Sans/Inter.
-- Token di `apps/web/app/v8-tokens.css` (nama `--tds-*` lama tetap ada sebagai alias yang sudah di-remap ke palet Velodrome) dan skin global di `apps/web/app/velodrome.css`. Komponen reusable dari `@/components/v8`; showcase di `/dev/design-system`.
-- **Warna**: aksi primer `--primary` hitam `#111111` (teks putih); CTA positif/progress `--brand-accent` lime (`#9DBF3A`, teks **hitam**, jangan putih); data sekunder/link/focus ring lavender `--violet` (`#7A5CD6`). Label abu minimal `#6B6E75` di atas putih (WCAG AA).
-- **Tipografi**: satu keluarga **Geist** (`next/font/google`), angka besar weight 500 dengan `tabular-nums`.
-- **Navigasi**: desktop (`>= 1200px`) memakai sidebar putih `.vdSidebar` (ikon bulat, aktif = lingkaran hitam) di semua halaman; hero foto full-bleed hanya di Beranda, halaman lain pakai topbar polos `.vdTopbar`; tablet & phone memakai navbar **floating liquid glass** (Apple style).
-- **Aset**: hero `apps/web/public/images/velodrome/hero-pos.webp` (orisinal, boleh diganti). Ikon layanan `ZenithServiceIcon` dan `StateIllustration` masih dipakai sampai diganti set Velodrome. Foto produk milik pengguna tidak diubah.
-- **Copywriting**: ikuti [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md) (diturunkan dari gaya Gojek): sapaan "kamu", sentence case, baku-santai tanpa slang/emoji, error selalu memberi langkah berikutnya, konfirmasi destruktif "[Aksi] [objek]?" + "Ya, [aksi]" / "Tidak jadi".
-- **Penamaan brand**: Selalu gunakan **Posmivo** (jangan pernah gunakan nama brand lama/legacy).
+## Sumber Kebenaran Tunggal
 
-## Skill Dinonaktifkan di Workspace Ini
+| Otoritas | Lokasi | Peran |
+| :--- | :--- | :--- |
+| Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Light, Dark, System), tipografi, warna, anti-pattern |
+| Identitas brand & logo | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) | Logo Titik Transaksi, wordmark, splash, batas penamaan brand |
+| Fondasi & token executable | [apps/web/app/tokens.css](apps/web/app/tokens.css) | Nilai token primer, semantik Light/Dark, radius, spacing, elevasi, motion, chart |
+| Skin & layout global | [apps/web/app/velodrome.css](apps/web/app/velodrome.css), [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css) | Shell responsif, sidebar, floating liquid glass dock, kontrol global |
+| Komponen UI kanonik | [apps/web/components/design-system/index.ts](apps/web/components/design-system/index.ts) | Implementasi komponen bersama (pratinjau interaktif di `/dev/design-system`) |
+| Kontrak design system | [design-system/](design-system/foundations.md) | Foundations, token, komponen, layout, navigasi, responsif, interaksi, tema, a11y, copy |
+| Aturan bisnis terproteksi | [docs/business-rules.md](docs/business-rules.md) | Alur transaksi, stok, pembayaran, printer, offline, dan aset yang dilindungi |
+| Arsitektur & pengembangan | [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/development.md) | Batas tenant/outlet, alur API, perintah build/test lokal |
+| Standar verifikasi & QA | [quality/acceptance-criteria.md](quality/acceptance-criteria.md) | Matriks perangkat, matriks tema, prosedur BrowserOS Neo, gerbang kualitas A sampai H |
+| Panduan copy Indonesia | [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md) | Sapaan "kamu", sentence case, baku-santai, konfirmasi destruktif, format angka/waktu |
+| Aturan Next.js lokal | [apps/web/AGENTS.md](apps/web/AGENTS.md) | Wajib dibaca sebelum mengubah kode frontend Next.js |
 
-- `myim3-figma-translate` (global) tidak dipakai di project ini; jangan memuat atau menjalankannya di Posmivo. Skill global lain tetap berlaku.
+Dokumen historis di `docs/` (termasuk arsip Passport/TDS, Astryx, atau laporan tanggal lama) tidak boleh menggantikan standar aktif di atas. Panduan eksternal (Anti-Slop, Apple HIG, shadcn/ui) berlaku sebagai filter kualitas pendukung dan tidak boleh menimpa `DESIGN.md` atau aturan bisnis proyek.
 
-## Proteksi Sistem dan UI
+## Proteksi Sistem dan Aset
 
-- Pertahankan seluruh fitur, route, izin, kalkulasi, API/database, auth, pembayaran, printer, offline behavior, dan state transaksi. Tampilan, layout, dan copy boleh dirombak bebas, tapi setiap aksi harus tetap bisa dijangkau (menu, sheet, atau detail).
-- Prioritaskan tablet dan smartphone sekaligus pastikan desktop tetap rapi: uji matriks `320px`, `360/390px`, `768×1024` / `834×1194`, `1024×768` / `1194×834`, dan `1440×900`, termasuk zoom `200%`, fokus keyboard, target sentuh nyaman (`>= 44px`), safe area, dan nol overflow horizontal.
+Pertahankan seluruh perilaku berikut tanpa perubahan diam-diam:
 
-## Browser dan Audit
+- Logika bisnis, kontrak API, skema dan data PostgreSQL, autentikasi email/PIN, izin peran, routing, state transaksi, kalkulasi keranjang/pajak/diskon/laba, ledger persediaan immutable, alur shift dan kas, antrean offline idempoten, bridge Android, dan cetak tiga tujuan (pelanggan, bar, dapur).
+- Foto produk kasir (`apps/web/public/images/products/`, `apps/web/public/images/menu-book/`, `product-image.tsx`), crop, aspect ratio, dan URL sumbernya dibekukan.
+- Aset brand yang disetujui ([design-system/ASSETS.md](design-system/ASSETS.md)) tidak diganti atau diinversi secara otomatis.
+- Cetak struk (`@media print` dan kertas struk di `/receipt/[id]`) tetap menggunakan tampilan cetak tinta gelap di atas kertas putih, terlepas dari tema tampilan aplikasi.
+- Selalu gunakan nama brand **Posmivo** (wordmark lowercase `posmivo`). Jangan gunakan nama brand lama.
 
-- Gunakan BrowserOS neo (`browseros-neo`) untuk mengakses akun yang sudah login, memakai tab milik sesi sendiri dan menjaga tab/draft pengguna tetap utuh.
-- Jangan membuat transaksi, mengubah pengaturan produksi, menutup shift, atau mencetak fisik hanya untuk keperluan audit. Jangan mengambil atau mencetak credential/data operasional ke laporan.
+## Kepatuhan Design System & Tema
 
-## Batas Pekerjaan & Git
+- Gunakan hanya sistem **Velodrome** ([DESIGN.md](DESIGN.md)). Jangan kembalikan palet biru Passport/TDS (`#007CFF`/`#0064D2`), hijau hutan lama (`#294B38`), font Plus Jakarta Sans/Inter, atau override warna hardcoded per halaman.
+- Semua halaman, komponen, overlay, dan grafik wajib mendukung tiga mode tampilan: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`, default)** melalui satu penyedia tema terpusat (`apps/web/lib/design-system/theme.tsx`) dan token semantik di `apps/web/app/tokens.css`.
+- Pengaturan tampilan berada di Pengaturan (`Tampilan: Terang | Gelap | Sistem` / `Appearance: Light | Dark | System`), diterapkan seketika tanpa tombol Simpan dan tanpa menghilangkan state aplikasi.
+- Perbaiki inkonsistensi pada token bersama atau komponen kanonik di `apps/web/components/design-system/`, bukan dengan menambal CSS lokal per halaman.
+- Terapkan filter kualitas Anti-Slop (During Mode saat mengembangkan, After Mode saat mengaudit) dan prinsip ergonomi Apple HIG tanpa meniru gaya native iOS secara membabi buta.
+- Target aksesibilitas: WCAG 2.2 Level AA (kontras teks minimal `4.5:1`, teks besar dan batas kontrol minimal `3:1`, target sentuh `>= 44px`, focus ring terlihat di Light dan Dark, reflow zoom `200%`, `prefers-reduced-motion`).
 
-- Pertahankan skema/alur inti backend, kalkulasi, workflow, bridge Android, dan sistem printer kecuali perubahan disetujui.
-- Perubahan bersifat lokal terlebih dahulu. Tanpa izin eksplisit, jangan `git add`/`commit`/`push`, membuat PR, merge, deploy, atau mengubah remote.
-- Setelah perubahan yang disetujui: jalankan typecheck, lint, test, dan build yang relevan, lalu laporkan hasil secara jujur termasuk bila ada tes yang gagal atau skipped.
-- Baca juga instruksi Next.js di `apps/web/AGENTS.md` sebelum mengubah kode frontend.
+## Verifikasi Wajib di BrowserOS Neo
+
+Kompilasi atau build sukses bukan bukti kesiapan UI. Setiap perubahan UI wajib diverifikasi di **BrowserOS Neo** (`browseros-neo`):
+
+1. Buka aplikasi lokal di tab milik sesi agen sendiri tanpa mengganggu tab atau draft pengguna.
+2. Periksa hasil render nyata lintas matriks perangkat ([quality/device-matrix.md](quality/device-matrix.md)), orientasi portrait dan landscape, serta matriks tema ([quality/theme-verification.md](quality/theme-verification.md): Light, Dark, System mengikuti Light, System mengikuti Dark, perpindahan langsung, dan persistensi muat ulang).
+3. Uji interaksi nyata (navigasi, filter, dialog, sheet, form, fokus keyboard, dan perubahan orientasi tanpa kehilangan state).
+4. Jangan pernah membuat transaksi asli, mengubah pengaturan produksi, menutup shift produksi, atau memicu printer fisik hanya untuk verifikasi visual.
+5. Jika ditemukan cacat visual atau konsistensi, perbaiki akar masalahnya dan verifikasi ulang di BrowserOS Neo sampai semua kriteria penerimaan terpenuhi.
+
+## Batas Pekerjaan, Git, dan Skill
+
+- Perubahan bersifat lokal terlebih dahulu. Tanpa izin eksplisit pengguna, jangan menjalankan `git add`, `git commit`, `git push`, membuat PR, merge, deploy, atau mengubah remote.
+- Setelah perubahan kode: jalankan `typecheck`, `lint`, `test`, validasi design system, dan `build` (gunakan `NEXT_DIST_DIR=.next-verify-build` bila `.next` terkunci izin lokal, lalu bersihkan artefak sementara). Laporkan hasil secara jujur memakai status resmi (`PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`).
+- Skill global `myim3-figma-translate` dinonaktifkan di workspace ini; jangan memuat atau menjalankannya di Posmivo.
+- Prosedur lengkap gerbang kualitas A sampai H dan Definition of Done: [quality/acceptance-criteria.md](quality/acceptance-criteria.md).

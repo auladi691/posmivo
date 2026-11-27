@@ -1,0 +1,26 @@
+# Sistem Layout — Posmivo
+
+Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman Posmivo di seluruh rute.
+
+## 1. Struktur Shell Utama
+
+- **Desktop (`>= 1200px`)**: CSS Grid dua kolom (`var(--vd-sidebar-w) minmax(0, 1fr)`), sidebar mengambang `264px` (atau `80px` saat diciutkan) di kiri, area kerja kanan bergulir vertikal normal.
+- **Tablet (`768px–1199px`) & Ponsel (`< 768px`)**: Satu kolom penuh lebar dengan dock navigasi mengambang di bawah. Area bawah halaman menyediakan `padding-bottom` dinamis yang menyertakan `env(safe-area-inset-bottom)` sehingga item terakhir atau CTA tidak pernah tertutup dock.
+
+## 2. Header Halaman
+
+- **Beranda (`dashboard`)**: Hero foto fluted-glass full-bleed (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke `var(--vd-canvas)` di Light maupun Dark. Kartu ringkasan pertama naik sedikit di atas gradien transisi dasar hero.
+- **Halaman operasional lain** (Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, Jejak aktivitas): Topbar polos `.vdTopbar` dengan judul halaman jelas dan paling banyak dua grup kontrol kanan yang relevan (status koneksi/notifikasi/shift atau aksi primer halaman).
+
+## 3. Grid Kartu & Tabel
+
+- **Kartu KPI & ringkasan**: Menggunakan CSS Grid cair (`repeat(auto-fit, ...)` atau 2/3 kolom terstruktur) dengan jarak konsisten `12px`–`16px` (`--space-3` / `--space-4`) antar kartu sehingga kartu terpisah rapi dan tidak menempel.
+- **Katalog produk Kasir**: `grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr))` agar kartu tetap proporsional dari ponsel hingga monitor lebar.
+- **Split View Kasir (`>= 960px`)**: Panel katalog/tagihan di kiri bergulir independen, panel keranjang di kanan tetap terlihat bersama ringkasan subtotal dan tombol bayar.
+- **Tabel operasional**: Pada layar lebar tampil sebagai tabel dalam `.tableWrap` dengan header kapsul sticky dan padding sel lapang; pada layar sempit (`< 900px`) otomatis berubah menjadi grid kartu dua kolom tanpa overflow horizontal.
+
+## 4. Safe Area & Viewport
+
+- Viewport meta menggunakan `viewportFit: 'cover'` dan `interactiveWidget: 'resizes-content'`.
+- Jangan gunakan `100vh` keras pada konten bergulir; gunakan `100dvh` atau tinggi konten otomatis (`auto`).
+- Seluruh halaman wajib mempertahankan `document.documentElement.scrollWidth <= document.documentElement.clientWidth` (`0px` overflow horizontal) pada semua lebar uji.
