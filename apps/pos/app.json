@@ -2,14 +2,14 @@
   "expo": {
     "name": "Posmivo POS",
     "slug": "coffee-shop-pos",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "icon": "../web/public/images/brand/posmivo-app-icon-dark-512.png",
     "orientation": "default",
     "scheme": "coffeeshoppos",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.coffeeshop.pos",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "../web/public/images/brand/posmivo-app-icon-foreground-432.png",
         "backgroundColor": "#111111"

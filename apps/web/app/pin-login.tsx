@@ -89,6 +89,8 @@ export function PinLogin({
   }
   const pinMode = !!terminal?.has_pins && !password && initialized !== false;
   const authAccent = resolveShellBrandAccent(brand?.accentColor);
+  const hasCustomLogo =
+    Boolean(brand?.logoUrl) && brand?.logoUrl !== posmivoBrand.logoUrl;
   return (
     <main
       className={styles.scene}
@@ -98,36 +100,69 @@ export function PinLogin({
         <div className={styles.caption}>
           <div className={styles.photoFrame}>
             <img
-              src={posmivoBrand.loginImage}
+              src="/images/velodrome/hero-pos.webp"
               className={styles.photo}
               alt=""
-              width={960}
-              height={960}
+              width={1600}
+              height={540}
               fetchPriority="high"
               decoding="async"
             />
-            <p className={styles.photoTitle}>
-              Kasir dan operasional kedai dalam satu tempat.
-            </p>
+            <div className={styles.heroChrome}>
+              <div className={styles.heroBrandPill} aria-hidden="true">
+                <img
+                  src="/images/brand/posmivo-symbol-inverse.svg"
+                  alt=""
+                  width={22}
+                  height={22}
+                />
+                <span>{posmivoBrand.name}</span>
+              </div>
+              <div className={styles.heroCopy}>
+                <p className={styles.photoTitle}>
+                  <span className={styles.photoTitleLight}>Kasir cerdas,</span>
+                  <span className={styles.photoTitleItalic}>
+                    untuk setiap bisnis.
+                  </span>
+                </p>
+                <p className={styles.photoSub}>
+                  Kelola transaksi, meja, dan operasional kedai dalam satu tempat.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-        <div className={styles.access} data-login-mode={pinMode ? 'pin' : undefined}>
-          <header className={styles.brand}>
-            <BrandLogo
-              src={brand?.logoUrl ?? posmivoBrand.logoUrl}
-              name={brand?.name ?? posmivoBrand.name}
-              color={authAccent}
-            />
-            <span className={styles.brandWordmark}>{posmivoBrand.name}</span>
-          </header>
+        <div
+          className={styles.access}
+          data-login-mode={pinMode ? 'pin' : undefined}
+        >
           <section
             className={styles.card}
             aria-label="Masuk ke kedai"
           >
-            {terminal &&
-              terminal.outlet_name !== (brand?.name ?? posmivoBrand.name) && (
-                <p className={styles.outlet}>{terminal.outlet_name}</p>
+            <header className={styles.brand}>
+              {hasCustomLogo ? (
+                <BrandLogo
+                  src={brand?.logoUrl}
+                  name={brand?.name ?? posmivoBrand.name}
+                  color={authAccent}
+                />
+              ) : (
+                <span className={styles.brandMark} aria-hidden="true">
+                  <img
+                    src="/images/posmivo-symbol-ink.svg"
+                    alt=""
+                    width={26}
+                    height={26}
+                  />
+                </span>
               )}
+              <span className={styles.brandWordmark}>{posmivoBrand.name}</span>
+              {terminal &&
+                terminal.outlet_name !== (brand?.name ?? posmivoBrand.name) && (
+                  <p className={styles.outlet}>{terminal.outlet_name}</p>
+                )}
+            </header>
             <h1>
               {initialized === false
                 ? 'Siapkan kedai'

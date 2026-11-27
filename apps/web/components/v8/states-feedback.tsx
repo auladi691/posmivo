@@ -67,16 +67,16 @@ export function V8Spinner({
           cx="12"
           cy="12"
           r="9"
-          stroke="var(--tds-b100, #e7f2ff)"
+          stroke="var(--vd-track, #e6e7ea)"
           strokeWidth="3"
         />
         <path
           d="M21 12a9 9 0 0 0-9-9"
-          stroke="var(--primary, #0064d2)"
+          stroke="var(--vd-ink, #111111)"
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <circle cx="12" cy="3" r="1.5" fill="var(--brand-accent, #007cff)" />
+        <circle cx="12" cy="3" r="1.5" fill="var(--lime-500, #9dbf3a)" />
       </svg>
       <span className="sr-only">{label}</span>
     </span>
@@ -248,7 +248,7 @@ export function V8EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] px-6 py-10 text-center shadow-[var(--tds-elevation-01)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-10 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >
@@ -286,7 +286,7 @@ export function V8SuccessState({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex flex-col items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--tds-g200)] bg-[var(--color-background-surface)] px-6 py-8 text-center shadow-[var(--tds-elevation-01)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >
@@ -323,7 +323,7 @@ export function V8ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--tds-r200)] bg-[var(--color-background-surface)] px-6 py-8 text-center shadow-[var(--tds-elevation-01)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >

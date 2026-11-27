@@ -275,14 +275,14 @@ export function ShowcaseClient() {
       <div className="min-h-dvh bg-[var(--color-background-page)] pb-16 text-[var(--color-text-primary)]">
         <V8Container className="flex flex-col gap-6 py-6">
           <V8PageHeader
-            title="Posmivo Design System — Passport × Zenith"
-            subtitle="Foundations, 8 kategori komponen, 12 state, dan perilaku responsif berbasis tiket.design (Passport TDS) dengan ikon & ilustrasi bergaya Zenith."
+            title="Posmivo Design System: Velodrome"
+            subtitle="Foundations, 8 kategori komponen, 12 state, dan perilaku responsif berbasis sistem desain Velodrome."
             breadcrumb={
               <V8Breadcrumb
                 items={[
                   { label: 'Dev', onClick: () => {} },
                   { label: 'Design System', onClick: () => {} },
-                  { label: 'Passport × Zenith' },
+                  { label: 'Velodrome' },
                 ]}
               />
             }
@@ -342,8 +342,8 @@ export function ShowcaseClient() {
 
           {/* 1. Foundations */}
           <SurfaceCard
-            title="1. Foundations — Passport (tiket.design / TDS)"
-            subtitle="Palet warna N0–N800, Brand Blue B100–B500, Semantic G/Y/O/R/T/P, Tipografi Mobile/Web, Radius & Elevation."
+            title="1. Foundations: Velodrome Tokens"
+            subtitle="Palet warna netral, aksen lime & lavender, tipografi Geist, radius, dan elevasi."
           >
             <div className="flex flex-col gap-6">
               <div>
@@ -379,18 +379,18 @@ export function ShowcaseClient() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <p className="text-xs font-bold uppercase text-[var(--color-text-secondary)]">
-                    Typography Scale (Plus Jakarta Sans & Inter)
+                    Typography Scale (Geist)
                   </p>
-                  <p className="tds-h1">Heading 1 — Ringkasan Kedai</p>
-                  <p className="tds-h2">Heading 2 — Performa Penjualan</p>
-                  <p className="tds-h3">Heading 3 — Sub Bagian Operasional</p>
-                  <p className="tds-body1">Body 1 (16/22) — Tombol besar & subheading</p>
-                  <p className="tds-body2">Body 2 (14/20) — Teks isi utama & input form</p>
+                  <p className="tds-h1">Heading 1: Ringkasan Kedai</p>
+                  <p className="tds-h2">Heading 2: Performa Penjualan</p>
+                  <p className="tds-h3">Heading 3: Sub Bagian Operasional</p>
+                  <p className="tds-body1">Body 1 (16/22): Tombol besar & subheading</p>
+                  <p className="tds-body2">Body 2 (14/20): Teks isi utama & input form</p>
                   <p className="tds-body3 text-[var(--color-text-secondary)]">
-                    Body 3 (12/16) — Label field, helper, dan caption
+                    Body 3 (12/16): Label field, helper, dan caption
                   </p>
                   <p className="tds-small text-[var(--color-text-secondary)]">
-                    Small (10/14) — Badge & label ringkas
+                    Small (10/14): Badge & label ringkas
                   </p>
                 </div>
 
@@ -456,7 +456,7 @@ export function ShowcaseClient() {
 
           {/* 3. Actions */}
           <SurfaceCard
-            title="2A. Actions — Button, Icon Button, Button Group, Link & Quantity Stepper"
+            title="2A. Actions: Button, Icon Button, Button Group, Link & Quantity Stepper"
             subtitle="Varian resmi Passport (Primary, Secondary, Tertiary, Outline, Destructive, Danger Solid, Invert) dengan state aktif."
           >
             <div className="flex flex-col gap-4">
@@ -518,7 +518,7 @@ export function ShowcaseClient() {
 
           {/* 4. Form & Input */}
           <SurfaceCard
-            title="2B. Form & Input — Text, Search, Currency, Number, Password, PIN, Select, Multi-Select, Radio, Checkbox, Switch, Time & Upload"
+            title="2B. Form & Input: Text, Search, Currency, Number, Password, PIN, Select, Multi-Select, Radio, Checkbox, Switch, Time & Upload"
           >
             <V8Grid columns={2}>
               <V8FormField
@@ -577,9 +577,9 @@ export function ShowcaseClient() {
                   disabled={isDisabled}
                   invalid={isError}
                   options={[
-                    { value: 'utama', label: 'Cila Store — Pusat', description: 'Shift aktif' },
-                    { value: 'barat', label: 'Cila Store — Cabang Barat' },
-                    { value: 'selatan', label: 'Cila Store — Cabang Selatan' },
+                    { value: 'utama', label: 'Cila Store · Pusat', description: 'Shift aktif' },
+                    { value: 'barat', label: 'Cila Store · Cabang Barat' },
+                    { value: 'selatan', label: 'Cila Store · Cabang Selatan' },
                   ]}
                 />
               </V8FormField>
@@ -685,7 +685,7 @@ export function ShowcaseClient() {
           </SurfaceCard>
 
           {/* 5. Navigation */}
-          <SurfaceCard title="2C. Navigation — Tabs, Segmented, Stepper, Pagination, Dropdown & Adaptive Nav">
+          <SurfaceCard title="2C. Navigation: Tabs, Segmented, Stepper, Pagination, Dropdown & Adaptive Nav">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-4">
                 <SegmentedTabs
@@ -749,7 +749,7 @@ export function ShowcaseClient() {
           </SurfaceCard>
 
           {/* 6. Data Display */}
-          <SurfaceCard title="2D. Data Display — KPI, Badges, Labels, Status Indicator, Avatar, List, Accordion & Table">
+          <SurfaceCard title="2D. Data Display: KPI, Badges, Labels, Status Indicator, Avatar, List, Accordion & Table">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <V8Badge count={39} tone="critical" />
@@ -929,7 +929,7 @@ export function ShowcaseClient() {
           </SurfaceCard>
 
           {/* 8. Feedback & States */}
-          <SurfaceCard title="2G. Feedback — Banners, Progress, Spinner, Skeleton, Empty, Success, Error & Offline">
+          <SurfaceCard title="2G. Feedback: Banners, Progress, Spinner, Skeleton, Empty, Success, Error & Offline">
             <div className="flex flex-col gap-4">
               {showBanner && (
                 <V8Banner

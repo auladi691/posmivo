@@ -161,6 +161,10 @@ export default function PosmivoWebApp() {
       shell: (state) =>
         prepareOfflineShell(WEB_ORIGIN, [
           '/images/posmivo-logo.png',
+          '/images/menu-placeholder.svg',
+          '/images/velodrome/hero-pos.webp',
+          '/images/brand/posmivo-symbol-ink.svg',
+          '/images/brand/posmivo-symbol-light.svg',
           ...state.snapshot.catalog.products
             .map((p: Row) => p.image_url)
             .filter(

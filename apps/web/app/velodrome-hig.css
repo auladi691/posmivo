@@ -3,9 +3,7 @@
    Locks Ringkasan untouched; standardizes Kasir, Pesanan, Shift & kas,
    Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, and Jejak. */
 
-/* =====================================================================
-   1. Shared Foundation: Controls, Disabled Contrast, & Touch Targets
-   ===================================================================== */
+/* Shared foundation: controls, disabled contrast, and touch targets */
 
 /* Multi-line card buttons keep crisp card radii (specificity >= (0,2,1) beats velodrome.css:829 (0,2,0)) */
 .vdShell .trackOrderStrip button.trackOrderMiniCard {
@@ -48,13 +46,13 @@
   border-radius: 12px;
 }
 
-/* Legible disabled state across primary/checkout buttons (WCAG AA contrast) */
+/* Disabled primary buttons keep 5.76:1 contrast on #e6e7ea */
 .cartCheckout button:disabled,
 button.primary:disabled,
 button[type='submit']:disabled {
   background: var(--vd-track, #e6e7ea);
   border-color: transparent;
-  color: var(--vd-ink-3, #6b6e75);
+  color: var(--vd-ink-2, #55585f);
   opacity: 1;
 }
 
@@ -98,10 +96,7 @@ button[type='submit']:disabled {
   box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
 }
 
-/* =====================================================================
-   2. Kasir — Velodrome × Apple HIG Adaptive Split View, Catalog, Cart & Modals
-      Product images (.media & .image) remain strictly frozen per ASSET_FREEZE.
-   ===================================================================== */
+/* Kasir adaptive split view, catalog, cart, and modals; product media stays frozen */
 
 @keyframes vd-fade-start-reveal {
   to {
@@ -952,9 +947,7 @@ button[type='submit']:disabled {
   }
 }
 
-/* =====================================================================
-   2B. Global Modals, Popovers, ActionMenus & Mobile Sheets (Velodrome × HIG)
-   ===================================================================== */
+/* Shared modals, popovers, action menus, and mobile sheets */
 
 .modalDialog[open],
 .pos-feedback[open] {
@@ -1749,9 +1742,7 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* =====================================================================
-   3. Pesanan — Clean Split Rail, Seamless Search, Sub-Cards & Modals
-   ===================================================================== */
+/* Pesanan split rail, search, sub-cards, and modals */
 
 .activitySubSidebar {
   min-height: 0;
@@ -2048,9 +2039,7 @@ dialog.mbsDialog::backdrop {
   background: #ffd7d3;
 }
 
-/* =====================================================================
-   4. Shift & kas, Menu & resep, Persediaan, Laporan, Tim, Pengaturan & Jejak
-   ===================================================================== */
+/* Operational pages: Shift & kas, Menu & resep, Persediaan, Laporan, Tim, Pengaturan, Jejak */
 
 /* Shift & kas — Velodrome Dark Obsidian Spotlight Hero (mirrors Ringkasan Kondisi kedai) */
 .shiftSpotlightHero {
@@ -2658,9 +2647,7 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* =====================================================================
-   5. Apple HIG Touch Targets (>= 44x44 CSS px on Mobile & Tablet < 1200px)
-   ===================================================================== */
+/* Touch targets >= 44x44 CSS px on mobile and tablet (< 1200px) */
 
 @media (max-width: 1199px), (pointer: coarse) {
   .tableWrap td :is(button, a.button),
@@ -2720,10 +2707,7 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* =====================================================================
-   6. Ringkasan Tablet Header, Hero Info & CTA Polish (768px..1199px ONLY)
-      Desktop >= 1200px stays strictly locked & untouched.
-   ===================================================================== */
+/* Ringkasan tablet hero header and controls (768px..1199px; desktop stays locked) */
 
 @media (min-width: 768px) and (max-width: 1199px) {
   .vdShell.vdHome .pageContent {
@@ -2935,10 +2919,7 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* =====================================================================
-   7. Ringkasan Mobile (< 768px): Full-Bleed Hero, Scroll-Responsive
-      Liquid Glass Header, Velodrome Summary Card, Shortcut Rail & Dock
-   ===================================================================== */
+/* Ringkasan mobile (< 768px): hero, scroll-responsive header, summary card, quick rail, and dock */
 
 @media (max-width: 767px) {
   .vdShell.vdHome .pageContent {
@@ -3686,10 +3667,7 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-/* =====================================================================
-   8. Smooth Motion & Scroll Interaction Effects (Tablet & Mobile)
-      Apple HIG motion.md + liquid-glass.md with reduced-motion guards.
-   ===================================================================== */
+/* Scroll-driven dock morphing and motion with reduced-motion guards */
 
 /* Smooth Apple-grade Liquid Glass dock morphing (scroll <-> idle)
    Uses Apple's iOS 26 / iPadOS spring-deceleration curve cubic-bezier(0.32, 0.72, 0, 1)
@@ -4146,4 +4124,236 @@ dialog.mbsDialog::backdrop {
   html[data-nav-compact] .vdShell .mobileBottomNav.v8-glass-nav {
     transform: translateX(-50%);
   }
+}
+
+/* Mobile & Tablet "Semua menu" 1:1 Velodrome square tile grid and header chrome */
+.moreMenuHeader {
+  border-bottom: 0;
+  box-shadow: 0 1px 0 rgb(17 17 17 / 6%);
+  background: var(--vd-surface, #ffffff);
+  padding: 14px 16px;
+}
+
+.moreMenuHeaderCopy h2 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--vd-ink, #111111);
+}
+
+.moreMenuHeaderCopy p,
+.moreMenuOutletCopy > span {
+  color: var(--vd-ink-2, #55585f);
+}
+
+.moreMenuHeader button.moreMenuClose {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111111);
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.moreMenuHeader button.moreMenuClose:hover:not(:disabled) {
+  background: var(--vd-track, #e6e7ea);
+}
+
+.moreMenuHeader button.moreMenuClose:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.moreMenuOutlet {
+  border: 0;
+  border-radius: 20px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  padding: 12px 14px;
+}
+
+.moreMenuOutletLogo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--vd-subtle, #f5f5f7);
+  overflow: hidden;
+}
+
+.moreMenuGrid.moreMenuSquareGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 359px) {
+  .moreMenuGrid.moreMenuSquareGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Specificity (0,3,1) overrides velodrome.css:829 pill rule so tiles stay crisp 1:1 squircles */
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile {
+  width: 100%;
+  height: auto;
+  min-height: 92px;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 22px;
+  padding: 12px 8px;
+  gap: 10px;
+}
+
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile .moreMenuTileIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+
+.moreMenuGrid.moreMenuSquareGrid button.moreMenuSquareTile .moreMenuTileIcon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.85;
+}
+
+/* Topbar connection, notification & account popovers (Velodrome borderless surfaces) */
+.vdShell .topbarPopover {
+  border: 0;
+  border-radius: 24px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow:
+    0 24px 56px -20px rgb(17 17 17 / 32%),
+    0 0 0 1px rgb(17 17 17 / 5%);
+}
+
+.vdShell .topbarPopoverClose {
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111111);
+}
+
+.vdShell .topbarPopoverClose:hover:not(:disabled) {
+  background: var(--vd-track, #e6e7ea);
+}
+
+.vdShell .topbarPopover .networkTest {
+  border: 0;
+  border-radius: 18px;
+  background: var(--vd-subtle, #f5f5f7);
+}
+
+.vdShell .topbarPopover .networkTestBtn {
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-ink, #111111);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.accountDialog .accountDetails {
+  border: 0;
+  border-radius: 18px;
+  background: var(--vd-subtle, #f5f5f7);
+  padding: 14px 16px;
+}
+
+.accountDialog .accountDetails > div {
+  border-bottom-color: rgb(17 17 17 / 6%);
+}
+
+/* Offline fallback & Receipt standalone pages (Velodrome soft-minimal) */
+.receiptPage {
+  min-height: 100dvh;
+  background: var(--vd-canvas, #ececee);
+  color: var(--vd-ink, #111111);
+}
+
+.receiptPage .printActions {
+  border: 0;
+  border-radius: 24px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  padding: 12px 16px;
+}
+
+.receiptPage .printActions a.button {
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-ink, #111111);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.receiptPage .receipt {
+  border: 0;
+  border-radius: 24px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+}
+
+.offlineFallbackPage .mtaActionBtn {
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-surface, #ffffff);
+  color: var(--vd-ink, #111111);
+  box-shadow: var(--shadow-control, 0 2px 10px rgb(17 17 17 / 5%));
+}
+
+.offlineFallbackCard {
+  border: 0;
+  border-radius: 28px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+}
+
+.offlineFallbackCard h2 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--vd-ink, #111111);
+}
+
+.offlineFallbackCard p {
+  color: var(--vd-ink-2, #55585f);
+}
+
+.offlineFallbackCard .mobileOrderDetailIconBadge {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111111);
+}
+
+.offlineHomeCta {
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-ink, #111111);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.offlineHomeCta:hover {
+  background: #2a2a2a;
+}
+
+.offlineHomeCta:active {
+  transform: scale(0.98);
+}
+
+/* Canvas-level muted copy keeps >= 6.04:1 WCAG AA contrast on #ececee */
+.vdTopbar .topbarOutlet,
+.pageHeading p,
+.mobileTopBarHost .mtaSubtitle {
+  color: var(--vd-ink-2, #55585f);
 }
