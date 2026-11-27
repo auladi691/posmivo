@@ -73,8 +73,8 @@ export function SegmentedTabs<T extends string = string>({
       className={cn(
         'v8-hscroll max-w-full',
         variant === 'underline'
-          ? 'gap-1 border-b border-[var(--color-border-subtle)] bg-transparent pb-0'
-          : 'w-fit gap-1 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1',
+          ? 'gap-1 border-b border-[var(--vd-subtle,#f5f5f7)] bg-transparent pb-0'
+          : 'w-fit gap-1 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] p-1',
         className,
       )}
     >
@@ -82,12 +82,12 @@ export function SegmentedTabs<T extends string = string>({
         const active = opt.value === value;
         const badgeClass =
           opt.badgeTone === 'critical'
-            ? 'bg-[var(--tds-r500)] text-[var(--tds-n0)]'
+            ? 'bg-[#fdecec] text-[#b42318]'
             : opt.badgeTone === 'success'
-              ? 'bg-[var(--tds-g500)] text-[var(--tds-n0)]'
+              ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
               : active && variant === 'segmented'
-                ? 'bg-[var(--tds-b100)] text-[var(--primary)]'
-                : 'bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]';
+                ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
+                : 'bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink-2,#55585f)]';
 
         return (
           <button
@@ -102,17 +102,17 @@ export function SegmentedTabs<T extends string = string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'v8-ghost-control relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3.5 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
+              'v8-ghost-control relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)] disabled:cursor-not-allowed disabled:opacity-45',
               variant === 'underline'
-                ? 'min-h-[48px] rounded-t-[var(--tds-radius-xs)] pb-2.5'
-                : 'min-h-11 rounded-[var(--tds-radius-sm)] border border-transparent pointer-fine:min-h-9',
+                ? 'min-h-[48px] rounded-t-xl pb-2.5'
+                : 'min-h-11 rounded-full border-0 pointer-fine:min-h-9',
               active
                 ? variant === 'segmented'
-                  ? 'font-bold text-[var(--primary-foreground)]'
+                  ? 'font-semibold text-white'
                   : variant === 'outline'
-                    ? 'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] font-bold text-[var(--color-text-primary)] shadow-[var(--tds-elevation-01)]'
-                    : 'font-bold text-[var(--primary)]'
-                : 'font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
+                    ? 'bg-[var(--vd-surface,#ffffff)] font-semibold text-[var(--vd-ink,#111111)] shadow-[0_2px_8px_-2px_rgb(17_17_17/14%)]'
+                    : 'font-semibold text-[var(--vd-ink,#111111)]'
+                : 'font-medium text-[var(--vd-ink-2,#55585f)] hover:text-[var(--vd-ink,#111111)]',
             )}
           >
             {active && variant === 'segmented' && (
@@ -122,7 +122,7 @@ export function SegmentedTabs<T extends string = string>({
                   v8Transitions.tabIndicator,
                   reducedMotion,
                 )}
-                className="absolute inset-0 rounded-[var(--tds-radius-sm)] bg-[var(--primary)]"
+                className="absolute inset-0 rounded-full bg-[var(--vd-ink,#111111)]"
                 aria-hidden="true"
               />
             )}
@@ -133,7 +133,7 @@ export function SegmentedTabs<T extends string = string>({
                   v8Transitions.tabIndicator,
                   reducedMotion,
                 )}
-                className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-[var(--tds-b400)]"
+                className="absolute inset-x-1 bottom-0 h-[2.5px] rounded-t-full bg-[var(--vd-ink,#111111)]"
                 aria-hidden="true"
               />
             )}

@@ -1,5 +1,19 @@
 @layer theme, base, legacy, components, velodrome, utilities;
 
+/* Unlayered @property registrations for scroll-driven horizontal edge fades
+   (modern-web-guidance: scrollability-affordance-hints). */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -73,6 +87,15 @@
   body {
     @apply bg-background text-foreground font-sans;
     overflow-wrap: break-word;
+  }
+  /* Suppress native WebKit/Chromium search cancel buttons so custom Velodrome clear buttons never duplicate */
+  input[type='search']::-webkit-search-decoration,
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-results-button,
+  input[type='search']::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
   }
   /* Financial figures and table numerics stay aligned in every face */
   .v8-tabular,

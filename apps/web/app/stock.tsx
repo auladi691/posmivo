@@ -1036,7 +1036,7 @@ export function Catalog() {
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter & Urutkan Menu"
+            title="Filter & urutkan menu"
             subtitle="Atur kategori, status resep, dan urutan daftar"
             footer={
               <>

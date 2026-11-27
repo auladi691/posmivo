@@ -499,7 +499,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--brand-vivid, #007cff);
+  background: var(--lime-500, #9dbf3a);
   border: 1.5px solid var(--color-background-surface);
 }
 
@@ -727,8 +727,8 @@
   margin-top: var(--cashier-checkout-action-gap, 12px);
 }
 
-.cart .cartCheckout .cartUtilityActions:has(:only-child),
-.cartUtilityActions:has(:only-child) {
+.cart .cartCheckout .cartUtilityActions:has(> :only-child),
+.cartUtilityActions:has(> :only-child) {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -886,10 +886,7 @@
 
 @media (min-width: 960px) and (max-width: 1199px) {
   .cashierShell {
-    --cashier-cart-width: min(
-      clamp(350px, 31vw, 412px),
-      calc(50vw - var(--tablet-nav-max-width) / 2 - 12px)
-    );
+    --cashier-cart-width: clamp(316px, 33vw, 368px);
   }
 
   .cashierShell .cart {

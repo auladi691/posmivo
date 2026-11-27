@@ -235,7 +235,7 @@ export function MobileMoreMenuSheet({
               aria-label={group.label}
               className="flex flex-col gap-1.5"
             >
-              <h3 className="!m-0 px-1.5 text-[11px] leading-tight font-bold tracking-wider text-[var(--color-text-tertiary)] uppercase">
+              <h3 className="!m-0 px-1.5 text-xs leading-tight font-semibold text-[var(--vd-ink-3,#6b6e75)]">
                 {group.label}
               </h3>
               <div className="moreMenuGrid">
@@ -253,10 +253,10 @@ export function MobileMoreMenuSheet({
                         onClose();
                       }}
                       className={cn(
-                        'v8-ghost-control flex moreMenuItem min-h-13 cursor-pointer items-center gap-2.5 rounded-[20px] px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+                        'v8-ghost-control flex moreMenuItem min-h-13 cursor-pointer items-center gap-2.5 rounded-[18px] px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                         item.active
-                          ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)] ring-1 ring-[var(--primary-border)]'
-                          : 'bg-[var(--color-background-surface)] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-card)] active:scale-[0.98]',
+                          ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white shadow-[0_8px_18px_-10px_rgb(17_17_17/48%)]'
+                          : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] shadow-[var(--shadow-card)] active:scale-[0.98]',
                       )}
                     >
                       {useIllustratedIcon ? (
@@ -271,8 +271,8 @@ export function MobileMoreMenuSheet({
                           className={cn(
                             'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
                             item.active
-                              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-                              : 'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
+                              ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
+                              : 'bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink-2,#55585f)]',
                           )}
                           aria-hidden="true"
                         >
@@ -282,7 +282,7 @@ export function MobileMoreMenuSheet({
                       <span className="min-w-0 flex-1 leading-tight [overflow-wrap:anywhere]">{item.label}</span>
                       {item.active && (
                         <Check
-                          className="mr-1 size-3.5 shrink-0 text-[var(--primary-deep)]"
+                          className="mr-1 size-4 shrink-0 text-[var(--lime-300,#c5d94a)]"
                           aria-hidden="true"
                         />
                       )}
@@ -520,8 +520,8 @@ export function TabletMorePopover({
 
         <div className="v8-scroll-y overscroll-contain flex min-h-0 flex-1 flex-col gap-3.5 p-3.5">
           {outlets.length > 1 && (
-            <div className="rounded-[18px] bg-[var(--color-background-surface)] p-3 shadow-[var(--shadow-card)]">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[var(--color-text-tertiary)] uppercase">
+            <div className="rounded-[20px] bg-[var(--vd-surface,#ffffff)] p-3.5 shadow-[var(--shadow-card)]">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
                 <Store className="size-3.5" aria-hidden="true" />
                 <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
               </div>
@@ -535,7 +535,7 @@ export function TabletMorePopover({
 
           {groups.map((group) => (
             <div key={group.label} className="flex flex-col gap-2">
-              <p className="px-1.5 text-[11px] font-bold tracking-wider text-[var(--color-text-tertiary)] uppercase">
+              <p className="px-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
                 {group.label}
               </p>
               <div className="moreMenuGrid">
@@ -551,18 +551,18 @@ export function TabletMorePopover({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control flex moreMenuItem min-h-12 cursor-pointer items-center gap-2 rounded-full px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+                      'v8-ghost-control flex moreMenuItem min-h-12 cursor-pointer items-center gap-2 rounded-full px-2.5 py-2 text-left text-[13.5px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
                       item.active
-                        ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)] ring-1 ring-[var(--primary-border)]'
-                        : 'bg-[var(--color-background-surface)] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-card)] hover:bg-[var(--color-background-hover)]',
+                        ? 'bg-[var(--vd-ink,#111111)] font-semibold text-white shadow-[0_8px_18px_-10px_rgb(17_17_17/48%)]'
+                        : 'bg-[var(--vd-surface,#ffffff)] font-medium text-[var(--vd-ink,#111111)] shadow-[var(--shadow-card)] hover:bg-[var(--vd-subtle,#f5f5f7)]',
                     )}
                   >
                     <span
                       className={cn(
                         'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
                         item.active
-                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-                          : 'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
+                          ? 'bg-[var(--lime-300,#c5d94a)] text-[var(--vd-ink,#111111)]'
+                          : 'bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink-2,#55585f)]',
                       )}
                       aria-hidden="true"
                     >

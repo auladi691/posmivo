@@ -717,7 +717,7 @@ export function Reports() {
         <MobileBottomSheet
           open={filterSheetOpen}
           onClose={() => setFilterSheetOpen(false)}
-          title="Filter Laporan"
+          title="Filter laporan"
           subtitle="Pilih rentang tanggal dan metode pembayaran"
           footer={
             <>
@@ -1446,7 +1446,7 @@ export function Team() {
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter & Urutkan Tim"
+            title="Filter & urutkan tim"
             subtitle="Pilih peran anggota dan urutan tampil"
             footer={
             <>
@@ -2336,9 +2336,9 @@ function ReceiptTemplateEditor({
             } else setPreviewKind('split');
           }}
           options={[
-            { value: 'customer', label: 'Struk Pelanggan & Tagihan' },
+            { value: 'customer', label: 'Struk pelanggan & tagihan' },
             { value: 'production', label: 'Tiket Dapur & Bar' },
-            { value: 'split', label: 'Bukti Split / Cicilan' },
+            { value: 'split', label: 'Bukti split / cicilan' },
           ]}
         />
 
@@ -3824,7 +3824,7 @@ export function Settings() {
                   <div className="featureGroupsGrid">
                     <div className="featureGroupBlock">
                       <div className="featureSectionTitle">
-                        Penjualan & Kasir
+                        Penjualan &amp; kasir
                       </div>
                       {[
                         'payments.cash',
@@ -3835,7 +3835,7 @@ export function Settings() {
                     </div>
                     <div className="featureGroupBlock">
                       <div className="featureSectionTitle">
-                        Katalog Menu & Persediaan
+                        Katalog menu &amp; persediaan
                       </div>
                       {['catalog', 'inventory', 'recipes'].map(
                         renderFeatureRow,
@@ -3843,7 +3843,7 @@ export function Settings() {
                     </div>
                     <div className="featureGroupBlock">
                       <div className="featureSectionTitle">
-                        Operasional Kedai & Laporan
+                        Operasional kedai &amp; laporan
                       </div>
                       {['shifts', 'receipts', 'reports'].map(renderFeatureRow)}
                     </div>
@@ -4432,7 +4432,7 @@ export function Audit() {
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter & Urutkan Aktivitas"
+            title="Filter & urutkan aktivitas"
             subtitle="Pilih jenis tindakan dan urutan kronologi"
             footer={
             <>

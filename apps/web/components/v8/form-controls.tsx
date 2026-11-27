@@ -617,13 +617,13 @@ export function V8SearchField({
   return (
     <div
       className={cn(
-        'flex min-h-11 w-full items-center gap-2 rounded-[var(--tds-radius-md)] border border-[var(--color-border-control)] bg-[var(--color-background-surface)] pr-1 pl-3.5 transition-[border-color,box-shadow] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--tds-b100)]',
-        disabled && 'bg-[var(--tds-n100)] opacity-60',
+        'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--violet-500,#7a5cd6)]',
+        disabled && 'opacity-60',
         className,
       )}
     >
       <Search
-        className="size-4 shrink-0 text-[var(--tds-icon-le)]"
+        className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]"
         aria-hidden="true"
       />
       <input
@@ -640,7 +640,7 @@ export function V8SearchField({
             onClear?.();
           }
         }}
-        className="v8-raw-input w-full min-w-0 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
       {value && !disabled && (
         <button
@@ -650,9 +650,9 @@ export function V8SearchField({
             onChange('');
             onClear?.();
           }}
-          className="v8-ghost-control inline-flex size-10 min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-[var(--tds-radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+          className="v8-ghost-control inline-flex size-8 min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] transition-colors hover:bg-[var(--vd-ink,#111111)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
         >
-          <X className="size-4" aria-hidden="true" />
+          <X className="size-3.5" aria-hidden="true" />
         </button>
       )}
     </div>

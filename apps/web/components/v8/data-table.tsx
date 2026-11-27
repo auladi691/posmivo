@@ -88,8 +88,12 @@ export function V8EmptyBlock({
   );
 }
 
-const alignOf = (c: V8TableColumn) =>
-  c.align ?? (c.isActions || c.label === 'Tindakan' ? 'right' : undefined);
+const isActionColumn = (c: V8TableColumn, ci: number, total: number) =>
+  c.isActions === true ||
+  (c.isActions !== false && c.label === 'Tindakan' && ci === total - 1);
+
+const alignOf = (c: V8TableColumn, ci: number, total: number) =>
+  c.align ?? (isActionColumn(c, ci, total) ? 'right' : undefined);
 
 const alignClass = (align?: V8TableColumn['align']) =>
   align === 'right'
@@ -226,7 +230,7 @@ export function V8DataTable<T = any>({
                     <th
                       key={c.key ?? c.label}
                       scope="col"
-                      className={alignClass(alignOf(c))}
+                      className={alignClass(alignOf(c, ci, columns.length))}
                       aria-sort={
                         c.sortValue
                           ? dir === 1
@@ -279,16 +283,16 @@ export function V8DataTable<T = any>({
                       selectedKey !== undefined ? selectedKey === key : undefined
                     }
                   >
-                    {columns.map((c) => (
+                    {columns.map((c, ci) => (
                       <td
                         key={c.key ?? c.label}
                         data-label={c.label}
                         className={cn(
-                          alignClass(alignOf(c)),
+                          alignClass(alignOf(c, ci, columns.length)),
                           c.tabular && 'v8-tabular',
                         )}
                       >
-                        {c.isActions || c.label === 'Tindakan' ? (
+                        {isActionColumn(c, ci, columns.length) ? (
                           <TableActions
                             context={
                               row.name ||

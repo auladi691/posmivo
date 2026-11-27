@@ -139,18 +139,35 @@ export function V8Select<T extends string = string>({
   const listMarkup = (
     <div onKeyDown={handleListKeyDown} className="flex flex-col gap-1">
       {searchable && (
-        <div className="mb-1 flex items-center gap-2 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-2.5 py-1.5">
+        <div className="mb-1 flex items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] px-3 py-1.5">
           <Search
-            className="size-4 shrink-0 text-[var(--color-text-secondary)]"
+            className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]"
             aria-hidden="true"
           />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuery('');
+              }
+            }}
             placeholder={searchPlaceholder}
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none"
+            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              aria-label="Hapus pencarian"
+              onClick={() => setQuery('')}
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-ink,#111111)] hover:text-white"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
       <div
@@ -368,15 +385,32 @@ export function V8MultiSelect<T extends string = string>({
   const listMarkup = (
     <div className="flex flex-col gap-1">
       {searchable && (
-        <div className="mb-1 flex items-center gap-2 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] px-2.5 py-1.5">
-          <Search className="size-4 shrink-0 text-[var(--tds-icon-le)]" aria-hidden="true" />
+        <div className="mb-1 flex items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] px-3 py-1.5">
+          <Search className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuery('');
+              }
+            }}
             placeholder={searchPlaceholder}
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none"
+            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              aria-label="Hapus pencarian"
+              onClick={() => setQuery('')}
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-ink,#111111)] hover:text-white"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
       <div

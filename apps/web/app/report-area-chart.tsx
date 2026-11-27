@@ -57,33 +57,14 @@ export default function ReportAreaChart({
         }}
       >
         <defs>
-          <pattern
-            id="reportAreaStripe"
-            width="8"
-            height="8"
-            patternTransform="rotate(38)"
-            patternUnits="userSpaceOnUse"
-          >
-            <rect
-              width="8"
-              height="8"
-              fill="var(--brand-vivid, #007cff)"
-              fillOpacity={0.06}
-            />
-            <line
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="8"
-              stroke="var(--brand-vivid, #007cff)"
-              strokeOpacity={0.22}
-              strokeWidth="3"
-            />
-          </pattern>
+          <linearGradient id="reportAreaVelodrome" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--violet-500, #7a5cd6)" stopOpacity={0.22} />
+            <stop offset="100%" stopColor="var(--violet-500, #7a5cd6)" stopOpacity={0.01} />
+          </linearGradient>
         </defs>
         <CartesianGrid
           vertical={false}
-          stroke="var(--color-border-subtle)"
+          stroke="var(--vd-track, #e6e7ea)"
           strokeDasharray="3 5"
         />
         <XAxis
@@ -92,30 +73,30 @@ export default function ReportAreaChart({
           axisLine={false}
           interval="preserveStartEnd"
           minTickGap={28}
-          tick={{ fontSize: 12, fill: 'var(--muted)' }}
+          tick={{ fontSize: 12, fill: 'var(--vd-ink-3, #6b6e75)' }}
           dy={6}
         />
         <YAxis
           width={56}
           tickLine={false}
           axisLine={false}
-          tick={{ fontSize: 12, fill: 'var(--muted)' }}
+          tick={{ fontSize: 12, fill: 'var(--vd-ink-3, #6b6e75)' }}
           tickFormatter={formatTick}
         />
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="var(--brand-vivid, #007cff)"
-            strokeOpacity={0.35}
+            stroke="var(--violet-500, #7a5cd6)"
+            strokeOpacity={0.4}
             strokeDasharray="3 5"
           />
         )}
         <Area
           type="monotone"
           dataKey="revenue"
-          stroke="var(--brand-vivid, #007cff)"
+          stroke="var(--violet-500, #7a5cd6)"
           strokeWidth={2.25}
-          fill="url(#reportAreaStripe)"
+          fill="url(#reportAreaVelodrome)"
           dot={false}
           activeDot={false}
           isAnimationActive={!reducedMotion}
@@ -127,8 +108,8 @@ export default function ReportAreaChart({
             x={active.label}
             y={active.revenue}
             r={5}
-            fill="var(--brand-vivid, #007cff)"
-            stroke="var(--color-background-surface)"
+            fill="var(--violet-500, #7a5cd6)"
+            stroke="var(--vd-surface, #ffffff)"
             strokeWidth={2}
           />
         )}

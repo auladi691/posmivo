@@ -110,8 +110,13 @@
 
 .triggerOpen,
 .triggerPill[aria-expanded='true'] {
-  border-color: var(--brand-vivid, #007cff);
+  border-color: var(--violet-500, #7a5cd6);
   background: var(--color-background-surface);
+}
+
+.triggerPill:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: 2px;
 }
 
 .triggerOpen .triggerIconCircle,

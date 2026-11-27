@@ -615,8 +615,8 @@
   }
 }
 
-/* Tablet (768px .. 1199px): floating liquid-glass bottom bar replaces the rail.
-   ponytail: Kasir keeps the rail on tablet so the bar never covers the cart checkout. */
+/* Tablet (768px .. 1199px): floating liquid-glass bottom bar across all pages
+   including Kasir (positioned cleanly under catalog pane in split view). */
 @media (min-width: 768px) and (max-width: 1199px) {
   .shell:not(.cashierShell) .appSidebar {
     display: none;
@@ -626,6 +626,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .vdShell .mobileBottomNav,
   .shell:not(.cashierShell) .mobileBottomNav {
     position: fixed;
     z-index: 80;
@@ -642,6 +643,7 @@
     border-radius: 999px;
   }
 
+  .vdShell .mobileBottomNav .bottomNavItem,
   .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem {
     min-height: 52px;
     padding: 4px 14px;
@@ -653,11 +655,13 @@
     font-weight: 600;
   }
 
+  .vdShell .mobileBottomNav .bottomNavItem.active,
   .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem.active {
     background: var(--primary);
     color: var(--primary-foreground);
   }
 
+  .vdShell .mobileBottomNav .bottomNavItem.active .bottomNavIcon,
   .shell:not(.cashierShell) .mobileBottomNav .bottomNavItem.active .bottomNavIcon {
     color: inherit;
   }
@@ -742,7 +746,7 @@
 
 @media (max-width: 959px) {
   .cashierShell:has(.cartSheetBackdrop) .mobileBottomNav {
-    display: none;
+    display: none !important;
   }
 }
 

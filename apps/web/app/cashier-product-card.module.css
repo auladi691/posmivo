@@ -8,37 +8,131 @@ div.grid:global(.productGrid) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-button.card {
+.card {
   --product-wash: var(--tag-1-bg);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
   aspect-ratio: 1 / 1.05;
   width: 100%;
   min-width: 0;
   min-height: 204px;
-  gap: 0;
-  padding: 14px;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: var(--radius-card, 24px);
   background: var(--color-background-surface);
-  box-shadow: var(--shadow-card);
-  text-align: left;
-  white-space: normal;
+  box-shadow: var(
+    --home-card-shadow,
+    0 1px 2px rgb(17 17 17 / 3%),
+    0 8px 24px -20px rgb(17 17 17 / 12%)
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto 204px;
   transition:
-    border-color var(--motion-fast) ease,
     box-shadow var(--motion-fast) ease,
     transform var(--motion-fast) var(--ease-out);
 }
-button.card[data-in-cart='true'] {
-  border-color: var(--primary-deep);
+@supports not (content-visibility: auto) {
+  .card {
+    contain: layout style paint;
+  }
+}
+.card:has(.cardTrigger:active:not(:disabled)) {
+  transform: scale(0.985);
+}
+.card[data-in-cart='true'] {
   box-shadow:
-    0 0 0 1.5px var(--brand-vivid, #007cff),
-    0 10px 24px -12px color-mix(in srgb, var(--brand-vivid, #007cff) 28%, transparent);
+    inset 0 0 0 2px var(--lime-500, #9dbf3a),
+    0 12px 26px -16px rgb(122 154 42 / 34%);
+}
+.cardTrigger {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  color: inherit;
+  cursor: pointer;
+}
+.cardTrigger:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: -2px;
+}
+.cardTrigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.favBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 84%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--vd-ink-3, #6b6e75);
+  box-shadow: 0 2px 8px -2px rgb(17 17 17 / 14%);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.favBtn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.favBtn[aria-pressed='true'] {
+  background: var(--vd-ink, #111111);
+  color: var(--lime-300, #c5d94a);
+  box-shadow: 0 4px 12px -4px rgb(17 17 17 / 42%);
+}
+.favBtn[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.favBtn:active {
+  transform: scale(0.88);
+}
+.favBtn:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .favBtn:hover {
+    background: #ffffff;
+    color: var(--vd-ink, #111111);
+  }
+  .favBtn[aria-pressed='true']:hover {
+    background: #242424;
+    color: var(--lime-300, #c5d94a);
+  }
 }
 .card[data-card-tone='tag-2'] {
   --product-wash: var(--tag-2-bg);
@@ -79,6 +173,7 @@ button.card[data-in-cart='true'] {
   justify-content: space-between;
   gap: 6px;
   width: 100%;
+  padding-right: 34px;
 }
 .category {
   position: relative;
@@ -105,11 +200,11 @@ button.card[data-in-cart='true'] {
   align-items: center;
   justify-content: center;
   min-width: 26px;
-  height: 22px;
-  padding: 0 7px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: var(--primary);
-  color: #ffffff;
+  background: var(--lime-300, #c5d94a);
+  color: var(--vd-ink, #111111);
   font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -145,7 +240,7 @@ button.card[data-in-cart='true'] {
   padding: 28px;
   mask-image: linear-gradient(to bottom, black 50%, transparent 90%);
 }
-button.card > .name {
+.cardTrigger > .name {
   position: relative;
   z-index: 1;
   margin: auto 0 4px;
@@ -182,32 +277,46 @@ button.card > .name {
   width: 36px;
   height: 36px;
   margin-top: 0;
-  border: 1px solid var(--brand-vivid, #007cff);
+  border: 0;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--vd-ink, #111111);
   color: #ffffff;
   box-shadow: none;
   transition:
     background-color var(--motion-fast) ease,
     color var(--motion-fast) ease,
-    border-color var(--motion-fast) ease;
+    transform var(--motion-fast) var(--ease-out);
 }
-button.card[data-in-cart='true'] .add {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
+.card[data-in-cart='true'] .add {
+  background: var(--vd-ink, #111111);
+  color: #ffffff;
 }
 @media (hover: hover) and (pointer: fine) {
-  button.card:hover:not(:disabled) {
+  .card:hover:not(:has(.cardTrigger:disabled)) {
     background: var(--color-background-surface);
-    border-color: var(--primary-border);
-    box-shadow: var(--shadow-navigation);
+    box-shadow: 0 14px 32px -18px rgb(17 17 17 / 22%);
     transform: translateY(-2px);
   }
-  button.card:hover:not(:disabled) .add {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--primary-foreground);
+  .card[data-in-cart='true']:hover:not(:has(.cardTrigger:disabled)) {
+    box-shadow:
+      inset 0 0 0 2px var(--lime-500, #9dbf3a),
+      0 16px 32px -16px rgb(122 154 42 / 38%);
+  }
+  .card:hover:not(:has(.cardTrigger:disabled)) .add {
+    background: var(--primary-deep, #2a2a2a);
+    color: var(--primary-foreground, #ffffff);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .favBtn,
+  .add {
+    transition: none;
+  }
+  .card:hover:not(:has(.cardTrigger:disabled)),
+  .card:has(.cardTrigger:active:not(:disabled)),
+  .favBtn:active {
+    transform: none;
   }
 }
 @media (max-width: 767px) {
@@ -215,10 +324,21 @@ button.card[data-in-cart='true'] .add {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  button.card {
+  .cardTrigger {
     padding: var(--space-3);
   }
-  button.card > .name {
+  .favBtn {
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+  .cardTopRow {
+    padding-right: 32px;
+  }
+  .cardTrigger > .name {
     font-size: 0.8438rem;
   }
   .price {
@@ -231,11 +351,12 @@ button.card[data-in-cart='true'] .add {
   }
 }
 @media (forced-colors: active) {
-  button.card {
-    border-color: ButtonText;
+  .card {
+    border: 1px solid ButtonText;
   }
-  .add {
-    border-color: ButtonText;
+  .add,
+  .favBtn {
+    border: 1px solid ButtonText;
   }
   .card::before,
   .card::after {

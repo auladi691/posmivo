@@ -54,12 +54,29 @@ export function OpenBills({
     heading.current?.focus();
   }, []);
 
+  const totalRemaining = orders.reduce(
+    (sum, o) => sum + Math.max(0, Number(o.grand_total ?? 0) - Number(o.paid_total ?? 0)),
+    0,
+  );
+
   return (
     <section className={styles.billsPane} aria-label="Tagihan aktif">
       <header className={styles.heading}>
-        <h2 ref={heading} tabIndex={-1}>
-          Tagihan aktif
-        </h2>
+        <div className={styles.headingTitleRow}>
+          <h2 ref={heading} tabIndex={-1}>
+            Tagihan aktif
+          </h2>
+          {orders.length > 0 && (
+            <span className={styles.headingCount}>
+              {number(orders.length)} tagihan
+            </span>
+          )}
+        </div>
+        {orders.length > 0 && (
+          <p className={styles.headingSummary}>
+            Sisa belum dibayar <strong>{rupiah(totalRemaining)}</strong>
+          </p>
+        )}
       </header>
       {error ? (
         <p role="alert" className={styles.error}>
@@ -189,7 +206,7 @@ export function OpenBills({
             activeDetailOrder.order_type === 'dine_in' &&
             activeDetailOrder.table_number
               ? `Detail Meja ${activeDetailOrder.table_number}`
-              : 'Detail Tagihan'
+              : 'Detail tagihan'
           }
           mobileMode="fullscreen"
           className={styles.detailModal}

@@ -24,6 +24,7 @@ import {
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Star,
   Tag,
   TrendingUp,
   Wifi,
@@ -337,9 +338,11 @@ function CashierActiveBills({
               </span>
               <span className="trackOrderMiniMeta">
                 <span>
-                  {order.table_number
-                    ? `Meja ${order.table_number}`
-                    : orderTypeLabel(order.order_type)}
+                  {order.customer_name
+                    ? order.table_number
+                      ? `Meja ${order.table_number}`
+                      : orderTypeLabel(order.order_type)
+                    : `${order.order_type === 'dine_in' && order.guest_count ? `${order.guest_count} tamu · ` : ''}${number(order.item_count ?? (Array.isArray(order.items) ? order.items.length : 0))} item`}
                 </span>
                 <span className="trackOrderMiniDuration">
                   {openBillDuration(order.created_at, now)}
@@ -352,6 +355,8 @@ function CashierActiveBills({
     </section>
   );
 }
+
+const FAVORITES_CATEGORY = '__favorites__';
 
 export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const i18n = useOptionalI18n();
@@ -427,6 +432,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const [sortOrder, setSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
   const [draftCategory, setDraftCategory] = useState('');
   const [draftSortOrder, setDraftSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
+  const favoritesStorage = `posmivo:favorites:v1:${me.user.outletId}`;
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const cashierSearchRef = useRef<HTMLInputElement>(null);
   const paying = useRef(false);
   const prevCartLen = useRef(0);
   const categoryList = useRef<HTMLDivElement>(null);
@@ -679,8 +687,36 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setPercentInput('');
     }
   }
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(favoritesStorage);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      setFavoriteIds(
+        Array.isArray(parsed)
+          ? parsed.filter((id): id is string => typeof id === 'string')
+          : [],
+      );
+    } catch {
+      setFavoriteIds([]);
+    }
+  }, [favoritesStorage]);
+  const toggleFavorite = (productId: string) => {
+    setFavoriteIds((prev) => {
+      const next = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+      try {
+        localStorage.setItem(favoritesStorage, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+  const favoriteSet = new Set(favoriteIds);
   const activeProducts: Row[] =
     data?.products.filter((product: Row) => product.active) ?? [];
+  const favoriteCount = activeProducts.filter((product) =>
+    favoriteSet.has(String(product.id)),
+  ).length;
   const effectiveProductPrice = (p: Row) =>
     p.temperature_variants
       ? Math.min(
@@ -688,11 +724,18 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           Number(p.temperature_variants.ice.price),
         )
       : Number(p.price ?? 0);
-  const filteredProducts = activeProducts.filter(
-    (product) =>
-      (!category || product.category_id === category) &&
-      product.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredProducts = activeProducts.filter((product) => {
+    const matchesCategory =
+      !category
+        ? true
+        : category === FAVORITES_CATEGORY
+          ? favoriteSet.has(String(product.id))
+          : product.category_id === category;
+    return (
+      matchesCategory &&
+      product.name.toLowerCase().includes(search.toLowerCase())
+    );
+  });
   const visibleProducts =
     sortOrder === 'default'
       ? filteredProducts
@@ -1339,7 +1382,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <Menu aria-hidden="true" />
                 </button>
               )}
-              <span className="mobileCashierTitle">
+              <span className="mobileCashierTitle cashierTopbarTitle">
                 {isWaiter ? 'Pesanan baru' : 'Kasir'}
               </span>
               <div className="cashierClockGroup">
@@ -1365,7 +1408,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 onClick={() => setBrowseArea('menu')}
               >
                 <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Kembali ke Daftar Menu</span>
+                <span>Kembali ke daftar menu</span>
               </button>
             </div>
           )}
@@ -1481,8 +1524,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       {
                         id: 'category',
                         label:
-                          data?.categories.find((c: Row) => c.id === category)
-                            ?.name ?? 'Kategori',
+                          category === FAVORITES_CATEGORY
+                            ? 'Favorit'
+                            : data?.categories.find((c: Row) => c.id === category)
+                                ?.name ?? 'Kategori',
                         onRemove: () => setCategory(''),
                       },
                     ]
@@ -1514,7 +1559,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             aria-label="Katalog kasir"
             hidden={browseArea !== 'menu'}
           >
-            {browseArea === 'menu' && (
+            {!isPhone && browseArea === 'menu' && (
               <CashierActiveBills
                 orders={tableData?.orders ?? []}
                 onOpen={setTrackDetailOrder}
@@ -1530,6 +1575,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   aria-hidden="true"
                 />
                 <input
+                  ref={cashierSearchRef}
                   type="search"
                   autoCorrect="off"
                   autoCapitalize="none"
@@ -1539,13 +1585,22 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   placeholder="Cari menu yang ingin dipesan…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && search) {
+                      e.preventDefault();
+                      setSearch('');
+                    }
+                  }}
                 />
                 {search && (
                   <button
                     type="button"
                     className="catalogSearchClear"
                     aria-label="Hapus pencarian"
-                    onClick={() => setSearch('')}
+                    onClick={() => {
+                      setSearch('');
+                      cashierSearchRef.current?.focus();
+                    }}
                   >
                     <X size={16} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -1560,6 +1615,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 aria-label="Kategori menu"
               >
                 <button
+                  type="button"
                   className={`categoryCardBtn${!category ? ' selected' : ''}`}
                   aria-pressed={!category}
                   onClick={(event) => {
@@ -1572,7 +1628,27 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 >
                   <span className="categoryCardName">Semua menu</span>
                   <small className="categoryCardCount">
-                    {number(activeProducts.length)} Menu
+                    {number(activeProducts.length)} menu
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className={`categoryCardBtn categoryFavBtn${category === FAVORITES_CATEGORY ? ' selected' : ''}`}
+                  aria-pressed={category === FAVORITES_CATEGORY}
+                  onClick={(event) => {
+                    setCategory(FAVORITES_CATEGORY);
+                    event.currentTarget.scrollIntoView({
+                      block: 'nearest',
+                      inline: 'nearest',
+                    });
+                  }}
+                >
+                  <span className="categoryCardName categoryFavName">
+                    <Star size={14} strokeWidth={2.1} aria-hidden="true" />
+                    <span>Favorit</span>
+                  </span>
+                  <small className="categoryCardCount">
+                    {number(favoriteCount)} menu
                   </small>
                 </button>
                 {data?.categories.map((c: Row) => {
@@ -1581,6 +1657,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   ).length;
                   return (
                     <button
+                      type="button"
                       key={c.id}
                       className={`categoryCardBtn${category === c.id ? ' selected' : ''}`}
                       aria-pressed={category === c.id}
@@ -1594,7 +1671,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     >
                       <span className="categoryCardName">{c.name}</span>
                       <small className="categoryCardCount">
-                        {number(categoryCount)} Menu
+                        {number(categoryCount)} menu
                       </small>
                     </button>
                   );
@@ -1611,54 +1688,75 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 const inCartQty = cart
                   .filter((line) => line.product.id === p.id)
                   .reduce((sumQty, line) => sumQty + line.quantity, 0);
+                const isFav = favoriteSet.has(String(p.id));
                 return (
-                  <button
+                  <article
                     className={`product ${productCardStyles.card}`}
                     data-card-tone={tagFor(p.category_id)}
                     data-in-cart={inCartQty > 0 ? 'true' : undefined}
-                    aria-label={`Tambah ${p.name}`}
-                    disabled={!!pending}
+                    data-favorite={isFav ? 'true' : undefined}
                     key={p.id}
-                    onClick={() =>
-                      p.options.length || p.temperature_variants
-                        ? (setOptionTemperature(''), setOptionProduct(p))
-                        : add(p)
-                    }
                   >
-                    <span className={productCardStyles.cardTopRow}>
-                      <span className={productCardStyles.category}>
-                        {data?.categories.find((c: Row) => c.id === p.category_id)
-                          ?.name ?? 'Menu'}
-                      </span>
-                      {inCartQty > 0 && (
-                        <span
-                          className={productCardStyles.inCartPill}
-                          aria-label={`${inCartQty} di keranjang`}
-                        >
-                          {inCartQty}×
+                    <button
+                      type="button"
+                      className={productCardStyles.cardTrigger}
+                      aria-label={`Tambah ${p.name}`}
+                      disabled={!!pending}
+                      onClick={() =>
+                        p.options.length || p.temperature_variants
+                          ? (setOptionTemperature(''), setOptionProduct(p))
+                          : add(p)
+                      }
+                    >
+                      <span className={productCardStyles.cardTopRow}>
+                        <span className={productCardStyles.category}>
+                          {data?.categories.find((c: Row) => c.id === p.category_id)
+                            ?.name ?? 'Menu'}
                         </span>
-                      )}
-                    </span>
-                    <span className={productCardStyles.media}>
-                      <ProductImage
-                        className={productCardStyles.image}
-                        name={p.name}
-                        imageUrl={resolveProductImage(p.name, p.image_url)}
-                        eager={index < 24}
-                      />
-                    </span>
-                    <strong className={productCardStyles.name}>{p.name}</strong>
-                    <span className={productCardStyles.footer}>
-                      <span className={productCardStyles.price}>
-                        {p.temperature_variants
-                          ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
-                          : rupiah(p.price)}
+                        {inCartQty > 0 && (
+                          <span
+                            className={productCardStyles.inCartPill}
+                            aria-label={`${inCartQty} di keranjang`}
+                          >
+                            {inCartQty}×
+                          </span>
+                        )}
                       </span>
-                      <span className={productCardStyles.add} aria-hidden="true">
-                        <Plus size={18} strokeWidth={2.2} />
+                      <span className={productCardStyles.media}>
+                        <ProductImage
+                          className={productCardStyles.image}
+                          name={p.name}
+                          imageUrl={resolveProductImage(p.name, p.image_url)}
+                          eager={index < 24}
+                        />
                       </span>
-                    </span>
-                  </button>
+                      <strong className={productCardStyles.name}>{p.name}</strong>
+                      <span className={productCardStyles.footer}>
+                        <span className={productCardStyles.price}>
+                          {p.temperature_variants
+                            ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
+                            : rupiah(p.price)}
+                        </span>
+                        <span className={productCardStyles.add} aria-hidden="true">
+                          <Plus size={18} strokeWidth={2.2} />
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={productCardStyles.favBtn}
+                      aria-pressed={isFav}
+                      aria-label={
+                        isFav
+                          ? `Hapus ${p.name} dari favorit`
+                          : `Simpan ${p.name} ke favorit`
+                      }
+                      title={isFav ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+                      onClick={() => toggleFavorite(String(p.id))}
+                    >
+                      <Star size={14} strokeWidth={2.1} aria-hidden="true" />
+                    </button>
+                  </article>
                 );
               })}
             </div>
@@ -1679,14 +1777,18 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   ) : undefined
                 }
                 title={
-                  activeProducts.length
-                    ? 'Menu tidak ditemukan'
-                    : 'Belum ada menu siap dijual'
+                  !activeProducts.length
+                    ? 'Belum ada menu siap dijual'
+                    : category === FAVORITES_CATEGORY && !search.trim()
+                      ? 'Belum ada menu favorit'
+                      : 'Menu tidak ditemukan'
                 }
               >
-                {activeProducts.length
-                  ? 'Coba cari pakai kata kunci lain atau cek kategori sebelah, ya.'
-                  : 'Yuk, atur dulu produk dan resepnya di menu Menu & resep!'}
+                {!activeProducts.length
+                  ? 'Yuk, atur dulu produk dan resepnya di menu Menu & resep!'
+                  : category === FAVORITES_CATEGORY && !search.trim()
+                    ? 'Ketuk ikon bintang di kartu menu untuk menandai menu andalanmu.'
+                    : 'Coba cari pakai kata kunci lain atau cek kategori sebelah, ya.'}
               </Empty>
             )}
           </section>
@@ -1893,11 +1995,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               {cart.length > 0 && <span className="cartReceiptDot" aria-hidden="true" />}
             </button>
             <div className="cartHeaderIdentity">
-              <h2>{customerName.trim() || 'Nama pelanggan'}</h2>
+              <h2>
+                {customerName.trim() ||
+                  (tableNumber ? `Meja ${tableNumber}` : 'Pesanan baru')}
+              </h2>
               <small>
-                {tableNumber
-                  ? `Meja ${tableNumber} · ${guestCount} tamu`
-                  : `${cart.reduce((n, c) => n + c.quantity, 0)} item`}
+                {customerName.trim() && tableNumber
+                  ? `Meja ${tableNumber} · ${guestCount} tamu · ${cart.reduce((n, c) => n + c.quantity, 0)} item`
+                  : tableNumber
+                    ? `${guestCount} tamu · ${cart.reduce((n, c) => n + c.quantity, 0)} item`
+                    : `${cart.reduce((n, c) => n + c.quantity, 0)} item`}
                 {note.trim() ? ` · ${note.trim()}` : ''}
               </small>
             </div>
@@ -1966,8 +2073,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           >
             {!cart.length ? (
               <div className="cartEmptyState">
-                <p>Belum ada item dipilih</p>
-                <span className="cartEmptyRule" aria-hidden="true" />
+                <span className="cartEmptyGlyph" aria-hidden="true">
+                  <ShoppingBag size={20} strokeWidth={1.75} />
+                </span>
+                <p>Belum ada menu dipilih</p>
+                <small>Ketuk menu di sebelah untuk mulai pesanan.</small>
               </div>
             ) : (
               <AnimatePresence initial={false}>
@@ -2095,7 +2205,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               )}
               <div className="totalLine totalSummaryLine">
                 <span className="subtotalCaption">
-                  <strong>TOTAL</strong>
+                  <strong>Total</strong>
                   <small>Sebelum pajak &amp; layanan</small>
                 </span>
                 <strong>{rupiah(Math.max(0, subtotal - discount))}</strong>
@@ -2231,7 +2341,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               </div>
               <div className="totalLine totalSummaryLine">
                 <span className="subtotalCaption">
-                  <strong>TOTAL</strong>
+                  <strong>Total</strong>
                   <small>Sebelum pajak &amp; layanan</small>
                 </span>
                 <strong>{rupiah(0)}</strong>
@@ -2428,7 +2538,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       })()}
       {optionProduct && (
         <Modal
-          title="Detail Menu"
+          title="Detail menu"
           className="detailMenuModal"
           onClose={() => setOptionProduct(null)}
         >
@@ -2444,12 +2554,27 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               />
             </div>
             <div className="detailMenuMeta">
-              <span
-                className={`detailMenuCategory productTag ${tagFor(optionProduct.category_id)}`}
-              >
-                {data?.categories.find((c: Row) => c.id === optionProduct.category_id)
-                  ?.name ?? 'Menu'}
-              </span>
+              <div className="detailMenuMetaHead">
+                <span
+                  className={`detailMenuCategory productTag ${tagFor(optionProduct.category_id)}`}
+                >
+                  {data?.categories.find((c: Row) => c.id === optionProduct.category_id)
+                    ?.name ?? 'Menu'}
+                </span>
+                <button
+                  type="button"
+                  className={`detailMenuFavBtn${favoriteSet.has(String(optionProduct.id)) ? ' isFavorite' : ''}`}
+                  aria-pressed={favoriteSet.has(String(optionProduct.id))}
+                  onClick={() => toggleFavorite(String(optionProduct.id))}
+                >
+                  <Star size={14} strokeWidth={2.1} aria-hidden="true" />
+                  <span>
+                    {favoriteSet.has(String(optionProduct.id))
+                      ? 'Menu favorit'
+                      : 'Favoritkan'}
+                  </span>
+                </button>
+              </div>
               <h3 className="detailMenuTitle">{optionProduct.name}</h3>
               <strong className="detailMenuPrice">
                 {optionProduct.temperature_variants
@@ -2893,7 +3018,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           <MobileBottomSheet
             open={mobileCategorySheetOpen}
             onClose={() => setMobileCategorySheetOpen(false)}
-            title="Kategori & Urutkan"
+            title="Kategori & urutkan"
             subtitle="Pilih kategori menu dan urutan tampil di kasir"
             footer={
               <>
@@ -2929,6 +3054,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               onChange={setDraftCategory}
               options={[
                 { value: '', label: 'Semua menu' },
+                {
+                  value: FAVORITES_CATEGORY,
+                  label: `Favorit (${number(favoriteCount)})`,
+                },
                 ...(data?.categories ?? []).map((c: Row) => ({
                   value: String(c.id),
                   label: String(c.name),
@@ -2989,6 +3118,8 @@ export function Orders() {
     ),
     [updating, setUpdating] = useState('');
   const trackStripRef = useRef<HTMLDivElement>(null);
+  const orderSearchRef = useRef<HTMLInputElement>(null);
+  const trackSearchRef = useRef<HTMLInputElement>(null);
   const [trackSearchOpen, setTrackSearchOpen] = useState(false);
   const [trackSearch, setTrackSearch] = useState('');
   const activeOrder = (order: Row) =>
@@ -3308,18 +3439,32 @@ export function Orders() {
               <div className="activitySubSearchBox">
                 <Search size={16} strokeWidth={2} aria-hidden="true" />
                 <input
+                  ref={orderSearchRef}
                   type="search"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="search"
                   aria-label="Cari pesanan"
                   placeholder="Cari pesanan…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && search) {
+                      e.preventDefault();
+                      setSearch('');
+                    }
+                  }}
                 />
                 {search && (
                   <button
                     type="button"
                     className="activitySubSearchClear"
                     aria-label="Hapus pencarian"
-                    onClick={() => setSearch('')}
+                    onClick={() => {
+                      setSearch('');
+                      orderSearchRef.current?.focus();
+                    }}
                   >
                     <X size={14} strokeWidth={2.2} aria-hidden="true" />
                   </button>
@@ -3593,21 +3738,56 @@ export function Orders() {
                 <h2>Lacak pesanan</h2>
                 <div className="activityTrackControls">
                   {trackSearchOpen && (
-                    <input
-                      type="search"
-                      className="activityTrackSearchInput"
-                      aria-label="Filter kartu lacak pesanan"
-                      placeholder="Cari nama / meja…"
-                      value={trackSearch}
-                      onChange={(e) => setTrackSearch(e.target.value)}
-                    />
+                    <div className="activityTrackSearchBox">
+                      <input
+                        ref={trackSearchRef}
+                        type="search"
+                        className="activityTrackSearchInput"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        enterKeyHint="search"
+                        aria-label="Filter kartu lacak pesanan"
+                        placeholder="Cari nama / meja…"
+                        value={trackSearch}
+                        onChange={(e) => setTrackSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            if (trackSearch) setTrackSearch('');
+                            else setTrackSearchOpen(false);
+                          }
+                        }}
+                      />
+                      {trackSearch && (
+                        <button
+                          type="button"
+                          className="activityTrackSearchClear"
+                          aria-label="Hapus pencarian lacak pesanan"
+                          onClick={() => {
+                            setTrackSearch('');
+                            trackSearchRef.current?.focus();
+                          }}
+                        >
+                          <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   )}
                   <button
                     type="button"
-                    className="activityCircleBtn"
+                    className={`activityCircleBtn${trackSearchOpen ? ' isActive' : ''}`}
                     aria-label="Cari di lacak pesanan"
                     aria-pressed={trackSearchOpen}
-                    onClick={() => setTrackSearchOpen((v) => !v)}
+                    onClick={() => {
+                      setTrackSearchOpen((v) => {
+                        const next = !v;
+                        if (next) {
+                          requestAnimationFrame(() => trackSearchRef.current?.focus());
+                        }
+                        return next;
+                      });
+                    }}
                   >
                     <Search size={15} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -3667,17 +3847,17 @@ export function Orders() {
                             className={`activityTrackBadge ${done ? 'isDone' : 'isCooking'}`}
                           >
                             {order.fulfillment === 'ready'
-                              ? 'Siap Diambil'
+                              ? 'Siap diambil'
                               : order.fulfillment === 'served'
                                 ? 'Selesai'
                                 : order.fulfillment === 'preparing'
-                                  ? 'Di Dapur'
+                                  ? 'Di dapur'
                                   : 'Antrean'}
                           </span>
                         </div>
                         <p className="activityTrackMeta">
                           {order.table_number
-                            ? `Meja: ${order.table_number} • ${orderTypeLabel(order.order_type)}`
+                            ? `Meja ${order.table_number} · ${orderTypeLabel(order.order_type)}`
                             : orderTypeLabel(order.order_type)}
                         </p>
                         <time className="activityTrackTime" dateTime={order.created_at}>
@@ -3704,8 +3884,8 @@ export function Orders() {
                           </button>
                         )}
                         <div className="activityTrackFooter">
-                          <span>Total Pesanan:</span>
-                          <strong>{number(totalQty || orderItems.length)} Item</strong>
+                          <span>Total pesanan</span>
+                          <strong>{number(totalQty || orderItems.length)} item</strong>
                         </div>
                       </article>
                     );
@@ -4092,7 +4272,7 @@ export function Orders() {
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter & Urutkan Pesanan"
+            title="Filter & urutkan pesanan"
             subtitle="Pilih status antrean, tanggal, dan urutan daftar"
             footer={
               <>

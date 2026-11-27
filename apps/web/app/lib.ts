@@ -183,7 +183,7 @@ export async function api(
   return data;
 }
 
-export const DEFAULT_PRODUCT_IMAGE = '/images/posmivo-logo.png';
+export const DEFAULT_PRODUCT_IMAGE = '/images/menu-placeholder.svg';
 
 export function resolveProductImage(
   name?: string,

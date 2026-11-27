@@ -1064,6 +1064,7 @@ export default function Home() {
         if (typeof document !== 'undefined') {
           document.documentElement.removeAttribute('data-nav-compact');
           document.documentElement.removeAttribute('data-hero-scrolled');
+          document.documentElement.removeAttribute('data-page-scrolled');
         }
         if (
           typeof window !== 'undefined' &&
@@ -1175,7 +1176,7 @@ export default function Home() {
       ) {
         if (
           target.closest(
-            'dialog, [role="dialog"], .topbarPopover, .tableWrap, .mobileHomeQuickRail, .mobileBottomNav',
+            'dialog, [role="dialog"], .topbarPopover, .tableWrap, .mobileHomeQuickRail, .mobileBottomNav, .cartLines',
           )
         ) {
           return null;
@@ -1206,6 +1207,10 @@ export default function Home() {
       if (!metrics) return;
 
       const { isWindow, y, maxScroll } = metrics;
+      const wasPageScrolled = root.hasAttribute('data-page-scrolled');
+      const nextPageScrolled = wasPageScrolled ? y > 6 : y > 18;
+      root.toggleAttribute('data-page-scrolled', nextPageScrolled);
+
       if (isWindow) {
         const isPhone = window.innerWidth < 768;
         const heroThreshold = isPhone ? 104 : 172;

@@ -1048,7 +1048,7 @@ export function Inventory() {
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter & Urutkan Stok"
+            title="Filter & urutkan stok"
             subtitle="Pilih area persiapan, kondisi stok, dan urutan"
             footer={
               <>
@@ -1811,7 +1811,7 @@ function InventoryHistory({
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
-            title="Filter Riwayat Stok"
+            title="Filter riwayat stok"
             subtitle="Pilih area, jenis aktivitas, dan periode tanggal"
             footer={
             <>

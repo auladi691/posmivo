@@ -162,24 +162,22 @@ export function ReportTrendSection({
       </motion.div>
       <div className="reportChartSummaryStrip">
         <div className="reportChartStatBox">
-          <span>Total Penjualan</span>
+          <span>Total penjualan</span>
           <div className="reportChartStatRow">
-            <strong>{number(totalSeriesRevenue)}</strong>
-            <small>IDR</small>
+            <strong>{rupiah(totalSeriesRevenue)}</strong>
           </div>
         </div>
         <div className="reportChartStatBox">
-          <span>Total Pesanan</span>
+          <span>Total pesanan</span>
           <div className="reportChartStatRow">
             <strong>{number(totalSeriesOrders)}</strong>
-            <small>Transaksi</small>
+            <small>transaksi</small>
           </div>
         </div>
         <div className="reportChartStatBox">
-          <span>Rata-rata / Hari</span>
+          <span>Rata-rata per hari</span>
           <div className="reportChartStatRow">
-            <strong>{number(Math.round(avgDailyRevenue))}</strong>
-            <small>IDR</small>
+            <strong>{rupiah(Math.round(avgDailyRevenue))}</strong>
           </div>
         </div>
       </div>
