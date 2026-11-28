@@ -147,7 +147,7 @@ android {
             applicationIdSuffix ".offlineuat"
             matchingFallbacks = ['release']
             debuggable false
-            resValue "string", "app_name", "Posmivo Offline UAT"
+            resValue "string", "app_name", "HalmitPOS Offline UAT"
         }
     }
     packagingOptions {

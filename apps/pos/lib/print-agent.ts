@@ -65,7 +65,7 @@ export async function currentUser(): Promise<Row | null> {
 function deviceName() {
   const constants = (Platform.constants ?? {}) as Row;
   const model = [constants.Brand, constants.Model].filter(Boolean).join(' ');
-  return `Posmivo POS · ${model || 'Tablet Android'}`.slice(0, 100);
+  return `HalmitPOS · ${model || 'Tablet Android'}`.slice(0, 100);
 }
 
 export async function registerDevice(outletId: string) {

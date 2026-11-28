@@ -4,9 +4,9 @@
 
 ## 1. Identitas & Filosofi Desain
 
-- **Produk**: **posmivo** (*Smart POS for Every Business*).
+- **Produk**: **HalmitPOS** (*Smart POS for Every Business*), dengan nama internal Posmivo.
 - **Karakter**: Soft-minimal operasional. Permukaan tenang dengan hierarki yang jelas, angka keuangan presisi, kontrol cepat untuk meja kasir, dan ramah pada penggunaan berjam-jam baik di ruang terang maupun redup.
-- **Identitas logo**: **Titik Transaksi** (siluet P kurva terbuka dengan titik inti lime). Gunakan varian tinta gelap pada latar terang, varian putih pada latar gelap, dan monokrom untuk cetak struk ([paket aset](apps/web/public/images/brand/README.md)).
+- **Identitas logo**: simbol H Halmit. Gunakan H putih dalam lingkaran hitam di sidebar, termasuk saat diciutkan. Gunakan bingkai bulat untuk gambar outlet pada navigasi ([panduan brand](BRAND_GUIDELINES.md)).
 - **Aturan ruang & fokus**: Satu aksi primer yang jelas per konteks layar. Hindari dekorasi yang menyaingi data transaksi atau kontrol kasir.
 
 ## 2. Arah Warna (Light, Dark, dan System)

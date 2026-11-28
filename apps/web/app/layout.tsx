@@ -43,12 +43,12 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'posmivo | Smart POS for Every Business',
+  title: 'HalmitPOS | Smart POS for Every Business',
   description:
-    'posmivo: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
+    'HalmitPOS: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
   icons: {
-    icon: '/icon.svg',
-    apple: '/images/brand/posmivo-apple-touch-180.png',
+    icon: '/icon.svg?v=h1',
+    apple: '/images/brand/posmivo-apple-touch-180.png?v=h1',
   },
 };
 

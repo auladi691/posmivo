@@ -1,6 +1,6 @@
-// posmivo brand defaults; business settings remain editable per organization.
+// HalmitPOS brand defaults (code namespace stays posmivo); business settings remain editable per organization.
 export const posmivoBrand = {
-  name: 'posmivo',
+  name: 'HalmitPOS',
   outletName: 'Outlet Utama',
   accentColor: '#9dbf3a',
   logoUrl: '/images/posmivo-logo.png',

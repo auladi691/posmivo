@@ -262,10 +262,10 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         fail(
           409,
           data.paymentId
-            ? 'Perbarui tablet printer ke Posmivo APK 0.2.5 atau lebih baru untuk mencetak struk per pembayaran.'
+            ? 'Perbarui tablet printer ke HalmitPOS APK 0.2.5 atau lebih baru untuk mencetak struk per pembayaran.'
             : req.user.permissions.includes('settings.manage')
-              ? 'Printer belum siap. Buka Posmivo Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
-              : 'Printer belum siap. Pastikan Posmivo Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
+              ? 'Printer belum siap. Buka HalmitPOS Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
+              : 'Printer belum siap. Pastikan HalmitPOS Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
         );
       const [existing] =
         await tx`select id,status,delivery_state from print_jobs

@@ -446,7 +446,7 @@ export function BrandLogo({
       {valid ? (
         <img
           className={src === posmivoBrand.logoUrl ? 'posmivoLogo' : undefined}
-          src={src}
+          src={src === posmivoBrand.logoUrl ? `${src}?v=h1` : src}
           alt={`Logo ${name}`}
           width={88}
           height={88}

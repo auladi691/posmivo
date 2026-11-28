@@ -30,7 +30,7 @@ Pertahankan seluruh perilaku berikut tanpa perubahan diam-diam:
 - Foto produk kasir (`apps/web/public/images/products/`, `apps/web/public/images/menu-book/`, `product-image.tsx`), crop, aspect ratio, dan URL sumbernya dibekukan.
 - Aset brand yang disetujui ([design-system/ASSETS.md](design-system/ASSETS.md)) tidak diganti atau diinversi secara otomatis.
 - Cetak struk (`@media print` dan kertas struk di `/receipt/[id]`) tetap menggunakan tampilan cetak tinta gelap di atas kertas putih, terlepas dari tema tampilan aplikasi.
-- Selalu gunakan nama brand **Posmivo** (wordmark lowercase `posmivo`). Jangan gunakan nama brand lama.
+- Nama tampilan aplikasi **HalmitPOS** (simbol H dari `apps/web/public/images/halmit-logo.png`) di UI, metadata, splash, ikon, dan label APK. Nama kode, package, path aset (`posmivo-*`), kunci storage, dan ID tetap `posmivo`; jangan diganti.
 
 ## Kepatuhan Design System & Tema
 

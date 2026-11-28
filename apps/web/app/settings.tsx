@@ -3809,7 +3809,7 @@ export function Settings() {
                         <small>
                           {unavailable
                             ? key === 'offline_sales'
-                              ? 'Memerlukan pembaruan server dan APK Posmivo untuk menyiapkan transaksi offline.'
+                              ? 'Memerlukan pembaruan server dan APK HalmitPOS untuk menyiapkan transaksi offline.'
                               : 'Belum tersedia'
                             : qrisImageUnavailable && flag?.enabled
                               ? 'Gambar QRIS belum bisa dimuat nih. Nonaktifkan fitur atau unggah ulang berkasnya ya.'

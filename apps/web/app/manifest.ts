@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Posmivo POS',
-    short_name: 'Posmivo',
+    name: 'HalmitPOS',
+    short_name: 'HalmitPOS',
     start_url: '/',
     display: 'standalone',
     background_color: '#ececee',

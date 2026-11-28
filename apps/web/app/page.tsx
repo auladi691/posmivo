@@ -1956,11 +1956,7 @@ export default function Home() {
           >
             <div className="vdSidebarBrand">
               <img
-                src={
-                  resolvedTheme === 'dark'
-                    ? '/images/brand/posmivo-symbol-inverse.svg'
-                    : '/images/posmivo-symbol-ink.svg'
-                }
+                src="/images/brand/posmivo-symbol-inverse.svg?v=h1"
                 alt=""
                 width={32}
                 height={32}
@@ -2128,7 +2124,7 @@ export default function Home() {
                     ? undefined
                     : active
                       ? navLabelFor(active)
-                      : 'Posmivo'
+                      : 'HalmitPOS'
                 }
                 subtitle={active?.[0] === 'dashboard' ? undefined : currentOutletName}
                 leading={

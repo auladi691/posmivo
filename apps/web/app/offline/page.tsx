@@ -33,7 +33,7 @@ export default function OfflineReceipt() {
         leading={
           <MobileTopAppBarAction
             href="/"
-            label="Kembali ke Posmivo"
+            label="Kembali ke HalmitPOS"
             icon={<ArrowLeft size={20} strokeWidth={2.1} />}
           />
         }
@@ -51,7 +51,7 @@ export default function OfflineReceipt() {
               melanjutkan transaksi.
             </p>
             <a className="offlineHomeCta" href="/">
-              Kembali ke Posmivo
+              Kembali ke HalmitPOS
             </a>
           </>
         ) : (

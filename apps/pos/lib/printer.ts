@@ -247,7 +247,7 @@ export async function pairedBluetoothPrinters(): Promise<BondedPrinter[]> {
       {
         title: 'Izinkan koneksi printer',
         message:
-          'Posmivo memerlukan akses perangkat sekitar untuk memakai printer Bluetooth yang sudah dipasangkan.',
+          'HalmitPOS memerlukan akses perangkat sekitar untuk memakai printer Bluetooth yang sudah dipasangkan.',
         buttonPositive: 'Izinkan',
         buttonNegative: 'Nanti',
       },

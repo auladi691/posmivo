@@ -8,10 +8,10 @@ type SplashMode = 'none' | 'cold' | 'reload';
 type SplashStage = 'show' | 'fade' | 'done';
 
 const COLD_LAUNCH_KEY = 'posmivo:app-launched';
-const WORDMARK_LETTERS = ['p', 'o', 's', 'm', 'i', 'v', 'o'] as const;
+const WORDMARK_LETTERS = ['H', 'a', 'l', 'm', 'i', 't', 'P', 'O', 'S'] as const;
 
 const SYMBOL_RIBBON_PATH =
-  'M14 54V21C14 14.925 18.925 10 25 10H33.5C42.613 10 50 17.387 50 26.5C50 35.613 42.613 43 33.5 43H28.5';
+  'M8.75 9.37V54.78M13.94 54.63V34.02H55.17V9.21M49.98 9.37V54.78';
 
 const SPRING_TILE = {
   type: 'spring' as const,
@@ -20,12 +20,6 @@ const SPRING_TILE = {
   mass: 0.88,
 };
 
-const SPRING_ORB = {
-  type: 'spring' as const,
-  stiffness: 360,
-  damping: 22,
-  mass: 0.72,
-};
 
 function detectNavigationType(): string {
   try {
@@ -127,7 +121,7 @@ export function BrandSplash() {
         className={styles.splash}
         data-stage={stage}
         role="status"
-        aria-label="Memuat Posmivo"
+        aria-label="Memuat HalmitPOS"
       >
         <div className={styles.flutedVeil} aria-hidden="true" />
         <div className={styles.ambientLime} aria-hidden="true" />
@@ -193,7 +187,7 @@ export function BrandSplash() {
                 <motion.path
                   d={SYMBOL_RIBBON_PATH}
                   stroke="#ffffff"
-                  strokeWidth={10.4}
+                  strokeWidth={4.4}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   initial={
@@ -216,23 +210,6 @@ export function BrandSplash() {
                             duration: 0.14,
                             ease: 'easeOut',
                           },
-                        }
-                  }
-                />
-                <motion.circle
-                  className={styles.orbCore}
-                  cx={33.2}
-                  cy={26.5}
-                  r={5.8}
-                  fill="#c5d94a"
-                  initial={reduceMotion ? false : { scale: 0.12, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={
-                    reduceMotion
-                      ? { duration: 0.01 }
-                      : {
-                          scale: { delay: 0.1, ...SPRING_ORB },
-                          opacity: { delay: 0.1, duration: 0.16, ease: 'easeOut' },
                         }
                   }
                 />

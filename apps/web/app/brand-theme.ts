@@ -4,7 +4,7 @@ export const THEME_MODE_ENABLED = true;
 export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
-  { hex: '#9dbf3a', name: 'Lime Posmivo' },
+  { hex: '#9dbf3a', name: 'Lime HalmitPOS' },
   { hex: '#333f48', name: 'Dark Azure' },
   { hex: '#0b0c0d', name: 'Onyx' },
   { hex: '#5a3a22', name: 'Espresso' },

@@ -476,7 +476,7 @@ export function DashboardAnalytics({
                   <span className="mtaBrandMarkWrap" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/brand/posmivo-symbol-inverse.svg"
+                      src="/images/brand/posmivo-symbol-inverse.svg?v=h1"
                       alt=""
                       width={24}
                       height={24}
@@ -484,7 +484,7 @@ export function DashboardAnalytics({
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/brand/posmivo-symbol.svg"
+                      src="/images/brand/posmivo-symbol.svg?v=h1"
                       alt=""
                       width={24}
                       height={24}
@@ -535,7 +535,7 @@ export function DashboardAnalytics({
                 </>
               }
             >
-              <h1 className="srOnly">Beranda: {outletName || 'posmivo'}</h1>
+              <h1 className="srOnly">Beranda: {outletName || 'HalmitPOS'}</h1>
             </MobileTopAppBar>
           </MobileTopBarPortal>
           <section

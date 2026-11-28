@@ -252,7 +252,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
         )
         .header(
           'Content-Disposition',
-          `attachment; filename="Posmivo-${kind}-${mode}.xlsx"`,
+          `attachment; filename="HalmitPOS-${kind}-${mode}.xlsx"`,
         );
       return reply.send(Buffer.from(bytes));
     });
