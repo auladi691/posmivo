@@ -13,6 +13,8 @@
   color-scheme: light dark;
   accent-color: #9dbf3a;
 
+  --product-thumbnail-blend: multiply;
+
   /* ---------- Typography (Geist only) ---------- */
   --v8-font-display: var(--font-geist), 'Geist', system-ui, sans-serif;
   --v8-font-ui: var(--font-geist), 'Geist', system-ui, sans-serif;
@@ -531,6 +533,7 @@
 :root.dark {
   color-scheme: dark;
   accent-color: #b2d444;
+  --product-thumbnail-blend: normal;
 
   --vd-canvas: #111215;
   --vd-canvas-2: #15171c;
@@ -754,6 +757,7 @@
   :root:not([data-theme='light']):not(.light) {
     color-scheme: dark;
     accent-color: #b2d444;
+    --product-thumbnail-blend: normal;
 
     --vd-canvas: #111215;
     --vd-canvas-2: #15171c;

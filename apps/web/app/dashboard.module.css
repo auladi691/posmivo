@@ -746,7 +746,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 12px;
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--product-thumbnail-blend);
 }
 .productImage svg {
   position: absolute;
@@ -2390,7 +2390,7 @@
   gap: 10px;
   margin: 0;
   padding-bottom: 12px;
-  border-bottom: 1px solid #e8e9ec;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .pkInset dd {
   display: block;
@@ -3268,7 +3268,8 @@
   padding: 10px 8px;
   margin-inline: -8px;
   border: 0;
-  border-top: 1px solid #f0f1f3;
+  border-top: 1px solid
+    color-mix(in srgb, var(--color-border-subtle) 58%, var(--color-background-surface));
   border-radius: 0;
   background: transparent;
   transition: background 140ms ease;

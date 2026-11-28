@@ -240,6 +240,28 @@ div.grid:global(.productGrid) {
   padding: 28px;
   mask-image: linear-gradient(to bottom, black 50%, transparent 90%);
 }
+:global(html[data-theme='dark']) .media:has(.image:not([data-fallback='true'])) {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
+  padding: 4px;
+}
+:global(html[data-theme='dark']) .media .image:not([data-fallback='true']) {
+  /* Round the photo edge itself, including when a landscape photo is letterboxed. */
+  height: auto;
+  max-height: 100%;
+  padding: 0;
+  border-radius: var(--radius-thumb);
+}
+:global(html[data-theme='dark']) .media:has(.image:not([data-fallback='true']))::after {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--product-wash) 60%, var(--color-background-surface)) 58%
+  );
+  backdrop-filter: none;
+  mask-image: none;
+}
 .cardTrigger > .name {
   position: relative;
   z-index: 1;
