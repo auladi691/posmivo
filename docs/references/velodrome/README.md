@@ -27,7 +27,7 @@ Gambar di atas dipakai untuk menilai komposisi. Aset yang tampil di produk: [her
 
 ## Titik masuk kode dan verifikasi
 
-- Token: [`v8-tokens.css`](../../../apps/web/app/v8-tokens.css), blok Velodrome. Shell, hero, sidebar, dan dock: [`velodrome.css`](../../../apps/web/app/velodrome.css). Komponen bersama: `apps/web/components/v8/`, pratinjau di `/dev/design-system`.
+- Token: [`tokens.css`](../../../apps/web/app/tokens.css), blok Velodrome. Shell, hero, sidebar, dan dock: [`velodrome.css`](../../../apps/web/app/velodrome.css). Komponen bersama: `apps/web/components/design-system/`, pratinjau di `/dev/design-system`.
 - Ringkasan: [`dashboard-analytics.tsx`](../../../apps/web/app/dashboard-analytics.tsx), [`dashboard.module.css`](../../../apps/web/app/dashboard.module.css), dan [`dashboard-operations.tsx`](../../../apps/web/app/dashboard-operations.tsx). Data kartu berasal dari `/dashboard`.
 - Uji ulang di 320px, 360/390px, 768×1024, 834×1194, 1024×768, 1194×834, dan 1440×900, termasuk zoom 200%, fokus keyboard, target sentuh 44px, dan overflow. Sertakan keadaan kosong, muat, gagal, serta data padat. Untuk dokumentasi visual, gunakan data lokal fiktif tanpa nama pelanggan atau data operasional asli.
 - Pertahankan transaksi, kalkulasi, pembayaran, struk, printer, antrean offline, auth/PIN, izin, shift, dan kontrak API saat memigrasikan halaman lain.

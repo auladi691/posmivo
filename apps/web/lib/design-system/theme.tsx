@@ -15,11 +15,21 @@ import {
   getCachedBrandAccent,
 } from '@/app/brand-theme';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
-export type ResolvedTheme = 'light' | 'dark';
+import {
+  THEME_COOKIE_NAME,
+  THEME_STORAGE_KEY,
+  normalizeThemeMode,
+  type ResolvedTheme,
+  type ThemeMode,
+} from './theme-mode';
 
-export const THEME_STORAGE_KEY = 'pos:theme';
-export const THEME_COOKIE_NAME = 'pos_theme';
+export {
+  THEME_COOKIE_NAME,
+  THEME_STORAGE_KEY,
+  normalizeThemeMode,
+  type ResolvedTheme,
+  type ThemeMode,
+};
 
 export interface ThemeContextValue {
   mode: ThemeMode;
@@ -29,11 +39,6 @@ export interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-export function normalizeThemeMode(raw?: string | null): ThemeMode | undefined {
-  if (raw === 'system' || raw === 'light' || raw === 'dark') return raw;
-  return undefined;
-}
 
 function getSystemResolvedTheme(): ResolvedTheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

@@ -18,7 +18,9 @@
     "format:check": "prettier --check .",
     "audit:design-system": "node scripts/audit-design-system.mjs",
     "test:visual": "node scripts/visual-regression.mjs",
-    "test:visual:update": "node scripts/visual-regression.mjs --update"
+    "test:visual:update": "node scripts/visual-regression.mjs --update",
+    "visual:fixture": "tsx scripts/visual-fixture-server.ts",
+    "test:visual:auth": "node scripts/visual-regression.mjs --auth --fixture"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

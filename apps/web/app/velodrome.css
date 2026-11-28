@@ -29,7 +29,7 @@ body {
 
 /* ---------- Shell: sidebar on desktop, dock on tablet, pill on phone ---------- */
 .vdShell .appSidebar {
-  display: none !important;
+  display: none;
 }
 
 .vdShell {
@@ -1062,24 +1062,6 @@ th[aria-sort='descending'] .thSort {
   justify-content: flex-end;
 }
 
-.vdTablePagination > div {
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--vd-subtle);
-}
-
-.vdTablePagination button {
-  border: 0 !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  color: var(--vd-ink-2) !important;
-}
-
-.vdTablePagination button[aria-current='page'] {
-  background: var(--primary) !important;
-  color: var(--primary-foreground) !important;
-}
-
 /* Skeleton */
 .vdTableSkeleton {
   display: grid;
@@ -1107,11 +1089,11 @@ th[aria-sort='descending'] .thSort {
   animation: vdPulse 1.4s ease-in-out infinite;
 }
 
-.vdSkeletonThumb {
+.vdSkeletonRow > .vdSkeletonThumb {
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 12px !important;
+  border-radius: 12px;
 }
 
 .vdSkeletonLine {
@@ -1191,22 +1173,22 @@ th[aria-sort='descending'] .thSort {
   }
 
   @container (width < 900px) {
-    .tableWrap:not([data-mobile-layout='scroll']) table {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) table {
       display: block;
-      min-width: 0 !important;
+      min-width: 0;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) thead {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) thead {
       display: none;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       gap: 10px;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody tr {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody tr {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px 14px;
@@ -1217,19 +1199,19 @@ th[aria-sort='descending'] .thSort {
       box-shadow: var(--shadow-card);
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td:not([colspan]) {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:not([colspan]) {
       display: block;
       height: auto;
-      padding: 0 !important;
+      padding: 0;
       border: 0;
       border-radius: 0;
-      background: transparent !important;
+      background: transparent;
       text-align: left;
       white-space: normal;
       overflow-wrap: anywhere;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td[data-label]::before {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td[data-label]::before {
       content: attr(data-label);
       display: block;
       margin-bottom: 2px;
@@ -1238,35 +1220,35 @@ th[aria-sort='descending'] .thSort {
       font-weight: 500;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child {
       grid-column: 1 / -1;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child::before {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:first-child::before {
       display: none;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody tr[aria-selected='true'] {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody tr[aria-selected='true'] {
       box-shadow: inset 0 0 0 2px var(--lime-300), var(--shadow-card);
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian']) {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian']) {
       grid-column: 1 / -1;
-      padding-top: 10px !important;
+      padding-top: 10px;
       border-top: 1px solid var(--vd-subtle);
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian'])::before {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:is([data-label='Tindakan'], [data-label='Rincian'])::before {
       display: none;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions {
       justify-content: flex-start;
       flex-wrap: wrap;
       opacity: 1;
     }
 
-    .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions :is(button, .button) {
+    .vdShell .tableWrap:not([data-mobile-layout='scroll']) .vdRowActions :is(button, .button) {
       min-height: 44px;
     }
   }

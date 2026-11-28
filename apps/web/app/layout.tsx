@@ -20,12 +20,12 @@ import {
   THEME_STORAGE_KEY,
   normalizeThemeMode,
   type ThemeMode,
-} from '@/lib/design-system/theme';
+} from '@/lib/design-system/theme-mode';
 import {
   LOCALE_COOKIE_NAME,
   normalizeLocale,
-  type Locale,
-} from '@/lib/design-system/i18n';
+} from '@/lib/design-system/i18n/locale';
+import type { Locale } from '@/lib/design-system/i18n/types';
 
 const geist = Geist({
   subsets: ['latin'],

@@ -14,9 +14,16 @@
  *   node scripts/visual-regression.mjs --capture-only <dir>  # Save fresh renders for visual inspection
  *   VISUAL_AUTH_EMAIL=.. VISUAL_AUTH_PASSWORD=.. node scripts/visual-regression.mjs --auth
  *       # Also cover authenticated screens/states (local test account only; never commit credentials)
+ *   pnpm visual:fixture   # deterministic seeded server (throwaway DB, frozen clock) on :3002
+ *   node scripts/visual-regression.mjs --auth --fixture                       # compare auth baselines
+ *   node scripts/visual-regression.mjs --auth --fixture --candidate <dir>     # baseline candidate package
+ *   node scripts/visual-regression.mjs --approve <dir>                        # reviewed candidate -> baselines
+ *   node scripts/visual-regression.mjs --self-test                            # failure-mode checks, no browser
+ * --update never writes auth baselines.
  * Failures write <id>.expected/.actual/.diff.png to artifacts/ui-verification/visual-regression/.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,17 +32,27 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 
 const ROOT = process.cwd();
-const BASE_URL = (process.env.VISUAL_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
+let BASE_URL = (process.env.VISUAL_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const BASELINES_DIR = path.join(ROOT, 'tests', 'visual-baselines');
 const DIFFS_DIR = path.join(ROOT, 'artifacts', 'ui-verification', 'visual-regression');
 const MAX_DIFF_RATIO = Number(process.env.VISUAL_MAX_DIFF_RATIO || '0.004'); // 0.4% pixel tolerance
 
 const args = process.argv.slice(2);
+const argValue = (flag) => (args.indexOf(flag) >= 0 ? args[args.indexOf(flag) + 1] : null);
 const updateMode = args.includes('--update');
-const captureOnlyIdx = args.indexOf('--capture-only');
-const captureOnlyDir = captureOnlyIdx >= 0 ? args[captureOnlyIdx + 1] : null;
+const candidateDir = argValue('--candidate');
+// A candidate is a capture-only run plus a manifest that --approve verifies.
+const captureOnlyDir = argValue('--capture-only') ?? candidateDir;
 const runLoginAudit = args.includes('--login-audit');
 const runAuth = args.includes('--auth');
+// --fixture: target the deterministic server from `pnpm visual:fixture` (seeded throwaway DB, frozen
+// clock). Credentials come from its 0600 tmp file, never from source or argv.
+const FIXTURE_FILE = '/tmp/posmivo-visual-fixture.json';
+const fixture = args.includes('--fixture') && fs.existsSync(FIXTURE_FILE) ? JSON.parse(fs.readFileSync(FIXTURE_FILE, 'utf8')) : null;
+if (args.includes('--fixture') && !fixture) {
+  console.error('BLOCKED: --fixture needs `pnpm visual:fixture` running (missing /tmp/posmivo-visual-fixture.json).');
+  process.exit(2);
+}
 
 function findChromeBinary() {
   if (process.env.VISUAL_CHROME_BIN && fs.existsSync(process.env.VISUAL_CHROME_BIN)) {
@@ -285,6 +302,10 @@ async function launchIsolatedChrome(chromeBin) {
       '--no-sandbox',
       '--hide-scrollbars',
       '--disable-background-networking',
+      // Byte-stable raster: no LCD subpixel text, no colour-profile drift, no font hinting variance.
+      '--disable-lcd-text',
+      '--force-color-profile=srgb',
+      '--font-render-hinting=none',
       '--disable-default-apps',
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${userDataDir}`,
@@ -442,8 +463,38 @@ async function captureScenario(client, scenario) {
 // ponytail: data-bound screens (live bills, greeting by hour) need a fixed seed DB for stable
 // pixel baselines; until then record them with --update right after a reviewed run.
 // ---------------------------------------------------------------------------
-const AUTH_EMAIL = process.env.VISUAL_AUTH_EMAIL;
-const AUTH_PASSWORD = process.env.VISUAL_AUTH_PASSWORD;
+if (fixture) BASE_URL = fixture.baseUrl;
+const AUTH_EMAIL = fixture?.email ?? process.env.VISUAL_AUTH_EMAIL;
+const AUTH_PASSWORD = fixture?.password ?? process.env.VISUAL_AUTH_PASSWORD;
+
+// Pins the page clock to the fixture instant (greeting, header date, relative times) and the
+// timezone/locale to the outlet's. Time still advances from there so timers keep working.
+async function pinClock(client) {
+  if (!fixture) return;
+  await client.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Jakarta' });
+  await client.send('Emulation.setLocaleOverride', { locale: 'id-ID' });
+  await client.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => { const offset = ${Date.parse(fixture.now)} - Date.now(); const RealDate = Date;
+      class FixedDate extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + offset])); }
+        static now() { return RealDate.now() + offset; } }
+      globalThis.Date = FixedDate; })();`,
+  });
+}
+
+// Console errors, uncaught exceptions and failed requests seen since the last call.
+function takeConsoleErrors(client) {
+  const errs = client.events
+    .filter((e) => (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error') || e.method === 'Runtime.exceptionThrown')
+    .map((e) => {
+      const d = e.params.exceptionDetails;
+      const msg = (d?.exception?.description || d?.text || e.params.args?.map((a) => a.value ?? a.description ?? '').join(' ') || '').split('\n')[0].slice(0, 140);
+      return d ? `${msg} @ ${(d.url || `script ${d.scriptId}`).slice(-50)}:${d.lineNumber}` : msg;
+    })
+    // Offline state intentionally fails fetches; React dev-only hints are not app errors.
+    .filter((m) => !/Failed to fetch|ERR_INTERNET_DISCONNECTED|Download the React DevTools/i.test(m));
+  client.events = [];
+  return errs;
+}
 const AUTH_DIR = path.join(BASELINES_DIR, 'auth');
 const AUTH_SCREENS = [
   ['dashboard', 'Ringkasan'],
@@ -463,7 +514,10 @@ const AUTH_VIEWPORTS = [
   ['tablet', 768, 1024, true],
   ['tablet-land', 1024, 768, true],
   ['desktop', 1440, 900, false],
+  ['desktop-portrait', 1080, 1920, false],
 ];
+// VISUAL_ONLY=a,b limits a run to matching ids while debugging; never use it for a verdict.
+const only = (id) => !process.env.VISUAL_ONLY || process.env.VISUAL_ONLY.split(',').some((p) => id.startsWith(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clickJs = (selector, textRe) =>
   `const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length && ${
@@ -485,7 +539,7 @@ const AUTH_STATES = [
       clickJs('button', /periksa\s*&\s*bayar/i),
     ], expect: 'dialog.modalDialog[open]' },
   { id: 'orders-detail', screen: 'Pesanan', steps: [clickJs('button', /^\s*detail\s*$/i)], expect: 'dialog.modalDialog[open]' },
-  { id: 'notifications-sheet', screen: 'Ringkasan', steps: [clickJs('button[aria-label="Notifikasi"]')], expect: '.notificationPanel' },
+  { id: 'notifications-sheet', screen: 'Ringkasan', steps: [clickJs('button[aria-label^="Notifikasi"][aria-haspopup="dialog"]')], expect: '.notificationPanel' },
   { id: 'offline-error', screen: 'Ringkasan', offline: true, expect: '[class*="offline" i], [role="status"], [role="alert"]' },
 ];
 
@@ -548,11 +602,26 @@ const ASSERT_JS = `
 `;
 
 async function settleAndShoot(client) {
-  await client.eval(`await document.fonts.ready;
+  // Wait out loading placeholders: a pulsing skeleton captured mid-cycle is a flaky pixel diff,
+  // not a UI state worth recording.
+  await client.eval(`(async () => {
+    const blocking = () => [...document.querySelectorAll('[aria-busy="true"], .vdSkeletonRow, [class*="Skeleton"]')]
+      .some((e) => e.getClientRects().length);
+    if (!location.pathname.startsWith('/dev/')) {
+      const deadline = Date.now() + 8000;
+      while (blocking() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+    }
+    await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const portal = document.querySelector('nextjs-portal'); if (portal) portal.style.display = 'none';`);
+    // Infinite loops (pulse, spin) never settle; cancel them so the frame is reproducible.
+    for (const a of document.getAnimations())
+      if (a.effect?.getTiming().iterations === Infinity) a.cancel();
+    const portal = document.querySelector('nextjs-portal'); if (portal) portal.style.display = 'none';
+    return 1;
+  })()`);
   await sleep(350);
   const metrics = await client.eval(ASSERT_JS);
+  metrics.consoleErrors = takeConsoleErrors(client);
   const shot = await client.send('Page.captureScreenshot', { format: 'png' });
   return { metrics, pngBuf: Buffer.from(shot.data, 'base64') };
 }
@@ -566,11 +635,13 @@ function assertMetrics(id, theme, m) {
   if (m.brokenImages.length) issues.push(`images not loaded: ${m.brokenImages.join(', ')}`);
   if (!m.fontsLoaded) issues.push('fonts not loaded');
   if (m.hydrationError) issues.push('hydration error badge');
+  for (const e of m.consoleErrors || []) issues.push(`console error: ${e}`);
   return issues.map((i) => `${id}: ${i}`);
 }
 
 async function runAuthScenarios(client) {
   const results = []; // { id, png, issues }
+  await pinClock(client);
   const status = await authLogin(client);
   if (status !== 200) throw new Error(`BLOCKED: login with VISUAL_AUTH_EMAIL returned HTTP ${status}`);
   for (const theme of ['light', 'dark']) {
@@ -589,7 +660,7 @@ async function runAuthScenarios(client) {
     await reload();
     await client.eval(`localStorage.removeItem('pos:theme'); return 1;`);
 
-    for (const [key, label] of AUTH_SCREENS) {
+    for (const [key, label] of AUTH_SCREENS.filter(([k]) => only(k))) {
       if (!(await openScreen(client, label))) {
         results.push({ id: `${key}-${theme}`, issues: [`${key}: nav "${label}" not reachable for this role`] });
         continue;
@@ -605,7 +676,7 @@ async function runAuthScenarios(client) {
       await client.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     }
 
-    for (const st of AUTH_STATES) {
+    for (const st of AUTH_STATES.filter((x) => only(x.id))) {
       for (const [vp, w, h, mobile] of [AUTH_VIEWPORTS[0], AUTH_VIEWPORTS[4]]) {
         const id = `${st.id}-${vp}-${theme}`;
         await reload();
@@ -757,7 +828,103 @@ function comparePng(id, baselinePath, pngBuf) {
   return false;
 }
 
+const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
+
+// --approve <candidateDir>: the only path from a reviewed candidate package to auth baselines.
+// Refuses candidates with capture issues, edited files, or not produced against the fixture.
+function approveCandidate(dir) {
+  const src = path.join(path.resolve(ROOT, dir), 'auth');
+  const file = path.join(src, 'manifest.json');
+  if (!fs.existsSync(file)) throw new Error(`no candidate manifest at ${path.relative(ROOT, file)}`);
+  const m = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!m.fixture) throw new Error('candidate was not captured with --fixture; baselines must be deterministic');
+  const bad = m.screens.filter((s) => s.issues.length || !fs.existsSync(path.join(src, `${s.id}.png`)) ||
+    sha256(fs.readFileSync(path.join(src, `${s.id}.png`))) !== s.sha256);
+  if (bad.length) throw new Error(`candidate has issues or modified/missing files: ${bad.map((s) => s.id).join(', ')}`);
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  for (const s of m.screens) fs.copyFileSync(path.join(src, `${s.id}.png`), path.join(AUTH_DIR, `${s.id}.png`));
+  console.log(`APPROVED ${m.screens.length} auth baselines from ${path.relative(ROOT, src)} into ${path.relative(ROOT, AUTH_DIR)}`);
+}
+
+// --self-test: proves each failure mode fails, with no browser or server.
+function selfTest() {
+  const solid = (w, h, v) => encodePng({ width: w, height: h, data: Buffer.alloc(w * h * 4, v) });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'posmivo-vr-selftest-'));
+  const base = path.join(tmp, 'b.png');
+  fs.writeFileSync(base, solid(20, 20, 200));
+  const quiet = console.error;
+  console.error = () => {};
+  const checks = {
+    'identical passes': comparePng('self/same', base, solid(20, 20, 200)) === false,
+    'missing baseline fails': comparePng('self/missing', path.join(tmp, 'none.png'), solid(20, 20, 200)) === true,
+    'wrong dimensions fail': comparePng('self/dims', base, solid(21, 20, 200)) === true,
+    'unexpected diff fails': comparePng('self/diff', base, solid(20, 20, 40)) === true,
+    'corrupt png fails': comparePng('self/corrupt', base, Buffer.from('not a png')) === true,
+  };
+  console.error = quiet;
+  const ok = { theme: 'light', overflowX: 0, unnamed: [], smallTargets: [], brokenImages: [], fontsLoaded: true, hydrationError: false, consoleErrors: [] };
+  checks['clean metrics pass'] = assertMetrics('x', 'light', ok).length === 0;
+  checks['overflow fails'] = assertMetrics('x', 'light', { ...ok, overflowX: 3 }).length === 1;
+  checks['hydration fails'] = assertMetrics('x', 'light', { ...ok, hydrationError: true }).length === 1;
+  checks['console error fails'] = assertMetrics('x', 'light', { ...ok, consoleErrors: ['TypeError'] }).length === 1;
+  checks['wrong theme fails'] = assertMetrics('x', 'dark', ok).length === 1;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const name of ['same', 'missing', 'dims', 'diff', 'corrupt'])
+    for (const s of ['expected', 'actual', 'diff']) fs.rmSync(path.join(DIFFS_DIR, 'self', `${name}.${s}.png`), { force: true });
+  fs.rmSync(path.join(DIFFS_DIR, 'self'), { recursive: true, force: true });
+  let failed = 0;
+  for (const [name, pass] of Object.entries(checks)) {
+    console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${name}`);
+    if (!pass) failed++;
+  }
+  process.exit(failed ? 1 : 0);
+}
+
+// --contact-sheets <dir>: one sheet per device class x orientation x theme from <dir>/auth/*.png,
+// every screen box-downscaled 4x into a 5-column grid. Sources stay untouched at full resolution.
+function contactSheets(dir) {
+  const src = path.join(path.resolve(ROOT, dir), 'auth');
+  const outDir = path.join(path.resolve(ROOT, dir), 'contact-sheets');
+  fs.mkdirSync(outDir, { recursive: true });
+  const K = 4, COLS = 5, GAP = 8;
+  const groups = { mobile: ['mobile', 'mobile-land'], tablet: ['tablet', 'tablet-land'], desktop: ['desktop-portrait', 'desktop'] };
+  for (const [cls, [portrait, landscape]] of Object.entries(groups))
+    for (const [orient, vp] of [['portrait', portrait], ['landscape', landscape]])
+      for (const theme of ['light', 'dark']) {
+        const tiles = AUTH_SCREENS.map(([key]) => path.join(src, `${key}-${vp}-${theme}.png`)).filter((f) => fs.existsSync(f))
+          .map((f) => decodePng(fs.readFileSync(f)));
+        if (!tiles.length) continue;
+        const tw = Math.floor(tiles[0].width / K), th = Math.floor(tiles[0].height / K);
+        const rows = Math.ceil(tiles.length / COLS);
+        const W = COLS * tw + (COLS + 1) * GAP, H = rows * th + (rows + 1) * GAP;
+        const data = Buffer.alloc(W * H * 4, theme === 'dark' ? 40 : 225);
+        for (let i = 3; i < data.length; i += 4) data[i] = 255;
+        tiles.forEach((t, n) => {
+          const ox = GAP + (n % COLS) * (tw + GAP), oy = GAP + Math.floor(n / COLS) * (th + GAP);
+          for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+            const sum = [0, 0, 0];
+            for (let dy = 0; dy < K; dy++) for (let dx = 0; dx < K; dx++) {
+              const si = ((y * K + dy) * t.width + x * K + dx) * 4;
+              sum[0] += t.data[si]; sum[1] += t.data[si + 1]; sum[2] += t.data[si + 2];
+            }
+            const di = ((oy + y) * W + ox + x) * 4;
+            data[di] = sum[0] / (K * K); data[di + 1] = sum[1] / (K * K); data[di + 2] = sum[2] / (K * K);
+          }
+        });
+        const name = `${cls}-${orient}-${theme}.png`;
+        fs.writeFileSync(path.join(outDir, name), encodePng({ width: W, height: H, data }));
+        console.log(`  SHEET ${name} (${tiles.length} screens, ${vp})`);
+      }
+}
+
 async function main() {
+  if (args.includes('--self-test')) return selfTest();
+  if (argValue('--contact-sheets')) return contactSheets(argValue('--contact-sheets'));
+  if (argValue('--approve')) return approveCandidate(argValue('--approve'));
+  if (updateMode && runAuth) {
+    console.error('BLOCKED: auth baselines are never written directly. Capture with --candidate <dir>, review, then --approve <dir>.');
+    process.exit(2);
+  }
   const chromeBin = findChromeBinary();
   if (!chromeBin) {
     console.error('BLOCKED: No local Chromium/Chrome binary found. Set VISUAL_CHROME_BIN.');
@@ -793,7 +960,7 @@ async function main() {
     console.log(`Browser: ${chromeBin}`);
     console.log(`Target : ${BASE_URL}\n`);
 
-    for (const sc of SCENARIOS) {
+    for (const sc of SCENARIOS.filter((x) => !process.env.VISUAL_ONLY || only(x.id))) {
       const { pngBuf, metrics } = await captureScenario(client, sc);
       const baselinePath = path.join(BASELINES_DIR, `${sc.id}.png`);
 
@@ -829,15 +996,26 @@ async function main() {
         console.log(`\nAuthenticated scenarios (${AUTH_SCREENS.length} screens x ${AUTH_VIEWPORTS.length} viewports + ${AUTH_STATES.length} states, Light/Dark via System)`);
         const authOut = captureOnlyDir ? path.join(outDir, 'auth') : updateMode ? AUTH_DIR : DIFFS_DIR;
         fs.mkdirSync(authOut, { recursive: true });
+        const manifest = [];
         for (const r of await runAuthScenarios(client)) {
           for (const issue of r.issues) console.error(`  FAIL  ${issue}`);
           failures += r.issues.length;
-          if (!r.png) continue;
+          if (!r.png) {
+            if (!r.id.startsWith('theme-')) {
+              console.error(`  FAIL  ${r.id}: no screenshot captured`);
+              failures++;
+            }
+            continue;
+          }
+          manifest.push({ id: r.id, sha256: sha256(r.png), issues: r.issues });
           if (captureOnlyDir || updateMode) {
             fs.writeFileSync(path.join(authOut, `${r.id}.png`), r.png);
             console.log(`  SAVED auth/${r.id}.png`);
           } else if (comparePng(`auth/${r.id}`, path.join(AUTH_DIR, `${r.id}.png`), r.png)) failures++;
         }
+        if (candidateDir)
+          fs.writeFileSync(path.join(authOut, 'manifest.json'), JSON.stringify({ fixture: fixture ? { now: fixture.now } : null,
+            capturedAt: new Date().toISOString(), base: BASE_URL, screens: manifest }, null, 2));
       }
     }
   } finally {

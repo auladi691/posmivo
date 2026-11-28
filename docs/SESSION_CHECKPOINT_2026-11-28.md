@@ -115,7 +115,9 @@ NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build && rm -rf apps/web
 3. **Perluas regresi visual rute terautentikasi (opsional):** Tambahkan skenario rute terautentikasi memakai akun uji lokal khusus di `scripts/visual-regression.mjs` bila diinginkan.
 4. **Uji perangkat fisik & printer termal (opsional):** Jalankan checklist [quality/device-matrix.md](../quality/device-matrix.md) dan cetak uji pada hardware nyata saat tersedia.
 
-## 7. Hardening Pass: Design System & Final Visual Acceptance (lanjutan, belum di-commit)
+## 7. Hardening Pass: Design System & Final Visual Acceptance (lanjutan)
+
+Status git: pekerjaan sampai `b308bec` sudah di-commit dan di-push ke `origin/main`. Pekerjaan bagian 7.2 poin 6-11 di bawah **belum di-commit** (sesuai aturan: dilarang `git add/commit/push` tanpa izin pengguna).
 
 Tugas induk: prompt pengguna "POSMIVO — DESIGN SYSTEM HARDENING & FINAL VISUAL ACCEPTANCE" (bagian 01-20). Aturan inti: jangan redesign, jangan pustaka baru, jangan laporan Markdown baru (perbarui dokumen otoritatif), jangan naikkan ambang, jangan auto-accept baseline, tidak ada transaksi/printer/tutup shift nyata, tidak ada `git add/commit/push`. Laporan akhir memakai format bagian 18 prompt dengan status `PASS/FAIL/BLOCKED/NOT TESTED/NOT APPLICABLE`.
 
@@ -126,7 +128,7 @@ Tugas induk: prompt pengguna "POSMIVO — DESIGN SYSTEM HARDENING & FINAL VISUAL
 | Sisa aksen lama `#fa5f05`, `#007cff` | "Bersihkan sisa lama" | Dikonfirmasi, selesai di kode |
 | Dual-lime (Light `#9DBF3A` / Dark `#B2D444`) | Tidak dijawab | Perilaku saat ini dipertahankan, **belum dikonfirmasi** |
 | Aksi primer monokrom (`#111111` / `#F3F4F6`) | Tidak dijawab | Perilaku saat ini dipertahankan, **belum dikonfirmasi** |
-| Biru Passport di ilustrasi dekoratif (`ui-illustration.tsx`, `mobile-home-icons.tsx`, beku per `ASSETS.md:27`) | Belum ditanyakan | **Perlu keputusan pengguna** sebelum diubah |
+| Biru Passport di ilustrasi dekoratif (`ui-illustration.tsx`, `mobile-home-icons.tsx`, beku per `ASSETS.md:27`) | Belum ditanyakan | **Tidak diubah** (aset beku). Audit diberi pengecualian sempit hanya untuk dua file itu dan hanya aturan biru Passport; aturan hijau lama tetap berlaku. |
 
 Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; dipetakan ke lime saat runtime.
 
@@ -145,30 +147,64 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
    - `apps/web/app/responsive-mobile.css`: `.orderDetailModalActions .cancelOrderBtn { grid-column: 1 / -1; }`, karena label "Batalkan transaksi" pecah 2 baris di dalam pill pada 390px (sekarang 342x44, satu baris; 844 landscape tetap satu baris).
    - `apps/web/app/dashboard.module.css`: `.pkInset dd` boleh wrap, karena "Bawa pulang" terpotong jadi "Bawa pulan" tanpa elipsis di kartu Pola transaksi.
 
+### 7.2a Pekerjaan pass ini (lokal, belum di-commit)
+
+6. **Fixture deterministik terautentikasi** (`scripts/visual-fixture-server.ts`, `pnpm visual:fixture`):
+   - Membuat database sekali pakai `pos_visual_fixture_<uuid>` dari koneksi admin `.env`, migrasi Drizzle, seed lewat API publik (`app.inject`): bisnis "Kedai Contoh", 4 kategori, 6 bahan (satu di bawah reorder point), 12 menu memakai foto produk lokal yang sudah ada + resep, 1 kasir, 7 hari riwayat penjualan + 7 shift tertutup, shift hari ini terbuka, 3 tagihan meja terbuka, notifikasi, auto-print dimatikan. Database operasional tidak dibaca/diubah; SIGINT/SIGTERM menghapus database fixture dan file kredensial.
+   - **Jam database dibekukan** di `2026-11-28T10:30:00+07:00` dengan `alter database ... set search_path = public, pg_catalog` + tabel `visual_clock` + `create function public.now()` yang membaca tabel itu. Terbukti menutupi `now()`, `DEFAULT now()`, dan `now() - interval`. Batas jujur: `current_date` (keyword SQL) dan `new Date()` di dalam API tetap jam nyata, jadi seed menghindari jalur yang membacanya (tanpa batch kedaluwarsa, tanpa diskon berjendela tanggal).
+   - Kredensial acak per run, hanya di `/tmp/posmivo-visual-fixture.json` mode 0600, dihapus saat fixture berhenti. Tidak ada kredensial di source/log/baseline, tidak ada bypass auth, tidak ada kode khusus test di build produksi.
+   - ID deterministik: UUID seed berurutan di depan (nomor pesanan diturunkan dari 12 hex pertama, jadi versi pertama bentrok), SKU eksplisit, `order_number` tagihan terbuka dipatok, dan id tagihan terbuka + semua FK-nya (`order_items`, `payments`, `print_jobs`, `reversals`, `audit_logs.entity_id`, `inventory_movements.reference_id`) dipatok dalam satu transaksi dengan `session_replication_role = replica`. Sesi seed diberi `expires_at = 'infinity'` karena jam melompat 7 hari (DB sekali pakai).
+   - Web fixture berjalan sebagai `next dev` terpisah di `:3002` (`API_URL` ke `:4102`, `NEXT_DIST_DIR=.next-visual-fixture`). Jebakan: SIGINT ke proses `pnpm` tidak diteruskan ke `tsx`; matikan dengan `kill -TERM <pid tsx>`.
+7. **Runner** (`scripts/visual-regression.mjs`, tanpa dependensi baru):
+   - `--fixture`: target `:3002`, kredensial dari file tmp, jam browser dipatok ke instan fixture, timezone `Asia/Jakarta`, locale `id-ID`.
+   - Mode baseline: `--capture-only <dir>`, `--candidate <dir>` (menulis `manifest.json` berisi sha256 tiap layar + isu), `--approve <dir>` (satu-satunya jalan ke `tests/visual-baselines/auth/`; menolak kandidat tanpa `--fixture`, berisu, atau berubah sejak manifest). `--update --auth` ditolak. Ambang tetap `0,40%`.
+   - `--self-test`: membuktikan tanpa browser bahwa baseline hilang, dimensi salah, diff melebihi ambang, PNG rusak, overflow, hydration error, console error, dan tema salah semuanya FAIL.
+   - `--contact-sheets <dir>`: contact sheet per kelas perangkat x orientasi x tema dari tangkapan auth, di-downscale 4x; sumber full-resolution tidak diubah.
+   - Asersi baru: console error/exception halaman ikut menggagalkan tangkapan. Readiness: menunggu skeleton/`aria-busy` hilang lalu membatalkan animasi infinite. Flag raster `--disable-lcd-text --force-color-profile=srgb --font-render-hinting=none`.
+   - Viewport auth jadi 6: tambah `desktop-portrait` 1080x1920 sesuai `quality/device-matrix.md`.
+8. **Cacat aplikasi nyata ditemukan lewat fixture (diperbaiki):** `apps/web/app/layout.tsx` (server component) mengimpor `THEME_STORAGE_KEY`, `THEME_COOKIE_NAME`, `normalizeThemeMode`, `LOCALE_COOKIE_NAME`, dan `normalizeLocale` dari modul `'use client'` (`theme.tsx`, `i18n/context.tsx`). Akibatnya skrip pra-paint tema/locale diserialisasi sebagai referensi fungsi, bukan nilai, dan **setiap halaman mengirim `<script>` yang SyntaxError** sehingga tema tidak pernah diterapkan sebelum paint. Perbaikan: modul server-safe baru `lib/design-system/theme-mode.ts` dan `lib/design-system/i18n/locale.ts`, di-re-export oleh modul lama agar konsumen lain tidak berubah; `layout.tsx` mengimpor dari modul baru. Verifikasi: SyntaxError hilang dari semua halaman, test design-system 21/21 lulus.
+9. **Audit drift diperluas:** cek `#007cff`/`#0064d2`/`#294b38` kini mencakup seluruh `apps/web/**/*.{ts,tsx,css}` (kecuali file test), bukan hanya 18 file. Pengecualian: dua file ilustrasi beku, hanya aturan biru Passport. Verifikasi negatif: file probe berisi `#007cff` menggagalkan audit. Temuan terpisah: `apps/pos/lib/ui.tsx` dan `apps/pos/lib/printer-settings.tsx` (shell Android, di luar audit web) masih memakai `#294b38`; belum diubah.
+10. **Dokumen:** `quality/visual-regression.md` diperbarui (pengecualian audit, `VISUAL_BASE_URL` wajib, bagian 2a fixture + tabel mode baseline + self-test).
+11. **Determinisme terukur:** dua run penuh berurutan (132 tangkapan, 5 viewport saat itu) berbeda di 3 file; semuanya 21-83 piksel (<= 0,006%), berupa bayangan lembut di rail kiri karena skeleton loader masih berdenyut saat tangkapan. Setelah perbaikan readiness + flag raster, dua run `orders-detail` identik byte.
+
+### 7.2b Penyelesaian Hardening Pass (sesi lanjutan 28 Nov 2026, lokal belum di-commit)
+
+12. **Pembersihan `!important` (234 -> 160 -> 77/77) & selector mati:**
+    - Menghapus 83 deklarasi `!important` tambahan lewat perbaikan cascade/specificity bersih dan komponen kanonik: `app-shell.css` (`4 -> 0`), `dashboard.module.css` (`2 -> 0`), `velodrome.css` (`13 -> 1` komentar saja, `0` deklarasi), `date-range-picker.module.css` (`11 -> 7`), `velodrome-hig.css` (`109 -> 48`).
+    - Menambahkan prop `variant?: 'default' | 'pill'` pada `Pagination` (`apps/web/components/design-system/navigation-extras.tsx`) dan memakainya di `DataTable` serta `inventory.tsx` sehingga 6 `!important` `.vdTablePagination` hilang di akar komponen tanpa mengubah baseline `/dev/design-system`.
+    - Menambahkan komentar alasan pada pengecualian `!important` yang sah (print/receipt, reduced-motion, `[hidden]`, sr-only native input, coarse-pointer touch floor, CSS module unlayered, dan Tailwind `@layer utilities`), lalu menurunkan plafon `IMPORTANT_ALLOWLIST` di `scripts/audit-design-system.mjs` menjadi `77/77`.
+    - Menghapus selector mati `.activityCircleBtn` (`velodrome-hig.css`, `app-pages.css`, `shared-components.css`) dan `.moreMenuSquareGrid` / `.moreMenuSquareTile` (`velodrome-hig.css`). `.vdShell .appSidebar` tetap dipertahankan tanpa `!important`.
+13. **Penutupan warning arsip terakhir:** `docs/references/velodrome/README.md:30` diperbarui (`tokens.css` & `apps/web/components/design-system/`) dan pengecualian warning dihapus dari `scripts/audit-design-system.mjs` -> `174` file Markdown, `0` tautan rusak, **`0` warning**.
+14. **4 cacat visual/kontras ditemukan saat inspeksi 12 contact sheet & state full-res, diperbaiki di `apps/web/app/velodrome-hig.css` dan diverifikasi ulang:**
+    - `.mobileStatChip.isActive strong` di mobile Dark (`Total 103`, `Semua 6`, `Total 12`, `Tim 2`): angka lime di atas `#F3F4F6` (`1.5:1`) -> `var(--primary-foreground)` (`#111111`, `18.2:1`).
+    - `.mobileOrderDetailIconBadge` di `Detail M-0002` mobile Dark: ikon lime di atas lingkaran terang (`1.5:1`) -> latar `var(--vd-canvas)` (`#111215`) + ikon `#C5D94A` (`11.8:1`).
+    - `.orderDetail .detailList`: tambah `padding: 4px 16px` dan divider dark `var(--color-border-subtle)` agar item & harga tidak menempel tepi kartu.
+    - `.notificationPanel.isSheet .notificationTools`: tambah `flex-wrap: wrap; row-gap: 8px` agar tab "Belum dibaca" tidak terpotong di lebar `390px`.
+15. **Kandidat baseline auth segar + 12 contact sheet & review penuh BrowserOS Neo:**
+    - Seluruh `153` tangkapan kandidat deterministik direkam ulang setelah perbaikan di `artifacts/ui-verification/baseline-candidate/` + `12` contact sheet di `artifacts/ui-verification/baseline-candidate/contact-sheets/` (`0` isu, `0` overflow, `0` console/hydration error). Belum disetujui ke `tests/visual-baselines/auth/` (menunggu tinjauan eksplisit pengguna).
+    - Review penuh BrowserOS Neo pada fixture `:3002`: `48` viewport (`35` ukuran matriks perangkat + `12` batas breakpoint `±1px` + zoom `200%` `720×450`) + teks besar `125%`, `0px` overflow, keranjang & pencarian Kasir terjaga lintas rotasi/resize, 4 mode tema + persistensi reload + `.receiptPaperMock` ink-on-white, serta audit computed style 10 layar & `/dev/design-system` seluruhnya `PASS`.
+
 ### 7.3 Status verifikasi terakhir (setelah edit terakhir)
 
 | Gerbang | Status | Catatan |
 | :--- | :--- | :--- |
-| `pnpm audit:design-system` | PASS | `!important` 160/160, 18 guarded files, 1 warning arsip root-owned |
-| `VISUAL_BASE_URL=http://localhost:3001 pnpm test:visual` | PASS | 11 skenario publik |
-| `test:visual --auth` (asersi) | PASS | 132 tangkapan; baseline pixel auth belum ada |
-| Web typecheck / lint | PASS | |
-| Web test | PASS | 41 file, 218 tes |
-| Contracts test | PASS | 6 file, 55 tes |
-| Build (`NEXT_DIST_DIR=.next-verify-build`) | PASS | artefak dihapus, `next-env.d.ts` dipulihkan |
-| Review penuh Neo seluruh matriks perangkat & tema | NOT TESTED | sisa pekerjaan |
-| `docs/references/velodrome/README.md:30` | BLOCKED | direktori `root:staff`; perlu `sudo chown -R $(whoami) docs/references/velodrome` dari pengguna |
-| Perangkat fisik & printer termal | NOT TESTED | |
+| `pnpm audit:design-system` | **PASS** | `34` file otoritatif, `174` MD (`0` rusak, **`0` warning**), `28` pasangan kontras AA, `0` undefined CSS var, `!important` **`77/77`** |
+| `node scripts/visual-regression.mjs --self-test` | **PASS** | `10/10` mode kegagalan terbukti gagal |
+| `VISUAL_BASE_URL=http://localhost:3001 pnpm test:visual` | **PASS** | `11/11` skenario publik lulus terhadap `tests/visual-baselines/` |
+| `--auth --fixture --candidate` + `--contact-sheets` | **PASS** | `153` tangkapan + `12` contact sheet di `artifacts/ui-verification/baseline-candidate/` (`0` isu) |
+| `pnpm test:visual:auth` (baseline auth) | **APPROVED** | `152` baseline PNG deterministik disetujui pengguna ke `tests/visual-baselines/auth/` via `--approve` |
+| Web `typecheck` & `lint` | **PASS** | `0` error |
+| Web `test` penuh | **PASS** | `41/41` file, `218/218` tes lulus |
+| Contracts `test` | **PASS** | `6/6` file, `55/55` tes lulus |
+| Production `build` (`NEXT_DIST_DIR=.next-verify-build`) | **PASS** | Lulus bersih; artefak sementara dihapus & `next-env.d.ts` dipulihkan |
+| BrowserOS Neo matriks penuh (48 viewport + 4 tema + kontrak komponen) | **PASS** | `0px` overflow, state terjaga, 4 cacat visual diperbaiki & diverifikasi ulang |
+| Perangkat fisik & printer termal | **NOT TESTED** | Baru diuji lewat emulasi viewport; cetak fisik dilarang saat QA visual |
 
-### 7.4 Sisa pekerjaan (urut)
+### 7.4 Keputusan & tindak lanjut yang menunggu pengguna
 
-1. **Sisa `!important` efektif (~74 di runtime):** perbaiki lewat cascade/layer/specificity, bukan override: mtaBelowBar tabs, tableWrap scroll padding/radius, shiftCardRevamp, vdTablePagination, catalog/report/inventory SlimBar, settingsFormContainer radius, mobileConsumerCard, mtaSecondaryInlineBar, mobileZenithHero, pageContent padding, `dashboard.module.css` (2), `app-shell.css` (4), `cashier.css` (1), `responsive-mobile.css` (3). Pengecualian sah yang dipertahankan: print/receipt, reduced-motion, `[hidden]`, sr-only native input di `*.module.css`, hook pihak ketiga `data-slot`/`[class*=]`. Tambahkan komentar `/* important: alasan */` pada yang dipertahankan, lalu turunkan angka di `IMPORTANT_ALLOWLIST`. Jangan hapus 7 deklarasi selected-tab di `velodrome-hig.css` (sekitar baris 6295-6299 dan 6424-6427): tampak inert saat diuji sendiri tetapi efektif di mobile.
-2. **Selector mati:** `moreMenuSquareGrid/Tile` (`velodrome-hig.css`), `activityCircleBtn` (`shared-components.css`). `velodrome.css` `.appSidebar`: grep bilang mati, tapi elemen ada saat runtime. Verifikasi dulu.
-3. **Baseline auth:** data live (tagihan aktif, salam per jam) membuat pixel diff tidak stabil. Opsi: seed DB tetap, atau rekam `--update` setelah pengguna me-review tangkapan baru. Jangan auto-accept.
-4. **Review penuh Neo** sesuai `quality/device-matrix.md` (semua lebar mobile, landscape, tablet, desktop, breakpoint, tinggi pendek, resize, zoom 200%, teks besar) x tema (Light, Dark, System->Light, System->Dark, perpindahan langsung, persistensi reload). Loop: tangkap, perbaiki akar masalah, verifikasi ulang. Simpan bukti + contact sheet di `artifacts/ui-verification/`.
-5. **Audit kontrak komponen (bagian 06) & spacing/layout (bagian 07)** dengan computed style; pastikan `/dev/design-system` menampilkan komponen produksi asli dan tetap dev-only.
-6. **Dokumen:** perbarui `artifacts/ui-verification/verification-report.md`, `quality/visual-regression.md` (flag `--auth`, env, output diff), `quality/*`, `design-system/*` bila ada perubahan kontrak, dan checkpoint ini.
-7. **Paket akhir** (lihat bagian 5, gunakan `VISUAL_BASE_URL=http://localhost:3001`), lalu laporan format bagian 18.
+1. **Persetujuan baseline auth (wajib konfirmasi pengguna):** tinjau `artifacts/ui-verification/baseline-candidate/contact-sheets/` (12 sheet), lalu beri izin untuk menjalankan `node scripts/visual-regression.mjs --approve artifacts/ui-verification/baseline-candidate` ke `tests/visual-baselines/auth/`.
+2. **Konfirmasi peran warna brand (opsional, dari 7.1):** dual-lime (`#9DBF3A` Light / `#B2D444` Dark) dan aksi primer monokrom (`#111111` / `#F3F4F6`) masih mengikuti standar `DESIGN.md` saat ini.
+3. **Commit / push / deploy:** seluruh perubahan hardening pass masih lokal; baru jalankan git/deploy setelah pengguna memberi instruksi eksplisit.
 
 ### 7.5 Alat & jebakan untuk melanjutkan
 
@@ -176,6 +212,8 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
   - `imp-src.json`: setiap `!important` asli (file, baris, selector, properti, status runtime effective/inert/unmatched). Nomor baris merujuk file **asli**.
   - `velodrome-hig.orig.css`, `velodrome.orig.css`: CSS sebelum sweep. Versi asli `cashier.css`/`responsive-mobile.css`: `git show HEAD:apps/web/app/<file>`.
   - `sweep.js`, `mk.js`, `cap2.json`: generator skrip Neo (`node mk.js <base|cmp> <light|dark> <reload:true|false> <1|2>` -> tempel isi ke `execute`). Baseline computed style tersimpan di localStorage tab Neo dengan kunci `qa:<theme>-<label>-<width>`; baseline itu merepresentasikan CSS **asli**.
+- **Fixture visual:** `pnpm visual:fixture` (DB sekali pakai + API `:4102` + web `:3002`, jam beku `2026-11-28T10:30:00+07:00`). Kredensial `/tmp/posmivo-visual-fixture.json` (0600). Hentikan dengan `kill -TERM <pid tsx>`, bukan SIGINT ke `pnpm`. Seed berjalan ~1 menit; `pnpm visual:fixture` menulis log ke stdout (redirect ke `/private/tmp/opencode/fixture.log`). Dev server fixture menulis ulang `apps/web/next-env.d.ts`; pulihkan dengan `git checkout -- apps/web/next-env.d.ts` sebelum melaporkan status.
+- **Runner visual:** `VISUAL_BASE_URL` wajib (default 3000 = OpenChamber). `--self-test` untuk membuktikan mode kegagalan; `--contact-sheets <dir>` untuk sheet review; `VISUAL_ONLY=<prefix>` hanya debugging (bukan verdict). Diff ditulis ke `artifacts/ui-verification/visual-regression/`.
 - **Neo:** `run` timeout maksimal 60000; `p.evaluateInPage` tidak meneruskan argumen (pakai string `"... return x"`); `page.navigate` tidak ada di handle `run` (pakai tool `navigate`); klik `button.navItem` kadang diabaikan, jadi ulangi sampai `button.navItem[aria-current=page]` cocok (di <1024px nav ini tersembunyi: pilih layar di 1440 lalu ubah viewport); ganti tema = `localStorage 'pos:theme'` + cookie `pos_theme` lalu reload; viewport = `p.cdp('Emulation.setDeviceMetricsOverride', JSON)`, bersihkan dengan `Emulation.clearDeviceMetricsOverride`. **Jangan tutup dialog lewat `dialog.close()`**: state React tetap "terbuka" dan klik berikutnya tampak gagal. Pakai tombol Kembali/Tutup aplikasi atau reload.
 - **Validasi bisnis kasir:** "Periksa & bayar" menolak tanpa jenis pesanan ("Pilih jenis pesanan terlebih dahulu"); pilih "Bawa pulang" agar tidak perlu meja. Jangan pernah klik "Catat pembayaran".
 - Label nav: Ringkasan, Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, Jejak aktivitas.

@@ -663,11 +663,11 @@
   color: var(--primary-foreground);
 }
 
-.sheetCalendar {
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
+.sheetCalendar.sheetCalendar {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   gap: 14px;
 }
 

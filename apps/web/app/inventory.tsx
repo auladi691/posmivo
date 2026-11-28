@@ -743,6 +743,7 @@ export function Inventory() {
           )}
           {stockTotalPages > 1 && (
             <Pagination
+              variant="pill"
               className="vdTablePagination"
               page={currentStockPage}
               totalPages={stockTotalPages}

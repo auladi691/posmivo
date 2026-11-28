@@ -316,6 +316,7 @@ export function DataTable<T = any>({
         </div>
         {totalPages > 1 && (
           <Pagination
+            variant="pill"
             className="vdTablePagination"
             page={current}
             totalPages={totalPages}

@@ -1,0 +1,322 @@
+// Deterministic fixture for authenticated visual regression. Never reads or copies operational data:
+// it creates a throwaway database, seeds it through the public API, serves it on 4102 and starts an
+// isolated Next dev server on 3002 that proxies to it. Ctrl+C drops the database.
+//   pnpm visual:fixture        then, in another shell:   pnpm test:visual:auth
+// The database clock is frozen: public.now() shadows pg_catalog.now() via search_path and reads one
+// row in visual_clock, so every column default and SQL now() sees the same instant. The runner pins
+// the browser clock, timezone and locale to the same instant (see FIXTURE_NOW in visual-regression.mjs).
+// ponytail: current_date (SQL keyword) and JS new Date() inside the API still follow the real clock;
+// the seed avoids the code paths that read them (no expiry batches, no discount date windows, and
+// notification timestamps are pinned after the first sync).
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { createDatabase } from '../packages/database/src/index.ts';
+import { buildApp } from '../apps/api/src/factory.ts';
+
+const { migrate } = createRequire(
+  new URL('../apps/api/package.json', import.meta.url),
+)('drizzle-orm/postgres-js/migrator');
+
+export const FIXTURE_NOW = '2026-11-28T10:30:00+07:00';
+const API_PORT = 4102;
+const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? 3002);
+const CREDENTIALS_FILE = '/tmp/posmivo-visual-fixture.json';
+
+process.loadEnvFile(new URL('../.env', import.meta.url));
+const base = new URL(process.env.DATABASE_URL!);
+if (!['localhost', '127.0.0.1'].includes(base.hostname))
+  throw Error('Visual fixture requires a local PostgreSQL admin connection');
+base.pathname = '/postgres';
+const admin = createDatabase(base.toString());
+const name = `pos_visual_fixture_${randomUUID().replaceAll('-', '')}`;
+await admin.client`create database ${admin.client(name)}`;
+await admin.client.unsafe(
+  `alter database ${name} set search_path = public, pg_catalog`,
+);
+base.pathname = `/${name}`;
+
+let web: ReturnType<typeof spawn> | undefined;
+let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+let db: ReturnType<typeof createDatabase> | undefined;
+async function shutdown(code = 0) {
+  web?.kill('SIGTERM');
+  await app?.close().catch(() => {});
+  await db?.close().catch(() => {});
+  await admin.client`drop database if exists ${admin.client(name)} with (force)`;
+  await admin.close();
+  rmSync(CREDENTIALS_FILE, { force: true });
+  process.exit(code);
+}
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());
+
+try {
+  db = createDatabase(base.toString());
+  const sql = db.client;
+  // Must exist before migrations so table defaults bind to public.now().
+  await sql`create table visual_clock (at timestamptz not null)`;
+  await sql`insert into visual_clock values (${FIXTURE_NOW})`;
+  await sql.unsafe(
+    `create function public.now() returns timestamptz language sql stable as 'select at from public.visual_clock'`,
+  );
+  await migrate(db.db, {
+    migrationsFolder: fileURLToPath(
+      new URL('../packages/database/drizzle', import.meta.url),
+    ),
+  });
+  const setClock = (iso: string) => sql`update visual_clock set at=${iso}`;
+
+  app = await buildApp({
+    NODE_ENV: 'test',
+    API_HOST: '127.0.0.1',
+    API_PORT,
+    DATABASE_URL: base.toString(),
+    JWT_SECRET: randomUUID() + randomUUID(),
+    WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
+  });
+
+  // Stable ids keep order numbers, device ids and links identical between runs.
+  let seq = 0;
+  // Sequence goes first: the API derives order numbers from the first 12 hex digits.
+  const uuid = () =>
+    `${String(++seq).padStart(8, '0')}-0000-4000-8000-000000000000`;
+  async function call(
+    token: string,
+    method: string,
+    path: string,
+    body?: unknown,
+  ) {
+    const r = await app!.inject({
+      method: method as 'GET',
+      url: `/v1${path}`,
+      headers: {
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
+      },
+      payload: body as never,
+    });
+    if (r.statusCode !== 200)
+      throw Error(`${method} ${path}: ${r.statusCode} ${r.body}`);
+    return r.json();
+  }
+
+  const ownerEmail = 'owner@visual.posmivo.test';
+  const ownerPassword = randomUUID();
+  await setClock('2026-11-21T07:00:00+07:00');
+  const setup = await app.inject({
+    method: 'POST',
+    url: '/v1/auth/setup',
+    payload: {
+      businessName: 'Kedai Contoh',
+      outletName: 'Outlet Utama',
+      displayName: 'Rani Pemilik',
+      email: ownerEmail,
+      password: ownerPassword,
+    },
+  });
+  if (setup.statusCode !== 200) throw Error(`setup: ${setup.body}`);
+  const owner = setup.json().accessToken as string;
+  const me = await call(owner, 'GET', '/auth/me');
+  const org = me.user.organizationId as string;
+
+  const edcId = uuid();
+  const current = await call(owner, 'GET', '/settings');
+  await call(owner, 'PUT', '/settings', {
+    ...(current.settings ?? current),
+    name: 'Kedai Contoh',
+    address: 'Jl. Contoh No. 1, Bandung',
+    paymentAccounts: [{ id: edcId, label: 'EDC Kasir 1', method: 'edc' }],
+    tableCount: 12,
+  });
+
+  const categories: Record<string, string> = {};
+  for (const c of ['Kopi', 'Non-kopi', 'Makanan', 'Camilan'])
+    categories[c] = (await call(owner, 'POST', '/categories', { name: c })).id;
+
+  const ingredients: Record<string, string> = {};
+  for (const [n, unit, cost, qty, reorder] of [
+    ['Biji kopi', 'g', 250, 8000, 500],
+    // Reorder point above what is left after the seeded sales: low-stock notification state.
+    ['Susu segar', 'ml', 25, 20000, 15000],
+    ['Gula aren', 'ml', 40, 6000, 300],
+    ['Beras', 'g', 15, 30000, 1000],
+    ['Ayam', 'g', 90, 20000, 800],
+    ['Kentang', 'g', 30, 12000, 600],
+  ] as const)
+    ingredients[n] = (
+      await call(owner, 'POST', '/ingredients', {
+        name: n,
+        sku: `BHN-${n.slice(0, 4).toUpperCase().replace(/\W/g, '')}`,
+        baseUnit: unit,
+        unitCost: cost,
+        initialQuantity: qty,
+        reorderPoint: reorder,
+      })
+    ).id;
+
+  // Images are the frozen cashier assets, referenced by their existing public URLs.
+  const products: Record<string, { id: string; price: number }> = {};
+  for (const [n, price, cat, image, recipe] of [
+    ['Americano', 22000, 'Kopi', 'americano', [['Biji kopi', 18]]],
+    ['Caramel macchiato', 32000, 'Kopi', 'caramel-machiato', [['Biji kopi', 18], ['Susu segar', 150]]],
+    ['Es kopi susu aren', 25000, 'Kopi', 'ice-coffee-halmit', [['Biji kopi', 18], ['Susu segar', 120], ['Gula aren', 20]]],
+    ['Matcha latte', 30000, 'Non-kopi', 'matcha', [['Susu segar', 180]]],
+    ['Lychee tea', 24000, 'Non-kopi', 'lychee-tea', [['Gula aren', 15]]],
+    ['Taro milk', 27000, 'Non-kopi', 'taro-milk', [['Susu segar', 180]]],
+    ['Nasi ayam geprek', 35000, 'Makanan', 'nasi-ayam-geprek', [['Beras', 150], ['Ayam', 120]]],
+    ['Nasi ayam teriyaki', 38000, 'Makanan', 'nasi-ayam-teriyaki', [['Beras', 150], ['Ayam', 120]]],
+    ['Nasi goreng spesial', 33000, 'Makanan', 'nasi-goreng-special', [['Beras', 180], ['Ayam', 60]]],
+    ['French fries', 20000, 'Camilan', 'french-fries', [['Kentang', 150]]],
+    ['Cheese roll', 18000, 'Camilan', 'cheese-roll', [['Kentang', 40]]],
+    ['Pisang bakar keju', 22000, 'Camilan', 'pisang-bakar-keju-coklat', [['Gula aren', 10]]],
+  ] as const) {
+    const p = await call(owner, 'POST', '/products', {
+      name: n,
+      sku: `MNU-${String(Object.keys(products).length + 1).padStart(3, '0')}`,
+      price,
+      categoryId: categories[cat],
+    });
+    await sql`update products set image_url=${`/images/products/${image}.webp`} where id=${p.id}`;
+    await call(owner, 'PUT', `/products/${p.id}/recipe`, {
+      items: recipe.map(([ing, q]) => ({ ingredientId: ingredients[ing], quantity: q })),
+    });
+    products[n] = { id: p.id, price };
+  }
+
+  const cashierPassword = randomUUID();
+  await call(owner, 'POST', '/team', {
+    displayName: 'Dimas Kasir',
+    email: 'kasir@visual.posmivo.test',
+    password: cashierPassword,
+    role: 'cashier',
+    outletId: null,
+  });
+  const login = await app.inject({
+    method: 'POST',
+    url: '/v1/auth/login',
+    payload: { email: 'kasir@visual.posmivo.test', password: cashierPassword },
+  });
+  if (login.statusCode !== 200) throw Error(`cashier login: ${login.body}`);
+  const cashier = login.json().accessToken as string;
+  // Seed sessions outlive the 14h TTL while the clock jumps across days (throwaway DB only).
+  await sql`update sessions set expires_at='infinity'`;
+  const deviceId = uuid();
+  await call(cashier, 'POST', '/devices', { id: deviceId, name: 'Kasir depan', platform: 'web' });
+
+  type Line = [string, number];
+  const cart = (lines: Line[]) =>
+    lines.map(([n, quantity]) => ({ productId: products[n]!.id, quantity }));
+  const total = (lines: Line[]) =>
+    lines.reduce((s, [n, q]) => s + products[n]!.price * q, 0);
+  async function sale(at: string, lines: Line[], method: 'cash' | 'edc', orderType = 'takeaway', extra = {}) {
+    await setClock(at);
+    const t = total(lines);
+    await call(cashier, 'POST', '/sales', {
+      items: cart(lines),
+      transactionId: uuid(),
+      deviceId,
+      createdAt: new Date(at).toISOString(),
+      expectedTotal: t,
+      method,
+      tendered: method === 'cash' ? Math.ceil(t / 50000) * 50000 : t,
+      ...(method === 'edc' ? { accountId: edcId, confirmed: true } : {}),
+      orderType,
+      ...(orderType === 'dine_in' ? { tableNumber: '3' } : {}),
+      ...extra,
+    });
+  }
+
+  // Seven days of history, one closed shift per past day, a varied but fixed basket mix.
+  const menu = Object.keys(products);
+  for (let day = 21; day <= 27; day++) {
+    const date = `2026-11-${day}`;
+    await setClock(`${date}T07:30:00+07:00`);
+    const shift = await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
+    const count = 4 + ((day * 7) % 5);
+    for (let i = 0; i < count; i++) {
+      const hour = String(9 + ((i * 3) % 11)).padStart(2, '0');
+      const a = menu[(day + i) % menu.length]!;
+      const b = menu[(day * 3 + i * 5) % menu.length]!;
+      await sale(`${date}T${hour}:${String((i * 17) % 60).padStart(2, '0')}:00+07:00`,
+        a === b ? [[a, 2]] : [[a, 1], [b, 1 + (i % 2)]], i % 3 === 0 ? 'edc' : 'cash',
+        i % 4 === 1 ? 'dine_in' : 'takeaway');
+    }
+    await setClock(`${date}T21:00:00+07:00`);
+    const [cash] =
+      await sql`select coalesce(sum(p.amount),0)::int as total from payments p join orders o on o.id=p.order_id where o.shift_id=${shift.id} and p.method='cash' and p.status='paid'`;
+    await call(cashier, 'POST', `/shifts/${shift.id}/close`, {
+      closingCash: 300000 + Number(cash!.total),
+      note: '',
+    });
+  }
+
+  // Today: an open shift, a few paid sales and three open bills.
+  await setClock('2026-11-28T07:45:00+07:00');
+  await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
+  await sale('2026-11-28T08:12:00+07:00', [['Americano', 1], ['Cheese roll', 1]], 'cash');
+  await sale('2026-11-28T08:40:00+07:00', [['Es kopi susu aren', 2]], 'edc');
+  await sale('2026-11-28T09:05:00+07:00', [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
+  await sale('2026-11-28T09:50:00+07:00', [['Matcha latte', 1], ['French fries', 1]], 'cash');
+  const openBills: [string, Line[], Record<string, unknown>][] = [
+    ['2026-11-28T09:58:00+07:00', [['Nasi ayam teriyaki', 2], ['Taro milk', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
+    ['2026-11-28T10:10:00+07:00', [['Caramel macchiato', 1], ['Pisang bakar keju', 1]], { orderType: 'dine_in', tableNumber: '8', guestCount: 1 }],
+    ['2026-11-28T10:22:00+07:00', [['Nasi goreng spesial', 1], ['Americano', 1]], { orderType: 'takeaway', customerName: 'Budi' }],
+  ];
+  for (const [at, lines, extra] of openBills) {
+    await setClock(at);
+    await call(cashier, 'POST', '/table-orders', { items: cart(lines), deviceId, ...extra });
+  }
+  // Table-order ids/numbers and item ids come from randomUUID() in the API; pin them (and every
+  // reference, e.g. the audit log's "#xxxxxxxx") for stable pixels. FK checks are off only inside
+  // this transaction of the throwaway database.
+  const open = await sql`select id from orders where status='open' order by created_at`;
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    for (const [i, o] of open.entries()) {
+      const pinned = `${String(900 + i).padStart(8, '0')}-0000-4000-8000-000000000000`;
+      await tx`update orders set id=${pinned},order_number=${`M-${String(i + 1).padStart(4, '0')}`} where id=${o.id}`;
+      for (const t of ['order_items', 'payments', 'print_jobs', 'reversals'])
+        await tx.unsafe(`update ${t} set order_id=$1 where order_id=$2`, [pinned, o.id]);
+      await tx`update audit_logs set entity_id=${pinned} where entity_id=${o.id}`;
+      await tx`update inventory_movements set reference_id=${pinned} where reference_id=${o.id}`;
+    }
+  });
+
+  await setClock(FIXTURE_NOW);
+  await call(owner, 'GET', '/notifications');
+  // Inventory notifications are stamped with the API's real clock; pin them.
+  await sql`update notifications set created_at=${'2026-11-28T09:00:00+07:00'},updated_at=now() where category='inventory'`;
+  await sql`update organizations set settings=settings || ${sql.json({ customerAutoPrint: false, staffAutoPrint: false, barAutoPrint: false, kitchenAutoPrint: false })} where id=${org}`;
+  await sql`update print_jobs set status='printed',delivery_state='sent'`.catch(() => {});
+
+  writeFileSync(
+    CREDENTIALS_FILE,
+    JSON.stringify({ database: name, baseUrl: `http://localhost:${WEB_PORT}`, now: FIXTURE_NOW, email: ownerEmail, password: ownerPassword }),
+    { mode: 0o600 },
+  );
+  await app.listen({ host: '127.0.0.1', port: API_PORT });
+  web = spawn(
+    'pnpm',
+    ['--filter', '@pos/web', 'exec', 'next', 'dev', '-p', String(WEB_PORT)],
+    {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: {
+        ...process.env,
+        API_URL: `http://127.0.0.1:${API_PORT}`,
+        WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
+        NEXT_DIST_DIR: '.next-visual-fixture',
+      },
+      stdio: 'inherit',
+    },
+  );
+  web.on('exit', (code) => void shutdown(code ?? 1));
+  console.log(
+    `Visual fixture ready: API 127.0.0.1:${API_PORT}, web http://localhost:${WEB_PORT}, clock ${FIXTURE_NOW}. Credentials: ${CREDENTIALS_FILE} (0600). Operational databases were not touched.`,
+  );
+} catch (err) {
+  console.error(err);
+  await shutdown(1);
+}

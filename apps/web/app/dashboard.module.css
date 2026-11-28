@@ -3509,11 +3509,11 @@
   gap: 14px;
 }
 
-.conditionDark[data-tone='warning'] {
+.sideBentoColumn .conditionSection.conditionDark[data-tone='warning'] {
   background:
     radial-gradient(115% 100% at 95% 4%, rgb(246 196 83 / 24%) 0%, transparent 52%),
     radial-gradient(90% 95% at 6% 100%, rgb(157 191 58 / 22%) 0%, transparent 58%),
-    linear-gradient(148deg, #1d1b15 0%, #121314 55%, #0b0c0d 100%) !important;
+    linear-gradient(148deg, #1d1b15 0%, #121314 55%, #0b0c0d 100%);
 }
 
 .conditionDarkMesh {
@@ -3769,8 +3769,8 @@
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
-  .activityAmountHead {
-    text-align: end !important;
+  .activityTableHeader .activityAmountHead {
+    text-align: end;
   }
   .activityAmount {
     display: flex;

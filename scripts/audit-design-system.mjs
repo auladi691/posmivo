@@ -42,9 +42,8 @@ function walkFiles(dir, extFilter, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (
-      ['node_modules', '.git', '.next', '.next-local-dev', '.next-verify-build', 'dist', 'build', 'artifacts', 'coverage'].includes(
-        entry.name,
-      )
+      ['node_modules', '.git', 'dist', 'build', 'artifacts', 'coverage'].includes(entry.name) ||
+      entry.name.startsWith('.next')
     ) {
       continue;
     }
@@ -134,15 +133,6 @@ for (const file of mdFiles) {
       : path.resolve(path.dirname(file), decodeURIComponent(cleanPath));
     if (!fs.existsSync(resolved)) {
       const relativeFile = rel(file);
-      if (
-        relativeFile === 'docs/references/velodrome/README.md' &&
-        rawTarget === '../../../apps/web/app/v8-tokens.css'
-      ) {
-        warnings.push(
-          `[LINKS] Documented read-only historical checkpoint (${relativeFile}) still references ${rawTarget} (root-owned directory).`,
-        );
-        continue;
-      }
       brokenLinks += 1;
       errors.push(`[LINKS] Broken relative link in ${relativeFile} -> ${rawTarget}`);
     }
@@ -388,15 +378,23 @@ const guardedFiles = [
   'packages/contracts/src/brand.ts',
 ];
 
-for (const file of guardedFiles) {
+// Frozen illustration art (design-system/ASSETS.md) keeps its original blue palette and must not be
+// recoloured. Exempt from the Passport blue rules only, in these two files only; the forest-green rule
+// and every other file stay enforced.
+const PROTECTED_ILLUSTRATION_FILES = new Set(['apps/web/app/ui-illustration.tsx', 'apps/web/app/mobile-home-icons.tsx']);
+const webSourceFiles = [...tsFiles, ...cssFiles].map(rel).filter((f) => !/\.test\.tsx?$/.test(f));
+for (const file of new Set([...guardedFiles, ...webSourceFiles])) {
   if (!exists(file)) continue;
+  const rules = PROTECTED_ILLUSTRATION_FILES.has(file)
+    ? forbiddenPatterns.filter((r) => !r.label.includes('Passport'))
+    : forbiddenPatterns;
   const lines = read(file).split('\n');
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
     if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('//')) return;
     // Legacy values kept only so stored data can be mapped back to the current accent.
     if (line.includes('audit:legacy-map')) return;
-    for (const rule of forbiddenPatterns) {
+    for (const rule of rules) {
       if (rule.regex.test(line)) {
         errors.push(`[DRIFT] ${file}:${idx + 1} contains ${rule.label}`);
       }
@@ -427,22 +425,21 @@ if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*true\s*;/.test(brandThemeTs)) {
 // ---------------------------------------------------------------------------
 // 8. CSS !important Budget Check (Prevents New Override Bloat)
 // ---------------------------------------------------------------------------
-// Per-file ceiling = real count after the 2026-11-28 runtime sweep (inert declarations removed,
-// Light + Dark computed style unchanged across 10 views x 5 viewports). Lower only; files not
-// listed allow zero. Remaining entries: print/receipt, reduced-motion, [hidden], sr-only native
-// inputs, third-party data-slot hooks, and shell overrides still pending a cascade fix.
+// Per-file ceiling = real count after the 2026-11-28 cascade/specificity cleanup (inert and
+// redundant effective declarations removed). Lower only; files not listed allow zero. Remaining
+// entries are justified exceptions: print/receipt ink-on-white, WCAG reduced-motion, [hidden] /
+// keyboard-open / fullscreen-modal hides, sr-only native inputs, coarse-pointer touch floor,
+// unlayered CSS-module hooks, and Tailwind @layer utilities overrides on shared components.
 const IMPORTANT_ALLOWLIST = {
-  'apps/web/app/velodrome-hig.css': 109,
-  'apps/web/app/velodrome.css': 13,
-  'apps/web/app/date-range-picker.module.css': 11,
+  'apps/web/app/velodrome-hig.css': 48,
+  'apps/web/app/date-range-picker.module.css': 7,
   'apps/web/app/select-control.module.css': 7,
   'apps/web/app/styles.css': 7,
-  'apps/web/app/app-shell.css': 4,
   'apps/web/app/responsive-mobile.css': 3,
   'apps/web/app/shared-components.css': 2,
-  'apps/web/app/dashboard.module.css': 2,
   'apps/web/app/cashier.css': 1,
   'apps/web/app/tokens.css': 1,
+  'apps/web/app/velodrome.css': 1,
 };
 let totalImportant = 0;
 for (const file of cssFiles) {

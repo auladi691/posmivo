@@ -303,7 +303,7 @@
   }
 
   .mobileBottomNav {
-    display: none !important;
+    display: none;
   }
 
   .appSidebar {
@@ -633,7 +633,7 @@
     left: 50%;
     bottom: calc(16px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
@@ -745,8 +745,9 @@
 }
 
 @media (max-width: 959px) {
+  .vdShell.cashierShell:has(.cartSheetBackdrop) .mobileBottomNav,
   .cashierShell:has(.cartSheetBackdrop) .mobileBottomNav {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -770,8 +771,9 @@
     border-radius: 999px;
   }
 
-  .bottomNavTabletOnly {
-    display: none !important;
+  .vdShell .mobileBottomNav .bottomNavItem.bottomNavTabletOnly,
+  .mobileBottomNav .bottomNavItem.bottomNavTabletOnly {
+    display: none;
   }
 
   .bottomNavItem {

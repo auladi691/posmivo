@@ -723,12 +723,14 @@ select[class*='select-control'],
    tetap memakai kontrol kompak 36px agar tabel padat. */
 @media (pointer: coarse) {
 
-  :is(.activityCircleBtn, .viewToggle button) {
+  .viewToggle button {
+    /* important: enforces 44px coarse-pointer touch floor over compact desktop toggle rules */
     min-width: var(--touch-target) !important;
   }
 
   .viewToggle,
   .statusFilter {
+    /* important: prevents fixed desktop height from clipping 44px coarse-pointer buttons */
     height: auto !important;
   }
 }

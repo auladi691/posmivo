@@ -21,19 +21,14 @@ import { enDictionary } from './locales/en';
 import { idDictionary } from './locales/id';
 import type { I18nDictionary, IntlLocale, Locale } from './types';
 
-export const LOCALE_STORAGE_KEY = 'pos:locale';
-export const LOCALE_COOKIE_NAME = 'pos_locale';
+import { LOCALE_COOKIE_NAME, LOCALE_STORAGE_KEY, normalizeLocale } from './locale';
+
+export { LOCALE_COOKIE_NAME, LOCALE_STORAGE_KEY, normalizeLocale };
 
 const dictionaries: Record<Locale, I18nDictionary> = {
   id: idDictionary,
   en: enDictionary,
 };
-
-export function normalizeLocale(raw?: string | null): Locale | undefined {
-  if (raw === 'id' || raw === 'id-ID') return 'id';
-  if (raw === 'en' || raw === 'en-US') return 'en';
-  return undefined;
-}
 
 function readPath(obj: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((acc, key) => {

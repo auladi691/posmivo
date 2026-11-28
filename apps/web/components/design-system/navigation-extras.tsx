@@ -70,16 +70,19 @@ export function Pagination({
   totalPages,
   onPageChange,
   ariaLabel = 'Navigasi halaman',
+  variant = 'default',
   className,
 }: {
   page: number;
   totalPages: number;
   onPageChange: (nextPage: number) => void;
   ariaLabel?: string;
+  variant?: 'default' | 'pill';
   className?: string;
 }) {
   const safeTotal = Math.max(1, totalPages);
   const safePage = Math.min(Math.max(1, page), safeTotal);
+  const isPill = variant === 'pill';
 
   const pages: Array<number | 'ellipsis'> = [];
   for (let p = 1; p <= safeTotal; p += 1) {
@@ -105,13 +108,23 @@ export function Pagination({
       <span className="text-xs font-medium text-[var(--color-text-secondary)] v8-tabular sm:hidden">
         Hal. {safePage} dari {safeTotal}
       </span>
-      <div className="inline-flex items-center gap-1">
+      <div
+        className={cn(
+          'inline-flex items-center gap-1',
+          isPill && 'rounded-full bg-[var(--vd-subtle)] p-1',
+        )}
+      >
         <button
           type="button"
           aria-label="Halaman sebelumnya"
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
-          className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9"
+          className={cn(
+            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9',
+            isPill
+              ? 'rounded-full border-0 bg-transparent text-[var(--vd-ink-2)] hover:bg-[var(--color-background-hover)]'
+              : 'rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
+          )}
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
@@ -133,10 +146,14 @@ export function Pagination({
                 aria-current={entry === safePage ? 'page' : undefined}
                 onClick={() => onPageChange(entry)}
                 className={cn(
-                  'inline-flex size-9 min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border text-xs font-bold v8-tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
-                  entry === safePage
-                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--tds-n0)]'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
+                  'inline-flex size-9 min-h-9 min-w-9 cursor-pointer items-center justify-center text-xs font-bold v8-tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+                  isPill
+                    ? entry === safePage
+                      ? 'rounded-full border-0 bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      : 'rounded-full border-0 bg-transparent text-[var(--vd-ink-2)] hover:bg-[var(--color-background-hover)]'
+                    : entry === safePage
+                      ? 'rounded-[var(--tds-radius-md)] border border-[var(--primary)] bg-[var(--primary)] text-[var(--tds-n0)]'
+                      : 'rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
                 )}
               >
                 {entry}
@@ -150,7 +167,12 @@ export function Pagination({
           aria-label="Halaman berikutnya"
           disabled={safePage >= safeTotal}
           onClick={() => onPageChange(safePage + 1)}
-          className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9"
+          className={cn(
+            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9',
+            isPill
+              ? 'rounded-full border-0 bg-transparent text-[var(--vd-ink-2)] hover:bg-[var(--color-background-hover)]'
+              : 'rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
+          )}
         >
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
