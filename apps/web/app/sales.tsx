@@ -366,6 +366,71 @@ type CashierIntent = { area: 'menu' | 'bills'; payOrderId?: string };
 const CASHIER_INTENT_EVENT = 'posmivo:cashier-intent';
 let pendingCashierIntent: CashierIntent | null = null;
 
+const webDeviceKey = (outletId: string) => `pos-device-${outletId}`;
+
+function DeviceLink({
+  outletId,
+  canRegister,
+  onClose,
+}: {
+  outletId: string;
+  canRegister: boolean;
+  onClose: () => void;
+}) {
+  const { data, error } = useData('/devices/web');
+  const devices: Row[] = data?.devices ?? [];
+  const [choice, setChoice] = useState('');
+  const creating = choice === 'new' || (!devices.length && canRegister);
+  return (
+    <Modal title="Hubungkan perangkat" onClose={onClose}>
+      <ErrorLine error={error} />
+      <Form
+        label="Hubungkan"
+        successMessage="Perangkat terhubung."
+        submit={async (d) => {
+          const id = creating ? crypto.randomUUID() : String(d.device || '');
+          if (!id) throw new Error('Pilih perangkat.');
+          await api('/devices', 'POST', {
+            id,
+            name: creating ? String(d.name ?? '').trim() : 'Kasir web',
+            platform: 'web',
+            register: creating,
+          });
+          localStorage.setItem(webDeviceKey(outletId), id);
+        }}
+        onDone={onClose}
+      >
+        <p className="muted">
+          Satu perangkat kasir memakai satu ID. Pilih perangkat ini jika sudah
+          pernah didaftarkan agar tidak tercatat dua kali.
+        </p>
+        {(devices.length > 0 || canRegister) && (
+          <Field
+            label="Perangkat"
+            name="device"
+            value={choice}
+            onChange={setChoice}
+            options={[
+              ...(devices.length ? [{ value: '', label: 'Pilih perangkat' }] : []),
+              ...devices.map((x) => ({ value: x.id, label: x.name })),
+              ...(canRegister ? [{ value: 'new', label: 'Daftarkan perangkat baru' }] : []),
+            ]}
+          />
+        )}
+        {creating && (
+          <Field label="Nama perangkat" name="name" maxLength={100} placeholder="Contoh: Kasir depan" />
+        )}
+        {!devices.length && !canRegister && (
+          <p className="muted">
+            Belum ada perangkat terdaftar. Minta Owner atau Manager
+            mendaftarkan perangkat ini.
+          </p>
+        )}
+      </Form>
+    </Modal>
+  );
+}
+
 function dispatchCashierIntent(intent: CashierIntent) {
   pendingCashierIntent = intent;
   if (typeof window !== 'undefined') {
@@ -438,6 +503,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     [customerName, setCustomerName] = useState(''),
     [note, setNote] = useState(''),
     [message, setMessage] = useState(''),
+    [deviceLinkOpen, setDeviceLinkOpen] = useState(false),
     [pending, setPending] = useState<Row | null>(null),
     [tablePayment, setTablePayment] = useState<Row | null>(null),
     [payError, setPayError] = useState(''),
@@ -883,20 +949,31 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setOptionProduct(null);
   }
   async function registerDevice() {
+    if (window.__posmivoNative?.offline)
+      return (await api('/devices', 'POST', {})).id as string;
     const deviceId = localDeviceId();
-    await api('/devices', 'POST', {
-      id: deviceId,
-      name: 'Kasir web',
-      platform: 'web',
-    });
+    try {
+      await api('/devices', 'POST', { id: deviceId, name: 'Kasir web', platform: 'web' });
+    } catch (e) {
+      if (Number((e as Row).status) === 404) {
+        localStorage.removeItem(webDeviceKey(me.user.outletId));
+        setDeviceLinkOpen(true);
+        // The link dialog explains the next step; avoid a second error popup.
+        throw Object.assign(new Error(''), { status: 404 });
+      }
+      if (Number((e as Row).status) === 409) {
+        localStorage.removeItem(webDeviceKey(me.user.outletId));
+        setDeviceLinkOpen(true);
+      }
+      throw e;
+    }
     return deviceId;
   }
   function localDeviceId() {
-    const deviceStorage = `pos-device-${me.user.outletId}`;
-    let deviceId = localStorage.getItem(deviceStorage);
+    const deviceId = localStorage.getItem(webDeviceKey(me.user.outletId));
     if (!deviceId) {
-      deviceId = crypto.randomUUID();
-      localStorage.setItem(deviceStorage, deviceId);
+      setDeviceLinkOpen(true);
+      throw Object.assign(new Error(''), { status: 404 });
     }
     return deviceId;
   }
@@ -2798,6 +2875,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             ))}
           </Form>
         </Modal>
+      )}
+      {deviceLinkOpen && (
+        <DeviceLink
+          outletId={me.user.outletId}
+          canRegister={can('settings.manage')}
+          onClose={() => {
+            setDeviceLinkOpen(false);
+            setMessage('');
+          }}
+        />
       )}
       {noteItem && (
         <Modal

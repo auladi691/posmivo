@@ -7,6 +7,7 @@ export type BondedPrinter = {
 };
 
 type NativePrinterModule = {
+  hardwareKey?(): string;
   readOfflineDocument?(key: string): Promise<OfflineDocument | null>;
   writeOfflineDocument?(
     key: string,
@@ -90,4 +91,8 @@ export function prepareOfflineShell(origin: string, images: string[]) {
   if (!native?.prepareOfflineShell)
     throw new Error('Shell offline memerlukan APK terbaru.');
   return native.prepareOfflineShell(origin, images);
+}
+// Stable per tablet and app signing key; survives reinstall and cleared storage.
+export function hardwareKey() {
+  return native?.hardwareKey?.() ?? '';
 }

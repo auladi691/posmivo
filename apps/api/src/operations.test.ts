@@ -272,11 +272,24 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     ).toBe(200);
   });
   it('requires active shift and rejects underpaid cash without touching stock', async () => {
-    await call('POST', '/devices', {
-      id: device,
-      name: 'Test register',
-      platform: 'web',
-    });
+    const unlinked = { id: device, name: 'Test register', platform: 'web' };
+    expect((await call('POST', '/devices', unlinked)).statusCode).toBe(404);
+    expect(
+      (await call('POST', '/devices', { ...unlinked, register: true }))
+        .statusCode,
+    ).toBe(200);
+    expect((await call('POST', '/devices', unlinked)).statusCode).toBe(200);
+    expect(
+      (
+        await call('POST', '/devices', {
+          ...unlinked,
+          id: randomUUID(),
+          name: 'test REGISTER',
+          register: true,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect((await call('GET', '/devices/web')).json().devices).toHaveLength(1);
     const payload = {
       items: [{ productId: product, quantity: 1 }],
       transactionId: randomUUID(),

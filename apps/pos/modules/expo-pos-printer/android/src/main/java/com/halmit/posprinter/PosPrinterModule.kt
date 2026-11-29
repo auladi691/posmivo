@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
@@ -38,6 +39,7 @@ class PosPrinterModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("ExpoPosPrinter")
+    Function("hardwareKey") { Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "" }
     AsyncFunction("readOfflineDocument") Coroutine { key:String ->
       withContext(Dispatchers.IO) { documents.read(key) }
     }

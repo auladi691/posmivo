@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import { hardwareKey } from 'expo-pos-printer';
 import { Platform } from 'react-native';
 import { printerAgentMessage } from './agent-error';
 import { APP_VERSION, WEB_URL } from './web-bridge';
@@ -68,9 +69,25 @@ function deviceName() {
   return `HalmitPOS · ${model || 'Tablet Android'}`.slice(0, 100);
 }
 
+export function hashUuid(hex: string) {
+  const h = hex.slice(0, 32).split('');
+  h[12] = '5';
+  h[16] = ((parseInt(h[16], 16) & 3) | 8).toString(16);
+  const s = h.join('');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
+
 export async function registerDevice(outletId: string) {
   const storageKey = `device-${outletId}`;
-  let deviceId = await AsyncStorage.getItem(storageKey);
+  const hardware = hardwareKey();
+  let deviceId = hardware
+    ? hashUuid(
+        await Crypto.digestStringAsync(
+          Crypto.CryptoDigestAlgorithm.SHA256,
+          `posmivo-device:${hardware}:${outletId}`,
+        ),
+      )
+    : await AsyncStorage.getItem(storageKey);
   if (!deviceId) {
     deviceId = Crypto.randomUUID();
     await AsyncStorage.setItem(storageKey, deviceId);

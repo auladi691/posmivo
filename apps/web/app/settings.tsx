@@ -3982,7 +3982,7 @@ export function Settings() {
               <div>
                 <h2>Perangkat kasir</h2>
                 <p className="muted">
-                  Perangkat baru terdaftar otomatis. Perangkat yang pernah dihapus dapat diaktifkan kembali melalui daftar di bawah.
+                  Satu perangkat, satu ID. Tablet Android terdaftar otomatis. Browser baru dihubungkan sekali dari Kasir, lalu memakai ID yang sama.
                 </p>
               </div>
             </div>

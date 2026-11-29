@@ -204,7 +204,7 @@ try {
   // Seed sessions outlive the 14h TTL while the clock jumps across days (throwaway DB only).
   await sql`update sessions set expires_at='infinity'`;
   const deviceId = uuid();
-  await call(cashier, 'POST', '/devices', { id: deviceId, name: 'Kasir depan', platform: 'web' });
+  await call(owner, 'POST', '/devices', { id: deviceId, name: 'Kasir depan', platform: 'web', register: true });
 
   type Line = [string, number];
   const cart = (lines: Line[]) =>

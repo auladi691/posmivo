@@ -1720,6 +1720,9 @@ dialog.pos-feedback[open]::backdrop {
   overscroll-behavior: contain;
   padding: 20px 24px;
 }
+.modalBody > form > p.muted:first-child {
+  margin: 0 0 var(--space-4);
+}
 .modalBody > form > .formFooter,
 .modalBody .pickerActions {
   position: sticky;

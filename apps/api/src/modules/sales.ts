@@ -502,8 +502,9 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     const d = z
       .object({
         id,
-        name: z.string().min(1).max(100),
+        name: z.string().trim().min(1).max(100),
         platform: z.enum(['web', 'android']),
+        register: z.boolean().optional(),
       })
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
@@ -515,10 +516,28 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
           old.revoked_at)
       )
         fail(409, 'Perangkat terdaftar pada outlet lain atau dinonaktifkan.');
+      // Browsers cannot prove they are the same hardware, so a web ID is only
+      // created on purpose; Android derives a stable ID from the tablet itself.
+      if (!old && d.platform === 'web') {
+        if (!d.register)
+          fail(404, 'Perangkat ini belum terhubung. Hubungkan perangkat dulu.');
+        permission(req, 'settings.manage');
+        const [taken] =
+          await tx`select id from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and lower(name)=lower(${d.name})`;
+        if (taken)
+          fail(409, 'Nama perangkat sudah dipakai. Pilih perangkat itu atau gunakan nama lain.');
+      }
       const [device] =
         await tx`insert into devices (id,organization_id,outlet_id,name,platform,last_seen_at) values (${d.id},${req.user.organizationId},${req.user.outletId},${d.name},${d.platform},now()) on conflict(id) do update set last_seen_at=now() returning *`;
       return device;
     });
+  });
+  app.get('/devices/web', async (req) => {
+    permissionAny(req, ['sales.create', 'orders.create']);
+    return {
+      devices:
+        await app.sql`select id,name,last_seen_at from devices where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and platform='web' and revoked_at is null order by name`,
+    };
   });
   app.get('/table-orders', async (req) => {
     permissionAny(req, ['sales.create', 'orders.create']);

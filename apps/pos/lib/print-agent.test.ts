@@ -5,6 +5,7 @@ const driver = vi.hoisted(() => ({
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'test-request' }));
+vi.mock('expo-pos-printer', () => ({ hardwareKey: () => '' }));
 vi.mock('react-native', () => ({ Platform: { OS: 'android', constants: {} } }));
 vi.mock('./printer', () => ({
   buildEscPosDocument: driver.build,
@@ -13,7 +14,7 @@ vi.mock('./printer', () => ({
   loadPrinterSettings: vi.fn(),
   printerState: vi.fn(),
 }));
-import { printDocument } from './print-agent';
+import { hashUuid, printDocument } from './print-agent';
 import type { PrinterSettings } from './printer';
 const profile = {
   enabled: true,
@@ -191,5 +192,15 @@ describe('station print dispatch', () => {
       }),
     );
     expect(driver.send).toHaveBeenCalledWith(settings.kitchen, [27, 64]);
+  });
+});
+
+describe('hashUuid', () => {
+  it('turns one hardware digest into the same valid UUID every time', () => {
+    const digest = 'a'.repeat(64);
+    expect(hashUuid(digest)).toBe(hashUuid(digest));
+    expect(hashUuid(digest)).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
   });
 });
