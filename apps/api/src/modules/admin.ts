@@ -26,6 +26,21 @@ async function deviceOfflineState(
     await sql`select count(*)::int as offline_workspaces, md5(coalesce(string_agg(w.id::text || ':' || coalesce(w.state->>'lastEventId','') || ':' || w.updated_at::text, '|' order by w.id),'')) as offline_revision from offline_workspaces w where w.organization_id=${organizationId} and w.outlet_id=${outletId} and w.device_id=${deviceId} and w.revoked_at is null`;
   return state!;
 }
+
+async function retireUser(tx: Sql, userId: string) {
+  const transaction = tx as Sql & {
+    savepoint: (operation: (sp: Sql) => Promise<unknown>) => Promise<unknown>;
+  };
+  try {
+    await transaction.savepoint((sp) => sp`delete from users where id=${userId}`);
+  } catch (error) {
+    if ((error as { code?: string }).code !== '23503') throw error;
+    await tx`delete from pin_credentials where user_id=${userId}`;
+    await tx`update sessions set revoked_at=now() where user_id=${userId} and revoked_at is null`;
+    await tx`update users set email=${`deleted-${userId}@deleted.invalid`},display_name='Pengguna dihapus',avatar_url='',password_hash='!',active=false,updated_at=now() where id=${userId}`;
+  }
+}
+
 export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', async (req, reply) => {
@@ -191,8 +206,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         ).length
       )
         fail(404, 'Outlet tidak ditemukan.');
-      if ((await tx`select id from users where lower(email)=${d.email}`).length)
-        fail(409, 'Email telah digunakan.');
+      const [existing] =
+        await tx`select u.id,exists(select 1 from memberships m where m.user_id=u.id) as member from users u where lower(u.email)=${d.email} for update`;
+      if (existing?.member) fail(409, 'Email telah digunakan.');
       const [role] =
         await tx`select id from roles where organization_id=${req.user.organizationId} and key=${d.role}`;
       const grants =
@@ -200,6 +216,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       if (grants.some((p) => !req.user.permissions.includes(p.permission_key)))
         fail(403, 'Tidak dapat memberikan izin yang tidak Anda miliki.');
       const hash = await argon2.hash(d.password, { type: argon2.argon2id });
+      if (existing) await retireUser(tx, existing.id);
       const [user] =
         await tx`insert into users (email,display_name,password_hash) values (${d.email},${d.displayName},${hash}) returning id`;
       const [m] =
@@ -288,8 +305,16 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         if (Number(owners!.count) <= 1)
           fail(409, 'Minimal satu owner aktif harus tetap tersedia.');
       }
+      await tx`select id from users where id=${member.user_id} for update`;
       await tx`delete from memberships where id=${member.id}`;
+      await tx`delete from pin_credentials where organization_id=${req.user.organizationId} and user_id=${member.user_id}
+        and not exists(select 1 from memberships where organization_id=${req.user.organizationId} and user_id=${member.user_id})`;
       await tx`update sessions set revoked_at=now() where user_id=${member.user_id} and revoked_at is null`;
+      // Keep a nameless identity only when operational records still reference it.
+      if (
+        !(await tx`select 1 from memberships where user_id=${member.user_id}`)
+          .length
+      ) await retireUser(tx, member.user_id);
       await audit(tx, req, 'member.deleted', 'membership', member.id, {
         userId: member.user_id,
         role: member.role,

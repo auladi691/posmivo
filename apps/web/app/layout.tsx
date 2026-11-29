@@ -16,6 +16,7 @@ import { Geist } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { DesignSystemProviders } from '@/components/design-system/providers';
 import {
+  DEFAULT_THEME_MODE,
   THEME_COOKIE_NAME,
   THEME_STORAGE_KEY,
   normalizeThemeMode,
@@ -66,14 +67,14 @@ export const metadata: Metadata = {
   },
 };
 
-const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode||'system';}if(m!=='light'&&m!=='dark'&&m!=='system'){m='system';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#ececee'):(resolved==='dark'?'#111215':'#ececee');}}catch(e){}`;
+const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode;}if(m!=='light'&&m!=='dark'&&m!=='system'){m='${DEFAULT_THEME_MODE}';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#ececee'):(resolved==='dark'?'#111215':'#ececee');}}catch(e){}`;
 
 async function resolveInitialBootPrefs(): Promise<{
   accent?: string;
   themeMode: ThemeMode;
   locale: Locale;
 }> {
-  let themeMode: ThemeMode = THEME_MODE_ENABLED ? 'system' : 'light';
+  let themeMode: ThemeMode = DEFAULT_THEME_MODE;
   let locale: Locale = 'id';
   let accent: string | undefined;
 
@@ -83,7 +84,7 @@ async function resolveInitialBootPrefs(): Promise<{
     if (THEME_MODE_ENABLED) {
       themeMode =
         normalizeThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value) ??
-        'system';
+        DEFAULT_THEME_MODE;
     }
     if (!APPEARANCE_CUSTOMIZATION_ENABLED) return { themeMode, locale };
     const fromCookie = normalizeBrandAccent(

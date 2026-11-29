@@ -1,5 +1,5 @@
 'use client';
-import { nativeOfflineReady } from './native-offline';
+import { nativeOfflineReady, useNativeOffline } from './native-offline';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   TemperatureChoices,
@@ -127,6 +127,7 @@ import {
   readOfflineOrders,
   removeOfflineOrder,
   retryOfflineOrder,
+  retryOfflineOrders,
 } from './offline-queue';
 import { setPwaUpdateDeferReason } from './pwa-lifecycle';
 import { serverSnapshot } from './server-connection';
@@ -188,6 +189,7 @@ function TableDiscount({
         <Field
           label="Pilihan diskon"
           name="preset"
+          required={false}
           value={preset}
           onChange={(val) => {
             setPreset(val);
@@ -275,7 +277,8 @@ function TableDiscount({
         )}
         <p className="footnote">
           Pilih diskon preset atau isi 0 pada diskon manual untuk menghapus
-          diskon. Atur sebelum pembayaran pertama dimulai.
+          diskon. Total tagihan tidak boleh lebih rendah dari nominal yang
+          sudah dibayar.
         </p>
       </Form>
     </Modal>
@@ -404,6 +407,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
     me.organization.name;
   const isWaiter = me.user.role === 'waiter';
+  const { data: shiftData } = useData(isActive && has('shifts') && can('sales.create') ? '/shifts' : '');
+  const webOffline = !online || serverSnapshot().state === 'unavailable';
+  const nativeOffline = useNativeOffline();
   const storage = `pos-cart-${me.user.sub}-${me.user.outletId}`,
     pendingStorage = `pos-pending-${me.user.sub}-${me.user.outletId}`;
   const draftStorage = cashierDraftKey(me.user.sub, me.user.outletId);
@@ -903,6 +909,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setCustomerName('');
     setNote('');
   }
+  function retryQueuedOrders() {
+    retryOfflineOrders(offlineKey);
+    refreshOfflineQueue();
+    void syncOfflineQueue();
+  }
   function retryQueuedOrder(id: string) {
     retryOfflineOrder(offlineKey, id);
     refreshOfflineQueue();
@@ -942,6 +953,20 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setBusy(true);
     setMessage('');
     try {
+      if (!window.__posmivoNative?.offline && webOffline) {
+        if (orderType !== 'takeaway' || !has('offline_sales'))
+          throw new Error('Sambungkan internet untuk memeriksa pesanan ini.');
+        if (has('shifts') && !shiftData?.shifts?.some((shift: Row) => !shift.closed_at))
+          throw new Error('Tidak ada shift aktif yang tersimpan. Sambungkan internet dan buka shift.');
+        const settings = me.organization.settings;
+        const net = subtotal - discount;
+        const serviceTotal = Math.round(net * Number(settings.servicePercent ?? 0) / 100);
+        const taxTotal = Math.round((net + serviceTotal) * Number(settings.taxPercent ?? 0) / 100);
+        setQuote({ subtotal, discountTotal: discount, serviceTotal, taxTotal, grandTotal: net + serviceTotal + taxTotal });
+        setPayError('');
+        setCheckout(true);
+        return;
+      }
       setQuote(
         await api('/sales/quote', 'POST', {
           items,
@@ -1091,16 +1116,17 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       tablePayment?.order_type ?? pending?.body.orderType ?? orderType;
     const paidMethod = method ?? pending?.body.method;
     const syncText = result.syncPending
-      ? paidMethod === 'qris_static'
-        ? 'QRIS diterima di tablet. Menunggu sinkronisasi. '
-        : 'Tunai diterima di tablet. Menunggu sinkronisasi. '
+      ? `${paymentLabels[paidMethod] ?? 'Pembayaran'} tersimpan di perangkat. Menunggu sinkronisasi. `
+      : '';
+    const printText = printSettings.customerAutoPrint && !result.webSyncPending
+      ? ' Struk masuk antrean cetak.'
       : '';
     notify(
       isDeliveryOrder(channel)
-        ? `Pesanan ${orderTypeLabel(channel)} tercatat. Pembayaran melalui mitra.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`
-        : `${syncText}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printSettings.customerAutoPrint ? ' Struk masuk antrean cetak.' : ''}`,
+        ? `Pesanan ${orderTypeLabel(channel)} tercatat. Pembayaran melalui mitra.${printText}`
+        : `${syncText}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printText}`,
       'success',
-      has('receipts')
+      has('receipts') && !result.webSyncPending
         ? {
             label: 'Lihat struk',
             href: buildPrintUrl(result.id, 'customer', {
@@ -1109,7 +1135,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           }
         : undefined,
       result.syncPending
-        ? { title: 'Tersimpan di tablet', illustration: 'offline-saved' }
+        ? { title: 'Tersimpan di perangkat', illustration: 'offline-saved' }
         : undefined,
     );
   }
@@ -1127,16 +1153,37 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setPending(null);
     return result;
   }
+  async function refreshAfterPartial(order: Row, result: Row, selections: Row[] = []) {
+    const updatedOrder = {
+      ...order,
+      paid_total: result.paidTotal,
+      remaining_total: result.remainingTotal,
+      items: order.items?.map((item: Row) => ({
+        ...item,
+        paid_quantity: Number(item.paid_quantity ?? 0) +
+          (Number(order.paid_total ?? 0) < Number(result.paidTotal)
+            ? Number(selections.find((selection) => selection.orderItemId === item.id)?.quantity ?? 0)
+            : 0),
+      })),
+    };
+    setTablePayment(updatedOrder);
+    const refreshed = await api('/table-orders').catch(() => null);
+    const matching = refreshed?.orders?.find((row: Row) => row.id === result.id);
+    if (matching) setTablePayment(matching);
+    void reloadTables();
+  }
   async function pay(d: Row) {
     if (paying.current) return;
     paying.current = true;
     setBusy(true);
     setPayError('');
     try {
-      if (!navigator.onLine && !nativeOfflineReady())
-        throw new Error(
-          'Koneksi terputus. Hubungkan kembali untuk menyelesaikan pembayaran.',
-        );
+      const queuePayment = !window.__posmivoNative?.offline && webOffline;
+      if (queuePayment && (tablePayment || pending || orderType !== 'takeaway' || !has('offline_sales') ||
+        !['cash', 'qris_static', 'edc'].includes(d.method) || (d.splitMode && d.splitMode !== 'full')))
+        throw new Error('Pembayaran ini memerlukan koneksi. Saat offline, web hanya dapat mencatat pembayaran penuh untuk pesanan bawa pulang baru.');
+      if (!navigator.onLine && window.__posmivoNative?.offline && !nativeOfflineReady())
+        throw new Error('Sambungkan internet untuk menyiapkan pembayaran offline.');
       if (pending?.path) {
         // Resume the exact split-payment request after a lost response/restart.
         const attempt = pending;
@@ -1161,12 +1208,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           return;
         }
         if (result.status === 'open') {
-          const refreshed = await api('/table-orders');
-          const order = refreshed.orders.find(
-            (row: Row) => row.id === result.id,
-          );
+          const order = tablePayment ?? tableOrdersRef.current.find((row) => row.id === result.id);
           if (order) {
-            setTablePayment(order);
             setQuote({
               subtotal: Number(order.subtotal),
               discountTotal: Number(order.discount_total),
@@ -1174,6 +1217,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               taxTotal: Number(order.tax_total),
               grandTotal: Number(order.grand_total),
             });
+            await refreshAfterPartial(order, result, attempt.body.splitItems);
+          } else {
+            setCheckout(false);
+            void reloadTables();
           }
           notify(
             `Pembayaran ${rupiah(result.paidAmount)} tercatat. Sisa tagihan ${rupiah(result.remainingTotal)}.`,
@@ -1212,16 +1259,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           },
         );
         if (result.status === 'open') {
-          const refreshed = await api('/table-orders');
-          reloadTables();
-          const updatedOrder = refreshed?.orders?.find(
-            (row: Row) => row.id === tablePayment.id,
-          ) ?? {
-            ...tablePayment,
-            paid_total: result.paidTotal,
-            remaining_total: result.remainingTotal,
-          };
-          setTablePayment(updatedOrder);
+          await refreshAfterPartial(tablePayment, result, d.splitItems);
           notify(
             `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${result.syncPending ? ' Disimpan di tablet; menunggu sinkronisasi.' : ''}${
               result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
@@ -1285,7 +1323,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     }
                   : null;
               })
-              .filter(Boolean)
+              .filter((selection) => selection !== null)
           : undefined;
         const result = await submitDurableAttempt(
           `/table-orders/${opened.id}/pay`,
@@ -1310,16 +1348,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           true,
         );
         clearOpenOrderDraft();
-        const refreshed = await api('/table-orders');
-        reloadTables();
-        const updatedOrder = refreshed?.orders?.find(
-          (row: Row) => row.id === opened.id,
-        ) ?? {
-          ...opened,
-          paid_total: result.paidTotal,
-          remaining_total: result.remainingTotal,
-        };
-        setTablePayment(updatedOrder);
+        await refreshAfterPartial(opened, result, mappedSplitItems);
         notify(
           `Pembayaran sebagian ${rupiah(result.paidAmount)} tercatat.${result.syncPending ? ' Disimpan di tablet; menunggu sinkronisasi.' : ''}${
             result.change ? ` Kembalian ${rupiah(result.change)}.` : ''
@@ -1339,7 +1368,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       }
       let current = pending;
       if (!current) {
-        const deviceId = await registerDevice();
+        const shiftId = queuePayment && has('shifts')
+          ? shiftData?.shifts?.find((shift: Row) => !shift.closed_at)?.id
+          : undefined;
+        if (queuePayment && has('shifts') && !shiftId)
+          throw new Error('Tidak ada shift aktif yang tersimpan. Sambungkan internet dan buka shift.');
+        if (queuePayment && d.method === 'edc' && !String(d.reference ?? '').trim())
+          throw new Error('Masukkan nomor referensi dari mesin EDC untuk pembayaran offline.');
+        const deviceId = queuePayment ? localDeviceId() : await registerDevice();
         current = {
           key: crypto.randomUUID(),
           body: {
@@ -1359,12 +1395,25 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             confirmed: d.confirmed === 'on',
             reference: d.reference ?? '',
             expectedTotal: quote!.grandTotal,
+            ...(queuePayment ? { offlineShiftId: shiftId ?? null } : {}),
           },
         };
-        localStorage.setItem(pendingStorage, JSON.stringify(current));
-        setPending(current);
+        if (queuePayment) {
+          queueOpenOrder(offlineKey, current.body, current.key, 'paid_sale');
+          localStorage.removeItem(draftStorage);
+          refreshOfflineQueue();
+        } else {
+          localStorage.setItem(pendingStorage, JSON.stringify(current));
+          setPending(current);
+        }
       }
-      const result = await api('/sales', 'POST', current.body, current.key);
+      const result = queuePayment
+        ? {
+            syncPending: true,
+            webSyncPending: true,
+            change: d.method === 'cash' ? current.body.tendered - current.body.expectedTotal : 0,
+          }
+        : await api('/sales', 'POST', current.body, current.key);
       paymentFeedback(result, current.body.method);
       clearOpenOrderDraft();
       setQuote(null);
@@ -1399,15 +1448,13 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         >
           <strong>
             {offlineQueue.conflict || offlineQueue.failed
-              ? 'Ada pesanan yang perlu ditinjau sebelum dikirim.'
-              : `${offlineQueue.pending} pesanan disimpan di tablet.`}
+              ? 'Ada transaksi yang perlu ditinjau'
+              : `${offlineQueue.pending} transaksi tersimpan di perangkat`}
           </strong>
           <p>
-            {offlineQueue.conflict
-              ? 'Nomor meja atau kondisi pesanan berubah di perangkat lain. Periksa kembali sebelum mengirim ulang.'
-              : offlineQueue.failed
-                ? 'Data pesanan perlu diperiksa sebelum dikirim ulang.'
-                : 'Pesanan akan dikirim otomatis saat koneksi kembali. Pembayaran tetap ditahan.'}
+            {offlineQueue.conflict || offlineQueue.failed
+              ? 'Periksa alasan di bawah sebelum mencoba lagi. Jangan catat ulang pembayaran yang sudah diterima.'
+              : 'Transaksi dikirim otomatis saat koneksi kembali.'}
           </p>
           <div className="offlineQueueItems">
             {queuedOrders.map((item) => {
@@ -1415,6 +1462,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 items?: unknown[];
                 orderType?: string;
                 tableNumber?: string;
+                expectedTotal?: number;
+                method?: string;
               };
               const destination =
                 body.orderType === 'dine_in'
@@ -1427,9 +1476,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <div>
                     <strong>{destination}</strong>
                     <p>
-                      {itemCount} menu · {date(item.createdAt)}
+                      {item.kind === 'paid_sale'
+                        ? `${paymentLabels[body.method ?? ''] ?? 'Pembayaran'} · ${rupiah(body.expectedTotal ?? 0)}`
+                        : `${itemCount} menu`} · {date(item.createdAt)}
                     </p>
-                    {needsReview && <p>{item.lastError}</p>}
+                    {item.lastError && <p>{item.lastError}</p>}
                   </div>
                   <div className="offlineQueueActions">
                     {online && item.syncStatus === 'pending' && (
@@ -1450,7 +1501,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                         Coba lagi
                       </Button>
                     )}
-                    {needsReview && (
+                    {needsReview && item.kind === 'open_order' && (
                       <Button
                         variant="outline"
                         type="button"
@@ -1464,6 +1515,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               );
             })}
           </div>
+          {online && offlineQueue.failed + offlineQueue.conflict > 1 && (
+            <Button variant="outline" type="button" onClick={retryQueuedOrders}>
+              Coba ulang semua yang ditinjau
+            </Button>
+          )}
           {online && offlineQueue.pending > 1 && (
             <Button variant="outline" type="button" onClick={() => void syncOfflineQueue()}>
               Kirim semua pesanan menunggu
@@ -1890,6 +1946,24 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               orders={tableData?.orders ?? []}
               loading={!tableData && !tableError}
               error={tableError}
+              editingDisabled={busy || !!pending}
+              onRemoveItem={can('sales.create') && online ? (order, item, close) => {
+                const name = item.product_name_snapshot ?? item.name;
+                confirm({
+                  title: `Hapus ${name}?`,
+                  description: order.items.length === 1
+                    ? 'Ini item terakhir. Jika dihapus, tagihan akan dibatalkan.'
+                    : 'Item akan dihapus dan total tagihan dihitung ulang. Jika tiket sudah dicetak, beri tahu bar atau dapur.',
+                  actionLabel: 'Hapus item',
+                  successMessage: `${name} dihapus dari tagihan.`,
+                  action: async () => {
+                    await api(`/table-orders/${order.id}/items/${item.id}`, 'DELETE');
+                    close();
+                    changed();
+                    void reloadTables();
+                  },
+                });
+              } : undefined}
               onBrowse={() => {
                 setBrowseArea('menu');
                 menuTab.current?.focus();
@@ -1937,12 +2011,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           {canDiscount && (
                             <button
                               type="button"
-                              disabled={busy || !!pending || paidAmt > 0}
-                              title={
-                                paidAmt > 0
-                                  ? 'Diskon diatur sebelum pembayaran pertama'
-                                  : 'Atur diskon tagihan'
-                              }
+                              disabled={busy || !!pending}
                               onClick={() => {
                                 onClose();
                                 setDiscountOrder(order);
@@ -2400,30 +2469,43 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   </div>
                 </Modal>
               )}
-              <Button
-                fullWidth
-                type="submit"
-                disabled={busy || !cart.length || !!discountError}
-                onClick={() =>
-                  pending
-                    ? setCheckout(true)
-                    : isWaiter || orderType === 'dine_in'
-                      ? void saveOpenOrder()
-                      : void prepare()
-                }
-              >
-                {pending
-                  ? 'Lanjutkan pembayaran tertunda'
-                  : busy
-                    ? 'Menghitung…'
-                    : isWaiter
-                      ? 'Kirim pesanan'
-                      : orderType === 'dine_in'
-                        ? 'Simpan ke tagihan meja'
-                        : isDeliveryOrder(orderType)
-                          ? 'Periksa pesanan online'
-                          : 'Periksa & bayar'}
-              </Button>
+              <div className="cartCheckoutActions">
+                {!pending && !isWaiter && orderType === 'takeaway' && (
+                  <Button
+                    fullWidth
+                    type="button"
+                    variant="outline"
+                    disabled={busy || !!discountError}
+                    onClick={() => void saveOpenOrder()}
+                  >
+                    Simpan tagihan bawa pulang
+                  </Button>
+                )}
+                <Button
+                  fullWidth
+                  type="button"
+                  disabled={busy || !cart.length || !!discountError}
+                  onClick={() =>
+                    pending
+                      ? setCheckout(true)
+                      : isWaiter || orderType === 'dine_in'
+                        ? void saveOpenOrder()
+                        : void prepare()
+                  }
+                >
+                  {pending
+                    ? 'Lanjutkan pembayaran tertunda'
+                    : busy
+                      ? 'Menghitung…'
+                      : isWaiter
+                        ? 'Kirim pesanan'
+                        : orderType === 'dine_in'
+                          ? 'Simpan ke tagihan meja'
+                          : isDeliveryOrder(orderType)
+                            ? 'Periksa pesanan online'
+                            : 'Periksa & bayar'}
+                </Button>
+              </div>
             </div>
           )}
           {!cart.length && (
@@ -2760,10 +2842,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             setDiscountOrder(null);
             changed();
             void reloadTables();
-            if (updated) {
-              if (tablePayment?.id === updated.id) {
-                setTablePayment({ ...tablePayment, ...updated });
+            if (updated && tablePayment?.id === updated.id) {
+              if (updated.status === 'paid') {
+                setCheckout(false);
+                setTablePayment(null);
+                setQuote(null);
+                return;
               }
+              setTablePayment({ ...tablePayment, ...updated });
               setQuote({
                 subtotal: Number(updated.subtotal),
                 discountTotal: Number(updated.discount_total),
@@ -2869,10 +2955,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     </p>
                   )}
                   <ul className="checkoutItems">
-                    {(tablePayment?.items ?? cart).map((item: Row) => (
+                    {(tablePayment?.items ?? cart).filter((item: Row) =>
+                      Number(item.quantity) > Number(item.paid_quantity ?? 0),
+                    ).map((item: Row) => (
                       <li key={item.id ?? item.key}>
                         <span>
-                          {number(item.quantity)} ×{' '}
+                          {number(Number(item.quantity) - Number(item.paid_quantity ?? 0))} ×{' '}
                           {item.product_name_snapshot ?? item.product.name}
                         </span>
                         {item.note && <small>{item.note}</small>}
@@ -2901,31 +2989,15 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           <span className="muted">Rp 0</span>
                         )}
                       </div>
-                      {can('sales.discount') &&
-                        (tablePayment ? (
-                          Number(tablePayment.paid_total ?? 0) === 0 ? (
-                            <button
-                              type="button"
-                              className="checkoutDiscountBtn"
-                              onClick={() => setDiscountOrder(tablePayment)}
-                            >
-                              {Number(quote.discountTotal) > 0
-                                ? 'Ubah diskon'
-                                : '+ Pasang diskon'}
-                            </button>
-                          ) : (
-                            <small
-                              className="checkoutDiscountLocked"
-                              title="Diskon terkunci setelah pembayaran sebagian dimulai"
-                            >
-                              Terkunci
-                            </small>
-                          )
-                        ) : (
+                      {can('sales.discount') && can('sales.create') && (
                           <button
                             type="button"
                             className="checkoutDiscountBtn"
                             onClick={() => {
+                              if (tablePayment) {
+                                setDiscountOrder(tablePayment);
+                                return;
+                              }
                               setCheckout(false);
                               setDiscountOpen(true);
                             }}
@@ -2934,7 +3006,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                               ? 'Ubah diskon'
                               : '+ Pasang diskon'}
                           </button>
-                        ))}
+                        )}
                     </div>
                     {Number(quote.serviceTotal) > 0 && (
                       <div>
@@ -3004,8 +3076,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     orderId={tablePayment?.id}
                     key={
                       tablePayment
-                        ? `${tablePayment.id}-${tablePayment.paid_total ?? 0}`
-                        : 'cart-checkout'
+                        ? `${tablePayment.id}-${tablePayment.paid_total ?? 0}-${quote.grandTotal}`
+                        : `cart-checkout-${quote.grandTotal}`
                     }
                     total={quote.grandTotal}
                     paidTotal={
@@ -3044,6 +3116,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     accounts={me.organization.settings.paymentAccounts ?? []}
                     hasCash={has('payments.cash')}
                     hasQris={has('payments.qris_static')}
+                    offline={nativeOffline.ready ? !nativeOffline.online : webOffline}
+                    fullOnly={!nativeOffline.ready && webOffline}
                     pay={pay}
                     busy={busy}
                   />

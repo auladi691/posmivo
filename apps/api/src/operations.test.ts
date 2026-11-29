@@ -85,6 +85,9 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     const me = await call('GET', '/auth/me');
     expect(me.statusCode, me.body).toBe(200);
     outlet = me.json().user.outletId;
+    expect(me.json().organization.settings.allowNegativeStock).toBe(true);
+    const settings = (await call('GET', '/settings')).json().settings;
+    expect((await call('PUT', '/settings', { ...settings, allowNegativeStock: false })).statusCode).toBe(200);
     expect(
       (
         await call(
@@ -518,6 +521,16 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         'sales.discount',
       ]),
     );
+    const profile = await call('PUT', '/auth/me', {
+      displayName: 'Kasir Baru',
+      email: 'cashier@example.test',
+      avatarUrl: 'https://example.test/avatar.webp',
+    }, cashier);
+    expect(profile.statusCode, profile.body).toBe(200);
+    expect((await call('GET', '/auth/me', undefined, cashier)).json().user).toMatchObject({
+      displayName: 'Kasir Baru',
+      avatarUrl: 'https://example.test/avatar.webp',
+    });
     expect(cashierContext.user.permissions).not.toEqual(
       expect.arrayContaining([
         'catalog.manage',
@@ -785,6 +798,17 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
           (event: { action: string }) => event.action === 'member.deleted',
         ),
     ).toBe(true);
+    const [removed] = await db.client`select id from users where email='cashier@example.test'`;
+    expect(removed).toBeUndefined();
+    const recreated = await call('POST', '/team', {
+      displayName: 'Kasir Pengganti',
+      email: 'cashier@example.test',
+      password: 'testing-pass-2026',
+      role: 'cashier',
+      outletId: outlet,
+    });
+    expect(recreated.statusCode, recreated.body).toBe(200);
+    expect(recreated.json().id).not.toBe(staffMembership);
   });
   it('isolates outlet data and denies foreign product references', async () => {
     const [foreign] =
@@ -2491,18 +2515,26 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         (
           await call('POST', `/table-orders/${orderId}/discount`, {
             type: 'fixed',
-            value: 0,
+            value: 31000,
             expectedTotal: 36000,
           })
         ).statusCode,
       ).toBe(409);
+      const discountAfterPayment = await call('POST', `/table-orders/${orderId}/discount`, {
+        type: 'fixed',
+        value: 5000,
+        expectedTotal: 36000,
+      });
+      expect(discountAfterPayment.statusCode, discountAfterPayment.body).toBe(200);
       const second = await call('POST', `/table-orders/${orderId}/pay`, {
         deviceId: device,
         method: 'cash',
-        tendered: 26000,
-        expectedTotal: 36000,
+        tendered: 25000,
+        expectedTotal: 35000,
       });
       expect(second.statusCode, second.body).toBe(200);
+      const activeBills = (await call('GET', '/table-orders')).json().orders;
+      expect(activeBills.some((bill: { id: string }) => bill.id === orderId)).toBe(false);
       const receipt = (
         await call(
           'GET',
@@ -2524,7 +2556,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         )
       ).json();
       expect(last.paymentReceipt).toMatchObject({
-        paidAmount: 26000,
+        paidAmount: 25000,
         paidBefore: 10000,
         remainingAfter: 0,
       });
@@ -3339,5 +3371,36 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     [cupStock] =
       await db.client`select sum(quantity) as balance from inventory_movements where ingredient_id=${cupId}`;
     expect(Number(cupStock!.balance)).toBe(48);
+
+    const settings = (await call('GET', '/settings')).json().settings;
+    const update = await call('PUT', '/settings', { ...settings, allowNegativeStock: true });
+    expect(update.statusCode, update.body).toBe(200);
+    await db.client`update ingredients set requires_expiry=true where id=${cupId}`;
+    const shortfallCart = {
+      items: [{ productId: menuId, quantity: 49 }],
+      orderType: 'takeaway',
+    };
+    const quote = await call('POST', '/sales/quote', shortfallCart);
+    expect(quote.statusCode, quote.body).toBe(200);
+    const total = quote.json().grandTotal;
+    const saleId = randomUUID();
+    const shortfallSale = await call('POST', '/sales', {
+      ...shortfallCart,
+      method: 'cash',
+      tendered: total,
+      expectedTotal: total,
+      deviceId: device,
+      transactionId: saleId,
+      createdAt: new Date().toISOString(),
+    });
+    expect(shortfallSale.statusCode, shortfallSale.body).toBe(200);
+    const [shortfall] = await db.client`
+      select batch_id,quantity from inventory_movements
+      where ingredient_id=${cupId} and reference_id=${saleId} and type='sale'
+    `;
+    expect(shortfall?.batch_id).toBeNull();
+    expect(Number(shortfall?.quantity)).toBe(-49);
+    const [remaining] = await db.client`select sum(quantity) as balance from inventory_movements where ingredient_id=${cupId}`;
+    expect(Number(remaining?.balance)).toBe(-1);
   });
 });

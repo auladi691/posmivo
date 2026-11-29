@@ -82,6 +82,7 @@ type Dependencies = {
 const empty = (): Store => ({ version: 1, activeKey: '', workspaces: {} });
 const operational = /^(\/sales|\/table-orders|\/shifts)$/;
 const changeOrder = /^\/table-orders\/[\da-f-]{36}\/(pay|discount|cancel)$/i;
+const removeOrderItem = /^\/table-orders\/[\da-f-]{36}\/items\/[\da-f-]{36}$/i;
 const changeFulfillment = /^\/sales\/[\da-f-]{36}\/fulfillment$/i;
 const changeShift = /^\/shifts\/[\da-f-]{36}\/(cash|close)$/i;
 const fingerprint = (request: Request) =>
@@ -100,6 +101,8 @@ function canPayOffline(
   )
     return false;
   if (method === 'cash') return true;
+  if (method === 'edc')
+    return Boolean(String(body?.payments?.[0]?.reference ?? body?.reference ?? '').trim());
   if (method === 'qris_static') {
     const hasFeature = Boolean(
       state.snapshot.me?.user?.features?.includes('payments.qris_static'),
@@ -254,7 +257,7 @@ export class OfflineTerminal {
         initialized: true,
         organization: this.workspace()!.state.snapshot.me.organization,
       };
-    if (request.path === '/auth/me') {
+    if (request.path === '/auth/me' && request.method === 'GET') {
       try {
         const me = await this.remote(request);
         this.currentMe = me;
@@ -276,6 +279,9 @@ export class OfflineTerminal {
             workspace.state.snapshot.me.user.permissions = me.user.permissions;
             workspace.state.snapshot.me.user.features = me.user.features;
             workspace.state.snapshot.me.user.role = me.user.role;
+            workspace.state.snapshot.me.user.displayName = me.user.displayName;
+            workspace.state.snapshot.me.user.email = me.user.email;
+            workspace.state.snapshot.me.user.avatarUrl = me.user.avatarUrl;
           }
           await this.save();
         });
@@ -294,7 +300,7 @@ export class OfflineTerminal {
           (w && (error as OfflineRow).status >= 500)
         ) {
           this.message =
-            'Mode offline. Pembayaran tunai disimpan pada tablet ini.';
+            'Mode offline. Pembayaran disimpan pada tablet ini.';
           this.publish();
           return { ...w!.state.snapshot.me, offlineResumed: true };
         }
@@ -332,13 +338,13 @@ export class OfflineTerminal {
         );
         return this.summary();
       }
+      if (this.syncWork) await this.syncWork;
       await this.serialized(async () => {
         const w = this.workspace();
         if (w)
           w.entries.forEach((e) => {
             if (e.status === 'review') {
               e.status = 'pending';
-              e.error = '';
             }
           });
         await this.save();
@@ -373,10 +379,7 @@ export class OfflineTerminal {
         try {
           return await this.remote(request);
         } catch (error) {
-          if (
-            (error as OfflineRow).status &&
-            (error as OfflineRow).status < 500
-          )
+          if ((error as OfflineRow).status && (error as OfflineRow).status < 500)
             throw error;
         }
       }
@@ -404,6 +407,8 @@ export class OfflineTerminal {
       workspace.state.orders.some((o) => o.id === printMatch[1])
     )
       return this.manualPrint(printMatch[1]!, request.body ?? {}, request.key!);
+    if (request.method === 'DELETE' && removeOrderItem.test(request.path))
+      return this.onlineOrderChange(request);
     if (
       operational.test(request.path) ||
       changeOrder.test(request.path) ||
@@ -414,7 +419,7 @@ export class OfflineTerminal {
         (request.path === '/sales' || request.path.endsWith('/pay')) &&
         !canPayOffline(workspace.state, request.body)
       )
-        return this.onlinePayment(request);
+        return this.onlineOrderChange(request);
       const result = await this.serialized(async () => {
         if (this.disconnecting || this.data.releasing)
           throw failure(
@@ -520,7 +525,8 @@ export class OfflineTerminal {
             )
               ? 'pending'
               : 'synced',
-          })),
+          }))
+          .filter((o) => o.payment_count === 0 || o.remaining_total > 0),
       };
     if (path === '/sales')
       return {
@@ -764,11 +770,11 @@ export class OfflineTerminal {
       this.publish();
     }
   }
-  private async onlinePayment(request: Request) {
+  private async onlineOrderChange(request: Request) {
     const w = this.workspace()!;
     if (w.entries.some((e) => e.status !== 'synced'))
       throw failure(
-        'Sinkronkan transaksi tunai sebelum menerima QRIS atau EDC.',
+        'Sinkronkan transaksi lokal sebelum melanjutkan tindakan online.',
         503,
       );
     await this.serialized(async () => {
@@ -781,7 +787,7 @@ export class OfflineTerminal {
         fingerprint(w.remotePending) !== fingerprint(request)
       )
         throw failure(
-          'Periksa hasil pembayaran sebelumnya sebelum menerima pembayaran baru.',
+          'Periksa hasil transaksi sebelumnya sebelum melanjutkan.',
         );
       w.remotePending ??= { ...request, key: request.key ?? this.d.uuid() };
       await this.save();
@@ -851,10 +857,7 @@ export class OfflineTerminal {
           this.lastSync = new Date(this.d.now()).toISOString();
           this.message = '';
         } catch (error) {
-          if (
-            (error as OfflineRow).status &&
-            (error as OfflineRow).status < 500
-          )
+          if ([400, 403, 404, 409, 422].includes(Number((error as OfflineRow).status)))
             await this.serialized(async () => {
               pending.entry.status = 'review';
               pending.entry.error = (error as Error).message;
@@ -1052,9 +1055,11 @@ export class OfflineTerminal {
           path: e.event.path,
           label:
             e.event.path === '/sales'
-              ? e.event.body?.method === 'qris_static'
-                ? 'Pembayaran QRIS'
-                : 'Pembayaran tunai'
+              ? e.event.body?.method === 'edc'
+                ? 'Pembayaran EDC'
+                : e.event.body?.method === 'qris_static'
+                  ? 'Pembayaran QRIS'
+                  : 'Pembayaran tunai'
               : e.event.path.endsWith('/pay')
                 ? e.event.body?.method === 'qris_static'
                   ? 'Pembayaran tagihan QRIS'

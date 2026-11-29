@@ -2301,6 +2301,16 @@ dialog.mbsDialog::backdrop {
   box-shadow: none;
 }
 
+.categoryList .alertItem {
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+}
+
+.categoryList .alertItem > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .inventoryDetails > div {
   border-bottom-color: rgb(17 17 17 / 6%);
 }
@@ -5275,9 +5285,11 @@ dialog.vdIosSheetDialog::backdrop {
   border-bottom: 0;
 }
 
-.vdShell .tableWrap[data-mobile-layout='scroll'] tbody tr:hover td,
-.vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody tr:hover td {
-  background: #fafafb;
+@media (hover: hover) and (pointer: fine) {
+  .vdShell .tableWrap[data-mobile-layout='scroll'] tbody tr:hover td,
+  .vdShell .inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable tbody tr:hover td {
+    background: var(--vd-subtle);
+  }
 }
 
 .vdShell .tableWrap[data-mobile-layout='scroll'] th .thPill,

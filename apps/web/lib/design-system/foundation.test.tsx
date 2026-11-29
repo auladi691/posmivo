@@ -76,7 +76,7 @@ async function click(el: Element | null) {
 }
 
 describe('V8 Theme Architecture', () => {
-  it('defaults to system, persists light/dark/system, and tracks OS color-scheme changes', async () => {
+  it('defaults to light, persists light/dark/system, and tracks OS changes in System mode', async () => {
     let systemDark = true;
     const listeners = new Set<() => void>();
     vi.stubGlobal('matchMedia', () => ({
@@ -120,14 +120,16 @@ describe('V8 Theme Architecture', () => {
       'meta[name="color-scheme"]',
     )!;
     const state = container.querySelector('[data-testid="state"]')!;
-    // Default with no saved preference is system -> follows OS dark
+    expect(state.textContent).toBe('light:light');
+    expect(document.documentElement.dataset.themeMode).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(meta.content).toBe('light');
+
+    const buttons = Array.from(container.querySelectorAll('button'));
+    await click(buttons.find((b) => b.textContent === 'to-system') ?? null);
     expect(state.textContent).toBe('system:dark');
-    expect(document.documentElement.dataset.themeMode).toBe('system');
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(meta.content).toBe('light dark');
 
-    // OS switches to light while mode stays system
     await act(async () => {
       systemDark = false;
       for (const cb of listeners) cb();
@@ -137,7 +139,6 @@ describe('V8 Theme Architecture', () => {
     expect(document.documentElement.classList.contains('light')).toBe(true);
 
     // Manual Dark persists & locks resolvedTheme to dark
-    const buttons = Array.from(container.querySelectorAll('button'));
     await click(buttons.find((b) => b.textContent === 'to-dark') ?? null);
     expect(state.textContent).toBe('dark:dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);

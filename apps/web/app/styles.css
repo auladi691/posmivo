@@ -705,7 +705,39 @@ strong {
   padding-top: 16px;
   border-top: 1px solid var(--line);
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
+}
+.accountInitial {
+  overflow: hidden;
+}
+.accountInitial img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.accountProfileForm {
+  display: grid;
+  gap: 16px;
+}
+.accountProfilePhoto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.accountProfilePhoto img,
+.accountProfilePhoto > span:first-child {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-weight: 650;
 }
 .topbarMeta > time {
   align-items: center;

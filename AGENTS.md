@@ -35,7 +35,8 @@ Pertahankan seluruh perilaku berikut tanpa perubahan diam-diam:
 ## Kepatuhan Design System & Tema
 
 - Gunakan hanya sistem **Velodrome** ([DESIGN.md](DESIGN.md)). Jangan kembalikan palet biru Passport/TDS (`#007CFF`/`#0064D2`), hijau hutan lama (`#294B38`), font Plus Jakarta Sans/Inter, atau override warna hardcoded per halaman.
-- Semua halaman, komponen, overlay, dan grafik wajib mendukung tiga mode tampilan: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`, default)** melalui satu penyedia tema terpusat (`apps/web/lib/design-system/theme.tsx`) dan token semantik di `apps/web/app/tokens.css`.
+- Semua halaman, komponen, overlay, dan grafik wajib mendukung tiga mode tampilan: **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)** melalui satu penyedia tema terpusat (`apps/web/lib/design-system/theme.tsx`) dan token semantik di `apps/web/app/tokens.css`. Pertahankan pilihan tampilan yang sudah disimpan pengguna.
+- Layar masuk menampilkan logo tanpa nama kedai, pill, atau bingkai dekoratif.
 - Pengaturan tampilan berada di Pengaturan (`Tampilan: Terang | Gelap | Sistem` / `Appearance: Light | Dark | System`), diterapkan seketika tanpa tombol Simpan dan tanpa menghilangkan state aplikasi.
 - Perbaiki inkonsistensi pada token bersama atau komponen kanonik di `apps/web/components/design-system/`, bukan dengan menambal CSS lokal per halaman.
 - Terapkan filter kualitas Anti-Slop (During Mode saat mengembangkan, After Mode saat mengaudit) dan prinsip ergonomi Apple HIG tanpa meniru gaya native iOS secara membabi buta.

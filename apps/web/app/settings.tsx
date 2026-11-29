@@ -1607,7 +1607,7 @@ const featureLabels: Row = {
   receipts: 'Cetak struk',
   shifts: 'Pengelolaan shift',
   reports: 'Laporan',
-  offline_sales: 'Transaksi tunai tanpa internet',
+  offline_sales: 'Pembayaran tanpa internet',
 };
 
 function PrintSettingsEditor({
@@ -3832,7 +3832,7 @@ export function Settings() {
                         <small>
                           {unavailable
                             ? key === 'offline_sales'
-                              ? 'Memerlukan pembaruan server dan APK HalmitPOS untuk menyiapkan transaksi offline.'
+                               ? 'Pembayaran offline belum diaktifkan di server.'
                               : 'Belum tersedia'
                             : qrisImageUnavailable && flag?.enabled
                               ? 'Gambar QRIS belum bisa dimuat nih. Nonaktifkan fitur atau unggah ulang berkasnya ya.'
@@ -3841,7 +3841,7 @@ export function Settings() {
                                 : recipeBlocked
                                   ? 'Aktifkan katalog dan persediaan untuk memakai resep'
                                   : key === 'offline_sales'
-                                    ? 'Satu tablet Android untuk transaksi tunai. Siapkan data tablet saat terhubung; periksa status sinkronisasi sebelum berganti perangkat.'
+                                     ? 'Tunai, QRIS statis, dan EDC dapat dicatat offline. Siapkan data tablet saat terhubung; di web, offline tersedia untuk pembayaran penuh pesanan bawa pulang baru.'
                                     : scope && flag === global
                                       ? 'Mengikuti pengaturan dasar kedai'
                                       : scope

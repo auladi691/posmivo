@@ -64,6 +64,7 @@ const checkoutSchema = cartSchema.extend({
   createdAt: z.string().datetime(),
   ...paymentFields,
   expectedTotal: money,
+  offlineShiftId: id.nullable().optional(),
 });
 const tableOrderSchema = cartSchema.extend({
   deviceId: id,
@@ -450,7 +451,7 @@ async function consumeStock(
         (total, batch) => total + Number(batch.remaining_quantity),
         0,
       );
-      if (usable + 0.00001 < item.quantity)
+      if (!allowNegativeStock && usable + 0.00001 < item.quantity)
         fail(
           409,
           `Stok layak pakai ${item.name} tidak mencukupi. Periksa batch yang kedaluwarsa atau terima batch baru.`,
@@ -464,6 +465,9 @@ async function consumeStock(
         await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${ingredientId},${batch.id},'sale',${-taken},'order',${orderId},${req.user.sub},now())`;
         remaining -= taken;
       }
+      // Shortage beyond usable batches stays on the ledger as negative stock.
+      if (remaining > 0.00001)
+        await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${ingredientId},'sale',${-remaining},'order',${orderId},${req.user.sub},now())`;
       continue;
     }
     const [balance] =
@@ -475,6 +479,20 @@ async function consumeStock(
       fail(409, `Stok ${item.name} tidak mencukupi.`);
     await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${ingredientId},'sale',${-item.quantity},'order',${orderId},${req.user.sub},now())`;
   }
+}
+
+async function settleOpenBill(
+  tx: Sql,
+  req: FastifyRequest,
+  orderId: string,
+  allowNegativeStock: boolean,
+  shiftId?: string,
+) {
+  if (await orderItemPaidQuantityAvailable(tx))
+    await tx`update order_items set paid_quantity=quantity where order_id=${orderId}`;
+  const { usage, costTotal } = await usageForOpenTable(tx, orderId);
+  await tx`update orders set status='paid',cost_total=${costTotal},shift_id=coalesce(shift_id,${shiftId ?? null}),cashier_user_id=${req.user.sub},updated_at=now() where id=${orderId}`;
+  await consumeStock(tx, req, usage, allowNegativeStock, orderId);
 }
 
 export const salesRoutes: FastifyPluginAsync = async (app) => {
@@ -541,6 +559,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       where o.organization_id=${req.user.organizationId}
         and o.outlet_id=${req.user.outletId}
         and o.status='open'
+        and not exists (
+          select 1 from payments p where p.order_id=o.id and p.status='paid'
+          group by p.order_id having sum(p.amount) >= o.grand_total
+        )
       group by o.id
       order by o.created_at
     `;
@@ -650,13 +672,14 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       if (Number(order.grand_total) !== d.expectedTotal)
         fail(409, 'Total tagihan meja berubah. Muat ulang pesanan.');
       const [paidSummary] = await tx`
-        select coalesce(sum(amount), 0) as paid_total
+        select coalesce(sum(amount), 0) as paid_total,count(*)::int as payment_count
         from payments
         where order_id = ${order.id} and status = 'paid'
       `;
       const alreadyPaid = Number(paidSummary?.paid_total ?? 0);
       const remainingBefore = Number(order.grand_total) - alreadyPaid;
-      if (remainingBefore <= 0) fail(409, 'Tagihan ini sudah lunas.');
+      if (remainingBefore < 0 || (remainingBefore === 0 && paidSummary?.payment_count))
+        fail(409, 'Tagihan ini sudah lunas.');
 
       const hasPaidQty = await orderItemPaidQuantityAvailable(tx);
       const orderItems = hasPaidQty
@@ -793,21 +816,10 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       });
       const [receiptPayment] =
         await tx`select id from payments where order_id=${order.id} and idempotency_key=${`${String(req.headers['idempotency-key'])}:0`}`;
-      const remainingAfter = remainingBefore - amountToPay;
+      const remainingAfter = Math.max(0, remainingBefore - amountToPay);
 
-      if (remainingAfter === 0) {
-        if (hasPaidQty) {
-          await tx`update order_items set paid_quantity=quantity where order_id=${order.id}`;
-        }
-        const usage = await usageForOpenTable(tx, order.id);
-        await tx`update orders set status='paid',cost_total=${usage.costTotal},shift_id=coalesce(shift_id,${shift?.id ?? null}),cashier_user_id=${req.user.sub},updated_at=now() where id=${order.id}`;
-        await consumeStock(
-          tx,
-          req,
-          usage.usage,
-          settings.allowNegativeStock,
-          order.id,
-        );
+      if (remainingAfter < 0.5) {
+        await settleOpenBill(tx, req, order.id, settings.allowNegativeStock, shift?.id);
         await audit(tx, req, 'table_order.paid', 'order', order.id, {
           tableNumber: order.table_number,
           total: order.grand_total,
@@ -839,7 +851,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         id: order.id,
         paymentId: receiptPayment!.id,
         orderNumber: order.order_number,
-        status: remainingAfter === 0 ? 'paid' : 'open',
+        status: remainingAfter < 0.5 ? 'paid' : 'open',
         total: Number(order.grand_total),
         paidAmount: amountToPay,
         paidTotal: alreadyPaid + amountToPay,
@@ -866,12 +878,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       if (Number(order.grand_total) !== data.expectedTotal)
         fail(409, 'Tagihan berubah. Muat ulang sebelum mengubah diskon.');
       const [paid] =
-        await tx`select count(*)::int as count from payments where order_id=${order.id} and status='paid'`;
-      if (Number(paid!.count))
-        fail(
-          409,
-          'Diskon harus diatur sebelum pembayaran pertama agar bukti pembayaran tetap sesuai.',
-        );
+        await tx`select coalesce(sum(amount),0) as total from payments where order_id=${order.id} and status='paid'`;
+      const paidTotal = Number(paid!.total);
       const [organization] =
         await tx`select name,settings from organizations where id=${req.user.organizationId}`;
       const settings = settingsSchema.parse({
@@ -927,14 +935,103 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const net = subtotal - discount;
       const service = Math.round((net * original.servicePercent) / 100);
       const tax = Math.round(((net + service) * original.taxPercent) / 100);
-      const [updated] =
-        await tx`update orders set discount_total=${discount},discount_label=${label},discount_type=${discount ? type : ''},discount_value=${value},service_total=${service},tax_total=${tax},grand_total=${net + service + tax},updated_at=now() where id=${order.id} returning *`;
+      if (net + service + tax < paidTotal)
+        fail(
+          409,
+          `Diskon membuat total di bawah pembayaran yang sudah diterima (${paidTotal}). Kembalikan kelebihan bayar lebih dulu.`,
+        );
+      const total = net + service + tax;
+      await tx`update orders set discount_total=${discount},discount_label=${label},discount_type=${discount ? type : ''},discount_value=${value},service_total=${service},tax_total=${tax},grand_total=${total},updated_at=now() where id=${order.id}`;
+      if (total === paidTotal && paidTotal > 0)
+        await settleOpenBill(tx, req, order.id, settings.allowNegativeStock);
       await audit(tx, req, 'table_order.discount_updated', 'order', order.id, {
         before: order.discount_total,
         discount,
-        total: updated!.grand_total,
+        total,
       });
+      const [updated] = await tx`select * from orders where id=${order.id}`;
       return updated;
+    });
+  });
+  app.delete('/table-orders/:id/items/:itemId', async (req) => {
+    permission(req, 'sales.create');
+    const itemId = z
+      .string()
+      .uuid()
+      .parse((req.params as { itemId: string }).itemId);
+    return mutate(app.sql, req, async (tx) => {
+      await ensureSplitBillColumns(tx);
+      const [order] =
+        await tx`select * from orders where id=${routeId(req)} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='open' for update`;
+      if (!order) fail(404, 'Tagihan aktif tidak ditemukan.');
+      const [item] =
+        await tx`select id,product_name_snapshot,quantity,coalesce(paid_quantity,0) as paid_quantity from order_items where id=${itemId} and order_id=${order.id} for update`;
+      if (!item) fail(404, 'Item tagihan tidak ditemukan.');
+      if (Number(item.paid_quantity) > 0)
+        fail(
+          409,
+          `${item.product_name_snapshot} sudah dibayar sebagian. Selesaikan pembayaran lalu gunakan refund bila perlu.`,
+        );
+      await tx`delete from order_items where id=${item.id} and order_id=${order.id}`;
+      const remaining = await tx`
+        select oi.line_total,p.category_id from order_items oi
+        join products p on p.id=oi.product_id where oi.order_id=${order.id}
+      `;
+      const [paid] =
+        await tx`select coalesce(sum(amount),0) as total from payments where order_id=${order.id} and status='paid'`;
+      const paidTotal = Number(paid!.total);
+      if (!remaining.length) {
+        if (paidTotal > 0)
+          fail(
+            409,
+            'Tagihan sudah memiliki pembayaran. Gunakan pembatalan atau refund, bukan menghapus semua item.',
+          );
+        await tx`update orders set status='voided',updated_at=now() where id=${order.id}`;
+        await audit(tx, req, 'table_order.item_removed', 'order', order.id, {
+          itemId: item.id,
+          name: item.product_name_snapshot,
+          voided: true,
+        });
+        return { ok: true, voided: true };
+      }
+      const subtotal = remaining.reduce((sum, row) => sum + Number(row.line_total), 0);
+      const [organization] = await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const original = settingsSchema.parse({
+        name: organization!.name,
+        ...order.receipt_settings,
+      });
+      const preset = original.discountPresets.find(
+        (candidate) => candidate.label === order.discount_label,
+      );
+      const [clock] = await tx`select to_char(${order.created_at}::timestamptz at time zone timezone,'YYYY-MM-DD') as day from outlets where id=${req.user.outletId}`;
+      const recalculatedDiscount = preset
+        ? evaluateDiscountPreset(preset, remaining.map((line) => ({
+            lineTotal: Number(line.line_total),
+            categoryId: line.category_id,
+          })), clock?.day).discountTotal
+        : order.discount_type === 'percent'
+          ? Math.round((subtotal * Number(order.discount_value)) / 100)
+          : subtotal;
+      const discount = Math.min(Number(order.discount_total), recalculatedDiscount);
+      const net = subtotal - discount;
+      const service = Math.round((net * original.servicePercent) / 100);
+      const tax = Math.round(((net + service) * original.taxPercent) / 100);
+      if (net + service + tax < paidTotal)
+        fail(
+          409,
+          'Menghapus item membuat total di bawah pembayaran yang sudah diterima. Kembalikan kelebihan bayar lebih dulu.',
+        );
+      await tx`update orders set subtotal=${subtotal},discount_total=${discount},service_total=${service},tax_total=${tax},grand_total=${net + service + tax},updated_at=now() where id=${order.id}`;
+      if (net + service + tax === paidTotal && paidTotal > 0) {
+        const settings = settingsSchema.parse({ name: organization!.name, ...organization!.settings });
+        await settleOpenBill(tx, req, order.id, settings.allowNegativeStock);
+      }
+      await audit(tx, req, 'table_order.item_removed', 'order', order.id, {
+        itemId: item.id,
+        name: item.product_name_snapshot,
+        subtotal,
+      });
+      return { ok: true };
     });
   });
   app.post('/table-orders/:id/cancel', async (req) => {
@@ -1127,6 +1224,15 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum menerima pembayaran.');
+      if (d.offlineShiftId !== undefined) {
+        feature(req, 'offline_sales');
+        if (req.user.features.includes('shifts') && shift?.id !== d.offlineShiftId)
+          fail(409, 'Shift saat pembayaran offline sudah berubah. Hubungi pengelola untuk mencocokkan penerimaan.');
+        if (d.orderType !== 'takeaway' || !['cash', 'qris_static', 'edc'].includes(d.method))
+          fail(400, 'Metode atau jenis pesanan ini tidak mendukung pembayaran offline di web.');
+        if (d.method === 'edc' && !(d.payments?.[0]?.reference ?? d.reference))
+          fail(400, 'Nomor referensi mesin EDC wajib untuk pembayaran offline.');
+      }
       const q = await quote(tx, req, d);
       if (q.grandTotal !== d.expectedTotal)
         fail(409, 'Harga berubah. Periksa ulang total pesanan.');
@@ -1185,6 +1291,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     const orders =
       await app.sql`select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
           o.order_type,o.table_number,o.guest_count,o.customer_name,o.note,o.grand_total,u.display_name,
+          coalesce((select sum(p.amount) from payments p where p.order_id=o.id and p.status='paid'),0) as paid_total,
           (select case when count(distinct method)>1 then 'mixed' else min(method) end from payments where order_id=o.id) as method,
           coalesce((select jsonb_agg(jsonb_build_object('name',oi.product_name_snapshot,'quantity',oi.quantity,'note',coalesce(to_jsonb(oi)->>'note',''),'category_id',p.category_id) order by oi.id) from order_items oi join products p on p.id=oi.product_id where oi.order_id=o.id),'[]'::jsonb) as items
           from orders o join users u on u.id=o.cashier_user_id where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId} order by o.created_at desc limit 200`;

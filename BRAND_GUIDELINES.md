@@ -14,7 +14,7 @@
 
 ## 2. Arsitektur Visual: Velodrome
 
-Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan dukungan penuh **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`, default)**:
+Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan dukungan penuh **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)**:
 - **Light**: kanvas abu `#ECECEE`, kartu putih `#FFFFFF` radius `24px`, teks `#111111`, aksi primer `#111111` (teks putih).
 - **Dark**: kanvas arang netral `#111215`, kartu `#191B20` + hairline `#2D313B`, teks `#F3F4F6`, aksi primer `#F3F4F6` (teks `#111111`).
 - Hero foto **fluted glass hijau + objek 3D POS (terminal EDC, struk, kopi)** orisinal (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke kanvas Light maupun Dark.

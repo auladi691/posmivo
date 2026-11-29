@@ -125,7 +125,7 @@ export function OfflineStatusControl({
                     : status.message ||
                       'Hubungkan internet dan pilih Coba sinkronkan untuk menyiapkan data offline.'
                   : !status.online
-                    ? 'Operasional tunai dan QRIS statis tetap berjalan dari data lokal yang tersimpan di tablet.'
+                     ? 'Pembayaran yang dicatat di tablet tersimpan sampai koneksi kembali.'
                     : status.pending
                       ? `${status.pending} transaksi lokal belum tersinkron. Uang yang diterima kasir tetap tercatat aman.`
                       : 'Data untuk penggunaan offline sudah tersimpan di perangkat ini.'}
@@ -167,7 +167,7 @@ export function OfflineStatusControl({
             {Boolean(data?.pending?.length) && (
               <div className="connectionPendingSection">
                 <h4 className="connectionSectionTitle">
-                  Transaksi Menunggu Sinkronisasi
+                  {status.review ? 'Transaksi yang perlu ditinjau' : 'Transaksi menunggu sinkronisasi'}
                 </h4>
                 <div className="connectionPendingList">
                   {data!.pending.slice(0, 5).map((entry: Row) => (
@@ -338,8 +338,10 @@ export function OfflineStatusControl({
                   onClick={async () => {
                     setBusy(true);
                     try {
-                      await api('/offline/retry', 'POST', {});
+                      const result = await api('/offline/retry', 'POST', {});
                       await load();
+                      if (result?.pending?.some((entry: Row) => entry.status === 'review'))
+                        setError('Transaksi belum terkirim. Periksa alasan di atas dan hubungi pengelola jika masalah berulang.');
                     } catch (e) {
                       setError((e as Error).message);
                     } finally {

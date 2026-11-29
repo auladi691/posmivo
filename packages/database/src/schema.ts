@@ -87,6 +87,7 @@ export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
   displayName: text('display_name').notNull(),
+  avatarUrl: text('avatar_url').default('').notNull(),
   passwordHash: text('password_hash').notNull(),
   active: boolean('active').default(true).notNull(),
   ...timestamps,

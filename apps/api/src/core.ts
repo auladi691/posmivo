@@ -190,7 +190,7 @@ export const settingsSchema = z.object({
       'Gunakan berkas gambar (PNG/JPG/WebP) atau tautan HTTPS yang valid.',
     )
     .default(''),
-  allowNegativeStock: z.boolean().default(false),
+  allowNegativeStock: z.boolean().default(true),
   paymentAccounts: z
     .array(
       z

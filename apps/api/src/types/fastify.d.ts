@@ -33,6 +33,8 @@ declare module '@fastify/jwt' {
       permissions: Permission[];
       features: string[];
       displayName: string;
+      email: string;
+      avatarUrl: string;
       pinTerminalId?: string | null;
     };
   }

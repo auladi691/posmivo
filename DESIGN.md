@@ -11,7 +11,7 @@
 
 ## 2. Arah Warna (Light, Dark, dan System)
 
-Velodrome mendukung tiga mode tampilan: **Sistem** (default), **Terang**, dan **Gelap**. Palet Gelap dirancang khusus menggunakan permukaan abu arang netral bertingkat, bukan inversi otomatis dan bukan hitam pekat murni pada seluruh permukaan.
+Velodrome mendukung tiga mode tampilan: **Terang** (default), **Gelap**, dan **Sistem**. Palet Gelap dirancang khusus menggunakan permukaan abu arang netral bertingkat, bukan inversi otomatis dan bukan hitam pekat murni pada seluruh permukaan.
 
 | Peran | Light (`data-theme="light"`) | Dark (`data-theme="dark"`) | Aturan Penggunaan |
 | :--- | :--- | :--- | :--- |

@@ -1,6 +1,6 @@
 # Arsitektur Tema (Light, Dark, dan System) — Posmivo
 
-Posmivo mendukung tiga mode tampilan resmi: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`)**, dengan **Sistem (`system`)** sebagai default bagi pengguna tanpa preferensi tersimpan.
+Posmivo mendukung tiga mode tampilan resmi: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`)**, dengan **Terang (`light`)** sebagai default bagi pengguna tanpa preferensi tersimpan.
 
 ## 1. Perilaku & Persistensi
 

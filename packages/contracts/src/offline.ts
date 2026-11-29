@@ -757,7 +757,6 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
           expectedTotal: money,
         })
         .parse(body);
-      if (paid(order)) reject('Atur diskon sebelum pembayaran pertama.');
       if (data.expectedTotal !== Number(order.grand_total))
         reject('Total tagihan berubah.');
       if (
@@ -801,6 +800,10 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
         tax = Math.round(
           ((net + service) * order.receipt_settings.taxPercent) / 100,
         );
+      const total = net + service + tax;
+      const paidTotal = paid(order);
+      if (total < paidTotal)
+        reject('Diskon membuat total di bawah pembayaran yang sudah diterima.');
       Object.assign(order, {
         discount_total: discount,
         discount_label: label,
@@ -808,8 +811,19 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
         discount_value: value,
         service_total: service,
         tax_total: tax,
-        grand_total: net + service + tax,
+        grand_total: total,
       });
+      if (total === paidTotal && paidTotal > 0) {
+        order.status = 'paid';
+        order.items.forEach((item: OfflineRow) => { item.paid_quantity = item.quantity; });
+        order.cashier_user_id = user.id ?? user.sub;
+        effect.usage = consumeOrder(state, order, now);
+        const shift = state.shifts.find((row) => row.id === order.shift_id);
+        if (shift) {
+          addShiftPaid(shift, order);
+          effect.shift = shift;
+        }
+      }
       result = order;
     } else {
       permit(state, 'sales.void');
@@ -864,13 +878,13 @@ function cashPayment(
       400,
     );
   if (
-    (raw.method !== 'cash' && raw.method !== 'qris_static') ||
+    !['cash', 'qris_static', 'edc'].includes(raw.method) ||
     raw.payments?.some((p: OfflineRow) => p.method !== raw.method)
   )
-    reject('EDC dan pembayaran campuran memerlukan koneksi internet.', 400);
+    reject('Metode ini memerlukan koneksi internet.', 400);
   if (raw.method === 'cash') {
     feature(state, 'payments.cash');
-  } else if (!state.snapshot.me.user.features.includes('payments.qris_static')) {
+  } else if (raw.method === 'qris_static' && !state.snapshot.me.user.features.includes('payments.qris_static')) {
     reject(
       'Fitur pembayaran QRIS statis belum diaktifkan atau memerlukan koneksi internet.',
       403,
@@ -970,7 +984,7 @@ function cashPayment(
     )
       reject('Pembagian pembayaran tunai tidak sesuai.', 400);
   } else {
-    const confirmed = Boolean(part?.confirmed ?? raw.confirmed);
+    const confirmed = (part?.confirmed ?? raw.confirmed) === true;
     if (!confirmed)
       reject(
         'Konfirmasi pembayaran nontunai sebelum mencatat transaksi.',
@@ -983,7 +997,7 @@ function cashPayment(
     const accountId = part?.accountId ?? raw.accountId;
     const account = accountId
       ? accounts.find(
-          (a: OfflineRow) => a.id === accountId && a.method === 'qris_static',
+          (a: OfflineRow) => a.id === accountId && a.method === raw.method,
         )
       : settings.qrisImageUrl
         ? undefined
@@ -993,7 +1007,9 @@ function cashPayment(
           );
     if (accountId && !account)
       reject('Pilihan pembayaran berubah. Muat ulang kasir.');
-    if (!(account?.imageUrl || (!accountId && settings.qrisImageUrl)))
+    if (raw.method === 'edc' && !(accountId && account))
+      reject('Pilih mesin EDC yang sudah diatur.', 400);
+    if (raw.method === 'qris_static' && !(account?.imageUrl || (!accountId && settings.qrisImageUrl)))
       reject('Gambar QRIS belum dikonfigurasi.');
     if (tendered !== amount)
       reject('Nominal nontunai harus sesuai porsi tagihan.', 400);
@@ -1003,9 +1019,11 @@ function cashPayment(
         raw.payments[0].amount !== amount ||
         (raw.payments[0].tendered ?? amount) !== amount)
     )
-      reject('Pembagian pembayaran QRIS tidak sesuai.', 400);
+      reject('Pembagian pembayaran nontunai tidak sesuai.', 400);
     providerName = String(account?.label ?? settings.qrisLabel ?? 'QRIS');
-    externalReference = String(part?.reference ?? raw.reference ?? '').trim();
+    externalReference = z.string().trim().max(120).parse(part?.reference ?? raw.reference ?? '');
+    if (raw.method === 'edc' && !externalReference)
+      reject('Masukkan nomor referensi dari mesin EDC untuk pembayaran offline.', 400);
   }
   const { items, payments, ...row } = order;
   const payment = {
@@ -1086,11 +1104,8 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
       (i) => i.id === u.ingredientId,
     )!;
     const quantity = Number(stock?.quantity ?? 0);
-    if (
-      (!state.snapshot.settings.allowNegativeStock ||
-        ingredient.requires_expiry) &&
-      quantity + 0.00001 < u.quantity
-    )
+    const allowNegative = state.snapshot.settings.allowNegativeStock;
+    if (!allowNegative && quantity + 0.00001 < u.quantity)
       reject(
         `Stok ${u.name} pada tablet tidak mencukupi. Sambungkan untuk memperbarui.`,
       );
@@ -1100,9 +1115,10 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
         (b: OfflineRow) => String(b.expires_at).slice(0, 10) >= date,
       );
       if (
+        !allowNegative &&
         batches.reduce((n, b) => n + Number(b.remaining_quantity), 0) +
           0.00001 <
-        u.quantity
+          u.quantity
       )
         reject(`Stok layak pakai ${u.name} tidak mencukupi.`);
       let remaining = u.quantity;

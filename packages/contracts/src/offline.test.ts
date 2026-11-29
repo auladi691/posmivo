@@ -574,6 +574,30 @@ describe('offline financial reducer', () => {
     );
     expect(closed.result.expected_cash).toBe(100000);
   });
+
+  it('records confirmed offline EDC with a configured terminal and reference', () => {
+    const state = opened();
+    const accountId = randomUUID();
+    state.snapshot.settings.paymentAccounts = [{ id: accountId, method: 'edc', label: 'EDC kasir' }];
+    const body = {
+      ...cart(state),
+      transactionId: randomUUID(),
+      expectedTotal: 23100,
+      method: 'edc',
+      accountId,
+      confirmed: true,
+      tendered: 23100,
+    };
+    expect(() => applyOfflineEvent(state, event(state, '/sales', body, 2)))
+      .toThrow('nomor referensi');
+    const applied = applyOfflineEvent(state, event(state, '/sales', {
+      ...body, reference: 'EDC-001',
+    }, 2));
+    expect(applied.state.orders[0]!.payments[0]).toMatchObject({
+      method: 'edc', provider_name: 'EDC kasir', external_reference: 'EDC-001',
+    });
+    expect(Number(applied.state.shifts[0]?.cash_sales ?? 0)).toBe(0);
+  });
   it('consumes takeaway-only recipe packaging on takeaway orders but skips it on dine-in', () => {
     let state = opened();
     const cupId = randomUUID();

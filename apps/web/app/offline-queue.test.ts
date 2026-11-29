@@ -54,6 +54,28 @@ describe('offline open-order queue', () => {
     expect(readOfflineOrders(key)).toEqual([]);
   });
 
+  it('retains a paid sale for review and retries with the same key', async () => {
+    const body = { method: 'edc', expectedTotal: 20000, reference: 'EDC-001' };
+    queueOpenOrder(key, body, 'payment-id', 'paid_sale');
+    queueOpenOrder(key, body, 'payment-id', 'paid_sale');
+    const [queued] = readOfflineOrders(key);
+    expect(readOfflineOrders(key)).toHaveLength(1);
+    await syncOfflineOrders(key, async () => {
+      throw Object.assign(new Error('Shift sudah berubah.'), { status: 409 });
+    });
+    removeOfflineOrder(key, queued!.id);
+    expect(readOfflineOrders(key)[0]).toMatchObject({
+      kind: 'paid_sale', syncStatus: 'conflict', lastError: 'Shift sudah berubah.',
+    });
+    retryOfflineOrder(key, queued!.id);
+    const send = vi.fn().mockResolvedValue(undefined);
+    await syncOfflineOrders(key, send);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      idempotencyKey: 'payment-id', body,
+    }));
+    expect(readOfflineOrders(key)).toEqual([]);
+  });
+
   it('keeps a transient connection failure pending and stops the replay', async () => {
     queueOpenOrder(key, { orderType: 'takeaway', deviceId: 'tablet-1' });
     queueOpenOrder(key, { orderType: 'takeaway', deviceId: 'tablet-1' });

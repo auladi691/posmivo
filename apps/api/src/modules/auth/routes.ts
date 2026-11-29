@@ -4,9 +4,10 @@ import { defaultRolePermissions } from '@pos/contracts/access';
 import argon2 from 'argon2';
 import { z } from 'zod';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
+import { isHttpsImageUrl, isImageDataUrl } from '@pos/contracts';
 import { fail, id, name, settingsSchema } from '../../core.js';
 import type { Sql } from '@pos/database';
-import { issueSession } from './session.js';
+import { issueSession, requirePassword } from './session.js';
 const credentials = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(200),
@@ -137,6 +138,52 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
           ...organization!.settings,
         }),
       },
+    };
+  });
+  app.put('/me', { preHandler: app.authenticate }, async (req, reply) => {
+    const d = z
+      .object({
+        displayName: z.string().trim().min(1, 'Nama tidak boleh kosong.').max(120),
+        email: z.string().trim().toLowerCase().email(),
+        avatarUrl: z.string().max(2_000_000).default(''),
+        password: z.string().max(200).default(''),
+      })
+      .parse(req.body);
+    const [current] =
+      await app.sql`select email from users where id=${req.user.sub}`;
+    if (!current) fail(404, 'Akun tidak ditemukan.');
+    const changesEmail = current.email !== d.email;
+    if (changesEmail || d.password) {
+      await requirePassword(app, req, reply, true);
+      if (reply.sent) return;
+    }
+    if (
+      d.avatarUrl !== '' &&
+      !isImageDataUrl(d.avatarUrl) &&
+      !isHttpsImageUrl(d.avatarUrl)
+    )
+      fail(400, 'Unggah berkas foto berformat PNG, JPG, atau WebP.');
+    if (d.password && d.password.length < 8)
+      fail(400, 'Kata sandi minimal 8 karakter.');
+    const passwordHash = d.password
+      ? await argon2.hash(d.password, { type: argon2.argon2id })
+      : null;
+    try {
+      await app.sql.begin(async (tx) => {
+        const updated = await tx`update users set display_name=${d.displayName},email=${d.email},avatar_url=${d.avatarUrl},password_hash=coalesce(${passwordHash},password_hash),updated_at=now() where id=${req.user.sub} and email=${current.email} and active returning id`;
+        if (!updated.length) fail(409, 'Profil berubah. Muat ulang sebelum menyimpan.');
+        if (passwordHash)
+          await tx`update sessions set revoked_at=now() where user_id=${req.user.sub} and id<>${req.user.sid} and revoked_at is null`;
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505')
+        fail(409, 'Email telah digunakan.');
+      throw error;
+    }
+    return {
+      displayName: d.displayName,
+      email: d.email,
+      avatarUrl: d.avatarUrl,
     };
   });
   app.post(

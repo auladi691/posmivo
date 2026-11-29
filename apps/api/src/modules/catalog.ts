@@ -141,11 +141,30 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
     const d = z.object({ name }).parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [r] =
-        await tx`insert into categories (organization_id,name) values (${req.user.organizationId},${d.name}) returning *`;
+        await tx`insert into categories (organization_id,name,sort_order) values (${req.user.organizationId},${d.name},(select coalesce(max(sort_order)+1,0) from categories where organization_id=${req.user.organizationId})) returning *`;
       await audit(tx, req, 'category.created', 'category', r!.id, {
         name: d.name,
       });
       return r;
+    });
+  });
+  app.put('/categories/order', async (req) => {
+    permission(req, 'catalog.manage');
+    feature(req, 'catalog');
+    const d = z.object({ ids: z.array(id).min(1).max(500) }).parse(req.body);
+    if (new Set(d.ids).size !== d.ids.length)
+      fail(400, 'Urutan kategori tidak valid.');
+    const org = req.user.organizationId;
+    return mutate(app.sql, req, async (tx) => {
+      const rows = await tx`select id from categories where organization_id=${org} order by sort_order,name`;
+      if (rows.length !== d.ids.length || rows.some((row) => !d.ids.includes(row.id)))
+        fail(409, 'Daftar kategori berubah. Muat ulang lalu coba lagi.');
+      for (const [index, categoryId] of d.ids.entries())
+        await tx`update categories set sort_order=${index},updated_at=now() where id=${categoryId} and organization_id=${org}`;
+      await audit(tx, req, 'category.reordered', 'category', d.ids[0]!, {
+        ids: d.ids,
+      });
+      return { ok: true };
     });
   });
   app.put('/categories/:id', async (req) => {

@@ -678,6 +678,11 @@
   box-shadow: 0 -10px 24px -16px rgb(11 12 13 / 12%);
 }
 
+.cartCheckoutActions {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .cartCheckout::before {
   content: '';
   position: absolute;

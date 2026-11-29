@@ -2,7 +2,7 @@ import type { SyncStatus } from '@pos/contracts';
 
 export type QueuedOpenOrder = {
   id: string;
-  kind: 'open_order';
+  kind: 'open_order' | 'paid_sale';
   createdAt: string;
   idempotencyKey: string;
   body: Record<string, unknown>;
@@ -34,7 +34,7 @@ export function readOfflineOrders(key: string): QueuedOpenOrder[] {
       ? value.filter(
           (item): item is QueuedOpenOrder =>
             item &&
-            item.kind === 'open_order' &&
+            (item.kind === 'open_order' || item.kind === 'paid_sale') &&
             typeof item.id === 'string' &&
             typeof item.idempotencyKey === 'string' &&
             item.body &&
@@ -67,11 +67,14 @@ export function queueOpenOrder(
   key: string,
   body: Record<string, unknown>,
   idempotencyKey?: string,
+  kind: QueuedOpenOrder['kind'] = 'open_order',
 ): OfflineQueueSummary {
   const items = readOfflineOrders(key);
+  if (idempotencyKey && items.some((item) => item.idempotencyKey === idempotencyKey))
+    return offlineQueueSummary(items);
   items.push({
     id: crypto.randomUUID(),
-    kind: 'open_order',
+    kind,
     createdAt: new Date().toISOString(),
     idempotencyKey: idempotencyKey ?? crypto.randomUUID(),
     body,
@@ -85,7 +88,7 @@ export function queueOpenOrder(
 export function retryOfflineOrders(key: string): OfflineQueueSummary {
   const items = readOfflineOrders(key).map((item) => ({
     ...item,
-    syncStatus: 'pending' as const,
+      syncStatus: 'pending' as const,
     lastError: '',
   }));
   writeOfflineOrders(key, items);
@@ -109,7 +112,9 @@ export function removeOfflineOrder(
   key: string,
   id: string,
 ): OfflineQueueSummary {
-  const items = readOfflineOrders(key).filter((item) => item.id !== id);
+  const items = readOfflineOrders(key).filter(
+    (item) => item.id !== id || item.kind === 'paid_sale',
+  );
   writeOfflineOrders(key, items);
   return offlineQueueSummary(items);
 }
@@ -130,16 +135,12 @@ export async function syncOfflineOrders(
 
   const run = (async (): Promise<SyncResult> => {
     const items = readOfflineOrders(key);
-    const initialIds = new Set(items.map((entry) => entry.id));
-    const remaining: QueuedOpenOrder[] = [];
     let synced = 0;
-    for (const [index, item] of items.entries()) {
-      if (item.syncStatus !== 'pending') {
-        remaining.push(item);
-        continue;
-      }
+    for (const item of items) {
+      if (item.syncStatus !== 'pending') continue;
       try {
         await send(item);
+        writeOfflineOrders(key, readOfflineOrders(key).filter((entry) => entry.id !== item.id));
         synced += 1;
       } catch (error) {
         const status = Number((error as { status?: number }).status);
@@ -151,19 +152,13 @@ export async function syncOfflineOrders(
             : [400, 403, 404, 422].includes(status)
               ? 'failed'
               : 'pending';
-        remaining.push({ ...item, syncStatus, lastError: message });
-        if (syncStatus === 'pending') {
-          remaining.push(...items.slice(index + 1));
-          break;
-        }
+        writeOfflineOrders(key, readOfflineOrders(key).map((entry) =>
+          entry.id === item.id ? { ...entry, syncStatus, lastError: message } : entry,
+        ));
+        if (syncStatus === 'pending') break;
       }
     }
-    const appendedDuringSync = readOfflineOrders(key).filter(
-      (entry) => !initialIds.has(entry.id),
-    );
-    const merged = [...remaining, ...appendedDuringSync];
-    writeOfflineOrders(key, merged);
-    return { summary: offlineQueueSummary(merged), synced };
+    return { summary: offlineQueueSummary(readOfflineOrders(key)), synced };
   })();
 
   activeQueueSyncs.set(key, run);

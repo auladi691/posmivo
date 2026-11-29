@@ -13,7 +13,7 @@ export const securityPlugin = fp(async (app) => {
     }
     const u = request.user;
     const [access] =
-      await app.sql`select r.key as role,u.display_name,m.role_id,s.pin_terminal_id from sessions s join users u on u.id=s.user_id
+      await app.sql`select r.key as role,u.display_name,u.email,u.avatar_url,m.role_id,s.pin_terminal_id from sessions s join users u on u.id=s.user_id
       join memberships m on m.user_id=u.id and m.organization_id=${u.organizationId}
       join roles r on r.id=m.role_id and r.organization_id=m.organization_id
       join outlets o on o.id=${u.outletId} and o.organization_id=m.organization_id
@@ -29,6 +29,8 @@ export const securityPlugin = fp(async (app) => {
     u.role = access.role;
     u.pinTerminalId = access.pin_terminal_id;
     u.displayName = access.display_name;
+    u.email = access.email;
+    u.avatarUrl = access.avatar_url;
     u.permissions = grants.map((g) => g.permission_key);
     u.features = flags.filter((f) => f.enabled).map((f) => f.key);
     if (!u.features.includes('catalog') || !u.features.includes('inventory'))

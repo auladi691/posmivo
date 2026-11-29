@@ -16,6 +16,7 @@ import {
 } from '@/app/brand-theme';
 
 import {
+  DEFAULT_THEME_MODE,
   THEME_COOKIE_NAME,
   THEME_STORAGE_KEY,
   normalizeThemeMode,
@@ -115,7 +116,7 @@ export function syncDocumentTheme(mode: ThemeMode): ResolvedTheme {
 
 export function ThemeProvider({
   children,
-  initialMode = 'system',
+  initialMode = DEFAULT_THEME_MODE,
 }: {
   children: ReactNode;
   initialMode?: ThemeMode;

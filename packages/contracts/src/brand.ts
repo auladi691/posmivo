@@ -9,7 +9,7 @@ export const posmivoBrand = {
   mapsUrl: '',
 } as const;
 
-function isHttpsImageUrl(value: string) {
+export function isHttpsImageUrl(value: string) {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password;
@@ -60,6 +60,9 @@ export function isQrisImageUrl(value: string) {
 
 export function isProductImageUrl(value: string) {
   if (value === '') return true;
+  // Bundled catalog photos are stored as site-relative paths.
+  if (/^\/images\/(products|menu-book)\/[A-Za-z0-9._-]+\.(webp|png|jpe?g)$/.test(value))
+    return true;
   if (isImageDataUrl(value, 2_000_000)) return true;
   return isHttpsImageUrl(value);
 }

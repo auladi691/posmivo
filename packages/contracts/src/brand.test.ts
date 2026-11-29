@@ -38,8 +38,12 @@ describe('product image sources', () => {
     expect(isProductImageUrl(samplePngDataUrl)).toBe(true);
     expect(isProductImageUrl(sampleWebpDataUrl)).toBe(true);
     expect(isProductImageUrl('https://example.com/menu.webp')).toBe(true);
+    expect(isProductImageUrl('/images/menu-book/halmit-8d640.webp')).toBe(true);
+    expect(isProductImageUrl('/images/products/latte.webp')).toBe(true);
   });
   it.each([
+    '/images/menu-book/../secret.webp',
+    '/images/other/menu.webp',
     'http://example.com/menu.png',
     'javascript:alert(1)',
     'data:image/svg+xml;base64,PHN2Zz4=',

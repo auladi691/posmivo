@@ -171,8 +171,10 @@ export const pinRoutes: FastifyPluginAsync = async (app) => {
       if (pin !== null) {
         const key = lookup(req.user.organizationId, pin);
         const [duplicate] =
-          await tx`select id from pin_credentials where organization_id=${req.user.organizationId} and pin_lookup=${key} and user_id<>${member.user_id}`;
+          await tx`select p.id from pin_credentials p join memberships m on m.user_id=p.user_id and m.organization_id=p.organization_id where p.organization_id=${req.user.organizationId} and p.pin_lookup=${key} and p.user_id<>${member.user_id}`;
         if (duplicate) fail(409, 'PIN sudah digunakan. Pilih 6 angka lain.');
+        // A PIN left by a deleted member no longer blocks re-use.
+        await tx`delete from pin_credentials where organization_id=${req.user.organizationId} and pin_lookup=${key} and user_id<>${member.user_id}`;
         const hash = await argon2.hash(pin, { type: argon2.argon2id });
         await tx`insert into pin_credentials (organization_id,user_id,pin_hash,pin_lookup) values (${req.user.organizationId},${member.user_id},${hash},${key}) on conflict (organization_id,user_id) do update set pin_hash=excluded.pin_hash,pin_lookup=excluded.pin_lookup,updated_at=now()`;
       } else

@@ -76,9 +76,9 @@ describe('top bar tablet', () => {
     expect(container.querySelector('dialog')?.textContent).toContain('Kasir');
     expect(logout).not.toHaveBeenCalled();
     await act(async () =>
-      (
-        container.querySelector('.accountActions button') as HTMLButtonElement
-      ).click(),
+      Array.from(container.querySelectorAll<HTMLButtonElement>('.accountActions button'))
+        .find((button) => button.textContent === 'Keluar')!
+        .click(),
     );
     expect(logout).toHaveBeenCalledTimes(1);
     expect(container.querySelector('dialog')).toBeNull();

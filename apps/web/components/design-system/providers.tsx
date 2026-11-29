@@ -9,7 +9,7 @@ import { I18nProvider, type Locale } from '@/lib/design-system/i18n';
 
 export function DesignSystemProviders({
   children,
-  initialThemeMode = 'system',
+  initialThemeMode,
   initialLocale = 'id',
 }: {
   children: ReactNode;

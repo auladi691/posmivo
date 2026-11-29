@@ -167,14 +167,57 @@ export function AccountControl({
   name,
   role,
   outlet,
+  email,
+  avatarUrl,
   onSignOut,
+  onProfileSaved,
 }: {
   name: string;
   role: string;
   outlet: string;
+  email?: string;
+  avatarUrl?: string;
   onSignOut: () => void;
+  onProfileSaved?: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ displayName: name, email: email ?? '' });
+  const [photo, setPhoto] = useState(avatarUrl ?? '');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function pickPhoto(file: File) {
+    setError('');
+    try {
+      const { compressImageFile } = await import('./image-upload');
+      const result = await compressImageFile(file, 'logo');
+      setPhoto(result.dataUrl);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memproses foto.');
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      const { api } = await import('./lib');
+      await api('/auth/me', 'PUT', {
+        displayName: form.displayName,
+        email: form.email,
+        avatarUrl: photo,
+      });
+      await onProfileSaved?.();
+      setEditing(false);
+      setOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan profil.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const initials = name
     .trim()
     .split(/\s+/)
@@ -193,7 +236,12 @@ export function AccountControl({
         onClick={() => setOpen(true)}
       >
         <span className="accountInitial" aria-hidden="true">
-          {initials}
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt="" />
+          ) : (
+            initials
+          )}
         </span>
         <span className="accountIdentity">
           <strong>{name.trim().split(/\s+/)[0] || name}</strong>{' '}
@@ -212,32 +260,132 @@ export function AccountControl({
           className="accountDialog"
           onClose={() => setOpen(false)}
         >
-          <dl className="accountDetails">
-            <div>
-              <dt>Nama</dt>
-              <dd>{name}</dd>
+          {editing ? (
+            <div className="accountProfileForm">
+              <label className="field">
+                <span>Foto profil (opsional)</span>
+                <span className="accountProfilePhoto">
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo} alt="" />
+                  ) : (
+                    <span aria-hidden="true">{initials}</span>
+                  )}
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void pickPhoto(file);
+                    }}
+                  />
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {photo ? 'Ganti foto' : 'Pilih foto'}
+                  </Button>
+                  {photo && (
+                    <button
+                      type="button"
+                      className="ghostAction"
+                      onClick={() => setPhoto('')}
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </span>
+              </label>
+              <label className="field">
+                <span>Nama</span>
+                <input
+                  value={form.displayName}
+                  maxLength={120}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, displayName: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>Email</span>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, email: e.target.value }))
+                  }
+                />
+              </label>
+              {error && <p className="errorLine">{error}</p>}
+              <div className="accountActions">
+                <Button type="button" disabled={busy} onClick={() => void save()}>
+                  {busy ? 'Menyimpan…' : 'Simpan'}
+                </Button>
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditing(false);
+                    setError('');
+                    setForm({ displayName: name, email: email ?? '' });
+                    setPhoto(avatarUrl ?? '');
+                  }}
+                >
+                  Batal
+                </Button>
+              </div>
             </div>
-            <div>
-              <dt>Peran</dt>
-              <dd>{role}</dd>
-            </div>
-            <div>
-              <dt>Outlet</dt>
-              <dd>{outlet}</dd>
-            </div>
-          </dl>
-          <div className="accountActions">
-            <Button
-              variant="outline"
-              type="submit"
-              onClick={() => {
-                setOpen(false);
-                onSignOut();
-              }}
-            >
-              Keluar
-            </Button>
-          </div>
+          ) : (
+            <>
+              <dl className="accountDetails">
+                <div>
+                  <dt>Nama</dt>
+                  <dd>{name}</dd>
+                </div>
+                {email && (
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{email}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Peran</dt>
+                  <dd>{role}</dd>
+                </div>
+                <div>
+                  <dt>Outlet</dt>
+                  <dd>{outlet}</dd>
+                </div>
+              </dl>
+              <div className="accountActions">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => {
+                    setForm({ displayName: name, email: email ?? '' });
+                    setPhoto(avatarUrl ?? '');
+                    setEditing(true);
+                  }}
+                >
+                  Ubah profil
+                </Button>
+                <Button
+                  variant="outline"
+                  type="submit"
+                  onClick={() => {
+                    setOpen(false);
+                    onSignOut();
+                  }}
+                >
+                  Keluar
+                </Button>
+              </div>
+            </>
+          )}
         </Modal>
       )}
     </>

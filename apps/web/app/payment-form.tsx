@@ -104,6 +104,8 @@ export function PaymentForm({
   accounts = [],
   hasCash,
   hasQris,
+  offline = false,
+  fullOnly = false,
   pay,
   busy,
 }: {
@@ -118,6 +120,8 @@ export function PaymentForm({
   accounts?: PaymentAccount[];
   hasCash: boolean;
   hasQris: boolean;
+  offline?: boolean;
+  fullOnly?: boolean;
   pay: (data: Row) => Promise<void>;
   busy: boolean;
 }) {
@@ -193,9 +197,9 @@ export function PaymentForm({
   const invalidImage =
     method === 'qris_static' &&
     (!selected?.imageUrl || failedImage === selected.imageUrl);
-  const invalidSplit = mixed && (cashAmount <= 0 || cashAmount >= targetTotal);
+  const invalidSplit = mixed && (offline || cashAmount <= 0 || cashAmount >= targetTotal);
   const invalidSplitBill =
-    targetTotal <= 0 ||
+    (targetTotal <= 0 && !(total === 0 && method === 'cash' && splitMode === 'full')) ||
     targetTotal > remainingTotal ||
     (splitMode === 'item' && itemSplitCalc.selectedSubtotal <= 0);
   const invalid =
@@ -203,6 +207,8 @@ export function PaymentForm({
     invalidSplitBill ||
     invalidImage ||
     invalidSplit ||
+    (fullOnly && splitMode !== 'full') ||
+    (offline && method === 'edc' && !reference.trim()) ||
     ((method === 'cash' || mixed) && tendered < cashDue) ||
     (method !== 'cash' && !confirmed);
   if (!methods.length)
@@ -315,7 +321,15 @@ export function PaymentForm({
     >
       <fieldset disabled={busy} className="paymentFields">
         <div className="paymentFormBody">
-          {(allowSplit || paidTotal > 0) && (
+          {fullOnly && splitMode !== 'full' && (
+            <Notice>
+              <p>Pembayaran sebagian di web memerlukan koneksi.</p>
+              <Button variant="outline" type="button" onClick={() => changeSplitMode('full')}>
+                Beralih ke pembayaran penuh
+              </Button>
+            </Notice>
+          )}
+          {(allowSplit || paidTotal > 0) && !fullOnly && (
             <div className="splitBillPanel">
               {existingPayments.length > 0 && (
                 <details className="splitPaymentHistory">
@@ -529,6 +543,7 @@ export function PaymentForm({
                     </strong>
                     .
                   </p>
+                  <p className="footnote">Pembayaran bagi rata mengurangi saldo tanpa menandai item tertentu sebagai dibayar.</p>
                 </div>
               )}
 
@@ -624,7 +639,7 @@ export function PaymentForm({
                   resetConfirmation();
                 }}
               />
-              {hasCash && targetTotal > 1 && (
+              {hasCash && targetTotal > 1 && (!offline || mixed) && (
                 <label className="checkRow">
                   <input
                     type="checkbox"
@@ -662,8 +677,9 @@ export function PaymentForm({
               />
               {invalidSplit && (
                 <p className="fieldError" role="alert">
-                  Porsi tunai harus lebih dari nol dan kurang dari total
-                  tagihan.
+                  {offline
+                    ? 'Pembayaran campuran memerlukan koneksi. Hapus porsi tunai untuk lanjut.'
+                    : 'Porsi tunai harus lebih dari nol dan kurang dari total tagihan.'}
                 </p>
               )}
               <p className="totalLine" aria-live="polite">
@@ -725,13 +741,13 @@ export function PaymentForm({
                     : 'QRIS statis tidak mengisi nominal otomatis. Pastikan dana sudah masuk, ya.'}
                 </small>
               </div>
-              <details className="paymentReference">
-                <summary>Tambahkan nomor referensi</summary>
+              <details className="paymentReference" open={offline && method === 'edc' ? true : undefined}>
+                <summary>{offline && method === 'edc' ? 'Nomor referensi EDC wajib' : 'Tambahkan nomor referensi'}</summary>
                 <Field
                   key={`${method}:${selected?.id}`}
-                  label="Nomor referensi (opsional)"
+                  label={offline && method === 'edc' ? 'Nomor referensi mesin EDC' : 'Nomor referensi (opsional)'}
                   name="reference"
-                  required={false}
+                  required={offline && method === 'edc'}
                   maxLength={120}
                   value={reference}
                   onChange={setReference}

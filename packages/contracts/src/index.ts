@@ -16,6 +16,7 @@ export {
   posmivoBrand,
   isBrandLogoUrl,
   isImageDataUrl,
+  isHttpsImageUrl,
   isProductImageUrl,
   isQrisImageUrl,
 } from './brand.js';

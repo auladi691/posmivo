@@ -562,8 +562,9 @@ async function consumeOfflineStock(
     const batches =
       await tx`select * from inventory_batches where outlet_id=${req.user.outletId} and ingredient_id=${item.ingredientId} and remaining_quantity>0 and expires_at>=${date}::date order by expires_at,id for update`;
     if (
+      !allowNegative &&
       batches.reduce((n, b) => n + Number(b.remaining_quantity), 0) + 0.00001 <
-      item.quantity
+        item.quantity
     )
       fail(
         409,
@@ -577,6 +578,8 @@ async function consumeOfflineStock(
       await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,batch_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${item.ingredientId},${batch.id},'sale',${-quantity},'order',${orderId},${req.user.sub},${time})`;
       remaining -= quantity;
     }
+    if (remaining > 0.00001)
+      await tx`insert into inventory_movements (organization_id,outlet_id,ingredient_id,type,quantity,reference_type,reference_id,actor_user_id,occurred_at) values (${req.user.organizationId},${req.user.outletId},${item.ingredientId},'sale',${-remaining},'order',${orderId},${req.user.sub},${time})`;
   } else {
     const [stock] =
       await tx`select coalesce(sum(quantity),0) as quantity from inventory_movements where outlet_id=${req.user.outletId} and ingredient_id=${item.ingredientId}`;

@@ -1407,7 +1407,7 @@ export default function Home() {
         name: 'Kasir web',
         platform: 'web',
       });
-      await api('/table-orders', 'POST', item.body, item.idempotencyKey);
+      await api(item.kind === 'paid_sale' ? '/sales' : '/table-orders', 'POST', item.body, item.idempotencyKey);
     });
     setOfflineQueue(result.summary);
     if (result.synced) {
@@ -2087,7 +2087,10 @@ export default function Home() {
                 name={me.user.displayName}
                 role={roleLabels[me.user.role] ?? me.user.role}
                 outlet={currentOutletName}
+                email={me.user.email}
+                avatarUrl={me.user.avatarUrl}
                 onSignOut={requestSignOut}
+                onProfileSaved={refresh}
               />
             </div>
           </aside>
@@ -2153,7 +2156,10 @@ export default function Home() {
                     name={me.user.displayName}
                     role={roleLabels[me.user.role] ?? me.user.role}
                     outlet={currentOutletName}
+                    email={me.user.email}
+                    avatarUrl={me.user.avatarUrl}
                     onSignOut={requestSignOut}
+                    onProfileSaved={refresh}
                   />
                 </div>
               </div>
@@ -2312,7 +2318,7 @@ export default function Home() {
                     }
                     message={
                       !online
-                        ? 'Kamu tetap bisa melihat menu yang termuat dan menyimpan tagihan meja ke perangkat. Pembayaran dan sinkronisasi menunggu koneksi kembali.'
+                        ? 'Menu yang sudah dimuat tetap tersedia. Pesanan yang tersimpan akan dikirim saat koneksi kembali.'
                         : 'Jaringan tersedia, tetapi server HalmitPOS belum menjawab. Draf pesanan tetap aman di perangkat.'
                     }
                     pendingCount={offlineQueue.pending}

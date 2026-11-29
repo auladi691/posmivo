@@ -43,5 +43,6 @@ Dokumen ini mendefinisikan aturan bisnis dan fungsi inti yang **dilindungi** sel
 ## 7. Operasional Offline
 
 - Saat offline, pembuatan pesanan atau tagihan belum dibayar disimpan ke antrean lokal dengan UUID dan `Idempotency-Key`.
-- Pembayaran, refund, mutasi kas, dan penyesuaian stok tidak dipalsukan saat offline; antrean konflik memerlukan tinjauan operator sebelum dikirim ulang.
+- Pembayaran Tunai, QRIS statis, dan EDC dapat dicatat saat aplikasi offline. QRIS memerlukan konfirmasi dana masuk; EDC memerlukan konfirmasi berhasil dan nomor referensi. Aplikasi tidak memproses pembayaran ke bank/mitra.
+- Web menyimpan pembayaran penuh pesanan bawa pulang baru di antrean lokal, kemudian memeriksa harga dan shift saat sinkronisasi. Pembayaran tagihan yang sudah tersimpan saat offline memakai mode offline tablet Android yang sudah disiapkan. Jangan hapus antrean pembayaran atau catat ulang penerimaan saat terjadi konflik.
 - Manajemen perangkat offline di Pengaturan wajib mempertahankan dialog konfirmasi sinkronisasi sebelum pelepasan/penghapusan perangkat.

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Clock3, Tag } from 'lucide-react';
+import { Clock3, Tag, Trash2 } from 'lucide-react';
+import { IconButton } from '@/components/design-system/button';
 import { date, number, rupiah, type Row } from './lib';
 import { Illustration } from './ui-illustration';
 import { openBillDuration } from './open-bill-duration';
@@ -32,6 +33,8 @@ export function OpenBills({
   error,
   renderActions,
   renderDetailActions,
+  onRemoveItem,
+  editingDisabled,
   onBrowse,
 }: {
   orders: Row[];
@@ -39,15 +42,16 @@ export function OpenBills({
   error?: string;
   renderActions: (order: Row, onOpenDetail: () => void) => ReactNode;
   renderDetailActions?: (order: Row, onClose: () => void) => ReactNode;
+  onRemoveItem?: (order: Row, item: Row, onClose: () => void) => void;
+  editingDisabled?: boolean;
   onBrowse: () => void;
 }) {
   const now = useOpenBillClock();
   const [detailOrder, setDetailOrder] = useState<Row | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Sinkronkan detailOrder dengan pembaruan polling orders
   const activeDetailOrder = detailOrder
-    ? orders.find((o) => o.id === detailOrder.id) ?? detailOrder
+    ? orders.find((o) => o.id === detailOrder.id)
     : null;
 
   useEffect(() => {
@@ -280,6 +284,20 @@ export function OpenBills({
                         ),
                       )}
                     </strong>
+                    {onRemoveItem && item.id && !Number(item.paid_quantity ?? 0) && (
+                      <IconButton
+                        aria-label={`Hapus ${item.product_name_snapshot ?? item.name}`}
+                        variant="tertiary"
+                        disabled={editingDisabled}
+                        onClick={() =>
+                          onRemoveItem(activeDetailOrder, item, () =>
+                            setDetailOrder(null),
+                          )
+                        }
+                      >
+                        <Trash2 size={18} aria-hidden="true" />
+                      </IconButton>
+                    )}
                   </div>
                 ),
               )}

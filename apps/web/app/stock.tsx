@@ -3,12 +3,15 @@ import { DataTransfer } from './data-transfer';
 import {
   SegmentedTabs,
   Button,
+  IconButton,
 } from '../components/design-system';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
 import { useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Plus,
   Search,
   SlidersHorizontal,
@@ -1131,6 +1134,22 @@ function CategoriesModal({
     }
   }
 
+  async function moveCategory(index: number, offset: -1 | 1) {
+    const ids = categories.map((c) => String(c.id));
+    const target = index + offset;
+    [ids[index], ids[target]] = [ids[target]!, ids[index]!];
+    setError('');
+    setSavingId(ids[target]!);
+    try {
+      await api('/categories/order', 'PUT', { ids });
+      onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSavingId('');
+    }
+  }
+
   return (
     <Modal
       title="Kelola kategori menu"
@@ -1140,14 +1159,15 @@ function CategoriesModal({
       onClose={onClose}
     >
       <p className="muted">
-        Tambah, ubah, atau hapus kategori. Menghapus kategori tidak ikut menghapus menunya.
+        Tambah, ubah, urutkan, atau hapus kategori. Urutan di sini dipakai di layar Kasir.
+        Menghapus kategori tidak ikut menghapus menunya.
       </p>
       <ErrorLine error={error} />
       {categories.length === 0 ? (
         <p className="muted">Belum ada kategori menu.</p>
       ) : (
         <div className="categoryList">
-          {categories.map((c) => {
+          {categories.map((c, index) => {
             const count = products.filter((p) => p.category_id === c.id).length;
             const isEditing = editingId === c.id;
             return (
@@ -1201,6 +1221,22 @@ function CategoriesModal({
                       <small className="cellSub">{count} menu</small>
                     </span>
                     <div className="rowActions">
+                      <IconButton
+                        variant="tertiary"
+                        aria-label={`Naikkan urutan kategori ${c.name}`}
+                        disabled={index === 0 || !!savingId}
+                        onClick={() => void moveCategory(index, -1)}
+                      >
+                        <ArrowUp size={18} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        variant="tertiary"
+                        aria-label={`Turunkan urutan kategori ${c.name}`}
+                        disabled={index === categories.length - 1 || !!savingId}
+                        onClick={() => void moveCategory(index, 1)}
+                      >
+                        <ArrowDown size={18} aria-hidden="true" />
+                      </IconButton>
                       <button
                         type="button"
                         aria-label={`Edit kategori ${c.name}`}
