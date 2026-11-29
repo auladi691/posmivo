@@ -181,7 +181,7 @@ export function KpiSummaryCard({
         )}
       </div>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="kpiValueRow flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-1.5">
           {prefix && (
             <span
@@ -197,7 +197,7 @@ export function KpiSummaryCard({
           )}
           <strong
             className={cn(
-              'v8-type-amount break-words font-medium tabular-nums tracking-[-0.03em]',
+              'v8-type-amount min-w-0 font-medium tabular-nums tracking-[-0.03em]',
               isInsight
                 ? 'text-[var(--gradient-insight-foreground)]'
                 : 'text-[var(--color-text-primary)]',

@@ -40,19 +40,33 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ececee' },
+    { media: '(prefers-color-scheme: dark)', color: '#111215' },
+  ],
 };
 
 export const metadata: Metadata = {
+  applicationName: 'HalmitPOS',
   title: 'HalmitPOS | Smart POS for Every Business',
   description:
     'HalmitPOS: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'HalmitPOS',
+    statusBarStyle: 'default',
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
-    icon: '/icon.svg?v=h1',
-    apple: '/images/brand/posmivo-apple-touch-180.png?v=h1',
+    icon: '/icon.svg?v=h2',
+    apple: '/images/brand/posmivo-apple-touch-180.png?v=h2',
   },
 };
 
-const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode||'system';}if(m!=='light'&&m!=='dark'&&m!=='system'){m='system';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;}catch(e){}`;
+const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode||'system';}if(m!=='light'&&m!=='dark'&&m!=='system'){m='system';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#ececee'):(resolved==='dark'?'#111215':'#ececee');}}catch(e){}`;
 
 async function resolveInitialBootPrefs(): Promise<{
   accent?: string;

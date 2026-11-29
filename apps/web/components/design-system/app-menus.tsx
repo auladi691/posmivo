@@ -60,8 +60,8 @@ function MoreMenuHeader({
   const theme = useOptionalTheme();
   const symbolSrc =
     theme?.resolvedTheme === 'dark'
-      ? '/images/brand/posmivo-symbol-inverse.svg?v=h1'
-      : '/images/posmivo-symbol-ink.svg?v=h1';
+      ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
+      : '/images/posmivo-symbol-ink.svg?v=h2';
   return (
     <header className="moreMenuHeader">
       <span className="moreMenuMark" aria-hidden="true">

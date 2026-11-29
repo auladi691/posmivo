@@ -127,7 +127,11 @@ export function PinLogin({
             <div className={styles.heroTopRow}>
               <div className={styles.heroBrandPill}>
                 <img
-                  src="/images/brand/posmivo-symbol-inverse.svg?v=h1"
+                  src={
+                    resolvedTheme === 'dark'
+                      ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
+                      : '/images/brand/posmivo-symbol.svg?v=h2'
+                  }
                   alt=""
                   width={22}
                   height={22}

@@ -18,6 +18,7 @@ import {
   subscribeServer,
   connectionPresentation,
 } from './server-connection';
+import { probeServerHealth } from './pwa-lifecycle';
 import type { OfflineQueueSummary } from './offline-queue';
 import {
   CalendarDays,
@@ -300,11 +301,11 @@ export function ConnectionStatus({
   );
   useEffect(() => {
     let stopped = false;
-    let controller: AbortController | null = null;
+    let inFlight = false;
     const probe = async (force = false) => {
       if (
         stopped ||
-        controller ||
+        inFlight ||
         !navigator.onLine ||
         document.visibilityState !== 'visible'
       )
@@ -316,29 +317,14 @@ export function ConnectionStatus({
           ? current.lastSuccess
           : current.lastAttempt);
       // Regular operational requests already confirm reachability. Probe only
-      // idle/stale or failed connections, once for the shell, not once per page.
+      // idle/stale or failed connections, shared across the app shell.
       if (!force && age < (current.state === 'connected' ? 45_000 : 15_000))
         return;
-      controller = new AbortController();
-      const request = beginServerRequest();
-      if (force) markServerChecking(request);
-      const timeout = window.setTimeout(() => controller?.abort(), 5000);
+      inFlight = true;
       try {
-        const response = await fetch('/api/ready', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        const result = await response.json();
-        if (!stopped)
-          finishServerRequest(
-            request,
-            response.ok && result.status === 'ready',
-          );
-      } catch {
-        if (!stopped) finishServerRequest(request, false);
+        await probeServerHealth(force);
       } finally {
-        window.clearTimeout(timeout);
-        controller = null;
+        inFlight = false;
       }
     };
     const resume = () => {
@@ -353,7 +339,6 @@ export function ConnectionStatus({
     resume();
     return () => {
       stopped = true;
-      controller?.abort();
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', reconnected);

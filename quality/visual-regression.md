@@ -21,7 +21,7 @@ Skrip [scripts/visual-regression.mjs](../scripts/visual-regression.mjs) menjalan
 
 ```bash
 # Verifikasi regresi visual terhadap baseline tersimpan
-pnpm test:visual
+VISUAL_BASE_URL=http://localhost:3001 pnpm test:visual
 
 # Perbarui baseline secara sadar setelah inspeksi visual disetujui
 pnpm test:visual:update
@@ -29,7 +29,7 @@ pnpm test:visual:update
 
 Kondisi deterministik yang ditegakkan oleh runner:
 
-- Selalu set `VISUAL_BASE_URL` (default runner `http://localhost:3000` bentrok dengan OpenChamber di mesin ini).
+- Set `VISUAL_BASE_URL` untuk suite publik. Mode `--fixture` mengambil alamat web dari fixture. Default runner `http://localhost:3000` bentrok dengan OpenChamber di mesin ini.
 - Kunci dimensi CSS viewport yang sama persis (`deviceScaleFactor` konsisten).
 - Pastikan font `Geist` selesai dimuat (`document.fonts.ready`) dan aset gambar telah tampil.
 - Kunci tema eksplisit (`light`, `dark`, atau `system` + `Emulation.setEmulatedMedia`).
@@ -45,12 +45,15 @@ pnpm visual:fixture        # terminal 1: DB sekali pakai + API :4102 + web :3002
 pnpm test:visual:auth      # terminal 2: bandingkan dengan tests/visual-baselines/auth/
 ```
 
+Mode `--auth --fixture` hanya menjalankan skenario terautentikasi. Jalankan suite publik terhadap aplikasi lokal dengan konfigurasi outlet dan mode PIN yang digunakan baseline publik.
+
 Fixture (`scripts/visual-fixture-server.ts`):
 
 - Membuat database `pos_visual_fixture_<uuid>` baru di PostgreSQL lokal, migrasi, lalu seed lewat API publik (bisnis contoh "Kedai Contoh", 12 menu dengan foto produk lokal yang sudah ada, 7 hari riwayat penjualan dan shift, 3 tagihan terbuka, satu bahan stok rendah). Database operasional tidak dibaca maupun diubah; Ctrl+C menghapus database fixture.
 - Jam database dibekukan di `2026-11-28T10:30:00+07:00`: `public.now()` membayangi `pg_catalog.now()` lewat `search_path`. Batas: `current_date` dan `new Date()` di API tetap mengikuti jam nyata, jadi seed menghindari jalur yang membacanya.
 - Kata sandi acak per run, hanya ditulis ke `/tmp/posmivo-visual-fixture.json` (mode 0600, dihapus saat fixture berhenti). Tidak ada kredensial di source, log, atau baseline. Tidak ada bypass auth dan tidak ada kode khusus test di build produksi.
 - Runner mengunci jam browser ke instan yang sama, zona waktu `Asia/Jakarta`, locale `id-ID`.
+- ID item mengikuti urutan menu yang ditentukan saat seed. Tampilan daftar dan detail pesanan mengurutkan item berdasarkan ID, sehingga UUID acak akan mengubah urutan visual.
 
 Mode baseline (tidak pernah menimpa atau menyetujui otomatis):
 

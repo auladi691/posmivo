@@ -29,7 +29,7 @@ import {
 import { ActionMenu } from './action-menu';
 import { DatePickerField, DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { ReportTrendSection } from './report-trend-chart';
 import {
@@ -51,6 +51,18 @@ import {
 } from './brand-theme';
 import { useOptionalTheme } from '../lib/design-system/theme';
 import { useOptionalI18n } from '../lib/design-system/i18n';
+import {
+  applyPwaUpdate,
+  checkForPwaUpdate,
+  triggerPwaInstall,
+  usePwaState,
+  usePwaUpdateDeferReason,
+} from './pwa-lifecycle';
+import {
+  initialServerSnapshot,
+  serverSnapshot,
+  subscribeServer,
+} from './server-connection';
 import {
   KpiSummaryCard,
   LocaleSwitcher,
@@ -2959,7 +2971,18 @@ export function Settings() {
     refresh,
     changed,
     can,
+    online = true,
+    offlineQueue = { pending: 0, failed: 0, conflict: 0, total: 0 },
+    syncOfflineQueue = async () => {},
   } = useApp();
+  const pwaState = usePwaState();
+  const updateDeferReason = usePwaUpdateDeferReason();
+  const serverConnection = useSyncExternalStore(
+    subscribeServer,
+    serverSnapshot,
+    initialServerSnapshot,
+  );
+  const [pwaActionStatus, setPwaActionStatus] = useState('');
   const theme = useOptionalTheme();
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
@@ -4054,6 +4077,150 @@ export function Settings() {
               ]}/>
             </section>
           )}
+          <section className="settingsGroupCard">
+            <div className="sectionTitle">
+              <div>
+                <h2>Aplikasi &amp; mode offline</h2>
+                <p className="muted">
+                  Status pemasangan aplikasi, cadangan halaman offline, pembaruan, dan sinkronisasi perangkat ini.
+                </p>
+              </div>
+            </div>
+            <dl className="accountDetails">
+              <div>
+                <dt>Mode tampilan</dt>
+                <dd>
+                  {pwaState.capabilities.isNativeAndroidOffline
+                    ? 'Aplikasi Android HalmitPOS'
+                    : pwaState.capabilities.isStandalone
+                      ? 'Terpasang sebagai aplikasi (Standalone)'
+                      : 'Browser web'}
+                </dd>
+              </div>
+              <div>
+                <dt>Service Worker</dt>
+                <dd>
+                  {pwaState.capabilities.isNativeAndroidOffline
+                    ? 'Dikelola mode offline APK'
+                    : pwaState.swStatus === 'update-ready'
+                      ? 'Pembaruan siap dipasang'
+                      : pwaState.swStatus === 'updating'
+                        ? 'Sedang memperbarui…'
+                        : pwaState.swStatus === 'registered'
+                          ? 'Aktif (halaman cadangan /offline siap)'
+                          : pwaState.swStatus === 'disabled-dev'
+                            ? 'Nonaktif di mode pengembangan'
+                            : pwaState.swStatus === 'unsupported'
+                              ? 'Tidak didukung di browser ini'
+                              : pwaState.swStatus === 'error'
+                                ? `Gagal aktif: ${pwaState.lastError || 'periksa dukungan browser'}`
+                                : 'Menunggu pendaftaran'}
+                </dd>
+              </div>
+              <div>
+                <dt>Koneksi server</dt>
+                <dd>
+                  {!online
+                    ? 'Perangkat offline'
+                    : serverConnection.state === 'unavailable'
+                      ? 'Server belum menjawab'
+                      : serverConnection.state === 'checking'
+                        ? 'Memeriksa…'
+                        : 'Terhubung'}
+                </dd>
+              </div>
+              <div>
+                <dt>Antrean perangkat</dt>
+                <dd>
+                  {offlineQueue.total === 0
+                    ? 'Semua tersinkronkan'
+                    : `${offlineQueue.pending} menunggu · ${offlineQueue.conflict + offlineQueue.failed} perlu tinjauan`}
+                </dd>
+              </div>
+            </dl>
+            {pwaState.capabilities.isAppleMobileInstallEligible && (
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+                Untuk memasang di iPhone/iPad: buka menu Bagikan Safari, lalu pilih Tambah ke Layar Utama.
+              </p>
+            )}
+            {pwaActionStatus && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-2 text-xs text-[var(--color-text-secondary)]"
+              >
+                {pwaActionStatus}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {pwaState.canPromptInstall && (
+                <Button
+                  type="button"
+                  onClick={async () => {
+                    const outcome = await triggerPwaInstall();
+                    setPwaActionStatus(
+                      outcome === 'accepted'
+                        ? 'HalmitPOS sedang dipasang ke perangkat.'
+                        : outcome === 'dismissed'
+                          ? 'Pemasangan dibatalkan. Kamu bisa memasangnya kapan saja di sini.'
+                          : 'Dialog pemasangan tidak tersedia di browser ini.',
+                    );
+                  }}
+                >
+                  Pasang HalmitPOS
+                </Button>
+              )}
+              {!pwaState.capabilities.isNativeAndroidOffline &&
+                pwaState.capabilities.serviceWorkerSupported && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={pwaState.checkingUpdate}
+                    onClick={async () => {
+                      const found = await checkForPwaUpdate();
+                      setPwaActionStatus(
+                        found
+                          ? 'Versi terbaru sudah diunduh dan siap dipasang.'
+                          : 'Aplikasi sudah memakai versi terbaru yang tersedia.',
+                      );
+                    }}
+                  >
+                    {pwaState.checkingUpdate
+                      ? 'Memeriksa pembaruan…'
+                      : 'Periksa pembaruan'}
+                  </Button>
+                )}
+              {pwaState.updateAvailable && (
+                <Button
+                  type="button"
+                  disabled={Boolean(updateDeferReason)}
+                  onClick={() => {
+                    if (!applyPwaUpdate(updateDeferReason)) {
+                      setPwaActionStatus(
+                        updateDeferReason ||
+                          'Selesaikan transaksi aktif terlebih dahulu.',
+                      );
+                    }
+                  }}
+                >
+                  {updateDeferReason
+                    ? 'Menunggu transaksi selesai'
+                    : 'Muat ulang ke versi terbaru'}
+                </Button>
+              )}
+              {offlineQueue.pending > 0 &&
+                online &&
+                serverConnection.state !== 'unavailable' && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void syncOfflineQueue()}
+                  >
+                    Kirim antrean sekarang
+                  </Button>
+                )}
+            </div>
+          </section>
         </div>
       )}
       {editingOutlet && (

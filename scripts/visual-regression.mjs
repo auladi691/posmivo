@@ -941,6 +941,8 @@ async function main() {
   }
 
   const { client, cleanup } = await launchIsolatedChrome(chromeBin);
+  // The public login baselines use the local app's configured outlet and PIN mode.
+  const publicScenarios = runAuth && fixture ? [] : SCENARIOS.filter((sc) => only(sc.id));
   let failures = 0;
 
   try {
@@ -960,7 +962,7 @@ async function main() {
     console.log(`Browser: ${chromeBin}`);
     console.log(`Target : ${BASE_URL}\n`);
 
-    for (const sc of SCENARIOS.filter((x) => !process.env.VISUAL_ONLY || only(x.id))) {
+    for (const sc of publicScenarios) {
       const { pngBuf, metrics } = await captureScenario(client, sc);
       const baselinePath = path.join(BASELINES_DIR, `${sc.id}.png`);
 
@@ -1026,7 +1028,11 @@ async function main() {
     console.error(`\nVisual regression FAILED with ${failures} issue(s).`);
     process.exit(1);
   }
-  console.log(`\nPASS — ${SCENARIOS.length} public visual scenarios${runAuth ? ' + authenticated scenarios' : ''} verified cleanly.`);
+  const suites = [
+    publicScenarios.length ? `${publicScenarios.length} public visual scenarios` : null,
+    runAuth ? 'authenticated scenarios' : null,
+  ].filter(Boolean);
+  console.log(`\nPASS — ${suites.join(' + ')} verified cleanly.`);
 }
 
 main().catch((err) => {

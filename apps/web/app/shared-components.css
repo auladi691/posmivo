@@ -242,6 +242,15 @@ dialog::backdrop {
   font-variant-numeric: tabular-nums;
 }
 
+.kpiValueRow {
+  container-type: inline-size;
+}
+
+.kpiValueRow .v8-type-amount {
+  font-size: clamp(var(--text-title), 18cqi, var(--v8-type-amount-size));
+  overflow-wrap: anywhere;
+}
+
 /* Reset legacy bare-button styles in styles.css before utility classes apply */
 .v8-ghost-control,
 .v8-ghost-control:hover:not(:disabled),

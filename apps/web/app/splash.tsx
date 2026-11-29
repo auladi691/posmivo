@@ -10,9 +10,6 @@ type SplashStage = 'show' | 'fade' | 'done';
 const COLD_LAUNCH_KEY = 'posmivo:app-launched';
 const WORDMARK_LETTERS = ['H', 'a', 'l', 'm', 'i', 't', 'P', 'O', 'S'] as const;
 
-const SYMBOL_RIBBON_PATH =
-  'M8.75 9.37V54.78M13.94 54.63V34.02H55.17V9.21M49.98 9.37V54.78';
-
 const SPRING_TILE = {
   type: 'spring' as const,
   stiffness: 300,
@@ -178,42 +175,14 @@ export function BrandSplash() {
                 </>
               )}
 
-              <svg
-                className={styles.emblemSvg}
-                viewBox="0 0 64 64"
-                fill="none"
-                focusable="false"
-              >
-                <motion.path
-                  d={SYMBOL_RIBBON_PATH}
-                  stroke="#ffffff"
-                  strokeWidth={4.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={
-                    reduceMotion
-                      ? false
-                      : { pathLength: 0, opacity: 0.25 }
-                  }
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={
-                    reduceMotion
-                      ? { duration: 0.01 }
-                      : {
-                          pathLength: {
-                            delay: 0.14,
-                            duration: 0.52,
-                            ease: [0.22, 1, 0.36, 1],
-                          },
-                          opacity: {
-                            delay: 0.14,
-                            duration: 0.14,
-                            ease: 'easeOut',
-                          },
-                        }
-                  }
-                />
-              </svg>
+              <motion.span
+                className={styles.emblemMark}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={
+                  reduceMotion ? { duration: 0.01 } : { duration: 0.24, delay: 0.14 }
+                }
+              />
             </motion.div>
 
             <div className={styles.wordmarkGroup}>

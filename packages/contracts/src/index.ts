@@ -1,6 +1,5 @@
-import { z } from 'zod';
 export {
-  orderTypeSchema,
+  orderTypes,
   orderTypeLabels,
   orderTypeLabel,
   isDeliveryOrder,
@@ -72,30 +71,15 @@ export const featureKeys = [
 ] as const;
 export type FeatureKey = (typeof featureKeys)[number];
 
-export const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-  deviceId: z.string().uuid().optional(),
-});
-export type LoginInput = z.infer<typeof loginSchema>;
-
-export const syncStatusSchema = z.enum([
-  'pending',
-  'synced',
-  'failed',
-  'conflict',
-]);
-export type SyncStatus = z.infer<typeof syncStatusSchema>;
-
-export const transactionEnvelopeSchema = z.object({
-  transactionId: z.string().uuid(),
-  deviceId: z.string().uuid(),
-  outletId: z.string().uuid(),
-  createdAt: z.string().datetime(),
-  idempotencyKey: z.string().min(16).max(128),
-  syncStatus: syncStatusSchema.default('pending'),
-});
-export type TransactionEnvelope = z.infer<typeof transactionEnvelopeSchema>;
+export {
+  orderTypeSchema,
+  loginSchema,
+  syncStatusSchema,
+  transactionEnvelopeSchema,
+  type LoginInput,
+  type SyncStatus,
+  type TransactionEnvelope,
+} from './schemas.js';
 
 export interface ApiError {
   code: string;

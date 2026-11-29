@@ -3,14 +3,14 @@
 Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bisa langsung melanjutkan tanpa mengulang audit atau kehilangan konteks.
 
 - **Workspace:** `/Users/definiteuxd/Documents/PosMivo`
-- **Branch & HEAD baseline:** `main` (`bb4105d` - `feat(design-system): consolidate Velodrome tokens, Light/Dark/System themes, legacy cleanup & automated QA`). Bagian 1-6 di bawah sudah ter-commit di HEAD itu.
-- **Status Git:** Pekerjaan **hardening pass** (bagian 7) masih **lokal, belum di-stage/commit/push/deploy**.
+- **Branch & HEAD saat dilanjutkan:** `main` pada `0166672`, sama dengan referensi lokal `origin/main`. Commit ini mencakup hardening akhir dan 152 baseline visual terautentikasi yang telah disetujui.
+- **Status Git:** Koreksi runner dan determinisme fixture serta pembaruan checkpoint dikerjakan di workspace lokal.
 - **Status Server Lokal saat disimpan (hardening pass):**
   - API: `http://127.0.0.1:4000` (`GET /v1/ready` -> `200`)
   - Web: `http://localhost:3001` (port 3000 dipakai OpenChamber): `NEXT_DIST_DIR=.next-local-dev pnpm --filter @pos/web exec next dev -p 3001`
 - **Status BrowserOS Neo saat disimpan:** Tab milik agen (page 20, `http://localhost:3001/`, login owner via cookie localhost bersama) masih terbuka, emulasi viewport sudah dibersihkan. Tema tab terakhir: Dark (`pos:theme`).
 
-> **Agen penerus: mulai dari [bagian 7](#7-hardening-pass-design-system--final-visual-acceptance-lanjutan-belum-di-commit).**
+> **Agen penerus: mulai dari bagian 8 untuk status audit visual dan bagian 9 untuk koreksi foto serta divider pada tema Gelap.** Bagian 7 menyimpan riwayat sebelum perubahan audit ini.
 
 ## 1. Wajib Dibaca Agen Penerus Sebelum Mengubah Apa Pun
 
@@ -117,7 +117,7 @@ NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build && rm -rf apps/web
 
 ## 7. Hardening Pass: Design System & Final Visual Acceptance (lanjutan)
 
-Status git: pekerjaan sampai `b308bec` sudah di-commit dan di-push ke `origin/main`. Pekerjaan bagian 7.2 poin 6-11 di bawah **belum di-commit** (sesuai aturan: dilarang `git add/commit/push` tanpa izin pengguna).
+Status git saat dilanjutkan: pekerjaan hardening di bawah dan 152 baseline visual ada di `0166672`, yang cocok dengan referensi lokal `origin/main`.
 
 Tugas induk: prompt pengguna "POSMIVO — DESIGN SYSTEM HARDENING & FINAL VISUAL ACCEPTANCE" (bagian 01-20). Aturan inti: jangan redesign, jangan pustaka baru, jangan laporan Markdown baru (perbarui dokumen otoritatif), jangan naikkan ambang, jangan auto-accept baseline, tidak ada transaksi/printer/tutup shift nyata, tidak ada `git add/commit/push`. Laporan akhir memakai format bagian 18 prompt dengan status `PASS/FAIL/BLOCKED/NOT TESTED/NOT APPLICABLE`.
 
@@ -132,7 +132,7 @@ Tugas induk: prompt pengguna "POSMIVO — DESIGN SYSTEM HARDENING & FINAL VISUAL
 
 Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; dipetakan ke lime saat runtime.
 
-### 7.2 Selesai (lokal, belum di-commit)
+### 7.2 Selesai
 
 1. **Pembersihan aksen lama:** `apps/web/app/brand-theme.ts` (`DEFAULT_ACCENT='#9dbf3a'`, peta `#007cff`/`#fa5f05` -> default, preset biru dihapus, preset `Lime Posmivo`), `packages/contracts/src/brand.ts` (`accentColor: '#9dbf3a'`, contracts sudah di-build ulang), `apps/web/app/app-pages.css` (fallback `#007cff` dihapus), test diperbarui (`brand-theme.test.ts`, `components/design-system/app-menus.test.tsx`). `design-system/design-tokens.md` dapat tabel peran warna brand + status konfirmasi yang jujur.
 2. **`!important` 233 -> 160:** 74 deklarasi inert dihapus (`velodrome-hig.css` 180 -> 109, `cashier.css`, `responsive-mobile.css`). Metode: probe runtime di Neo menghapus tiap deklarasi lalu membandingkan computed style 10 layar x 5 viewport. Verifikasi akhir: **0 perbedaan computed style di Light dan Dark** (100 kombinasi) terhadap baseline yang direkam dari CSS asli.
@@ -147,7 +147,7 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
    - `apps/web/app/responsive-mobile.css`: `.orderDetailModalActions .cancelOrderBtn { grid-column: 1 / -1; }`, karena label "Batalkan transaksi" pecah 2 baris di dalam pill pada 390px (sekarang 342x44, satu baris; 844 landscape tetap satu baris).
    - `apps/web/app/dashboard.module.css`: `.pkInset dd` boleh wrap, karena "Bawa pulang" terpotong jadi "Bawa pulan" tanpa elipsis di kartu Pola transaksi.
 
-### 7.2a Pekerjaan pass ini (lokal, belum di-commit)
+### 7.2a Fixture dan runner
 
 6. **Fixture deterministik terautentikasi** (`scripts/visual-fixture-server.ts`, `pnpm visual:fixture`):
    - Membuat database sekali pakai `pos_visual_fixture_<uuid>` dari koneksi admin `.env`, migrasi Drizzle, seed lewat API publik (`app.inject`): bisnis "Kedai Contoh", 4 kategori, 6 bahan (satu di bawah reorder point), 12 menu memakai foto produk lokal yang sudah ada + resep, 1 kasir, 7 hari riwayat penjualan + 7 shift tertutup, shift hari ini terbuka, 3 tagihan meja terbuka, notifikasi, auto-print dimatikan. Database operasional tidak dibaca/diubah; SIGINT/SIGTERM menghapus database fixture dan file kredensial.
@@ -167,7 +167,7 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 10. **Dokumen:** `quality/visual-regression.md` diperbarui (pengecualian audit, `VISUAL_BASE_URL` wajib, bagian 2a fixture + tabel mode baseline + self-test).
 11. **Determinisme terukur:** dua run penuh berurutan (132 tangkapan, 5 viewport saat itu) berbeda di 3 file; semuanya 21-83 piksel (<= 0,006%), berupa bayangan lembut di rail kiri karena skeleton loader masih berdenyut saat tangkapan. Setelah perbaikan readiness + flag raster, dua run `orders-detail` identik byte.
 
-### 7.2b Penyelesaian Hardening Pass (sesi lanjutan 28 Nov 2026, lokal belum di-commit)
+### 7.2b Penyelesaian Hardening Pass (sesi lanjutan 28 Nov 2026)
 
 12. **Pembersihan `!important` (234 -> 160 -> 77/77) & selector mati:**
     - Menghapus 83 deklarasi `!important` tambahan lewat perbaikan cascade/specificity bersih dan komponen kanonik: `app-shell.css` (`4 -> 0`), `dashboard.module.css` (`2 -> 0`), `velodrome.css` (`13 -> 1` komentar saja, `0` deklarasi), `date-range-picker.module.css` (`11 -> 7`), `velodrome-hig.css` (`109 -> 48`).
@@ -181,7 +181,7 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
     - `.orderDetail .detailList`: tambah `padding: 4px 16px` dan divider dark `var(--color-border-subtle)` agar item & harga tidak menempel tepi kartu.
     - `.notificationPanel.isSheet .notificationTools`: tambah `flex-wrap: wrap; row-gap: 8px` agar tab "Belum dibaca" tidak terpotong di lebar `390px`.
 15. **Kandidat baseline auth segar + 12 contact sheet & review penuh BrowserOS Neo:**
-    - Seluruh `153` tangkapan kandidat deterministik direkam ulang setelah perbaikan di `artifacts/ui-verification/baseline-candidate/` + `12` contact sheet di `artifacts/ui-verification/baseline-candidate/contact-sheets/` (`0` isu, `0` overflow, `0` console/hydration error). Belum disetujui ke `tests/visual-baselines/auth/` (menunggu tinjauan eksplisit pengguna).
+    - Kandidat deterministik mencakup `152` screenshot, satu pemeriksaan tema eksplisit, dan `12` contact sheet. Bukti lokal tersimpan di `artifacts/ui-verification/baseline-candidate/`. Screenshot yang disetujui masuk ke `tests/visual-baselines/auth/` di `0166672`.
     - Review penuh BrowserOS Neo pada fixture `:3002`: `48` viewport (`35` ukuran matriks perangkat + `12` batas breakpoint `±1px` + zoom `200%` `720×450`) + teks besar `125%`, `0px` overflow, keranjang & pencarian Kasir terjaga lintas rotasi/resize, 4 mode tema + persistensi reload + `.receiptPaperMock` ink-on-white, serta audit computed style 10 layar & `/dev/design-system` seluruhnya `PASS`.
 
 ### 7.3 Status verifikasi terakhir (setelah edit terakhir)
@@ -192,7 +192,7 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 | `node scripts/visual-regression.mjs --self-test` | **PASS** | `10/10` mode kegagalan terbukti gagal |
 | `VISUAL_BASE_URL=http://localhost:3001 pnpm test:visual` | **PASS** | `11/11` skenario publik lulus terhadap `tests/visual-baselines/` |
 | `--auth --fixture --candidate` + `--contact-sheets` | **PASS** | `153` tangkapan + `12` contact sheet di `artifacts/ui-verification/baseline-candidate/` (`0` isu) |
-| `pnpm test:visual:auth` (baseline auth) | **APPROVED** | `152` baseline PNG deterministik disetujui pengguna ke `tests/visual-baselines/auth/` via `--approve` |
+| Persetujuan baseline auth | **PASS** | `152` baseline PNG deterministik disetujui dan tersimpan di `tests/visual-baselines/auth/`. Ini mencatat persetujuan, bukan hasil perbandingan visual. |
 | Web `typecheck` & `lint` | **PASS** | `0` error |
 | Web `test` penuh | **PASS** | `41/41` file, `218/218` tes lulus |
 | Contracts `test` | **PASS** | `6/6` file, `55/55` tes lulus |
@@ -202,9 +202,9 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 
 ### 7.4 Keputusan & tindak lanjut yang menunggu pengguna
 
-1. **Persetujuan baseline auth (wajib konfirmasi pengguna):** tinjau `artifacts/ui-verification/baseline-candidate/contact-sheets/` (12 sheet), lalu beri izin untuk menjalankan `node scripts/visual-regression.mjs --approve artifacts/ui-verification/baseline-candidate` ke `tests/visual-baselines/auth/`.
+1. **Baseline auth:** persetujuan awal sudah selesai. Perubahan baseline berikutnya memerlukan tinjauan dan persetujuan eksplisit.
 2. **Konfirmasi peran warna brand (opsional, dari 7.1):** dual-lime (`#9DBF3A` Light / `#B2D444` Dark) dan aksi primer monokrom (`#111111` / `#F3F4F6`) masih mengikuti standar `DESIGN.md` saat ini.
-3. **Commit / push / deploy:** seluruh perubahan hardening pass masih lokal; baru jalankan git/deploy setelah pengguna memberi instruksi eksplisit.
+3. **Commit / push / deploy:** jalankan hanya setelah pengguna memberi instruksi eksplisit.
 
 ### 7.5 Alat & jebakan untuk melanjutkan
 
@@ -220,3 +220,78 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 - `APPEARANCE_CUSTOMIZATION_ENABLED=false` sehingga `resolveShellBrandAccent` selalu mengembalikan `DEFAULT_ACCENT`. Var runtime Dark: `--brand-accent #b2d444`, `--primary #f3f4f6`, `--ring #a78bfa`.
 - DB lokal `coffee_pos` punya user `owner@`/`manager@`/`kasir@halmit.com`; kata sandi tidak diketahui agen, jadi jangan pernah hardcode.
 - Chromium headless runner: `~/Library/Caches/ms-playwright/chromium_headless_shell-1255/...`. File di `artifacts/ui-verification/visual-regression/` bisa milik root bila runner dijalankan via kartu secret; hapus manual bila perlu.
+
+### 7.6 Verifikasi lanjutan pada `0166672`
+
+- Suite publik berjalan di `http://localhost:3001` (**PASS**, 11/11). Suite auth memakai fixture PostgreSQL terpisah di `:3002`. Runner sebelumnya mencocokkan layar login email fixture dengan baseline PIN aplikasi lokal. Mode `--auth --fixture` sekarang menjalankan skenario terautentikasi saja.
+- Pada perbandingan auth awal, empat screenshot daftar dan detail Pesanan di ponsel berbeda karena item diurutkan dengan UUID acak. Fixture kini menetapkan ID item sesuai urutan seed. Pengujian khusus Pesanan (**PASS**, 16/16, diff 0,000%) memakai ambang dan gambar baseline yang sama.
+- Perbandingan auth penuh setelah fixture diperbaiki (**PASS**, 152/152 screenshot dengan diff 0,000%). Asersi tema eksplisit Terang saat OS Gelap juga lulus.
+- Audit design system, self-test runner, typecheck, lint, build, 218 tes web, dan 55 tes kontrak (**PASS**). Pemeriksaan ulang singkat BrowserOS Neo mencakup login lokal tema Gelap di empat viewport serta halaman showcase fixture. Bukti matriks lengkap BrowserOS Neo tetap ada pada laporan verifikasi sesi sebelumnya.
+- Log lokal ada di `artifacts/ui-verification/checkpoint-public-verify.log`, `artifacts/ui-verification/checkpoint-auth-orders.log`, dan `artifacts/ui-verification/checkpoint-auth-final.log`. Perangkat fisik dan printer termal **NOT TESTED**.
+
+## 8. Checkpoint audit penerimaan visual
+
+28 November 2026 · Audit dijeda atas permintaan pengguna. Perubahan tersimpan di workspace pada `main`, HEAD `0166672`. Baseline yang disetujui pada sesi sebelumnya tetap menjadi acuan. Scope audit ini mengikuti brief *Posmivo — Final Visual Acceptance, UI/UX Review & Continuous Refinement*. Lanjutkan dengan Velodrome dan fixture lokal. Ketentuan proteksi alur bisnis, aset, data produksi, dan printer ada di [AGENTS.md](../AGENTS.md).
+
+### Sudah dikerjakan
+
+| ID | Koreksi lokal | Bukti verifikasi |
+| --- | --- | --- |
+| VA-01 | Label Keranjang di tema Gelap memakai tinta gelap di atas lime. | Kontras 1,42:1 menjadi 12,05:1 pada ponsel 390×844. |
+| VA-02 | Tombol Semua menu aktif di tema Gelap memakai fill aktif, sehingga ikon tetap terbaca saat membuka tujuan sekunder. | Kontras ikon terhadap fill aktif 17,16:1. |
+| VA-03 | Nominal kartu KPI mengikuti lebar kartu melalui komponen bersama. | Pada 390×844, jarak angka ke tepi naik dari 1 px menjadi 27 px. |
+| VA-04 | Avatar inisial Tim & akses memakai latar gelap saat memakai aksen lime. | Kontras akhir 12,05:1. |
+| VA-05 | Beranda memakai jumlah kolom Aktivitas terbaru sesuai lebar tabel ketika sidebar muncul. | Overflow halaman dan tabel menjadi 0 px di 1200×834 dan 1201×834 dalam kedua tema. |
+| VA-06 | Escape menutup dialog pembayaran di depan keranjang. | Escape pertama menutup checkout, kedua menutup keranjang. Uji memakai draf sintetis. |
+| VA-07 | Aksi utama Shift dan aksi kartu Pesanan di ponsel memakai token target sentuh 44 px. | Tinggi layout 40→44 px. Dialog Shift dan Detail Pesanan dapat dibuka setelah digulir pada landscape 568×320 dan 667×375, lalu ditutup dengan Escape. |
+
+- Perubahan kode audit ada di `apps/web/app/dashboard.module.css`, `apps/web/app/sales.tsx`, `apps/web/app/shared-components.css`, `apps/web/app/velodrome-hig.css`, dan `apps/web/components/design-system/card-kpi.tsx`. Perubahan runner, fixture, dan dokumen kualitas dari sesi sebelumnya tetap ada di workspace.
+- Sumber historis `artifacts/posmivo-visual-review/` memuat 1.008 PNG dan 70 contact sheet. Sudah dibuka 36 PNG pada ukuran asli, 14 lembar per halaman, dan 432 thumbnail pada 12 lembar tambahan. Daftar file individual ada di `artifacts/visual-acceptance/review-checkpoint.json`.
+- BrowserOS Neo mengukur 920 sampel di 10 halaman setelah login dan 46 ukuran CSS unik. Enam sampel yang melaporkan ukuran berbeda diperiksa ulang dan berhasil. Empat kasus overflow Beranda awal lulus pemeriksaan ulang setelah VA-05. Pemeriksaan tambahan mencakup 12 sampel showcase Velodrome dan fallback Struk offline.
+- Interaksi yang lulus mencakup Semua menu dan kembalinya fokus, filter Laporan, persistensi nominal keranjang saat rotasi, urutan Escape checkout, dialog Shift dan Detail Pesanan pada landscape, serta keyboard untuk menggeser tabel izin. Terang manual bertahan setelah reload. Mode Gelap dan Sistem yang mengikuti Terang/Gelap juga teruji.
+- **PASS** pada typecheck, lint, 218 tes web, 55 tes kontrak, audit design system, self-test audit, dan build produksi web. Regresi publik **PASS 11/11**.
+- Regresi visual setelah login terakhir **135 PASS / 17 FAIL** terhadap baseline pada ambang 0,40%. Sebanyak 13 perbedaan mencakup KPI, avatar, dan navigasi Gelap. Empat tambahan mencakup tombol 44 px pada Shift dan Pesanan di tema Terang dan Gelap. Peta perbedaan Shift dan Pesanan menunjukkan perubahan mulai dari baris tombol dan posisi konten di bawahnya. Log yang berlaku adalah `artifacts/visual-acceptance/regression-auth-final.log`.
+
+### Belum selesai
+
+1. **NOT TESTED untuk penerimaan visual menyeluruh.** Sebanyak 972 PNG historis masih perlu dibuka satu per satu pada ukuran asli. Cakupan seluruh overlay, variasi peran, dan keadaan kosong/error pada semua kombinasi ukuran dan tema masih parsial. Perangkat fisik, printer, pembaca layar, dan zoom browser aktual 200% belum diuji menyeluruh.
+2. **PENDING USER VISUAL APPROVAL** untuk 17 kandidat gambar versi terakhir. Folder `artifacts/visual-acceptance/comparisons/regression/` masih berisi 13 kandidat dari pengujian sebelum VA-07. Ambil 17 kasus dari log terakhir, lalu salin gambar `.expected.png`, `.actual.png`, dan `.diff.png` yang sesuai dari `artifacts/ui-verification/visual-regression/auth/`. Baseline aktif hanya diperbarui dengan persetujuan eksplisit pengguna.
+3. Perbarui hitungan akhir 135/17 di `acceptance-report.md`, `comparisons/regression/README.md`, `review-checkpoint.json`, dan baris regresi pada `verification-matrix.csv`. Laporan sementara masih memuat angka 139/13 dari putaran sebelumnya. Bukti tujuh perbaikan, indeks screenshot, dan matriks sudah tersedia di `artifacts/visual-acceptance/`.
+4. Buat dan validasi `/Users/definiteuxd/Documents/PosMivo/artifacts/posmivo-visual-acceptance.zip` setelah paket bukti sinkron. ZIP belum dibuat saat sesi dijeda.
+5. Tab QA BrowserOS Neo milik sesi ini sudah ditutup. Saat checkpoint ditulis, web lokal `:3001`, fixture `:3002/4102`, dan layanan autentikasi fixture sementara loopback `:4319` masih aktif. Setelah QA selesai, periksa proses fixture dan layanan sementara, lalu hentikan keduanya tanpa menghentikan web lokal. `apps/web/next-env.d.ts` masih menunjuk direktori build sementara. Pulihkan dari HEAD setelah build/fixture berhenti, lalu hapus `apps/web/.next-verify-build` yang dibuat untuk audit.
+
+## 9. Koreksi foto menu dan divider pada tema Gelap
+
+- Thumbnail item keranjang Kasir dan Menu terlaris di Beranda sekarang menampilkan warna foto asli di tema Gelap. Sebelumnya `mix-blend-mode: multiply` menggelapkan piksel foto saat dibaurkan dengan permukaan kartu. Mode Terang tetap memakai perlakuan sebelumnya.
+- Kartu Kasir membulatkan tepi bagian atas foto dan memakai gradasi halus di area nama serta harga. Foto tetap rata tengah dan memakai `object-fit: contain`. URL, berkas gambar, dan `ProductImage` tetap seperti sebelumnya.
+- Beranda memakai warna pemisah sesuai tema pada baris Menu terlaris dan ringkasan Pola transaksi. Pada Menu terlaris, divider Gelap berubah dari sekitar `#F0F1F3` menjadi `#252830`.
+- BrowserOS Neo mencatat 28 pemeriksaan Kasir dan Beranda di tujuh viewport dalam Terang dan Gelap melalui mode Sistem. Keduanya tidak menunjukkan overflow horizontal. Thumbnail keranjang ponsel tema Gelap terbuka dan foto termuat. Tampilan foto persegi dari katalog lokal juga diperiksa di mode Gelap eksplisit.
+- **PASS** pada typecheck, lint, 218 tes web, audit design system dan build produksi web. Regresi visual terarah Kasir/Beranda menghasilkan **32 PASS / 12 FAIL** terhadap baseline. Semua selisih di atas ambang berada pada skenario Kasir tema Gelap. Simpan selisih untuk tinjauan sebelum memperbarui baseline. Angka 135/17 di bagian 8 berasal dari versi workspace sebelum koreksi ini.
+- Screenshot, matriks render, dan log regresi ada di `artifacts/ui-verification/dark-product-media/`. Regresi visual menyeluruh dan pembuatan ZIP pada bagian 8 masih tertunda.
+
+## 10. Lanjutan penerimaan visual (VA-08, VA-09) dan rangkaian akhir
+
+- **VA-08 (P2)** Shift hero ponsel: grid 2 kolom memotong "Kas masuk / keluar" di 320 px. `.shiftHeroBtns` (≤767px, `velodrome-hig.css`) kini `repeat(auto-fit, minmax(9rem, 1fr))`; menumpuk ≤359 px, satu baris ≥375 px. Neo: overflow 0 pada 320–767.
+- **VA-09 (P2)** Strip tab `mtaBelowBar`: margin bleed −20 px tanpa padding (kalah dari utilitas Tailwind) dihapus; `.statusFilter.mtaSubTabs` mendapat `scroll-padding-inline: 20px` agar snap-start tidak menggeser pill pertama ke x=0. Neo: tab pertama x=20–24 di Shift/Laporan/Pengaturan/Pesanan/Persediaan.
+- Hasil akhir: audit:design-system PASS (`!important` 77/77), typecheck PASS, lint PASS, web 218/218, contracts 55/55, build PASS (artefak dihapus), visual publik 11/11 PASS (perlu API :4000 hidup), visual auth 122 PASS / 30 FAIL. Semua 30 diff ditinjau visual = perubahan disengaja (foto Gelap bagian 9, VA-01..VA-09). Status: PENDING USER VISUAL APPROVAL; acuan aktif tidak diubah.
+- Paket: `artifacts/visual-acceptance/` disinkronkan; ZIP `artifacts/posmivo-visual-acceptance.zip`.
+- Belum: 960+ PNG historis belum dibuka penuh (tambahan 14 pasangan 320 + 6 pasangan 568×320 ditinjau sesi ini), perangkat fisik, printer, screen reader, browser lain: NOT TESTED. Tidak ada commit.
+- Menyetujui acuan: `node scripts/visual-regression.mjs --auth --fixture --approve` hanya setelah persetujuan pengguna.
+
+## 11. Rebrand tampilan ke HalmitPOS (belum commit)
+
+- Keputusan pengguna: nama tampilan HalmitPOS, kode/path/ID tetap `posmivo`, simbol H untuk ikon, `applicationId` tetap `com.coffeeshop.pos`.
+- Simbol H dijiplak dari `apps/web/public/images/halmit-logo.png` (garis tengah, tanpa gambar ulang bentuk), ganti pita P + titik lime di 21 SVG `brand/` + `posmivo-symbol-*.svg` + `app/icon.svg`; semua PNG brand, `posmivo-logo.png`, ikon launcher & splash Android dirender ulang (sharp). Wordmark SVG: teks "HalmitPOS" Geist 600 sebagai path.
+- Teks: `posmivoBrand.name`, metadata, manifest, splash web/Android, label APK, pesan API/printer, nama file ekspor, judul struk tes `HALMITPOS`. `AGENTS.md` diperbarui.
+- `?v=h1` pada src simbol/ikon karena `/images/*` di-cache 7 hari.
+- `packages/contracts/dist` perlu `pnpm --filter @pos/contracts build` (ignored) agar web membaca nama baru.
+- Neo: splash, login, beranda (Terang/Gelap, 390 & 1440), sheet Lainnya diperiksa. Acuan visual auth/publik akan berubah: PENDING USER VISUAL APPROVAL.
+- Belum: `BRAND_GUIDELINES.md`, `DESIGN.md`, `design-system/ASSETS.md`, `brand/README.md` masih menjelaskan simbol P; tes `apps/pos` tidak jalan (expo/tsconfig.base tidak terpasang, lingkungan).
+
+## 12. Logo bulat sesuai tema (lanjutan 29 Nov 2026, belum commit)
+
+- Simbol H diganti logo bulat dari `logo/` (`logo light mode.png` pelat hitam, `logo dark mode.png` pelat putih) sebagai PNG ter-embed di `posmivo-symbol.svg` / `posmivo-symbol-inverse.svg` / `app/icon.svg`. Sidebar, PIN login, Ringkasan, splash memilih varian per `resolvedTheme`; cache-bust `?v=h2`. Ikon PWA/Android dirender ulang.
+- Dokumen disinkronkan: `AGENTS.md`, `DESIGN.md`, `BRAND_GUIDELINES.md`, `design-system/ASSETS.md`, `brand/README.md` (tidak ada lagi rujukan "simbol H").
+- Gerbang: audit:design-system PASS (77/77), typecheck PASS, lint PASS, web 218/218 PASS, contracts 55/55 PASS, build PASS (artefak dihapus, `next-env.d.ts` dipulihkan).
+- NOT TESTED: BrowserOS Neo untuk logo bulat (server lokal :3001/:3002 tidak berjalan saat sesi ini), regresi visual (acuan akan berubah, PENDING USER VISUAL APPROVAL), tes `apps/pos`.
+- Sisa: `components.tsx:449` masih `?v=h1` untuk logo outlet bawaan (`posmivo-logo.png`, tidak diubah sesi ini).

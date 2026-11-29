@@ -94,6 +94,21 @@ export function syncDocumentTheme(mode: ThemeMode): ResolvedTheme {
     meta.content = effectiveMode === 'system' ? 'light dark' : resolved;
   }
 
+  const themeMetas = document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  for (const themeMeta of themeMetas) {
+    const media = themeMeta.getAttribute('media') ?? '';
+    themeMeta.content =
+      effectiveMode === 'system'
+        ? media.includes('dark')
+          ? '#111215'
+          : '#ececee'
+        : resolved === 'dark'
+          ? '#111215'
+          : '#ececee';
+  }
+
   applyBrandTheme(getCachedBrandAccent(), resolved);
   return resolved;
 }

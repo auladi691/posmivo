@@ -1,11 +1,4 @@
-import { z } from 'zod';
-
-export const orderTypeSchema = z.enum([
-  'dine_in',
-  'takeaway',
-  'gofood',
-  'grabfood',
-]);
+export const orderTypes = ['dine_in', 'takeaway', 'gofood', 'grabfood'] as const;
 export const orderTypeLabels: Record<string, string> = {
   dine_in: 'Makan di sini',
   takeaway: 'Bawa pulang',

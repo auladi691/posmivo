@@ -179,12 +179,16 @@
   pointer-events: none;
 }
 
-.emblemSvg {
+.emblemMark {
   position: relative;
   z-index: 2;
   width: 66%;
   height: 66%;
-  overflow: visible;
+  background: url('/images/brand/posmivo-symbol.svg?v=h2') center / contain no-repeat;
+}
+
+:global([data-theme='dark']) .emblemMark {
+  background-image: url('/images/brand/posmivo-symbol-inverse.svg?v=h2');
 }
 
 .orbPulse,

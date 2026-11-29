@@ -6,7 +6,7 @@
 
 - **Produk**: **HalmitPOS** (*Smart POS for Every Business*), dengan nama internal Posmivo.
 - **Karakter**: Soft-minimal operasional. Permukaan tenang dengan hierarki yang jelas, angka keuangan presisi, kontrol cepat untuk meja kasir, dan ramah pada penggunaan berjam-jam baik di ruang terang maupun redup.
-- **Identitas logo**: simbol H Halmit. Gunakan H putih dalam lingkaran hitam di sidebar, termasuk saat diciutkan. Gunakan bingkai bulat untuk gambar outlet pada navigasi ([panduan brand](BRAND_GUIDELINES.md)).
+- **Identitas logo**: logo bulat Halmit dari folder `logo/`. Gunakan varian berpelat hitam pada tema Terang dan berpelat putih pada tema Gelap, termasuk saat sidebar diciutkan. Gunakan bingkai bulat untuk gambar outlet pada navigasi ([panduan brand](BRAND_GUIDELINES.md)).
 - **Aturan ruang & fokus**: Satu aksi primer yang jelas per konteks layar. Hindari dekorasi yang menyaingi data transaksi atau kontrol kasir.
 
 ## 2. Arah Warna (Light, Dark, dan System)

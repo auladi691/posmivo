@@ -128,6 +128,8 @@ import {
   removeOfflineOrder,
   retryOfflineOrder,
 } from './offline-queue';
+import { setPwaUpdateDeferReason } from './pwa-lifecycle';
+import { serverSnapshot } from './server-connection';
 
 function TableDiscount({
   order,
@@ -532,9 +534,24 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     prevCartLen.current = cart.length;
   }, [cart.length]);
   useEffect(() => {
+    const reason = pending
+      ? 'Periksa transaksi yang belum terkonfirmasi terlebih dahulu.'
+      : checkout
+        ? 'Selesaikan proses pembayaran terlebih dahulu.'
+        : cart.length > 0
+          ? 'Ada pesanan aktif di keranjang kasir.'
+          : null;
+    setPwaUpdateDeferReason('cashier', reason);
+    return () => setPwaUpdateDeferReason('cashier', null);
+  }, [pending, checkout, cart.length]);
+  useEffect(() => {
     if (isWideCashier || !cartSheetOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
         event.preventDefault();
         setCartSheetOpen(false);
       }
@@ -972,22 +989,28 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         note,
         deviceId: localDeviceId(),
       };
-      if (!navigator.onLine && !nativeOfflineReady()) {
+      const preflightUnavailable =
+        !nativeOfflineReady() &&
+        (!navigator.onLine || serverSnapshot().state === 'unavailable');
+      if (preflightUnavailable) {
         queueOpenOrder(offlineKey, orderBody);
         refreshOfflineQueue();
         clearOpenOrderDraft();
         notify(
-          'Pesanan tersimpan di tablet dan akan dikirim saat online. Pembayaran menunggu koneksi.',
+          'Pesanan tersimpan di perangkat dan akan dikirim saat koneksi pulih. Pembayaran menunggu koneksi.',
           'info',
           undefined,
-          { title: 'Tersimpan di tablet', illustration: 'offline-saved' },
+          { title: 'Tersimpan di perangkat', illustration: 'offline-saved' },
         );
         return;
       }
       await registerDevice();
-      const order = window.__posmivoNative?.offline
-        ? await submitDurableAttempt('/table-orders', orderBody, true, 'order')
-        : await api('/table-orders', 'POST', orderBody);
+      const order = await submitDurableAttempt(
+        '/table-orders',
+        orderBody,
+        true,
+        'order',
+      );
       clearOpenOrderDraft();
       notify(
         printSettings.productionPrintMode === 'stations'
@@ -998,16 +1021,33 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       );
       changed();
     } catch (e) {
-      if (window.__posmivoNative?.offline) {
-        if ([400, 403, 404, 409, 422].includes((e as Row).status)) {
-          setPending(null);
+      const status = Number((e as Row).status);
+      const isDeterministicRejection = [400, 403, 404, 409, 422].includes(
+        status,
+      );
+      if (isDeterministicRejection) {
+        setPending(null);
+        try {
           localStorage.removeItem(pendingStorage);
-        } else if (localStorage.getItem(pendingStorage)) {
-          setCheckout(true);
-          setPayError((e as Error).message);
-        }
+        } catch {}
         setMessage((e as Error).message);
-      } else if (!(e as Row).status) {
+        return;
+      }
+      let hasSubmittedOrderAttempt = false;
+      try {
+        hasSubmittedOrderAttempt = Boolean(
+          localStorage.getItem(pendingStorage),
+        );
+      } catch {}
+      if (hasSubmittedOrderAttempt) {
+        // Request left the client with an Idempotency-Key and failed with an
+        // uncertain outcome (timeout/503/drop). Never assign a second key.
+        setCheckout(true);
+        setPayError((e as Error).message);
+        setMessage((e as Error).message);
+        return;
+      }
+      if (!window.__posmivoNative?.offline && (!status || status >= 500)) {
         queueOpenOrder(offlineKey, {
           items,
           discount,
@@ -1022,12 +1062,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         refreshOfflineQueue();
         clearOpenOrderDraft();
         notify(
-          'Pesanan tersimpan di tablet dan akan dikirim saat online. Pembayaran menunggu koneksi.',
+          'Pesanan tersimpan di perangkat dan akan dikirim saat koneksi pulih. Pembayaran menunggu koneksi.',
           'info',
           undefined,
-          { title: 'Tersimpan di tablet', illustration: 'offline-saved' },
+          { title: 'Tersimpan di perangkat', illustration: 'offline-saved' },
         );
-      } else setMessage((e as Error).message);
+      } else {
+        setMessage((e as Error).message);
+      }
     } finally {
       setBusy(false);
     }
@@ -2785,8 +2827,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           {pending ? (
             <>
               <p>
-                Permintaan disimpan. Coba ulang untuk memastikan hasilnya;
-                sistem memakai nomor transaksi yang sama.
+                Permintaan sudah dikirim ke server, tetapi hasilnya belum dapat dipastikan karena gangguan koneksi. Jangan membuat tagihan baru atau menyerahkan kembalian sebelum status dikonfirmasi. Periksa ulang dengan nomor transaksi yang sama.
               </p>
               {pending.kind !== 'order' && (
                 <p>

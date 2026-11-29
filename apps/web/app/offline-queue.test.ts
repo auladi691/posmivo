@@ -139,4 +139,35 @@ describe('offline open-order queue', () => {
     });
     expect(offlineQueueSummary(readOfflineOrders(key))).toEqual(result.summary);
   });
+
+  it('deduplicates concurrent sync calls and preserves items queued mid-flight', async () => {
+    queueOpenOrder(key, { tableNumber: 'A1' }, 'idem-fixed-1');
+
+    let resolveSend!: () => void;
+    let sendCount = 0;
+    const gate = new Promise<void>((resolve) => {
+      resolveSend = resolve;
+    });
+
+    const p1 = syncOfflineOrders(key, async (item) => {
+      sendCount += 1;
+      expect(item.idempotencyKey).toBe('idem-fixed-1');
+      await gate;
+    });
+    const p2 = syncOfflineOrders(key, async () => {
+      sendCount += 1;
+    });
+
+    // Queue another open bill while p1 is still sending over the network
+    queueOpenOrder(key, { tableNumber: 'A2' }, 'idem-fixed-2');
+    resolveSend();
+
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(sendCount).toBe(1);
+    expect(r1).toEqual(r2);
+    expect(r1.synced).toBe(1);
+    expect(readOfflineOrders(key).map((item) => item.idempotencyKey)).toEqual([
+      'idem-fixed-2',
+    ]);
+  });
 });

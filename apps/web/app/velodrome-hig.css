@@ -763,7 +763,7 @@ button[type='submit']:disabled {
   .cashierShell .mobileCartBar {
     --primary: var(--lime-300, #c5d94a);
     --primary-deep: var(--lime-500, #9dbf3a);
-    --primary-foreground: var(--vd-ink, #111111);
+    --primary-foreground: var(--vd-accent-ink);
     border: 1px solid rgb(255 255 255 / 10%);
     border-radius: 999px;
     background: var(--vd-black, #0e0e0e);
@@ -2575,7 +2575,7 @@ dialog.mbsDialog::backdrop {
   }
 
   .mobileCardAvatar {
-    background: var(--vd-ink, #111111);
+    background: var(--vd-accent-ink);
     color: var(--lime-300, #c5d94a);
     font-weight: 700;
   }
@@ -4323,6 +4323,19 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   transform: scale(0.98);
 }
 
+.offlineFallbackActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.offlineFallbackActions .offlineHomeCta {
+  margin-top: 0;
+}
+
 /* Canvas-level muted copy keeps >= 6.04:1 WCAG AA contrast on #ececee */
 .vdTopbar .topbarOutlet,
 .pageHeading p,
@@ -5834,10 +5847,6 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mtaBelowBar [role='tablist'] {
-    width: calc(100% + 32px);
-    max-width: none;
-    margin-inline: -16px;
-    padding: 2px 16px;
     border-radius: 0;
     background: transparent;
     gap: 6px;
@@ -5886,7 +5895,7 @@ dialog.vdIosSheetDialog::backdrop {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: var(--touch-target);
     padding: 0 14px;
     border: 0;
     border-radius: 999px;
@@ -6178,11 +6187,9 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   /* Justified override: beats Tailwind @layer utilities on SegmentedTabs inside .mtaBelowBar */
+  /* No edge-bleed margin: Tailwind p-1/w-fit (utilities layer) win over padding/width here,
+     so a negative margin alone pushed the first tab against the screen edge. */
   .mtaBelowBar [role='tablist'] {
-    width: calc(100% + 40px);
-    max-width: none;
-    margin-inline: -20px;
-    padding: 2px 20px;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -6210,9 +6217,11 @@ dialog.vdIosSheetDialog::backdrop {
     box-shadow: none !important;
   }
 
+  /* scroll-padding keeps snap-start from scrolling the bleed padding away (first pill hit the edge). */
   .mtaBelowBar .statusFilter.mtaSubTabs {
     margin-inline: -20px;
     padding: 2px 20px;
+    scroll-padding-inline: 20px;
     width: calc(100% + 40px);
     gap: 8px;
   }
@@ -7115,6 +7124,12 @@ dialog.vdIosSheetDialog::backdrop {
   font-size: 0.8125rem;
 }
 
+@media (max-width: 767px) {
+  .shiftSpotlightHero :is(.shiftHeroLimeBtn, .shiftHeroGhostBtn) {
+    min-height: var(--touch-target);
+  }
+}
+
 .shiftPaymentItem.isCollapsedPrintOnly {
   display: none;
 }
@@ -7544,10 +7559,12 @@ dialog.vdIosSheetDialog::backdrop {
     gap: 16px;
   }
 
+  /* Two fixed columns clipped "Kas masuk / keluar" at 320px; auto-fit stacks when a column
+     would fall below the label width. ponytail: 9rem fits the current Indonesian label. */
   .shiftHeroBtns {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 8px;
   }
 
@@ -7908,8 +7925,8 @@ html[data-theme='dark'] .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
 html.dark .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock,
 html[data-theme='dark'] .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
 html.dark .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill,
-html[data-theme='dark'] .vdAppleGlassOrb,
-html.dark .vdAppleGlassOrb {
+html[data-theme='dark'] .vdAppleGlassOrb:not(.isActive, .isMenuOpen),
+html.dark .vdAppleGlassOrb:not(.isActive, .isMenuOpen) {
   background: var(--vd-glass-fill);
   box-shadow: var(--vd-glass-edge), var(--vd-glass-shadow);
 }
@@ -7972,5 +7989,59 @@ html.dark .brandLogo {
     color-scheme: light !important;
     background: #ffffff !important;
     color: #000000 !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .vdShell.vdHome .workspace:has(.workspacePwaBanners) .vdHero {
+    min-height: auto;
+    padding-bottom: 24px;
+  }
+
+  .vdShell.vdHome .workspace:has(.workspacePwaBanners) .pageContent {
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .vdShell.vdHome .workspace:has(.workspacePwaBanners) .pageContent {
+    margin-top: 8px;
+    padding-top: 56px;
+  }
+}
+
+@media (max-width: 767px) {
+  .vdHome .workspace:has(.workspacePwaBanners) .mobileZenithHero {
+    margin-top: -12px;
+    padding-top: 24px;
+    min-height: 210px;
+  }
+
+  .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaSurface {
+    background: var(--v8-glass-floating-fill);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
+    border-bottom-color: var(--color-border-subtle);
+  }
+
+  .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaAppBrand {
+    color: var(--vd-ink, #111111);
+  }
+
+  .vdHome .workspace:has(.workspacePwaBanners) .mtaBrandMarkLight {
+    opacity: 0;
+  }
+
+  .vdHome .workspace:has(.workspacePwaBanners) .mtaBrandMarkInk {
+    opacity: 1;
+  }
+
+  .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaActionBtn.is-glass {
+    background: var(--vd-subtle, #f5f5f7);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent;
+    color: var(--vd-ink, #111111);
+    box-shadow: none;
   }
 }

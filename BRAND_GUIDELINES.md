@@ -25,8 +25,8 @@ Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan 
 
 ## 3. Logo, Wordmark, App Icon & Splash
 
-- **Logo aktif**: simbol H dari aset Halmit. Wordmark **HalmitPOS** memakai Geist 600. Di sidebar, simbol H putih berada di lingkaran hitam 32 px pada tema Terang dan Gelap. Saat sidebar diciutkan, nama aplikasi disembunyikan dan simbol tetap terlihat.
-- **Splash**: simbol H putih pada squircle gelap, wordmark HalmitPOS, dan bilah sinyal lime. Web menampilkan garis tipis saat refresh. Android memakai splash native saat WebView dimuat.
+- **Logo aktif**: logo bulat dari folder `logo/`, dengan pelat hitam untuk Terang dan pelat putih untuk Gelap. Wordmark UI **HalmitPOS** memakai Geist 600. Saat sidebar diciutkan, logo tetap terlihat.
+- **Splash**: logo bulat sesuai tema, wordmark HalmitPOS, dan bilah sinyal lime. Web menampilkan garis tipis saat refresh. Splash native Android menggunakan varian berpelat putih saat WebView dimuat.
 - **Logo outlet**: gambar di pemilih outlet dan menu Lainnya dibingkai bulat. Logo yang diunggah melalui Pengaturan tetap digunakan melalui `BrandLogo`, dengan inisial sebagai fallback.
 - Inventaris file lengkap web & Android: [design-system/ASSETS.md](design-system/ASSETS.md).
 

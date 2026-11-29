@@ -36,4 +36,16 @@ describe('application shell performance', () => {
       expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe(sizes);
     }
   });
+
+  // Zod (~90 KB gzip incl. locales) reached every client route through the contracts barrel.
+  // Schemas now live in contracts/src/schemas.ts; the barrel's other modules must stay zod-free.
+  it('keeps zod out of the contracts modules the web client imports', () => {
+    for (const file of ['index', 'order-channels', 'printing', 'brand', 'order-workflow']) {
+      const source = readFileSync(
+        new URL(`../../../packages/contracts/src/${file}.ts`, import.meta.url),
+        'utf8',
+      );
+      expect(source, file).not.toMatch(/from 'zod'/);
+    }
+  });
 });

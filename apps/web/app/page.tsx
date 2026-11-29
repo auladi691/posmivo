@@ -7,7 +7,24 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
+import {
+  Banner,
+  OfflineBanner,
+} from '../components/design-system/states-feedback';
+import {
+  applyPwaUpdate,
+  clearServiceWorkerRuntimeCaches,
+  probeServerHealth,
+  usePwaState,
+  usePwaUpdateDeferReason,
+} from './pwa-lifecycle';
+import {
+  initialServerSnapshot,
+  serverSnapshot,
+  subscribeServer,
+} from './server-connection';
 import type { FormEvent, ReactNode } from 'react';
 import { posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
@@ -1187,7 +1204,15 @@ export default function Home() {
     [sidebarCollapsed, setSidebarCollapsed] = useState(false),
     [isDesktopWide, setIsDesktopWide] = useState(true),
     [isPhoneViewport, setIsPhoneViewport] = useState(false),
-    [visitedCashier, setVisitedCashier] = useState(false);
+    [visitedCashier, setVisitedCashier] = useState(false),
+    [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const pwaState = usePwaState();
+  const updateDeferReason = usePwaUpdateDeferReason();
+  const serverConnection = useSyncExternalStore(
+    subscribeServer,
+    serverSnapshot,
+    initialServerSnapshot,
+  );
   const theme = useOptionalTheme();
   useEffect(() => {
     try {
@@ -1366,7 +1391,9 @@ export default function Home() {
     );
   }, [me]);
   const syncOfflineQueue = useCallback(async () => {
-    if (!me || !navigator.onLine) return;
+    if (!me || !navigator.onLine || serverSnapshot().state === 'unavailable') {
+      return;
+    }
     const key = offlineQueueKey(me.user.sub, me.user.outletId);
     const queued = readOfflineOrders(key);
     if (!queued.some((item) => item.syncStatus === 'pending')) {
@@ -1387,7 +1414,7 @@ export default function Home() {
       clearDataCache();
       setVersion((value) => value + 1);
       notify(
-        `${result.synced} pesanan yang tersimpan di tablet telah dikirim.`,
+        `${result.synced} pesanan yang tersimpan di perangkat telah dikirim.`,
       );
     }
   }, [me, notify, refreshOfflineQueue]);
@@ -1395,9 +1422,45 @@ export default function Home() {
     refreshOfflineQueue();
   }, [refreshOfflineQueue]);
   useEffect(() => {
-    if (online && offlineQueue.pending && !window.__posmivoNative?.offline)
+    if (
+      online &&
+      serverConnection.state !== 'unavailable' &&
+      offlineQueue.pending &&
+      !window.__posmivoNative?.offline
+    )
       void syncOfflineQueue();
-  }, [online, offlineQueue.pending, syncOfflineQueue]);
+  }, [
+    online,
+    serverConnection.state,
+    offlineQueue.pending,
+    syncOfflineQueue,
+  ]);
+  useEffect(() => {
+    if (!me || window.__posmivoNative?.offline) return;
+    const triggerProbe = (force = false) => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      const snap = serverSnapshot();
+      const age =
+        Date.now() -
+        (snap.state === 'connected' ? snap.lastSuccess : snap.lastAttempt);
+      if (
+        !force &&
+        age < (snap.state === 'connected' ? 45_000 : 15_000)
+      )
+        return;
+      void probeServerHealth(force);
+    };
+    const onOnline = () => triggerProbe(true);
+    const onResume = () => triggerProbe(false);
+    const timer = window.setInterval(onResume, 20_000);
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, [me]);
   const signOut = useCallback(async () => {
     if (lockSending.current) return;
     lockSending.current = true;
@@ -1419,6 +1482,7 @@ export default function Home() {
       } catch {}
       setMe(null);
       clearDataCache();
+      clearServiceWorkerRuntimeCaches();
       setError('');
       announceAuthChange();
     } catch (cause) {
@@ -1439,14 +1503,34 @@ export default function Home() {
         localStorage,
         cashierDraftKey(me.user.sub, me.user.outletId),
       );
-    if (!draft) {
+    let hasPendingVerification = false;
+    try {
+      hasPendingVerification = Boolean(
+        me && localStorage.getItem(`pos-pending-${me.user.sub}-${me.user.outletId}`),
+      );
+    } catch {}
+    const queuedCount = offlineQueue.total;
+    if (!draft && !queuedCount && !hasPendingVerification) {
       void signOut();
       return;
     }
+    const notes: string[] = [];
+    if (draft) {
+      notes.push('Draft pesanan di keranjang aktif akan dihapus saat keluar.');
+    }
+    if (queuedCount > 0) {
+      notes.push(
+        `${queuedCount} pesanan offline di perangkat tetap disimpan terpisah untuk akun dan outlet ini sampai dikirim.`,
+      );
+    }
+    if (hasPendingVerification) {
+      notes.push(
+        'Ada transaksi yang statusnya belum terkonfirmasi di perangkat dan tetap tersimpan per akun sampai diperiksa.',
+      );
+    }
     confirm({
-      title: 'Keluar dan hapus draft?',
-      description:
-        'Pesanan yang belum dikirim bakal dihapus, ya. Pembayaran yang belum dikonfirmasi tetap aman tersimpan.',
+      title: draft ? 'Keluar dan hapus draft?' : 'Keluar saat ada data lokal?',
+      description: notes.join(' '),
       actionLabel: 'Keluar',
       successMessage: 'Kamu sudah keluar.',
       action: signOut,
@@ -1956,7 +2040,11 @@ export default function Home() {
           >
             <div className="vdSidebarBrand">
               <img
-                src="/images/brand/posmivo-symbol-inverse.svg?v=h1"
+                src={
+                  resolvedTheme === 'dark'
+                    ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
+                    : '/images/brand/posmivo-symbol.svg?v=h2'
+                }
                 alt=""
                 width={32}
                 height={32}
@@ -2195,6 +2283,88 @@ export default function Home() {
             </div>
           </div>
           <ErrorLine error={error} />
+          {(() => {
+            const showConnectionBanner =
+              !nativeOffline.ready &&
+              (!online || serverConnection.state === 'unavailable');
+            const showPendingSyncBanner =
+              online &&
+              serverConnection.state === 'connected' &&
+              offlineQueue.conflict + offlineQueue.failed > 0 &&
+              active?.[0] !== 'cashier';
+            const showUpdateBanner =
+              pwaState.updateAvailable && !updateBannerDismissed;
+            if (
+              !showConnectionBanner &&
+              !showPendingSyncBanner &&
+              !showUpdateBanner
+            ) {
+              return null;
+            }
+            return (
+              <div className="workspacePwaBanners relative z-10 flex flex-col gap-2 px-4 pt-2 pb-1 md:px-6">
+                {showConnectionBanner && (
+                  <OfflineBanner
+                    title={
+                      !online
+                        ? 'Perangkat sedang offline'
+                        : 'Server belum dapat dihubungi'
+                    }
+                    message={
+                      !online
+                        ? 'Kamu tetap bisa melihat menu yang termuat dan menyimpan tagihan meja ke perangkat. Pembayaran dan sinkronisasi menunggu koneksi kembali.'
+                        : 'Jaringan tersedia, tetapi server HalmitPOS belum menjawab. Draf pesanan tetap aman di perangkat.'
+                    }
+                    pendingCount={offlineQueue.pending}
+                  />
+                )}
+                {showPendingSyncBanner && (
+                  <Banner
+                    tone="warning"
+                    title="Ada pesanan offline yang perlu ditinjau"
+                    message={`${offlineQueue.conflict + offlineQueue.failed} pesanan tertahan saat sinkronisasi. Buka Kasir untuk memeriksa dan mengirim ulang.`}
+                    action={
+                      canAccessCashier ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => navigateTo('cashier')}
+                        >
+                          Buka Kasir
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                )}
+                {showUpdateBanner && (
+                  <Banner
+                    tone="info"
+                    title="Pembaruan HalmitPOS siap dipasang"
+                    message={
+                      updateDeferReason
+                        ? `Versi baru sudah siap. ${updateDeferReason}`
+                        : 'Versi terbaru HalmitPOS sudah diunduh di perangkat ini. Muat ulang sekarang saat tidak ada transaksi aktif.'
+                    }
+                    action={
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={Boolean(updateDeferReason)}
+                          onClick={() => {
+                            applyPwaUpdate(updateDeferReason);
+                          }}
+                        >
+                          Muat ulang sekarang
+                        </Button>
+                      </div>
+                    }
+                    onDismiss={() => setUpdateBannerDismissed(true)}
+                  />
+                )}
+              </div>
+            );
+          })()}
           {keepCashierMounted && (
             <div
               className="pageContent cashierContent"

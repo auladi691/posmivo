@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { orderTypeSchema, isDeliveryOrder } from './order-channels.js';
+import { isDeliveryOrder } from './order-channels.js';
+import { orderTypeSchema } from './schemas.js';
 import {
   canAdvanceFulfillment,
   nextFulfillmentStatus,

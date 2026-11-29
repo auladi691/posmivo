@@ -3,7 +3,7 @@ import {
   orderTypeLabel,
   orderTypeSchema,
   isDeliveryOrder,
-} from './order-channels.js';
+} from './index.js';
 describe('manual delivery order markers', () => {
   it('accepts only the two agreed platforms alongside existing service types', () => {
     expect(orderTypeSchema.options).toEqual([

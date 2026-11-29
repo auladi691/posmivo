@@ -66,13 +66,14 @@ export function offlineQueueSummary(
 export function queueOpenOrder(
   key: string,
   body: Record<string, unknown>,
+  idempotencyKey?: string,
 ): OfflineQueueSummary {
   const items = readOfflineOrders(key);
   items.push({
     id: crypto.randomUUID(),
     kind: 'open_order',
     createdAt: new Date().toISOString(),
-    idempotencyKey: crypto.randomUUID(),
+    idempotencyKey: idempotencyKey ?? crypto.randomUUID(),
     body,
     syncStatus: 'pending',
     lastError: '',
@@ -118,38 +119,57 @@ type SyncResult = {
   synced: number;
 };
 
+const activeQueueSyncs = new Map<string, Promise<SyncResult>>();
+
 export async function syncOfflineOrders(
   key: string,
   send: (item: QueuedOpenOrder) => Promise<void>,
 ): Promise<SyncResult> {
-  const items = readOfflineOrders(key);
-  const remaining: QueuedOpenOrder[] = [];
-  let synced = 0;
-  for (const [index, item] of items.entries()) {
-    if (item.syncStatus !== 'pending') {
-      remaining.push(item);
-      continue;
-    }
-    try {
-      await send(item);
-      synced += 1;
-    } catch (error) {
-      const status = Number((error as { status?: number }).status);
-      const message =
-        error instanceof Error ? error.message : 'Sinkronisasi belum berhasil.';
-      const syncStatus: QueuedOpenOrder['syncStatus'] =
-        status === 409
-          ? 'conflict'
-          : [400, 403, 404, 422].includes(status)
-            ? 'failed'
-            : 'pending';
-      remaining.push({ ...item, syncStatus, lastError: message });
-      if (syncStatus === 'pending') {
-        remaining.push(...items.slice(index + 1));
-        break;
+  const inflight = activeQueueSyncs.get(key);
+  if (inflight) return inflight;
+
+  const run = (async (): Promise<SyncResult> => {
+    const items = readOfflineOrders(key);
+    const initialIds = new Set(items.map((entry) => entry.id));
+    const remaining: QueuedOpenOrder[] = [];
+    let synced = 0;
+    for (const [index, item] of items.entries()) {
+      if (item.syncStatus !== 'pending') {
+        remaining.push(item);
+        continue;
+      }
+      try {
+        await send(item);
+        synced += 1;
+      } catch (error) {
+        const status = Number((error as { status?: number }).status);
+        const message =
+          error instanceof Error ? error.message : 'Sinkronisasi belum berhasil.';
+        const syncStatus: QueuedOpenOrder['syncStatus'] =
+          status === 409
+            ? 'conflict'
+            : [400, 403, 404, 422].includes(status)
+              ? 'failed'
+              : 'pending';
+        remaining.push({ ...item, syncStatus, lastError: message });
+        if (syncStatus === 'pending') {
+          remaining.push(...items.slice(index + 1));
+          break;
+        }
       }
     }
+    const appendedDuringSync = readOfflineOrders(key).filter(
+      (entry) => !initialIds.has(entry.id),
+    );
+    const merged = [...remaining, ...appendedDuringSync];
+    writeOfflineOrders(key, merged);
+    return { summary: offlineQueueSummary(merged), synced };
+  })();
+
+  activeQueueSyncs.set(key, run);
+  try {
+    return await run;
+  } finally {
+    if (activeQueueSyncs.get(key) === run) activeQueueSyncs.delete(key);
   }
-  writeOfflineOrders(key, remaining);
-  return { summary: offlineQueueSummary(remaining), synced };
 }

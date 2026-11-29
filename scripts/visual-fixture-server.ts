@@ -211,12 +211,14 @@ try {
     lines.map(([n, quantity]) => ({ productId: products[n]!.id, quantity }));
   const total = (lines: Line[]) =>
     lines.reduce((s, [n, q]) => s + products[n]!.price * q, 0);
+  const orderLines = new Map<string, Line[]>();
   async function sale(at: string, lines: Line[], method: 'cash' | 'edc', orderType = 'takeaway', extra = {}) {
     await setClock(at);
     const t = total(lines);
+    const transactionId = uuid();
     await call(cashier, 'POST', '/sales', {
       items: cart(lines),
-      transactionId: uuid(),
+      transactionId,
       deviceId,
       createdAt: new Date(at).toISOString(),
       expectedTotal: t,
@@ -227,6 +229,7 @@ try {
       ...(orderType === 'dine_in' ? { tableNumber: '3' } : {}),
       ...extra,
     });
+    orderLines.set(transactionId, lines);
   }
 
   // Seven days of history, one closed shift per past day, a varied but fixed basket mix.
@@ -261,13 +264,14 @@ try {
   await sale('2026-11-28T09:05:00+07:00', [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
   await sale('2026-11-28T09:50:00+07:00', [['Matcha latte', 1], ['French fries', 1]], 'cash');
   const openBills: [string, Line[], Record<string, unknown>][] = [
-    ['2026-11-28T09:58:00+07:00', [['Nasi ayam teriyaki', 2], ['Taro milk', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
+    ['2026-11-28T09:58:00+07:00', [['Taro milk', 2], ['Nasi ayam teriyaki', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
     ['2026-11-28T10:10:00+07:00', [['Caramel macchiato', 1], ['Pisang bakar keju', 1]], { orderType: 'dine_in', tableNumber: '8', guestCount: 1 }],
     ['2026-11-28T10:22:00+07:00', [['Nasi goreng spesial', 1], ['Americano', 1]], { orderType: 'takeaway', customerName: 'Budi' }],
   ];
   for (const [at, lines, extra] of openBills) {
     await setClock(at);
-    await call(cashier, 'POST', '/table-orders', { items: cart(lines), deviceId, ...extra });
+    const order = await call(cashier, 'POST', '/table-orders', { items: cart(lines), deviceId, ...extra });
+    orderLines.set(order.id, lines);
   }
   // Table-order ids/numbers and item ids come from randomUUID() in the API; pin them (and every
   // reference, e.g. the audit log's "#xxxxxxxx") for stable pixels. FK checks are off only inside
@@ -282,6 +286,19 @@ try {
         await tx.unsafe(`update ${t} set order_id=$1 where order_id=$2`, [pinned, o.id]);
       await tx`update audit_logs set entity_id=${pinned} where entity_id=${o.id}`;
       await tx`update inventory_movements set reference_id=${pinned} where reference_id=${o.id}`;
+      const lines = orderLines.get(o.id);
+      if (!lines) throw Error('Seeded open order has no line sequence');
+      orderLines.delete(o.id);
+      orderLines.set(pinned, lines);
+    }
+    // Both the order preview and detail sort by item ID.
+    for (const [orderId, lines] of orderLines) {
+      for (const [product] of lines) {
+        const items = await tx`update order_items set id=${uuid()}
+          where order_id=${orderId} and product_id=${products[product]!.id}
+          returning id`;
+        if (items.length !== 1) throw Error(`Expected one seeded line for ${product}`);
+      }
     }
   });
 
