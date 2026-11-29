@@ -92,6 +92,9 @@ export function PinLogin({
   const authAccent = resolveShellBrandAccent(brand?.accentColor);
   const hasCustomLogo =
     Boolean(brand?.logoUrl) && brand?.logoUrl !== posmivoBrand.logoUrl;
+  const outletDisplayName =
+    terminal?.outlet_name ||
+    (brand?.name && brand.name !== posmivoBrand.name ? brand.name : '');
 
   return (
     <main
@@ -114,24 +117,48 @@ export function PinLogin({
           decoding="async"
         />
         <div className={styles.backdropScrim} />
+        <span className={styles.backdropOrbLime} />
+        <span className={styles.backdropOrbViolet} />
       </div>
 
       <div className={styles.body}>
-        <div className={styles.brandStage}>
-          {hasCustomLogo ? (
-            <BrandLogo src={brand?.logoUrl} name={posmivoBrand.name} color={authAccent} />
-          ) : (
-            <img
-              src={
-                resolvedTheme === 'dark'
-                  ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
-                  : '/images/brand/posmivo-symbol.svg?v=h2'
-              }
-              alt={posmivoBrand.name}
-              width={120}
-              height={120}
-            />
-          )}
+        <div className={styles.caption}>
+          <div className={styles.heroChrome}>
+            <div className={styles.heroTopRow}>
+              <div className={styles.heroBrandPill}>
+                <img
+                  src={
+                    resolvedTheme === 'dark'
+                      ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
+                      : '/images/brand/posmivo-symbol.svg?v=h2'
+                  }
+                  alt=""
+                  width={22}
+                  height={22}
+                />
+                <span>{posmivoBrand.name}</span>
+              </div>
+            </div>
+
+            <div className={styles.heroCopy}>
+              <p className={styles.photoTitle}>
+                <span className={styles.photoTitleLight}>Kasir cerdas,</span>
+                <span className={styles.photoTitleItalic}>
+                  untuk setiap bisnis.
+                </span>
+              </p>
+              <span className={styles.heroAccentLine} aria-hidden="true" />
+              <p className={styles.photoSub}>
+                Kelola transaksi, antrean meja, shift kas, dan stok kedai dalam
+                satu ruang kerja yang cepat.
+              </p>
+              <ul className={styles.heroHighlights} aria-hidden="true">
+                <li>Kasir instan</li>
+                <li>Sinkron otomatis</li>
+                <li>Kontrol stok</li>
+              </ul>
+            </div>
+          </div>
         </div>
 
         <div
@@ -181,6 +208,18 @@ export function PinLogin({
             )}
 
             <header className={styles.cardHeader}>
+              {hasCustomLogo && (
+                <div className={styles.customBrandRow}>
+                  <BrandLogo
+                    src={brand?.logoUrl}
+                    name={brand?.name ?? posmivoBrand.name}
+                    color={authAccent}
+                  />
+                  {outletDisplayName && (
+                    <span className={styles.outlet}>{outletDisplayName}</span>
+                  )}
+                </div>
+              )}
               <h1>
                 {initialized === false
                   ? 'Siapkan kedai'
