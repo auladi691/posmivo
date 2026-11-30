@@ -1,6 +1,6 @@
-# Foundations — Sistem Desain Velodrome Posmivo
+# Foundations — Sistem Desain Velodrome HalmitPOS
 
-Fondasi ini mendefinisikan skala visual resmi Posmivo. Seluruh nilai executable berada di [apps/web/app/tokens.css](../apps/web/app/tokens.css) dan tidak boleh ditimpa dengan angka arbitrer di halaman.
+Fondasi ini mendefinisikan skala visual resmi HalmitPOS. Seluruh nilai executable berada di [apps/web/app/tokens.css](../apps/web/app/tokens.css) dan tidak boleh ditimpa dengan angka arbitrer di halaman.
 
 ## 1. Warna & Peran Semantik
 

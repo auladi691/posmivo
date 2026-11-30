@@ -1,6 +1,6 @@
-# Inventaris Aset — Posmivo (Velodrome)
+# Inventaris Aset — HalmitPOS (Velodrome)
 
-Dokumen ini mencatat seluruh aset brand, hero, ikon, ilustrasi, dan aset produk yang dilindungi pada Posmivo. Semua berkas di `apps/web/public/` disajikan dari root URL.
+Dokumen ini mencatat seluruh aset brand, hero, ikon, ilustrasi, dan aset produk yang dilindungi pada HalmitPOS. Semua berkas di `apps/web/public/` disajikan dari root URL.
 
 ## 1. Identitas Brand & Logo HalmitPOS
 

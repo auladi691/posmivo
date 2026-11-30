@@ -1,6 +1,6 @@
-# Arsitektur Desain Responsif — Posmivo
+# Arsitektur Desain Responsif — HalmitPOS
 
-Posmivo dirancang untuk bekerja secara kontinu dari ponsel sempit `320px` hingga monitor desktop `2560px`, pada orientasi portrait maupun landscape, tanpa menyusutkan tata letak desktop ke layar ponsel.
+HalmitPOS dirancang untuk bekerja secara kontinu dari ponsel sempit `320px` hingga monitor desktop `2560px`, pada orientasi portrait maupun landscape, tanpa menyusutkan tata letak desktop ke layar ponsel.
 
 ## 1. Breakpoint Resmi Proyek
 

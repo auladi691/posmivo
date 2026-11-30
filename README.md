@@ -1,6 +1,6 @@
-# Posmivo — Smart POS for Every Business
+# HalmitPOS — Smart POS for Every Business
 
-**Posmivo** (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
+**HalmitPOS** adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
 
 ## Ringkasan Platform
 
@@ -12,7 +12,7 @@
 | Kontrak Bersama (`packages/contracts`) | TypeScript, Zod | Skema validasi, izin peran, saluran pesanan, rute cetak tiga tujuan |
 | Android APK Shell (`apps/pos`) | Expo, React Native WebView, Native Kotlin | Shell tablet kasir (`com.posmivo.pos`), agen cetak thermal ESC/POS Bluetooth & LAN |
 | Design System | **Velodrome** ([DESIGN.md](DESIGN.md)) | Soft-minimal SaaS, font **Geist**, dukungan penuh **Terang, Gelap, dan Sistem** |
-| Aset & Brand | **Titik Transaksi** ([BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
+| Aset & Brand | **Logo bulat Halmit** ([BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
 
 ## Mulai Cepat Lokal
 

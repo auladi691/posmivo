@@ -1,4 +1,4 @@
-# Aturan Bisnis Terproteksi — Posmivo
+# Aturan Bisnis Terproteksi — HalmitPOS
 
 Dokumen ini mendefinisikan aturan bisnis dan fungsi inti yang **dilindungi** selama perubahan UI, refactor komponen, atau pembaruan sistem desain. Mengubah perilaku berikut memerlukan persetujuan eksplisit terlebih dahulu.
 
@@ -32,7 +32,7 @@ Dokumen ini mendefinisikan aturan bisnis dan fungsi inti yang **dilindungi** sel
 
 - Saldo persediaan diturunkan dari `inventoryMovements` yang immutable; penjualan memotong bahan berdasarkan versi resep pada saat transaksi.
 - Pemetaan area bahan hanya **Bar** dan **Dapur** (serta status `Belum diatur` untuk data lama yang belum diklasifikasi).
-- Foto produk kasir di `apps/web/public/images/products/` dan `apps/web/public/images/menu-book/` beserta `ProductImage` (berkas, URL, fallback logo Posmivo) **dibekukan**. Kartu menu Kasir menampilkan foto penuh (`cover`) sesuai keputusan pemilik 30 Nov 2026.
+- Foto produk kasir di `apps/web/public/images/products/` dan `apps/web/public/images/menu-book/` beserta `ProductImage` (berkas, URL, fallback logo HalmitPOS) **dibekukan**. Kartu menu Kasir menampilkan foto penuh (`cover`) sesuai keputusan pemilik 30 Nov 2026.
 
 ## 6. Cetak Tiga Tujuan & Struk
 

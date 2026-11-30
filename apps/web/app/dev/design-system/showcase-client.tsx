@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { posmivoBrand } from '@pos/contracts';
 import {
   ArrowRight,
   Bell,
@@ -189,7 +190,7 @@ export function ShowcaseClient() {
   const [noteText, setNoteText] = useState('Tanpa es tambahan');
   const [priceValue, setPriceValue] = useState(28000);
   const [stockNumber, setStockNumber] = useState<number | ''>(24);
-  const [passwordValue, setPasswordValue] = useState('posmivo123');
+  const [passwordValue, setPasswordValue] = useState('contoh1234');
   const [pinValue, setPinValue] = useState('1234');
   const [timeValue, setTimeValue] = useState('08:30');
   const [uploadedName, setUploadedName] = useState<string | null>('logo-kedai.png');
@@ -268,7 +269,7 @@ export function ShowcaseClient() {
       <div className="min-h-dvh bg-[var(--color-background-page)] pb-16 text-[var(--color-text-primary)]">
         <Container className="flex flex-col gap-6 py-6">
           <PageHeader
-            title="Posmivo Design System: Velodrome"
+            title={`${posmivoBrand.name} Design System: Velodrome`}
             subtitle="Foundations, 8 kategori komponen, 12 state, dan perilaku responsif berbasis sistem desain Velodrome."
             breadcrumb={
               <Breadcrumb

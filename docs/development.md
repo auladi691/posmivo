@@ -1,6 +1,6 @@
-# Panduan Pengembangan Lokal — Posmivo
+# Panduan Pengembangan Lokal — HalmitPOS
 
-Dokumen ini merangkum cara menjalankan, menguji, dan memverifikasi Posmivo di lingkungan pengembangan lokal.
+Dokumen ini merangkum cara menjalankan, menguji, dan memverifikasi HalmitPOS di lingkungan pengembangan lokal.
 
 ## 1. Prasyarat & Menjalankan Server Lokal
 

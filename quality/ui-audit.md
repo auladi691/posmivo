@@ -1,4 +1,4 @@
-# Prosedur Audit UI & Filter Kualitas — Posmivo
+# Prosedur Audit UI & Filter Kualitas — HalmitPOS
 
 Dokumen ini menetapkan prosedur audit antarmuka rutin agar drift sistem desain, inkonsistensi komponen, dan pola visual generik tidak kembali muncul.
 

@@ -1,4 +1,4 @@
-# Sistem Interaksi & Motion — Posmivo
+# Sistem Interaksi & Motion — HalmitPOS
 
 Token durasi dan kurva gerak dikelola terpusat di [apps/web/lib/design-system/motion.ts](../apps/web/lib/design-system/motion.ts) dan [apps/web/app/tokens.css](../apps/web/app/tokens.css), dibungkus oleh `<MotionConfig reducedMotion="user">` di [apps/web/components/design-system/providers.tsx](../apps/web/components/design-system/providers.tsx).
 

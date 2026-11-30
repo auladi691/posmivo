@@ -1,6 +1,6 @@
-# Arsitektur Tema (Light, Dark, dan System) — Posmivo
+# Arsitektur Tema (Light, Dark, dan System) — HalmitPOS
 
-Posmivo mendukung tiga mode tampilan resmi: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`)**, dengan **Terang (`light`)** sebagai default bagi pengguna tanpa preferensi tersimpan.
+HalmitPOS mendukung tiga mode tampilan resmi: **Terang (`light`)**, **Gelap (`dark`)**, dan **Sistem (`system`)**, dengan **Terang (`light`)** sebagai default bagi pengguna tanpa preferensi tersimpan.
 
 ## 1. Perilaku & Persistensi
 

@@ -1,6 +1,6 @@
-# SESSION — catatan pekerjaan Posmivo
+# SESSION — catatan pekerjaan HalmitPOS
 
-Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Remote: GitHub `auladi691/posmivo`, cabang rilis web `codex/posmivo-web-redesign`. Bagian bertanggal di file ini adalah riwayat sesi, terbaru di atas; ikuti catatan paling baru, dan abaikan istilah lama "Posmivo" pada bagian lama sebagai nama sebelumnya dari produk Posmivo.
+Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Repositori GitHub: [auladi691/halmitpos](https://github.com/auladi691/halmitpos). Cabang utama: `main`. Bagian bertanggal di file ini merekam riwayat sesi.
 
 ## Sesi terbaru: 27 November 2026
 

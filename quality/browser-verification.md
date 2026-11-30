@@ -1,6 +1,6 @@
-# Prosedur Verifikasi Wajib BrowserOS Neo — Posmivo
+# Prosedur Verifikasi Wajib BrowserOS Neo — HalmitPOS
 
-**BrowserOS Neo** (`browseros-neo`) adalah lingkungan utama wajib untuk verifikasi visual dan interaksi nyata Posmivo. Kompilasi sukses, typecheck lulus, atau pembacaan source code tidak pernah menggantikan inspeksi hasil render langsung.
+**BrowserOS Neo** (`browseros-neo`) adalah lingkungan utama wajib untuk verifikasi visual dan interaksi nyata HalmitPOS. Kompilasi sukses, typecheck lulus, atau pembacaan source code tidak pernah menggantikan inspeksi hasil render langsung.
 
 ## 1. Aturan Keamanan Sesi Browser
 

@@ -1,6 +1,6 @@
-# Aksesibilitas (WCAG 2.2 AA) — Posmivo
+# Aksesibilitas (WCAG 2.2 AA) — HalmitPOS
 
-Seluruh antarmuka Posmivo wajib memenuhi kriteria **WCAG 2.2 Level AA** yang relevan di mode **Terang**, **Gelap**, dan **Sistem**.
+Seluruh antarmuka HalmitPOS wajib memenuhi kriteria **WCAG 2.2 Level AA** yang relevan di mode **Terang**, **Gelap**, dan **Sistem**.
 
 ## 1. Kontras Warna Terukur
 

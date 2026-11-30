@@ -1,4 +1,4 @@
-# Navigasi & Application Shell — Posmivo
+# Navigasi & Application Shell — HalmitPOS
 
 Seluruh navigasi aplikasi dikelola terpusat oleh shell di [apps/web/app/page.tsx](../apps/web/app/page.tsx), [apps/web/components/design-system/floating-dock.tsx](../apps/web/components/design-system/floating-dock.tsx), [apps/web/components/design-system/app-menus.tsx](../apps/web/components/design-system/app-menus.tsx), dan [apps/web/app/velodrome.css](../apps/web/app/velodrome.css). Halaman individual tidak membuat navigasi terpisah.
 

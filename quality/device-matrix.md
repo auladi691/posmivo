@@ -1,4 +1,4 @@
-# Matriks Verifikasi Perangkat & Breakpoint — Posmivo
+# Matriks Verifikasi Perangkat & Breakpoint — HalmitPOS
 
 Seluruh ukuran di bawah dinyatakan dalam **CSS viewport pixels**. Emulasi viewport di BrowserOS Neo dicatat sebagai verifikasi browser ter-emulasi, bukan pengujian perangkat fisik.
 
@@ -15,7 +15,7 @@ Seluruh ukuran di bawah dinyatakan dalam **CSS viewport pixels**. Emulasi viewpo
 
 ## 2. Pemeriksaan Batas Breakpoint (`±1px`)
 
-Uji langsung batas transisi layout Posmivo:
+Uji langsung batas transisi layout HalmitPOS:
 
 - **Mobile ke Tablet**: `767px`, `768px`, `769px`
 - **Tabel ke Kartu**: `899px`, `900px`, `901px`

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { posmivoBrand } from '@pos/contracts';
 import { ShowcaseClient } from './showcase-client';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Posmivo Design System Showcase',
+  title: `${posmivoBrand.name} Design System Showcase`,
   robots: { index: false, follow: false },
 };
 

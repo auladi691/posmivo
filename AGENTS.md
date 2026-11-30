@@ -1,6 +1,6 @@
-# Posmivo: Aturan Pengerjaan dan Gerbang Kualitas
+# HalmitPOS: Aturan Pengerjaan dan Gerbang Kualitas
 
-Posmivo (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale (POS) untuk bisnis F&B, kafe, restoran, dan ritel di atas monorepo Web (`apps/web`, Next.js), API (`apps/api`, Fastify), PostgreSQL (`packages/database`, Drizzle), kontrak bersama (`packages/contracts`), dan Android APK Shell (`apps/pos`, `com.posmivo.pos`).
+HalmitPOS adalah platform Point of Sale (POS) untuk bisnis F&B, kafe, restoran, dan ritel di atas monorepo Web (`apps/web`, Next.js), API (`apps/api`, Fastify), PostgreSQL (`packages/database`, Drizzle), kontrak bersama (`packages/contracts`), dan Android APK Shell (`apps/pos`, `com.posmivo.pos`).
 
 Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini dan aktifkan skill [design-system-guardian](.agents/skills/design-system-guardian/SKILL.md) sebelum mengubah UI.
 
@@ -9,7 +9,7 @@ Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini
 | Otoritas | Lokasi | Peran |
 | :--- | :--- | :--- |
 | Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Light, Dark, System), tipografi, warna, anti-pattern |
-| Identitas brand & logo | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) | Logo Titik Transaksi, wordmark, splash, batas penamaan brand |
+| Identitas brand & logo | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) | Logo bulat Halmit, wordmark, splash, batas penamaan brand |
 | Fondasi & token executable | [apps/web/app/tokens.css](apps/web/app/tokens.css) | Nilai token primer, semantik Light/Dark, radius, spacing, elevasi, motion, chart |
 | Skin & layout global | [apps/web/app/velodrome.css](apps/web/app/velodrome.css), [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css) | Shell responsif, sidebar, floating liquid glass dock, kontrol global |
 | Komponen UI kanonik | [apps/web/components/design-system/index.ts](apps/web/components/design-system/index.ts) | Implementasi komponen bersama (pratinjau interaktif di `/dev/design-system`) |
@@ -56,7 +56,7 @@ Kompilasi atau build sukses bukan bukti kesiapan UI. Setiap perubahan UI wajib d
 
 - Perubahan bersifat lokal terlebih dahulu. Tanpa izin eksplisit pengguna, jangan menjalankan `git add`, `git commit`, `git push`, membuat PR, merge, deploy, atau mengubah remote.
 - Setelah perubahan kode: jalankan `typecheck`, `lint`, `test`, validasi design system, dan `build` (gunakan `NEXT_DIST_DIR=.next-verify-build` bila `.next` terkunci izin lokal, lalu bersihkan artefak sementara). Laporkan hasil secara jujur memakai status resmi (`PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`, `NOT APPLICABLE`).
-- Skill global `myim3-figma-translate` dinonaktifkan di workspace ini; jangan memuat atau menjalankannya di Posmivo.
+- Skill global `myim3-figma-translate` dinonaktifkan di workspace ini; jangan memuat atau menjalankannya di HalmitPOS.
 - Prosedur lengkap gerbang kualitas A sampai H dan Definition of Done: [quality/acceptance-criteria.md](quality/acceptance-criteria.md).
 
 <!-- BEGIN:turborepo-agent-rules -->

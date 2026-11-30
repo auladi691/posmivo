@@ -1,6 +1,6 @@
-# @pos/mobile — Posmivo POS Android APK Shell
+# @pos/mobile — HalmitPOS Android APK Shell
 
-Aplikasi tablet kasir Android untuk Posmivo Coffee POS. Menggunakan arsitektur **Hybrid Native Shell** (React Native / Expo + WebView Container + Native Kotlin Driver) untuk memberikan tampilan 100% identik dengan web Next.js produksi serta kontrol perangkat keras printer thermal kasir (ESC/POS).
+Aplikasi tablet kasir Android untuk HalmitPOS. Menggunakan arsitektur **Hybrid Native Shell** (React Native / Expo + WebView Container + Native Kotlin Driver) untuk memberikan tampilan 100% identik dengan web Next.js produksi serta kontrol perangkat keras printer thermal kasir (ESC/POS).
 
 ---
 

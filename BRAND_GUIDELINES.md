@@ -1,6 +1,6 @@
-# BRAND_GUIDELINES.md — Identitas Brand Posmivo
+# BRAND_GUIDELINES.md — Identitas Brand HalmitPOS
 
-> **Status: Aktif.** HalmitPOS adalah nama tampilan aplikasi. Nama internal Posmivo, path aset, dan ID Android `com.coffeeshop.pos` tetap dipakai.
+> **Status: Aktif.** HalmitPOS adalah nama tampilan aplikasi. Namespace internal `posmivo`, path aset, dan ID Android `com.coffeeshop.pos` tetap dipakai.
 
 ---
 
@@ -14,7 +14,7 @@
 
 ## 2. Arsitektur Visual: Velodrome
 
-Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan dukungan penuh **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)**:
+Seluruh UI HalmitPOS memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan dukungan penuh **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)**:
 - **Light**: kanvas abu `#ECECEE`, kartu putih `#FFFFFF` radius `24px`, teks `#111111`, aksi primer `#111111` (teks putih).
 - **Dark**: kanvas arang netral `#111215`, kartu `#191B20` + hairline `#2D313B`, teks `#F3F4F6`, aksi primer `#F3F4F6` (teks `#111111`).
 - Hero foto **fluted glass hijau + objek 3D POS (terminal EDC, struk, kopi)** orisinal (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke kanvas Light maupun Dark.
@@ -45,4 +45,4 @@ Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan 
 - **Aksi & Tombol**: Kata kerja jelas dan ringkas (*Simpan*, *Bayar*, *Tutup shift*, *Cetak struk*, *Ekspor CSV*), hindari kalimat bertele-tele.
 - **State Kosong & Error**: Selalu jelaskan kondisi saat ini secara jujur + sediakan langkah pemulihan yang jelas, tanpa klaim atau metrik palsu.
 - **Batas penamaan**: gunakan **HalmitPOS** untuk nama aplikasi dan nama outlet yang sesuai untuk identitas kedai.
-- **Panduan lengkap**: [Tone of voice Posmivo](design-system/TONE_OF_VOICE.md), berdasarkan pola UI Gojek dengan bahasa baku-santai.
+- **Panduan lengkap**: [Tone of voice HalmitPOS](design-system/TONE_OF_VOICE.md), berdasarkan pola UI Gojek dengan bahasa baku-santai.

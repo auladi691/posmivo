@@ -1,4 +1,4 @@
-# Prosedur Visual Regression & Enforcement Otomatis — Posmivo
+# Prosedur Visual Regression & Enforcement Otomatis — HalmitPOS
 
 Dokumen ini mendefinisikan mekanisme deteksi regresi otomatis dan visual untuk mencegah kembalinya drift design system.
 

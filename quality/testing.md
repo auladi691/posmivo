@@ -1,4 +1,4 @@
-# Standar Pengujian Teknis — Posmivo
+# Standar Pengujian Teknis — HalmitPOS
 
 Setiap perubahan UI, token, tema, atau komponen bersama wajib melewati rangkaian pemeriksaan teknis berikut sebelum verifikasi visual dinyatakan final.
 

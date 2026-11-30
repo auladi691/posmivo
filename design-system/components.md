@@ -1,4 +1,4 @@
-# Sistem Komponen Kanonik — Posmivo
+# Sistem Komponen Kanonik — HalmitPOS
 
 Seluruh komponen antarmuka bersama diekspor terpusat dari [apps/web/components/design-system/index.ts](../apps/web/components/design-system/index.ts) (`@/components/design-system`) dan dapat ditinjau secara interaktif pada rute `/dev/design-system`.
 

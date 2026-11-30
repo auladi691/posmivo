@@ -1,6 +1,6 @@
-# Arsitektur Posmivo
+# Arsitektur HalmitPOS
 
-Dokumen ini merangkum arsitektur teknis monorepo Posmivo dan batas sistem yang wajib dipertahankan saat pengembangan UI maupun backend.
+Dokumen ini merangkum arsitektur teknis monorepo HalmitPOS dan batas sistem yang wajib dipertahankan saat pengembangan UI maupun backend.
 
 ## 1. Struktur Monorepo
 

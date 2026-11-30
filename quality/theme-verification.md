@@ -1,4 +1,4 @@
-# Matriks Verifikasi Tema (Light, Dark, System) — Posmivo
+# Matriks Verifikasi Tema (Light, Dark, System) — HalmitPOS
 
 Setiap rute dan komponen bersama wajib diuji secara eksplisit pada empat kondisi tema berikut di BrowserOS Neo, bukan hanya Light dan Dark terpisah.
 

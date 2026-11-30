@@ -1,6 +1,6 @@
-# Sistem Layout — Posmivo
+# Sistem Layout — HalmitPOS
 
-Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman Posmivo di seluruh rute.
+Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman HalmitPOS di seluruh rute.
 
 ## 1. Struktur Shell Utama
 

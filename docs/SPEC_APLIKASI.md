@@ -1,4 +1,4 @@
-# Spesifikasi Aplikasi Posmivo
+# Spesifikasi Aplikasi HalmitPOS
 
 > Status: acuan tunggal spesifikasi produk-teknis. Rincian desain visual ada di `DESIGN.md` + `design-system/`; rincian akses di `ROLE_ACCESS_AND_NOTIFICATIONS.md`; rincian cetak di `THREE_PRINTERS.md`.
 
@@ -6,7 +6,7 @@
 
 ## 1. Ringkasan produk
 
-**Posmivo** (*Modern, Innovative, Versatile, Optimized*) adalah platform Point of Sale untuk kedai/kuliner yang berjalan di tiga permukaan: **Web (Next.js)** sebagai aplikasi utama, **API (Fastify)** sebagai backend, dan **APK Android (`com.posmivo.pos`)** sebagai shell WebView + agen cetak. Dirancang multi-organisasi, multi-outlet, multi-peran, dan **tahan offline** — kasir tetap bisa mencatat transaksi saat internet putus dan menyinkronkan setelah pulih.
+**HalmitPOS** adalah platform Point of Sale untuk kedai/kuliner yang berjalan di tiga permukaan: **Web (Next.js)** sebagai aplikasi utama, **API (Fastify)** sebagai backend, dan **APK Android (`com.posmivo.pos`)** sebagai shell WebView + agen cetak. Dirancang multi-organisasi, multi-outlet, multi-peran, dan **tahan offline** — kasir tetap bisa mencatat transaksi saat internet putus dan menyinkronkan setelah pulih.
 
 Pengguna utama: Pemilik/Manajer (dashboard, laporan, pengaturan), Kasir (kasir, pembayaran, shift), Staf produksi (pesanan masuk, tiket), Pelayan (pesanan meja).
 
@@ -163,7 +163,7 @@ Aturan API: validasi Zod dari `@pos/contracts`, pemeriksaan permission per tinda
 | `POSMIVO_OFFLINE_OPERATIONS` | `1` = mode transaksi offline tablet |
 | `EXPO_PUBLIC_WEB_URL` | URL WebView APK |
 
-- Dev memakai `pnpm dev` (API :4000 dan web :3000). Rilis Posmivo aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada VM Freestyle `posmivo-vm`.
+- Dev memakai `pnpm dev` (API :4000 dan web :3000). Rilis HalmitPOS aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada VM Freestyle `posmivo-vm`.
 - VM menjalankan `posmivo-web.service` (Next.js standalone pada port 3000), `posmivo-api.service` (Fastify pada loopback port 4000), dan PostgreSQL 16 di VM tersebut. HTTPS diakhiri di Freestyle. Web mem-proxy `/api/*` ke API internal.
 - Basis data Freestyle berasal dari snapshot PostgreSQL lokal pada 22 November 2026, diverifikasi hash transfer dan kesetaraan isi enam tabel. Ini penyalinan satu kali. Rilis web berikutnya dapat memakai basis data Freestyle yang sudah berjalan.
 - Periksa `/`, `/api/health`, `/api/ready`, dan `/api/offline-shell` setelah perubahan. Artefak deploy, buku menu operasional, dan konfigurasi rahasia mengikuti penyimpanan privat yang sesuai. Kredensial dan dump tidak masuk GitHub.

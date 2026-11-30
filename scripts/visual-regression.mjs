@@ -958,7 +958,7 @@ async function main() {
         : DIFFS_DIR;
     fs.mkdirSync(outDir, { recursive: true });
 
-    console.log(`Posmivo Automated Visual Regression (${updateMode ? 'UPDATE BASELINES' : captureOnlyDir ? 'CAPTURE ONLY' : 'VERIFY'})`);
+    console.log(`HalmitPOS Automated Visual Regression (${updateMode ? 'UPDATE BASELINES' : captureOnlyDir ? 'CAPTURE ONLY' : 'VERIFY'})`);
     console.log(`Browser: ${chromeBin}`);
     console.log(`Target : ${BASE_URL}\n`);
 

@@ -1,4 +1,4 @@
-# Kriteria Penerimaan, Gerbang Kualitas, dan Status Verifikasi — Posmivo
+# Kriteria Penerimaan, Gerbang Kualitas, dan Status Verifikasi — HalmitPOS
 
 Dokumen ini menjadi acuan tunggal untuk menyatakan apakah pekerjaan UI/Design System sudah selesai atau belum.
 

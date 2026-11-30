@@ -1,10 +1,10 @@
-# Panduan Konten & Copywriting — Posmivo
+# Panduan Konten & Copywriting — HalmitPOS
 
 Panduan lengkap nada suara, daftar kata, dan contoh terapan berada di [TONE_OF_VOICE.md](TONE_OF_VOICE.md). Dokumen ini merangkum aturan operasional yang wajib dipatuhi pada seluruh antarmuka.
 
 ## 1. Aturan Inti Bahasa Indonesia (Default)
 
-- **Sapaan**: Selalu gunakan **"kamu"** / **"-mu"** untuk pengguna dan **"kami"** untuk Posmivo. Jangan memakai "Anda" di UI operasional (kecuali teks legal atau catatan pelanggan pada struk cetak).
+- **Sapaan**: Selalu gunakan **"kamu"** / **"-mu"** untuk pengguna dan **"kami"** untuk HalmitPOS. Jangan memakai "Anda" di UI operasional (kecuali teks legal atau catatan pelanggan pada struk cetak).
 - **Register**: Baku-santai, hangat, dan langsung ke aksi (`sudah`, `tidak`, `belum`, `batalkan`), tanpa slang (`gak`, `udah`, `batalin`) dan tanpa emoji.
 - **Kapitalisasi**: **Sentence case** untuk semua judul, label, menu, tab, dan tombol (`Tutup shift`, `Menu & resep`).
 - **Judul & tombol**: Tanpa titik di akhir; tombol menyebut kata kerja + objek (`Simpan`, `Bayar`, `Tutup shift`, `Coba lagi`).
@@ -25,4 +25,4 @@ Panduan lengkap nada suara, daftar kata, dan contoh terapan berada di [TONE_OF_V
 - Tidak ada klaim, angka statistik, atau testimoni palsu.
 - Tidak ada buzzword AI (*seamless*, *elevate*, *revolutionize*, *next-level*).
 - Tidak memakai em dash (`—`) berantai atau penekanan ALL CAPS di dalam paragraf.
-- Selalu gunakan nama brand **Posmivo** (`posmivo`), jangan pernah menulis nama brand lama.
+- Selalu gunakan nama brand **HalmitPOS** di antarmuka dan dokumen aktif.

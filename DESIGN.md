@@ -1,10 +1,10 @@
-# DESIGN.md: Sistem Desain Velodrome Posmivo
+# DESIGN.md: Sistem Desain Velodrome HalmitPOS
 
-> Status: Acuan visual resmi dan aktif untuk seluruh aplikasi Posmivo (Web, Mobile WebView, dan shell Android). Lihat detail implementasi di [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/themes.md](design-system/themes.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [checkpoint Velodrome](docs/references/velodrome/README.md).
+> Status: Acuan visual resmi dan aktif untuk seluruh aplikasi HalmitPOS (Web, Mobile WebView, dan shell Android). Lihat detail implementasi di [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/themes.md](design-system/themes.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [checkpoint Velodrome](docs/references/velodrome/README.md).
 
 ## 1. Identitas & Filosofi Desain
 
-- **Produk**: **HalmitPOS** (*Smart POS for Every Business*), dengan nama internal Posmivo.
+- **Produk**: **HalmitPOS** (*Smart POS for Every Business*), dengan namespace internal `posmivo`.
 - **Karakter**: Soft-minimal operasional. Permukaan tenang dengan hierarki yang jelas, angka keuangan presisi, kontrol cepat untuk meja kasir, dan ramah pada penggunaan berjam-jam baik di ruang terang maupun redup.
 - **Identitas logo**: logo bulat Halmit dari folder `logo/`. Gunakan varian berpelat hitam pada tema Terang dan berpelat putih pada tema Gelap, termasuk saat sidebar diciutkan. Gunakan bingkai bulat untuk gambar outlet pada navigasi ([panduan brand](BRAND_GUIDELINES.md)).
 - **Aturan ruang & fokus**: Satu aksi primer yang jelas per konteks layar. Hindari dekorasi yang menyaingi data transaksi atau kontrol kasir.
