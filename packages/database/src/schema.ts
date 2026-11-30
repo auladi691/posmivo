@@ -76,6 +76,8 @@ export const outlets = pgTable(
     code: text('code').notNull(),
     timezone: text('timezone').default('Asia/Jakarta').notNull(),
     active: boolean('active').default(true).notNull(),
+    // Per-outlet copy of every organization setting (printers, receipt, tax, tables, payments, ...).
+    settings: jsonb('settings').$type<Record<string, unknown>>().default({}).notNull(),
     ...timestamps,
   },
   (table) => [

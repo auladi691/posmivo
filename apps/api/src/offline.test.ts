@@ -88,7 +88,7 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     expect(r.statusCode, r.body).toBe(200);
     token = r.json().accessToken;
     await db.client`update feature_flags set enabled=true where key in ('offline_sales','payments.qris_static')`;
-    await db.client`update organizations set settings=settings || ${db.client.json({ qrisImageUrl: 'data:image/png;base64,iVBORw0KGgo=', qrisLabel: 'QRIS Posmivo' })}`;
+    await db.client`update outlets set settings=settings || ${db.client.json({ qrisImageUrl: 'data:image/png;base64,iVBORw0KGgo=', qrisLabel: 'QRIS Posmivo' })}`;
     r = await request('/ingredients', {
       name: 'Kopi',
       baseUnit: 'g',

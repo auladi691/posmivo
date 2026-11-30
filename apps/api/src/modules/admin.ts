@@ -6,6 +6,7 @@ import { featureKeys, permissions, roles } from '@pos/contracts';
 import { requirePassword } from './auth/session.js';
 import { requireStationPrintSchema } from './printing.js';
 import {
+  outletSettingsRow,
   audit,
   fail,
   id,
@@ -49,8 +50,8 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   });
   app.get('/settings', async (req) => {
     permission(req, 'settings.manage');
-    const [o] =
-      await app.sql`select name,settings from organizations where id=${req.user.organizationId}`;
+    const o =
+      await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
     return {
       settings: settingsSchema.parse({ name: o!.name, ...o!.settings }),
       capabilities: {
@@ -101,15 +102,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           409,
           'Nonaktifkan QRIS statis sebelum menghapus gambar QRIS resmi.',
         );
-      await tx`update organizations set name=${d.name},settings=${tx.json(d)}::jsonb || case when settings ? 'operationalResetAt' then jsonb_build_object('operationalResetAt',settings->'operationalResetAt') else '{}'::jsonb end,updated_at=now() where id=${req.user.organizationId}`;
-      await audit(
-        tx,
-        req,
-        'settings.updated',
-        'organization',
-        req.user.organizationId,
-        d,
-      );
+      // Saved only for the active outlet; other outlets keep their own copy.
+      await tx`update outlets set settings=${tx.json(d)}::jsonb,updated_at=now() where id=${req.user.outletId} and organization_id=${req.user.organizationId}`;
+      await audit(tx, req, 'settings.updated', 'outlet', req.user.outletId, d);
       return { settings: d };
     });
   });
@@ -144,8 +139,8 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
           fail(409, 'Aktifkan katalog dan inventory sebelum resep.');
       }
       if (d.enabled && d.key === 'payments.qris_static') {
-        const [organization] =
-          await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+        const organization =
+          await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
         const settings = settingsSchema.parse({
           name: organization!.name,
           ...organization!.settings,
@@ -380,7 +375,8 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
       const [o] =
-        await tx`insert into outlets (organization_id,name,code,timezone) values (${req.user.organizationId},${d.name},${d.code},${d.timezone}) returning *`;
+        // A new outlet starts from the creating outlet's settings, then is edited on its own.
+        await tx`insert into outlets (organization_id,name,code,timezone,settings) values (${req.user.organizationId},${d.name},${d.code},${d.timezone},${tx.json((await outletSettingsRow(tx, req.user.organizationId, req.user.outletId))?.settings ?? {})}) returning *`;
       await audit(tx, req, 'outlet.created', 'outlet', o!.id, d);
       return o;
     });

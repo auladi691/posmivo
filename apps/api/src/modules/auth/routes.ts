@@ -5,7 +5,7 @@ import argon2 from 'argon2';
 import { z } from 'zod';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { isHttpsImageUrl, isImageDataUrl } from '@pos/contracts';
-import { fail, id, name, settingsSchema } from '../../core.js';
+import { fail, id, name, outletSettings, settingsSchema } from '../../core.js';
 import type { Sql } from '@pos/database';
 import { issueSession, requirePassword } from './session.js';
 const credentials = z.object({
@@ -33,8 +33,14 @@ async function issue(
 }
 export const authRoutes: FastifyPluginAsync = async (app) => {
   app.get('/setup', async () => {
-    const [org] =
-      await app.sql`select name,settings from organizations order by created_at limit 1`;
+    // Before login the outlet is unknown: show the first outlet's branding (its own settings copy).
+    const [org] = await app.sql`
+      select coalesce(nullif(ot.settings->>'name',''),g.name) as name,
+        case when ot.settings is null or ot.settings='{}'::jsonb then g.settings else ot.settings end as settings
+      from organizations g left join lateral (
+        select settings from outlets where organization_id=g.id and active order by created_at limit 1
+      ) ot on true
+      order by g.created_at limit 1`;
     return {
       initialized: Boolean(org),
       organization: org
@@ -80,7 +86,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         const [org] =
           await tx`insert into organizations (name,slug,settings) values (${data.businessName},${randomUUID()},${tx.json(settingsSchema.parse({ name: data.businessName }))}) returning id`;
         const [outlet] =
-          await tx`insert into outlets (organization_id,name,code) values (${org!.id},${data.outletName},'MAIN') returning id`;
+          await tx`insert into outlets (organization_id,name,code,settings) values (${org!.id},${data.outletName},'MAIN',${tx.json(settingsSchema.parse({ name: data.businessName }))}) returning id`;
         const [user] =
           await tx`insert into users (email,display_name,password_hash) values (${data.email},${data.displayName},${hash}) returning id`;
         for (const p of permissions)
@@ -126,17 +132,16 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const outlets =
       await app.sql`select distinct o.id,o.name,o.code,o.timezone from outlets o join memberships m on m.organization_id=o.organization_id and (m.outlet_id is null or m.outlet_id=o.id) where m.user_id=${u.sub} and m.organization_id=${u.organizationId} and m.active and o.active order by o.name`;
     const [organization] =
-      await app.sql`select id,name,settings from organizations where id=${u.organizationId}`;
+      await app.sql`select id,settings->>'operationalResetAt' as reset_at from organizations where id=${u.organizationId}`;
+    const settings = await outletSettings(app.sql, u.organizationId, u.outletId);
     return {
       user: u,
       outlets,
-      operationalResetAt: organization?.settings?.operationalResetAt ?? null,
+      operationalResetAt: organization?.reset_at ?? null,
       organization: {
-        ...organization!,
-        settings: settingsSchema.parse({
-          name: organization!.name,
-          ...organization!.settings,
-        }),
+        id: organization!.id,
+        name: settings.name,
+        settings,
       },
     };
   });

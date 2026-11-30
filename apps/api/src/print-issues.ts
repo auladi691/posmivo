@@ -7,8 +7,9 @@ export function historicalPrintIssue(sql: Sql) {
     j.payload ? 'reviewedAt'
     or coalesce(j.payload->>'historicalHold','')='printer-release-20261029'
     or (j.target='staff' and exists (
-      select 1 from organizations org where org.id=j.organization_id
-      and org.settings->>'productionPrintMode'='stations'
+      select 1 from outlets ot join organizations org on org.id=ot.organization_id
+      where ot.id=j.outlet_id
+      and coalesce(nullif(ot.settings,'{}'::jsonb),org.settings)->>'productionPrintMode'='stations'
     ))
   )`;
 }

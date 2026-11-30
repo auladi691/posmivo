@@ -48,6 +48,15 @@ export function OpenBills({
 }) {
   const now = useOpenBillClock();
   const [detailOrder, setDetailOrder] = useState<Row | null>(null);
+  const [typeFilter, setTypeFilter] = useState<'all' | 'dine_in' | 'takeaway'>('all');
+  const dineInCount = orders.filter((o) => o.order_type === 'dine_in').length;
+  const takeawayCount = orders.length - dineInCount;
+  const visibleOrders =
+    typeFilter === 'all'
+      ? orders
+      : orders.filter((o) =>
+          typeFilter === 'dine_in' ? o.order_type === 'dine_in' : o.order_type !== 'dine_in',
+        );
   const heading = useRef<HTMLHeadingElement>(null);
 
   const activeDetailOrder = detailOrder
@@ -81,6 +90,29 @@ export function OpenBills({
             Sisa belum dibayar <strong>{rupiah(totalRemaining)}</strong>
           </p>
         )}
+        {orders.length > 0 && (
+          <div className={styles.typeFilter} role="group" aria-label="Filter jenis tagihan">
+            {(
+              [
+                ['all', 'Semua', orders.length],
+                ['dine_in', 'Makan di sini', dineInCount],
+                ['takeaway', 'Bawa pulang', takeawayCount],
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={typeFilter === value}
+                data-type={value}
+                onClick={() => setTypeFilter(value)}
+              >
+                {value !== 'all' && <span className={styles.typeDot} aria-hidden="true" />}
+                {label}
+                <span className={styles.typeCount}>{number(count)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </header>
       {error ? (
         <p role="alert" className={styles.error}>
@@ -99,7 +131,12 @@ export function OpenBills({
         </div>
       ) : (
         <div className={styles.billGrid}>
-          {orders.map((order) => {
+          {!visibleOrders.length && (
+            <p className={styles.filterEmpty} role="status">
+              Tidak ada tagihan {typeFilter === 'dine_in' ? 'makan di sini' : 'bawa pulang'} saat ini.
+            </p>
+          )}
+          {visibleOrders.map((order) => {
             const paid = Number(order.paid_total ?? 0);
             const remaining = Math.max(0, Number(order.grand_total) - paid);
             const items = (Array.isArray(order.items)
@@ -109,12 +146,16 @@ export function OpenBills({
               <article
                 key={order.id}
                 className={styles.billCard}
+                data-type={order.order_type === 'dine_in' ? 'dine_in' : 'takeaway'}
                 aria-label={
                   order.order_type === 'dine_in'
                     ? `Tagihan Meja ${order.table_number}`
                     : 'Tagihan bawa pulang'
                 }
               >
+                <span className={styles.typeTag}>
+                  {order.order_type === 'dine_in' ? 'Makan di sini' : 'Bawa pulang'}
+                </span>
                 <div className={styles.billHeading}>
                   <h3>
                     {order.order_type === 'dine_in' && order.table_number

@@ -3175,6 +3175,15 @@ export function Settings() {
             options={settingsTabItems.map(([value, label]) => ({ value, label }))}
           />
 
+          {(me.outlets?.length ?? 0) > 1 && settingsTab !== 'fitur' && settingsTab !== 'outlet' && (
+            <p className="muted settingsOutletScope" role="note">
+              Pengaturan ini hanya berlaku untuk outlet{' '}
+              <strong>
+                {me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ?? 'aktif'}
+              </strong>
+              . Pindah outlet untuk mengatur printer, struk, pajak, dan meja outlet lain.
+            </p>
+          )}
           <div
             className="settingsFormContainer"
             hidden={settingsTab === 'fitur' || settingsTab === 'outlet'}

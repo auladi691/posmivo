@@ -12,6 +12,7 @@ import {
   type OfflineEffect,
 } from '@pos/contracts/offline';
 import {
+  outletSettingsRow,
   audit,
   fail,
   id,
@@ -189,8 +190,11 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
             'Selesaikan sinkronisasi tablet sebelum memperbarui data offline.',
           );
       }
-      const [organization] =
-        await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const organization =
+        await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
+      const [resetRow] =
+        await tx`select settings->>'operationalResetAt' as at from organizations where id=${req.user.organizationId}`;
+      const operationalResetAt = resetRow?.at ?? null;
       const settings = settingsSchema.parse({
         name: organization!.name,
         ...organization!.settings,
@@ -252,15 +256,12 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
                 ? previous.state.lastEventId
                 : (previous.state.snapshot.parentLastEventId ?? null)
               : null,
-            resetVersion: String(
-              organization!.settings?.operationalResetAt ?? '',
-            ),
+            resetVersion: String(operationalResetAt ?? ''),
             timezone: outlets[0]!.timezone,
             me: {
               user: req.user,
               outlets,
-              operationalResetAt:
-                organization!.settings?.operationalResetAt ?? null,
+              operationalResetAt,
               organization: {
                 id: req.user.organizationId,
                 name: organization!.name,
@@ -382,8 +383,8 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
           403,
           'Akses tablet telah dicabut. Catatan tetap tersimpan untuk ditinjau.',
         );
-      const [organization] =
-        await tx`select settings from organizations where id=${req.user.organizationId}`;
+      const [resetRow] =
+        await tx`select settings->>'operationalResetAt' as at from organizations where id=${req.user.organizationId}`;
       const before: OfflineState = workspace.state;
       if (!workspace.activated_at) {
         const parentId = before.snapshot.parentWorkspaceId;
@@ -404,7 +405,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
       }
       if (
         before.snapshot.resetVersion !==
-        String(organization!.settings?.operationalResetAt ?? '')
+        String(resetRow?.at ?? '')
       )
         fail(
           409,

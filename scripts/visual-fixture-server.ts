@@ -306,7 +306,7 @@ try {
   await call(owner, 'GET', '/notifications');
   // Inventory notifications are stamped with the API's real clock; pin them.
   await sql`update notifications set created_at=${'2026-11-28T09:00:00+07:00'},updated_at=now() where category='inventory'`;
-  await sql`update organizations set settings=settings || ${sql.json({ customerAutoPrint: false, staffAutoPrint: false, barAutoPrint: false, kitchenAutoPrint: false })} where id=${org}`;
+  await sql`update outlets set settings=settings || ${sql.json({ customerAutoPrint: false, staffAutoPrint: false, barAutoPrint: false, kitchenAutoPrint: false })} where organization_id=${org}`;
   await sql`update print_jobs set status='printed',delivery_state='sent'`.catch(() => {});
 
   writeFileSync(

@@ -82,6 +82,20 @@ export function csvCell(value: unknown) {
   if (/^[=+@\-\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }
+// Settings live per outlet (migration 0026). Each outlet stores a full copy; the organization row
+// keeps only the server-owned operationalResetAt marker and the legacy copy used to seed new outlets.
+export async function outletSettingsRow(sql: Sql, organizationId: string, outletId: string) {
+  const [row] = await sql`
+    select coalesce(nullif(ot.settings->>'name',''),g.name) as name,
+      case when ot.settings = '{}'::jsonb then g.settings - 'operationalResetAt' else ot.settings end as settings
+    from outlets ot join organizations g on g.id=ot.organization_id
+    where ot.id=${outletId} and ot.organization_id=${organizationId}`;
+  return row as { name: string; settings: Record<string, any> } | undefined;
+}
+export async function outletSettings(sql: Sql, organizationId: string, outletId: string) {
+  const row = await outletSettingsRow(sql, organizationId, outletId);
+  return settingsSchema.parse({ name: row?.name ?? '', ...(row?.settings ?? {}) });
+}
 export const settingsSchema = z.object({
   name,
   loginImageUrl: z

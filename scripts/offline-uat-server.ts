@@ -80,7 +80,7 @@ for (const [name, price, category] of [
 }
 await db.client`update feature_flags set enabled=true where key='offline_sales'`;
 const me = await call('GET', '/auth/me');
-await db.client`update organizations set settings=settings || ${db.client.json({ productionPrintMode: 'stations', barCategoryIds: [bar.id], kitchenCategoryIds: [kitchen.id], customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, taxPercent: 0, servicePercent: 0 })} where id=${me.user.organizationId}`;
+await db.client`update outlets set settings=settings || ${db.client.json({ productionPrintMode: 'stations', barCategoryIds: [bar.id], kitchenCategoryIds: [kitchen.id], customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, taxPercent: 0, servicePercent: 0 })} where id=${me.user.outletId}`;
 writeFileSync(
   '/tmp/posmivo-offline-uat-private.json',
   JSON.stringify({ database: name, email: 'uat@posmivo.test', password }),

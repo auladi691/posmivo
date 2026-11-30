@@ -3,7 +3,8 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import { printTargets, type PrintTarget } from '@pos/contracts';
-import { audit, fail, id, mutate, permission, routeId } from '../core.js';
+import {
+  outletSettingsRow, audit, fail, id, mutate, permission, routeId } from '../core.js';
 import { historicalPrintIssue } from '../print-issues.js';
 
 export type AutomaticPrintSettings = {
@@ -207,8 +208,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       }
       if (data.target === 'bar' || data.target === 'kitchen')
         await requireStationPrintSchema(tx);
-      const [organization] =
-        await tx`select settings from organizations where id=${req.user.organizationId}`;
+      const organization =
+        await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
       const settings = (organization?.settings ?? {}) as AutomaticPrintSettings;
       const stationMode = settings.productionPrintMode === 'stations';
       if ((data.target === 'bar' || data.target === 'kitchen') && !stationMode)
@@ -374,8 +375,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
       })
       .parse(req.body);
     const acceptsCustomer = data.targets.includes('customer');
-    const [organization] =
-      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
+    const organization =
+      await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
     const acceptsStaff =
       data.targets.includes('staff') &&
       organization?.settings?.productionPrintMode !== 'stations';
@@ -615,8 +616,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         await tx`select delivery_state,target from print_jobs where id=${routeId(req)}
         and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and status='failed' for update`;
       if (!existing) fail(404, 'Tugas cetak gagal tidak ditemukan.');
-      const [organization] =
-        await tx`select settings from organizations where id=${req.user.organizationId}`;
+      const organization =
+        await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
       if (
         existing.target === 'staff' &&
         organization?.settings?.productionPrintMode === 'stations'

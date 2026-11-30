@@ -3028,7 +3028,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         })
       ).statusCode,
     ).toBe(400);
-    await db.client`update organizations set settings=settings || ${db.client.json(
+    await db.client`update outlets set settings=settings || ${db.client.json(
       {
         taxPercent: 0,
         servicePercent: 0,
@@ -3040,7 +3040,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         barCategoryIds: [category],
         kitchenCategoryIds: [],
       },
-    )} where id=${organizationId}`;
+    )} where organization_id=${organizationId}`;
     const openedShift = await call('POST', '/shifts', { openingCash: 0 });
     expect(openedShift.statusCode, openedShift.body).toBe(200);
     const items = [
@@ -3232,7 +3232,7 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
       expect(recipe.statusCode, recipe.body).toBe(200);
     }
     const me = (await call('GET', '/auth/me')).json();
-    await db.client`update organizations set settings=settings || ${db.client.json({ productionPrintMode: 'stations', customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, barCategoryIds: [categoryIds[0]!], kitchenCategoryIds: [categoryIds[1]!] })}::jsonb where id=${me.organization.id}`;
+    await db.client`update outlets set settings=settings || ${db.client.json({ productionPrintMode: 'stations', customerAutoPrint: true, barAutoPrint: true, kitchenAutoPrint: true, barCategoryIds: [categoryIds[0]!], kitchenCategoryIds: [categoryIds[1]!] })}::jsonb where id=${me.user.outletId}`;
     const cart = {
       items: productIds.map((productId) => ({ productId, quantity: 1 })),
     };

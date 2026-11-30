@@ -214,3 +214,25 @@ describe('tampilan tagihan aktif', () => {
     expect(cancelFn).toHaveBeenCalledOnce();
   });
 });
+
+describe('filter jenis tagihan aktif', () => {
+  it('memisahkan makan di sini dan bawa pulang dengan jumlah dan penanda yang benar', async () => {
+    const takeaway = { ...order, id: 'b', order_type: 'takeaway', table_number: '', customer_name: 'Budi' };
+    const takeaway2 = { ...takeaway, id: 'c', customer_name: 'Sari' };
+    await act(async () =>
+      root.render(
+        <OpenBills orders={[order, takeaway, takeaway2]} loading={false} renderActions={() => null} onBrowse={() => {}} />,
+      ),
+    );
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Filter jenis tagihan"] button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['Semua3', 'Makan di sini1', 'Bawa pulang2']);
+    const cards = () => [...container.querySelectorAll('article')].map((a) => a.getAttribute('data-type'));
+    expect(cards()).toEqual(['dine_in', 'takeaway', 'takeaway']);
+    await act(async () => buttons[2]!.click());
+    expect(cards()).toEqual(['takeaway', 'takeaway']);
+    expect(buttons[2]!.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => buttons[1]!.click());
+    expect(cards()).toEqual(['dine_in']);
+    expect(container.textContent).toContain('Makan di sini');
+  });
+});

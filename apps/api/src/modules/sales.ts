@@ -20,6 +20,7 @@ import { enqueueAutomaticPrintJobs } from './printing.js';
 import { ensureTakeawayOnlyColumn } from './catalog.js';
 import { scopePaymentReceipt } from '../payment-receipt.js';
 import {
+  outletSettingsRow,
   audit,
   evaluateDiscountPreset,
   fail,
@@ -95,8 +96,8 @@ async function quote(
 ) {
   permissionAny(req, ['sales.create', 'orders.create']);
   feature(req, 'catalog');
-  const [org] =
-    await sql`select name,settings from organizations where id=${req.user.organizationId}`;
+  const org =
+    await outletSettingsRow(sql, req.user.organizationId, req.user.outletId);
   const settings = settingsSchema.parse({ name: org!.name, ...org!.settings });
   if (data.orderType === 'dine_in' && !data.tableNumber)
     fail(400, 'Isi nomor meja untuk pesanan makan di sini.');
@@ -544,8 +545,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.get('/table-orders', async (req) => {
     permissionAny(req, ['sales.create', 'orders.create']);
     await ensureSplitBillColumns(app.sql);
-    const [routing] =
-      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
+    const routing =
+      await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
     const rows = await app.sql`
       select o.id,o.order_number,o.status,o.fulfillment,o.created_at,
         o.order_type,o.table_number,o.guest_count,o.customer_name,o.note,
@@ -820,8 +821,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         if (!splitNote) splitNote = 'Bagi nominal';
       }
 
-      const [organization] =
-        await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const organization =
+        await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
       const settings = settingsSchema.parse({
         name: organization!.name,
         ...organization!.settings,
@@ -904,8 +905,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [paid] =
         await tx`select coalesce(sum(amount),0) as total from payments where order_id=${order.id} and status='paid'`;
       const paidTotal = Number(paid!.total);
-      const [organization] =
-        await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const organization =
+        await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
       const settings = settingsSchema.parse({
         name: organization!.name,
         ...organization!.settings,
@@ -1019,7 +1020,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         return { ok: true, voided: true };
       }
       const subtotal = remaining.reduce((sum, row) => sum + Number(row.line_total), 0);
-      const [organization] = await tx`select name,settings from organizations where id=${req.user.organizationId}`;
+      const organization = await outletSettingsRow(tx, req.user.organizationId, req.user.outletId);
       const original = settingsSchema.parse({
         name: organization!.name,
         ...order.receipt_settings,
@@ -1308,8 +1309,8 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
   });
   app.get('/sales', async (req) => {
     permission(req, 'catalog.read');
-    const [routing] =
-      await app.sql`select settings from organizations where id=${req.user.organizationId}`;
+    const routing =
+      await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
     // Lists refresh frequently. Receipt snapshots (including embedded images)
     // belong only to the receipt endpoint, never to the operational feed.
     const orders =
@@ -1341,11 +1342,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       const [order] =
         await app.sql`select o.*,u.display_name,ot.name as outlet_name from orders o join users u on u.id=o.cashier_user_id join outlets ot on ot.id=o.outlet_id where o.id=${routeId(req)} and o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}`;
       if (!order) fail(404, 'Pesanan tidak ditemukan.');
-      const [printRouting] = await app.sql`select
-        coalesce(settings->>'productionPrintMode','combined') as "productionPrintMode",
-        coalesce(settings->'barCategoryIds','[]'::jsonb) as "barCategoryIds",
-        coalesce(settings->'kitchenCategoryIds','[]'::jsonb) as "kitchenCategoryIds"
-        from organizations where id=${req.user.organizationId}`;
+      const routingSettings =
+        (await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId))?.settings ?? {};
+      const printRouting = {
+        productionPrintMode: routingSettings.productionPrintMode ?? 'combined',
+        barCategoryIds: routingSettings.barCategoryIds ?? [],
+        kitchenCategoryIds: routingSettings.kitchenCategoryIds ?? [],
+      };
       const mayReadInventory = req.user.permissions.includes('inventory.read');
       const materialStatus = !mayReadInventory
         ? 'hidden'

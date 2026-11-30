@@ -297,4 +297,41 @@ describe.skipIf(!adminUrl)('QA: calculations, roles, shift and cross-module cons
     const xlsx = await call('GET', `/reports?from=${today}&to=${today}&format=xlsx`);
     expect(xlsx.statusCode).toBe(200);
   });
+
+  it('QA-MULTI-OUTLET: settings, printers and sales stay separate per outlet', async () => {
+    const second = await ok('POST', '/outlets', { name: 'QA Cabang 2', code: 'QA-C2', timezone: 'Asia/Makassar' });
+    const base = (await ok('GET', '/settings')).settings;
+    // New outlet starts as a copy of the creating outlet.
+    // Two independent sessions: switching revokes the session it was issued from.
+    const login2 = await call('POST', '/auth/login', { email: 'owner@qa.test', password: pw }, '');
+    const sw = await call('POST', '/auth/switch', { outletId: second.id }, login2.json().accessToken);
+    expect(sw.statusCode, sw.body).toBe(200);
+    const owner2 = sw.json().accessToken;
+    const copy = (await ok('GET', '/settings', undefined, owner2)).settings;
+    expect(copy.taxPercent).toBe(base.taxPercent);
+    // Change outlet 2 only: printers, tax, receipt and tables.
+    await ok('PUT', '/settings', { ...copy, name: 'Cabang Dua', taxPercent: 0, servicePercent: 0, tableCount: 4,
+      customerAutoPrint: true, staffAutoPrint: true, receiptFooter: 'Terima kasih dari Cabang 2', paymentAccounts: [] }, owner2);
+    const s1 = (await ok('GET', '/settings')).settings;
+    const s2 = (await ok('GET', '/settings', undefined, owner2)).settings;
+    expect([s1.taxPercent, s1.servicePercent, s1.tableCount, s1.customerAutoPrint]).toEqual([base.taxPercent, base.servicePercent, base.tableCount, base.customerAutoPrint]);
+    expect([s2.taxPercent, s2.tableCount, s2.customerAutoPrint, s2.receiptFooter]).toEqual([0, 4, true, 'Terima kasih dari Cabang 2']);
+    expect((await ok('GET', '/auth/me', undefined, owner2)).organization.name).toBe('Cabang Dua');
+    expect((await ok('GET', '/auth/me')).organization.name).not.toBe('Cabang Dua');
+    // Quotes follow the outlet's own tax/service.
+    const q1 = await ok('POST', '/sales/quote', { items: [{ productId: latte, quantity: 1 }] });
+    const q2 = await ok('POST', '/sales/quote', { items: [{ productId: latte, quantity: 1 }] }, owner2);
+    expect(q1.grandTotal).toBe(oracle(27500, 0, base.servicePercent, base.taxPercent).grand);
+    expect(q2.grandTotal).toBe(27500);
+    // Shifts, open bills and print agents are outlet-scoped.
+    expect((await ok('GET', '/shifts', undefined, owner2)).shifts).toHaveLength(0);
+    expect((await ok('GET', '/table-orders', undefined, owner2)).orders).toHaveLength(0);
+    const agents = await ok('GET', '/print-agent/status', undefined, owner2);
+    expect(JSON.stringify(agents)).not.toContain(device);
+    // A device registered for outlet 1 cannot sell at outlet 2.
+    await ok('POST', '/shifts', { openingCash: 0 }, owner2);
+    const crossDevice = await call('POST', '/sales', { items: [{ productId: latte, quantity: 1 }], transactionId: randomUUID(), deviceId: device,
+      createdAt: new Date().toISOString(), method: 'cash', tendered: 27500, expectedTotal: 27500 }, owner2);
+    expect(crossDevice.statusCode).toBe(403);
+  });
 });
