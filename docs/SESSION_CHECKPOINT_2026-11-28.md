@@ -320,3 +320,11 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 - Gerbang: audit, typecheck, lint, web 235/235, contracts 58/58, API dengan DB 118/118, build PASS. Performa sesuai anggaran (`artifacts/performance/qa-uat-after/`).
 - Tersisa: QA-GAP-01, Safari (`safaridriver --enable` butuh admin), Firefox/Edge, pembaca layar, perangkat fisik/printer.
 - `git stash@{0}` (Oktober, `next-env.d.ts`) milik pengguna masih utuh; konflik `next-env.d.ts` dipulihkan ke HEAD.
+
+## 16. Fitur baru 30 Nov 2026 (belum commit)
+
+- Tagihan bawa pulang bisa ditambah menu: API `POST /table-orders` menerima `orderId` opsional; UI "Tambah menu" untuk bawa pulang, label "Tambahkan ke tagihan". Tes `QA-TAKEAWAY-APPEND`.
+- Laporan: tab dan sheet XLSX "Menu tidak terjual" (`unsold` di API), label KPI dan rekonsiliasi lebih jelas (pajak dan layanan dipisah, total tagihan lunas), cetak A4 lengkap hitam di atas putih (`report-print.tsx`, CSS di layer velodrome). Tes `QA-REPORT-UNSOLD`.
+- Kartu menu Kasir: foto penuh (`cover`) dengan scrim; dokumen pembekuan aset diperbarui sesuai keputusan pemilik.
+- Skill antislop 4.0.1 dipasang di `.agents/skills/antislop*` (markdown saja). Audit `anti-slop/audit-001-2026-11-30.md`: 8 temuan, semua diperbaiki di login dan splash.
+- Gerbang: audit, typecheck, lint, web 235/235, API dengan DB 120/120 PASS. Visual: perbedaan disengaja di login, kasir, laporan; acuan belum diperbarui, menunggu persetujuan.

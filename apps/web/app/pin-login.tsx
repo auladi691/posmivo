@@ -117,8 +117,6 @@ export function PinLogin({
           decoding="async"
         />
         <div className={styles.backdropScrim} />
-        <span className={styles.backdropOrbLime} />
-        <span className={styles.backdropOrbViolet} />
       </div>
 
       <div className={styles.body}>
@@ -142,21 +140,15 @@ export function PinLogin({
 
             <div className={styles.heroCopy}>
               <p className={styles.photoTitle}>
-                <span className={styles.photoTitleLight}>Kasir cerdas,</span>
+                <span className={styles.photoTitleLight}>Kasir kedai,</span>
                 <span className={styles.photoTitleItalic}>
                   untuk setiap bisnis.
                 </span>
               </p>
-              <span className={styles.heroAccentLine} aria-hidden="true" />
               <p className={styles.photoSub}>
                 Kelola transaksi, antrean meja, shift kas, dan stok kedai dalam
                 satu ruang kerja yang cepat.
               </p>
-              <ul className={styles.heroHighlights} aria-hidden="true">
-                <li>Kasir instan</li>
-                <li>Sinkron otomatis</li>
-                <li>Kontrol stok</li>
-              </ul>
             </div>
           </div>
         </div>

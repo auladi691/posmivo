@@ -8,14 +8,7 @@ type SplashMode = 'none' | 'cold' | 'reload';
 type SplashStage = 'show' | 'fade' | 'done';
 
 const COLD_LAUNCH_KEY = 'posmivo:app-launched';
-const WORDMARK_LETTERS = ['H', 'a', 'l', 'm', 'i', 't', 'P', 'O', 'S'] as const;
 
-const SPRING_TILE = {
-  type: 'spring' as const,
-  stiffness: 300,
-  damping: 25,
-  mass: 0.88,
-};
 
 
 function detectNavigationType(): string {
@@ -41,7 +34,7 @@ function getSplashPreviewMode(): 'none' | 'play' | 'hold' {
 
 /**
  * Posmivo Launch & Reload Transition:
- * - Full Motion-choreographed kinetic brand splash runs once on cold app open
+ * - Brand splash (logo, wordmark, loading bar) runs once on cold app open
  *   (or when `?splash=1` is requested).
  * - Standard page reloads use a slim top lime progress bar so returning workflows stay fast.
  */
@@ -112,6 +105,10 @@ export function BrandSplash() {
     );
   }
 
+  // One fade-in for the lockup and a progress bar that reports loading (antislop audit 001, #5).
+  const enter = reduceMotion
+    ? false
+    : { opacity: 0, y: 6 };
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -121,128 +118,32 @@ export function BrandSplash() {
         aria-label="Memuat HalmitPOS"
       >
         <div className={styles.flutedVeil} aria-hidden="true" />
-        <div className={styles.ambientLime} aria-hidden="true" />
-        <div className={styles.ambientViolet} aria-hidden="true" />
 
         <div className={styles.stage} aria-hidden="true">
-          <div className={styles.lockup}>
-            <motion.div
-              className={styles.emblemTile}
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.72, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={
-                reduceMotion
-                  ? { duration: 0.01 }
-                  : {
-                      scale: SPRING_TILE,
-                      y: SPRING_TILE,
-                      opacity: { duration: 0.24, ease: 'easeOut' },
-                    }
-              }
-            >
-              {!reduceMotion && (
-                <>
-                  <motion.span
-                    className={styles.glassSheen}
-                    initial={{ x: '-140%', opacity: 0 }}
-                    animate={{ x: '170%', opacity: [0, 0.75, 0] }}
-                    transition={{
-                      delay: 0.38,
-                      duration: 0.62,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  />
-                  <motion.span
-                    className={styles.orbPulse}
-                    initial={{ scale: 0.65, opacity: 0 }}
-                    animate={{ scale: 2.9, opacity: [0, 0.65, 0] }}
-                    transition={{
-                      delay: 0.14,
-                      duration: 0.64,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                  />
-                  <motion.span
-                    className={styles.orbPulseSecondary}
-                    initial={{ scale: 0.65, opacity: 0 }}
-                    animate={{ scale: 2.2, opacity: [0, 0.4, 0] }}
-                    transition={{
-                      delay: 0.26,
-                      duration: 0.6,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                  />
-                </>
-              )}
-
-              <motion.span
-                className={styles.emblemMark}
-                initial={reduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={
-                  reduceMotion ? { duration: 0.01 } : { duration: 0.24, delay: 0.14 }
-                }
-              />
-            </motion.div>
-
-            <div className={styles.wordmarkGroup}>
-              <div className={styles.wordmarkRow}>
-                {WORDMARK_LETTERS.map((char, index) => (
-                  <span key={`${char}-${index}`} className={styles.letterMask}>
-                    <motion.span
-                      className={styles.letterChar}
-                      initial={
-                        reduceMotion
-                          ? false
-                          : { y: '108%', opacity: 0 }
-                      }
-                      animate={{ y: '0%', opacity: 1 }}
-                      transition={
-                        reduceMotion
-                          ? { duration: 0.01 }
-                          : {
-                              delay: 0.32 + index * 0.028,
-                              duration: 0.34,
-                              ease: [0.22, 1, 0.36, 1],
-                            }
-                      }
-                    >
-                      {char}
-                    </motion.span>
-                  </span>
-                ))}
-              </div>
-              <motion.span
-                className={styles.tagline}
-                initial={reduceMotion ? false : { opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={
-                  reduceMotion
-                    ? { duration: 0.01 }
-                    : { delay: 0.56, duration: 0.32, ease: [0.22, 1, 0.36, 1] }
-                }
-              >
-                Smart POS · Every Business
-              </motion.span>
+          <motion.div
+            className={styles.lockup}
+            initial={enter}
+            animate={{ opacity: 1, y: 0 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className={styles.emblemTile}>
+              <span className={styles.emblemMark} />
             </div>
-          </div>
+            <div className={styles.wordmarkGroup}>
+              <span className={styles.wordmarkRow}>HalmitPOS</span>
+              <span className={styles.tagline}>Kasir untuk setiap bisnis</span>
+            </div>
+          </motion.div>
 
           <div className={styles.signalTrack}>
             <motion.span
               className={styles.signalFill}
-              initial={reduceMotion ? false : { scaleX: 0.06, opacity: 0.6 }}
-              animate={{ scaleX: 1, opacity: 1 }}
+              initial={reduceMotion ? false : { scaleX: 0.06 }}
+              animate={{ scaleX: 1 }}
               transition={
                 reduceMotion
                   ? { duration: 0.01 }
-                  : {
-                      scaleX: {
-                        delay: 0.18,
-                        duration: 0.82,
-                        ease: [0.22, 1, 0.36, 1],
-                      },
-                      opacity: { delay: 0.18, duration: 0.16, ease: 'easeOut' },
-                    }
+                  : { delay: 0.12, duration: 0.82, ease: [0.22, 1, 0.36, 1] }
               }
             />
           </div>

@@ -250,4 +250,51 @@ describe.skipIf(!adminUrl)('QA: calculations, roles, shift and cross-module cons
     expect((await call('POST', `/shifts/${shift}/close`, { closingCash: 1 }, tok.cashier)).statusCode).toBe(404);
     expect((await call('POST', `/sales/${saleB}/reverse`, reverse, tok.manager)).statusCode).toBe(409); // closed shift
   });
+
+  it('QA-TAKEAWAY-APPEND: adds menus to an open takeaway bill without a table', async () => {
+    const shiftId = (await ok('POST', '/shifts', { openingCash: 100000 }, tok.cashier)).id;
+    const first = await ok('POST', '/table-orders', {
+      items: [{ productId: latte, quantity: 1 }], deviceId: device, orderType: 'takeaway', customerName: 'Budi',
+    }, tok.cashier);
+    const [before] = await db.client`select created_at from orders where id=${first.id}`;
+    const added = await ok('POST', '/table-orders', {
+      items: [{ productId: espresso, quantity: 2 }], deviceId: device, orderType: 'takeaway', orderId: first.id,
+    }, tok.cashier);
+    expect(added.id).toBe(first.id);
+    expect(added.order_number).toBe(first.order_number);
+    const exp = oracle(27500 + 2 * 18333, 0, 5, 11);
+    expect(Number(added.grand_total)).toBe(exp.grand);
+    expect(added.customer_name).toBe('Budi');
+    const [after] = await db.client`select created_at,(select count(*)::int from order_items where order_id=${first.id}) as lines from orders where id=${first.id}`;
+    expect(after!.created_at).toEqual(before!.created_at);
+    expect(after!.lines).toBe(2);
+    // Without orderId a takeaway still opens a separate bill (unchanged behaviour).
+    const other = await ok('POST', '/table-orders', {
+      items: [{ productId: latte, quantity: 1 }], deviceId: device, orderType: 'takeaway',
+    }, tok.cashier);
+    expect(other.id).not.toBe(first.id);
+    // Wrong order type or unknown/closed bill is refused without writing.
+    expect((await call('POST', '/table-orders', { items: [{ productId: latte, quantity: 1 }], deviceId: device, orderType: 'dine_in', tableNumber: '2', orderId: first.id }, tok.cashier)).statusCode).toBe(409);
+    expect((await call('POST', '/table-orders', { items: [{ productId: latte, quantity: 1 }], deviceId: device, orderType: 'takeaway', orderId: randomUUID() }, tok.cashier)).statusCode).toBe(409);
+    for (const bill of [first, other]) {
+      const total = Number((await db.client`select grand_total from orders where id=${bill.id}`)[0]!.grand_total);
+      await ok('POST', `/table-orders/${bill.id}/pay`, { deviceId: device, method: 'cash', tendered: total, expectedTotal: total }, tok.cashier);
+    }
+    expect((await call('POST', '/table-orders', { items: [{ productId: latte, quantity: 1 }], deviceId: device, orderType: 'takeaway', orderId: first.id }, tok.cashier)).statusCode).toBe(409);
+    await ok('POST', `/shifts/${shiftId}/close`, { closingCash: 0 }, tok.cashier);
+  });
+
+  it('QA-REPORT-UNSOLD: lists active menus with no paid sale in the period', async () => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    const idle = (await ok('POST', '/products', { name: 'Menu Sepi QA', price: 9000 })).id;
+    const rep = await ok('GET', `/reports?from=${today}&to=${today}`);
+    const ids = rep.unsold.map((r: { id: string }) => r.id);
+    expect(ids).toContain(idle);
+    expect(ids).not.toContain(latte); // sold earlier today
+    // A period with no sales lists every active menu.
+    const empty = await ok('GET', '/reports?from=2000-01-01&to=2000-01-01');
+    expect(empty.unsold.map((r: { id: string }) => r.id)).toEqual(expect.arrayContaining([idle, latte, espresso]));
+    const xlsx = await call('GET', `/reports?from=${today}&to=${today}&format=xlsx`);
+    expect(xlsx.statusCode).toBe(200);
+  });
 });

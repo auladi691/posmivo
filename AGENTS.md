@@ -27,7 +27,7 @@ Dokumen historis di `docs/` (termasuk arsip Passport/TDS, Astryx, atau laporan t
 Pertahankan seluruh perilaku berikut tanpa perubahan diam-diam:
 
 - Logika bisnis, kontrak API, skema dan data PostgreSQL, autentikasi email/PIN, izin peran, routing, state transaksi, kalkulasi keranjang/pajak/diskon/laba, ledger persediaan immutable, alur shift dan kas, antrean offline idempoten, bridge Android, dan cetak tiga tujuan (pelanggan, bar, dapur).
-- Foto produk kasir (`apps/web/public/images/products/`, `apps/web/public/images/menu-book/`, `product-image.tsx`), crop, aspect ratio, dan URL sumbernya dibekukan.
+- Foto produk kasir (`apps/web/public/images/products/`, `apps/web/public/images/menu-book/`, `product-image.tsx`) dan URL sumbernya dibekukan. Sejak 30 Nov 2026, atas permintaan pemilik, kartu menu Kasir menampilkan foto penuh (`object-fit: cover`) dengan scrim bawah agar nama dan harga terbaca; jangan kembalikan ke tampilan `contain`.
 - Aset brand yang disetujui ([design-system/ASSETS.md](design-system/ASSETS.md)) tidak diganti atau diinversi secara otomatis.
 - Cetak struk (`@media print` dan kertas struk di `/receipt/[id]`) tetap menggunakan tampilan cetak tinta gelap di atas kertas putih, terlepas dari tema tampilan aplikasi.
 - Nama tampilan aplikasi **HalmitPOS** (logo bulat Halmit dari folder `logo/`: pelat hitam untuk Terang, pelat putih untuk Gelap) di UI, metadata, splash, ikon, dan label APK. Nama kode, package, path aset (`posmivo-*`), kunci storage, dan ID tetap `posmivo`; jangan diganti.

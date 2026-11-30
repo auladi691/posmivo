@@ -1,4 +1,4 @@
-/* Photo-led menu card: image rendering treatment (.media & .image) is strictly frozen per ASSET_FREEZE.md. */
+/* Photo-led menu card. Photo files and URLs are frozen; full-bleed cover is the owner-approved treatment (30 Nov 2026). */
 div.grid:global(.productGrid) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
@@ -210,57 +210,45 @@ div.grid:global(.productGrid) {
   font-variant-numeric: tabular-nums;
   flex: none;
 }
+/* Full-bleed photo (owner request 30 Nov 2026): the photo fills the card; a bottom scrim keeps the
+   name and price legible. Image files, URLs and ProductImage stay unchanged. */
 .media {
   position: absolute;
-  inset: 24px 4px -8px;
+  inset: 0;
   z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
 }
 .media .image {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 4px;
-  object-fit: contain;
+  padding: 0;
+  object-fit: cover;
   object-position: center;
   background: transparent;
   border: 0;
   border-radius: 0;
-  mask-image: linear-gradient(to bottom, black 52%, transparent 96%);
 }
-.media::after {
+.media:has(.image:not([data-fallback='true']))::after {
   content: '';
   position: absolute;
-  inset: 45% 0 0;
-  backdrop-filter: blur(4px);
-  mask-image: linear-gradient(to bottom, transparent, black 65%);
-  pointer-events: none;
+  inset: 40% 0 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 72%));
 }
+/* Menus without a photo keep the centred logo on the category wash. */
 .media .image[data-fallback='true'] {
   padding: 28px;
+  object-fit: contain;
   mask-image: linear-gradient(to bottom, black 50%, transparent 90%);
 }
-:global(html[data-theme='dark']) .media:has(.image:not([data-fallback='true'])) {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  align-items: center;
-  padding: 4px;
+.card:has(.image:not([data-fallback='true'])) .cardTrigger > .name,
+.card:has(.image:not([data-fallback='true'])) .price {
+  color: #ffffff;
 }
-:global(html[data-theme='dark']) .media .image:not([data-fallback='true']) {
-  /* Round the photo edge itself, including when a landscape photo is letterboxed. */
-  height: auto;
-  max-height: 100%;
-  padding: 0;
-  border-radius: var(--radius-thumb);
-}
-:global(html[data-theme='dark']) .media:has(.image:not([data-fallback='true']))::after {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in srgb, var(--product-wash) 60%, var(--color-background-surface)) 58%
-  );
-  backdrop-filter: none;
-  mask-image: none;
+.card:has(.image:not([data-fallback='true']))::before {
+  content: none;
 }
 .cardTrigger > .name {
   position: relative;

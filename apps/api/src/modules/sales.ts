@@ -68,6 +68,8 @@ const checkoutSchema = cartSchema.extend({
 });
 const tableOrderSchema = cartSchema.extend({
   deviceId: id,
+  // Adds to this open bill (used for takeaway, which has no table to match on).
+  orderId: id.optional(),
   tableNumber: z.string().trim().max(24).default(''),
   guestCount: z.coerce.number().int().min(1).max(99).default(1),
 });
@@ -626,10 +628,13 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       if (req.user.features.includes('shifts') && !shift)
         fail(409, 'Buka shift sebelum membuat tagihan meja.');
       const q = await quote(tx, req, d);
-      const [existing] =
-        d.orderType === 'dine_in'
+      const [existing] = d.orderId
+        ? await tx`select * from orders where id=${d.orderId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type=${d.orderType} and status='open' for update`
+        : d.orderType === 'dine_in'
           ? await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`
           : [undefined];
+      if (d.orderId && !existing)
+        fail(409, 'Tagihan ini sudah dibayar atau dibatalkan. Muat ulang tagihan aktif.');
       const orderId = existing?.id ?? randomUUID();
       const prefix = d.orderType === 'dine_in' ? 'M' : 'S';
       const orderNumber =

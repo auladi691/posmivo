@@ -8057,3 +8057,101 @@ html.dark .brandLogo {
     box-shadow: none;
   }
 }
+
+/* Printed report: one complete document; screen chrome and paginated tables are hidden. */
+.reportPrint {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  /* Lives in the top (velodrome) layer so the screen layout rules cannot outrank it. */
+  body:has(.reportPrint) :is(.shell, .workspace, .pageContent) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    max-width: none;
+  }
+  body:has(.reportPrint) .workspace > :not(.pageContent),
+  body:has(.reportPrint) .pageContent > :not(.reportPrint),
+  body:has(.reportPrint) .mtaHost,
+  body:has(.reportPrint) .mobileTopBarHost,
+  body:has(.reportPrint) .vdDockAnchor,
+  body:has(.reportPrint) > :not(.shell) {
+    display: none;
+  }
+  .reportPrint {
+    display: block;
+    color-scheme: light;
+    color: #000;
+    background: #fff;
+    font: 10.5pt/1.4 var(--font-sans), system-ui, sans-serif;
+  }
+  /* Paper is always black ink on white, whatever the screen theme (table skins are theme-aware). */
+  .reportPrint :is(h1, h2, p, table, thead, tbody, tr, th, td) {
+    color: #000;
+    background: #fff;
+    box-shadow: none;
+  }
+  .reportPrint h1 {
+    margin: 0;
+    font-size: 15pt;
+    font-weight: 600;
+  }
+  .reportPrint header p {
+    margin: 2pt 0 10pt;
+    color: #333;
+    font-size: 9pt;
+  }
+  .reportPrint h2 {
+    margin: 12pt 0 4pt;
+    font-size: 11pt;
+    font-weight: 600;
+    break-after: avoid;
+  }
+  .reportPrint table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .reportPrint thead {
+    display: table-header-group;
+  }
+  .reportPrint tr {
+    break-inside: avoid;
+  }
+  .reportPrint th,
+  .reportPrint td {
+    padding: 3pt 4pt;
+    border-bottom: 0.5pt solid #999;
+    text-align: left;
+    vertical-align: top;
+  }
+  .reportPrint thead th {
+    border-bottom: 1pt solid #000;
+    font-weight: 600;
+  }
+  .reportPrint tbody th {
+    font-weight: 400;
+  }
+  .reportPrint td:last-child,
+  .reportPrint thead th:last-child {
+    text-align: right;
+  }
+  .reportPrint tr.total th,
+  .reportPrint tr.total td {
+    font-weight: 600;
+    border-bottom: 1pt solid #000;
+  }
+  .reportPrint table.dense {
+    font-size: 8.5pt;
+  }
+  .reportPrint .note {
+    margin-top: 10pt;
+    font-size: 8.5pt;
+    color: #333;
+  }
+}

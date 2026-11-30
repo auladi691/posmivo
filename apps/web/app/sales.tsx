@@ -497,6 +497,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     [manualDiscountOverride, setManualDiscountOverride] = useState(false),
     [fixedDiscountError, setFixedDiscountError] = useState(''),
     [orderType, setOrderType] = useState(''),
+    // Open takeaway bill that new items are added to (dine-in bills match by table instead).
+    [appendBill, setAppendBill] = useState<{ id: string; label: string } | null>(null),
     [discountOrder, setDiscountOrder] = useState<Row | null>(null),
     [tableNumber, setTableNumber] = useState(''),
     [guestCount, setGuestCount] = useState(1),
@@ -674,6 +676,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         setDiscountPresetId(draft.discountPresetId ?? '');
         setManualDiscountOverride(Boolean(draft.manualDiscountOverride));
         setNote(draft.note ?? '');
+        setAppendBill(draft.appendBill ?? null);
       }
       const p = JSON.parse(
         localStorage.getItem(pendingStorage) ??
@@ -710,6 +713,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         discountPresetId,
         manualDiscountOverride,
         note,
+        appendBill,
       });
       setDraftError('');
     } catch {
@@ -729,6 +733,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     discountPresetId,
     manualDiscountOverride,
     note,
+    appendBill,
     draftStorage,
   ]);
   const items = cart.map((c) => ({
@@ -985,6 +990,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setGuestCount(1);
     setCustomerName('');
     setNote('');
+    setAppendBill(null);
   }
   function retryQueuedOrders() {
     retryOfflineOrders(offlineKey);
@@ -1063,6 +1069,20 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setBusy(false);
     }
   }
+  function startAddingTo(order: Row) {
+    const label =
+      order.order_type === 'dine_in'
+        ? `Meja ${order.table_number}`
+        : order.customer_name || `Bawa pulang ${String(order.order_number ?? '').slice(-4)}`;
+    if (cart.length && appendBill?.id !== order.id && tableNumber !== order.table_number)
+      notify('Keranjang berisi menu lain. Menu itu ikut masuk ke tagihan ini.', 'info');
+    setOrderType(order.order_type);
+    setTableNumber(order.order_type === 'dine_in' ? String(order.table_number) : '');
+    setGuestCount(Number(order.guest_count ?? 1));
+    setCustomerName(order.customer_name ?? '');
+    setAppendBill(order.order_type === 'takeaway' ? { id: String(order.id), label } : null);
+    notify(`Menambah pesanan untuk ${label}.`, 'info');
+  }
   async function saveOpenOrder() {
     if (pending) {
       setCheckout(true);
@@ -1090,6 +1110,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         customerName,
         note,
         deviceId: localDeviceId(),
+        ...(appendBill && orderType === 'takeaway' ? { orderId: appendBill.id } : {}),
       };
       const preflightUnavailable =
         !nativeOfflineReady() &&
@@ -1119,7 +1140,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket mengikuti pengaturan printer bar dan dapur.`
           : printSettings.staffAutoPrint
             ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket staf masuk antrean cetak.`
-            : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : 'Pesanan bawa pulang tersimpan'}. Belum dibayar.`,
+            : `${order.table_number ? `Pesanan masuk ke tagihan Meja ${order.table_number}` : appendBill ? `Menu ditambahkan ke tagihan ${appendBill.label}` : 'Pesanan bawa pulang tersimpan'}. Belum dibayar.`,
       );
       changed();
     } catch (e) {
@@ -2151,7 +2172,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       </div>
                     )}
                     <div className={billStyles.primaryActionGroup}>
-                      {order.order_type === 'dine_in' && (
+                      {(order.order_type === 'dine_in' || order.order_type === 'takeaway') && (
                         <button
                           type="button"
                           className={billStyles.addAction}
@@ -2160,14 +2181,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                             onClose();
                             setBrowseArea('menu');
                             menuTab.current?.focus();
-                            setOrderType('dine_in');
-                            setTableNumber(order.table_number);
-                            setGuestCount(Number(order.guest_count));
-                            setCustomerName(order.customer_name ?? '');
-                            notify(
-                              `Menambah pesanan untuk Meja ${order.table_number}.`,
-                              'info',
-                            );
+                            startAddingTo(order);
                           }}
                         >
                           Tambah menu
@@ -2236,7 +2250,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             <div className="cartHeaderIdentity">
               <h2>
                 {customerName.trim() ||
-                  (tableNumber ? `Meja ${tableNumber}` : 'Pesanan baru')}
+                  (tableNumber ? `Meja ${tableNumber}` : appendBill?.label ?? 'Pesanan baru')}
               </h2>
               <small>
                 {customerName.trim() && tableNumber
@@ -2245,6 +2259,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     ? `${guestCount} tamu · ${cart.reduce((n, c) => n + c.quantity, 0)} item`
                     : `${cart.reduce((n, c) => n + c.quantity, 0)} item`}
                 {note.trim() ? ` · ${note.trim()}` : ''}
+                {appendBill ? ' · menambah ke tagihan terbuka' : ''}
               </small>
             </div>
             <button
@@ -2277,6 +2292,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               onChange={(value) => {
                 setOrderType(value);
                 if (value !== 'dine_in') setTableNumber('');
+                if (value !== 'takeaway') setAppendBill(null);
               }}
             />
             {orderType === 'dine_in' && (
@@ -2553,7 +2569,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     disabled={busy || !!discountError}
                     onClick={() => void saveOpenOrder()}
                   >
-                    Simpan tagihan bawa pulang
+                    {appendBill ? 'Tambahkan ke tagihan' : 'Simpan tagihan bawa pulang'}
                   </Button>
                 )}
                 <Button
@@ -2743,18 +2759,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               )}
             </dl>
             <div className="formFooter">
-              {order.order_type === 'dine_in' && order.table_number && (
+              {order.status === 'open' &&
+                ((order.order_type === 'dine_in' && order.table_number) ||
+                  order.order_type === 'takeaway') && (
                 <Button
                   variant="outline"
                   type="button"
                   onClick={() => {
-                    setOrderType('dine_in');
-                    setTableNumber(String(order.table_number));
-                    setGuestCount(Number(order.guest_count ?? 1));
-                    setCustomerName(order.customer_name ?? '');
+                    startAddingTo(order);
                     setTrackDetailOrder(null);
                     setBrowseArea('menu');
-                    notify(`Menambah pesanan untuk Meja ${order.table_number}.`);
                   }}
                 >
                   Tambah menu

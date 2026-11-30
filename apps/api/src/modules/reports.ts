@@ -127,8 +127,19 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       refundedCount: Number(allocation.refunded_count ?? 0),
       refundedTotal: Number(allocation.refunded_total ?? 0),
     }));
+    // Active menus with no paid sale in the period, matched by product id (names can change).
+    const unsold = await app.sql`
+      select p.id,p.name,p.sku,p.price,c.name as category
+      from products p left join categories c on c.id=p.category_id
+      where p.organization_id=${req.user.organizationId} and p.active
+        and not exists (
+          select 1 from order_items oi where oi.product_id=p.id
+            and oi.order_id in ${salesIds.length ? app.sql(salesIds) : app.sql([null])}
+        )
+      order by c.sort_order nulls last,p.name`;
     if (f.format === 'json')
       return {
+        unsold,
         totals,
         products,
         payments,
@@ -323,6 +334,16 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         productMaterials,
       );
     }
+    addSheet(
+      'Menu tidak terjual',
+      [
+        { header: 'Menu', key: 'name', width: 30 },
+        { header: 'Kategori', key: 'category', width: 20 },
+        { header: 'SKU', key: 'sku', width: 18 },
+        { header: 'Harga (Rp)', key: 'price', width: 16 },
+      ],
+      unsold.map((r) => ({ ...r, price: Number(r.price) })),
+    );
     reply.type(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );

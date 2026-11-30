@@ -28,5 +28,5 @@ Paket ekspor lengkap terdokumentasi di [apps/web/public/images/brand/README.md](
 
 ## 4. Aset Operasional yang Dibekukan (Dilarang Diubah)
 
-- **Foto produk kasir**: Seluruh WebP di `apps/web/public/images/products/` (49 berkas) dan `apps/web/public/images/menu-book/` (95 berkas) beserta `apps/web/app/product-image.tsx` (crop, rasio aspek, `object-fit`, dan URL sumber) **dibekukan**.
+- **Foto produk kasir**: Seluruh WebP di `apps/web/public/images/products/` (49 berkas) dan `apps/web/public/images/menu-book/` (95 berkas) beserta `apps/web/app/product-image.tsx` (berkas dan URL sumber) **dibekukan**. Sejak 30 Nov 2026 kartu menu Kasir memakai foto penuh (`object-fit: cover`) dengan scrim bawah, atas keputusan pemilik.
 - **Logo kedai unggahan & QRIS outlet**: Dikelola lewat Pengaturan dan tidak boleh dimodifikasi oleh perubahan sistem desain.

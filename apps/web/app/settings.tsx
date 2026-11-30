@@ -86,6 +86,7 @@ import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';
 import { paymentSourceLabel } from './payment-options';
+import { ReportPrint } from './report-print';
 import { compressImageFile, formatFileSize } from './image-upload';
 import {
   PrinterIssueSummary,
@@ -173,11 +174,12 @@ export function Reports() {
     method: '',
   });
   const [view, setView] = useState<
-    'summary' | 'products' | 'transactions' | 'inventory'
+    'summary' | 'products' | 'unsold' | 'transactions' | 'inventory'
   >('summary');
   const reportTabOptions: { value: typeof view; label: string }[] = [
     { value: 'summary', label: 'Ringkasan' },
     { value: 'products', label: 'Menu terjual' },
+    { value: 'unsold', label: 'Tidak terjual' },
     { value: 'inventory', label: 'Bahan baku' },
     { value: 'transactions', label: 'Transaksi' },
   ];
@@ -222,6 +224,9 @@ export function Reports() {
 
   const query = `from=${applied.from}&to=${applied.to}${applied.method ? `&method=${applied.method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
+  const { me } = useApp();
+  const outletName =
+    me.outlets?.find((o: Row) => o.id === me.user.outletId)?.name ?? '';
   return (
     <>
       {isPhone ? (
@@ -429,7 +434,7 @@ export function Reports() {
               label="Penjualan lunas"
               icon={<TrendingUp size={18} strokeWidth={1.75} />}
               value={rupiah(data.totals.revenue)}
-              detail={`${number(data.totals.orders)} pesanan · termasuk pajak & layanan`}
+              detail={`${number(data.totals.orders)} tagihan lunas, sudah termasuk pajak dan layanan`}
             />
             <KpiSummaryCard
               label="Menu terjual"
@@ -441,19 +446,19 @@ export function Reports() {
                   0,
                 ),
               )} porsi`}
-              detail={`${number((data.products ?? []).length)} jenis menu terjual`}
+              detail={`${number((data.products ?? []).length)} menu terjual · ${number((data.unsold ?? []).length)} menu belum terjual`}
             />
             <KpiSummaryCard
               label="Penjualan bersih"
               icon={<FileText size={18} strokeWidth={1.75} />}
               value={rupiah(data.totals.net)}
-              detail="Omzet setelah diskon, sebelum pajak & layanan"
+              detail="Harga menu dikurangi diskon, belum termasuk pajak dan layanan"
             />
             <KpiSummaryCard
               label="Laba kotor"
               icon={<Wallet size={18} strokeWidth={1.75} />}
               value={rupiah(data.totals.grossProfit)}
-              detail={`Setelah biaya bahan ${rupiah(data.totals.cogs)}`}
+              detail={`Penjualan bersih dikurangi biaya bahan ${rupiah(data.totals.cogs)}`}
             />
           </div>
           <SegmentedTabs
@@ -481,11 +486,19 @@ export function Reports() {
                   <small>Potongan harga tagihan</small>
                 </div>
                 <div>
-                  <span>Pajak &amp; layanan</span>
-                  <strong>
-                    + {rupiah(data.totals.tax + data.totals.service)}
-                  </strong>
-                  <small>Ditambahkan ke total tagihan</small>
+                  <span>Layanan</span>
+                  <strong>+ {rupiah(data.totals.service)}</strong>
+                  <small>Biaya layanan pada tagihan</small>
+                </div>
+                <div>
+                  <span>Pajak</span>
+                  <strong>+ {rupiah(data.totals.tax)}</strong>
+                  <small>Pajak pada tagihan</small>
+                </div>
+                <div>
+                  <span>Total tagihan lunas</span>
+                  <strong>{rupiah(data.totals.revenue)}</strong>
+                  <small>Uang yang diterima dari {number(data.totals.orders)} tagihan</small>
                 </div>
                 <div>
                   <span>Batal / refund</span>
@@ -660,6 +673,29 @@ export function Reports() {
               />
             </section>
           )}
+          {view === 'unsold' && (
+            <section className="reportSection spaced">
+              <div className="sectionTitle">
+                <div>
+                  <h2>Menu tidak terjual</h2>
+                  <p className="muted">
+                    Menu aktif yang tidak ada di tagihan lunas selama periode ini.
+                    Cek apakah perlu promo, diganti, atau diarsipkan.
+                  </p>
+                </div>
+              </div>
+              <Table
+                rows={data.unsold ?? []}
+                pageSize={25}
+                empty="Semua menu aktif terjual di periode ini"
+                columns={[
+                  { label: 'Menu', render: (r) => r.name },
+                  { label: 'Kategori', render: (r) => r.category || 'Tanpa kategori' },
+                  { label: 'Harga', align: 'right', tabular: true, render: (r) => rupiah(r.price) },
+                ]}
+              />
+            </section>
+          )}
           {view === 'inventory' && (
             <div className="reportMaterialSections">
               {data.materialAccess && (
@@ -772,6 +808,13 @@ export function Reports() {
             Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk
             gaji atau biaya operasional lain. Zona waktu: {data.timezone}.
           </p>
+          <ReportPrint
+            data={data}
+            outlet={outletName}
+            period={formatPeriodLabel()}
+            method={applied.method ? reportMethodLabels[applied.method] ?? applied.method : ''}
+            paymentLabel={paymentSource}
+          />
         </>
       )}
       {isPhone && (
