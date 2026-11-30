@@ -177,7 +177,8 @@ export interface DiscountControlProps {
   onFixedDiscountChange: (value: number) => void;
   onPercentInputChange: (value: string) => void;
   onFixedErrorChange?: (error: string) => void;
-  percentError?: string;
+  /** Shown under whichever input (Rp or %) is active. */
+  discountError?: string;
   presets?: Array<DiscountPreset>;
   categories?: ReadonlyArray<{ id: string; name: string }>;
   cartLines?: ReadonlyArray<CartDiscountLine>;
@@ -197,7 +198,7 @@ export function DiscountControl({
   onFixedDiscountChange,
   onPercentInputChange,
   onFixedErrorChange,
-  percentError,
+  discountError: percentError,
   presets = [],
   categories = [],
   cartLines,
@@ -352,6 +353,7 @@ export function DiscountControl({
           disabled={disabled}
           onChange={(value) => onFixedDiscountChange(Number(value || 0))}
           onErrorChange={onFixedErrorChange}
+          error={percentError}
         />
       ) : (
         <div className="discountPercentSection">

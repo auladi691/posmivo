@@ -395,11 +395,11 @@ async function captureScenario(client, scenario) {
     ],
   });
 
-  // Ensure deterministic 'system' preference + skip splash animation cleanly for visual consistency
+  // Default mode is Light since 7882ce8; pin 'system' so prefers-color-scheme drives each scenario + skip splash animation cleanly for visual consistency
   await client.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
       try {
-        localStorage.removeItem('pos:theme');
+        localStorage.setItem('pos:theme', 'system');
         sessionStorage.setItem('posmivo:splash-seen', '1');
       } catch (e) {}
     `,
@@ -657,8 +657,8 @@ async function runAuthScenarios(client) {
       if (!(await waitFor(client, `return document.querySelectorAll('button.navItem').length > 0`, 80, 250)))
         throw new Error('BLOCKED: authenticated shell did not render (session rejected?)');
     };
+    await client.eval(`localStorage.setItem('pos:theme', 'system'); document.cookie = 'pos_theme=system; path=/'; return 1;`);
     await reload();
-    await client.eval(`localStorage.removeItem('pos:theme'); return 1;`);
 
     for (const [key, label] of AUTH_SCREENS.filter(([k]) => only(k))) {
       if (!(await openScreen(client, label))) {

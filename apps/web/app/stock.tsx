@@ -883,7 +883,7 @@ export function Catalog() {
             onDone={done}
           >
             <div className="formGrid">
-              <Field label="Nama menu" name="name" value={selected?.name} />
+              <Field label="Nama menu" name="name" maxLength={160} value={selected?.name} />
               {selected ? (
                 <Field label="SKU unik" name="sku" value={selected.sku} />
               ) : (
@@ -1466,7 +1466,7 @@ function Options({ product, onClose }: { product: Row; onClose: () => void }) {
         }
         onDone={onClose}
       >
-        <Field label="Nama pilihan" name="name" />
+        <Field label="Nama pilihan" name="name" maxLength={160} />
         <CurrencyField
           label="Tambahan harga (Rp)"
           name="price"

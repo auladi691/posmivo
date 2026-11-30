@@ -889,6 +889,46 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
     });
     expect(dashboard.json().openShifts).toHaveLength(1);
   });
+  it('bounds report dates by the outlet day regardless of database session timezone', async () => {
+    const [first] =
+      await db.client`select id from orders where outlet_id=${outlet} and status='paid' order by created_at limit 1`;
+    const order_id = String(first!.id);
+    const [original] =
+      await db.client`select created_at from orders where id=${order_id}`;
+    // 01:00 WITA on 28 Nov (27 Nov 17:00 UTC) belongs to the Makassar outlet's 28 Nov.
+    const at = '2026-11-27T17:00:00Z';
+    await db.client`update outlets set timezone='Asia/Makassar' where id=${outlet}`;
+    await db.client`update orders set created_at=${at} where id=${order_id}`;
+    // A second API instance whose PostgreSQL sessions run in UTC, like a managed host default.
+    const utcUrl = new URL(adminUrl!);
+    utcUrl.pathname = `/${testName}`;
+    utcUrl.searchParams.set('TimeZone', 'UTC');
+    const utcApp = await buildApp({
+      NODE_ENV: 'test',
+      API_HOST: '127.0.0.1',
+      API_PORT: 4000,
+      DATABASE_URL: utcUrl.toString(),
+      JWT_SECRET: 'test-only-012345678901234567890123456789',
+      WEB_ORIGIN: 'http://localhost:3000',
+    });
+    const get = (url: string) =>
+      utcApp.inject({
+        method: 'GET',
+        url: `/v1${url}`,
+        headers: { authorization: `Bearer ${owner}` },
+      });
+    try {
+      const [session] = await utcApp.sql`show timezone`;
+      expect(session!.TimeZone).toBe('UTC');
+      const r = await get('/reports?from=2026-11-28&to=2026-11-28');
+      expect(r.statusCode, r.body).toBe(200);
+      expect(r.json().rows.map((row: { id: string }) => row.id)).toContain(order_id);
+    } finally {
+      await utcApp.close();
+      await db.client`update outlets set timezone='Asia/Jakarta' where id=${outlet}`;
+      await db.client`update orders set created_at=${original!.created_at} where id=${order_id}`;
+    }
+  });
   it('restores stock only once on a full refund', async () => {
     const r = await call('POST', `/sales/${sale}/reverse`, {
       type: 'refund',

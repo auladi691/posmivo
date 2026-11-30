@@ -224,6 +224,7 @@ export function CurrencyField({
   disabled = false,
   onChange,
   onErrorChange,
+  error: externalError = '',
 }: {
   label: string;
   name: string;
@@ -234,6 +235,8 @@ export function CurrencyField({
   disabled?: boolean;
   onChange?: (value: string) => void;
   onErrorChange?: (error: string) => void;
+  /** Rule from the caller (e.g. above subtotal), shown immediately after own format errors. */
+  error?: string;
 }) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -241,7 +244,8 @@ export function CurrencyField({
   const [display, setDisplay] = useState(() =>
     formatRupiahInput(value === undefined || value === '' ? '' : Number(value)),
   );
-  const [validation, setValidation] = useState('');
+  const [ownValidation, setValidation] = useState('');
+  const validation = ownValidation || externalError;
   const raw = normalizeRupiahInput(display);
   const error = currencyError(raw, min, fractionDigits);
 
@@ -644,6 +648,24 @@ export function OutletPicker({
 export type ModalMobileMode = 'sheet' | 'fullscreen' | 'dialog';
 export type ModalHeaderVariant = 'detail' | 'transaction' | 'focused';
 
+// A trigger that disables itself while loading (busy) drops focus to <body> before the dialog
+// mounts; remember the last real focus target so closing can still return focus to it.
+let lastFocused: HTMLElement | null = null;
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'focusin',
+    (event) => {
+      // Ignore focus inside dialogs: autofocused fields there move focus before the effect runs.
+      if (
+        event.target instanceof HTMLElement &&
+        event.target !== document.body &&
+        !event.target.closest('dialog')
+      )
+        lastFocused = event.target;
+    },
+    true,
+  );
+
 export function Modal({
   title,
   subtitle,
@@ -680,16 +702,20 @@ export function Modal({
     (className.includes('paymentDialog') ? 'transaction' : 'detail');
   useOverlayBack(true, onClose, locked);
   useEffect(() => {
+    const active = document.activeElement;
     const opener =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !ref.current?.contains(active)
+        ? active
+        : lastFocused;
     const dialog = ref.current;
     dialog?.showModal();
     return () => {
       dialog?.close();
       if (opener && opener.isConnected && opener !== document.body) {
-        opener.focus({ preventScroll: true });
+        // The trigger may still be disabled for one frame after busy clears.
+        requestAnimationFrame(() => opener.focus({ preventScroll: true }));
       }
     };
   }, []);

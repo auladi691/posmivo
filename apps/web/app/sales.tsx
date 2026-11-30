@@ -2525,9 +2525,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       setPercentInput(value);
                     }}
                     onFixedErrorChange={setFixedDiscountError}
-                    percentError={
-                      discountType === 'percent' ? discountError : ''
-                    }
+                    discountError={discountError}
                     presets={discountPresets}
                     categories={data?.categories ?? []}
                     cartLines={cartDiscountLines}

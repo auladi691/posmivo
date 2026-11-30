@@ -295,3 +295,28 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 - Gerbang: audit:design-system PASS (77/77), typecheck PASS, lint PASS, web 218/218 PASS, contracts 55/55 PASS, build PASS (artefak dihapus, `next-env.d.ts` dipulihkan).
 - NOT TESTED: BrowserOS Neo untuk logo bulat (server lokal :3001/:3002 tidak berjalan saat sesi ini), regresi visual (acuan akan berubah, PENDING USER VISUAL APPROVAL), tes `apps/pos`.
 - Sisa: `components.tsx:449` masih `?v=h1` untuk logo outlet bawaan (`posmivo-logo.png`, tidak diubah sesi ini).
+
+## 13. Lanjutan 30 Nov 2026 (HEAD `07bbee7`)
+
+- Bagian 11–12 sudah ter-commit (`22e9bd2`, `7882ce8`, `cb10a5a`, `07bbee7`); workspace bersih kecuali file untracked lama.
+- Gerbang ulang pada HEAD: audit:design-system PASS (77/77), typecheck PASS, lint PASS, test PASS (7/7 task), build PASS (`.next-verify-build` dihapus, `next-env.d.ts` utuh).
+- `components.tsx:449` `?v=h1` dibiarkan: `posmivo-logo.png` tidak berubah sejak `eabb12a`, cache-bust masih valid.
+- BLOCKED: BrowserOS Neo tidak tersedia di sesi ini; verifikasi logo bulat dan regresi visual tetap NOT TESTED. Acuan visual tetap PENDING USER VISUAL APPROVAL.
+- Sisa lokal: 15 direktori `.next-*` lama di `apps/web` (artefak build), belum dihapus tanpa izin.
+
+## 14. QA fungsional dan kesiapan UAT (30 Nov 2026, belum commit)
+
+- Bukti: `artifacts/qa-uat/` dan `artifacts/posmivo-qa-uat.zip`. Mulai dari `final-qa-report.md`. Rekomendasi: READY FOR UAT WITH DOCUMENTED LIMITATIONS.
+- Perbaikan QA-D01 (P1): filter tanggal di `reports.ts` dan `inventory-history.ts` kini memakai `::date::timestamp at time zone tz`, sehingga tidak lagi bergantung pada zona sesi PostgreSQL. Tes regresi ada di `operations.test.ts`.
+- Perbaikan QA-D02: `scripts/visual-regression.mjs` menyetel `pos:theme=system` sebelum navigasi (bawaan aplikasi kini Terang).
+- Tes baru `apps/api/src/qa-uat.test.ts`. Tes integrasi butuh `TEST_DATABASE_URL=postgresql://definiteuxd@localhost:5432/postgres`: 118/118 PASS.
+- Menunggu keputusan pengguna: QA-AMB-01 (rentang meja di server), QA-GAP-01 (tes DB terlewati di `pnpm test`), acuan visual (auth 56/96, publik 3/8), cek `show timezone` di VPS.
+- `AGENTS.md` mendapat blok `turborepo-agent-rules` otomatis dari turbo.
+
+## 15. QA putaran 2 (30 Nov 2026, belum commit)
+
+- Keputusan pengguna: nomor meja tetap `1..tableCount` (server tidak diubah); DB produksi Asia/Jakarta; acuan visual disetujui dan diperbarui (152 auth + 11 publik, PASS di fixture bersih).
+- Cacat baru diperbaiki: QA-D03 (dua dialog sukses saat simpan PIN), QA-D04 (`maxLength` 160 untuk nama), QA-D05 (cache sessionStorage menampilkan data lama setelah simpan + reload), QA-D06 (alasan diskon nominal > subtotal tidak tampil), QA-D07 (fokus hilang setelah dialog ditutup). Masing-masing punya tes regresi yang gagal sebelum perbaikan.
+- Gerbang: audit, typecheck, lint, web 235/235, contracts 58/58, API dengan DB 118/118, build PASS. Performa sesuai anggaran (`artifacts/performance/qa-uat-after/`).
+- Tersisa: QA-GAP-01, Safari (`safaridriver --enable` butuh admin), Firefox/Edge, pembaca layar, perangkat fisik/printer.
+- `git stash@{0}` (Oktober, `next-env.d.ts`) milik pengguna masih utuh; konflik `next-env.d.ts` dipulihkan ke HEAD.

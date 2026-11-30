@@ -49,8 +49,8 @@ export async function inventoryHistory(
     left join users u on u.id=m.actor_user_id left join inventory_batches b on b.id=m.batch_id
     left join orders o on m.reference_type='order' and m.reference_id=o.id
     left join lateral (select string_agg(distinct oi.product_name_snapshot,', ' order by oi.product_name_snapshot) as menu_names from order_items oi where oi.order_id=o.id) items on true
-    where (${f.from ?? null}::date is null or m.occurred_at >= ${f.from ?? null}::date at time zone ot.timezone)
-      and (${f.to ?? null}::date is null or m.occurred_at < (${f.to ?? null}::date+1) at time zone ot.timezone)
+    where (${f.from ?? null}::date is null or m.occurred_at >= ${f.from ?? null}::date::timestamp at time zone ot.timezone)
+      and (${f.to ?? null}::date is null or m.occurred_at < (${f.to ?? null}::date+1)::timestamp at time zone ot.timezone)
       and (${f.area}='all' or i.preparation_area=${f.area} or (${f.area}='unassigned' and i.preparation_area not in ('bar','kitchen')))
       and (${f.type}='all' or m.type::text=${f.type})
       and (${f.search}='' or concat_ws(' ',i.name,i.sku,u.display_name,m.reason,o.order_number,items.menu_names) ilike ${term})

@@ -49,8 +49,8 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       from orders o join users u on u.id=o.cashier_user_id
       where o.organization_id=${req.user.organizationId} and o.outlet_id=${req.user.outletId}
         and o.status in ('paid','voided','refunded')
-        and o.created_at>=${f.from}::date at time zone ${outlet!.timezone}
-        and o.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone}
+        and o.created_at>=${f.from}::date::timestamp at time zone ${outlet!.timezone}
+        and o.created_at<(${f.to}::date+1)::timestamp at time zone ${outlet!.timezone}
         and exists(select 1 from payments p where p.order_id=o.id and (${f.method ?? null}::text is null or p.method=${f.method ?? null}))
         and (${f.cashierId ?? null}::uuid is null or o.cashier_user_id=${f.cashierId ?? null})
       order by o.created_at desc`;
@@ -117,7 +117,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
           group by method,provider_name
           order by method,provider_name nulls first`
           : Promise.resolve([]),
-        app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1) at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`,
+        app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date::timestamp at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1)::timestamp at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`,
       ]);
     const payments = allocations.map((allocation) => ({
       method: allocation.method,

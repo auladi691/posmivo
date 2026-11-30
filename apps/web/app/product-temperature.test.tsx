@@ -168,4 +168,4 @@ it('preserves and toggles takeawayOnly on temperature recipe items', async () =>
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   }
-});
+}, 20_000); // dynamic import of ./page takes ~4s under a loaded parallel suite

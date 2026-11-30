@@ -13,7 +13,8 @@ export function PinEditor({
   onClose,
 }: {
   member: Row;
-  onDone: () => void;
+  // PinEditor reports its own outcome; the caller must not add a second toast.
+  onDone: (options: { silent: true }) => void;
   onClose: () => void;
 }) {
   const { notify } = useFeedback();
@@ -38,7 +39,7 @@ export function PinEditor({
     try {
       await api(`/team/${member.id}/pin`, 'PUT', { pin });
       notify('PIN baru tersimpan dan siap dipakai masuk.');
-      onDone();
+      onDone({ silent: true });
     } catch (e) {
       setError((e as Error).message);
       setFirst('');
@@ -74,7 +75,7 @@ export function PinEditor({
             try {
               await api(`/team/${member.id}/pin`, 'PUT', { pin: null });
               notify('Akses PIN dihapus. Masuk dengan email dan kata sandi.');
-              onDone();
+              onDone({ silent: true });
             } catch (e) {
               setError((e as Error).message);
             } finally {

@@ -113,6 +113,28 @@ describe('komponen DiscountControl', () => {
     expect(onTypeChange).toHaveBeenCalledWith('percent');
   });
 
+  // QA-D06: a fixed discount above the subtotal must say why checkout is blocked.
+  it('menampilkan alasan saat diskon nominal melebihi subtotal', async () => {
+    await act(async () =>
+      root.render(
+        <DiscountControl
+          subtotal={54000}
+          discountType="fixed"
+          fixedDiscount={60000}
+          percentInput=""
+          discountError="Diskon melebihi subtotal."
+          onDiscountTypeChange={vi.fn()}
+          onFixedDiscountChange={vi.fn()}
+          onPercentInputChange={vi.fn()}
+        />,
+      ),
+    );
+    expect(container.textContent).toContain('Diskon melebihi subtotal.');
+    expect(
+      container.querySelector('input[inputmode="numeric"]')?.getAttribute('aria-invalid'),
+    ).toBe('true');
+  });
+
   it('merender input persen dan preset chip ketika tipe persen aktif', async () => {
     const onPercentChange = vi.fn();
     await act(async () =>

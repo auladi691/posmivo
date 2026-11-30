@@ -862,13 +862,13 @@ export function Team() {
     [draftSortBy, setDraftSortBy] = useState<'default' | 'name_asc' | 'role'>(
       'default',
     );
-  const done = async () => {
+  const done = async (options?: { silent?: boolean }) => {
     setModal('');
     setSelected(null);
     await refresh();
     await reload();
     changed();
-    notify('Perubahan anggota tim tersimpan.');
+    if (!options?.silent) notify('Perubahan anggota tim tersimpan.');
   };
   const q = search.trim().toLowerCase();
   const users: Row[] = data?.users ?? [];
@@ -4255,7 +4255,7 @@ export function Settings() {
               setOutletModal(false);
             }}
           >
-            <Field label="Nama outlet" name="name" />
+            <Field label="Nama outlet" name="name" maxLength={160} />
             <Field
               label="Kode outlet (huruf kapital atau angka, 2 sampai 20 karakter)"
               name="code"

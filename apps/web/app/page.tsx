@@ -146,7 +146,7 @@ const sessionCacheMaxAge = 30 * 60_000;
 const sessionCachePrefix = 'posmivo:data:v1:';
 let dataCacheGeneration = 0;
 
-function readCachedData(cacheKey: string) {
+export function readCachedData(cacheKey: string) {
   const memory = dataCache.get(cacheKey);
   if (memory) return memory;
   if (typeof window === 'undefined') return undefined;
@@ -168,11 +168,17 @@ function readCachedData(cacheKey: string) {
   }
 }
 
-function writeCachedData(cacheKey: string, data: Row) {
+export function writeCachedData(cacheKey: string, data: Row) {
   const cached = { data, updatedAt: Date.now() };
   dataCache.set(cacheKey, cached);
   if (typeof window === 'undefined') return;
-  if (cached.updatedAt - (lastPersistedAt.get(cacheKey) ?? 0) < 30_000) return;
+  // Throttled writes drop the persisted copy so a reload refetches instead of showing older data.
+  if (cached.updatedAt - (lastPersistedAt.get(cacheKey) ?? 0) < 30_000) {
+    try {
+      sessionStorage.removeItem(`${sessionCachePrefix}${cacheKey}`);
+    } catch {}
+    return;
+  }
   try {
     const serialized = JSON.stringify(cached);
     if (serialized.length <= 750_000) {

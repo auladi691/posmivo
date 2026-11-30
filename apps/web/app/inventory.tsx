@@ -1203,7 +1203,7 @@ function IngredientForm({
       >
         <h3 className="inventoryFormHeading">Informasi bahan</h3>
         <div className="formGrid">
-          <Field label="Nama bahan" name="name" value={ingredient?.name} />
+          <Field label="Nama bahan" name="name" maxLength={160} value={ingredient?.name} />
           <Field
             label="Area pengelola"
             name="preparationArea"
