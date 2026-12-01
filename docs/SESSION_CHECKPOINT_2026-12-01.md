@@ -105,3 +105,41 @@ Menunggu ukuran per kemasan dari klien:
 | Gyoza × 10 | pcs |
 
 Belanja Bar 1 Desember belum diberikan.
+
+## Lanjutan 1 Desember 2026 (malam): branding APK, perbaikan tablet, rilis live
+
+### Rilis web di `baru.` (aktif)
+
+- Commit `1955cc8` (branding logo bulat, ikon/splash APK) lalu `1248788` (perbaikan di bawah), keduanya sudah di-push ke `origin/main`.
+- Rilis aktif: `/home/ubuntu/halmitpos-next/web-20261201-fix/apps/web` dengan `NEXT_DIST_DIR=.next-brand-fix`, drop-in `34-fix-20261201.conf`. Rilis sebelumnya: `web-20261201-brand` (`33-brand-20261201.conf`). Rollback: hapus drop-in teratas, `daemon-reload`, restart `halmitpos-next-web` saja.
+- Pola deploy: build standalone lokal (`NEXT_DIST_DIR=<nama> pnpm build`), salin `static` dan `public` ke standalone, tar, `scp`, uji di port 3199, tambah drop-in, restart web baru. PID aplikasi lama (54298/54305) tetap sama di setiap deploy.
+- Akses SSH dari sandbox harus memakai path absolut: `ssh -i /Users/definiteuxd/.ssh/halmit-pos-prod -o UserKnownHostsFile=/Users/definiteuxd/.ssh/known_hosts ubuntu@149.41.201.43` (sandbox membaca `~` sebagai `/var/root`). Web Console SumoPod butuh password `ubuntu` yang tidak tersimpan.
+
+### Perbaikan `1248788`
+
+- APK: kontrol koneksi native (`app/offline-status.tsx`) kini hanya ikon sinyal + titik status (hijau/merah/kuning `attention`), label hanya untuk screen reader.
+- Tablet: popover "Lainnya" (`TabletMorePopover`) menaruh navigasi sebelum "Ganti outlet" dan memanjang menutupi dock bila perlu, sehingga Sistem → Pengaturan terlihat tanpa gulir. Pengaturan memang bisa dibuka sebelumnya, tetapi tersembunyi di bawah lipatan.
+- Login: baris logo + nama outlet di atas "Masuk dengan PIN" dihapus atas permintaan pemilik.
+
+### APK 0.3.7 untuk klien
+
+- File: `~/Downloads/HalmitPOS-0.3.7-baru.apk` (95 MB, SHA-256 `fe6930be26bdd90180e6cbe3a22fd6eae7cc69c84857f29218bdcf425de3d66a`). Package `com.halmit.pos`, versionCode 15, membuka `https://baru.149.41.201.43.sslip.io`.
+- Package baru, jadi terpasang terpisah dari APK lama `com.coffeeshop.pos` dan printer harus disetel ulang di setiap tablet. Pemilik setuju dengan konsekuensi ini.
+- Ditandatangani dengan `~/.android/halmit-pos-release.jks` (alias `halmitpos`). Password ada di Keychain `halmit-pos-android-keystore-2026-12`. Update berikutnya wajib memakai keystore ini. Keystore lama `~/.halmit-pos/halmit-pos-release.jks` (alias `halmit-pos-release`, Keychain `halmit-pos-android-release-key`) tidak dipakai.
+- Build: `ANDROID_HOME=/Users/definiteuxd/Library/Android/sdk`, set empat variabel `POSMIVO_ANDROID_*`, dan `EXPO_PUBLIC_WEB_URL=https://baru.149.41.201.43.sslip.io` (tanpa ini APK membuka demo `posmivo.style.dev`), lalu `./gradlew assembleRelease` (sekitar 19 menit).
+- Perubahan web tidak memerlukan build APK ulang.
+
+### QA malam ini
+
+- PASS: typecheck, lint, audit design system, build web; test web 237, mobile 89, kontrak 58; API 243/243 dengan `TEST_DATABASE_URL` ke PostgreSQL lokal (DB sementara).
+- PASS di emulator Infinix XPAD (headless) dengan APK release: ikon koneksi, menu Lainnya → Pengaturan. Login live terverifikasi di BrowserOS Neo.
+- NOT TESTED: tablet fisik (login PIN, cetak tiga tujuan, QRIS/EDC, pesanan mitra), mode Gelap, HP.
+- Disk Mac tinggal sekitar 7–8 GB. Cache `.next-*` lama dan `apps/pos/android/app/build` sudah dihapus. Emulator butuh ruang kosong untuk boot.
+
+### Tertunda
+
+1. Klien menerima dan memasang APK, lalu uji PIN dan cetak di tablet.
+2. Belanja dapur 1 Desember (tabel di atas): konfirmasi Ayam Besar dan Cumi, serta ukuran 12 barang lain. Belanja Bar belum diberikan.
+3. Backup harian `halmitpos_fresh` menunggu izin.
+4. Stok awal Halmit Nagrak.
+5. Jadwal cutover dari `pos.` ke `baru.`.
