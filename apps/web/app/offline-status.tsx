@@ -6,7 +6,7 @@ import { useNativeOffline } from './native-offline';
 import { printTargetLabels, type PrintTarget } from '@pos/contracts';
 import { Illustration } from './ui-illustration';
 import { useFeedback } from './feedback';
-import { AlertCircle, Wifi, WifiOff } from 'lucide-react';
+import { Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/design-system/button';
 
 export function OfflineStatusControl({
@@ -71,22 +71,20 @@ export function OfflineStatusControl({
     <>
       <button
         type="button"
-        className={`connection ${connection.className}`}
+        className={`connection topbarIconOnlyBtn ${connection.className}${issues > 0 || status.pending > 0 ? ' attention' : ''}`}
         onClick={() => setOpen(true)}
         aria-label={`Jaringan ${connection.text}. Lihat status data perangkat${issues > 0 || status.pending > 0 ? '. Ada data yang perlu diperiksa' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={connection.detail}
+        title={`${connection.text} · ${connection.detail}`}
       >
         {connection.className === 'offline' ? (
           <WifiOff size={18} strokeWidth={1.75} aria-hidden="true" />
         ) : (
           <Wifi size={18} strokeWidth={1.75} aria-hidden="true" />
         )}
-        <span aria-live="polite">{connection.text}</span>
-        {(issues > 0 || status.pending > 0) && (
-          <AlertCircle size={16} aria-hidden="true" />
-        )}
+        <span className="topbarIconStatusDot" aria-hidden="true" />
+        <span className="srOnly" aria-live="polite">{connection.text}</span>
       </button>
       {open && (
         <Modal

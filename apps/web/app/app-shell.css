@@ -117,6 +117,7 @@
 }
 
 .topbar .connection.pending .topbarIconStatusDot,
+.topbar .connection.attention .topbarIconStatusDot,
 .topbar .printerStatusPill.warning .topbarIconStatusDot {
   background: var(--color-warning-foreground, #b45309);
 }

@@ -8,7 +8,7 @@ import {
   applyBrandTheme,
   resolveShellBrandAccent,
 } from './brand-theme';
-import { BrandLogo, Field, PasswordField } from './components';
+import { Field, PasswordField } from './components';
 import { useOptionalTheme } from '../lib/design-system/theme';
 import { Form, ErrorLine } from './page';
 import { PinPad } from './pin-pad';
@@ -90,11 +90,6 @@ export function PinLogin({
   }
   const pinMode = !!terminal?.has_pins && !password && initialized !== false;
   const authAccent = resolveShellBrandAccent(brand?.accentColor);
-  const hasCustomLogo =
-    Boolean(brand?.logoUrl) && brand?.logoUrl !== posmivoBrand.logoUrl;
-  const outletDisplayName =
-    terminal?.outlet_name ||
-    (brand?.name && brand.name !== posmivoBrand.name ? brand.name : '');
 
   return (
     <main
@@ -200,18 +195,6 @@ export function PinLogin({
             )}
 
             <header className={styles.cardHeader}>
-              {hasCustomLogo && (
-                <div className={styles.customBrandRow}>
-                  <BrandLogo
-                    src={brand?.logoUrl}
-                    name={brand?.name ?? posmivoBrand.name}
-                    color={authAccent}
-                  />
-                  {outletDisplayName && (
-                    <span className={styles.outlet}>{outletDisplayName}</span>
-                  )}
-                </div>
-              )}
               <h1>
                 {initialized === false
                   ? 'Siapkan kedai'

@@ -378,8 +378,17 @@ export function TabletMorePopover({
           16,
           Math.min(preferredRight, vw - panelWidth - 16),
         );
-        const maxHeight = Math.max(0, Math.min(640, vh - bottom - 16));
-        setPos({ bottom, right, maxHeight });
+        // Let the panel grow over the (backdrop-covered) dock when the menu would otherwise be clipped.
+        const panel = panelRef.current;
+        const scroller = panel?.querySelector<HTMLElement>('.v8-scroll-y');
+        const needed = panel && scroller
+          ? panel.offsetHeight - scroller.clientHeight + scroller.scrollHeight
+          : 0;
+        const room = vh - bottom - 16;
+        const lifted = needed > room ? Math.max(16, vh - needed - 16) : bottom;
+        const finalBottom = Math.min(bottom, lifted);
+        const maxHeight = Math.max(0, Math.min(Math.max(640, needed), vh - finalBottom - 16));
+        setPos({ bottom: finalBottom, right, maxHeight });
       } else {
         setPos({
           bottom: 84,
@@ -508,20 +517,6 @@ export function TabletMorePopover({
         />
 
         <div className="v8-scroll-y vdNoScrollbar overscroll-contain flex min-h-0 flex-1 flex-col gap-5 p-5">
-          {outlets.length > 1 && (
-            <div className="rounded-[18px] bg-[var(--vd-subtle,#f5f5f7)] p-3 shadow-none">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
-                <Store className="size-3.5" aria-hidden="true" />
-                <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
-              </div>
-              <OutletPicker
-                outlets={outlets}
-                value={activeOutletId}
-                onChange={onSwitchOutlet}
-              />
-            </div>
-          )}
-
           {groups.map((group) => (
             <div key={group.label} className="flex flex-col gap-3">
               <p className="text-[13.5px] font-bold tracking-[-0.015em] text-[var(--vd-ink,#111111)]">
@@ -565,6 +560,21 @@ export function TabletMorePopover({
               </div>
             </div>
           ))}
+
+          {/* Outlet switch sits after navigation so Sistem (Pengaturan) stays visible without scrolling. */}
+          {outlets.length > 1 && (
+            <div className="rounded-[18px] bg-[var(--vd-subtle,#f5f5f7)] p-3 shadow-none">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
+                <Store className="size-3.5" aria-hidden="true" />
+                <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
+              </div>
+              <OutletPicker
+                outlets={outlets}
+                value={activeOutletId}
+                onChange={onSwitchOutlet}
+              />
+            </div>
+          )}
         </div>
 
         <footer className="flex items-center justify-between gap-3 border-t border-[var(--color-border-subtle)] bg-[var(--vd-surface)] px-4 py-2.5 shadow-none">

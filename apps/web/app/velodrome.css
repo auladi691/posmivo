@@ -670,6 +670,7 @@ body {
 }
 
 .vdShell .topbar .connection.pending .topbarIconStatusDot,
+.vdShell .topbar .connection.attention .topbarIconStatusDot,
 .vdShell .topbar .printerStatusPill.warning .topbarIconStatusDot {
   background: #f2b33d;
 }
