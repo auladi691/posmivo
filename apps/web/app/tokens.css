@@ -523,6 +523,12 @@
   --color-accent-muted: var(--primary-soft);
   --color-on-accent: var(--primary-foreground);
   --color-illustration-paper: var(--color-background-subtle);
+  --color-illustration-lime-edge: color-mix(in srgb, var(--brand-accent) 55%, var(--vd-black));
+  --color-illustration-warning-accent: color-mix(in srgb, var(--color-warning-foreground) 72%, var(--color-warning-border));
+  --color-illustration-warning-highlight: color-mix(in srgb, var(--color-illustration-warning-accent) 72%, white);
+  --color-illustration-warning-edge: color-mix(in srgb, var(--color-illustration-warning-accent) 62%, var(--vd-black));
+  --color-illustration-critical-highlight: color-mix(in srgb, var(--color-critical-action) 80%, white);
+  --color-illustration-critical-edge: color-mix(in srgb, var(--color-critical-action) 60%, var(--vd-black));
 }
 
 /* =====================================================================

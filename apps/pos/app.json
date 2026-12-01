@@ -3,16 +3,16 @@
     "name": "HalmitPOS",
     "slug": "coffee-shop-pos",
     "version": "0.3.7",
-    "icon": "../web/public/images/brand/posmivo-app-icon-dark-512.png",
+    "icon": "./assets/posmivo-app-icon-square-512.png",
     "orientation": "default",
-    "scheme": "coffeeshoppos",
+    "scheme": "halmitpos",
     "userInterfaceStyle": "light",
     "android": {
-      "package": "com.coffeeshop.pos",
+      "package": "com.halmit.pos",
       "versionCode": 15,
       "adaptiveIcon": {
-        "foregroundImage": "../web/public/images/brand/posmivo-app-icon-foreground-432.png",
-        "backgroundColor": "#111111"
+        "foregroundImage": "./assets/posmivo-app-icon-square-foreground-432.png",
+        "backgroundColor": "#FFFFFF"
       }
     },
     "plugins": ["expo-router", "expo-secure-store", "expo-sharing"]

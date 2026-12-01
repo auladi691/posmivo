@@ -50,3 +50,58 @@ Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [s
 - Bukti lokal berada di `artifacts/qa-new-sumopod-2026-12-01/QA_HALMITPOS_LIVE.md`, `live-browser.json`, dan `sidebar-live.json` dalam folder yang sama. Tangkapan navigasi tablet tersimpan di `artifacts/ui-verification/tablet-navigation/`. Folder bukti diabaikan Git dan dapat tidak tersedia di mesin lain.
 - **Belum diuji secara fisik:** APK tablet yang membuka alamat baru, login PIN ulang dari tablet itu, cetak pelanggan/bar/dapur via Bluetooth/LAN, QRIS/EDC sungguhan, dan pesanan mitra sungguhan. APK yang terpasang masih membuka alamat dari build masing-masing. Profil koneksi printer lokal tersimpan di perangkat.
 - Isi stok awal Halmit Nagrak sesudah data klien tersedia. Buka shift per outlet sesuai prosedur toko. Tunggu keputusan eksplisit pemilik untuk cutover, penanganan riwayat, dan penghentian aplikasi lama. Kedua database produksi terpisah dan tidak bersinkron.
+
+## Lanjutan 1 Desember 2026 (sore): audit migrasi dan belanja dapur tertunda
+
+### Audit migrasi (read-only, PASS)
+
+- Akses: MCP `browseros-neo` (`http://127.0.0.1:9210/mcp`) terdaftar di config lokal Claude Code. SSH memakai `~/.ssh/halmit-pos-prod` ke `ubuntu@149.41.201.43`. Host key ED25519 `SHA256:+BgxXi/OC6hqUySSjVZ4trR45gTo5QBlh8kDstvVQ1o` dicocokkan dengan IP di dashboard SumoPod dan disimpan di `~/.ssh/known_hosts`.
+- Isi master `coffee_pos` dan `halmitpos_fresh` identik per hash: organizations, outlets, roles, role_permissions, permissions, memberships, categories, products, recipes (242), recipe_items (1012), pin_credentials, feature_flags. Users identik kecuali timestamp. Devices 27/27, print_agents 12/12. Ingredients berisi 159 bahan lama tanpa perubahan + 4 bahan baru.
+- `unit_cost` = 0 untuk semua bahan **di DB lama juga**. Ini bukan kehilangan data migrasi. HPP/laba baru benar setelah harga beli diisi.
+- Pengaturan organisasi lama tersalin ke kedua outlet, kecuali `operationalResetAt` (sengaja dibuang) dan nama outlet. Semua 95 foto menu ada di rilis web aktif. Server baru memakai env `POSMIVO_OFFLINE_OPERATIONS=1`, sedangkan server lama memakai nama `HALMIT_OFFLINE_OPERATIONS` yang tidak dibaca kode.
+- Stok awal Signature (115 receiving + 10 adjustment) diinput 1 Des 10:17 WIB, dengan tanggal hitung 30 Nov. 113 bahan bersaldo > 0. Nagrak masih 0.
+- **Risiko terbuka:** belum ada backup otomatis untuk `halmitpos_fresh`. `pg_dump@.timer` tersedia tapi disabled. Usulan backup harian dengan rotasi 14 hari menunggu izin pemilik.
+- VPS SumoPod lama `halmit-pos-prod` (8 GB) berstatus suspended sejak 28/11/2026. Aplikasi lama dan baru sama-sama berjalan di `halmit-pos-prod-4gb`.
+
+### Rencana transisi (keputusan pemilik)
+
+Aplikasi lama tetap dipakai operasional. Setelah operasional pada hari cutover selesai, semua beralih ke `baru.` dan aplikasi lama ditinggalkan sebagai arsip. Hari cutover: lunasi tagihan terbuka, tutup shift lama, cek ulang stok fisik bahan yang laku, alihkan APK/tablet ke `baru.`, login PIN, lalu uji cetak pelanggan/bar/dapur.
+
+### Tertunda: belanja dapur 1 Desember 2026 (Halmit Signature)
+
+Semua 23 barang sudah ada di katalog, jadi tidak perlu membuat bahan baru. Catat lewat `POST /api/inventory/movements` (`type: receiving`, `receivedDate: 2026-12-01`, reason "Belanja dapur · 1 Desember 2026") dari sesi Owner Signature, **setelah pemilik mengonfirmasi**.
+
+Siap dicatat. Anggapan dalam kurung belum dikonfirmasi:
+
+| Bahan | Tambah |
+| --- | --- |
+| Ayam Kecil | 8 pcs |
+| Ayam Besar | 5 pcs (1 pack = 1 ekor?) |
+| Telur | 34 pcs |
+| Bumbu Kari | 10 pcs |
+| Cumi | 5 pcs (1 pack 300 g = 1 pcs?) |
+| Terigu | 1.000 g |
+| Minyak Goreng | 4.000 ml |
+| Bunga Lawang | 20 g |
+| Kol | 900 g |
+| Secim | 500 g |
+| Daun Jeruk | 40 g |
+
+Menunggu ukuran per kemasan dari klien:
+
+| Barang | Satuan sistem |
+| --- | --- |
+| Kwetiau 300 g × 3 | pcs/porsi |
+| Chili sauce × 2 | Saos Cabai, ml |
+| Tahu × 1 | pcs |
+| Baso × 1 | g |
+| Kecap × 2 | ml |
+| Masako × 1 | g |
+| Garam × 2 | Garam Halus, g |
+| Mecin × 1 | Micin, g |
+| Sajiku × 1 renceng | sachet |
+| Kaldu jamur × 1 renceng | sachet |
+| Roti × 2 | pcs |
+| Gyoza × 10 | pcs |
+
+Belanja Bar 1 Desember belum diberikan.

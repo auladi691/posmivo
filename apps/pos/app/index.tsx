@@ -83,13 +83,13 @@ const offlineStoreKey = Crypto.digestStringAsync(
 ).then((hash) => `terminal-v1:${hash}`);
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
-const launchSymbol = require('../../web/public/images/brand/posmivo-symbol-inverse-512.png');
+const launchSymbol = require('../assets/posmivo-launch-symbol.png');
 
 function LaunchSplash() {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const isWide = width >= 640;
-  const tileSize = isWide ? 82 : width < 360 ? 64 : 72;
+  const symbolSize = isWide ? 64 : width < 360 ? 48 : 56;
   const signalProgress = useSharedValue(0.18);
 
   useEffect(() => {
@@ -120,26 +120,18 @@ function LaunchSplash() {
       exiting={reduceMotion ? undefined : FadeOut.duration(220)}
       style={splashStyles.screen}
     >
-      <View style={[splashStyles.lockup, isWide && splashStyles.lockupWide]}>
+      <View style={splashStyles.lockup}>
         <Animated.View
           entering={
             reduceMotion
               ? undefined
               : ZoomIn.duration(420).springify().damping(16).stiffness(190)
           }
-          style={[
-            splashStyles.emblemTile,
-            {
-              width: tileSize,
-              height: tileSize,
-              borderRadius: Math.round(tileSize * 0.29),
-            },
-          ]}
         >
           <Image
             source={launchSymbol}
             resizeMode="contain"
-            style={{ width: tileSize * 0.66, height: tileSize * 0.66 }}
+            style={{ width: symbolSize, height: symbolSize }}
             accessible={false}
           />
         </Animated.View>
@@ -149,10 +141,7 @@ function LaunchSplash() {
               ? undefined
               : FadeInDown.delay(180).duration(380).easing(Easing.out(Easing.cubic))
           }
-          style={[
-            splashStyles.wordmarkGroup,
-            isWide && splashStyles.wordmarkGroupWide,
-          ]}
+          style={splashStyles.wordmarkGroup}
         >
           <Text
             style={[
@@ -189,27 +178,9 @@ const splashStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
-  lockupWide: {
-    flexDirection: 'row',
-    gap: 20,
-  },
-  emblemTile: {
-    backgroundColor: '#111111',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#111111',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.22,
-    shadowRadius: 24,
-    elevation: 8,
-  },
   wordmarkGroup: {
     alignItems: 'center',
     gap: 4,
-  },
-  wordmarkGroupWide: {
-    alignItems: 'flex-start',
-    gap: 5,
   },
   wordmark: {
     fontWeight: '600',

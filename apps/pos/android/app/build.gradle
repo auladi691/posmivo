@@ -102,7 +102,7 @@ android {
 
     namespace 'com.coffeeshop.pos'
     defaultConfig {
-        applicationId 'com.coffeeshop.pos'
+        applicationId 'com.halmit.pos'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 15

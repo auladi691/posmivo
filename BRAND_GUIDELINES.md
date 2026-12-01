@@ -26,7 +26,8 @@ Seluruh UI HalmitPOS memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) denga
 ## 3. Logo, Wordmark, App Icon & Splash
 
 - **Logo aktif**: logo bulat dari folder `logo/`, dengan pelat hitam untuk Terang dan pelat putih untuk Gelap. Wordmark UI **HalmitPOS** memakai Geist 600. Saat sidebar diciutkan, logo tetap terlihat.
-- **Splash**: logo bulat sesuai tema, wordmark HalmitPOS, dan bilah sinyal lime. Web menampilkan garis tipis saat refresh. Splash native Android menggunakan varian berpelat putih saat WebView dimuat.
+- **Splash web**: logo bulat sesuai tema, wordmark HalmitPOS, dan bilah sinyal lime. Web menampilkan garis tipis saat refresh.
+- **Android**: ikon launcher memakai simbol H hitam di tengah bidang putih. Splash awal dan layar pemuatan menempatkan simbol H langsung di tengah latar abu muda. Nama HalmitPOS dan bilah lime tampil di bawah simbol saat WebView dimuat.
 - **Logo outlet**: gambar di pemilih outlet dan menu Lainnya dibingkai bulat. Logo yang diunggah melalui Pengaturan tetap digunakan melalui `BrandLogo`, dengan inisial sebagai fallback.
 - Inventaris file lengkap web & Android: [design-system/ASSETS.md](design-system/ASSETS.md).
 
