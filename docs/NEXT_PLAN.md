@@ -1,8 +1,8 @@
 # Rencana pekerjaan berikutnya
 
-> **Pembaruan 1 Des 2026:** `posmivo.style.dev` (VM Freestyle) sekarang adalah server **demo** bazar/workshop, bukan produksi. Server operasional client ada di SumoPod (`baru.149.41.201.43.sslip.io`). Lihat [ENVIRONMENTS.md](ENVIRONMENTS.md).
+> **Proyek operasional.** Server aktif: VPS SumoPod, `https://baru.149.41.201.43.sslip.io/` (aplikasi lama `pos.` masih berjalan sampai cutover). Penyebutan `posmivo.style.dev` di bagian bertanggal adalah riwayat dan bukan lagi bagian proyek ini. Lihat [ENVIRONMENTS.md](ENVIRONMENTS.md).
 
-Status aktual: aplikasi live di https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Bagian paling atas adalah rencana aktif; bagian bertanggal di bawahnya adalah riwayat.
+Status aktual: aplikasi live di https://baru.149.41.201.43.sslip.io/ (VPS SumoPod). Pekerjaan tertunda terbaru ada di [SESSION_CHECKPOINT_2026-12-01.md](SESSION_CHECKPOINT_2026-12-01.md), bagian "Tertunda". Bagian paling atas adalah rencana aktif; bagian bertanggal di bawahnya adalah riwayat.
 
 ## Rencana aktif — 24 November 2026
 

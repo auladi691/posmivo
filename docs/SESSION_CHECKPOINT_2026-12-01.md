@@ -10,10 +10,9 @@ Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [s
 | --- | --- | --- |
 | **HalmitPOS baru, produksi** | [baru.149.41.201.43.sslip.io](https://baru.149.41.201.43.sslip.io/) | `halmitpos_fresh` pada SumoPod `halmit-pos-prod-4gb` |
 | **Aplikasi lama** | [pos.149.41.201.43.sslip.io](https://pos.149.41.201.43.sslip.io/) | `coffee_pos` pada VPS SumoPod yang sama |
-| **Demo workshop** | [posmivo.style.dev](https://posmivo.style.dev/) | `posmivo_snapshot_13ee174` pada Freestyle `posmivo-vm` |
 | **Lokal** | `http://localhost:3001/` | API pengembangan biasanya di `127.0.0.1:4000`. Alamat Wi-Fi `192.168.1.5:3001` pernah terverifikasi dan dapat berubah. |
 
-**Keputusan pemilik:** aplikasi lama harus tetap berjalan. Jangan ubah, restart, hapus, alihkan alamat, atau menyentuh database, printer, maupun APK aplikasi lama. Semua pekerjaan produksi lanjutan berada di alamat `baru.`. Tempatkan pengujian yang menulis data pada salinan privat. Data dummy workshop tetap di Freestyle.
+**Keputusan pemilik:** aplikasi lama harus tetap berjalan. Jangan ubah, restart, hapus, alihkan alamat, atau menyentuh database, printer, maupun APK aplikasi lama. Semua pekerjaan produksi lanjutan berada di alamat `baru.`. Tempatkan pengujian yang menulis data pada salinan privat. Demo bazar/workshop adalah proyek terpisah dan tidak dikelola dari repo ini.
 
 ## Status kode dan rilis SumoPod
 
@@ -26,7 +25,7 @@ Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [s
 
 ## Data produksi dan keputusan bisnis
 
-- Outlet **Halmit Signature** (`MAIN`) dan **Halmit Nagrak** (`123`). Kode Nagrak demo Freestyle adalah `H01`. ID master produksi dipertahankan.
+- Outlet **Halmit Signature** (`MAIN`) dan **Halmit Nagrak** (`123`). ID master produksi dipertahankan.
 - Master baru memuat 122 menu dan harga, 122 resep aktif, 159 bahan, 8 kategori, dan 4 akun dengan PIN. Sebanyak 95 file foto unik terverifikasi identik untuk 100 menu. Sebanyak 22 menu memang tanpa foto pada sumber.
 - Harga menu, takaran resep, dan biaya satuan bahan dipertahankan. Kuantitas dan nilai stok, kas, shift, pesanan, tagihan, pembayaran, dan antrean cetak mulai dari nol. Kondisi nol dikonfirmasi setelah QA, sebelum operasional baru dimulai. Pengaturan lama yang mengizinkan stok negatif tetap aktif.
 - Stok awal Halmit Signature tanggal 30 November 2026 sudah dicatat di produksi. Bar memuat 39 penerimaan dan 7 catatan nol. Dapur memuat 76 penerimaan dan 3 catatan nol. Tanggal hitung baris nol ada di alasan mutasi. Susu UHT mencakup susu yang digabung sesuai konfirmasi pemilik, dengan saldo terverifikasi 2.949 ml saat pencatatan selesai.
@@ -126,7 +125,7 @@ Belanja Bar 1 Desember belum diberikan.
 - File: `~/Downloads/HalmitPOS-0.3.7-baru.apk` (95 MB, SHA-256 `fe6930be26bdd90180e6cbe3a22fd6eae7cc69c84857f29218bdcf425de3d66a`). Package `com.halmit.pos`, versionCode 15, membuka `https://baru.149.41.201.43.sslip.io`.
 - Package baru, jadi terpasang terpisah dari APK lama `com.coffeeshop.pos` dan printer harus disetel ulang di setiap tablet. Pemilik setuju dengan konsekuensi ini.
 - Ditandatangani dengan `~/.android/halmit-pos-release.jks` (alias `halmitpos`). Password ada di Keychain `halmit-pos-android-keystore-2026-12`. Update berikutnya wajib memakai keystore ini. Keystore lama `~/.halmit-pos/halmit-pos-release.jks` (alias `halmit-pos-release`, Keychain `halmit-pos-android-release-key`) tidak dipakai.
-- Build: `ANDROID_HOME=/Users/definiteuxd/Library/Android/sdk`, set empat variabel `POSMIVO_ANDROID_*`, dan `EXPO_PUBLIC_WEB_URL=https://baru.149.41.201.43.sslip.io` (tanpa ini APK membuka demo `posmivo.style.dev`), lalu `./gradlew assembleRelease` (sekitar 19 menit).
+- Build: `ANDROID_HOME=/Users/definiteuxd/Library/Android/sdk`, set empat variabel `POSMIVO_ANDROID_*`, dan `EXPO_PUBLIC_WEB_URL=https://baru.149.41.201.43.sslip.io` (wajib: default di `apps/pos/lib/web-bridge.ts` masih `https://posmivo.style.dev`, alamat proyek demo terpisah), lalu `./gradlew assembleRelease` (sekitar 19 menit).
 - Perubahan web tidak memerlukan build APK ulang.
 
 ### QA malam ini

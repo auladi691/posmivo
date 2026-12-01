@@ -1,8 +1,8 @@
 # SESSION — catatan pekerjaan HalmitPOS
 
-> **Pembaruan 1 Des 2026:** `posmivo.style.dev` (VM Freestyle) sekarang adalah server **demo** bazar/workshop, bukan produksi. Server operasional client ada di SumoPod (`baru.149.41.201.43.sslip.io`). Lihat [ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
+> **Proyek operasional.** Server aktif: VPS SumoPod, `https://baru.149.41.201.43.sslip.io/` (aplikasi lama `pos.` masih berjalan sampai cutover). Penyebutan `posmivo.style.dev` di bagian bertanggal adalah riwayat dan bukan lagi bagian proyek ini. Lihat [ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
 
-Status live: https://posmivo.style.dev/ (VM Freestyle `posmivo-vm`). Repositori GitHub: [auladi691/halmitpos](https://github.com/auladi691/halmitpos). Cabang utama: `main`. Bagian bertanggal di file ini merekam riwayat sesi.
+Status live: https://baru.149.41.201.43.sslip.io/ (VPS SumoPod). Repositori GitHub: [auladi691/halmitpos](https://github.com/auladi691/halmitpos). Cabang utama: `main`. Bagian bertanggal di file ini merekam riwayat sesi.
 
 ## Sesi terbaru: 27 November 2026
 

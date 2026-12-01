@@ -45,7 +45,9 @@ Diperbarui **25 November 2026**. Dokumen ini menyimpan status lengkap sesi lokal
 
 ---
 
-## 4. Infrastruktur Live & Status Produksi (Freestyle)
+## 4. Infrastruktur Live (riwayat, tidak berlaku)
+
+> Bagian ini riwayat sebelum 1 Des 2026. `posmivo.style.dev` bukan lagi server proyek ini. Server aktif: lihat [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
 
 - **Live aktif sekarang**: `https://posmivo.style.dev/` (`posmivo-vm`) menjalankan rilis **`153a133`** dari `/home/ubuntu/releases/posmivo-live-153a133/apps/web/.next-release-153a133/standalone/apps/web` pada unit `posmivo-web.service` (`NEXT_DIST_DIR=.next-release-153a133`).
 - **Verifikasi live (25 November 2026)**:

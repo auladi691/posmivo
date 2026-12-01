@@ -12,7 +12,7 @@ Rilis printer pada `main` sudah diterapkan di instalasi SumoPod yang ada. API/we
 - Provider: Tencent melalui SumoPod, region Jakarta.
 - Paket yang dibeli: 2 vCPU, RAM 8 GB, disk 80 GB, bulanan.
 - OS teramati melalui konsol: Ubuntu 24.04.4 LTS.
-- Domain aktif: `posmivo.style.dev`; akun awal: `ubuntu`.
+- Domain aktif: `baru.149.41.201.43.sslip.io` (lama: `pos.149.41.201.43.sslip.io`); akun awal: `ubuntu`. Catatan: `posmivo.style.dev` di bawah adalah riwayat dan bukan bagian proyek ini.
 - Pemilik sudah login melalui Web Console dan secara eksplisit mengizinkan pemasangan kunci publik SSH khusus Mac ini pada akun ubuntu. Login SSH dan sudo berhasil diuji; private key tidak masuk repository.
 - Bootstrap berhasil dijalankan. Verifikasi menemukan Node 22.23.4, PostgreSQL 17.11, Nginx, Fail2ban, serta UFW aktif. SSH dan HTTP/HTTPS diizinkan; database hanya mendengarkan loopback. Script kemudian diberi guard agar tidak diulang ketika aplikasi sudah berjalan.
 - **Pemilik mengonfirmasi ada sesi lain yang mengerjakan VPS/APK.** Sesi ini menghentikan perubahan deployment agar tidak menimpa pekerjaannya, lalu berfokus pada implementasi tiga printer.

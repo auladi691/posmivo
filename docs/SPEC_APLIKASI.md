@@ -163,9 +163,7 @@ Aturan API: validasi Zod dari `@pos/contracts`, pemeriksaan permission per tinda
 | `POSMIVO_OFFLINE_OPERATIONS` | `1` = mode transaksi offline tablet |
 | `EXPO_PUBLIC_WEB_URL` | URL WebView APK |
 
-- Dev memakai `pnpm dev` (API :4000 dan web :3000). Rilis HalmitPOS aktif di [posmivo.style.dev](https://posmivo.style.dev/) pada VM Freestyle `posmivo-vm`.
-- VM menjalankan `posmivo-web.service` (Next.js standalone pada port 3000), `posmivo-api.service` (Fastify pada loopback port 4000), dan PostgreSQL 16 di VM tersebut. HTTPS diakhiri di Freestyle. Web mem-proxy `/api/*` ke API internal.
-- Basis data Freestyle berasal dari snapshot PostgreSQL lokal pada 22 November 2026, diverifikasi hash transfer dan kesetaraan isi enam tabel. Ini penyalinan satu kali. Rilis web berikutnya dapat memakai basis data Freestyle yang sudah berjalan.
+- Dev memakai `pnpm dev` (API :4000 dan web :3000). Rilis aktif di VPS SumoPod `https://baru.149.41.201.43.sslip.io/` (database `halmitpos_fresh`). Aplikasi lama `pos.` (`coffee_pos`) berjalan berdampingan sampai cutover. Lihat [ENVIRONMENTS.md](ENVIRONMENTS.md).
 - Periksa `/`, `/api/health`, `/api/ready`, dan `/api/offline-shell` setelah perubahan. Artefak deploy, buku menu operasional, dan konfigurasi rahasia mengikuti penyimpanan privat yang sesuai. Kredensial dan dump tidak masuk GitHub.
 - APK: versi 0.3.6 (versionCode 14), scheme `posmivopos`.
 
