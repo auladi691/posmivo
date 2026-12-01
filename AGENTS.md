@@ -15,6 +15,7 @@ Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini
 | Komponen UI kanonik | [apps/web/components/design-system/index.ts](apps/web/components/design-system/index.ts) | Implementasi komponen bersama (pratinjau interaktif di `/dev/design-system`) |
 | Kontrak design system | [design-system/](design-system/foundations.md) | Foundations, token, komponen, layout, navigasi, responsif, interaksi, tema, a11y, copy |
 | Aturan bisnis terproteksi | [docs/business-rules.md](docs/business-rules.md) | Alur transaksi, stok, pembayaran, printer, offline, dan aset yang dilindungi |
+| Lingkungan server (operasional vs demo) | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | SumoPod = data nyata client; Freestyle `posmivo.style.dev` = demo bazar/workshop. Akun demo, kuota, status VM, checklist H-1 |
 | Arsitektur & pengembangan | [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/development.md) | Batas tenant/outlet, alur API, perintah build/test lokal |
 | Standar verifikasi & QA | [quality/acceptance-criteria.md](quality/acceptance-criteria.md) | Matriks perangkat, matriks tema, prosedur BrowserOS Neo, gerbang kualitas A sampai H |
 | Panduan copy Indonesia | [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md) | Sapaan "kamu", sentence case, baku-santai, konfirmasi destruktif, format angka/waktu |
