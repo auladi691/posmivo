@@ -5,7 +5,7 @@ Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman 
 ## 1. Struktur Shell Utama
 
 - **Desktop (`>= 1200px`)**: CSS Grid dua kolom (`var(--vd-sidebar-w) minmax(0, 1fr)`), sidebar mengambang `264px` (atau `80px` saat diciutkan) di kiri, area kerja kanan bergulir vertikal normal.
-- **Tablet (`768px–1199px`) & Ponsel (`< 768px`)**: Satu kolom penuh lebar dengan dock navigasi mengambang di bawah. Area bawah halaman menyediakan `padding-bottom` dinamis yang menyertakan `env(safe-area-inset-bottom)` sehingga item terakhir atau CTA tidak pernah tertutup dock.
+- **Tablet (`768px–1199px`) & Ponsel (`< 768px`)**: Secara bawaan, satu kolom penuh lebar dengan dock mengambang di bawah. Tablet juga dapat memakai sidebar ringkas. Dengan dock, halaman menyediakan ruang bawah termasuk `env(safe-area-inset-bottom)` agar item terakhir atau CTA tetap dapat dijangkau.
 
 ## 2. Header Halaman
 

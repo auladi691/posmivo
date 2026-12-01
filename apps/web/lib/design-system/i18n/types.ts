@@ -126,5 +126,9 @@ export interface I18nDictionary {
     settingsThemeHint: string;
     settingsLocaleTitle: string;
     settingsLocaleHint: string;
+    settingsTabletNavigation: string;
+    settingsTabletNavigationHint: string;
+    tabletNavigationBottom: string;
+    tabletNavigationSide: string;
   };
 }

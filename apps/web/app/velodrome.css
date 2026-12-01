@@ -62,7 +62,7 @@ body {
   padding: 20px clamp(16px, 2.4vw, 32px) 40px;
 }
 
-/* ---------- Sidebar (desktop >= 1200px): white floating card ---------- */
+/* ---------- Floating sidebar and tablet rail ---------- */
 .vdSidebar {
   position: sticky;
   top: 12px;
@@ -73,8 +73,12 @@ body {
   height: calc(100dvh - 24px);
   margin: 12px 0 12px 12px;
   padding: 16px 12px 12px;
-  overflow: hidden;
-  scrollbar-width: none;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vd-ink-3) transparent;
+  scroll-padding-block: 12px;
   border-radius: 28px;
   background: var(--vd-surface);
   box-shadow: var(--shadow-card);
@@ -95,7 +99,7 @@ body {
 }
 
 .vdSidebarBrand strong {
-  flex: 1;
+  flex: 1 0 auto;
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -352,19 +356,11 @@ body {
   padding: 4px 12px 4px 4px;
 }
 
-/* Brand and account stay pinned; only the nav scrolls on short screens */
+/* Keep one scroll area for the menu, brand, and account. */
 .vdSidebar nav {
   gap: 14px;
-  min-height: 0;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
   margin-inline: -12px;
   padding: 2px 12px;
-}
-
-.vdSidebar nav::-webkit-scrollbar {
-  display: none;
 }
 
 .vdSidebarBrand,

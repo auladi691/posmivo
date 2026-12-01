@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/lib/design-system/theme';
 const deviceRows = vi.hoisted(() => ({
   rows: [] as Record<string, any>[],
   removed: [] as Record<string, any>[],
+  agents: [] as Record<string, any>[],
 }));
 const calls = vi.hoisted(() => ({
   api: vi.fn(),
@@ -38,6 +39,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   deviceRows.rows = [];
   deviceRows.removed = [];
+  deviceRows.agents = [];
   calls.api.mockResolvedValue({});
   calls.refresh.mockResolvedValue(undefined);
   calls.read.mockImplementation((path: string) => ({
@@ -59,6 +61,8 @@ beforeEach(async () => {
           }
         : path === '/devices'
           ? { devices: deviceRows.rows, removedDevices: deviceRows.removed }
+          : path === '/print-agent/status'
+            ? { agents: deviceRows.agents }
           : {},
     error: '',
     reload: vi.fn().mockResolvedValue(true),
@@ -152,6 +156,23 @@ it('submits the edited combined ticket title through the complete settings form'
       staffTicketTitle: 'JUDUL BARU',
     }),
   );
+});
+
+it('opens migrated settings when devices and printer agents lack an activity timestamp', async () => {
+  deviceRows.rows = [{ id: 'migrated-device', name: 'Tablet migrasi', platform: 'android', last_seen_at: null }];
+  deviceRows.agents = [{ device_name: 'Penghubung migrasi', last_seen_at: null }];
+  await act(async () => root.render(
+    <FeedbackProvider><Settings /></FeedbackProvider>,
+  ));
+  const openTab = async (label: string) => {
+    const tab = [...container.querySelectorAll('button')].find((button) => button.textContent === label)!;
+    await act(async () => tab.click());
+  };
+  await openTab('Template struk & printer');
+  expect(container.textContent).toContain('Penghubung migrasi · Belum terhubung ke instalasi ini');
+  await openTab('Outlet & perangkat');
+  expect(container.textContent).toContain('Tablet migrasi');
+  expect(container.textContent).toContain('–');
 });
 
 it('shows Owner offline release and deletion with an explicit synchronization confirmation', async () => {

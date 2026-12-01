@@ -17,7 +17,7 @@ function terminalHash(req: FastifyRequest) {
 }
 export const pinRoutes: FastifyPluginAsync = async (app) => {
   const lookup = (org: string, pin: string) =>
-    createHmac('sha256', app.config.JWT_SECRET)
+    createHmac('sha256', app.config.PIN_LOOKUP_SECRET ?? app.config.JWT_SECRET)
       .update(`pos-pin-v1:${org}:${pin}`)
       .digest('hex');
   const authenticated = { preHandler: app.authenticate };

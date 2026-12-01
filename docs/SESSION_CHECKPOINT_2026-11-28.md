@@ -2,6 +2,8 @@
 
 Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bisa langsung melanjutkan tanpa mengulang audit atau kehilangan konteks.
 
+> **Mulai dari [checkpoint HalmitPOS terbaru, 1 Desember 2026](SESSION_CHECKPOINT_2026-12-01.md).** Bagian awal dokumen ini merekam kondisi historis pada 28 November.
+
 - **Workspace:** `/Users/definiteuxd/Documents/PosMivo`
 - **Branch & HEAD saat dilanjutkan:** `main` pada `0166672`, sama dengan referensi lokal `origin/main`. Commit ini mencakup hardening akhir dan 152 baseline visual terautentikasi yang telah disetujui.
 - **Status Git:** Koreksi runner dan determinisme fixture serta pembaruan checkpoint dikerjakan di workspace lokal.
@@ -10,7 +12,7 @@ Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bis
   - Web: `http://localhost:3001` (port 3000 dipakai OpenChamber): `NEXT_DIST_DIR=.next-local-dev pnpm --filter @pos/web exec next dev -p 3001`
 - **Status BrowserOS Neo saat disimpan:** Tab milik agen (page 20, `http://localhost:3001/`, login owner via cookie localhost bersama) masih terbuka, emulasi viewport sudah dibersihkan. Tema tab terakhir: Dark (`pos:theme`).
 
-> **Agen penerus: mulai dari bagian 8 untuk status audit visual dan bagian 9 untuk koreksi foto serta divider pada tema Gelap.** Bagian 7 menyimpan riwayat sebelum perubahan audit ini.
+> Bagian 17–23 menyimpan riwayat dari pengujian lokal hingga instalasi paralel dan QA di SumoPod.
 
 ## 1. Wajib Dibaca Agen Penerus Sebelum Mengubah Apa Pun
 
@@ -328,3 +330,59 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 - Kartu menu Kasir: foto penuh (`cover`) dengan scrim; dokumen pembekuan aset diperbarui sesuai keputusan pemilik.
 - Skill antislop 4.0.1 dipasang di `.agents/skills/antislop*` (markdown saja). Audit `anti-slop/audit-001-2026-11-30.md`: 8 temuan, semua diperbaiki di login dan splash.
 - Gerbang: audit, typecheck, lint, web 235/235, API dengan DB 120/120 PASS. Visual: perbedaan disengaja di login, kasir, laporan; acuan belum diperbarui, menunggu persetujuan.
+
+## 17. Kelanjutan lokal pada `52dfa8c` (30 November 2026)
+
+- Bagian 16 sudah masuk commit `f9aad54`. HEAD lokal `52dfa8c` juga memuat pengaturan per outlet, migrasi `0026`, dan filter jenis pada Tagihan aktif. Audit memakai database sintetis dan PostgreSQL lokal terpisah untuk tes integrasi.
+- **PASS** pada typecheck dan lint web serta API, typecheck Android, 236 tes web, 58 tes kontrak, 89 tes Android, 121 tes API dengan PostgreSQL lokal, audit sistem desain, dan build produksi web. Tes `QA-MULTI-OUTLET` mencakup isolasi pengaturan, printer, penjualan, tagihan, dan perangkat.
+- **PASS** pada pemeriksaan terarah BrowserOS Neo. Semua memuat tiga tagihan pada fixture, Makan di sini hanya dua tagihan meja, dan Bawa pulang hanya satu. Filter bertahan saat ukuran dan orientasi berubah tanpa overflow horizontal, termasuk pada 320×568, 568×320, 390×844, serta tablet dan desktop. Dialog Detail pada ponsel Gelap terbuka dan tertutup lewat Escape. Foto Kasir terukur `object-fit: cover`.
+- Logo sidebar terverifikasi pada Terang, Gelap, Sistem mengikuti Terang atau Gelap, serta sesudah muat ulang. Screenshot dan data BrowserOS ada di `artifacts/ui-verification/checkpoint-52dfa8c/`. ZIP penerimaan visual terdahulu lolos pemeriksaan integritas dan tetap menjadi arsip snapshot sebelumnya.
+- Regresi visual fixture **PASS 152/152** setelah login dan **PASS 11/11** pada skenario publik dengan login email. Tes tambahan pada web lokal `:3001` menghasilkan 6 PASS dan 5 FAIL. Perbandingan memperlihatkan bahwa login lokal menampilkan PIN sementara gambar acuannya menampilkan login email. Acuan tetap sama.
+- **NOT TESTED** pada perangkat Android fisik, printer fisik, pembaca layar, dan Safari/Firefox/Edge untuk versi ini. Web lokal `:3001` dan API `:4000` tetap tersedia. Pekerjaan sesi ini berupa verifikasi dan pembaruan checkpoint lokal.
+
+## 18. Persiapan workshop 5 Desember 2026
+
+- Web dan API produksi menjalankan `52dfa8c` di Freestyle. Verifikasi nama setelah pembaruan di live mengembalikan **Halmit Signature** (`MAIN`) dan **Halmit Nagrak** (`H01`), keduanya aktif. Nama pemilih outlet serta nama usaha pada pengaturan per outlet sudah sesuai. Perubahan tercatat di audit log produksi. Query memverifikasi nilai pengaturan lain tetap sama, termasuk pengaturan printer.
+- **PASS**. BrowserOS Neo menampilkan kedua nama di pemilih outlet. Web, API readiness, manifest HalmitPOS, fallback offline, dan indeks aset offline mengembalikan HTTP 200. Seluruh 36 hash aset offline cocok.
+- **PASS**. 236 tes web, 121 tes API dengan PostgreSQL lokal, 89 tes Android, dan 58 tes kontrak lulus. Audit sistem desain lulus.
+- **BLOCKED** untuk demo transaksi live lengkap di Nagrak. Saat diperiksa, Nagrak belum punya perangkat terdaftar, shift terbuka, agen cetak, atau bahan bersaldo positif. Pengaturan outlet menolak stok negatif. Saldo pembukaan perlu mengikuti stok fisik atau pengujian memakai fixture.
+- Halmit Signature mempunyai satu perangkat terdaftar, satu shift terbuka, dan 133 bahan bersaldo positif saat ditinjau. **NOT TESTED** pada cetak fisik dan tidak ada agen cetak aktif dalam lima menit terakhir di kedua outlet saat pemeriksaan. Tidak ada transaksi uji pada produksi.
+
+## 19. Data dummy kedua outlet untuk workshop
+
+- Pengguna mengonfirmasi bahwa data di Freestyle `posmivo-vm` merupakan data dummy dan kedua outlet boleh diisi. Target live `https://posmivo.style.dev/` menjalankan rilis `52dfa8c` dengan database `posmivo_snapshot_13ee174`.
+- **PASS**. Setelah uji pada salinan database, kedua outlet mendapatkan masing-masing tujuh transaksi tunai lunas senilai Rp421.000 dan tiga tagihan aktif. Penyesuaian stok tercatat untuk 33 bahan di Halmit Signature (`MAIN`) dan 164 bahan di Halmit Nagrak (`H01`). Transaksi dan penyesuaian stok memakai penanda `DATA DEMO · Workshop 05-12-2026`.
+- **PASS**. Kedua outlet punya satu shift terbuka. Shift lama Signature dipertahankan. Nagrak mendapat satu riwayat shift tertutup dan perangkat logis `Workshop · Kasir web`, tersedia di dialog **Hubungkan perangkat**. Akun operator sementara dinonaktifkan dan sesi aktifnya tercatat nol.
+- **PASS**. Query pascapengisian mengonfirmasi nol pekerjaan cetak pada transaksi demo. Pengaturan printer tidak diubah. API masih aktif dan web live mengembalikan HTTP 200. Cadangan sebelum pengisian tersimpan di direktori privat VM `/home/ubuntu/releases/.halmit-workshop-20261205/`.
+- **NOT TESTED**. Cetak fisik, Android fisik, dan pembayaran nontunai. Sumopod tidak disentuh. Pekerjaan ini tidak membuat commit atau deploy kode baru.
+
+## 20. Pelengkapan data demo pada kedua outlet
+
+- **PASS**. Resep aktif Vanilla Latte melengkapi 102 dari 102 menu. Resep memakai Espresso 36 ml, Omela UHT 120 ml, dan 25 unit Syrup Vanilla menurut satuan `g` katalog, konsisten dengan takaran Vanilla Milkshake yang sudah tersimpan. Rujukan resep ada di `docs/CATATAN_INPUT_RESEP_DAN_BAHAN_BARU.md`.
+- **PASS**. Setelah uji resep dan pembayaran pada salinan database, kedua outlet mendapat masing-masing lima transaksi tambahan. Skenario mencakup EDC, QRIS statis, gabungan tunai dan EDC, GoFood, dan GrabFood. Total terverifikasi masing-masing 12 transaksi lunas senilai Rp561.000 dan 3 tagihan aktif.
+- Opsi `EDC Demo Workshop` dan `QRIS Demo Workshop` dibuat hanya pada dua outlet. QRIS statis diaktifkan per outlet. Kode QR lokal memuat teks `HALMITPOS WORKSHOP DEMO - BUKAN PEMBAYARAN`. EDC dan mitra pengantaran dicatat sebagai simulasi di POS tanpa integrasi eksternal. QRIS dinamis tetap nonaktif.
+- **PASS**. Nol pekerjaan cetak untuk seluruh transaksi workshop. Konfigurasi printer tetap sama dan akun operator sementara dinonaktifkan dengan nol sesi aktif. HTTP web live 200, layanan API aktif. Cadangan kedua `before-completion.dump` tersimpan di direktori privat VM sebelumnya. Sumopod tidak disentuh.
+- **NOT TESTED**. Cetak dan Android di perangkat fisik, pembayaran melalui terminal EDC atau QRIS resmi, dan pesanan mitra secara langsung.
+
+## 21. HalmitPOS produksi baru berjalan paralel di SumoPod
+
+- VPS `halmit-pos-prod-4gb` menjalankan instalasi lama di `https://pos.149.41.201.43.sslip.io/` dan instalasi HalmitPOS baru di `https://baru.149.41.201.43.sslip.io/`. Rilis baru dibangun dari `3b5dea1` dengan pilihan navigasi tablet lokal dan dukungan `PIN_LOOKUP_SECRET`. Tidak ada perubahan remote Git atau cutover.
+- Web dan API baru memakai layanan systemd `halmitpos-next-web` dan `halmitpos-next-api` pada loopback 3130 dan 4130. Direktori rilis baru ada di `/home/ubuntu/halmitpos-next/`. Nginx menambahkan virtual host baru dan menggunakan sertifikat HTTPS dengan hook reload yang sudah ada. Instalasi lama tetap pada 3111 dan 4110.
+- Data master `coffee_pos` disalin dari snapshot baca-saja ke `halmitpos_fresh` dengan role PostgreSQL khusus. Avatar dan pengaturan per outlet diterapkan pada database baru. Konfigurasi organisasi lama disalin ke kedua outlet, memakai nama outlet masing-masing. Kunci penandatangan sesi baru berbeda. Lookup PIN lama dipertahankan tanpa menyalin sesi dan token aktivasi lama.
+- **PASS**. Paritas nama serta isi 122 menu dan harga, 95 file foto unik, 8 kategori, 159 bahan, 122 resep aktif, 2 outlet, 4 akun, 4 kredensial PIN, perangkat terdaftar dan pengaturan cetak. Database baru berisi nol pesanan, pembayaran, shift, mutasi dan batch stok, kas, serta pekerjaan cetak. Database lama memiliki 273 pesanan pada pemeriksaan dan tetap dapat diakses aplikasinya. Role baru tidak memiliki izin membaca pesanan lama.
+- **PASS**. Kedua halaman utama dan API readiness HTTP 200. Manifest, halaman offline, dan endpoint shell offline baru HTTP 200. BrowserOS Neo menampilkan layar masuk HalmitPOS di alamat baru. 122 tes API dengan PostgreSQL lulus, termasuk skenario PIN lama dengan kunci sesi baru. Build produksi web dan API lulus.
+- **NOT TESTED**. Login dengan kredensial pemilik aktual dan cetak fisik menuju instalasi baru. Profil koneksi printer Bluetooth/LAN berada di perangkat. APK yang sudah terpasang tetap membuka alamat rilis yang ditetapkan pada build APK tersebut.
+
+## 22. QA HalmitPOS baru di live, 1 Desember 2026
+
+- **PASS** pada 10 menu utama lewat sesi Owner di BrowserOS Neo. Lima tab Pengaturan, navigasi tablet bawah/samping dan menu HP terverifikasi. Kedua API aktif. Build akhir menyediakan 36/36 aset offline sesuai hash.
+- **QA-01 (P1), FIXED di live**. Pengaturan gagal dirender ketika tanggal terakhir aktif pada perangkat kasir dan printer hasil migrasi kosong. Perbaikan formatter dan tampilan status diuji dengan data migrasi, lalu dirilis dengan persetujuan pengguna hanya ke HalmitPOS baru. Build final ada di `/home/ubuntu/halmitpos-next/web-20261201-settings-final`; drop-in systemd `31-settings-final-20261201.conf`.
+- **PASS**. 237 tes web, 122 API dengan PostgreSQL, 89 Android, 58 kontrak, audit sistem desain, lint, typecheck, dan build. Simulasi pada salinan privat berhasil untuk Kasir, tagihan dan pembayaran sebagian/lunas, refund, tiga antrean cetak, stok, shift dan laporan, akses tim serta isolasi outlet.
+- Tidak ada transaksi, mutasi stok, shift, pekerjaan cetak, atau akun QA yang ditulis ke database operasional. Salinan QA sementara sudah dibersihkan. Bukti dan daftar cakupan ada di `artifacts/qa-new-sumopod-2026-12-01/QA_HALMITPOS_LIVE.md`.
+- **NOT TESTED** secara fisik pada APK tablet serta printer Bluetooth/LAN. Pembayaran QRIS/EDC dan pesanan GoFood/GrabFood diuji sebagai pencatatan pada salinan, tanpa pembayaran atau pesanan sungguhan.
+
+## 23. Gulir sidebar HalmitPOS baru
+
+- **FIXED di live**. Sebelumnya hanya daftar menu bagian dalam yang dapat menerima gulir. Seluruh sidebar kini menggunakan satu area gulir. Gulir dari bagian logo, daftar menu, atau akun tetap di sidebar saat panel lebih tinggi daripada layar.
+- **PASS** melalui BrowserOS Neo di alamat baru. Roda mouse pada desktop 1320×540, gestur sentuh tablet 1024×500, gulir saat Kasir terbuka, dan navigasi keyboard sampai Jejak aktivitas terverifikasi. Seluruh 10 menu utama dan 36 aset offline lolos pemeriksaan ulang. 237 tes web, typecheck, lint, audit desain, dan build lulus.
+- Rilis baru ada di `/home/ubuntu/halmitpos-next/web-20261201-sidebar` dengan drop-in `32-sidebar-20261201.conf`. Hanya layanan web baru dimulai ulang. PID web dan API aplikasi lama tetap sama. Database dan konfigurasi printer tidak diubah. Tablet fisik belum diuji.

@@ -9,6 +9,7 @@ const configSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32),
+  PIN_LOOKUP_SECRET: z.string().min(32).optional(),
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
 });
 

@@ -121,7 +121,7 @@ import { DashboardActivity } from './dashboard-activity';
 import { Cashier, Orders, Shifts } from './sales';
 import { Catalog } from './stock';
 import { Inventory } from './inventory';
-import { Audit, Reports, Settings, Team } from './settings';
+import { Audit, Reports, Settings, Team, type TabletNavigation } from './settings';
 import {
   dashboardPeriodKey,
   dashboardPeriodStorage,
@@ -324,6 +324,8 @@ type Context = {
   notificationsHomeControl?: ReactNode;
   themeControl?: ReactNode;
 };
+const tabletNavigationKey = 'posmivo:tablet-navigation';
+
 export const AppContext = createContext<Context>(null!);
 export const useApp = () => useContext(AppContext);
 export function useData(path: string, interval = 0) {
@@ -1208,6 +1210,7 @@ export default function Home() {
     [outletSwitchError, setOutletSwitchError] = useState(''),
     [shiftModalRequest, setShiftModalRequest] = useState<ShiftModalMode | 'auto'>(''),
     [sidebarCollapsed, setSidebarCollapsed] = useState(false),
+    [tabletNavigation, setTabletNavigation] = useState<TabletNavigation>('bottom'),
     [isDesktopWide, setIsDesktopWide] = useState(true),
     [isPhoneViewport, setIsPhoneViewport] = useState(false),
     [visitedCashier, setVisitedCashier] = useState(false),
@@ -1223,8 +1226,22 @@ export default function Home() {
   useEffect(() => {
     try {
       setSidebarCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
+      setTabletNavigation(
+        localStorage.getItem(tabletNavigationKey) === 'side' ? 'side' : 'bottom',
+      );
     } catch {}
   }, []);
+  const isTabletViewport = !isDesktopWide && !isPhoneViewport;
+  const tabletSidebar = isTabletViewport && tabletNavigation === 'side';
+  const showSidebar = isDesktopWide || tabletSidebar;
+  const compactSidebar = sidebarCollapsed || tabletSidebar;
+  function changeTabletNavigation(value: TabletNavigation) {
+    setTabletNavigation(value);
+    setMobileMenu(false);
+    try {
+      localStorage.setItem(tabletNavigationKey, value);
+    } catch {}
+  }
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => {
     if (!i18n) return fallback;
@@ -1295,7 +1312,7 @@ export default function Home() {
     window.addEventListener('posmivo:back', back);
     return () => window.removeEventListener('posmivo:back', back);
   }, []);
-  useOverlayBack(mobileMenu, () => setMobileMenu(false));
+  useOverlayBack(!showSidebar && mobileMenu, () => setMobileMenu(false));
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
@@ -1833,8 +1850,8 @@ export default function Home() {
     offlineQueue,
     refreshOfflineQueue,
     syncOfflineQueue,
-    openNavigation: () => setMobileMenu(true),
-    navigationExpanded: mobileMenu,
+    openNavigation: tabletSidebar ? undefined : () => setMobileMenu(true),
+    navigationExpanded: !tabletSidebar && mobileMenu,
     openConnectionInfo: () => setConnectionInfoOpen(true),
     openOutletPicker: () => {
       setOutletSwitchError('');
@@ -1971,7 +1988,9 @@ export default function Home() {
           <div key={group.label} className="navGroup">
             <p className="navGroupLabel">{groupLabelFor(group.label)}</p>
             {items.map((item) =>
-              sidebarCollapsed ? (
+              tabletSidebar ? (
+                renderNavButton(item, true)
+              ) : sidebarCollapsed ? (
                 <Tooltip key={item[0]}>
                   <TooltipTrigger asChild>{renderNavButton(item, true)}</TooltipTrigger>
                   <TooltipContent side="right" sideOffset={10}>
@@ -2029,7 +2048,7 @@ export default function Home() {
     <AppContext.Provider value={context}>
       <TooltipProvider delayDuration={180}>
         <main
-        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${isDesktopWide && sidebarCollapsed ? 'vdSidebarCollapsed' : ''}`}
+        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${showSidebar && compactSidebar ? 'vdSidebarCollapsed' : ''} ${tabletSidebar ? 'vdTabletSidebarShell' : ''}`}
         style={
           APPEARANCE_CUSTOMIZATION_ENABLED
             ? (brandTheme(
@@ -2039,9 +2058,9 @@ export default function Home() {
             : undefined
         }
       >
-        {isDesktopWide && (
+        {showSidebar && (
           <aside
-            className={`vdSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
+            className={`vdSidebar ${compactSidebar ? 'collapsed' : ''}`}
             aria-label="Navigasi samping"
           >
             <div className="vdSidebarBrand">
@@ -2057,25 +2076,27 @@ export default function Home() {
                 aria-hidden="true"
               />
               <strong>{posmivoBrand.name}</strong>
-              <button
-                type="button"
-                className="vdSidebarToggle"
-                aria-label={
-                  sidebarCollapsed
-                    ? tx('shell.expandSidebar', 'Perluas menu samping')
-                    : tx('shell.collapseSidebar', 'Ciutkan menu samping')
-                }
-                aria-expanded={!sidebarCollapsed}
-                onClick={toggleSidebarCollapsed}
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
-                ) : (
-                  <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
-                )}
-              </button>
+              {!tabletSidebar && (
+                <button
+                  type="button"
+                  className="vdSidebarToggle"
+                  aria-label={
+                    sidebarCollapsed
+                      ? tx('shell.expandSidebar', 'Perluas menu samping')
+                      : tx('shell.collapseSidebar', 'Ciutkan menu samping')
+                  }
+                  aria-expanded={!sidebarCollapsed}
+                  onClick={toggleSidebarCollapsed}
+                >
+                  {sidebarCollapsed ? (
+                    <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+                  ) : (
+                    <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
-            {!sidebarCollapsed && (
+            {!compactSidebar && (
               <div className="vdSidebarOutlet">
                 <OutletPicker
                   outlets={me.outlets}
@@ -2120,7 +2141,7 @@ export default function Home() {
             anchorEl={moreTriggerRef.current}
           />
         ) : (
-          !isDesktopWide && (
+          !showSidebar && (
             <TabletMorePopover
               open={mobileMenu}
               onClose={() => setMobileMenu(false)}
@@ -2408,7 +2429,10 @@ export default function Home() {
               ) : active?.[0] === 'team' ? (
                 <Team />
               ) : active?.[0] === 'settings' ? (
-                <Settings />
+                <Settings
+                  tabletNavigation={tabletNavigation}
+                  onTabletNavigationChange={changeTabletNavigation}
+                />
               ) : active?.[0] === 'audit' ? (
                 <Audit />
               ) : (
@@ -2419,42 +2443,44 @@ export default function Home() {
             </div>
           )}
         </section>
-        <FloatingLiquidDock
-          compact={dockCompact}
-          onExpand={expandDock}
-          items={visibleDockPrimary.map((n) => {
-            const isCurrent = active?.[0] === n[0];
-            const isCenterCashier = hasDashboardTab && n[0] === 'cashier';
-            const label = compactLabelFor(
-              n[0],
-              navCompactLabels[n[0]] ?? n[1],
-            );
-            return {
-              id: n[0],
-              label,
-              icon: <NavIcon name={n[0]} />,
-              active: isCurrent,
-              isCenterCta: isCenterCashier,
-              onPrefetch: () => {
-                preloadTab(n[0]);
-                warmPageData(n[0], me);
-              },
-              onSelect: () => {
-                navigateTo(n[0]);
-                setMobileMenu(false);
-              },
-            };
-          })}
-          moreAction={{
-            active: mobileMoreActive,
-            menuOpen: mobileMenu,
-            isTabletOnly: false,
-            label: tx('shell.navMore', 'Lainnya'),
-            icon: <NavIcon name="more" />,
-            triggerRef: moreTriggerRef,
-            onToggle: () => setMobileMenu((prev) => !prev),
-          }}
-        />
+        {!showSidebar && (
+          <FloatingLiquidDock
+            compact={dockCompact}
+            onExpand={expandDock}
+            items={visibleDockPrimary.map((n) => {
+              const isCurrent = active?.[0] === n[0];
+              const isCenterCashier = hasDashboardTab && n[0] === 'cashier';
+              const label = compactLabelFor(
+                n[0],
+                navCompactLabels[n[0]] ?? n[1],
+              );
+              return {
+                id: n[0],
+                label,
+                icon: <NavIcon name={n[0]} />,
+                active: isCurrent,
+                isCenterCta: isCenterCashier,
+                onPrefetch: () => {
+                  preloadTab(n[0]);
+                  warmPageData(n[0], me);
+                },
+                onSelect: () => {
+                  navigateTo(n[0]);
+                  setMobileMenu(false);
+                },
+              };
+            })}
+            moreAction={{
+              active: mobileMoreActive,
+              menuOpen: mobileMenu,
+              isTabletOnly: false,
+              label: tx('shell.navMore', 'Lainnya'),
+              icon: <NavIcon name="more" />,
+              triggerRef: moreTriggerRef,
+              onToggle: () => setMobileMenu((prev) => !prev),
+            }}
+          />
+        )}
       </main>
       <ConnectionInfoSheet
         open={isPhoneViewport && connectionInfoOpen}

@@ -127,5 +127,9 @@ export const idDictionary: I18nDictionary = {
     settingsLocaleTitle: 'Bahasa antarmuka',
     settingsLocaleHint:
       'Disimpan di perangkat tanpa memengaruhi data transaksi.',
+    settingsTabletNavigation: 'Navigasi tablet',
+    settingsTabletNavigationHint: 'Berlaku pada lebar 768–1199 piksel dan tersimpan di perangkat ini.',
+    tabletNavigationBottom: 'Menu bawah',
+    tabletNavigationSide: 'Menu samping',
   },
 };

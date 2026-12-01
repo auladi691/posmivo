@@ -67,8 +67,12 @@ export const rupiah = (n: unknown) =>
   formattersFor(currentLocale()).rupiah.format(Number(n ?? 0));
 export const number = (n: unknown) =>
   formattersFor(currentLocale()).number.format(Number(n ?? 0));
-export const date = (n: unknown) =>
-  formattersFor(currentLocale()).date.format(new Date(String(n)));
+export function date(value: unknown) {
+  const parsed = value instanceof Date ? value : new Date(String(value ?? ''));
+  return Number.isNaN(parsed.getTime())
+    ? '–'
+    : formattersFor(currentLocale()).date.format(parsed);
+}
 export const today = () => todayFormatter.format(new Date());
 
 const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>();

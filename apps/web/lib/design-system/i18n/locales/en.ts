@@ -127,5 +127,9 @@ export const enDictionary: I18nDictionary = {
     settingsLocaleTitle: 'Interface language',
     settingsLocaleHint:
       'Saved on this device without affecting transaction data.',
+    settingsTabletNavigation: 'Tablet navigation',
+    settingsTabletNavigationHint: 'Applies at widths of 768–1199 pixels and is saved on this device.',
+    tabletNavigationBottom: 'Bottom menu',
+    tabletNavigationSide: 'Side menu',
   },
 };

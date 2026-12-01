@@ -7,10 +7,14 @@ Seluruh navigasi aplikasi dikelola terpusat oleh shell di [apps/web/app/page.tsx
 | Kelas Layar | Rentang Lebar | Navigasi Utama | Menu Sekunder & Outlet |
 | :--- | :--- | :--- | :--- |
 | **Desktop** | `>= 1200px` | Sidebar mengambang `.vdSidebar` (`264px`, dapat diciutkan `80px`) dengan grup Utama, Operasional, Laporan & Sistem | Pemilih outlet di bagian atas sidebar; akun di footer sidebar |
-| **Tablet** | `768px–1199px` | Floating liquid glass dock (`FloatingLiquidDock`) di bagian bawah dengan 4 tujuan utama + tombol Semua menu | `TabletMorePopover` melayang tepat di atas tombol pemicu, menampilkan outlet, grup menu ikon tanpa kotak, `ThemeSwitcher`, dan tombol keluar |
+| **Tablet** | `768px–1199px` | Dock bawah (`FloatingLiquidDock`) secara bawaan atau sidebar kiri ringkas dengan ikon dan label | Dock membuka `TabletMorePopover`. Sidebar menampilkan semua tujuan yang diizinkan. Pemilih outlet tetap tersedia di header tablet. |
 | **Ponsel** | `< 768px` | Floating liquid glass dock ringkas di bawah (perilaku scroll normal tanpa animasi mengecil yang patah-patah) | `MobileMoreMenuSheet` (bottom sheet native `<dialog>`) berisi outlet aktif, grid ikon menu tanpa kotak & tanpa indikator ceklis, `ThemeSwitcher`, dan keluar |
 
 ## 2. Status Aktif & Konsistensi
+
+**Pengaturan → Profil & identitas → Navigasi tablet** tersedia pada semua ukuran layar dan menyimpan pilihan **Menu bawah** atau **Menu samping** di browser atau WebView perangkat. Perubahan tata letak berlaku langsung pada lebar tablet, termasuk setelah rotasi selama lebar masih dalam rentang tablet.
+
+Saat layar pendek, seluruh panel sidebar desktop dan tablet dapat digulir. Merek, daftar menu, dan akun berbagi satu area gulir agar gestur yang dimulai di bagian mana pun bekerja.
 
 - Item aktif pada desktop sidebar menggunakan lingkaran ikon berwarna `--primary` dengan ikon `--primary-foreground`.
 - Item aktif pada mobile/tablet dock menggunakan pil solid `--mobile-nav-active-bg` (`--primary`) dengan ikon dan label `--mobile-nav-active-fg` (`--primary-foreground`) agar kontras tinggi di Light dan Dark.

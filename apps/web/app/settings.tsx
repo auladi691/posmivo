@@ -66,6 +66,7 @@ import {
 import {
   KpiSummaryCard,
   LocaleSwitcher,
+  RadioGroup,
   SegmentedTabs,
   ThemeSwitcher,
   Button,
@@ -1845,7 +1846,7 @@ function PrinterAgentStatus({ stations }: { stations: boolean }) {
           <strong>Penghubung printer Android</strong>
           <small>
             {agent
-              ? `${agent.device_name} · terakhir aktif ${date(agent.last_seen_at)}`
+              ? `${agent.device_name} · ${agent.last_seen_at ? `terakhir aktif ${date(agent.last_seen_at)}` : 'Belum terhubung ke instalasi ini'}`
               : 'Belum ada tablet Android yang terhubung.'}
           </small>
         </span>
@@ -3005,7 +3006,15 @@ function ReceiptAndPrintSettingsTab({
   );
 }
 
-export function Settings() {
+export type TabletNavigation = 'bottom' | 'side';
+
+export function Settings({
+  tabletNavigation,
+  onTabletNavigationChange,
+}: {
+  tabletNavigation?: TabletNavigation;
+  onTabletNavigationChange?: (value: TabletNavigation) => void;
+} = {}) {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
@@ -3315,6 +3324,30 @@ export function Settings() {
                           </small>
                         </div>
                         <ThemeSwitcher />
+                      </div>
+                    )}
+                    {tabletNavigation && onTabletNavigationChange && (
+                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        <div>
+                          <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                            {tx('shell.settingsTabletNavigation', 'Navigasi tablet')}
+                          </strong>
+                          <small className="text-xs text-[var(--color-text-secondary)]">
+                            {tx('shell.settingsTabletNavigationHint', 'Berlaku pada lebar 768–1199 piksel dan tersimpan di perangkat ini.')}
+                          </small>
+                        </div>
+                        <RadioGroup
+                          name="tabletNavigation"
+                          ariaLabel={tx('shell.settingsTabletNavigation', 'Navigasi tablet')}
+                          orientation="horizontal"
+                          className="gap-x-4"
+                          value={tabletNavigation}
+                          onChange={onTabletNavigationChange}
+                          options={[
+                            { value: 'bottom', label: tx('shell.tabletNavigationBottom', 'Menu bawah') },
+                            { value: 'side', label: tx('shell.tabletNavigationSide', 'Menu samping') },
+                          ]}
+                        />
                       </div>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">

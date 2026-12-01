@@ -15,6 +15,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
   const members: Record<string, { id: string; userId: string; pin: string }> =
     {};
   const password = 'pin-test-password-2026';
+  const legacySecret = 'test-only-pin-012345678901234567890123456789';
   const request = (
     method: string,
     path: string,
@@ -62,7 +63,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       API_HOST: '127.0.0.1',
       API_PORT: 4000,
       DATABASE_URL: url.toString(),
-      JWT_SECRET: 'test-only-pin-012345678901234567890123456789',
+      JWT_SECRET: legacySecret,
       WEB_ORIGIN: 'http://localhost:3000',
     });
     const setup = await request(
@@ -119,6 +120,33 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       await admin.close();
     }
   }, 30000);
+
+  it('keeps existing PINs when the session signing key changes', async () => {
+    const next = await buildApp({
+      ...app.config,
+      JWT_SECRET: 'test-only-next-jwt-012345678901234567890123456789',
+      PIN_LOOKUP_SECRET: legacySecret,
+    });
+    try {
+      const priorSession = await next.inject({
+        method: 'GET',
+        url: '/v1/auth/me',
+        headers: { authorization: `Bearer ${owner}` },
+      });
+      expect(priorSession.statusCode).toBe(401);
+      const terminal = await next.inject({ method: 'GET', url: '/v1/auth/terminal' });
+      expect(terminal.statusCode).toBe(200);
+      const login = await next.inject({
+        method: 'POST',
+        url: '/v1/auth/pin',
+        headers: { 'x-pos-terminal': terminal.json().terminalToken },
+        payload: { pin: members.owner!.pin },
+      });
+      expect(login.statusCode, login.body).toBe(200);
+    } finally {
+      await next.close();
+    }
+  });
 
   it('detects every role by PIN without names and preserves role permissions', async () => {
     const terminal = await automaticTerminal();
