@@ -593,6 +593,108 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     expect(ledger[0]!.c).toBe(1);
   });
 
+  it('QRIS Pro billing settings, screenshot proof upload, and WhatsApp owner metadata on review', async () => {
+    const sampleQris = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const sampleProof = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+
+    const badQris = await app.inject({
+      method: 'PUT',
+      url: '/v1/platform/billing-settings',
+      headers: { authorization: `Bearer ${platformToken}` },
+      payload: { qrisImageUrl: 'javascript:alert(1)', qrisLabel: 'Bad' },
+    });
+    expect(badQris.statusCode).toBe(400);
+
+    const setQris = await app.inject({
+      method: 'PUT',
+      url: '/v1/platform/billing-settings',
+      headers: { authorization: `Bearer ${platformToken}` },
+      payload: { qrisImageUrl: sampleQris, qrisLabel: 'QRIS Toko Posmivo' },
+    });
+    expect(setQris.statusCode, setQris.body).toBe(200);
+    expect(setQris.json()).toMatchObject({ qrisImageUrl: sampleQris, qrisLabel: 'QRIS Toko Posmivo' });
+
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      remoteAddress: '127.0.0.41',
+      payload: { displayName: 'Pemilik WA QRIS', phone: '081299887766', password },
+    });
+    expect(reg.statusCode, reg.body).toBe(200);
+    const ownerToken = reg.json().accessToken as string;
+
+    const billing = await app.inject({
+      url: '/v1/billing/upgrade',
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(billing.statusCode, billing.body).toBe(200);
+    expect(billing.json()).toMatchObject({
+      proQrisImageUrl: sampleQris,
+      proQrisLabel: 'QRIS Toko Posmivo',
+    });
+
+    const invRes = await app.inject({
+      method: 'POST',
+      url: '/v1/billing/upgrade/invoices',
+      headers: { authorization: `Bearer ${ownerToken}`, 'idempotency-key': randomUUID() },
+      payload: { outletLimit: 1 },
+    });
+    expect(invRes.statusCode, invRes.body).toBe(200);
+    const invoiceId = invRes.json().id as string;
+
+    const badProof = await app.inject({
+      method: 'POST',
+      url: `/v1/billing/upgrade/invoices/${invoiceId}/proof`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { proofImageUrl: 'not-an-image' },
+    });
+    expect(badProof.statusCode).toBe(400);
+
+    const submitProof = await app.inject({
+      method: 'POST',
+      url: `/v1/billing/upgrade/invoices/${invoiceId}/proof`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { proofImageUrl: sampleProof, transferNote: 'Sudah bayar via BCA QRIS' },
+    });
+    expect(submitProof.statusCode, submitProof.body).toBe(200);
+    expect(submitProof.json()).toMatchObject({
+      id: invoiceId,
+      status: 'submitted',
+      proofImageUrl: sampleProof,
+      transferNote: 'Sudah bayar via BCA QRIS',
+    });
+
+    const queueRes = await app.inject({
+      url: '/v1/platform/upgrade-invoices',
+      headers: { authorization: `Bearer ${platformToken}` },
+    });
+    expect(queueRes.statusCode, queueRes.body).toBe(200);
+    const queued = queueRes.json().invoices.find((i: any) => i.id === invoiceId);
+    expect(queued).toMatchObject({
+      proofImageUrl: sampleProof,
+      ownerName: 'Pemilik WA QRIS',
+      ownerPhone: '6281299887766',
+      transferNote: 'Sudah bayar via BCA QRIS',
+    });
+
+    const approveRes = await app.inject({
+      method: 'POST',
+      url: `/v1/platform/upgrade-invoices/${invoiceId}/review`,
+      headers: { authorization: `Bearer ${platformToken}` },
+      payload: { action: 'approve' },
+    });
+    expect(approveRes.statusCode, approveRes.body).toBe(200);
+    expect(approveRes.json()).toMatchObject({
+      id: invoiceId,
+      status: 'approved',
+      businessName: 'Pemilik WA QRIS',
+      outletLimit: 1,
+      amount: 49000,
+      ownerName: 'Pemilik WA QRIS',
+      ownerPhone: '6281299887766',
+    });
+  });
+
   it('Ticket 25: 40-slot Free pilot cap, FIFO waitlist, 24h claim resend without duplicate reservation, and slot release', async () => {
     // Fill remaining Free slots up to 40 (note: owner1 upgraded to Pro so Free usage is 0)
     for (let i = 0; i < 40; i++) {

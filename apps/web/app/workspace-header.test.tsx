@@ -111,7 +111,7 @@ describe('top bar tablet', () => {
       (container.querySelector('.accountControl') as HTMLButtonElement).click(),
     );
     const dialog = container.querySelector('dialog')!;
-    expect(dialog.textContent).toContain('Nomor HP (login)');
+    expect(dialog.textContent).toContain('Nomor WhatsApp (login)');
     expect(dialog.textContent).toContain('6281234567890');
     expect(dialog.textContent).toContain('Email (opsional)');
     expect(dialog.textContent).toContain('Belum diisi');
@@ -137,7 +137,7 @@ describe('top bar tablet', () => {
         .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(
-      'Sisakan minimal satu nomor HP atau email',
+      'Sisakan minimal satu nomor WhatsApp atau email',
     );
     expect(fetcher).not.toHaveBeenCalled();
 

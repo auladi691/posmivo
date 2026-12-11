@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AlertTriangle, Building2, Clock, Mail, Wallet } from 'lucide-react';
 import { monthlyOutletPrices, salesAccessEnded, subscriptionPlanNames as packageLabels } from '@pos/contracts';
-import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, ThemeSwitcher } from '@/components/design-system';
+import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput, ThemeSwitcher } from '@/components/design-system';
 import { Field, PasswordField } from '../components';
 import { api, rupiah, type Row } from '../lib';
 import { ErrorLine, Form } from '../page';
 import { SelectControl } from '../select-control';
 import { SupportTickets } from '../support';
 import { ClientDetail } from './client-detail';
+import { buildUpgradeWhatsappUrl } from './upgrade-wa';
 
 type Client = {
   organizationId: string;
@@ -174,22 +175,35 @@ export function PlatformClients() {
   const [registering, setRegistering] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [activeClient, setActiveClient] = useState<string>();
+  const [qrisImageInput, setQrisImageInput] = useState('');
+  const [qrisLabelInput, setQrisLabelInput] = useState('QRIS Posmivo Pro');
+  const [qrisDirty, setQrisDirty] = useState(false);
+  const [qrisPicking, setQrisPicking] = useState(false);
+  const [qrisNotice, setQrisNotice] = useState('');
+  const [previewProof, setPreviewProof] = useState<{ imageUrl: string; title: string; subtitle?: string }>();
+  const [waNotify, setWaNotify] = useState<{ businessName: string; status: 'approved' | 'rejected'; waUrl: string | null; ownerPhone: string | null; message: string }>();
   const invitationHeading = useRef<HTMLHeadingElement>(null);
+  const qrisFileRef = useRef<HTMLInputElement>(null);
   const request = useRef<{ body: string; key: string } | null>(null);
 
   async function refresh() {
     setError('');
     try {
-      const [clientRes, issueRes, upgradeRes, waitRes] = await Promise.all([
+      const [clientRes, issueRes, upgradeRes, waitRes, billingRes] = await Promise.all([
         api('/platform/clients'),
         api('/platform/issues').catch(() => ({ issues: [] })),
         api('/platform/upgrade-invoices').catch(() => ({ invoices: [] })),
         api('/platform/waitlist').catch(() => null),
+        api('/platform/billing-settings').catch(() => null),
       ]);
       setClients(clientRes.clients);
       setIssues(issueRes.issues ?? []);
       setUpgrades(upgradeRes.invoices ?? []);
       setWaitlist(waitRes);
+      if (billingRes && !qrisDirty) {
+        setQrisImageInput(typeof billingRes.qrisImageUrl === 'string' ? billingRes.qrisImageUrl : '');
+        setQrisLabelInput(typeof billingRes.qrisLabel === 'string' && billingRes.qrisLabel ? billingRes.qrisLabel : 'QRIS Posmivo Pro');
+      }
     } catch (e) {
       if ((e as { status?: number }).status === 403) {
         setClients(null);
@@ -223,13 +237,68 @@ export function PlatformClients() {
     }
   }
 
+  async function pickQrisFile(file: File) {
+    setQrisPicking(true);
+    setError('');
+    setQrisNotice('');
+    try {
+      const { compressImageFile } = await import('../image-upload');
+      const result = await compressImageFile(file, 'qris');
+      setQrisImageInput(result.dataUrl);
+      setQrisDirty(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memproses gambar QRIS.');
+    } finally {
+      setQrisPicking(false);
+    }
+  }
+
+  async function saveBillingQris(nextImageUrl = qrisImageInput) {
+    setBusy(true);
+    setError('');
+    setQrisNotice('');
+    try {
+      const saved = await api('/platform/billing-settings', 'PUT', {
+        qrisImageUrl: nextImageUrl,
+        qrisLabel: qrisLabelInput.trim() || 'QRIS Posmivo Pro',
+      });
+      setQrisImageInput(saved.qrisImageUrl ?? '');
+      setQrisLabelInput(saved.qrisLabel ?? 'QRIS Posmivo Pro');
+      setQrisDirty(false);
+      setQrisNotice(saved.qrisImageUrl ? 'Gambar QRIS Pro disimpan dan tampil di formulir upgrade pemilik.' : 'Gambar QRIS Pro dihapus.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function reviewUpgrade(invoiceId: string, action: 'approve' | 'reject') {
     setBusy(true);
     setError('');
     try {
       const reviewNote = action === 'reject' ? (window.prompt('Alasan penolakan (minimal 4 karakter):') ?? '') : '';
       if (action === 'reject' && reviewNote.trim().length < 4) return;
-      await api(`/platform/upgrade-invoices/${invoiceId}/review`, 'POST', action === 'approve' ? { action } : { action, reviewNote: reviewNote.trim() });
+      const result = await api(`/platform/upgrade-invoices/${invoiceId}/review`, 'POST', action === 'approve' ? { action } : { action, reviewNote: reviewNote.trim() });
+      const status = action === 'approve' ? 'approved' : 'rejected';
+      const waUrl = buildUpgradeWhatsappUrl({
+        phone: result.ownerPhone,
+        status,
+        businessName: result.businessName,
+        outletLimit: result.outletLimit,
+        amount: result.amount,
+        activeUntil: result.payment?.activeUntil,
+        reviewNote: result.reviewNote,
+      });
+      setWaNotify({
+        businessName: result.businessName || 'Pemilik',
+        status,
+        waUrl,
+        ownerPhone: result.ownerPhone ?? null,
+        message: action === 'approve'
+          ? `Pro untuk ${result.businessName || 'klien'} sudah diaktifkan.`
+          : `Bukti bayar ${result.businessName || 'klien'} ditolak.`,
+      });
       await refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -402,9 +471,32 @@ export function PlatformClients() {
             </SurfaceCard>
 
             <div className="grid gap-4">
-              <SurfaceCard title="Verifikasi upgrade Pro" subtitle="Cocokkan mutasi lalu aktifkan Pro tepat sekali.">
+              <SurfaceCard title="Verifikasi upgrade Pro" subtitle="Cocokkan screenshot bukti bayar QRIS lalu aktifkan Pro dan kirim pemberitahuan WhatsApp.">
+                {waNotify && (
+                  <div className="mb-3 grid gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-3 text-sm" role="status">
+                    <p className="font-medium text-[var(--color-text-primary)]">{waNotify.message}</p>
+                    {waNotify.waUrl ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          className="button primary inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold"
+                          href={waNotify.waUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Kirim WA ke pemilik ({waNotify.ownerPhone})
+                        </a>
+                        <Button variant="tertiary" onClick={() => setWaNotify(undefined)}>Tutup</Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--vd-ink-2)]">
+                        <span>Nomor WhatsApp pemilik belum tercatat (akun email lama).</span>
+                        <Button variant="tertiary" onClick={() => setWaNotify(undefined)}>Tutup</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {pendingUpgrades.length === 0 ? (
-                  <p className="text-sm text-[var(--vd-ink-2)]">Belum ada transfer upgrade menunggu verifikasi.</p>
+                  <p className="text-sm text-[var(--vd-ink-2)]">Belum ada bukti bayar upgrade menunggu verifikasi.</p>
                 ) : (
                   <ul className="grid gap-3">
                     {pendingUpgrades.map((inv) => (
@@ -413,13 +505,42 @@ export function PlatformClients() {
                           <Button variant="tertiary" className="p-0 font-semibold" onClick={() => setActiveClient(inv.organizationId)}>
                             {inv.businessName}
                           </Button>
-                          {inv.lateTransfer && <StatusBadge tone="warning">Transfer terlambat</StatusBadge>}
+                          {inv.lateTransfer && <StatusBadge tone="warning">Terlambat (&gt;24 jam)</StatusBadge>}
                         </div>
                         <p className="v8-tabular text-sm">Pro {inv.outletLimit} outlet · <strong>{rupiah(inv.amount)}</strong></p>
                         <p className="text-xs text-[var(--vd-ink-2)]">
-                          Ref: <strong className="text-[var(--vd-ink)]">{inv.transferReference}</strong>
-                          {inv.transferNote ? ` · ${inv.transferNote}` : ''}
+                          {[inv.ownerName, inv.ownerPhone ? `WA ${inv.ownerPhone}` : inv.ownerEmail].filter(Boolean).join(' · ') || 'Pemilik'}
                         </p>
+                        {inv.transferReference && (
+                          <p className="text-xs text-[var(--vd-ink-2)]">
+                            Ref: <strong className="text-[var(--vd-ink)]">{inv.transferReference}</strong>
+                          </p>
+                        )}
+                        {inv.transferNote && (
+                          <p className="text-xs text-[var(--vd-ink-2)]">Catatan: {inv.transferNote}</p>
+                        )}
+                        {inv.proofImageUrl && (
+                          <div className="flex flex-wrap items-center gap-3">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={String(inv.proofImageUrl)}
+                              alt={`Bukti bayar ${inv.businessName}`}
+                              className="h-20 w-20 rounded-xl border border-[var(--color-border-subtle)] object-cover"
+                            />
+                            <Button
+                              variant="outline"
+                              onClick={() =>
+                                setPreviewProof({
+                                  imageUrl: String(inv.proofImageUrl),
+                                  title: `Bukti bayar · ${inv.businessName}`,
+                                  subtitle: `Pro ${inv.outletLimit} outlet · ${rupiah(inv.amount)}`,
+                                })
+                              }
+                            >
+                              Lihat bukti bayar
+                            </Button>
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           <Button disabled={busy} onClick={() => void reviewUpgrade(inv.id, 'approve')}>Cocok & aktifkan</Button>
                           <Button variant="secondary" disabled={busy} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
@@ -428,6 +549,70 @@ export function PlatformClients() {
                     ))}
                   </ul>
                 )}
+              </SurfaceCard>
+
+              <SurfaceCard title="QRIS Pembayaran Pro" subtitle="Gambar QRIS yang ditampilkan saat pemilik memilih bayar Pro.">
+                <div className="grid gap-3">
+                  {qrisNotice && <p role="status" className="text-sm text-[var(--color-success-foreground)]">{qrisNotice}</p>}
+                  {qrisImageInput ? (
+                    <div className="inline-block w-fit rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={qrisImageInput}
+                        alt={qrisLabelInput || 'QRIS Posmivo Pro'}
+                        className="h-auto w-44 max-w-full rounded-lg object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[var(--vd-ink-2)]">Belum ada gambar QRIS terpasang.</p>
+                  )}
+                  <label className="grid gap-1 text-sm">
+                    <span>Nama / label QRIS</span>
+                    <TextInput
+                      value={qrisLabelInput}
+                      onChange={(e) => {
+                        setQrisLabelInput(e.target.value);
+                        setQrisDirty(true);
+                      }}
+                      placeholder="QRIS Posmivo Pro"
+                    />
+                  </label>
+                  <input
+                    ref={qrisFileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void pickQrisFile(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={busy || qrisPicking}
+                      onClick={() => qrisFileRef.current?.click()}
+                    >
+                      {qrisPicking ? 'Memproses QRIS…' : qrisImageInput ? 'Ganti gambar QRIS' : 'Pilih gambar QRIS'}
+                    </Button>
+                    <Button
+                      disabled={busy || qrisPicking}
+                      onClick={() => void saveBillingQris(qrisImageInput)}
+                    >
+                      Simpan QRIS
+                    </Button>
+                    {qrisImageInput && (
+                      <Button
+                        variant="tertiary"
+                        disabled={busy}
+                        onClick={() => void saveBillingQris('')}
+                      >
+                        Hapus QRIS
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </SurfaceCard>
 
               {waitlist && (
@@ -536,6 +721,18 @@ export function PlatformClients() {
             </Dialog>
             <Dialog open={Boolean(activeClient)} onClose={() => setActiveClient(undefined)} title={clients.find((client) => client.organizationId === activeClient)?.businessName ?? 'Detail klien'} size="lg">
               {activeClient && <ClientDetail key={activeClient} organizationId={activeClient} onChanged={refresh} />}
+            </Dialog>
+            <Dialog open={Boolean(previewProof)} onClose={() => setPreviewProof(undefined)} title={previewProof?.title ?? 'Bukti bayar'} description={previewProof?.subtitle} size="md">
+              {previewProof && (
+                <div className="grid gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewProof.imageUrl}
+                    alt={previewProof.title}
+                    className="max-h-[70dvh] w-full rounded-2xl object-contain"
+                  />
+                </div>
+              )}
             </Dialog>
             {invite && (
               <SurfaceCard>

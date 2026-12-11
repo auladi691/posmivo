@@ -147,7 +147,7 @@ describe('Login access and phone signup', () => {
     expect(container.textContent).not.toContain('PIN tim belum diatur.');
     expect(container.querySelector('[data-login-mode="pin"]')).toBeNull();
     expect(
-      container.querySelector('[aria-label="Nomor HP atau email"]'),
+      container.querySelector('[aria-label="Nomor WhatsApp atau email"]'),
     ).not.toBeNull();
 
     vi.mocked(api).mockResolvedValueOnce({ terminal: { has_pins: true } });
@@ -182,7 +182,7 @@ describe('Login access and phone signup', () => {
     await act(async () => resolve({ terminal: { has_pins: false } }));
     expect(container.textContent).toContain('PIN tim belum diatur.');
     expect(
-      container.querySelector('[aria-label="Nomor HP atau email"]'),
+      container.querySelector('[aria-label="Nomor WhatsApp atau email"]'),
     ).not.toBeNull();
   });
 
@@ -193,7 +193,7 @@ describe('Login access and phone signup', () => {
       .mockResolvedValueOnce({ ok: true });
     await renderLogin();
     expect(container.textContent).toContain(
-      'Masukkan nomor HP dan kata sandi akunmu.',
+      'Masukkan nomor WhatsApp dan kata sandi akunmu.',
     );
 
     const idInput = container.querySelector<HTMLInputElement>(

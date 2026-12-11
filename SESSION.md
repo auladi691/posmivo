@@ -1,6 +1,31 @@
 # SESSION — catatan pekerjaan Posmivo
 
-## Checkpoint lokal: 11 Desember 2026 (pendaftaran & login nomor HP tanpa OTP)
+## Checkpoint lokal: 11 Desember 2026 (daftar WhatsApp, QRIS Pro + screenshot bukti bayar, & notif WA)
+
+Status pilot: **NO-GO**. Perubahan lanjutan setelah `bc0501b` sudah dirapikan untuk commit & push ke `origin/main` (tanpa deploy).
+
+- **Pendaftaran/Login/Profil berlabel WhatsApp:** label pada layar masuk (`apps/web/app/pin-login.tsx`), profil `Akun aktif` (`apps/web/app/workspace-header.tsx`), dan validasi (`apps/web/app/ui-copy.ts`) memakai **Nomor WhatsApp** (kolom `users.phone` dengan normalisasi `62…`, tanpa OTP, email tetap opsional).
+- **Pembayaran Pro via QRIS & screenshot bukti bayar:**
+  - Migrasi `packages/database/drizzle/0039_pro_qris_proof.sql` menambah `upgrade_invoices.proof_image_url` serta tabel `platform_billing_settings` (didaftarkan di `_journal.json`). `apps/api/src/config.ts` mendukung fallback default `PRO_QRIS_IMAGE_URL`.
+  - API (`apps/api/src/modules/platform-operations.ts`, `platform.ts`): `GET/PUT /v1/platform/billing-settings` untuk memasang/mengganti QRIS Pro dari `/platform`; `GET /v1/billing/upgrade` menyertakan `proQrisImageUrl`, `proQrisLabel`, dan `proofImageUrl`; `POST /v1/billing/upgrade/invoices/:invoiceId/proof` menerima unggahan screenshot PNG/JPG/WebP + catatan opsional (tanpa kolom nomor referensi); `GET /v1/platform/upgrade-invoices` dan `POST /v1/platform/upgrade-invoices/:invoiceId/review` menyertakan `ownerName` dan `ownerPhone`.
+  - UI pemilik (`apps/web/app/upgrade-panel.tsx`): menampilkan gambar QRIS Pro di bingkai putih, menghapus input `Nomor referensi transfer`, dan menyediakan pemilih + pratinjau screenshot bukti bayar serta catatan opsional.
+  - UI Super Admin (`apps/web/app/platform/{platform-clients,client-detail,upgrade-wa}.ts(x)`): kartu **QRIS Pembayaran Pro**, pratinjau penuh screenshot bukti bayar, serta tombol satu klik **Kirim WA ke pemilik** (`https://wa.me/<nomor>?text=...`) setelah menyetujui/menolak atau pada riwayat tagihan klien.
+- **Gerbang kualitas setelah edit akhir:**
+  - Migrasi `0039_pro_qris_proof.sql` pada DB tes lokal `coffee_pos_test`: **PASS**.
+  - `pnpm typecheck` (`6/6` paket) dan `pnpm lint` (`6/6` paket): **PASS**.
+  - `node scripts/audit-design-system.mjs`: **PASS** (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `36` berkas CSS tanpa variabel tak terdefinisi, `77/77` `!important`).
+  - Suite tes per workspace: `@pos/contracts` `61/61`, `@pos/database` `0` tes (exit `0`), `@pos/mobile` `96/96`, `@pos/web` `245/245` (termasuk `upgrade-panel.test.tsx`), `@pos/api` `146/146` dengan PostgreSQL `coffee_pos_test` (termasuk tes baru QRIS + upload screenshot + metadata WA di `saas-pilot-operations.test.ts`) — total **548/548 PASS**.
+  - Build: `NEXT_DIST_DIR=.next-verify-qris pnpm --filter @pos/web build` **PASS** (direktori sementara sudah dibersihkan); `pnpm --filter @pos/marketing build` **PASS**.
+  - **BrowserOS Neo** pada fixture terisolasi (`http://127.0.0.1:3195` + API `127.0.0.1:4195`, DB sementara `pos_qris_ui_verify` sudah dihapus): **PASS** untuk unggah & simpan QRIS di `/platform`, daftar WA `/?daftar=pro` tanpa OTP → tagihan QRIS (tanpa input nomor referensi) → unggah screenshot + catatan → pratinjau bukti bayar di `/platform` → `Cocok & aktifkan` → tautan `Kirim WA ke pemilik (6281277778888)`, serta cek responsif Desktop `1440×900`, Phone `390×844` (`overflowX = 0`), dan mode Gelap (`settings-pro-dark.png`). Bukti: `artifacts/ui-verification/pro-qris/` (diabaikan Git).
+- **Yang belum selesai / tetap NO-GO:** gambar QRIS asli milik pemilik belum dipasang (menunggu gambar dari pemilik), ADB MuMu `127.0.0.1:26688` tidak tersambung, Resend belum dikonfigurasi, dan Ticket 27 tetap **NO-GO**.
+- **Handoff untuk sesi berikutnya:**
+  - Branch `main` bersih untuk seluruh berkas terlacak setelah push (berkas tak terlacak milik pengguna seperti `.agents/`, `.playwright-mcp/`, `.scratch/`, `AUDIT_REPORT.md`, dan `v9-1-results/` dibiarkan apa adanya).
+  - Begitu pemilik mengirim gambar QRIS asli, pasang sebagai aset statis (mis. di `apps/web/public/images/billing/` + set `PRO_QRIS_IMAGE_URL`) atau unggah langsung lewat kartu **QRIS Pembayaran Pro** di `/platform`, lalu verifikasi ulang tampilan QRIS + alur `/?daftar=pro` di BrowserOS Neo.
+  - Gerbang pilot tersisa sebelum GO: sambungkan MuMu ADB `127.0.0.1:26688` & rebuild APK terbaru (uji konflik kas dua kasir di UI), konfigurasi Resend jika email kode lama akan diaktifkan, dan selesaikan verifikasi Ticket 27.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026 (pendaftaran & login nomor HP tanpa OTP — `bc0501b`)
 
 Status pilot: **NO-GO**. Tidak ada deploy.
 

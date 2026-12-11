@@ -35,7 +35,7 @@ export function requestFailure(status: number, message?: string) {
 
 const fieldLabels: Record<string, string> = {
   email: 'Email',
-  phone: 'Nomor HP',
+  phone: 'Nomor WhatsApp',
   password: 'Kata sandi',
   name: 'Nama',
   displayName: 'Nama anggota',

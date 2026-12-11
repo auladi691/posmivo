@@ -149,7 +149,7 @@ export const platformRoutes: FastifyPluginAsync = async (app) => {
         where s.organization_id=${organizationId} and exists (select from memberships m join roles r on r.id=m.role_id and r.organization_id=m.organization_id
           where m.organization_id=s.organization_id and m.user_id=s.user_id and m.active and r.key='owner')`,
       app.sql`select id,package,outlet_limit as "outletLimit",amount::int as amount,status,
-        transfer_reference as "transferReference",transfer_note as "transferNote",
+        transfer_reference as "transferReference",proof_image_url as "proofImageUrl",transfer_note as "transferNote",
         submitted_at as "submittedAt",expires_at as "expiresAt",reviewed_by as "reviewedBy",
         reviewed_at as "reviewedAt",review_note as "reviewNote",payment_sequence::int as "paymentSequence",created_at as "createdAt"
         from upgrade_invoices where organization_id=${organizationId} order by created_at desc limit 20`,

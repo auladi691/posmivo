@@ -12,7 +12,7 @@ const jakartaDateTime = new Intl.DateTimeFormat('id-ID', {
 });
 
 const invoiceLabels: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'critical' }> = {
-  pending: { label: 'Menunggu transfer', tone: 'warning' },
+  pending: { label: 'Menunggu pembayaran', tone: 'warning' },
   submitted: { label: 'Menunggu verifikasi admin', tone: 'info' },
   approved: { label: 'Disetujui & aktif', tone: 'success' },
   rejected: { label: 'Perlu peninjauan ulang', tone: 'critical' },
@@ -23,12 +23,14 @@ const invoiceLabels: Record<string, { label: string; tone: 'neutral' | 'info' | 
 export function UpgradePanel() {
   const [data, setData] = useState<Row | null>(null);
   const [outlets, setOutlets] = useState(1);
-  const [reference, setReference] = useState('');
+  const [proofImageUrl, setProofImageUrl] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pickingProof, setPickingProof] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const createKey = useRef<{ outlets: number; key: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -48,6 +50,8 @@ export function UpgradePanel() {
   const invoices = (data?.invoices as Row[] | undefined) ?? [];
   const activeInvoice = invoices.find((i) => i.status === 'pending' || i.status === 'submitted');
   const pricePerOutlet = Number(data?.proMonthlyPricePerOutlet ?? monthlyOutletPrices.pro);
+  const proQrisImageUrl = typeof data?.proQrisImageUrl === 'string' ? data.proQrisImageUrl : '';
+  const proQrisLabel = typeof data?.proQrisLabel === 'string' && data.proQrisLabel ? data.proQrisLabel : 'QRIS Posmivo Pro';
   const customWa = data?.customWhatsapp ? `https://wa.me/${String(data.customWhatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Halo Posmivo, saya ingin konsultasi paket Custom.')}` : null;
 
   async function createInvoice() {
@@ -58,7 +62,7 @@ export function UpgradePanel() {
       if (createKey.current?.outlets !== outlets) createKey.current = { outlets, key: crypto.randomUUID() };
       await api('/billing/upgrade/invoices', 'POST', { outletLimit: outlets }, createKey.current.key);
       createKey.current = null;
-      setNotice('Tagihan Pro 24 jam dibuat. Paket Free tetap aktif sampai transfer diverifikasi.');
+      setNotice('Tagihan Pro 24 jam dibuat. Scan QRIS lalu unggah screenshot bukti bayar. Paket Free tetap aktif sampai disetujui.');
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -67,20 +71,34 @@ export function UpgradePanel() {
     }
   }
 
-  async function submitReference(invoiceId: string) {
+  async function pickProofFile(file: File) {
+    setPickingProof(true);
+    setError('');
+    try {
+      const { compressImageFile } = await import('./image-upload');
+      const result = await compressImageFile(file, 'qris');
+      setProofImageUrl(result.dataUrl);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memproses screenshot bukti bayar.');
+    } finally {
+      setPickingProof(false);
+    }
+  }
+
+  async function submitProof(invoiceId: string) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const res = await api(`/billing/upgrade/invoices/${invoiceId}/reference`, 'POST', {
-        transferReference: reference.trim(),
+      const res = await api(`/billing/upgrade/invoices/${invoiceId}/proof`, 'POST', {
+        proofImageUrl,
         ...(note.trim() ? { transferNote: note.trim() } : {}),
       });
-      setReference('');
+      setProofImageUrl('');
       setNote('');
       setNotice(res.late
-        ? 'Referensi transfer dikirim dengan penanda terlambat untuk peninjauan manual Admin.'
-        : 'Referensi transfer dikirim. Admin Posmivo akan mencocokkan mutasi.');
+        ? 'Screenshot bukti bayar dikirim dengan penanda terlambat untuk peninjauan manual Admin. Pemberitahuan akan dikirim ke WhatsApp kamu.'
+        : 'Screenshot bukti bayar dikirim. Admin Posmivo akan memverifikasi dan mengirim pemberitahuan lewat WhatsApp.');
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -95,6 +113,8 @@ export function UpgradePanel() {
     setNotice('');
     try {
       await api(`/billing/upgrade/invoices/${invoiceId}/cancel`, 'POST', {});
+      setProofImageUrl('');
+      setNote('');
       setNotice('Tagihan dibatalkan.');
       await load();
     } catch (e) {
@@ -107,7 +127,7 @@ export function UpgradePanel() {
   return (
     <SurfaceCard
       title="Paket & Upgrade Pro"
-      subtitle="Upgrade 1–3 outlet dengan verifikasi transfer manual. Paket aktif tetap berjalan sebelum aktivasi."
+      subtitle="Upgrade 1–3 outlet dengan pembayaran QRIS dan verifikasi admin. Pemberitahuan hasil dikirim lewat WhatsApp."
       className="mt-4"
     >
       {error && <p role="alert" className="text-sm text-[var(--color-critical-foreground)]">{error}</p>}
@@ -170,21 +190,95 @@ export function UpgradePanel() {
               </StatusBadge>
             </div>
             <p className="text-xs text-[var(--color-text-secondary)]">
-              Batas transfer 24 jam: {jakartaDateTime.format(new Date(activeInvoice.expiresAt))} WIB
+              Batas bayar 24 jam: {jakartaDateTime.format(new Date(activeInvoice.expiresAt))} WIB
             </p>
             {activeInvoice.status === 'pending' && (
-              <div className="grid gap-2">
+              <div className="grid gap-3">
+                <div className="grid gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[var(--color-text-primary)]">Scan QRIS untuk membayar</span>
+                    <span className="v8-tabular text-sm font-semibold text-[var(--color-text-primary)]">{rupiah(activeInvoice.amount)}</span>
+                  </div>
+                  {proQrisImageUrl ? (
+                    <div className="grid justify-items-start gap-2">
+                      <div className="inline-block rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={proQrisImageUrl}
+                          alt={proQrisLabel}
+                          className="h-auto w-56 max-w-full rounded-lg object-contain"
+                        />
+                      </div>
+                      <p className="text-xs text-[var(--color-text-secondary)]">{proQrisLabel}</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--color-text-secondary)]">
+                      Gambar QRIS Pro sedang disiapkan admin Posmivo. Kamu tetap dapat menghubungi admin lewat WhatsApp jika membutuhkan QRIS sekarang.
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-2 text-sm">
+                  <span className="font-medium text-[var(--color-text-primary)]">Screenshot bukti bayar QRIS</span>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void pickProofFile(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  {proofImageUrl && (
+                    <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={proofImageUrl}
+                        alt="Pratinjau screenshot bukti bayar"
+                        className="max-h-60 w-auto rounded-lg object-contain"
+                      />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy || pickingProof}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {pickingProof ? 'Memproses gambar…' : proofImageUrl ? 'Ganti screenshot' : 'Pilih screenshot bukti bayar'}
+                    </Button>
+                    {proofImageUrl && (
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        disabled={busy}
+                        onClick={() => setProofImageUrl('')}
+                      >
+                        Hapus
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
                 <label className="grid gap-1 text-sm">
-                  <span>Nomor referensi transfer</span>
-                  <TextInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Contoh: TRF-BCA-20261211-001" />
+                  <span>Catatan (opsional)</span>
+                  <TextInput
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Nama pengirim atau waktu bayar (opsional)"
+                  />
                 </label>
-                <label className="grid gap-1 text-sm">
-                  <span>Catatan mutasi (opsional)</span>
-                  <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nama pengirim atau bank asal" />
-                </label>
+
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" disabled={busy || reference.trim().length < 3} onClick={() => void submitReference(activeInvoice.id)}>
-                    Kirim referensi transfer
+                  <Button
+                    type="button"
+                    disabled={busy || pickingProof || !proofImageUrl}
+                    onClick={() => void submitProof(activeInvoice.id)}
+                  >
+                    Kirim bukti bayar
                   </Button>
                   <Button type="button" variant="secondary" disabled={busy} onClick={() => void cancelInvoice(activeInvoice.id)}>
                     Batalkan tagihan
@@ -193,9 +287,29 @@ export function UpgradePanel() {
               </div>
             )}
             {activeInvoice.status === 'submitted' && (
-              <p className="text-sm text-[var(--color-text-secondary)]">
-                Referensi: <strong className="text-[var(--color-text-primary)]">{activeInvoice.transferReference}</strong>. Menunggu verifikasi Admin Posmivo.
-              </p>
+              <div className="grid gap-2 text-sm text-[var(--color-text-secondary)]">
+                <p>
+                  Bukti bayar QRIS sudah dikirim. Admin Posmivo akan memverifikasi dan mengirim pemberitahuan lewat WhatsApp.
+                </p>
+                {activeInvoice.proofImageUrl && (
+                  <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={String(activeInvoice.proofImageUrl)}
+                      alt="Screenshot bukti bayar terkirim"
+                      className="max-h-48 w-auto rounded-lg object-contain"
+                    />
+                  </div>
+                )}
+                {activeInvoice.transferReference && (
+                  <p className="text-xs">
+                    Referensi: <strong className="text-[var(--color-text-primary)]">{activeInvoice.transferReference}</strong>
+                  </p>
+                )}
+                {activeInvoice.transferNote && (
+                  <p className="text-xs">Catatan: {activeInvoice.transferNote}</p>
+                )}
+              </div>
             )}
           </div>
         )}

@@ -4,6 +4,7 @@ import { Button, Dialog, FormField, PasswordInput, StatusBadge, Textarea, TextIn
 import { api, rupiah, type Row } from '../lib';
 import { SupportTickets } from '../support';
 import { Form } from '../page';
+import { buildUpgradeWhatsappUrl } from './upgrade-wa';
 
 const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 const timestamp = (value: string | null | undefined) => value ? `${dateTime.format(new Date(value))} WIB` : 'Belum tercatat';
@@ -45,6 +46,8 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
   const [showSupport, setShowSupport] = useState(false);
   const [access, setAccess] = useState<{ action: keyof typeof accessActions; id: string; name: string; payment?: Row }>();
   const [notice, setNotice] = useState('');
+  const [waUrl, setWaUrl] = useState<string | null>(null);
+  const [previewProof, setPreviewProof] = useState<string>();
   const [reviewingInvoice, setReviewingInvoice] = useState<string>();
 
   useEffect(() => {
@@ -62,17 +65,29 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
 
   const org = detail.organization as Row | undefined;
   const impact = detail.impact as Row | undefined;
+  const ownerMember = (detail.members as Row[] | undefined)?.find((m) => m.role === 'owner' && m.active)
+    ?? (detail.members as Row[] | undefined)?.find((m) => m.role === 'owner');
   const suspendedActive = Boolean(org?.suspendedAt && Date.parse(org.suspendedAt) <= Date.now());
   const outletName = (id: string | null) => id ? detail.outlets.find((outlet: Row) => outlet.id === id)?.name ?? 'Outlet tidak tersedia' : 'Tingkat organisasi';
 
   async function reviewUpgrade(invoiceId: string, action: 'approve' | 'reject') {
     setReviewingInvoice(invoiceId);
     setError('');
+    setWaUrl(null);
     try {
       const reviewNote = action === 'reject' ? (window.prompt('Alasan penolakan (minimal 4 karakter):') ?? '') : '';
       if (action === 'reject' && reviewNote.trim().length < 4) return;
-      await api(`/platform/upgrade-invoices/${invoiceId}/review`, 'POST', action === 'approve' ? { action } : { action, reviewNote: reviewNote.trim() });
+      const result = await api(`/platform/upgrade-invoices/${invoiceId}/review`, 'POST', action === 'approve' ? { action } : { action, reviewNote: reviewNote.trim() });
       setNotice(action === 'approve' ? 'Upgrade Pro disetujui dan periode aktif dicatat.' : 'Tagihan upgrade ditolak.');
+      setWaUrl(buildUpgradeWhatsappUrl({
+        phone: result.ownerPhone ?? ownerMember?.phone,
+        status: action === 'approve' ? 'approved' : 'rejected',
+        businessName: result.businessName ?? org?.name,
+        outletLimit: result.outletLimit,
+        amount: result.amount,
+        activeUntil: result.payment?.activeUntil,
+        reviewNote: result.reviewNote,
+      }));
       setRevision((v) => v + 1);
       await onChanged?.();
     } catch (e) {
@@ -97,7 +112,21 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
       </div>
 
       <p className="text-sm text-[var(--color-text-secondary)]">Login kata sandi Pemilik terakhir: {timestamp(detail.activity?.lastOwnerPasswordLoginAt)}</p>
-      {notice && <p role="status" className="text-sm text-[var(--color-success-foreground)]">{notice}</p>}
+      {notice && (
+        <div className="grid gap-2" role="status">
+          <p className="text-sm text-[var(--color-success-foreground)]">{notice}</p>
+          {waUrl && (
+            <a
+              className="button primary inline-flex min-h-11 w-fit items-center rounded-full px-4 text-sm font-semibold"
+              href={waUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Kirim WA ke pemilik
+            </a>
+          )}
+        </div>
+      )}
 
       {!org?.closedAt && (
         <section className="grid gap-2">
@@ -131,21 +160,51 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
         <section className="grid gap-2">
           <h3 className="v8-type-card-title">Permintaan upgrade Pro</h3>
           <ul className="grid gap-2">
-            {detail.upgradeInvoices.map((inv: Row) => (
-              <li key={inv.id} className="grid gap-2 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong>Pro {inv.outletLimit} outlet · <span className="v8-tabular">{rupiah(inv.amount)}</span></strong>
-                  <StatusBadge tone={inv.status === 'approved' ? 'success' : inv.status === 'submitted' ? 'warning' : 'neutral'}>{inv.status}</StatusBadge>
-                </div>
-                {inv.transferReference && <p className="text-xs">Referensi: <strong>{inv.transferReference}</strong>{inv.transferNote ? ` · ${inv.transferNote}` : ''}</p>}
-                {inv.status === 'submitted' && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'approve')}>Cocok & aktifkan Pro</Button>
-                    <Button variant="secondary" disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
+            {detail.upgradeInvoices.map((inv: Row) => {
+              const historyWa = (inv.status === 'approved' || inv.status === 'rejected')
+                ? buildUpgradeWhatsappUrl({
+                    phone: ownerMember?.phone,
+                    status: inv.status,
+                    businessName: org?.name,
+                    outletLimit: inv.outletLimit,
+                    amount: inv.amount,
+                    reviewNote: inv.reviewNote,
+                  })
+                : null;
+              return (
+                <li key={inv.id} className="grid gap-2 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>Pro {inv.outletLimit} outlet · <span className="v8-tabular">{rupiah(inv.amount)}</span></strong>
+                    <StatusBadge tone={inv.status === 'approved' ? 'success' : inv.status === 'submitted' ? 'warning' : 'neutral'}>{inv.status}</StatusBadge>
                   </div>
-                )}
-              </li>
-            ))}
+                  {inv.transferReference && <p className="text-xs">Referensi: <strong>{inv.transferReference}</strong>{inv.transferNote ? ` · ${inv.transferNote}` : ''}</p>}
+                  {!inv.transferReference && inv.transferNote && <p className="text-xs">Catatan: {inv.transferNote}</p>}
+                  {inv.proofImageUrl && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={String(inv.proofImageUrl)} alt="Bukti bayar QRIS" className="h-16 w-16 rounded-lg border border-[var(--color-border-subtle)] object-cover" />
+                      <Button variant="outline" onClick={() => setPreviewProof(String(inv.proofImageUrl))}>Lihat bukti bayar</Button>
+                    </div>
+                  )}
+                  {inv.status === 'submitted' && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'approve')}>Cocok & aktifkan Pro</Button>
+                      <Button variant="secondary" disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
+                    </div>
+                  )}
+                  {historyWa && (
+                    <a
+                      className="button secondary inline-flex min-h-11 w-fit items-center rounded-full px-4 text-sm font-semibold"
+                      href={historyWa}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Kirim WA ke pemilik
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -198,6 +257,13 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
 
       <Button variant="secondary" aria-expanded={showSupport} onClick={() => setShowSupport((value) => !value)}>{showSupport ? 'Tutup tiket bantuan' : 'Lihat tiket bantuan'}</Button>
       {showSupport && <SupportTickets admin organizationId={organizationId} />}
+
+      <Dialog open={Boolean(previewProof)} onClose={() => setPreviewProof(undefined)} title="Screenshot bukti bayar" size="md">
+        {previewProof && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewProof} alt="Screenshot bukti bayar" className="max-h-[70dvh] w-full rounded-2xl object-contain" />
+        )}
+      </Dialog>
 
       {access && <Dialog open onClose={() => setAccess(undefined)} title={accessActions[access.action]}>
         <Form label={accessActions[access.action]} successMessage={null} submit={async (data) => {

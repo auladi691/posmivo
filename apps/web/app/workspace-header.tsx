@@ -217,7 +217,7 @@ export function AccountControl({
       return;
     }
     if (!nextPhone && !nextEmail) {
-      setError('Sisakan minimal satu nomor HP atau email agar kamu tetap bisa masuk.');
+      setError('Sisakan minimal satu nomor WhatsApp atau email agar kamu tetap bisa masuk.');
       return;
     }
     setBusy(true);
@@ -338,7 +338,7 @@ export function AccountControl({
                 />
               </label>
               <label className="field">
-                <span>Nomor HP untuk login</span>
+                <span>Nomor WhatsApp untuk login</span>
                 <input
                   type="tel"
                   autoComplete="tel"
@@ -348,8 +348,8 @@ export function AccountControl({
                 />
                 <small className="muted">
                   {phone
-                    ? 'Dipakai untuk masuk ke Posmivo.'
-                    : 'Opsional untuk akun lama. Jika diisi, kamu juga bisa masuk dengan nomor HP.'}
+                    ? 'Dipakai untuk masuk dan pemberitahuan upgrade Pro lewat WhatsApp.'
+                    : 'Opsional untuk akun lama. Jika diisi, kamu juga bisa masuk dan menerima info upgrade lewat WhatsApp.'}
                 </small>
               </label>
               <label className="field">
@@ -364,7 +364,7 @@ export function AccountControl({
                 <small className="muted">
                   {phone || form.phone.trim()
                     ? 'Opsional, hanya untuk informasi profil.'
-                    : 'Saat ini dipakai untuk masuk karena nomor HP belum diisi.'}
+                    : 'Saat ini dipakai untuk masuk karena nomor WhatsApp belum diisi.'}
                 </small>
               </label>
               {error && (
@@ -399,7 +399,7 @@ export function AccountControl({
                   <dd>{name}</dd>
                 </div>
                 <div>
-                  <dt>Nomor HP (login)</dt>
+                  <dt>Nomor WhatsApp (login)</dt>
                   <dd>{phone || 'Belum diisi'}</dd>
                 </div>
                 <div>

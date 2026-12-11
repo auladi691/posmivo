@@ -227,10 +227,10 @@ export function PinLogin({
                     : pinMode
                       ? 'Masukkan PIN 6 digit untuk membuka kasir.'
                       : !terminal && pinError
-                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan nomor HP atau email.'
+                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan nomor WhatsApp atau email.'
                         : terminal && !terminal.has_pins
-                          ? 'PIN tim belum diatur. Masuk dengan nomor HP atau email dan kata sandi.'
-                          : 'Masukkan nomor HP dan kata sandi akunmu. Akun lama juga bisa masuk dengan email.'}
+                          ? 'PIN tim belum diatur. Masuk dengan nomor WhatsApp atau email dan kata sandi.'
+                          : 'Masukkan nomor WhatsApp dan kata sandi akunmu. Akun lama juga bisa masuk dengan email.'}
               </p>
             </header>
 
@@ -318,7 +318,7 @@ export function PinLogin({
                     </>
                   ) : (
                     <Field
-                      label="Nomor HP atau email"
+                      label="Nomor WhatsApp atau email"
                       name="identifier"
                       type="text"
                       autoComplete="username"
@@ -382,8 +382,8 @@ export function PinLogin({
                 <div className={styles.dialogBody}>
                   <p className={styles.dialogIntro}>
                     {registerPro
-                      ? 'Buat akun pemilik dengan nomor HP untuk lanjut ke tagihan Pro. Paket aktif setelah transfer dikonfirmasi.'
-                      : 'Buat akun pemilik dan outlet pertamamu dengan nomor HP. Tanpa kode verifikasi.'}
+                      ? 'Buat akun pemilik dengan nomor WhatsApp untuk lanjut bayar Pro lewat QRIS. Pemberitahuan aktivasi akan dikirim ke WhatsApp ini.'
+                      : 'Buat akun pemilik dan outlet pertamamu dengan nomor WhatsApp. Tanpa kode verifikasi.'}
                   </p>
                   <Form
                     key="register-phone"
@@ -412,7 +412,7 @@ export function PinLogin({
                       placeholder="Nama lengkap atau panggilan"
                     />
                     <Field
-                      label="Nomor HP"
+                      label="Nomor WhatsApp"
                       name="phone"
                       type="tel"
                       autoComplete="tel"
@@ -448,7 +448,7 @@ export function PinLogin({
               >
                 <div className={styles.dialogBody}>
                   <p className={styles.dialogIntro}>
-                    Pemulihan otomatis tersedia untuk akun yang memiliki email terdaftar. Jika akunmu hanya memakai nomor HP, hubungi bantuan Posmivo.
+                    Pemulihan otomatis tersedia untuk akun yang memiliki email terdaftar. Jika akunmu hanya memakai nomor WhatsApp, hubungi bantuan Posmivo.
                   </p>
                   {destination ? (
                     <>

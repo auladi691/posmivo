@@ -2,7 +2,16 @@
 
 Status pilot: belum siap (**NO-GO**). Semua transaksi dan akun pada pemeriksaan ini sintetis.
 
-**Pendaftaran & login nomor HP tanpa OTP (hasil terakhir):**
+**Daftar WhatsApp, pembayaran Pro QRIS + screenshot bukti bayar, & notif WA (hasil terakhir, lokal):**
+- **Migrasi DB tes lokal (`0039_pro_qris_proof.sql`):** PASS pada `coffee_pos_test` (`upgrade_invoices.proof_image_url` dan `platform_billing_settings`).
+- **Typecheck & lint:** PASS (`6/6` paket).
+- **Audit design system (`node scripts/audit-design-system.mjs`):** PASS (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `77/77` `!important`).
+- **Suite tes per workspace (`548/548` PASS):** `@pos/contracts` `61/61`, `@pos/database` `0` tes, `@pos/mobile` `96/96`, `@pos/web` `245/245` (termasuk `upgrade-panel.test.tsx`), `@pos/api` `146/146` dengan PostgreSQL `coffee_pos_test` (termasuk skenario QRIS + upload screenshot + review WA di `saas-pilot-operations.test.ts`).
+- **Build:** `NEXT_DIST_DIR=.next-verify-qris pnpm --filter @pos/web build` PASS (artefak sementara dibersihkan); `pnpm --filter @pos/marketing build` PASS.
+- **BrowserOS Neo (`http://127.0.0.1:3195` + API `127.0.0.1:4195`, DB sementara dihapus):** PASS untuk `/platform` unggah QRIS → `/?daftar=pro` daftar WhatsApp tanpa OTP → buat tagihan QRIS (tanpa input nomor referensi) → unggah screenshot bukti bayar + catatan → pratinjau screenshot & `Cocok & aktifkan` di `/platform` → tombol `Kirim WA ke pemilik (6281277778888)`, plus cek responsif `1440×900` & `390×844` (`overflowX = 0`) dan tema Gelap. Bukti: `artifacts/ui-verification/pro-qris/`.
+- **Belum selesai / tetap NO-GO:** gambar QRIS asli milik pemilik belum dimasukkan, APK terbaru di MuMu (`127.0.0.1:26688` menolak koneksi), dua UI kasir konflik tunai, Resend email nyata, dan laporan Ticket 27.
+
+**Pendaftaran & login nomor HP tanpa OTP (`bc0501b`):**
 - **Migrasi DB tes lokal (`0038_phone_login.sql`):** PASS pada `coffee_pos_test` (`users.email` nullable, indeks unik `users_phone_key`, constraint `users_contact`).
 - **Typecheck & lint:** PASS (`6/6` paket).
 - **Audit design system (`node scripts/audit-design-system.mjs`):** PASS (`28` pasangan kontras Light+Dark, `0` variabel CSS tak terdefinisi, `77/77` `!important`).

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
-import { monthlyOutletPrices, salesAccessEnded } from '@pos/contracts';
+import { isHttpsImageUrl, isImageDataUrl, monthlyOutletPrices, salesAccessEnded } from '@pos/contracts';
 import { fail, id } from '../core.js';
 import { enforceProAccountLimit } from './admin.js';
 import { authenticatorCode } from './platform-auth.js';
@@ -40,6 +40,38 @@ const submitReferenceBody = z.object({
   transferReference: z.string().trim().min(3).max(120),
   transferNote: z.string().trim().max(300).optional(),
 }).strict();
+
+const submitProofBody = z.object({
+  proofImageUrl: z.string().trim().min(1).max(2_000_000),
+  transferNote: z.string().trim().max(300).optional(),
+}).strict();
+
+const billingQrisBody = z.object({
+  qrisImageUrl: z.string().trim().max(2_000_000),
+  qrisLabel: z.string().trim().min(1).max(120).default('QRIS Posmivo Pro'),
+}).strict();
+
+const isValidProofImage = (value: string) =>
+  isImageDataUrl(value, 2_000_000) || isHttpsImageUrl(value);
+
+const isValidBillingQris = (value: string) =>
+  value === '' ||
+  isImageDataUrl(value, 2_000_000) ||
+  isHttpsImageUrl(value) ||
+  /^\/images\/billing\/[a-z0-9._-]+\.(png|jpe?g|webp)$/i.test(value);
+
+async function readBillingQris(app: FastifyInstance) {
+  const [row] = await app.sql`select qris_image_url as "qrisImageUrl", qris_label as "qrisLabel",
+    updated_by as "updatedBy", updated_at as "updatedAt"
+    from platform_billing_settings where id='default'`;
+  const envFallback = app.config.PRO_QRIS_IMAGE_URL ?? '';
+  return {
+    qrisImageUrl: row ? String(row.qrisImageUrl ?? '') : envFallback,
+    qrisLabel: row?.qrisLabel ? String(row.qrisLabel) : 'QRIS Posmivo Pro',
+    updatedBy: row?.updatedBy ? String(row.updatedBy) : null,
+    updatedAt: row?.updatedAt ? new Date(row.updatedAt).toISOString() : null,
+  };
+}
 
 const reviewUpgradeBody = z.discriminatedUnion('action', [
   z.object({ action: z.literal('approve'), reviewNote: z.string().trim().max(300).optional() }).strict(),
@@ -356,27 +388,59 @@ export function registerPlatformOperations(
     });
   });
 
-  // Ticket 26: Owner manual Pro upgrade endpoints
+  // Ticket 26: Super Admin billing QRIS configuration & Owner manual Pro upgrade endpoints
+  app.get('/platform/billing-settings', { preHandler: requireAdmin }, async () => readBillingQris(app));
+
+  app.put('/platform/billing-settings', { preHandler: requireAdmin }, async (request) => {
+    const body = billingQrisBody.parse(request.body);
+    if (!isValidBillingQris(body.qrisImageUrl)) {
+      fail(400, 'Unggah gambar QRIS berformat PNG, JPG, atau WebP.');
+    }
+    return app.sql.begin(async (tx) => {
+      const [saved] = await tx`insert into platform_billing_settings (id, qris_image_url, qris_label, updated_by, updated_at)
+        values ('default', ${body.qrisImageUrl}, ${body.qrisLabel}, ${request.platformAdmin!.email}, clock_timestamp())
+        on conflict (id) do update set
+          qris_image_url=excluded.qris_image_url,
+          qris_label=excluded.qris_label,
+          updated_by=excluded.updated_by,
+          updated_at=clock_timestamp()
+        returning qris_image_url as "qrisImageUrl", qris_label as "qrisLabel", updated_by as "updatedBy", updated_at as "updatedAt"`;
+      await tx`insert into audit_logs (organization_id, action, entity_type, entity_id, metadata)
+        select id, 'platform.billing_qris_updated', 'platform', 'billing_settings',
+          ${tx.json({ actor: request.platformAdmin!.email, hasImage: Boolean(body.qrisImageUrl), qrisLabel: body.qrisLabel })}
+        from organizations order by created_at asc limit 1`;
+      return {
+        qrisImageUrl: String(saved?.qrisImageUrl ?? ''),
+        qrisLabel: String(saved?.qrisLabel ?? 'QRIS Posmivo Pro'),
+        updatedBy: saved?.updatedBy ? String(saved.updatedBy) : null,
+        updatedAt: saved?.updatedAt ? new Date(saved.updatedAt).toISOString() : null,
+      };
+    });
+  });
+
   app.get('/billing/upgrade', { preHandler: app.authenticate }, async (request) => {
     if (request.user.role !== 'owner') fail(403, 'Hanya Pemilik yang dapat mengelola paket dan upgrade.');
     const orgId = request.user.organizationId;
     await app.sql`update upgrade_invoices set status='expired'
       where organization_id=${orgId} and status='pending' and expires_at <= clock_timestamp()`;
-    const [invoices, [org]] = await Promise.all([
+    const [invoices, [org], qris] = await Promise.all([
       app.sql`select id, request_id as "requestId", package, outlet_limit as "outletLimit", amount::int as amount,
-          status, transfer_reference as "transferReference", transfer_note as "transferNote",
+          status, transfer_reference as "transferReference", proof_image_url as "proofImageUrl", transfer_note as "transferNote",
           submitted_at as "submittedAt", expires_at as "expiresAt", reviewed_at as "reviewedAt",
           review_note as "reviewNote", payment_sequence::int as "paymentSequence", created_at as "createdAt"
         from upgrade_invoices where organization_id=${orgId} order by created_at desc limit 20`,
       app.sql`select suspension_type as "suspensionType", suspension_reason as "suspensionReason",
           suspended_at as "suspendedAt", closed_at as "closedAt"
         from organizations where id=${orgId}`,
+      readBillingQris(app),
     ]);
     return {
       subscription: request.user.subscription,
       proMonthlyPricePerOutlet: monthlyOutletPrices.pro,
       maxProOutlets: 3,
       customWhatsapp: app.config.SUPPORT_WHATSAPP_NUMBER ?? null,
+      proQrisImageUrl: qris.qrisImageUrl,
+      proQrisLabel: qris.qrisLabel,
       invoices,
       organizationStatus: org ?? null,
     };
@@ -461,17 +525,52 @@ export function registerPlatformOperations(
     });
   });
 
+  app.post('/billing/upgrade/invoices/:invoiceId/proof', { preHandler: app.authenticate }, async (request) => {
+    if (request.user.role !== 'owner') fail(403, 'Hanya Pemilik yang dapat mengirim bukti bayar.');
+    const { invoiceId } = z.object({ invoiceId: id }).parse(request.params);
+    const body = submitProofBody.parse(request.body);
+    if (!isValidProofImage(body.proofImageUrl)) {
+      fail(400, 'Unggah screenshot bukti bayar berformat PNG, JPG, atau WebP.');
+    }
+    return app.sql.begin(async (tx) => {
+      const [row] = await tx`select id, status, expires_at from upgrade_invoices where id=${invoiceId} and organization_id=${request.user.organizationId} for update`;
+      if (!row) fail(404, 'Tagihan upgrade tidak ditemukan.');
+      if (!['pending', 'expired'].includes(row.status)) fail(409, 'Bukti bayar tidak dapat dikirim untuk status tagihan ini.');
+      const late = new Date(row.expires_at).getTime() <= Date.now();
+      const note = late
+        ? `[Transfer terlambat setelah 24 jam] ${body.transferNote ?? ''}`.trim()
+        : (body.transferNote ?? null);
+      const [updated] = await tx`update upgrade_invoices
+        set status='submitted', proof_image_url=${body.proofImageUrl}, transfer_note=${note}, submitted_at=clock_timestamp()
+        where id=${invoiceId}
+        returning id, status, proof_image_url as "proofImageUrl", transfer_note as "transferNote", submitted_at as "submittedAt"`;
+      await tx`insert into audit_logs (organization_id, outlet_id, actor_user_id, action, entity_type, entity_id, metadata)
+        values (${request.user.organizationId}, ${request.user.outletId}, ${request.user.sub}, 'billing.upgrade_proof_submitted', 'upgrade_invoice', ${invoiceId},
+          ${tx.json({ late, hasNote: Boolean(body.transferNote) })})`;
+      return { ...updated, late };
+    });
+  });
+
   // Ticket 26: Super Admin upgrade invoice verification queue & idempotent approval
   app.get('/platform/upgrade-invoices', { preHandler: requireAdmin }, async () => {
     await app.sql`update upgrade_invoices set status='expired' where status='pending' and expires_at <= clock_timestamp()`;
     const invoices = await app.sql`select u.id, u.organization_id as "organizationId", g.name as "businessName",
         u.request_id as "requestId", u.package, u.outlet_limit as "outletLimit", u.amount::int as amount,
-        u.status, u.transfer_reference as "transferReference", u.transfer_note as "transferNote",
+        u.status, u.transfer_reference as "transferReference", u.proof_image_url as "proofImageUrl", u.transfer_note as "transferNote",
         u.submitted_at as "submittedAt", u.expires_at as "expiresAt",
         (u.submitted_at is not null and u.submitted_at > u.expires_at) as "lateTransfer",
         u.reviewed_by as "reviewedBy", u.reviewed_at as "reviewedAt", u.review_note as "reviewNote",
-        u.payment_sequence::int as "paymentSequence", u.created_at as "createdAt"
+        u.payment_sequence::int as "paymentSequence", u.created_at as "createdAt",
+        owner_user.display_name as "ownerName", owner_user.phone as "ownerPhone", owner_user.email as "ownerEmail"
       from upgrade_invoices u join organizations g on g.id=u.organization_id
+      left join lateral (
+        select usr.display_name, usr.phone, usr.email
+        from memberships m
+        join roles r on r.id=m.role_id and r.organization_id=m.organization_id
+        join users usr on usr.id=m.user_id
+        where m.organization_id=u.organization_id and m.active and usr.active and r.key='owner'
+        order by m.created_at asc limit 1
+      ) owner_user on true
       order by case when u.status='submitted' then 0 when u.status='pending' then 1 else 2 end, u.created_at desc limit 100`;
     return { invoices };
   });
@@ -484,6 +583,19 @@ export function registerPlatformOperations(
       const [inv] = await tx`select * from upgrade_invoices where id=${invoiceId} for update`;
       if (!inv) fail(404, 'Tagihan upgrade tidak ditemukan.');
       await tx`select pg_advisory_xact_lock(hashtextextended(${inv.organization_id}, 0))`;
+      const [orgInfo] = await tx`select g.name as "businessName",
+        (select usr.display_name from memberships m join roles r on r.id=m.role_id and r.organization_id=m.organization_id join users usr on usr.id=m.user_id
+         where m.organization_id=g.id and m.active and usr.active and r.key='owner' order by m.created_at asc limit 1) as "ownerName",
+        (select usr.phone from memberships m join roles r on r.id=m.role_id and r.organization_id=m.organization_id join users usr on usr.id=m.user_id
+         where m.organization_id=g.id and m.active and usr.active and r.key='owner' order by m.created_at asc limit 1) as "ownerPhone"
+        from organizations g where g.id=${inv.organization_id}`;
+      const ownerMeta = {
+        businessName: String(orgInfo?.businessName ?? ''),
+        outletLimit: Number(inv.outlet_limit),
+        amount: Number(inv.amount),
+        ownerName: orgInfo?.ownerName ? String(orgInfo.ownerName) : null,
+        ownerPhone: orgInfo?.ownerPhone ? String(orgInfo.ownerPhone) : null,
+      };
 
       if (input.action === 'reject') {
         if (!['pending', 'submitted'].includes(inv.status)) fail(409, 'Tagihan sudah ditinjau sebelumnya.');
@@ -491,16 +603,16 @@ export function registerPlatformOperations(
         await tx`insert into audit_logs (organization_id, action, entity_type, entity_id, metadata)
           values (${inv.organization_id}, 'platform.upgrade_rejected', 'upgrade_invoice', ${invoiceId},
             ${tx.json({ actor: request.platformAdmin!.email, reviewNote: input.reviewNote })})`;
-        return { id: invoiceId, status: 'rejected' };
+        return { id: invoiceId, status: 'rejected', reviewNote: input.reviewNote, ...ownerMeta };
       }
 
       // Idempotent approve: if already approved, return existing payment without duplicating
       if (inv.status === 'approved' && inv.payment_sequence) {
         const [paid] = await tx`select sequence::int as sequence, package, outlet_limit as "outletLimit", amount::int as amount, paid_at as "paidAt", active_until as "activeUntil"
           from subscription_payments where sequence=${inv.payment_sequence}`;
-        return { id: invoiceId, status: 'approved', payment: paid };
+        return { id: invoiceId, status: 'approved', payment: paid, reviewNote: inv.review_note ?? null, ...ownerMeta };
       }
-      if (inv.status !== 'submitted') fail(409, 'Hanya tagihan dengan referensi transfer yang dapat disetujui.');
+      if (inv.status !== 'submitted') fail(409, 'Hanya tagihan dengan bukti bayar yang dapat disetujui.');
 
       await enforceProAccountLimit(tx, inv.organization_id, null);
       const [current] = await tx`select active_until from subscription_payments where organization_id=${inv.organization_id} order by sequence desc limit 1`;
@@ -517,8 +629,8 @@ export function registerPlatformOperations(
       const promoted = await promoteFreeWaitlist(tx);
       await tx`insert into audit_logs (organization_id, action, entity_type, entity_id, metadata)
         values (${inv.organization_id}, 'platform.upgrade_approved', 'upgrade_invoice', ${invoiceId},
-          ${tx.json({ actor: request.platformAdmin!.email, paymentSequence: paid.sequence, transferReference: inv.transfer_reference, reviewNote: input.reviewNote ?? null, promotedWaitlist: promoted.length })})`;
-      return { id: invoiceId, status: 'approved', payment: paid, promoted };
+          ${tx.json({ actor: request.platformAdmin!.email, paymentSequence: paid.sequence, transferReference: inv.transfer_reference, hasProofImage: Boolean(inv.proof_image_url), reviewNote: input.reviewNote ?? null, promotedWaitlist: promoted.length })})`;
+      return { id: invoiceId, status: 'approved', payment: paid, promoted, reviewNote: input.reviewNote ?? null, ...ownerMeta };
     });
   });
 }

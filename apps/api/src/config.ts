@@ -11,6 +11,7 @@ const configSchema = z.object({
   JWT_SECRET: z.string().min(32),
   PIN_LOOKUP_SECRET: z.string().min(32).optional(),
   SUPPORT_WHATSAPP_NUMBER: z.string().regex(/^[1-9]\d{7,14}$/).optional(),
+  PRO_QRIS_IMAGE_URL: z.string().trim().min(1).optional(),
   RESEND_API_KEY: z.string().trim().min(1).optional(),
   EMAIL_FROM: z.string().email().optional(),
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
