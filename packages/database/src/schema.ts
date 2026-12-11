@@ -116,7 +116,8 @@ export const outlets = pgTable(
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
-  email: text('email').notNull().unique(),
+  email: text('email').unique(),
+  phone: text('phone').unique(),
   displayName: text('display_name').notNull(),
   avatarUrl: text('avatar_url').default('').notNull(),
   passwordHash: text('password_hash').notNull(),
@@ -129,7 +130,7 @@ export const ownerInvitations = pgTable('owner_invitations', {
   outletId: uuid('outlet_id').notNull().references(() => outlets.id),
   requestId: uuid('request_id').notNull().unique(),
   requestFingerprint: text('request_fingerprint').notNull(),
-  email: text('email').notNull(),
+  email: text('email'),
   generation: uuid('generation').notNull().unique().defaultRandom(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
     .default(sql`clock_timestamp() + interval '24 hours'`),

@@ -36,7 +36,8 @@ declare module '@fastify/jwt' {
       permissions: Permission[];
       features: string[];
       displayName: string;
-      email: string;
+      email: string | null;
+      phone: string | null;
       avatarUrl: string;
       pinTerminalId?: string | null;
       subscription?: { package: 'lifetime' | 'pending'; activeUntil?: never } | { package: 'free'; outletLimit: 1; activeUntil?: never } | { package: 'starter' | 'bisnis' | 'pro' | 'custom'; outletLimit: number; activeUntil: string };

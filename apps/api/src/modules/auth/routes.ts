@@ -7,6 +7,9 @@ import { fail, id, name, outletSettings } from '../../core.js';
 import type { Sql } from '@pos/database';
 import { issueSession, requirePassword } from './session.js';
 import { assignOwner, provisionOrganization } from './provision.js';
+import { reserveFreeSlot } from '../platform.js';
+import { registerOwnerAccount } from './owner-registration.js';
+import { phone } from './phone.js';
 export const credentials = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(200),
@@ -91,15 +94,56 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       });
     },
   );
+  app.post('/register', { config: { rateLimit: { max: 5, timeWindow: '10 minutes' } } }, async (request) => {
+    const data = z.object({
+      displayName: name,
+      phone,
+      email: z.union([z.string().trim().toLowerCase().email(), z.literal('')]).optional(),
+      password: credentials.shape.password,
+    }).parse(request.body);
+    const email = data.email || null;
+    try {
+      const result = await app.sql.begin(async (transaction) => {
+        const tx = transaction as unknown as Sql;
+        await tx`select pg_advisory_xact_lock(827401)`;
+        const [existing] = await tx`select id from users where phone=${data.phone} or (${email}::text is not null and lower(email)=${email} and phone is not null) for update`;
+        if (existing) fail(409, 'Nomor HP atau email sudah terdaftar. Masuk atau pulihkan kata sandi.');
+        await reserveFreeSlot(tx);
+        const account = await registerOwnerAccount(tx, {
+          displayName: data.displayName,
+          phone: data.phone,
+          email,
+          password: data.password,
+        });
+        return issueSession(app, tx, account.userId, account.organizationId, account.outletId);
+      });
+      return result;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') fail(409, 'Nomor HP atau email sudah terdaftar.');
+      throw error;
+    }
+  });
   app.post(
     '/login',
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (request, reply) => {
-      const data = credentials.extend({ organizationId: id.optional() }).parse(request.body);
-      const [user] =
-        await app.sql`select * from users where lower(email)=${data.email} and active`;
+      const data = z
+        .object({
+          email: credentials.shape.email.optional(),
+          phone: phone.optional(),
+          password: credentials.shape.password,
+          organizationId: id.optional(),
+        })
+        .refine(
+          (value) => Boolean(value.email) !== Boolean(value.phone),
+          'Isi email atau nomor HP.',
+        )
+        .parse(request.body);
+      const [user] = data.phone
+        ? await app.sql`select * from users where phone=${data.phone} and active`
+        : await app.sql`select * from users where lower(email)=${data.email!} and active`;
       if (!user || !(await argon2.verify(user.password_hash, data.password)))
-        fail(401, 'Email atau kata sandi salah.');
+        fail(401, 'Email, nomor HP, atau kata sandi salah.');
       const scopes = await app.sql`select distinct on (m.organization_id)
         m.organization_id, g.name, o.id as outlet_id from memberships m
         join organizations g on g.id=m.organization_id
@@ -159,16 +203,18 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const d = z
       .object({
         displayName: z.string().trim().min(1, 'Nama tidak boleh kosong.').max(120),
-        email: z.string().trim().toLowerCase().email(),
+        email: z.string().trim().toLowerCase().email().nullable(),
+        phone: phone.optional().nullable(),
         avatarUrl: z.string().max(2_000_000).default(''),
         password: z.string().max(200).default(''),
       })
       .parse(req.body);
     const [current] =
-      await app.sql`select email from users where id=${req.user.sub}`;
+      await app.sql`select email,phone from users where id=${req.user.sub}`;
     if (!current) fail(404, 'Akun tidak ditemukan.');
     const changesEmail = current.email !== d.email;
-    if (changesEmail || d.password) {
+    const changesPhone = d.phone !== undefined && current.phone !== d.phone;
+    if (changesEmail || changesPhone || d.password) {
       await requirePassword(app, req, reply, true);
       if (reply.sent) return;
     }
@@ -185,7 +231,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       : null;
     try {
       await app.sql.begin(async (tx) => {
-        const updated = await tx`update users set display_name=${d.displayName},email=${d.email},avatar_url=${d.avatarUrl},password_hash=coalesce(${passwordHash},password_hash),updated_at=now() where id=${req.user.sub} and email=${current.email} and active returning id`;
+        const updated = await tx`update users set display_name=${d.displayName},email=${d.email},phone=coalesce(${d.phone ?? null},phone),avatar_url=${d.avatarUrl},password_hash=coalesce(${passwordHash},password_hash),updated_at=now() where id=${req.user.sub} and email is not distinct from ${current.email} and phone is not distinct from ${current.phone} and active returning id`;
         if (!updated.length) fail(409, 'Profil berubah. Muat ulang sebelum menyimpan.');
         if (passwordHash)
           await tx`update sessions set revoked_at=now() where user_id=${req.user.sub} and id<>${req.user.sid} and revoked_at is null`;
@@ -198,6 +244,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     return {
       displayName: d.displayName,
       email: d.email,
+      phone: d.phone ?? current.phone,
       avatarUrl: d.avatarUrl,
     };
   });

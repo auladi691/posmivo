@@ -1,6 +1,16 @@
 # SESSION — catatan pekerjaan Posmivo
 
-## Checkpoint lokal: 11 Desember 2026 (konflik kas, Langganan Pro, pengirim email)
+## Checkpoint lokal: 11 Desember 2026 (konflik kas, Langganan Pro, phone login)
+
+Status pilot: **NO-GO**. Commit `b9b77b3` sudah di-push ke `origin/main`; mencakup pekerjaan SaaS, kas offline, tombol Langganan Pro dan Resend untuk flow email lama. Tidak ada deploy.
+
+**Permintaan terbaru:** calon klien daftar/login memakai nomor HP tanpa kode verifikasi. Email opsional, disimpan sebagai informasi profil. Ini menggantikan asumsi verifikasi email untuk flow pendaftaran baru.
+
+- **Phone login masih WIP lokal, belum di-commit/dipush.** Sudah ada migration `0038_phone_login.sql`, schema `users.phone`, normalisasi nomor Indonesia, endpoint API `/auth/register`, login via email atau HP, dan profil API menerima HP/email opsional. Registrasi memakai Free slot dan membuat outlet/akun secara transaksional.
+- **Belum selesai:** UI daftar/login HP, UX email opsional pada profil, tes API/database baru untuk alur HP, migrasi lokal + regression suite, BrowserOS Neo. Perubahan phone ini jangan dianggap siap dipakai; typecheck terakhir terjadi sebelum edit terakhir.
+- Pengiriman Resend dari commit sebelumnya hanya bagian flow email lama. Belum ada kunci Resend atau email sungguhan. Karena keputusan sekarang tanpa verifikasi, jangan aktifkan email-code untuk signup baru.
+- **Gerbang sebelum phone WIP:** tidak dijalankan ulang setelah perubahan terakhir. Sebelumnya typecheck, lint, 7/7 tugas tes, audit desain, web/marketing build dan APK build lulus untuk commit `b9b77b3`.
+- APK terbaru belum diuji; ADB MuMu `127.0.0.1:26688` menolak koneksi. Dua UI kasir dan QA/pilot Ticket 27 tetap terbuka.
 
 Status pilot: **NO-GO**. Semua perubahan lokal di `main`; tidak ada deploy.
 

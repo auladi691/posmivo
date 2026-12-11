@@ -168,6 +168,7 @@ export function AccountControl({
   role,
   outlet,
   email,
+  phone,
   avatarUrl,
   onSignOut,
   onProfileSaved,
@@ -175,14 +176,15 @@ export function AccountControl({
   name: string;
   role: string;
   outlet: string;
-  email?: string;
+  email?: string | null;
+  phone?: string | null;
   avatarUrl?: string;
   onSignOut: () => void;
   onProfileSaved?: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ displayName: name, email: email ?? '' });
+  const [form, setForm] = useState({ displayName: name, email: email ?? '', phone: phone ?? '' });
   const [photo, setPhoto] = useState(avatarUrl ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -206,7 +208,8 @@ export function AccountControl({
       const { api } = await import('./lib');
       await api('/auth/me', 'PUT', {
         displayName: form.displayName,
-        email: form.email,
+        email: form.email || null,
+        phone: form.phone || null,
         avatarUrl: photo,
       });
       await onProfileSaved?.();
@@ -311,13 +314,21 @@ export function AccountControl({
                 />
               </label>
               <label className="field">
-                <span>Email</span>
+                <span>Nomor HP untuk login</span>
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>Email (opsional)</span>
                 <input
                   type="email"
+                  autoComplete="email"
                   value={form.email}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, email: e.target.value }))
-                  }
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 />
               </label>
               {error && <p className="errorLine">{error}</p>}
@@ -332,7 +343,7 @@ export function AccountControl({
                   onClick={() => {
                     setEditing(false);
                     setError('');
-                    setForm({ displayName: name, email: email ?? '' });
+                    setForm({ displayName: name, email: email ?? '', phone: phone ?? '' });
                     setPhoto(avatarUrl ?? '');
                   }}
                 >
@@ -347,9 +358,13 @@ export function AccountControl({
                   <dt>Nama</dt>
                   <dd>{name}</dd>
                 </div>
+                <div>
+                  <dt>Nomor HP</dt>
+                  <dd>{phone || 'Belum diisi'}</dd>
+                </div>
                 {email && (
                   <div>
-                    <dt>Email</dt>
+                    <dt>Email (opsional)</dt>
                     <dd>{email}</dd>
                   </div>
                 )}
@@ -367,7 +382,7 @@ export function AccountControl({
                   variant="outline"
                   type="button"
                   onClick={() => {
-                    setForm({ displayName: name, email: email ?? '' });
+                    setForm({ displayName: name, email: email ?? '', phone: phone ?? '' });
                     setPhoto(avatarUrl ?? '');
                     setEditing(true);
                   }}

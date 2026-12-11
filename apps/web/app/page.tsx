@@ -2187,6 +2187,7 @@ export default function Home() {
                 role={roleLabels[me.user.role] ?? me.user.role}
                 outlet={currentOutletName}
                 email={me.user.email}
+                phone={me.user.phone}
                 avatarUrl={me.user.avatarUrl}
                 onSignOut={requestSignOut}
                 onProfileSaved={refresh}

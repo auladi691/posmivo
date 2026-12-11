@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Sql } from '@pos/database';
 import { audit, fail, mutate, name } from '../../core.js';
 import { FREE_PILOT_LIMIT, freeSlotUsage } from '../platform.js';
-import { assignOwner, provisionOrganization } from './provision.js';
+import { registerOwnerAccount } from './owner-registration.js';
 import { credentials } from './routes.js';
 import { issueSession } from './session.js';
 
@@ -86,16 +86,12 @@ export function registerEmailCodes(app: FastifyInstance, deliver?: DeliverEmailC
       if (claim) {
         await tx`update free_waitlist set claimed_at=clock_timestamp() where email=${email}`;
       }
-      const { organizationId, outletId } = await provisionOrganization(tx, displayName!, 'Outlet pertama');
-      const hash = await argon2.hash(password);
-      const [owner] = await tx`insert into users(email,display_name,password_hash) values(${email},${displayName!},${hash}) returning id`;
-      await assignOwner(tx, organizationId, owner!.id);
-      await tx`insert into owner_invitations(organization_id,outlet_id,request_id,request_fingerprint,email,free_plan,self_registered,setup_step,accepted_at)
-        values(${organizationId},${outletId},${randomUUID()},'self-register',${email},true,true,0,clock_timestamp())`;
-      await tx`update feature_flags set enabled=true where organization_id=${organizationId} and key='payments.qris_static'`;
-      await tx`insert into audit_logs(organization_id,outlet_id,actor_user_id,action,entity_type,entity_id)
-        values(${organizationId},${outletId},${owner!.id},'auth.self_registered','organization',${organizationId})`;
-      return issueSession(app, tx, owner!.id, organizationId, outletId);
+      const account = await registerOwnerAccount(tx, {
+        displayName: displayName!,
+        password,
+        email,
+      });
+      return issueSession(app, tx, account.userId, account.organizationId, account.outletId);
     });
     if (!result) fail(400, 'Kode salah atau kedaluwarsa. Periksa email atau minta kode baru.');
     return result;
