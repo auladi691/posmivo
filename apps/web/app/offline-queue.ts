@@ -143,13 +143,15 @@ export async function syncOfflineOrders(
         writeOfflineOrders(key, readOfflineOrders(key).filter((entry) => entry.id !== item.id));
         synced += 1;
       } catch (error) {
-        const status = Number((error as { status?: number }).status);
+        const { status, code } = error as { status?: number; code?: string };
         const message =
           error instanceof Error ? error.message : 'Sinkronisasi belum berhasil.';
         const syncStatus: QueuedOpenOrder['syncStatus'] =
-          status === 409
+          code === 'SALES_ACCESS_ENDED'
+            ? 'pending'
+            : status === 409
             ? 'conflict'
-            : [400, 403, 404, 422].includes(status)
+            : [400, 403, 404, 422].includes(Number(status))
               ? 'failed'
               : 'pending';
         writeOfflineOrders(key, readOfflineOrders(key).map((entry) =>

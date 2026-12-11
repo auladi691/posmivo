@@ -66,7 +66,7 @@ export async function currentUser(): Promise<Row | null> {
 function deviceName() {
   const constants = (Platform.constants ?? {}) as Row;
   const model = [constants.Brand, constants.Model].filter(Boolean).join(' ');
-  return `HalmitPOS · ${model || 'Tablet Android'}`.slice(0, 100);
+  return `Posmivo · ${model || 'Tablet Android'}`.slice(0, 100);
 }
 
 export function hashUuid(hex: string) {

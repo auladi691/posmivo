@@ -163,7 +163,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
           w,
           'Resep',
           recipeColumns,
-          exporting
+          exporting && req.user.subscription?.package !== 'starter'
             ? s.items
                 .filter((i: any) =>
                   s.recipes.some((r: any) => r.id === i.recipe_id && r.active),
@@ -252,7 +252,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
         )
         .header(
           'Content-Disposition',
-          `attachment; filename="HalmitPOS-${kind}-${mode}.xlsx"`,
+          `attachment; filename="Posmivo-${kind}-${mode}.xlsx"`,
         );
       return reply.send(Buffer.from(bytes));
     });
@@ -415,7 +415,15 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
             } catch (e) {
               errors.push((e as Error).message);
             }
-            if (!commit)
+             if (kind === 'menu' && req.user.subscription?.package === 'free') {
+               const active = new Set(s.products.filter((product: { active: boolean }) => product.active).map((product: { id: string }) => product.id));
+               for (const plan of plans) {
+                 if (plan.active) active.add(plan.id);
+                 else active.delete(plan.id);
+               }
+               if (active.size > 50) errors.push('Paket Free mendukung maksimal 50 produk aktif.');
+             }
+             if (!commit)
               return {
                 revision: rev,
                 rows: plans.map((p) => ({

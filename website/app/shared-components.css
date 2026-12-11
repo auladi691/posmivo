@@ -1,0 +1,909 @@
+/* Posmivo V8 material system and scroll containment. */
+
+/* Scroll and gesture containment (keeps body overflow untouched) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--color-overlay);
+}
+
+.v8-scroll-y {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.v8-hscroll {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.v8-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ensure focused inputs inside fullscreen modal forms scroll cleanly above sticky footers */
+.modalDialog[open] .modalBody,
+.v8-dialog-body,
+.v8-sheet-body {
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Liquid Glass restricted to navigation/floating/transient toolbars; operational surfaces stay opaque. */
+.v8-surface-solid,
+.v8-surface-form,
+.v8-surface-transaction,
+.v8-surface-table,
+.v8-surface-modal {
+  background-color: var(--color-background-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-subtle);
+}
+
+/* Cards stay flat by V9 policy: border, spacing and type carry the hierarchy. */
+.v8-surface-solid {
+  border-radius: var(--radius-card);
+}
+
+.v8-surface-form {
+  border-radius: var(--radius-panel);
+}
+
+.v8-surface-transaction {
+  background-color: var(--color-background-surface);
+  border-radius: var(--radius-panel);
+}
+
+.v8-surface-table {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.v8-surface-modal {
+  background-color: var(--color-background-elevated);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+/* Solid fallbacks first for glass materials */
+.v8-glass-nav {
+  background: var(--nav-glass-fill-solid);
+  border: 1px solid var(--nav-glass-border-solid);
+  box-shadow: var(--shadow-navigation);
+}
+
+.v8-glass-floating {
+  background: var(--v8-glass-floating-solid);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-float);
+}
+
+.v8-glass-toolbar {
+  background: var(--v8-glass-toolbar-solid);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    :root:not([data-performance-tier='low']) .v8-glass-nav {
+      background: var(--nav-glass-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+      backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+      box-shadow: var(--nav-glass-edge), var(--nav-glass-shadow);
+    }
+
+    :root:not([data-performance-tier='low']) .v8-glass-floating {
+      background: var(--v8-glass-floating-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(var(--nav-glass-saturate));
+      backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(var(--nav-glass-saturate));
+      box-shadow: var(--nav-glass-edge), var(--shadow-float);
+    }
+
+    :root:not([data-performance-tier='low']) .v8-glass-toolbar {
+      background: var(--v8-glass-toolbar-fill);
+      border-color: var(--nav-glass-border);
+      -webkit-backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(145%);
+      backdrop-filter: blur(var(--v8-glass-blur-subtle)) saturate(145%);
+      box-shadow: var(--nav-glass-edge), var(--shadow-card);
+    }
+  }
+}
+
+/* Passport (tiket.design) typography & elevation utility classes */
+.tds-display {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-display-size);
+  line-height: var(--tds-type-display-lh);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.tds-h1 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h1-size);
+  line-height: var(--tds-type-h1-lh);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tds-h2 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h2-size);
+  line-height: var(--tds-type-h2-lh);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.tds-h3 {
+  font-family: var(--v8-font-display);
+  font-size: var(--tds-type-h3-size);
+  line-height: var(--tds-type-h3-lh);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tds-body1 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body1-size);
+  line-height: var(--tds-type-body1-lh);
+}
+
+.tds-body2 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body2-size);
+  line-height: var(--tds-type-body2-lh);
+}
+
+.tds-body3 {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-body3-size);
+  line-height: var(--tds-type-body3-lh);
+}
+
+.tds-small {
+  font-family: var(--v8-font-ui);
+  font-size: var(--tds-type-small-size);
+  line-height: var(--tds-type-small-lh);
+  font-weight: 600;
+}
+
+.tds-elev-00 {
+  box-shadow: var(--tds-elevation-00);
+}
+
+.tds-elev-01 {
+  box-shadow: var(--tds-elevation-01);
+}
+
+.tds-elev-02 {
+  box-shadow: var(--tds-elevation-02);
+}
+
+.tds-elev-03 {
+  box-shadow: var(--tds-elevation-03);
+}
+
+/* Semantic typography roles */
+.v8-type-display {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-display-size);
+  line-height: var(--v8-type-display-leading);
+  letter-spacing: var(--v8-type-display-tracking);
+  font-weight: 700;
+}
+
+.v8-type-page-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-page-title-size);
+  line-height: var(--v8-type-page-title-leading);
+  letter-spacing: var(--v8-type-page-title-tracking);
+  font-weight: 700;
+}
+
+.v8-type-section-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-section-title-size);
+  line-height: var(--v8-type-section-title-leading);
+  letter-spacing: var(--v8-type-section-title-tracking);
+  font-weight: 700;
+}
+
+.v8-type-card-title {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-card-title-size);
+  line-height: var(--v8-type-card-title-leading);
+  letter-spacing: var(--v8-type-card-title-tracking);
+  font-weight: 600;
+}
+
+.v8-type-amount {
+  font-family: var(--v8-font-display);
+  font-size: var(--v8-type-amount-size);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.v8-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiValueRow {
+  container-type: inline-size;
+}
+
+.kpiValueRow .v8-type-amount {
+  font-size: clamp(var(--text-title), 18cqi, var(--v8-type-amount-size));
+  overflow-wrap: anywhere;
+}
+
+/* Reset legacy bare-button styles in styles.css before utility classes apply */
+.v8-ghost-control,
+.v8-ghost-control:hover:not(:disabled),
+.v8-ghost-control:active:not(:disabled) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  transform: none;
+}
+
+/* Textured stage for the design system showcase only. Warm neutral tints so
+   it never reads as a decorative gradient on operational screens. */
+.v8-glass-stage {
+  background-color: var(--color-background-workspace);
+  background-image:
+    radial-gradient(circle at 16% 24%, rgb(166 161 153 / 22%), transparent 44%),
+    radial-gradient(circle at 82% 72%, rgb(196 191 184 / 24%), transparent 42%),
+    radial-gradient(rgb(161 158 153 / 16%) 1px, transparent 1px);
+  background-size: auto, auto, 18px 18px;
+}
+
+/* Strip legacy bare-input styles when input sits inside a composite V8 shell */
+.v8-raw-input,
+.v8-raw-input:focus {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+}
+
+/* Non-blocking top-layer toast region (popover="manual" + fallback) */
+.v8-toast-region {
+  position: fixed;
+  inset: auto var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)) auto;
+  z-index: var(--z-toast);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(390px, calc(100dvw - 32px));
+  max-width: calc(100dvw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@media (max-width: 767px) {
+  .v8-toast-region {
+    inset: auto var(--space-3) calc(96px + env(safe-area-inset-bottom)) var(--space-3);
+    width: auto;
+    max-width: none;
+  }
+}
+
+.v8-toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-elevated);
+  color: var(--color-text-primary);
+  box-shadow: var(--tds-elevation-03);
+}
+
+.v8-toast-item[data-tone='success'] {
+  border-color: var(--color-success-border);
+}
+
+.v8-toast-item[data-tone='warning'] {
+  border-color: var(--color-warning-border);
+}
+
+.v8-toast-item[data-tone='error'] {
+  border-color: var(--color-critical-border);
+}
+
+.v8-toast-item[data-tone='info'] {
+  border-color: var(--color-info-border);
+}
+
+/* ===== Passport (tiket.design / TDS) radius sweep (layer komponen, menang atas legacy) =====
+   - Buttons, inputs, selects, topbar status controls, tabs: 8px (--tds-radius-md)
+   - Filter chips & labels: 4px (--tds-radius-xs)
+   - Circular icon-only buttons & badges: 999px (--tds-radius-full)
+   - Modals/dialogs: 12px (--tds-radius-lg) */
+.actionMenuTrigger,
+.actionBtn,
+.button,
+.button.primary,
+button.primary,
+.accountControl,
+.connection,
+.topbarPill,
+.printerStatusPill,
+.shiftStatusPill,
+.toolbarResetBtn,
+.appSidebar .outletTrigger,
+.chartPanel button,
+.operationsPanel button,
+.activityPanel button,
+.panelTitle button,
+.catalogControlBar button,
+.tableActionLink,
+.printReportBtn,
+td > button,
+.shiftSummaryGrid button,
+.mobileShiftActionBar button,
+.headingActions button,
+.tabs button,
+.cashierControlBar button,
+.switcher button,
+.viewToggle button,
+.rowActions button,
+.compactRowActions button,
+.select-control-module__native,
+select[class*='select-control'],
+.orderDetailsTrigger,
+.promoPill {
+  border-radius: var(--tds-radius-md);
+}
+
+.statusFilter button,
+.tabs.statusFilter button,
+.mtaSubTabs.statusFilter button {
+  border-radius: var(--tds-radius-xs);
+}
+
+.iconButton,
+.navigationToggle,
+.appSidebar .sidebarCollapseBtn,
+.mtaActionBtn,
+.cartEditCustomer {
+  border-radius: var(--tds-radius-full);
+}
+
+.categoryTiles button.categoryCardBtn {
+  border-radius: var(--tds-radius-lg);
+}
+
+.trackOrderMiniCard {
+  border-radius: var(--tds-radius-lg);
+}
+
+.activitySubNavBtn {
+  border-radius: var(--tds-radius-md);
+}
+
+.sidebarOutletCard {
+  position: relative;
+  z-index: 30;
+}
+
+.outletPicker.isWithLogo {
+  min-width: 0;
+  margin: 0;
+}
+
+.outletPicker.isWithLogo .outletTrigger {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
+  background: var(--color-background-subtle);
+  color: var(--color-text-primary);
+  box-shadow: none;
+}
+
+.outletPicker.isWithLogo .outletTriggerLogo,
+.moreMenuOutletLogo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-background-surface);
+}
+
+:is(.outletTriggerLogo, .moreMenuOutletLogo) .brandLogo {
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+
+:is(.outletTriggerLogo, .moreMenuOutletLogo) .brandLogo img {
+  padding: 0;
+}
+
+.outletPicker.isWithLogo .outletTriggerCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.outletPicker.isWithLogo .outletCaption {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-tertiary);
+}
+
+.outletPicker.isWithLogo .outletTriggerValue {
+  overflow: hidden;
+  font-size: 0.84375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .outletPicker.isWithLogo .outletTrigger:hover:not(:disabled) {
+    border-color: var(--primary-border);
+    background: var(--color-background-hover);
+  }
+}
+
+.sidebarOutletCard .outletOptions {
+  z-index: 60;
+  border-radius: var(--radius-card);
+  padding: 8px;
+}
+
+.sidebarOutletCard .outletOptions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--tds-radius-md);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.sidebarOutletCard .outletOptions button[aria-selected='true'] {
+  background: var(--mobile-nav-active-bg);
+  color: var(--mobile-nav-active-fg);
+}
+
+.sidebarOutletCard .outletOptions small {
+  margin: 0 0 0 6px;
+  color: var(--color-text-tertiary);
+}
+
+.sidebarOutletCard .outletOptions button[aria-selected='true'] small {
+  color: var(--mobile-nav-active-fg);
+  opacity: 0.72;
+}
+
+.moreMenuHeader {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 44px;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+
+.v8MoreMenuDialog .moreMenuHeader {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+.moreMenuMark,
+.moreMenuClose {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.moreMenuMark {
+  width: 40px;
+  height: 40px;
+  background: var(--primary-soft);
+}
+
+.moreMenuHeaderCopy,
+.moreMenuOutletCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.moreMenuHeaderCopy h2,
+.moreMenuHeaderCopy p {
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.moreMenuHeaderCopy h2 {
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.moreMenuHeaderCopy p,
+.moreMenuOutletCopy > span {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.moreMenuClose {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tds-radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.moreMenuMark {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+}
+
+/* Passport feedback & topbar popover alignment */
+.pos-feedback[open] {
+  border-radius: var(--tds-radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--tds-elevation-03);
+}
+
+.topbarPopover {
+  border-radius: var(--tds-radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--tds-elevation-02);
+}
+
+.moreMenuOutlet {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+}
+
+.moreMenuOutletLogo {
+  background: var(--color-background-subtle);
+}
+
+.moreMenuOutletCopy strong {
+  font-size: 0.875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.moreMenuGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .moreMenuGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 359px) {
+  .moreMenuGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.moreMenuGrid .moreMenuItem {
+  min-height: 54px;
+  border-radius: var(--radius-lg);
+}
+
+.moreMenuGrid .moreMenuItem > span:first-child:not(.moreMenuServiceIcon) {
+  width: 32px;
+  height: 32px;
+}
+
+.moreMenuGrid .moreMenuItem > span:first-child:not(.moreMenuServiceIcon) svg {
+  width: 18px;
+  height: 18px;
+}
+
+.moreMenuGrid .moreMenuItem > span.moreMenuServiceIcon {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+}
+
+.moreMenuGrid .moreMenuItem > span.moreMenuServiceIcon svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+
+:is(
+  .tabs,
+  .mtaSubTabs,
+  .mtaSegmentedBar,
+  .segmented,
+  .viewToggle,
+  .notificationTabs,
+  .printerIssueTabs,
+  .receiptTemplateSubtabs,
+  .splitModeSelector,
+  .discountTypeSelector
+) button {
+  border-radius: var(--tds-radius-md);
+  min-height: 44px;
+}
+
+/* ===== Reflow sempit (zoom 200% / tablet kecil) =====
+   Label pill topbar menyusut ke ikon; makna tetap lewat aria-label, dot
+   status, dan badge antrean. Meta boleh melipat agar tidak meluber. */
+@media (max-width: 1023px) {
+  .topbar .topbarMeta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+    max-width: 70%;
+  }
+
+  .topbar .connection > span[aria-live],
+  .topbar .shiftStatusPill .shiftLabel {
+    display: none;
+  }
+
+  .topbar .printerStatusPill,
+  .topbar .connection,
+  .topbar .shiftStatusPill {
+    padding-inline: 12px;
+  }
+}
+
+/* Tile KPI: label boleh melipat agar tidak terpotong saat teks membesar */
+
+/* Detail pesanan: baris pembayaran rapi di semua lebar (dasar sebelumnya
+   hanya ada di media query ponsel, desktop tanpa gaya) */
+.orderPaymentRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orderPaymentMeta {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+}
+
+.orderPaymentAside {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
+}
+
+/* Target sentuh: perangkat sentuh selalu >= 44px. Desktop (pointer halus)
+   tetap memakai kontrol kompak 36px agar tabel padat. */
+@media (pointer: coarse) {
+
+  .viewToggle button {
+    /* important: enforces 44px coarse-pointer touch floor over compact desktop toggle rules */
+    min-width: var(--touch-target) !important;
+  }
+
+  .viewToggle,
+  .statusFilter {
+    /* important: prevents fixed desktop height from clipping 44px coarse-pointer buttons */
+    height: auto !important;
+  }
+}
+
+/* Tabel tablet: tombol "Lainnya" jadi ikon (nama tetap di aria-label) agar
+   kolom Tindakan tidak memaksa scroll horizontal. */
+@media (max-width: 1199px) {
+  td .actionMenuTrigger:not(.iconOnly) {
+    min-width: var(--touch-target);
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  td .actionMenuTrigger:not(.iconOnly) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tableWrap {
+    padding-inline: 12px;
+  }
+
+  .tableWrap :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .tableWrap .productCell {
+    min-width: 150px;
+  }
+
+  .tableWrap td .actionBtn {
+    padding-inline: 8px;
+  }
+
+  .tableWrap td:not([data-label="Tindakan"]) .rowActions {
+    flex-wrap: wrap;
+  }
+
+  .tableWrap td .cellSub {
+    overflow-wrap: break-word;
+  }
+}
+
+/* Status badge semantics: green = ok, amber = needs action, red = critical, grey = neutral. */
+.inventoryStatus {
+  border-radius: var(--tds-radius-xs);
+  font-size: var(--text-badge, 0.75rem);
+  padding: 4px 10px;
+}
+.inventoryStatus.available {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.inventoryStatus.low {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
+}
+.inventoryStatus.empty {
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+}
+.inventoryStatus.archived {
+  background: var(--color-background-subtle);
+  color: var(--muted);
+}
+
+/* Category is secondary info: one neutral tag, sentence case even when stored uppercase. */
+.catalogCategoryTag,
+.catalogCategoryTag[class*='tag-'] {
+  display: inline-block;
+  border-radius: var(--tds-radius-xs);
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  text-transform: lowercase;
+}
+.catalogCategoryTag::first-letter {
+  text-transform: uppercase;
+}
+
+/* One secondary button look everywhere: surface + subtle border. Primary stays the only filled CTA. */
+:is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not(.iconOnly):not([role='menuitem']) {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not([role='menuitem']):hover:not(:disabled) {
+    background: var(--color-background-subtle);
+    border-color: var(--color-border-strong);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Scrollable chip rows: fade the trailing edge as a scroll hint. */
+  .statusFilter.mtaSubTabs,
+  .mtaSecondary .statusFilter {
+    padding-right: 24px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+}
+
+/* Settings nav uses the same segmented look as every other page tab bar. */
+
+/* Long settings form: keep the save action reachable instead of floating below the cards. */
+@media (min-width: 768px) {
+  #settings-main-form > .formFooter {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 16px;
+    padding: 12px 0;
+    background: var(--color-background-page, var(--background));
+  }
+}
+
+/* Audit "Lihat catatan" follows the shared secondary button look. */
+.auditDetails > summary {
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.auditDetails[open] > summary {
+  background: var(--color-background-subtle);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .auditDetails > summary:hover {
+    background: var(--color-background-subtle);
+    border-color: var(--color-border-strong);
+  }
+}
+
+/* KPI grid for v8 KpiSummaryCard. */
+.v8KpiGrid {
+  display: grid;
+  /* One row of equal tiles; 4 tiles fold to 2x2 on narrow tablets (no 3+1 orphan). */
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1023px) {
+  .v8KpiGrid:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.settingsOutletScope {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+}

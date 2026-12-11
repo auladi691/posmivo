@@ -77,7 +77,7 @@ export default function OfflineReceipt() {
 
   const descriptionText =
     recoveryState === 'ready'
-      ? 'Server HalmitPOS sudah aktif kembali. Ketuk Lanjutkan ke HalmitPOS untuk membuka kasir dan melanjutkan pekerjaanmu.'
+      ? 'Server Posmivo sudah aktif kembali. Ketuk Lanjutkan ke Posmivo untuk membuka kasir dan melanjutkan pekerjaanmu.'
       : 'Draf keranjang dan pesanan meja lokal tetap aman tersimpan di perangkat ini. Pembayaran, sinkronisasi, dan tutup shift menunggu koneksi kembali.';
 
   return (
@@ -85,12 +85,12 @@ export default function OfflineReceipt() {
       <MobileTopAppBar
         variant="detail"
         className="offlineFallbackHeader"
-        title="HalmitPOS offline"
+        title="Posmivo offline"
         subtitle="Cadangan halaman aplikasi"
         leading={
           <MobileTopAppBarAction
             href="/"
-            label="Kembali ke HalmitPOS"
+            label="Kembali ke Posmivo"
             icon={<ArrowLeft size={20} strokeWidth={2.1} />}
           />
         }
@@ -128,8 +128,8 @@ export default function OfflineReceipt() {
               </Button>
               <a className="offlineHomeCta" href="/">
                 {recoveryState === 'ready'
-                  ? 'Lanjutkan ke HalmitPOS'
-                  : 'Kembali ke HalmitPOS'}
+                  ? 'Lanjutkan ke Posmivo'
+                  : 'Kembali ke Posmivo'}
               </a>
             </div>
           </>

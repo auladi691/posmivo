@@ -1,0 +1,378 @@
+/* Photo-led menu card. Photo files and URLs are frozen; full-bleed cover is the owner-approved treatment (30 Nov 2026). */
+div.grid:global(.productGrid) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+@media (max-width: 1439px) {
+  div.grid:global(.productGrid) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.card {
+  --product-wash: var(--tag-1-bg);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1 / 1.05;
+  width: 100%;
+  min-width: 0;
+  min-height: 204px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-card, 24px);
+  background: var(--color-background-surface);
+  box-shadow: var(
+    --home-card-shadow,
+    0 1px 2px rgb(17 17 17 / 3%),
+    0 8px 24px -20px rgb(17 17 17 / 12%)
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto 204px;
+  transition:
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+@supports not (content-visibility: auto) {
+  .card {
+    contain: layout style paint;
+  }
+}
+.card:has(.cardTrigger:active:not(:disabled)) {
+  transform: scale(0.985);
+}
+.card[data-in-cart='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--lime-500, #9dbf3a),
+    0 12px 26px -16px rgb(122 154 42 / 34%);
+}
+.cardTrigger {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  color: inherit;
+  cursor: pointer;
+}
+.cardTrigger:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: -2px;
+}
+.cardTrigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.favBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--v8-glass-floating-fill);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--vd-ink-3);
+  box-shadow: var(--shadow-control);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.favBtn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.favBtn[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--lime-500);
+  box-shadow: var(--shadow-control);
+}
+.favBtn[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.favBtn:active {
+  transform: scale(0.88);
+}
+.favBtn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .favBtn:hover {
+    background: var(--vd-surface);
+    color: var(--vd-ink);
+  }
+  .favBtn[aria-pressed='true']:hover {
+    background: var(--primary-deep);
+    color: var(--lime-300);
+  }
+}
+.card[data-card-tone='tag-2'] {
+  --product-wash: var(--tag-2-bg);
+  --product-ink: var(--tag-2-ink);
+}
+.card[data-card-tone='tag-3'] {
+  --product-wash: var(--tag-3-bg);
+  --product-ink: var(--tag-3-ink);
+}
+.card[data-card-tone='tag-4'] {
+  --product-wash: var(--tag-4-bg);
+  --product-ink: var(--tag-4-ink);
+}
+.card[data-card-tone='tag-5'] {
+  --product-wash: var(--tag-5-bg);
+  --product-ink: var(--tag-5-ink);
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    transparent 54%,
+    color-mix(in srgb, var(--product-wash) 72%, var(--color-background-surface))
+  );
+  pointer-events: none;
+}
+.card::after {
+  content: none;
+}
+.cardTopRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding-right: 34px;
+}
+.category {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--product-wash, var(--tag-1-bg));
+  color: var(--product-ink, var(--tag-1-ink));
+  font-size: 0.6562rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  /* Category names are stored uppercase; render sentence case. */
+  text-transform: lowercase;
+}
+.category::first-letter {
+  text-transform: uppercase;
+}
+.inCartPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--lime-300, #c5d94a);
+  color: var(--vd-accent-ink, #111111);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+/* Full-bleed photo (owner request 30 Nov 2026): the photo fills the card; a bottom scrim keeps the
+   name and price legible. Image files, URLs and ProductImage stay unchanged. */
+.media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.media .image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.media:has(.image:not([data-fallback='true']))::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 72%));
+}
+/* Menus without a photo keep the centred logo on the category wash. */
+.media .image[data-fallback='true'] {
+  padding: 28px;
+  object-fit: contain;
+  mask-image: linear-gradient(to bottom, black 50%, transparent 90%);
+}
+.card:has(.image:not([data-fallback='true'])) .cardTrigger > .name,
+.card:has(.image:not([data-fallback='true'])) .price {
+  color: #ffffff;
+}
+.card:has(.image:not([data-fallback='true']))::before {
+  content: none;
+}
+.cardTrigger > .name {
+  position: relative;
+  z-index: 1;
+  margin: auto 0 4px;
+  font-family: var(--font-heading);
+  color: var(--color-text-primary);
+  font-size: 0.9062rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.price {
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-size: 0.8438rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
+  box-shadow: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+.card[data-in-cart='true'] .add {
+  background: var(--primary, #111111);
+  color: var(--primary-foreground, #ffffff);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover:not(:has(.cardTrigger:disabled)) {
+    background: var(--color-background-surface);
+    box-shadow: 0 14px 32px -18px rgb(17 17 17 / 22%);
+    transform: translateY(-2px);
+  }
+  .card[data-in-cart='true']:hover:not(:has(.cardTrigger:disabled)) {
+    box-shadow:
+      inset 0 0 0 2px var(--lime-500, #9dbf3a),
+      0 16px 32px -16px rgb(122 154 42 / 38%);
+  }
+  .card:hover:not(:has(.cardTrigger:disabled)) .add {
+    background: var(--primary-deep, #2a2a2a);
+    color: var(--primary-foreground, #ffffff);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .favBtn,
+  .add {
+    transition: none;
+  }
+  .card:hover:not(:has(.cardTrigger:disabled)),
+  .card:has(.cardTrigger:active:not(:disabled)),
+  .favBtn:active {
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  div.grid:global(.productGrid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cardTrigger {
+    padding: var(--space-3);
+  }
+  .favBtn {
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+  .favBtn::after {
+    inset: -7px;
+  }
+  .cardTopRow {
+    padding-right: 32px;
+  }
+  .cardTrigger > .name {
+    font-size: 0.8438rem;
+  }
+  .price {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 359px) {
+  div.grid:global(.productGrid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid ButtonText;
+  }
+  .add,
+  .favBtn {
+    border: 1px solid ButtonText;
+  }
+  .card::before,
+  .card::after {
+    display: none;
+  }
+}

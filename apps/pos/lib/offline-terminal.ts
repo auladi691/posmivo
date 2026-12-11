@@ -13,7 +13,13 @@ import {
 } from '@pos/contracts/offline';
 import type { PrintTarget } from '@pos/contracts';
 
-type Request = { path: string; method: string; body?: any; key?: string };
+type Request = {
+  path: string;
+  method: string;
+  body?: any;
+  key?: string;
+  requestedAt?: string;
+};
 export type OfflineJob = {
   id: string;
   orderId: string;
@@ -38,6 +44,7 @@ type Workspace = {
   jobs: OfflineJob[];
   bootstrapKey?: string;
   remotePending?: Request;
+  onlineResults?: { key: string; requestBody: string; result: OfflineRow }[];
   refreshRequired?: boolean;
   preparedAt: number;
   checkedAt?: number;
@@ -201,17 +208,22 @@ export class OfflineTerminal {
       releasing: Boolean(this.data.releasing),
       ready: Boolean(w),
       blocked: Boolean(
-        w?.refreshRequired || this.storageFailed || this.data.releasing,
+        w?.refreshRequired || w?.remotePending || this.storageFailed ||
+          this.data.releasing,
       ),
       online: this.online,
-      pending: w?.entries.filter((e) => e.status === 'pending').length ?? 0,
+      pending:
+        (w?.entries.filter((e) => e.status === 'pending').length ?? 0) +
+        Number(Boolean(w?.remotePending)),
       review: w?.entries.filter((e) => e.status === 'review').length ?? 0,
       printIssues:
         w?.jobs.filter((j) =>
           ['pending', 'failed', 'unknown'].includes(j.state),
         ).length ?? 0,
       lastSync: this.lastSync,
-      message: this.message,
+      message: this.message || (w?.remotePending
+        ? 'Periksa hasil transaksi online sebelumnya melalui Coba sinkronkan.'
+        : ''),
     });
   }
   private async remote(request: Request) {
@@ -286,7 +298,8 @@ export class OfflineTerminal {
           await this.save();
         });
         const w = this.workspace();
-        if (!w || this.d.now() - w.preparedAt > 60000)
+        if (!w || this.d.now() - w.preparedAt > 60000 ||
+          me.user.subscription?.activeUntil !== w.state.snapshot.me.user.subscription?.activeUntil)
           void this.prepare(me).catch((e) => {
             this.message = (e as Error).message;
             this.publish();
@@ -350,6 +363,9 @@ export class OfflineTerminal {
         await this.save();
       });
       await this.sync();
+      const w = this.workspace();
+      if (w?.remotePending) await this.onlineOrderChange(w.remotePending);
+      else if (w?.refreshRequired) await this.prepare(w.state.snapshot.me);
       await this.drainPrints();
       return this.summary();
     }
@@ -370,7 +386,18 @@ export class OfflineTerminal {
       this.publish();
       return result;
     }
+    if (request.path === '/devices' && request.method === 'POST') {
+      if (workspace) return { id: workspace.state.snapshot.deviceId };
+      const me = await this.remote({ path: '/auth/me', method: 'GET' });
+      return { id: await this.d.device(me.user.outletId) };
+    }
     if (!workspace) return this.remote(request);
+    const completed = workspace.onlineResults?.find((entry) => entry.key === request.key);
+    if (completed) {
+      if (completed.requestBody !== fingerprint(request))
+        throw failure('Nomor permintaan telah dipakai untuk data berbeda.');
+      return completed.result;
+    }
     if (request.method === 'GET') {
       if (
         /^\/shifts\/[\da-f-]{36}$/i.test(request.path) &&
@@ -387,8 +414,6 @@ export class OfflineTerminal {
       if (result !== undefined) return result;
       return this.remote(request);
     }
-    if (request.path === '/devices')
-      return { id: workspace.state.snapshot.deviceId };
     if (request.path === '/sales/quote') {
       if (workspace.refreshRequired)
         throw failure(
@@ -497,7 +522,9 @@ export class OfflineTerminal {
       void this.drainPrints().catch(() => {});
       return result;
     }
-    if (workspace.entries.some((e) => e.status !== 'synced'))
+    // Support must remain reachable when an unresolved sync is what the user needs to report.
+    const supportRequest = /^\/support\/tickets(?:[/?]|$)/.test(request.path);
+    if (!supportRequest && workspace.entries.some((e) => e.status !== 'synced'))
       throw failure(
         'Selesaikan sinkronisasi sebelum mengubah data online.',
         503,
@@ -511,7 +538,11 @@ export class OfflineTerminal {
       return {
         ...state.snapshot.catalog,
         products: state.snapshot.catalog.products.filter(
-          (p: OfflineRow) => p.recipe_id || p.temperature_variants,
+          (p: OfflineRow) => p.active !== false && (
+            p.recipe_id || p.temperature_variants ||
+            state.snapshot.me.user.subscription?.package === 'starter' ||
+            (state.snapshot.me.user.subscription?.activeUntil && p.stock_quantity != null)
+          ),
         ),
       };
     if (path === '/table-orders')
@@ -600,6 +631,7 @@ export class OfflineTerminal {
         );
       if (w?.entries.some((e) => e.status !== 'synced') || w?.remotePending)
         return;
+      const latestOnlineKey = w?.onlineResults?.at(-1)?.key;
       const deviceId = await this.d.device(me.user.outletId);
       const body = {
         deviceId,
@@ -643,7 +675,13 @@ export class OfflineTerminal {
       await this.d.shell(state);
       await this.serialized(async () => {
         const current = this.data.workspaces[contextKey];
-        if (!disabled && current?.state.lastEventId !== w?.state.lastEventId) {
+        if (
+          !disabled && (
+            current?.state.lastEventId !== w?.state.lastEventId ||
+            current?.remotePending ||
+            current?.onlineResults?.at(-1)?.key !== latestOnlineKey
+          )
+        ) {
           this.data.preparing = undefined;
           await this.save();
           return;
@@ -653,6 +691,7 @@ export class OfflineTerminal {
         );
         this.data.workspaces[contextKey] = {
           state,
+          onlineResults: current?.onlineResults,
           entries:
             current?.entries.filter((e) => e.status === 'synced').slice(-200) ??
             [],
@@ -771,46 +810,79 @@ export class OfflineTerminal {
     }
   }
   private async onlineOrderChange(request: Request) {
-    const w = this.workspace()!;
-    if (w.entries.some((e) => e.status !== 'synced'))
-      throw failure(
-        'Sinkronkan transaksi lokal sebelum melanjutkan tindakan online.',
-        503,
-      );
-    await this.serialized(async () => {
+    const { result, me, refresh } = await this.serialized(async () => {
       if (this.disconnecting || this.data.releasing)
         throw failure(
           'Pelepasan offline sedang diproses. Tunggu sampai selesai.',
         );
+      const w = this.workspace();
+      if (!w || w.entries.some((e) => e.status !== 'synced'))
+        throw failure(
+          'Sinkronkan transaksi lokal sebelum melanjutkan tindakan online.',
+          503,
+        );
+      const me = w.state.snapshot.me;
+      const requestBody = fingerprint(request);
+      const completed = w.onlineResults?.find((entry) => entry.key === request.key);
+      if (completed) {
+        if (completed.requestBody !== requestBody)
+          throw failure('Nomor permintaan telah dipakai untuk data berbeda.');
+        return { result: completed.result, me, refresh: w.refreshRequired };
+      }
       if (
         w.remotePending &&
-        fingerprint(w.remotePending) !== fingerprint(request)
+        fingerprint(w.remotePending) !== requestBody
       )
         throw failure(
           'Periksa hasil transaksi sebelumnya sebelum melanjutkan.',
         );
-      w.remotePending ??= { ...request, key: request.key ?? this.d.uuid() };
+      const pending = w.remotePending ?? {
+        ...request,
+        key: request.key ?? this.d.uuid(),
+        requestedAt: new Date(this.d.now()).toISOString(),
+      };
+      w.remotePending = pending;
+      if (this.storageFailed)
+        throw failure('Buka ulang aplikasi untuk memeriksa penyimpanan.', 507);
       await this.save();
-    });
-    try {
-      const result = await this.remote(w.remotePending!);
-      await this.serialized(async () => {
-        w.remotePending = undefined;
-        w.refreshRequired = true;
-        await this.save();
-      });
-      // Authoritative online payment changed this workspace's base; refresh before
-      // accepting another offline mutation, even if the refresh itself loses network.
-      await this.prepare(w.state.snapshot.me);
-      return result;
-    } catch (error) {
-      if ((error as OfflineRow).status && (error as OfflineRow).status < 500)
-        await this.serialized(async () => {
+      let result: OfflineRow;
+      try {
+        result = await this.remote(pending);
+      } catch (error) {
+        if (
+          [400, 403, 404, 409, 422].includes(Number((error as OfflineRow).status))
+        ) {
           w.remotePending = undefined;
           await this.save();
-        });
-      throw error;
+        }
+        this.publish();
+        throw error;
+      }
+      w.remotePending = undefined;
+      w.refreshRequired = true;
+      if (pending.key) {
+        w.onlineResults = [
+          ...(w.onlineResults ?? []),
+          { key: pending.key, requestBody, result },
+        ].slice(-50);
+      }
+      this.message = 'Transaksi sudah tercatat. Data tablet sedang diperbarui.';
+      try {
+        await this.save();
+      } catch {
+        this.message = 'Transaksi sudah tercatat di server. Buka ulang aplikasi untuk memeriksa data tablet.';
+      }
+      return { result, me, refresh: !this.storageFailed };
+    });
+    if (refresh) {
+      try {
+        await this.prepare(me);
+      } catch {
+        this.message = 'Transaksi sudah tercatat. Pilih Coba sinkronkan untuk memperbarui data tablet.';
+      }
     }
+    this.publish();
+    return result;
   }
   sync(): Promise<void> {
     if (!this.syncWork)
@@ -1010,11 +1082,19 @@ export class OfflineTerminal {
     if (
       w &&
       !w.entries.some((e) => e.status !== 'synced') &&
-      this.d.now() - (w.checkedAt ?? w.preparedAt) > 60000
+      !w.remotePending &&
+      (w.refreshRequired || this.d.now() - (w.checkedAt ?? w.preparedAt) > 60000)
     ) {
       try {
         const me = await this.remote({ path: '/auth/me', method: 'GET' });
-        if (me.user.sub === w.state.snapshot.me.user.sub) {
+        if (
+          me.user.sub === w.state.snapshot.me.user.sub &&
+          me.user.outletId === w.state.snapshot.me.user.outletId
+        ) {
+          if (w.refreshRequired || me.user.subscription?.activeUntil !== w.state.snapshot.me.user.subscription?.activeUntil) {
+            await this.prepare(me);
+            return;
+          }
           const version = await this.remote({
             path: '/offline/version',
             method: 'GET',
@@ -1033,6 +1113,7 @@ export class OfflineTerminal {
   }
   summary() {
     const w = this.workspace();
+    const remotePending = w?.remotePending;
     return {
       ready: Boolean(w),
       offlineDeviceControls: true,
@@ -1047,7 +1128,16 @@ export class OfflineTerminal {
       canConfigurePrinter: canManagePrinterSettings(
         w?.state.snapshot.me ?? null,
       ),
-      pending: (w?.entries ?? [])
+      pending: [...(remotePending ? [{
+        id: remotePending.key,
+        at: remotePending.requestedAt ?? remotePending.body?.createdAt,
+        path: remotePending.path,
+        label: remotePending.path === '/sales' || remotePending.path.endsWith('/pay')
+          ? 'Pembayaran online belum terkonfirmasi' : 'Perubahan online belum terkonfirmasi',
+        status: 'pending',
+        error: 'Pilih Coba sinkronkan untuk memastikan hasilnya.',
+        total: undefined,
+      }] : []), ...(w?.entries ?? [])
         .filter((e) => e.status !== 'synced')
         .map((e) => ({
           id: e.event.id,
@@ -1076,7 +1166,7 @@ export class OfflineTerminal {
           status: e.status,
           error: e.error,
           total: e.result.total ?? e.result.grand_total,
-        })),
+        }))],
       prints: (w?.jobs ?? [])
         .filter((j) => ['pending', 'failed', 'unknown'].includes(j.state))
         .map((j) => ({

@@ -1,0 +1,1204 @@
+/* Cashier workbench layout across desktop, tablet, and phone. */
+
+.cashierShell {
+  --cashier-cart-width: clamp(350px, 31vw, 412px);
+  background: var(--color-background-page);
+}
+
+.cashierTopbar {
+  background: transparent;
+  border-bottom: 0;
+  padding: 12px 2px 10px;
+  min-height: 58px;
+  flex-wrap: nowrap;
+  gap: 8px 10px;
+}
+
+.cashierTopbar .topbarStart {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.cashierTopbar .cashierClockGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.cashierTopbar .topbarMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.cashierTopbar .topbarPill,
+.cashierTopbar .shiftStatusPill,
+.cashierTopbar .connection {
+  min-height: 40px;
+  height: 40px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1439px) {
+  .cashierTopbar .topbarTime,
+  .cashierTopbar .topbarClockDivider {
+    display: none;
+  }
+}
+
+.cashierBackToMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: var(--tds-elevation-00);
+}
+
+/* Concept C Rule 2: theme/display control is contextual (Pengaturan & Lainnya),
+   never a topbar action — hidden at every width on the cashier topbar too.
+ beats the Tailwind utilities layer that sets inline-flex. */
+.cashierTopbar [aria-label='Tampilan'] {
+  display: none !important;
+}
+
+.cashierControlBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cashierControlBar > [class*='switcher'] {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+.cashierTopSearch {
+  flex: 1 1 240px;
+  min-width: 210px;
+  margin: 0;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid rgb(48 49 53 / 7%);
+  background: var(--color-background-surface);
+  box-shadow: 0 2px 8px rgb(48 49 53 / 5%);
+  min-height: 44px;
+  padding: 2px 6px 2px 14px;
+  gap: 10px;
+}
+
+.cashierTopSearch:focus-within {
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.cashierTopSearch input {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+.catalogSearchClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-background-well);
+  color: var(--color-text-secondary);
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalogSearchClear:hover:not(:disabled) {
+    background: var(--color-background-hover);
+    color: var(--color-obsidian);
+  }
+}
+
+.categoryNavigation {
+  margin-bottom: 12px;
+}
+
+.categoryTiles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.categoryTiles::-webkit-scrollbar {
+  display: none;
+}
+
+.categoryTiles button,
+.categoryTiles button.categoryCardBtn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  min-width: auto;
+  min-height: 44px;
+  padding: 7px 14px;
+  border-radius: var(--tds-radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+  box-shadow: var(--tds-elevation-00);
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.categoryCardName {
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  display: inline-block;
+  text-transform: lowercase;
+}
+
+.categoryCardName::first-letter {
+  text-transform: uppercase;
+}
+
+.categoryTiles small.categoryCardCount,
+.categoryCardCount {
+  display: block;
+  margin-top: 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.categoryTiles button.selected,
+.categoryTiles button.categoryCardBtn.selected {
+  background: var(--primary);
+  border-color: var(--primary-deep);
+  color: var(--primary-foreground);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand-accent) 35%, transparent);
+}
+
+.categoryTiles button.selected .categoryCardName {
+  color: var(--primary-foreground);
+  font-weight: 700;
+}
+
+.categoryTiles button.selected .categoryCardCount {
+  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .categoryTiles button:hover:not(.selected):not(:disabled) {
+    border-color: var(--primary-border);
+    background: var(--color-background-surface);
+  }
+}
+
+.trackDetailMeta {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--color-background-subtle);
+  margin-bottom: 14px;
+}
+
+.trackDetailMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.trackDetailMetaRow strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-align: right;
+}
+
+.trackDetailItems {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--color-border-dashed);
+}
+
+.trackDetailItemRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+
+.trackDetailItemQty {
+  font-weight: 700;
+  color: var(--primary-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.trackDetailItemBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trackDetailItemBody strong {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.trackDetailItemBody small {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.trackDetailItemPrice {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.cashierOrderCarousel {
+  min-width: 0;
+  margin-block-end: 12px;
+}
+
+.trackOrderHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 3px;
+}
+
+.trackOrderHeader h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.trackOrderCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding-inline: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trackOrderHeader .trackOrderViewAll {
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-button);
+  border-radius: var(--tds-radius-md);
+  background: var(--color-background-surface);
+  color: var(--primary-deep);
+  box-shadow: none;
+  font-size: 0.8125rem;
+}
+
+.trackOrderStrip {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 3px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 3px;
+  scrollbar-width: thin;
+}
+
+.trackOrderStrip > li {
+  flex: 0 0 min(218px, 86%);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trackOrderStrip {
+    scroll-behavior: smooth;
+  }
+}
+
+.trackOrderMiniCard {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  text-align: left;
+  transition: border-color var(--motion-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trackOrderMiniCard:hover {
+    border-color: var(--primary-deep);
+  }
+}
+
+.trackOrderMiniHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.trackOrderMiniHead strong {
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackOrderMiniHead .trackOrderMiniTotal {
+  /* Keep the screen reader label inside the horizontal carousel. */
+  position: relative;
+  flex: none;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.trackOrderMiniMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 0.7188rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.trackOrderMiniMeta > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackOrderMiniDuration {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Detached Order Ticket Workbench (`cart`) — Bakehouse Images 1 & 2 */
+.cart {
+  background: var(--color-background-surface);
+  display: flex;
+  flex-direction: column;
+}
+
+.cartHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+}
+
+.cartHeaderIdentity {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.cartHeader h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
+  color: var(--color-obsidian);
+}
+
+.cartHeaderIdentity small {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.cartReceiptButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-subtle);
+  color: var(--color-text-primary);
+}
+
+.cartReceiptDot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime-500, #9dbf3a);
+  border: 1.5px solid var(--color-background-surface);
+}
+
+.cartSheetCloseBtn {
+  display: none;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
+  align-items: center;
+  justify-content: center;
+}
+
+.cartSheetHandle {
+  display: none;
+}
+
+.cartEditCustomer {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-subtle);
+  color: var(--color-obsidian);
+}
+
+.cartEditCustomer.active {
+  border-color: var(--primary-deep);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.cartPickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px dashed var(--color-border-dashed);
+}
+
+.cartPickers.isDineIn {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cartPickers.singlePicker {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cartPickers .orderContext {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.cartPickers .orderContext .orderContextTrigger {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.cartPickers [role='combobox'],
+.cartPickers .orderContextTrigger {
+  width: 100%;
+  border-radius: var(--tds-radius-md);
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  min-height: 44px;
+}
+
+.cartEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 10px 14px;
+  gap: 24px;
+  text-align: center;
+}
+
+.cartEmptyState p {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+
+.cartEmptyRule {
+  display: block;
+  width: 100%;
+  border-top: 1px dashed var(--color-border-dashed);
+}
+
+.cartLines {
+  padding: 10px 18px;
+  flex: 1 1 auto;
+}
+
+/* Bakehouse Image 2: clean dashed-separated cart lines on pure white */
+.cartLine {
+  padding: 14px 2px;
+  margin-bottom: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--color-border-dashed);
+  background: transparent;
+}
+
+.cartLine:last-child {
+  border-bottom: 0;
+}
+
+.quantity::before {
+  display: none;
+}
+
+/* Soft #F6F6F6 pill quantity stepper (Image 2) */
+.quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.quantity button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-surface);
+  color: var(--color-obsidian);
+}
+
+.quantity span {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.itemNoteButton {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+}
+
+.itemNoteButton.hasNote {
+  background: var(--primary);
+  border-color: var(--primary-deep);
+  color: var(--primary-foreground);
+}
+
+/* Scalloped receipt perforation separator */
+.cartCheckout {
+  position: relative;
+  padding: 18px 18px 0;
+  background: var(--color-background-surface);
+  border-top: 0;
+  box-shadow: 0 -10px 24px -16px rgb(11 12 13 / 12%);
+}
+
+.cartCheckoutActions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cartCheckout::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-image: radial-gradient(
+    circle at 8px 0,
+    transparent 5px,
+    var(--color-background-surface) 5.5px
+  );
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+.cartCheckout .discountLine strong {
+  color: var(--color-success-foreground);
+}
+
+.cartCheckout .totalLine.totalSummaryLine {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-dashed);
+}
+
+.cartCheckout .totalLine.totalSummaryLine strong {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-obsidian);
+}
+
+.cartSubLine {
+  font-size: 0.8438rem;
+  color: var(--color-text-secondary);
+}
+
+.cart .cartCheckout .cartUtilityActions,
+.cartUtilityActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-direction: unset;
+  gap: 8px;
+  margin-top: var(--cashier-checkout-action-gap, 12px);
+}
+
+.cart .cartCheckout .cartUtilityActions:has(> :only-child),
+.cartUtilityActions:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.orderDetailsTrigger.promoPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--tds-radius-md);
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
+  padding: 5px 6px 5px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.orderDetailsTrigger.promoPill.active {
+  background: var(--color-success-background);
+  border: 1.5px solid var(--color-success-foreground);
+  color: var(--color-success-foreground);
+}
+
+.promoPillIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+}
+
+.orderDetailsTrigger.promoPill.active .promoPillIcon {
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+
+.cart .cartCheckout {
+  padding: 14px var(--cashier-checkout-inline-padding, 16px)
+    calc(16px + env(safe-area-inset-bottom));
+}
+
+/* Detail Menu Modal Hero (Image 3) */
+.detailMenuHero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.detailMenuImageWell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-xl);
+  background: var(--color-background-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.detailMenuImage {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.detailMenuMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.detailMenuCategory {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.7188rem;
+  font-weight: 600;
+}
+
+.detailMenuTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.detailMenuPrice {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinted-label);
+}
+
+.cartSheetBackdrop {
+  display: none;
+}
+
+.mobileCartBar {
+  display: none;
+}
+
+/* Tablet Landscape & Desktop (>= 960px): Full-Height Right Order Ticket (Images 1 & 2) */
+@media (min-width: 960px) {
+  .pageContent.cashierContent,
+  .cashierContent {
+    padding: 0;
+  }
+
+  .posLayout {
+    display: grid;
+    gap: 0;
+    height: 100dvh;
+    padding: 0;
+    grid-template-columns: minmax(0, 1fr) var(--cashier-cart-width);
+  }
+
+  .posLayout > div:first-child {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 clamp(14px, 2vw, 22px) 0 clamp(14px, 2vw, 22px);
+  }
+
+  .cart {
+    height: 100%;
+    max-height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-left: 1px solid var(--color-border-subtle);
+    border-radius: 0;
+    box-shadow: -6px 0 24px rgb(11 12 13 / 3%);
+  }
+
+  .cartSheetCloseBtn,
+  .cartSheetBackdrop,
+  .mobileCartBar {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1199px) {
+  .cashierShell {
+    --cashier-cart-width: clamp(316px, 33vw, 368px);
+  }
+
+  .cashierShell .cart {
+    --cashier-checkout-action-gap: 8px;
+    --cashier-checkout-inline-padding: 12px;
+    overflow-y: auto;
+  }
+
+  .cashierShell :is(.cartHeader, .cartPickers) {
+    padding: 8px 12px;
+  }
+
+  .cashierShell .cartLines {
+    min-height: 0;
+    padding: 2px 12px;
+  }
+
+  .cashierShell .cartLine {
+    padding-block: 8px;
+  }
+
+  .cashierShell .cartLineTitle {
+    gap: 6px;
+  }
+
+  .cashierShell .cartLineTitle strong:last-child {
+    font-size: 0.8125rem;
+  }
+
+  .cashierShell .cartLine .cartItemNote {
+    padding-inline-start: 6px;
+    border-inline-start: 2px solid var(--primary-border);
+    line-height: 1.35;
+  }
+
+  .cashierShell .cartLineActions {
+    gap: 0 4px;
+    margin-top: 2px;
+  }
+
+  .cashierShell .cartLineActions .quantity {
+    gap: 0;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .cashierShell .cartLineActions .quantity span {
+    min-width: 18px;
+    font-size: 0.8125rem;
+  }
+
+  .cashierShell .cartLineActions :is(.itemNoteButton, .quantity button) {
+    border: 4px solid transparent;
+    background-color: var(--color-background-subtle);
+    background-clip: padding-box;
+    box-shadow: none;
+  }
+
+  .cashierShell .cartLineActions .itemNoteButton::after {
+    content: none;
+  }
+
+  .cashierShell .cartCheckout .totalLine {
+    padding-block: 8px;
+  }
+
+  .cashierShell .cartCheckout .cartSubLine,
+  .cashierShell .cartCheckout .totalSummaryLine .subtotalCaption small {
+    font-size: 0.75rem;
+  }
+
+  .cashierShell .cartCheckout .totalSummaryLine {
+    margin-top: 4px;
+  }
+
+  .cashierShell .cartCheckout .totalSummaryLine .subtotalCaption strong {
+    font-size: var(--text-small);
+  }
+
+  .cashierShell .cartCheckout .totalLine.totalSummaryLine > strong {
+    font-size: 1rem;
+  }
+}
+
+/* Tablet Portrait & Phone (< 960px): Catalog-first + Dark Obsidian Sticky Cart Pill */
+@media (max-width: 959px) {
+  .posLayout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .posLayout > div:first-child {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    padding: 10px 14px 0;
+  }
+
+  .catalogPane,
+  .billsPane {
+    max-height: none;
+    padding-bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+
+  .cartSheetBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 42;
+    background: var(--color-overlay);
+  }
+
+  .cart {
+    position: fixed;
+    z-index: 45;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--color-background-surface);
+    box-shadow: var(--shadow-float);
+    transition:
+      transform var(--motion-panel) var(--ease-out),
+      opacity var(--motion-fast) ease;
+  }
+
+  .cart[data-cart-open='false'] {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .cart[data-cart-open='true'] {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .cartSheetCloseBtn {
+    display: inline-flex;
+  }
+
+  .mobileCartBar {
+    position: fixed;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 14px;
+    background: var(--color-background-surface);
+    color: var(--color-obsidian);
+    border: 1px solid var(--primary-border);
+    box-shadow: var(--shadow-navigation);
+  }
+
+  .mobileCartBarSummary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mobileCartBarBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-md);
+    background: var(--primary-soft);
+    color: var(--surface-tint-foreground);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+
+  .mobileCartBarMeta {
+    min-width: 0;
+  }
+
+  .mobileCartBarMeta strong {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-obsidian);
+  }
+
+  .mobileCartBarMeta small {
+    display: block;
+    font-size: 0.7188rem;
+    line-height: 1.3;
+    color: var(--color-text-secondary);
+  }
+}
+
+/* Tablet Portrait (768px..959px): Slide-over Sheet + Floating Pill above Dock */
+@media (min-width: 768px) and (max-width: 959px) {
+  .cart {
+    inset: 0 0 0 auto;
+    width: min(440px, 86vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-left: 1px solid var(--color-border-subtle);
+    border-radius: 24px 0 0 24px;
+  }
+
+  .cart[data-cart-open='false'] {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  .mobileCartBar {
+    left: 50%;
+    right: auto;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(500px, calc(100vw - 32px));
+    border-radius: 999px;
+    border: 0;
+  }
+}
+
+/* Smartphone (< 768px): Bottom Cart Sheet + Sticky Bar above Bottom Nav */
+@media (max-width: 767px) {
+  .posLayout > div:first-child {
+    padding: 8px 12px 0;
+  }
+
+  .cart {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: min(88dvh, var(--visual-viewport-height, 88dvh));
+    max-height: min(88dvh, var(--visual-viewport-height, 88dvh));
+    border: 0;
+    border-top: 1px solid var(--color-border-subtle);
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .cart[data-cart-open='false'] {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  .cart[data-cart-open='true'] {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .cartSheetHandle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--color-border-strong);
+    opacity: 0.6;
+    flex: none;
+  }
+
+  /* Last product row must clear the floating cart bar + glass nav. Padding on
+     .catalogPane is swallowed by the collapsed flex parent and overflow:visible;
+     extend the grid's own box instead (margins are not counted in scrollHeight). */
+  .productGrid {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.mobileCartBar) .productGrid {
+    padding-bottom: calc(192px + env(safe-area-inset-bottom));
+  }
+
+  .mobileCartBar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(90px + env(safe-area-inset-bottom));
+    border-radius: 999px;
+    border: 0;
+  }
+
+  .trackOrderStrip {
+    scrollbar-width: none;
+  }
+
+  .trackOrderStrip::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .cashierControlBar {
+    align-items: stretch;
+  }
+
+  .cashierControlBar > [class*='switcher'],
+  .cashierTopSearch {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart {
+    transition: none;
+  }
+}

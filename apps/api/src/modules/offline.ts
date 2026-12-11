@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
+import { hasBasicSales } from '@pos/contracts';
 import {
   applyOfflineEvent,
   offlineDate,
@@ -22,6 +23,7 @@ import {
   settingsSchema,
 } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
+import { consumeProductStock } from '../product-stock.js';
 import { ensureTakeawayOnlyColumn } from './catalog.js';
 
 function checksum(value: unknown) {
@@ -144,7 +146,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
     const prepared = (await mutate(app.sql, req, async (tx) => {
       await ensureTakeawayOnlyColumn(tx);
       const [device] =
-        await tx`select id from devices where id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and platform='android'`;
+        await tx`select id from devices where id=${input.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null and platform='android' for share`;
       if (!device)
         fail(403, 'Daftarkan tablet Android sebelum menyiapkan data offline.');
       const [released] =
@@ -199,26 +201,29 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
         name: organization!.name,
         ...organization!.settings,
       });
+      const starter = hasBasicSales(req.user.subscription?.package);
       const outlets =
         await tx`select id,name,code,timezone from outlets where id=${req.user.outletId}`;
       const products =
-        await tx`select p.*,r.id as recipe_id from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=${req.user.organizationId} and p.active`;
+        await tx`select p.*,r.id as recipe_id,
+          (select sum(quantity) from product_stock_movements where outlet_id=${req.user.outletId} and product_id=p.id) as stock_quantity
+          from products p left join recipes r on not ${starter} and r.product_id=p.id and r.active where p.organization_id=${req.user.organizationId} and p.active`;
       const categories =
         await tx`select * from categories where organization_id=${req.user.organizationId} order by sort_order,name`;
       const options =
-        await tx`select po.* from product_options po join products p on p.id=po.product_id where p.organization_id=${req.user.organizationId} and po.active`;
-      const recipes =
+        await tx`select po.* from product_options po join products p on p.id=po.product_id where p.organization_id=${req.user.organizationId} and po.active and (not ${starter} or po.ingredient_id is null)`;
+      const recipes = starter ? [] :
         await tx`select r.* from recipes r join products p on p.id=r.product_id where p.organization_id=${req.user.organizationId}`;
-      const recipeItems =
+      const recipeItems = starter ? [] :
         await tx`select ri.* from recipe_items ri join recipes r on r.id=ri.recipe_id join products p on p.id=r.product_id where p.organization_id=${req.user.organizationId}`;
-      const ingredients =
+      const ingredients = starter ? [] :
         await tx`select * from ingredients where organization_id=${req.user.organizationId}`;
-      const inventory = await ingredientStock(
+      const inventory = starter ? [] : await ingredientStock(
         tx,
         req.user.organizationId,
         req.user.outletId,
       );
-      const batches =
+      const batches = starter ? [] :
         await tx`select id,ingredient_id,remaining_quantity,expires_at from inventory_batches where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and remaining_quantity>0 order by expires_at,id`;
       const orders = await orderRows(tx, req),
         shifts = await shiftRows(tx, req);
@@ -272,6 +277,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
             catalog: {
               products: products.map((p) => ({
                 ...p,
+                ...(starter ? { temperature_variants: null } : {}),
                 options: options.filter((o) => o.product_id === p.id),
               })),
               categories,
@@ -540,6 +546,12 @@ async function persistEffect(
         before.snapshot.settings.allowNegativeStock,
         before.snapshot.timezone,
       );
+    if (o.status === 'paid' && old?.status !== 'paid' &&
+      (before.snapshot.me.user.subscription?.package === 'free' || u.subscription?.activeUntil)) {
+      await consumeProductStock(tx, u.outletId, o.id, o.items.map((item: OfflineRow) => ({
+        productId: item.product_id, quantity: Number(item.quantity), name: item.product_name_snapshot,
+      })), before.snapshot.settings.allowNegativeStock);
+    }
     o.serverFingerprint = (
       await orderRows(tx, req, o.id)
     )[0]!.serverFingerprint;

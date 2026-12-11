@@ -1,3 +1,4 @@
+export { selectPaymentReceipt } from './payment-receipt.js';
 export {
   orderTypes,
   orderTypeLabels,
@@ -23,6 +24,10 @@ export {
 
 export const defaultTableCount = 50;
 export const maxTableCount = 100;
+
+export function hasBasicSales(packageName?: string) {
+  return packageName === 'free' || packageName === 'starter';
+}
 
 export const roles = [
   'owner',
@@ -87,3 +92,8 @@ export interface ApiError {
   message: string;
   details?: unknown;
 }
+export function salesAccessEnded(activeUntil: string | undefined, at: number) {
+  return activeUntil !== undefined && at >= Date.parse(activeUntil) + 7 * 86_400_000;
+}
+
+export const salesAccessEndedMessage = 'Masa akses penjualan berakhir. Sambungkan internet untuk memeriksa perpanjangan paket.';

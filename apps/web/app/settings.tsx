@@ -166,6 +166,8 @@ const paymentSource = (row: Row) =>
   paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
 
 export function Reports() {
+  const { me } = useApp();
+  const starter = me.user.subscription?.package === 'starter';
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -181,7 +183,7 @@ export function Reports() {
     { value: 'summary', label: 'Ringkasan' },
     { value: 'products', label: 'Menu terjual' },
     { value: 'unsold', label: 'Tidak terjual' },
-    { value: 'inventory', label: 'Bahan baku' },
+    ...(!starter ? [{ value: 'inventory' as const, label: 'Bahan baku' }] : []),
     { value: 'transactions', label: 'Transaksi' },
   ];
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
@@ -225,7 +227,6 @@ export function Reports() {
 
   const query = `from=${applied.from}&to=${applied.to}${applied.method ? `&method=${applied.method}` : ''}`;
   const { data, error } = useData(`/reports?${query}`);
-  const { me } = useApp();
   const outletName =
     me.outlets?.find((o: Row) => o.id === me.user.outletId)?.name ?? '';
   return (
@@ -373,8 +374,7 @@ export function Reports() {
                 <option value="cash">Tunai</option>
                 <option value="qris_static">QRIS</option>
                 <option value="edc">EDC</option>
-                <option value="gofood">GoFood</option>
-                <option value="grabfood">GrabFood</option>
+                {!starter && <><option value="gofood">GoFood</option><option value="grabfood">GrabFood</option></>}
               </SelectControl>
             </label>
           </div>
@@ -455,12 +455,12 @@ export function Reports() {
               value={rupiah(data.totals.net)}
               detail="Harga menu dikurangi diskon, belum termasuk pajak dan layanan"
             />
-            <KpiSummaryCard
+            {!starter && <KpiSummaryCard
               label="Laba kotor"
               icon={<Wallet size={18} strokeWidth={1.75} />}
               value={rupiah(data.totals.grossProfit)}
               detail={`Penjualan bersih dikurangi biaya bahan ${rupiah(data.totals.cogs)}`}
-            />
+            />}
           </div>
           <SegmentedTabs
             variant="outline"
@@ -806,8 +806,8 @@ export function Reports() {
             </section>
           )}
           <p className="footnote">
-            Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk
-            gaji atau biaya operasional lain. Zona waktu: {data.timezone}.
+            {!starter && 'Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk gaji atau biaya operasional lain. '}
+            Zona waktu: {data.timezone}.
           </p>
           <ReportPrint
             data={data}
@@ -878,8 +878,7 @@ export function Reports() {
               { value: 'cash', label: 'Tunai' },
               { value: 'qris_static', label: 'QRIS' },
               { value: 'edc', label: 'EDC' },
-              { value: 'gofood', label: 'GoFood' },
-              { value: 'grabfood', label: 'GrabFood' },
+              ...(!starter ? [{ value: 'gofood', label: 'GoFood' }, { value: 'grabfood', label: 'GrabFood' }] : []),
             ]}
           />
         </MobileBottomSheet>
@@ -1656,6 +1655,7 @@ const featureLabels: Row = {
 
 function PrintSettingsEditor({
   settings,
+  starter,
   categories,
   stations,
   onStationsChange,
@@ -1664,6 +1664,7 @@ function PrintSettingsEditor({
   onAssignCategory,
 }: {
   settings: Row;
+  starter: boolean;
   categories: Row[];
   stations: boolean;
   onStationsChange: (next: boolean) => void;
@@ -1682,7 +1683,7 @@ function PrintSettingsEditor({
   );
   return (
     <fieldset className="printSettingsFields">
-      <legend>Cetak tiga tujuan</legend>
+      <legend>{starter ? 'Cetak struk pelanggan' : 'Cetak tiga tujuan'}</legend>
       <input
         type="hidden"
         name="productionPrintMode"
@@ -1714,7 +1715,7 @@ function PrintSettingsEditor({
         name="kitchenCategoryIds"
         value={JSON.stringify(kitchenCategories)}
       />
-      <label className="toggleRow">
+      {!starter && <label className="toggleRow">
         <span>
           Pisahkan tiket bar dan dapur
           <small>
@@ -1728,12 +1729,12 @@ function PrintSettingsEditor({
           checked={stations}
           onChange={onStationsChange}
         />
-      </label>
+      </label>}
       {(
         [
           [
             'Struk pelanggan',
-            'Bluetooth kasir · struk setiap pembayaran, termasuk split bill.',
+            starter ? 'Bluetooth kasir · struk setiap pembayaran.' : 'Bluetooth kasir · struk setiap pembayaran, termasuk split bill.',
             customerAutoPrint,
             setCustomerAutoPrint,
           ],
@@ -1750,7 +1751,7 @@ function PrintSettingsEditor({
             setKitchenAutoPrint,
           ],
         ] as const
-      ).map(([label, detail, checked, change], index) => (
+      ).slice(0, starter ? 1 : 3).map(([label, detail, checked, change], index) => (
         <label className="toggleRow" key={label}>
           <span>
             {label}
@@ -1764,7 +1765,7 @@ function PrintSettingsEditor({
           />
         </label>
       ))}
-      {stations && (
+      {!starter && stations && (
         <>
           <h3>Kategori untuk tiket produksi</h3>
           <p className="footnote">
@@ -1807,17 +1808,17 @@ function PrintSettingsEditor({
           )}
         </>
       )}
-      <p className="footnote">
+      {!starter && <p className="footnote">
         Item baru masuk ke antrean bar/dapur sesuai kategori. Printer yang belum
         menerima data dicoba ulang; hasil yang belum pasti perlu diperiksa.
         Tujuan lain tetap diproses.
-      </p>
-      <PrinterAgentStatus stations={stations} />
+      </p>}
+      <PrinterAgentStatus stations={stations} starter={starter} />
     </fieldset>
   );
 }
 
-function PrinterAgentStatus({ stations }: { stations: boolean }) {
+function PrinterAgentStatus({ stations, starter }: { stations: boolean; starter: boolean }) {
   const { data, error, reload } = useData('/print-agent/status', 5000);
   const { notify } = useFeedback();
   const [busy, setBusy] = useState('');
@@ -1868,7 +1869,7 @@ function PrinterAgentStatus({ stations }: { stations: boolean }) {
       </div>
       <ErrorLine error={actionError || error} />
       <div className="printerDestinationGrid">
-        {(stations ? printerStations : (['customer', 'staff'] as const))
+        {(starter ? (['customer'] as const) : stations ? printerStations : (['customer', 'staff'] as const))
           .map((target) => [target, printTargetLabels[target]] as const)
           .map(([target, label]) => {
             const printer = (summary[target] ?? {}) as Row;
@@ -2215,12 +2216,14 @@ function DiscountPresetEditor({
 
 function ReceiptTemplateEditor({
   settings,
+  starter,
   storeName,
   logoUrl,
   stations,
   onStationsChange,
 }: {
   settings: Row;
+  starter: boolean;
   storeName: string;
   logoUrl: string;
   stations: boolean;
@@ -2444,15 +2447,15 @@ function ReceiptTemplateEditor({
         }}
       >
         <div className="settingsGroupHeader">
-          <h3>Template semua struk</h3>
+          <h3>{starter ? 'Template struk pelanggan' : 'Template semua struk'}</h3>
           <p>
-            Sesuaikan judul, informasi yang ditampilkan, dan catatan kaki untuk
+            {starter ? 'Sesuaikan judul, informasi, dan catatan kaki struk pelanggan.' : `Sesuaikan judul, informasi yang ditampilkan, dan catatan kaki untuk
             struk pelanggan, tagihan sementara, tiket dapur/bar, serta bukti
-            pisah tagihan.
+            pisah tagihan.`}
           </p>
         </div>
 
-        <SegmentedTabs
+        {!starter && <SegmentedTabs
           variant="outline"
           ariaLabel="Jenis template struk"
           className="mb-4"
@@ -2474,7 +2477,7 @@ function ReceiptTemplateEditor({
             { value: 'production', label: 'Tiket Dapur & Bar' },
             { value: 'split', label: 'Bukti split / cicilan' },
           ]}
-        />
+        />}
 
         <div
           className="receiptTemplatePanel"
@@ -2492,7 +2495,7 @@ function ReceiptTemplateEditor({
                 onChange={(e) => setReceiptPaidTitle(e.target.value)}
               />
             </label>
-            <label className="field">
+            {!starter && <label className="field">
               <span>Judul tagihan sementara</span>
               <input
                 value={receiptBillTitle}
@@ -2501,7 +2504,7 @@ function ReceiptTemplateEditor({
                 required
                 onChange={(e) => setReceiptBillTitle(e.target.value)}
               />
-            </label>
+            </label>}
           </div>
           <div className="formGrid">
             <label className="field">
@@ -2533,7 +2536,7 @@ function ReceiptTemplateEditor({
                 onChange={(e) => setReceiptFooter(e.target.value)}
               />
             </label>
-            <label className="field">
+            {!starter && <label className="field">
               <span>Pesan akhir tagihan sementara (belum bayar)</span>
               <input
                 value={receiptUnpaidFooter}
@@ -2541,7 +2544,7 @@ function ReceiptTemplateEditor({
                 placeholder="Tagihan ini belum dibayar."
                 onChange={(e) => setReceiptUnpaidFooter(e.target.value)}
               />
-            </label>
+            </label>}
           </div>
           <div className="receiptToggleGrid">
             {(
@@ -2760,12 +2763,12 @@ function ReceiptTemplateEditor({
         <div className="receiptPreviewHeader">
           <div className="receiptPreviewTitleRow">
             <strong>Pratinjau cetakan</strong>
-            <span className="receiptPreviewModeBadge">
+            {!starter && <span className="receiptPreviewModeBadge">
               {stations ? 'Pisah Bar & Dapur' : 'Tiket Gabungan'}
-            </span>
+            </span>}
           </div>
           <div className="receiptPreviewPills">
-            {previewPills.map(([kind, label]) => (
+            {previewPills.filter(([kind]) => !starter || kind === 'paid').map(([kind, label]) => (
               <button
                 key={kind}
                 type="button"
@@ -2945,11 +2948,13 @@ function ReceiptTemplateEditor({
 
 function ReceiptAndPrintSettingsTab({
   settings,
+  starter,
   storeName,
   logoUrl,
   categories,
 }: {
   settings: Row;
+  starter: boolean;
   storeName: string;
   logoUrl: string;
   categories: Row[];
@@ -2978,6 +2983,7 @@ function ReceiptAndPrintSettingsTab({
       <div className="settingsGroupCard">
         <ReceiptTemplateEditor
           settings={settings}
+          starter={starter}
           storeName={storeName}
           logoUrl={logoUrl}
           stations={stations}
@@ -2985,15 +2991,16 @@ function ReceiptAndPrintSettingsTab({
         />
       </div>
       <div className="settingsGroupCard">
-        <div className="settingsGroupHeader">
+        {!starter && <div className="settingsGroupHeader">
           <h3>Printer &amp; distribusi tiket produksi</h3>
           <p>
             Atur cetak otomatis dan pembagian kategori menu ke printer bar atau
             dapur.
           </p>
-        </div>
+        </div>}
         <PrintSettingsEditor
           settings={settings}
+          starter={starter}
           categories={categories}
           stations={stations}
           onStationsChange={setStations}
@@ -3048,6 +3055,7 @@ export function Settings({
   >('identitas');
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
+    [terminalModal, setTerminalModal] = useState(false),
     [editingOutlet, setEditingOutlet] = useState<Row | null>(null),
     [scope, setScope] = useState(''),
     [savingFeature, setSavingFeature] = useState(''),
@@ -3574,6 +3582,7 @@ export function Settings({
                 </p>
                 <ReceiptAndPrintSettingsTab
                   key={JSON.stringify([
+                    me.user.subscription?.package,
                     data.settings.receiptPaidTitle,
                     data.settings.receiptBillTitle,
                     data.settings.splitReceiptTitle,
@@ -3606,6 +3615,7 @@ export function Settings({
                     data.settings.kitchenCategoryIds,
                   ])}
                   settings={data.settings}
+                  starter={me.user.subscription?.package === 'starter'}
                   storeName={nameDraft ?? data.settings.name}
                   logoUrl={logoDraft ?? data.settings.logoUrl}
                   categories={catalog.data?.categories ?? []}
@@ -4027,7 +4037,7 @@ export function Settings({
                   Cabang kedai dan zona waktu operasional.
                 </p>
               </div>
-              {can('organization.manage') && (
+              {can('organization.manage') && !(me.outlets.length >= (me.user.subscription?.outletLimit ?? Infinity)) && (
                 <Button
                   type="submit"
                   onClick={() => setOutletModal(true)}
@@ -4070,6 +4080,11 @@ export function Settings({
                   Satu perangkat, satu ID. Tablet Android terdaftar otomatis. Browser baru dihubungkan sekali dari Kasir, lalu memakai ID yang sama.
                 </p>
               </div>
+              {me.user.role === 'owner' && online && me.outlets.length > 0 && (
+                <Button type="button" onClick={() => setTerminalModal(true)}>
+                  Aktifkan login PIN
+                </Button>
+              )}
             </div>
             <ErrorLine error={devices.error} />
             <Table
@@ -4176,7 +4191,7 @@ export function Settings({
                 <dt>Mode tampilan</dt>
                 <dd>
                   {pwaState.capabilities.isNativeAndroidOffline
-                    ? 'Aplikasi Android HalmitPOS'
+                    ? 'Aplikasi Android Posmivo'
                     : pwaState.capabilities.isStandalone
                       ? 'Terpasang sebagai aplikasi (Standalone)'
                       : 'Browser web'}
@@ -4245,14 +4260,14 @@ export function Settings({
                     const outcome = await triggerPwaInstall();
                     setPwaActionStatus(
                       outcome === 'accepted'
-                        ? 'HalmitPOS sedang dipasang ke perangkat.'
+                        ? 'Posmivo sedang dipasang ke perangkat.'
                         : outcome === 'dismissed'
                           ? 'Pemasangan dibatalkan. Kamu bisa memasangnya kapan saja di sini.'
                           : 'Dialog pemasangan tidak tersedia di browser ini.',
                     );
                   }}
                 >
-                  Pasang HalmitPOS
+                  Pasang Posmivo
                 </Button>
               )}
               {!pwaState.capabilities.isNativeAndroidOffline &&
@@ -4307,6 +4322,31 @@ export function Settings({
             </div>
           </section>
         </div>
+      )}
+      {terminalModal && (
+        <Modal title="Aktifkan login PIN" onClose={() => setTerminalModal(false)}>
+          <p className="muted">
+            Buka pengaturan ini di tablet yang akan dipakai kasir. Pilih outlet
+            untuk tablet ini, lalu keluar untuk masuk dengan PIN yang sudah diatur.
+          </p>
+          <Form
+            label="Aktifkan tablet"
+            successMessage="Login PIN aktif untuk tablet ini."
+            submit={(d) => api('/auth/terminal', 'POST', d)}
+            onDone={() => setTerminalModal(false)}
+          >
+            <Field label="Nama tablet" name="name" maxLength={160} />
+            <Field
+              label="Outlet"
+              name="outletId"
+              value={me.user.outletId}
+              options={me.outlets.map((outlet: Row) => ({
+                value: outlet.id,
+                label: outlet.code ? `${outlet.name} (${outlet.code})` : outlet.name,
+              }))}
+            />
+          </Form>
+        </Modal>
       )}
       {editingOutlet && (
         <Modal title="Ubah nama outlet" onClose={() => setEditingOutlet(null)}>

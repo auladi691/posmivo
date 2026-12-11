@@ -50,7 +50,7 @@ async function call(method: string, path: string, body?: unknown) {
 const password = randomUUID();
 token = (
   await call('POST', '/auth/setup', {
-    businessName: 'HalmitPOS Offline UAT',
+    businessName: 'Posmivo Offline UAT',
     outletName: 'Tablet Test',
     displayName: 'Kasir UAT',
     email: 'uat@posmivo.test',

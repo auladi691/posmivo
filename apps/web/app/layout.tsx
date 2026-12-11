@@ -48,14 +48,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  applicationName: 'HalmitPOS',
-  title: 'HalmitPOS | Smart POS for Every Business',
+  applicationName: 'Posmivo',
+  title: 'Posmivo | Smart POS for Every Business',
   description:
-    'HalmitPOS: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
+    'Posmivo: Smart POS for Every Business. Modern, Innovative, Versatile, Optimized untuk operasional kasir, pesanan, stok, dan laporan.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    title: 'HalmitPOS',
+    title: 'Posmivo',
     statusBarStyle: 'default',
   },
   formatDetection: {

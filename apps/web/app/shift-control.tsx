@@ -3,8 +3,9 @@
 import { Power } from 'lucide-react';
 import { CurrencyField, Field, Modal } from './components';
 import { Notice } from './feedback';
-import { api, rupiah, type Row } from './lib';
-import { Form } from './page';
+import { rupiah, type Row } from './lib';
+import { Form, useApp } from './page';
+import { submitShiftAttempt } from './shift-attempt';
 
 export type ShiftModalMode = '' | 'open' | 'close' | 'cash';
 
@@ -80,6 +81,7 @@ export function ShiftActionModal({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { me } = useApp();
   const title =
     mode === 'open'
       ? 'Buka shift'
@@ -105,11 +107,11 @@ export function ShiftActionModal({
         onDone={onDone}
         label={submitLabel}
         submit={(d: Row) =>
-          api(
+          submitShiftAttempt(
+            `${me.user.sub}:${me.user.outletId}`,
             mode === 'open'
               ? '/shifts'
               : `/shifts/${shift!.id}/${mode === 'close' ? 'close' : 'cash'}`,
-            'POST',
             Object.fromEntries(
               Object.entries(d).map(([k, v]) => [
                 k,

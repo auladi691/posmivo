@@ -178,6 +178,7 @@ export async function api(
         (nativeResponse && response.status === 507
           ? data.message
           : requestFailure(response.status, data.message)) +
+          (typeof data.referenceCode === 'string' ? ` Kode referensi: ${data.referenceCode}.` : '') +
           (data.details && response.status < 500
             ? ` ${data.details.map((d: Row) => validationDetail(String(d.path), String(d.message))).join(' ')}`
             : ''),

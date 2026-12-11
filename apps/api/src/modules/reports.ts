@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 import { csvCell, fail, feature, id, permission } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
 import { ensureTakeawayOnlyColumn } from './catalog.js';
-import { orderTypeLabel } from '@pos/contracts';
+import { hasBasicSales, orderTypeLabel } from '@pos/contracts';
 const filters = z
   .object({
     from: z.string().date(),
@@ -22,6 +22,9 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
     permission(req, 'reports.read');
     feature(req, 'reports');
     const f = filters.parse(req.query);
+    const starter = hasBasicSales(req.user.subscription?.package);
+    if (starter && (f.method === 'gofood' || f.method === 'grabfood'))
+      fail(403, 'Laporan kanal mitra tidak termasuk paket saat ini.');
     if ((Date.parse(f.to) - Date.parse(f.from)) / 86400000 > 366)
       fail(400, 'Maksimum rentang laporan adalah 366 hari.');
     const [outlet] =
@@ -64,8 +67,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       tax: sum('tax_total'),
       service: sum('service_total'),
       revenue: sum('grand_total'),
-      cogs: sum('cost_total'),
-      grossProfit: sum('subtotal') - sum('discount_total') - sum('cost_total'),
+      ...(!starter && { cogs: sum('cost_total'), grossProfit: sum('subtotal') - sum('discount_total') - sum('cost_total') }),
       reversed: rows
         .filter((r) => r.status === 'voided' || r.status === 'refunded')
         .reduce((s, r) => s + Number(r.grand_total), 0),
@@ -117,7 +119,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
           group by method,provider_name
           order by method,provider_name nulls first`
           : Promise.resolve([]),
-        app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date::timestamp at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1)::timestamp at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`,
+        starter ? [] : app.sql`select i.name,i.base_unit,-sum(m.quantity) as quantity,-sum(m.quantity*i.unit_cost) as estimated_cost from inventory_movements m join ingredients i on i.id=m.ingredient_id where m.organization_id=${req.user.organizationId} and m.outlet_id=${req.user.outletId} and m.type='waste' and m.created_at>=${f.from}::date::timestamp at time zone ${outlet!.timezone} and m.created_at<(${f.to}::date+1)::timestamp at time zone ${outlet!.timezone} group by i.id order by estimated_cost desc`,
       ]);
     const payments = allocations.map((allocation) => ({
       method: allocation.method,
@@ -144,7 +146,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         products,
         payments,
         waste,
-        rows,
+        rows: starter ? rows.map(({ cost_total, ...row }) => row) : rows,
         timezone: outlet!.timezone,
         usage,
         productMaterials,
@@ -165,7 +167,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       'tax_total',
       'service_total',
       'grand_total',
-      'cost_total',
+      ...(!starter ? ['cost_total'] : []),
     ];
     const filename = `laporan-${f.from}-${f.to}.${f.format}`;
     const labels: Record<string, string> = {
@@ -241,11 +243,10 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       { label: 'Penjualan sebelum diskon (Rp)', value: totals.gross },
       { label: 'Diskon (Rp)', value: totals.discount },
       { label: 'Penjualan setelah diskon (Rp)', value: totals.net },
-      { label: 'Biaya bahan saat transaksi (Rp)', value: totals.cogs },
-      {
+      ...(!starter ? [{ label: 'Biaya bahan saat transaksi (Rp)', value: totals.cogs }, {
         label: 'Laba kotor sebelum biaya operasional (Rp)',
         value: totals.grossProfit,
-      },
+      }] : []),
     ]);
     summary.getRow(1).font = { bold: true };
     summary.getColumn('value').numFmt = '#,##0';
@@ -352,6 +353,7 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
   app.get('/dashboard', async (req) => {
     permission(req, 'reports.read');
     feature(req, 'reports');
+    const starter = hasBasicSales(req.user.subscription?.package);
     const [outlet] =
       await app.sql`select timezone from outlets where id=${req.user.outletId}`;
     const range = z
@@ -401,6 +403,22 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       );
     const previousTo = shiftDate(periodFrom, -1);
     const previousFrom = shiftDate(periodFrom, -days);
+    const outletSummary = req.user.role === 'owner' && req.user.subscription?.package === 'custom'
+      ? await app.sql<{ id: string; name: string; revenue: string; profit: string }[]>`
+        select ot.id, ot.name, coalesce(sum(o.grand_total), 0) as revenue,
+          coalesce(sum(o.subtotal-o.discount_total-o.cost_total), 0) as profit
+        from outlets ot left join orders o on o.organization_id=ot.organization_id
+          and o.outlet_id=ot.id and o.status='paid'
+          and o.created_at >= ${periodFrom}::date::timestamp at time zone ot.timezone
+          and o.created_at < (${periodTo}::date+1)::timestamp at time zone ot.timezone
+        where ot.organization_id=${req.user.organizationId} and ot.active
+          and exists (select 1 from memberships m join roles r on r.id=m.role_id
+            where m.organization_id=ot.organization_id and m.user_id=${req.user.sub}
+              and m.active and r.key='owner' and (m.outlet_id is null or m.outlet_id=ot.id))
+          and coalesce((select enabled from feature_flags where organization_id=ot.organization_id
+            and key='reports' and (outlet_id is null or outlet_id=ot.id) order by outlet_id nulls last limit 1), false)
+        group by ot.id order by ot.name, ot.id`
+      : undefined;
     const [
       trend,
       [sales],
@@ -477,10 +495,17 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
         order by created_at`,
     ]);
     return {
-      sales,
-      trend,
+      sales: starter ? { orders: sales?.orders, revenue: sales?.revenue, net_sales: sales?.net_sales } : sales,
+      trend: starter ? trend.map(({ profit, ...day }) => day) : trend,
       topProducts,
       periodDays: days,
+      ...(outletSummary && {
+        outletSummary: {
+          outlets: outletSummary,
+          revenue: outletSummary.reduce((total, outlet) => total + Number(outlet.revenue), 0),
+          profit: outletSummary.reduce((total, outlet) => total + Number(outlet.profit), 0),
+        },
+      }),
       periodFrom,
       periodTo,
       previousFrom,
@@ -496,10 +521,10 @@ export const reportRoutes: FastifyPluginAsync = async (app) => {
       activity,
       hourly,
       paymentMix,
-      channels,
+      channels: starter ? [] : channels,
       reversals,
-      openBills,
-      cost: sales!.cost,
+      openBills: starter ? [] : openBills,
+      ...(!starter && { cost: sales!.cost }),
       updatedAt: new Date().toISOString(),
       timezone: outlet!.timezone,
     };

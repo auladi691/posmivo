@@ -4,7 +4,7 @@
 **Target Platform:** Android Tablet (minSdkVersion: 24, targetSdkVersion: 36)
 **Tipe Aplikasi:** Hybrid Native Shell (React Native / Expo + WebView Container + Native Kotlin ESC/POS Driver)
 **Versi APK:** `0.2.1` (Version Code: 3; nama artefak memakai akhiran `-web`)
-**Package ID:** `com.halmit.pos`
+**Package ID:** `com.posmivo.pos`
 **Output Rilis:** `~/Downloads/Posmivo-POS-0.2.1-web.apk` (94 MB, Signed Release APK)
 
 ---
@@ -170,7 +170,7 @@ android {
     compileSdkVersion 35
 
     defaultConfig {
-        applicationId "com.halmit.pos"
+        applicationId "com.posmivo.pos"
         minSdkVersion 24
         targetSdkVersion 36
         versionCode 3

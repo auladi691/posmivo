@@ -7,6 +7,8 @@ import {
   type FulfillmentStatus,
 } from './order-workflow.js';
 import { availablePrintTargets, type PrintTarget } from './printing.js';
+import { selectPaymentReceipt } from './payment-receipt.js';
+import { hasBasicSales, salesAccessEnded, salesAccessEndedMessage } from './index.js';
 
 // These rows use the API's existing snake_case receipt/catalog representation.
 export type OfflineRow = Record<string, any>;
@@ -33,6 +35,7 @@ export const offlineCartSchema = z.object({
   discountType: z.enum(['', 'fixed', 'percent']).default(''),
   discountValue: z.number().finite().min(0).max(100_000_000).default(0),
   orderType: orderTypeSchema.default('takeaway'),
+  orderId: uuid.optional(),
   tableNumber: z.string().trim().max(24).default(''),
   guestCount: z.number().int().min(1).max(99).default(1),
   customerName: z.string().trim().max(120).default(''),
@@ -148,6 +151,8 @@ export function offlineQuote(state: OfflineState, raw: unknown, time: string) {
   const data = offlineCartSchema.parse(raw),
     { snapshot } = state,
     settings = snapshot.settings;
+  if (salesAccessEnded(snapshot.me.user.subscription?.activeUntil, Date.parse(time)))
+    reject(salesAccessEndedMessage, 403);
   if (
     !snapshot.me.user.permissions.some((p: string) =>
       ['sales.create', 'orders.create'].includes(p),
@@ -156,8 +161,12 @@ export function offlineQuote(state: OfflineState, raw: unknown, time: string) {
     reject('Akun tidak dapat membuat pesanan.', 403);
   feature(state, 'offline_sales');
   feature(state, 'catalog');
-  feature(state, 'recipes');
-  if (data.orderType === 'dine_in' && !data.tableNumber)
+  const plan = snapshot.me.user.subscription;
+  const starter = hasBasicSales(plan?.package);
+  if (!starter) feature(state, 'recipes');
+  if (starter && (data.tableNumber || isDeliveryOrder(data.orderType)))
+    reject('Nomor meja dan pesanan mitra tidak termasuk paket saat ini.', 403);
+  if (!starter && data.orderType === 'dine_in' && !data.tableNumber)
     reject('Pilih meja untuk pesanan makan di sini.', 400);
   const usage = new Map<
     string,
@@ -187,33 +196,35 @@ export function offlineQuote(state: OfflineState, raw: unknown, time: string) {
       reject(
         'Menu tidak tersedia pada data tablet. Sambungkan untuk memperbarui.',
       );
-    let recipeId = product.recipe_id,
+    let recipeId = starter ? null : product.recipe_id,
       price = Number(product.price),
       name = product.name;
-    if (product.temperature_variants) {
+    if (!starter && product.temperature_variants) {
       if (!item.temperature) reject(`Pilih Hot atau Ice untuk ${name}.`, 400);
       const variant = product.temperature_variants[item.temperature];
       if (!variant) reject('Pilihan suhu menu tidak tersedia.');
       recipeId = variant.recipeId;
       price = Number(variant.price);
       name += item.temperature === 'hot' ? ' · Hot' : ' · Ice';
-    } else if (item.temperature)
+    } else if (!starter && item.temperature)
       reject('Pilihan Hot / Ice menu telah berubah.');
     const recipe = snapshot.recipes.find(
       (r) => r.id === recipeId && r.product_id === product.id,
     );
-    if (!recipe || Number(recipe.yield_quantity) <= 0)
+    const finishedGoods = !recipeId && (plan?.activeUntil || plan?.package === 'free') && product.stock_quantity != null;
+    const usesRecipe = !starter && !finishedGoods;
+    if (usesRecipe && (!recipe || Number(recipe.yield_quantity) <= 0))
       reject(`Resep ${name} belum siap.`);
     const ingredients = snapshot.recipeItems.filter(
       (r) => r.recipe_id === recipeId,
     );
-    if (!ingredients.length) reject(`Resep ${name} belum memiliki bahan.`);
+    if (usesRecipe && !ingredients.length) reject(`Resep ${name} belum memiliki bahan.`);
     const isTakeaway = data.orderType !== 'dine_in';
     ingredients.forEach((i) => {
       if ((i.takeaway_only || i.takeawayOnly) && !isTakeaway) return;
       consume(
         i.ingredient_id,
-        (Number(i.quantity) / Number(recipe.yield_quantity)) * item.quantity,
+        (Number(i.quantity) / Number(recipe!.yield_quantity)) * item.quantity,
       );
     });
     if (new Set(item.optionIds).size !== item.optionIds.length)
@@ -378,47 +389,27 @@ export function offlineReceipt(
       : 'hidden',
   };
   if (!paymentId) return data;
-  const payment = payments.find((p: OfflineRow) => p.id === paymentId);
-  if (!payment) reject('Pembayaran tidak ditemukan.', 404);
-  const snap = payment.receipt_snapshot;
-  const selected = payment.split_items ?? [];
-  return {
-    ...data,
-    order: { ...row, ...snap.order },
-    items:
-      payment.split_mode === 'item'
-        ? selected.map((i: OfflineRow) => ({
-            ...snap.items.find((s: OfflineRow) => s.id === i.orderItemId),
-            quantity: i.quantity,
-            line_total: i.amount,
-          }))
-        : payment.split_mode === 'full' && !snap.paidBefore
-          ? snap.items
-          : [],
-    payments: [payment],
-    paymentReceipt: {
-      paymentId,
-      paidAt: payment.paid_at,
-      splitMode: payment.split_mode,
-      note: payment.split_note,
-      paidAmount: payment.amount,
-      paidBefore: snap.paidBefore,
-      totalAtPayment: snap.totalAtPayment,
-      remainingAfter: snap.remainingAfter,
-    },
-  };
+  return (
+    selectPaymentReceipt(data, paymentId) ??
+    reject('Pembayaran tidak ditemukan.', 404)
+  );
 }
 
 /** Pure reducer: caller must persist state, result, event and print jobs atomically. */
 export function applyOfflineEvent(input: OfflineState, raw: unknown) {
   const event = offlineEventSchema.parse(raw);
-  const orderId = event.path.split('/')[2];
+  if ((event.path === '/sales' || event.path === '/table-orders') &&
+    salesAccessEnded(input.snapshot.me.user.subscription?.activeUntil, Date.parse(event.occurredAt)))
+    reject(salesAccessEndedMessage, 403);
+  const orderId =
+    event.path === '/table-orders' ? event.body.orderId : event.path.split('/')[2];
   const state: OfflineState = {
     ...input,
     snapshot: { ...input.snapshot, stocks: clone(input.snapshot.stocks) },
     orders: input.orders.map((order) =>
       order.id === orderId ||
       (event.path === '/table-orders' &&
+        !orderId &&
         event.body.orderType === 'dine_in' &&
         order.status === 'open' &&
         order.table_number === event.body.tableNumber)
@@ -446,6 +437,9 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
   const now = event.occurredAt,
     user = state.snapshot.me.user,
     settings = state.snapshot.settings;
+  const starter = hasBasicSales(user.subscription?.package);
+  if (starter && (event.path.startsWith('/table-orders') || /^\/shifts\/[^/]+\/cash$/.test(event.path)))
+    reject('Fitur ini tidak termasuk paket saat ini.', 403);
   const activeShift = () => state.shifts.find((s) => !s.closed_at);
   const requireShift = () => {
     if (user.features.includes('shifts') && !activeShift())
@@ -467,6 +461,7 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
     if (!user.features.includes('receipts')) return;
     if (paymentId && settings.customerAutoPrint)
       effect.print.push({ target: 'customer', itemIds: [], paymentId });
+    if (starter) return;
     const items = order.items.filter((i: OfflineRow) => itemIds.includes(i.id));
     for (const target of availablePrintTargets(
       items.map((i: OfflineRow) => i.category_id),
@@ -586,15 +581,26 @@ export function applyOfflineEvent(input: OfflineState, raw: unknown) {
       );
     if (event.entityIds.length !== q.lines.length + (direct ? 1 : 0))
       reject('Nomor item transaksi tidak lengkap.', 400);
-    let order =
-      !direct && data.orderType === 'dine_in'
-        ? state.orders.find(
-            (o) =>
-              o.status === 'open' &&
-              o.order_type === 'dine_in' &&
-              o.table_number === data.tableNumber,
-          )
-        : undefined;
+    let order: OfflineRow | undefined;
+    if (!direct && data.orderId) {
+      order = state.orders.find(
+        (o) =>
+          o.id === data.orderId &&
+          o.status === 'open' &&
+          o.order_type === data.orderType,
+      );
+      if (!order)
+        reject(
+          'Tagihan ini sudah dibayar atau dibatalkan. Muat ulang tagihan aktif.',
+        );
+    } else if (!direct && data.orderType === 'dine_in') {
+      order = state.orders.find(
+        (o) =>
+          o.status === 'open' &&
+          o.order_type === 'dine_in' &&
+          o.table_number === data.tableNumber,
+      );
+    }
     const items = q.lines.map((line, i) => ({
       id: event.entityIds[i]!,
       product_id: line.productId,
@@ -872,6 +878,8 @@ function cashPayment(
   key: string,
 ) {
   permit(state, 'sales.create');
+  if (state.snapshot.me.user.subscription?.package === 'free' && raw.method === 'edc')
+    reject('Pembayaran EDC tersedia mulai dari Paket Pro.', 403);
   if (isDeliveryOrder(order.order_type))
     reject(
       'Pesanan GrabFood/GoFood memerlukan koneksi internet dan pembayaran mitra.',
@@ -1057,6 +1065,19 @@ function cashPayment(
   return payment;
 }
 function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
+  const { snapshot } = state;
+  const plan = snapshot.me.user.subscription;
+  if (plan?.activeUntil || plan?.package === 'free') {
+    for (const item of order.items) {
+      const product = snapshot.catalog.products.find((p: OfflineRow) => p.id === item.product_id);
+      if (product?.stock_quantity == null) continue;
+      const balance = Number(product.stock_quantity) - Number(item.quantity);
+      if (balance < 0 && !snapshot.settings.allowNegativeStock)
+        reject(`Stok produk jadi ${product.name} tidak cukup.`);
+      product.stock_quantity = balance;
+    }
+  }
+  if (hasBasicSales(plan?.package)) return [];
   const usage = new Map<
     string,
     { ingredientId: string; quantity: number; name: string }
@@ -1074,17 +1095,17 @@ function consumeOrder(state: OfflineState, order: OfflineRow, now: string) {
   const isTakeaway = order.order_type !== 'dine_in';
   for (const item of order.items) {
     const recipe = state.snapshot.recipes.find((r) => r.id === item.recipe_id);
-    if (!recipe)
+    if (!recipe && (item.recipe_id || !state.snapshot.me.user.subscription?.activeUntil))
       reject(
         'Resep tagihan belum tersimpan. Sambungkan tablet sebelum membayar.',
       );
     state.snapshot.recipeItems
-      .filter((r) => r.recipe_id === recipe.id)
+      .filter((r) => recipe && r.recipe_id === recipe.id)
       .forEach((r) => {
         if ((r.takeaway_only || r.takeawayOnly) && !isTakeaway) return;
         add(
           r.ingredient_id,
-          (Number(r.quantity) / Number(recipe.yield_quantity)) *
+          (Number(r.quantity) / Number(recipe?.yield_quantity)) *
             Number(item.quantity),
         );
       });

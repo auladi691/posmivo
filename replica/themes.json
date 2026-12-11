@@ -1,0 +1,11 @@
+{
+  "request_patterns": ["tolong tambahkan", "saran saya"],
+  "themes": [
+    {"id":"onboarding","label":"Pendaftaran, akses pemilik, dan verifikasi rekening","kind":"complaint","patterns":["no\\.rek|isi ni rek|mau daftar dipersulit|pilih kota|gak bisa daftar baru|ribet di sandi|kebanyakan daftar|gak bisa registrasi"]},
+    {"id":"connection","label":"Koneksi dan sinkronisasi kasir","kind":"complaint","patterns":["jaringan TDK stabil|no internet|tidak sinkron"]},
+    {"id":"cash","label":"Mutasi kas dan tutup shift","kind":"complaint","patterns":["kas keluar / kas masuk|error di memulai shift"]},
+    {"id":"printer","label":"Kompatibilitas printer","kind":"complaint","patterns":["printer lan KASSEN"]},
+    {"id":"date-filter","label":"Filter tanggal riwayat dari kasir","kind":"request","patterns":["fitur pemilihan tanggal"]},
+    {"id":"language","label":"Bahasa Indonesia di backoffice","kind":"request","patterns":["opsi Bahasa Indonesia"]}
+  ]
+}

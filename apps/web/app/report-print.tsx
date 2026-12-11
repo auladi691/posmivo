@@ -40,8 +40,10 @@ export function ReportPrint({
           <tr><th>Layanan</th><td>+ {rupiah(t.service)}</td></tr>
           <tr><th>Pajak</th><td>+ {rupiah(t.tax)}</td></tr>
           <tr className="total"><th>Total tagihan lunas ({number(t.orders)} pesanan)</th><td>{rupiah(t.revenue)}</td></tr>
-          <tr><th>Biaya bahan</th><td>{rupiah(t.cogs)}</td></tr>
-          <tr className="total"><th>Laba kotor (penjualan bersih − biaya bahan)</th><td>{rupiah(t.grossProfit)}</td></tr>
+          {t.cogs !== undefined && <>
+            <tr><th>Biaya bahan</th><td>{rupiah(t.cogs)}</td></tr>
+            <tr className="total"><th>Laba kotor (penjualan bersih − biaya bahan)</th><td>{rupiah(t.grossProfit)}</td></tr>
+          </>}
           <tr><th>Batal / refund (tidak dihitung)</th><td>{rupiah(t.reversed)}</td></tr>
         </tbody>
       </table>

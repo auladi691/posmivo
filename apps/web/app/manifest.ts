@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'HalmitPOS',
-    short_name: 'HalmitPOS',
+    name: 'Posmivo',
+    short_name: 'Posmivo',
     description:
       'Point of Sale cerdas untuk operasional kafe, restoran, dan bisnis F&B.',
     start_url: '/',

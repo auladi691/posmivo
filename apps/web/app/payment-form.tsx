@@ -96,6 +96,7 @@ export function PaymentForm({
   total,
   paidTotal = 0,
   allowSplit = false,
+  allowMixed = true,
   splitItems = [],
   existingPayments = [],
   orderId,
@@ -112,6 +113,7 @@ export function PaymentForm({
   total: number;
   paidTotal?: number;
   allowSplit?: boolean;
+  allowMixed?: boolean;
   splitItems?: SplitBillItemOption[];
   existingPayments?: ExistingOrderPayment[];
   orderId?: string;
@@ -639,7 +641,7 @@ export function PaymentForm({
                   resetConfirmation();
                 }}
               />
-              {hasCash && targetTotal > 1 && (!offline || mixed) && (
+              {allowMixed && hasCash && targetTotal > 1 && (!offline || mixed) && (
                 <label className="checkRow">
                   <input
                     type="checkbox"

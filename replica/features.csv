@@ -1,0 +1,7 @@
+id,feature,original,priority,size,evidence
+P01,Uji putus jaringan dan pemulihan transaksi tanpa duplikasi,no,must,M,Koneksi dan sinkronisasi
+P02,Uji regresi mutasi kas dan rekonsiliasi shift sebelum rilis,no,must,M,Mutasi kas dan tutup shift
+P03,Demo kasir tanpa verifikasi rekening sebelum aktivasi pembayaran,no,must,M,Pendaftaran dan verifikasi rekening
+P04,Daftar printer teruji dan uji cetak sebelum berlangganan,no,must,S,Kompatibilitas printer
+P05,Verifikasi filter tanggal di riwayat transaksi kasir dan tutup gap jika perlu,no,should,S,Permintaan filter tanggal
+P06,Pilot pindah POS dengan impor menu dan pendampingan shift pertama,no,should,M,Pendaftaran dan kompatibilitas printer

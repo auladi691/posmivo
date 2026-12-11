@@ -1,6 +1,6 @@
-# Panduan Pengembangan Lokal — HalmitPOS
+# Panduan Pengembangan Lokal — Posmivo
 
-Dokumen ini merangkum cara menjalankan, menguji, dan memverifikasi HalmitPOS di lingkungan pengembangan lokal.
+Dokumen ini merangkum cara menjalankan, menguji, dan memverifikasi Posmivo di lingkungan pengembangan lokal.
 
 ## 1. Prasyarat & Menjalankan Server Lokal
 
@@ -63,3 +63,15 @@ Setiap perubahan UI wajib diperiksa di BrowserOS Neo sebelum dinyatakan selesai:
 ## 4. Shell Android (`apps/pos`)
 
 Pengembangan dan uji shell Android tersedia di [apps/pos/README.md](../apps/pos/README.md) serta dokumentasi arsitektur APK di [APK_SOURCE_CODE_DOCUMENTATION.md](APK_SOURCE_CODE_DOCUMENTATION.md). Perubahan web UI tidak memerlukan build APK baru kecuali menyentuh modul native, bridge, atau aset launcher Android.
+
+## 5. Akun Super Admin
+
+Jalankan migrasi DB dan build API sebelum menyiapkan akun. Dari terminal privat di server, gunakan `DATABASE_URL` dan `JWT_SECRET` yang sama dengan API. Siapkan `PLATFORM_ADMIN_EMAIL` serta `PLATFORM_ADMIN_PASSWORD_HASH` (Argon2id) di environment terminal. Konfigurasi lama tersebut tidak lagi memberi akses login langsung.
+
+```bash
+node apps/api/dist/platform-admin.js bootstrap 'Penyiapan akun Super Admin pertama'
+```
+
+Masukkan kunci yang muncul ke aplikasi autentikator sebagai akun berbasis waktu, lalu simpan kode cadangan di tempat terpisah. Masuk lewat `/platform` dengan email, kata sandi, dan kode enam digit. Setelah login pertama, kode cadangan dapat dipakai sekali untuk masuk. Tindakan sensitif tetap meminta kode autentikator yang belum dipakai.
+
+Gunakan `add` dengan email dan hash kata sandi operator lain untuk menambah akun pribadi. Jika autentikator hilang, gunakan `recover`, hash kata sandi baru, dan alasan pemulihan. Proses mengganti kunci dan kode cadangan serta mencabut sesi lama. Gunakan `disable` untuk menonaktifkan akun dan mencabut sesi; hash kata sandi tidak diperlukan. Tindakan ini tercatat di `platform_admin_events`. Jika `JWT_SECRET` berubah, lakukan `recover` agar kunci autentikator terdaftar kembali dengan rahasia baru.

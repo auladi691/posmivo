@@ -105,7 +105,7 @@ import {
   selectAutomaticCartDiscount,
   validateDiscount,
 } from './discount-control';
-import { defaultTableCount } from '@pos/contracts';
+import { defaultTableCount, salesAccessEnded, salesAccessEndedMessage } from '@pos/contracts';
 import {
   cashierDraftKey,
   readCashierDraft,
@@ -447,11 +447,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const { send: sendDirectPrint, busy: directPrintBusy } = useDirectPrint();
   const { data, error } = useData('/catalog?sellable=true', isActive ? 15000 : 0);
   const {
-    data: tableData,
-    error: tableError,
-    reload: reloadTables,
-  } = useData('/table-orders', isActive ? 10000 : 0);
-  const {
     me,
     has,
     can,
@@ -468,6 +463,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     themeControl,
     goTo,
   } = useApp();
+  const starter = me.user.subscription?.package === 'starter';
+  const { data: tableData, error: tableError, reload: reloadTables } = useData(starter ? '' : '/table-orders', isActive ? 10000 : 0);
   const currentOutletName =
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
     me.organization.name;
@@ -524,6 +521,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const cashierSearchRef = useRef<HTMLInputElement>(null);
   const paying = useRef(false);
+  const savingOrder = useRef(false);
   const prevCartLen = useRef(0);
   const categoryList = useRef<HTMLDivElement>(null);
   const cartPanel = useRef<HTMLElement>(null);
@@ -1021,6 +1019,10 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       return;
     }
     if (!cart.length || busy || discountError) return;
+    if (appendBill && orderType === 'takeaway') {
+      await saveOpenOrder(true);
+      return;
+    }
     if (isDeliveryOrder(orderType) && !navigator.onLine) {
       setMessage('Sambungkan internet untuk mencatat pesanan GrabFood/GoFood.');
       return;
@@ -1029,7 +1031,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setMessage('Pilih jenis pesanan terlebih dahulu.');
       return;
     }
-    if (orderType === 'dine_in' && !tableNumber.trim()) {
+    if (!starter && orderType === 'dine_in' && !tableNumber.trim()) {
       setMessage('Pilih meja untuk pesanan makan di sini.');
       return;
     }
@@ -1037,7 +1039,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setMessage('');
     try {
       if (!window.__posmivoNative?.offline && webOffline) {
-        if (orderType !== 'takeaway' || !has('offline_sales'))
+        if ((!starter && orderType !== 'takeaway') || !has('offline_sales'))
           throw new Error('Sambungkan internet untuk memeriksa pesanan ini.');
         if (has('shifts') && !shiftData?.shifts?.some((shift: Row) => !shift.closed_at))
           throw new Error('Tidak ada shift aktif yang tersimpan. Sambungkan internet dan buka shift.');
@@ -1083,12 +1085,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setAppendBill(order.order_type === 'takeaway' ? { id: String(order.id), label } : null);
     notify(`Menambah pesanan untuk ${label}.`, 'info');
   }
-  async function saveOpenOrder() {
+  async function saveOpenOrder(openPayment = false) {
     if (pending) {
       setCheckout(true);
       return;
     }
-    if (!cart.length || busy || discountError) return;
+    if (!cart.length || busy || savingOrder.current || discountError) return;
     if (!orderType) {
       setMessage('Pilih jenis pesanan terlebih dahulu.');
       return;
@@ -1097,44 +1099,61 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setMessage('Pilih meja sebelum menyimpan tagihan.');
       return;
     }
+    savingOrder.current = true;
     setBusy(true);
     setMessage('');
-    try {
-      const orderBody = {
-        items,
-        discount,
-        ...discountSnapshot,
-        orderType,
-        tableNumber,
-        guestCount,
-        customerName,
-        note,
-        deviceId: localDeviceId(),
-        ...(appendBill && orderType === 'takeaway' ? { orderId: appendBill.id } : {}),
-      };
-      const preflightUnavailable =
-        !nativeOfflineReady() &&
-        (!navigator.onLine || serverSnapshot().state === 'unavailable');
-      if (preflightUnavailable) {
-        queueOpenOrder(offlineKey, orderBody);
-        refreshOfflineQueue();
-        clearOpenOrderDraft();
-        notify(
-          'Pesanan tersimpan di perangkat dan akan dikirim saat koneksi pulih. Pembayaran menunggu koneksi.',
-          'info',
-          undefined,
-          { title: 'Tersimpan di perangkat', illustration: 'offline-saved' },
-        );
+    const orderBody = {
+      items,
+      discount,
+      ...discountSnapshot,
+      orderType,
+      tableNumber,
+      guestCount,
+      customerName,
+      note,
+      ...(appendBill && orderType === 'takeaway' ? { orderId: appendBill.id } : {}),
+    };
+    let queueKey: string | undefined;
+    const queueDraft = (deviceId: string) => {
+      if (salesAccessEnded(me.user.subscription?.activeUntil, Date.now())) {
+        setMessage(salesAccessEndedMessage);
         return;
       }
-      await registerDevice();
+      queueKey ??= crypto.randomUUID();
+      queueOpenOrder(offlineKey, { ...orderBody, deviceId }, queueKey);
+      refreshOfflineQueue();
+      clearOpenOrderDraft();
+      notify(
+        'Pesanan tersimpan di perangkat dan akan dikirim saat koneksi pulih. Pembayaran menunggu koneksi.',
+        'info',
+        undefined,
+        { title: 'Tersimpan di perangkat', illustration: 'offline-saved' },
+      );
+    };
+    let webDeviceId: string | undefined;
+    try {
+      if (!window.__posmivoNative?.offline) webDeviceId = localDeviceId();
+      if (
+        webDeviceId &&
+        (!navigator.onLine || serverSnapshot().state === 'unavailable')
+      ) {
+        queueDraft(webDeviceId);
+        return;
+      }
+      const deviceId = await registerDevice();
       const order = await submitDurableAttempt(
         '/table-orders',
-        orderBody,
+        { ...orderBody, deviceId },
         true,
         'order',
+        openPayment,
       );
       clearOpenOrderDraft();
+      if (openPayment) {
+        await openAppendedBillPayment(order.id);
+        changed();
+        return;
+      }
       notify(
         printSettings.productionPrintMode === 'stations'
           ? `${order.table_number ? `Pesanan Meja ${order.table_number}` : 'Pesanan bawa pulang'} tersimpan. Tiket mengikuti pengaturan printer bar dan dapur.`
@@ -1170,31 +1189,24 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         setMessage((e as Error).message);
         return;
       }
-      if (!window.__posmivoNative?.offline && (!status || status >= 500)) {
-        queueOpenOrder(offlineKey, {
-          items,
-          discount,
-          ...discountSnapshot,
-          orderType,
-          tableNumber,
-          guestCount,
-          customerName,
-          note,
-          deviceId: localDeviceId(),
-        });
-        refreshOfflineQueue();
-        clearOpenOrderDraft();
-        notify(
-          'Pesanan tersimpan di perangkat dan akan dikirim saat koneksi pulih. Pembayaran menunggu koneksi.',
-          'info',
-          undefined,
-          { title: 'Tersimpan di perangkat', illustration: 'offline-saved' },
-        );
+      if (webDeviceId && (!status || status >= 500)) {
+        queueDraft(webDeviceId);
       } else {
         setMessage((e as Error).message);
       }
     } finally {
+      savingOrder.current = false;
       setBusy(false);
+    }
+  }
+  async function openAppendedBillPayment(orderId: string) {
+    const activeBills = await api('/table-orders').catch(() => null);
+    const order = activeBills?.orders?.find((bill: Row) => bill.id === orderId);
+    if (order) {
+      payTable(order);
+    } else {
+      setCheckout(false);
+      notify('Menu sudah tersimpan. Buka tagihan aktif untuk memeriksa pembayaran.', 'info');
     }
   }
   function payTable(order: Row) {
@@ -1242,11 +1254,15 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     body: Row,
     clearDraft = false,
     kind = 'payment',
+    openPayment = false,
   ) {
-    const attempt = { key: crypto.randomUUID(), path, body, clearDraft, kind };
+    const attempt = {
+      key: crypto.randomUUID(), path, body, clearDraft, kind, openPayment,
+    };
     localStorage.setItem(pendingStorage, JSON.stringify(attempt));
     setPending(attempt);
     const result = await api(path, 'POST', body, attempt.key);
+    if (clearDraft) localStorage.removeItem(draftStorage);
     localStorage.removeItem(pendingStorage);
     setPending(null);
     return result;
@@ -1277,7 +1293,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     setPayError('');
     try {
       const queuePayment = !window.__posmivoNative?.offline && webOffline;
-      if (queuePayment && (tablePayment || pending || orderType !== 'takeaway' || !has('offline_sales') ||
+      if (queuePayment && (tablePayment || pending || (!starter && orderType !== 'takeaway') || !has('offline_sales') ||
         !['cash', 'qris_static', 'edc'].includes(d.method) || (d.splitMode && d.splitMode !== 'full')))
         throw new Error('Pembayaran ini memerlukan koneksi. Saat offline, web hanya dapat mencatat pembayaran penuh untuk pesanan bawa pulang baru.');
       if (!navigator.onLine && window.__posmivoNative?.offline && !nativeOfflineReady())
@@ -1291,17 +1307,22 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           attempt.body,
           attempt.key,
         );
+        if (attempt.clearDraft) localStorage.removeItem(draftStorage);
         localStorage.removeItem(pendingStorage);
         setPending(null);
         if (attempt.clearDraft) clearOpenOrderDraft();
         if (attempt.kind === 'order') {
-          setCheckout(false);
           setTablePayment(null);
           setQuote(null);
-          notify(
-            'Pesanan tersimpan. Buka tagihan aktif untuk membayar.',
-            'success',
-          );
+          if (attempt.openPayment) {
+            await openAppendedBillPayment(result.id);
+          } else {
+            setCheckout(false);
+            notify(
+              'Pesanan tersimpan. Buka tagihan aktif untuk membayar.',
+              'success',
+            );
+          }
           changed();
           return;
         }
@@ -1333,6 +1354,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
         changed();
         return;
       }
+      if (!tablePayment && !pending && appendBill && orderType === 'takeaway')
+        throw new Error('Buka kembali Periksa & bayar untuk memuat total tagihan yang dipilih.');
       if (tablePayment) {
         const deviceId = await registerDevice();
         const result = await submitDurableAttempt(
@@ -1466,6 +1489,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       }
       let current = pending;
       if (!current) {
+        if (queuePayment && salesAccessEnded(me.user.subscription?.activeUntil, Date.now()))
+          throw new Error(salesAccessEndedMessage);
         const shiftId = queuePayment && has('shifts')
           ? shiftData?.shifts?.find((shift: Row) => !shift.closed_at)?.id
           : undefined;
@@ -1746,7 +1771,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     </>
                   )
                 }
-                secondaryContent={
+                secondaryContent={!starter && (
                   <div
                     className={`mtaSegmentedBar ${billStyles.switcher}`}
                     role="group"
@@ -1771,7 +1796,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       </span>
                     </button>
                   </div>
-                }
+                )}
               />
             </MobileTopBarPortal>
           )}
@@ -1806,7 +1831,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             aria-label="Katalog kasir"
             hidden={browseArea !== 'menu'}
           >
-            {!isPhone && browseArea === 'menu' && (
+            {!starter && !isPhone && browseArea === 'menu' && (
               <CashierActiveBills
                 orders={tableData?.orders ?? []}
                 onOpen={setTrackDetailOrder}
@@ -1947,7 +1972,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     <button
                       type="button"
                       className={productCardStyles.cardTrigger}
-                      aria-label={`Tambah ${p.name}`}
                       disabled={!!pending}
                       onClick={() =>
                         p.options.length || p.temperature_variants
@@ -1955,6 +1979,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           : add(p)
                       }
                     >
+                      <span className="sr-only">Tambah </span>
                       <span className={productCardStyles.cardTopRow}>
                         <span className={productCardStyles.category}>
                           {data?.categories.find((c: Row) => c.id === p.category_id)
@@ -1969,7 +1994,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           </span>
                         )}
                       </span>
-                      <span className={productCardStyles.media}>
+                      <span className={productCardStyles.media} aria-hidden="true">
                         <ProductImage
                           className={productCardStyles.image}
                           name={p.name}
@@ -2283,19 +2308,19 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             </button>
           </div>
           <div
-            className={`cartPickers${orderType === 'dine_in' ? ' isDineIn' : ' singlePicker'}`}
+            className={`cartPickers${!starter && orderType === 'dine_in' ? ' isDineIn' : ' singlePicker'}`}
           >
             <OrderTypePicker
               value={orderType}
               disabled={!!pending}
-              allowDelivery={!isWaiter}
+              allowDelivery={!starter && !isWaiter}
               onChange={(value) => {
                 setOrderType(value);
                 if (value !== 'dine_in') setTableNumber('');
                 if (value !== 'takeaway') setAppendBill(null);
               }}
             />
-            {orderType === 'dine_in' && (
+            {!starter && orderType === 'dine_in' && (
               <DineInPicker
                 tableNumber={tableNumber}
                 guestCount={guestCount}
@@ -2561,7 +2586,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 </Modal>
               )}
               <div className="cartCheckoutActions">
-                {!pending && !isWaiter && orderType === 'takeaway' && (
+                {!starter && !pending && !isWaiter && orderType === 'takeaway' && (
                   <Button
                     fullWidth
                     type="button"
@@ -2579,7 +2604,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   onClick={() =>
                     pending
                       ? setCheckout(true)
-                      : isWaiter || orderType === 'dine_in'
+                      : !starter && (isWaiter || orderType === 'dine_in')
                         ? void saveOpenOrder()
                         : void prepare()
                   }
@@ -2590,7 +2615,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       ? 'Menghitung…'
                       : isWaiter
                         ? 'Kirim pesanan'
-                        : orderType === 'dine_in'
+                        : !starter && orderType === 'dine_in'
                           ? 'Simpan ke tagihan meja'
                           : isDeliveryOrder(orderType)
                             ? 'Periksa pesanan online'
@@ -3182,7 +3207,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     paidTotal={
                       tablePayment ? Number(tablePayment.paid_total ?? 0) : 0
                     }
-                    allowSplit={!pending}
+                    allowSplit={!starter && !pending}
+                    allowMixed={!starter}
                     existingPayments={
                       tablePayment ? (tablePayment.payments ?? []) : []
                     }
@@ -4997,6 +5023,7 @@ function ShiftReportView({
   shiftId: string;
   onOpenCashModal?: () => void;
 }) {
+  const starter = useApp().me.user.subscription?.package === 'starter';
   const { data, error } = useData(`/shifts/${shiftId}`);
   const [activityTab, setActivityTab] = useState<'products' | 'cash'>(
     'products',
@@ -5059,7 +5086,7 @@ function ShiftReportView({
               <span className="eyebrow">
                 {isClosed ? 'Shift selesai' : 'Shift aktif'}
               </span>
-              {isClosed && formatShiftVarianceBadge(variance)}
+              {isClosed && !starter && formatShiftVarianceBadge(variance)}
             </div>
             <h2>{shift.display_name}</h2>
             <p className="muted">
@@ -5164,7 +5191,7 @@ function ShiftReportView({
                   : rupiah(0)}
               </dd>
             </div>
-            <div>
+            {!starter && <div>
               <dt>Kas masuk / keluar</dt>
               <dd
                 className={
@@ -5177,7 +5204,7 @@ function ShiftReportView({
               >
                 {formatSignedRupiah(Number(summary.movementTotal ?? 0))}
               </dd>
-            </div>
+            </div>}
             <div className="valueTotal">
               <dt>Kas seharusnya di laci</dt>
               <dd>{rupiah(summary.expectedCash)}</dd>
@@ -5188,14 +5215,14 @@ function ShiftReportView({
                   <dt>Kas aktual dihitung</dt>
                   <dd>{rupiah(summary.actualCash)}</dd>
                 </div>
-                <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
+                {!starter && <div className={variance === 0 ? 'valueTotal' : 'valueVariance'}>
                   <dt>Selisih kas</dt>
                   <dd>{formatSignedRupiah(variance)}</dd>
-                </div>
+                </div>}
               </>
             )}
           </dl>
-          {!isClosed && (
+          {!isClosed && !starter && (
             <p className="shiftLedgerHint">
               Hitung uang fisik di laci lalu ketuk <strong>Tutup shift</strong>{' '}
               untuk mencocokkan selisih kas.
@@ -5296,12 +5323,12 @@ function ShiftReportView({
                 label: 'Menu terjual',
                 badge: products.length > 0 ? products.length : undefined,
               },
-              {
-                value: 'cash',
+              ...(!starter ? [{
+                value: 'cash' as const,
                 label: 'Kas masuk / keluar',
                 badge:
                   cashMovements.length > 0 ? cashMovements.length : undefined,
-              },
+              }] : []),
             ]}
           />
           {activityTab === 'products' && products.length > 5 && (
@@ -5475,7 +5502,8 @@ export function Shifts() {
     return value === key ? fallback : value;
   };
   const { data, error } = useData('/shifts', 30_000);
-  const { has, changed } = useApp();
+  const { has, changed, me } = useApp();
+  const starter = me.user.subscription?.package === 'starter';
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState('');
   const [modalShift, setModalShift] = useState<Row | null>(null);
@@ -5573,7 +5601,7 @@ export function Shifts() {
           <section className="shiftCurrentPanel">
             <ShiftReportView
               shiftId={active.id}
-              onOpenCashModal={openCashMovement}
+              onOpenCashModal={me.user.subscription?.package === 'starter' ? undefined : openCashMovement}
             />
           </section>
         ) : (
@@ -5638,7 +5666,7 @@ export function Shifts() {
                       </div>
                     </div>
                     <div className="shiftHistoryCardFoot">
-                      {formatShiftVarianceBadge(diff)}
+                      {!starter && formatShiftVarianceBadge(diff)}
                       <button
                         type="button"
                         className="shiftHistoryDetailBtn"
@@ -5706,15 +5734,15 @@ export function Shifts() {
                 tabular: true,
                 render: (s) => <strong>{rupiah(s.closing_cash)}</strong>,
               },
-              {
+              ...(!starter ? [{
                 label: 'Selisih',
-                align: 'right',
+                align: 'right' as const,
                 tabular: true,
-                render: (s) =>
+                render: (s: Row) =>
                   formatShiftVarianceBadge(
                     Number(s.closing_cash) - Number(s.expected_cash),
                   ),
-              },
+              }] : []),
               {
                 label: 'Aksi',
                 isActions: true,

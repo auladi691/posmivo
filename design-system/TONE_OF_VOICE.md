@@ -1,8 +1,8 @@
-# Tone of Voice — HalmitPOS (UI Bahasa Indonesia)
+# Tone of Voice — Posmivo (UI Bahasa Indonesia)
 
-Gaya bahasa ini diambil dari analisis string `values-in` aplikasi Gojek Android (±17.900 entri berpasangan EN/ID, ±12.400 string unik; ±400 dibaca manual per kategori). Gojek dipakai **hanya sebagai referensi**. Kutipan Gojek tidak boleh disalin ke UI HalmitPOS.
+Gaya bahasa ini diambil dari analisis string `values-in` aplikasi Gojek Android (±17.900 entri berpasangan EN/ID, ±12.400 string unik; ±400 dibaca manual per kategori). Gojek dipakai **hanya sebagai referensi**. Kutipan Gojek tidak boleh disalin ke UI Posmivo.
 
-Penyesuaian utama: Gojek bicara ke konsumen dengan bahasa gaul ("gak", "udah", "batalin"). HalmitPOS dipakai kasir dan pemilik usaha saat jam ramai, jadi kita ambil **kehangatan dan strukturnya**, tapi kosakatanya tetap **baku-santai**: kalimat pendek, kata baku, tanpa slang.
+Penyesuaian utama: Gojek bicara ke konsumen dengan bahasa gaul ("gak", "udah", "batalin"). Posmivo dipakai kasir dan pemilik usaha saat jam ramai, jadi kita ambil **kehangatan dan strukturnya**, tapi kosakatanya tetap **baku-santai**: kalimat pendek, kata baku, tanpa slang.
 
 ---
 
@@ -18,10 +18,10 @@ Penyesuaian utama: Gojek bicara ke konsumen dengan bahasa gaul ("gak", "udah", "
 
 ## 2. Aturan dasar
 
-| Aspek | Aturan HalmitPOS | Dasar dari Gojek |
+| Aspek | Aturan Posmivo | Dasar dari Gojek |
 |---|---|---|
-| Kata ganti | **kamu / -mu** untuk pengguna; **kami** untuk HalmitPOS. Jangan pakai "Anda" (kecuali teks legal dan struk untuk pelanggan). | "kamu/-mu" ±3.200 kali, "Anda" hanya ±94 kali (sisa modul lama) |
-| Register | Baku-santai: `belum`, `tidak`, `sudah`, `batalkan`. Hindari `gak`, `udah`, `batalin`, `nih`, `dong`. | Gojek: "gak" 953× vs "tidak" 228×. HalmitPOS sengaja lebih rapi. |
+| Kata ganti | **kamu / -mu** untuk pengguna; **kami** untuk Posmivo. Jangan pakai "Anda" (kecuali teks legal dan struk untuk pelanggan). | "kamu/-mu" ±3.200 kali, "Anda" hanya ±94 kali (sisa modul lama) |
+| Register | Baku-santai: `belum`, `tidak`, `sudah`, `batalkan`. Hindari `gak`, `udah`, `batalin`, `nih`, `dong`. | Gojek: "gak" 953× vs "tidak" 228×. Posmivo sengaja lebih rapi. |
 | Partikel | `ya` di akhir ajakan atau saran: "Coba lagi, ya." Maksimal satu per layar. `yuk` hanya di empty state. | ", ya" ±800×, "yuk" ±300× |
 | Kapitalisasi | **Sentence case** untuk semua judul, tombol, label, dan menu: "Tutup shift", bukan "Tutup Shift". Huruf kapital hanya untuk nama diri dan singkatan (PIN, QRIS, PPN). | "Lihat semua", "Pasang PIN", "Rincian pembayaran" |
 | Titik | Judul dan tombol tanpa titik. Isi/deskripsi yang berupa kalimat pakai titik. | "Yah, internetnya mati" (judul) / "...coba lagi, ya." (isi) |
@@ -92,7 +92,7 @@ Penyesuaian utama: Gojek bicara ke konsumen dengan bahasa gaul ("gak", "udah", "
 
 ---
 
-## 4. Terapkan ke HalmitPOS
+## 4. Terapkan ke Posmivo
 
 | Konteks | Sebelum | Sesudah |
 |---|---|---|
@@ -164,4 +164,4 @@ Penyesuaian utama: Gojek bicara ke konsumen dengan bahasa gaul ("gak", "udah", "
 - [ ] Error memberi langkah konkret, tanpa kode teknis dan tanpa tanda seru.
 - [ ] Konfirmasi destruktif menyebut akibatnya; tombolnya "Ya, [aksi]" / "Tidak jadi".
 - [ ] Nominal ditulis `Rp12.000`, jam `07.00`.
-- [ ] Istilah sesuai daftar kata; brand hanya **HalmitPOS**.
+- [ ] Istilah sesuai daftar kata; brand hanya **Posmivo**.

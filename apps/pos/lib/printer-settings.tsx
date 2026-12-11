@@ -448,7 +448,7 @@ export function PrinterSettingsPanel({
                     maxLength={100}
                   />
                   <Text style={s.fieldHelp}>
-                    Hanya untuk mengenali printer di HalmitPOS. Tidak mengubah nama
+                    Hanya untuk mengenali printer di Posmivo. Tidak mengubah nama
                     perangkat atau hasil pencarian.
                   </Text>
                   <Input

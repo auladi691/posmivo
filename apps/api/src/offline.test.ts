@@ -224,6 +224,29 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     );
     expect((await replay(bad)).statusCode).toBe(409);
   });
+  it('syncs an addition to an existing takeaway bill once, even after a lost response', async () => {
+    const cart = { items: [{ productId: product, quantity: 1 }], orderType: 'takeaway' };
+    const opened = await apply(event('/table-orders', cart, 1));
+    const orderId = opened.result.id;
+    const addItems = event('/table-orders', { ...cart, orderId }, 1);
+    const appended = await apply(addItems);
+    const retried = await replay(addItems);
+
+    expect(appended.result.id).toBe(orderId);
+    expect(retried.statusCode, retried.body).toBe(200);
+    expect(retried.json()).toEqual(appended);
+    const orders = await db.client`
+      select id, grand_total from orders where id in (${orderId}, ${addItems.id})
+    `;
+    expect(orders.map((order) => [order.id, Number(order.grand_total)])).toEqual([
+      [orderId, 40000],
+    ]);
+    const items = await db.client`select id from order_items where order_id=${orderId}`;
+    expect(items.map((item) => item.id).sort()).toEqual(
+      [...opened.result.ticketItemIds, ...addItems.entityIds].sort(),
+    );
+  });
+
   it('stores partial/item payments, stable item IDs and immutable payment receipts', async () => {
     const opened = await apply(
       event(

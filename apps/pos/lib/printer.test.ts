@@ -456,7 +456,7 @@ describe('dokumen ESC/POS', () => {
       },
     });
     const text = String.fromCharCode(...bytes);
-    expect(text).toContain('HALMITPOS');
+    expect(text).toContain('POSMIVO');
     expect(text).toContain('PRINTER PELANGGAN');
     expect(text).toContain('Tes koneksi printer struk');
     expect(text).toContain('Printer siap digunakan.');

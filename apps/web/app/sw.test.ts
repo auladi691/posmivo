@@ -126,7 +126,7 @@ describe('service worker sw.js policy & safety invariants', () => {
         });
       }
       if (url.endsWith('/manifest.webmanifest')) {
-        return new Response('{"name":"HalmitPOS"}', {
+        return new Response('{"name":"Posmivo"}', {
           status: 200,
           headers: { 'Content-Type': 'application/manifest+json' },
         });

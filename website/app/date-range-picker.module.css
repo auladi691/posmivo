@@ -1,0 +1,696 @@
+.pickerRoot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.fullWidthRoot {
+  width: 100%;
+}
+
+.rangeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 520px) {
+  .pickerRoot {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .rangeGroup {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rangeGroup > .triggerPill {
+    flex: 1 1 130px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 4px 4px 12px;
+    gap: 6px;
+  }
+}
+
+.rangeDash {
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  user-select: none;
+}
+
+.triggerPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--tds-radius-md);
+  background: var(--color-background-surface);
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: left;
+  min-width: 0;
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.triggerFullWidth {
+  width: 100%;
+  min-height: var(--control-height);
+  height: var(--control-height);
+  font-size: var(--text-body);
+}
+
+.triggerPlaceholder {
+  color: var(--color-text-tertiary);
+}
+
+.triggerText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Direct colored icon inside date CTA — no circular background */
+.triggerIconCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  flex: none;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
+  transition: color var(--motion-fast) ease;
+}
+
+.triggerFullWidth .triggerIconCircle {
+  width: auto;
+  height: auto;
+  flex: none;
+}
+
+.triggerOpen,
+.triggerPill[aria-expanded='true'] {
+  border-color: var(--violet-500, #7a5cd6);
+  background: var(--color-background-surface);
+}
+
+.triggerPill:focus-visible {
+  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline-offset: 2px;
+}
+
+.triggerOpen .triggerIconCircle,
+.triggerPill[aria-expanded='true'] .triggerIconCircle {
+  background: transparent;
+  color: var(--primary-deep);
+}
+
+.triggerPill[aria-invalid='true'] {
+  border-color: var(--color-critical-foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .triggerPill:hover:not(:disabled) {
+    background: var(--color-background-workspace);
+    border-color: var(--color-border-button);
+  }
+  .triggerOpen:hover:not(:disabled),
+  .triggerPill[aria-expanded='true']:hover:not(:disabled) {
+    background: var(--color-background-surface);
+    border-color: var(--primary);
+  }
+}
+
+@media (max-width: 480px) {
+  .rangeGroup {
+    gap: 6px;
+  }
+  .rangeGroup .triggerPill {
+    padding: 4px 4px 4px 12px;
+    gap: 6px;
+    font-size: var(--text-caption);
+  }
+  .rangeGroup .triggerIconCircle {
+    width: auto;
+    height: auto;
+    flex: none;
+  }
+}
+
+.nativeInput {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0 !important;
+  pointer-events: none;
+}
+
+.popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  z-index: 1000;
+  width: min(336px, calc(100vw - 16px));
+}
+
+.popover[popover]:is(:popover-open, :global(.\:popover-open)) {
+  display: block;
+}
+
+.popover::backdrop {
+  background: transparent;
+}
+
+.calendarCard {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-float);
+  display: grid;
+  gap: 10px;
+}
+
+.sheetCalendar {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.periodPopover {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.periodPopover > .calendarCard {
+  border: 0;
+  box-shadow: none;
+}
+
+.pickerPresets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: var(--space-3) var(--space-3) 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-background-well);
+}
+
+.pickerPresets button {
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  box-shadow: none;
+}
+
+.pickerPresets button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--color-background-surface);
+  color: var(--primary-deep);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pickerPresets button:hover:not([aria-pressed='true']) {
+    background: var(--primary-soft);
+    color: var(--primary-deep);
+  }
+}
+
+.periodSheet > .pickerPresets {
+  margin: 0 0 var(--space-3);
+}
+
+:is(.periodPopover, .periodSheet) .calHeader button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-height: var(--touch-target);
+}
+
+:is(.periodPopover, .periodSheet) .dayBtn {
+  min-height: var(--touch-target);
+}
+
+:is(.periodPopover, .periodSheet) .calFooter button {
+  min-height: var(--touch-target);
+}
+
+.calHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.monthTitle {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+}
+
+.navBtn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-background-well);
+  color: var(--color-text-primary);
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  .navBtn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: var(--text-badge);
+  color: var(--color-text-tertiary);
+  font-weight: var(--weight-medium);
+}
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px 0;
+}
+
+.emptyCell {
+  height: 38px;
+}
+
+.dayBtn {
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+@media (max-width: 767px) {
+  .emptyCell,
+  .dayBtn {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dayBtn:hover:not(:disabled):not(.edgeDay) {
+    background: var(--color-background-well);
+  }
+}
+
+.dayBtn.inRange {
+  border-radius: 0;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
+}
+
+.dayBtn.rangeStart {
+  background: var(--primary-soft);
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.dayBtn.rangeEnd {
+  background: var(--primary-soft);
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.dayBtn.edgeDay > span {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-medium);
+}
+
+.dayBtn.today:not(.edgeDay) > span {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--primary-deep);
+  color: var(--primary-deep);
+  font-weight: var(--weight-medium);
+}
+
+.calSummary {
+  display: grid;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.selectionPreview {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.calHint {
+  font-size: var(--text-badge);
+  color: var(--color-text-secondary);
+}
+
+.calError {
+  font-size: var(--text-badge);
+  color: var(--color-critical-foreground);
+  font-weight: var(--weight-medium);
+}
+
+.calFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.calFooter button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 14px;
+  font-size: var(--text-caption);
+  border-radius: var(--tds-radius-md);
+  white-space: normal;
+}
+
+/* ===== Velodrome: pill trigger, soft floating calendar, black range ends ===== */
+.triggerPill {
+  gap: 10px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 6px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-subtle, #f5f5f7);
+  color: var(--vd-ink, #111);
+}
+
+.triggerIconCircle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--vd-surface, #fff);
+  color: var(--vd-ink, #111);
+}
+
+.triggerOpen,
+.triggerPill[aria-expanded='true'] {
+  border: 0;
+  background: var(--primary, #111);
+  color: var(--primary-foreground, #fff);
+}
+
+.triggerOpen .triggerIconCircle,
+.triggerPill[aria-expanded='true'] .triggerIconCircle {
+  background: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
+  color: var(--primary-foreground, #fff);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .triggerPill:hover:not(:disabled) {
+    border: 0;
+    background: var(--vd-track, #e6e7ea);
+  }
+  .triggerOpen:hover:not(:disabled),
+  .triggerPill[aria-expanded='true']:hover:not(:disabled) {
+    background: var(--primary-deep, #2a2a2a);
+  }
+}
+
+.calendarCard,
+.periodPopover {
+  border: 0;
+  border-radius: 28px;
+  background: var(--vd-elevated, #ffffff);
+  box-shadow: var(--shadow-float);
+}
+
+.calendarCard {
+  gap: 12px;
+  padding: 16px;
+}
+
+.periodPopover {
+  animation: vd-pop 160ms cubic-bezier(0.2, 0, 0, 1);
+  transform-origin: top right;
+}
+
+@keyframes vd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periodPopover {
+    animation: none;
+  }
+}
+
+.pickerPresets {
+  margin: 16px 16px 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-background-well);
+}
+
+.periodSheet > .pickerPresets {
+  margin: 0 0 14px;
+}
+
+.pickerPresets button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vd-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.pickerPresets button[aria-pressed='true'] {
+  border: 0;
+  background: var(--segment-active-bg);
+  color: var(--vd-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pickerPresets button:hover:not([aria-pressed='true']) {
+    background: var(--color-background-hover);
+    color: var(--vd-ink);
+  }
+}
+
+.monthTitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--vd-ink, #111111);
+}
+
+.navBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--vd-subtle, #f2f2f7);
+  color: var(--vd-ink, #111111);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navBtn:hover:not(:disabled) {
+    background: var(--vd-track, #e6e7ea);
+  }
+}
+
+.weekdays {
+  color: var(--vd-ink-3, #6b6e75);
+  font-size: 0.7188rem;
+  font-weight: 500;
+}
+
+.dayBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--vd-ink, #111111);
+  font-size: 0.8438rem;
+  font-weight: 500;
+}
+
+.dayBtn:disabled {
+  color: var(--tds-text-disabled);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dayBtn:hover:not(:disabled):not(.edgeDay) {
+    background: var(--vd-subtle);
+  }
+}
+
+.dayBtn.inRange,
+.dayBtn.rangeStart,
+.dayBtn.rangeEnd {
+  background: var(--lime-100);
+  color: var(--vd-ink);
+}
+
+.dayBtn.edgeDay > span {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.dayBtn.today:not(.edgeDay) > span {
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--violet-500);
+  color: var(--vd-ink);
+}
+
+.calSummary {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--vd-subtle);
+}
+
+.selectionPreview {
+  color: var(--vd-ink);
+  font-weight: 600;
+  font-size: 0.8438rem;
+}
+
+.calHint {
+  color: var(--vd-ink-3);
+}
+
+.calFooter {
+  padding-top: 2px;
+}
+
+.calFooter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.applyBtn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.sheetCalendar.sheetCalendar {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 14px;
+}
+
+.sheetCalendar .calFooter {
+  width: 100%;
+}
+
+.sheetCalendar .applyBtn {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.9375rem;
+}
+
+/* Range band rounds off at week edges */
+.daysGrid > .dayBtn.inRange:nth-child(7n + 1),
+.daysGrid > .dayBtn.rangeEnd:nth-child(7n + 1) {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.daysGrid > .dayBtn.inRange:nth-child(7n),
+.daysGrid > .dayBtn.rangeStart:nth-child(7n) {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}

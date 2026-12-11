@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import argon2 from 'argon2';
-import { featureKeys, permissions, roles } from '@pos/contracts';
+import { featureKeys, hasBasicSales, permissions, roles } from '@pos/contracts';
 import { requirePassword } from './auth/session.js';
 import { requireStationPrintSchema } from './printing.js';
 import {
@@ -17,7 +17,7 @@ import {
   settingsSchema,
 } from '../core.js';
 
-async function deviceOfflineState(
+export async function deviceOfflineState(
   sql: Sql,
   organizationId: string,
   outletId: string,
@@ -39,6 +39,32 @@ async function retireUser(tx: Sql, userId: string) {
     await tx`delete from pin_credentials where user_id=${userId}`;
     await tx`update sessions set revoked_at=now() where user_id=${userId} and revoked_at is null`;
     await tx`update users set email=${`deleted-${userId}@deleted.invalid`},display_name='Pengguna dihapus',avatar_url='',password_hash='!',active=false,updated_at=now() where id=${userId}`;
+  }
+}
+
+export async function enforceProAccountLimit(tx: Sql, organizationId: string, outletId: string | null) {
+  const [overLimit] = await tx`select o.id from outlets o
+    join memberships m on m.organization_id=o.organization_id and (m.outlet_id is null or m.outlet_id=o.id)
+    join users u on u.id=m.user_id and u.active
+    where o.organization_id=${organizationId} and o.active and m.active
+      and (${outletId}::uuid is null or o.id=${outletId})
+    group by o.id having count(distinct m.user_id)>30 limit 1`;
+  if (overLimit) fail(409, 'Paket Pro mendukung maksimal 30 akun aktif per outlet.');
+}
+
+async function enforceAccountLimit(tx: Sql, organizationId: string, outletId: string | null, role: string) {
+  const [plan] = await tx`select coalesce(p.package, case when i.free_plan then 'free' end) as package
+    from owner_invitations i left join lateral (select package from subscription_payments
+      where organization_id=i.organization_id order by sequence desc limit 1) p on true
+    where i.organization_id=${organizationId}`;
+  if (plan?.package === 'pro') await enforceProAccountLimit(tx, organizationId, outletId);
+  if (plan?.package === 'free') {
+    if (role !== 'cashier' && role !== 'owner') fail(409, 'Paket Free mendukung satu Pemilik dan satu Kasir.');
+    const [count] = await tx`select count(distinct m.user_id)::int as total
+      from memberships m join users u on u.id=m.user_id and u.active
+      join roles r on r.id=m.role_id and r.organization_id=m.organization_id
+      where m.organization_id=${organizationId} and m.active and r.key=${role}`;
+    if (count!.total > 1) fail(409, 'Paket Free mendukung satu Pemilik dan satu Kasir.');
   }
 }
 
@@ -117,6 +143,8 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         outletId: id.nullable().default(null),
       })
       .parse(req.body);
+    if (hasBasicSales(req.user.subscription?.package) && d.enabled && ['inventory', 'recipes', 'payments.qris_dynamic'].includes(d.key))
+      fail(403, 'Fitur ini tidak termasuk paket saat ini.');
     if (
       d.enabled &&
       (d.key === 'payments.qris_dynamic' ||
@@ -194,6 +222,8 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
     return mutate(app.sql, req, async (tx) => {
       if (req.user.role !== 'owner' && d.role === 'owner')
         fail(403, 'Hanya owner dapat membuat owner lain.');
+      if (req.user.subscription?.package === 'custom' && d.role === 'manager' && !d.outletId)
+        fail(400, 'Pilih outlet untuk manajer.');
       if (
         d.outletId &&
         !(
@@ -216,6 +246,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
         await tx`insert into users (email,display_name,password_hash) values (${d.email},${d.displayName},${hash}) returning id`;
       const [m] =
         await tx`insert into memberships (organization_id,outlet_id,user_id,role_id) values (${req.user.organizationId},${d.outletId},${user!.id},${role!.id}) returning id`;
+      await enforceAccountLimit(tx, req.user.organizationId, d.outletId, d.role);
       await audit(tx, req, 'member.created', 'membership', m!.id, {
         email: d.email,
         role: d.role,
@@ -243,6 +274,10 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       const [m] =
         await tx`select m.*,r.key as role,u.display_name from memberships m join roles r on r.id=m.role_id join users u on u.id=m.user_id where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
       if (!m) fail(404, 'Anggota tidak ditemukan.');
+      await tx`select id from users where id=${m.user_id} for update`;
+      const [shared] = await tx`select 1 from memberships where user_id=${m.user_id} and organization_id<>${m.organization_id} limit 1`;
+      if (shared && d.displayName && d.displayName !== m.display_name)
+        fail(409, 'Akun dipakai di beberapa organisasi. Minta pengguna mengubah nama lewat profilnya.');
       if (
         m.user_id === req.user.sub &&
         (d.role !== undefined || d.active !== undefined)
@@ -268,12 +303,19 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       }
       const active = d.active ?? m.active;
       const outletId = d.outletId !== undefined ? d.outletId : m.outlet_id;
+      if (active && req.user.subscription?.package === 'custom' && (d.role ?? m.role) === 'manager' && !outletId)
+        fail(400, 'Pilih outlet untuk manajer.');
+      if (d.outletId && !(await tx`select id from outlets where id=${d.outletId} and organization_id=${req.user.organizationId} and active`).length)
+        fail(404, 'Outlet tidak ditemukan.');
       await tx`update memberships set active=${active},role_id=${roleId},outlet_id=${outletId},updated_at=now() where id=${m.id}`;
+      if (active && (!m.active || outletId !== m.outlet_id || roleId !== m.role_id))
+        await enforceAccountLimit(tx, req.user.organizationId, outletId, d.role ?? m.role);
       if (d.displayName) {
         await tx`update users set display_name=${d.displayName},updated_at=now() where id=${m.user_id}`;
       }
       if ((d.role && d.role !== m.role) || d.active === false) {
-        await tx`update sessions set revoked_at=now() where user_id=${m.user_id}`;
+        await tx`update sessions set revoked_at=now() where user_id=${m.user_id}
+          and (organization_id=${m.organization_id} or (organization_id is null and ${!shared}))`;
       }
       await audit(tx, req, 'member.updated', 'membership', m.id, {
         role: d.role ?? m.role,
@@ -304,7 +346,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       await tx`delete from memberships where id=${member.id}`;
       await tx`delete from pin_credentials where organization_id=${req.user.organizationId} and user_id=${member.user_id}
         and not exists(select 1 from memberships where organization_id=${req.user.organizationId} and user_id=${member.user_id})`;
-      await tx`update sessions set revoked_at=now() where user_id=${member.user_id} and revoked_at is null`;
+      await tx`update sessions set revoked_at=now() where user_id=${member.user_id} and revoked_at is null
+        and (organization_id=${req.user.organizationId} or (organization_id is null and not exists(
+          select 1 from memberships where user_id=${member.user_id} and organization_id<>${req.user.organizationId})))`;
       // Keep a nameless identity only when operational records still reference it.
       if (
         !(await tx`select 1 from memberships where user_id=${member.user_id}`)
@@ -328,6 +372,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       const [member] =
         await tx`select m.id,m.user_id from memberships m where m.id=${routeId(req)} and m.organization_id=${req.user.organizationId}`;
       if (!member) fail(404, 'Anggota tidak ditemukan.');
+      await tx`select id from users where id=${member.user_id} for update`;
+      if ((await tx`select 1 from memberships where user_id=${member.user_id} and organization_id<>${req.user.organizationId} limit 1`).length)
+        fail(409, 'Akun dipakai di beberapa organisasi. Pengguna perlu mengubah kata sandinya sendiri.');
       const passwordHash = await argon2.hash(d.password, {
         type: argon2.argon2id,
       });
@@ -374,6 +421,14 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
       })
       .parse(req.body);
     return mutate(app.sql, req, async (tx) => {
+      const [limit] = await tx`select coalesce(p.outlet_limit, case when i.free_plan then 1 end) as outlet_limit
+        from owner_invitations i left join lateral (select outlet_limit from subscription_payments
+          where organization_id=i.organization_id order by sequence desc limit 1) p on true
+        where i.organization_id=${req.user.organizationId}`;
+      if (limit?.outlet_limit != null) {
+        const [active] = await tx`select count(*)::int as count from outlets where organization_id=${req.user.organizationId} and active`;
+        if (active!.count >= limit.outlet_limit) fail(409, 'Jumlah outlet sudah mencapai batas paket.');
+      }
       const [o] =
         // A new outlet starts from the creating outlet's settings, then is edited on its own.
         await tx`insert into outlets (organization_id,name,code,timezone,settings) values (${req.user.organizationId},${d.name},${d.code},${d.timezone},${tx.json((await outletSettingsRow(tx, req.user.organizationId, req.user.outletId))?.settings ?? {})}) returning *`;

@@ -225,17 +225,17 @@ export function AccountControl({
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+  const firstName = name.trim().split(/\s+/)[0] || name;
   return (
     <>
       <button
         className="accountControl"
         type="button"
-        aria-label={`Akun aktif: ${name}, ${role}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span className="accountInitial" aria-hidden="true">
+        <span className="accountInitial">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="" />
@@ -244,9 +244,10 @@ export function AccountControl({
           )}
         </span>
         <span className="accountIdentity">
-          <strong>{name.trim().split(/\s+/)[0] || name}</strong>{' '}
+          <strong>{firstName}</strong>{' '}
           <small>{role}</small>
         </span>
+        <span className="sr-only">Akun aktif: {name}</span>
         <ChevronsUpDown
           className="accountChevron"
           size={16}
@@ -782,4 +783,3 @@ export function ConnectionInfoSheet({
     </MobileBottomSheet>
   );
 }
-

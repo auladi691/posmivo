@@ -376,7 +376,7 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
       kind: 'print_agent_offline',
       title: 'Tablet printer belum siap',
       message:
-        'Buka HalmitPOS pada tablet yang dipakai mencetak. Pastikan akun masih masuk dan kedua koneksi printer sudah diatur.',
+        'Buka Posmivo pada tablet yang dipakai mencetak. Pastikan akun masih masuk dan kedua koneksi printer sudah diatur.',
       route: 'settings',
       priority: 'high',
       dedupeKey: key,

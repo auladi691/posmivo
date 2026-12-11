@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { buildApp } from './factory.js';
 
 const adminUrl = process.env.TEST_DATABASE_URL;
-describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
+describe.skipIf(!adminUrl)('PIN login with registered terminals', () => {
   const databaseName = `pos_pin_test_${randomUUID().replaceAll('-', '')}`;
   let admin: ReturnType<typeof createDatabase>,
     db: ReturnType<typeof createDatabase>,
@@ -39,12 +39,6 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       outletId,
     });
     expect(r.statusCode, r.body).toBe(200);
-    return r.json();
-  }
-  async function automaticTerminal() {
-    const r = await request('GET', '/auth/terminal', undefined, '');
-    expect(r.statusCode, r.body).toBe(200);
-    expect(r.json().terminalToken).toMatch(/^[a-f0-9]{64}$/);
     return r.json();
   }
   beforeAll(async () => {
@@ -127,6 +121,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       JWT_SECRET: 'test-only-next-jwt-012345678901234567890123456789',
       PIN_LOOKUP_SECRET: legacySecret,
     });
+    const terminal = await activate();
     try {
       const priorSession = await next.inject({
         method: 'GET',
@@ -134,12 +129,10 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
         headers: { authorization: `Bearer ${owner}` },
       });
       expect(priorSession.statusCode).toBe(401);
-      const terminal = await next.inject({ method: 'GET', url: '/v1/auth/terminal' });
-      expect(terminal.statusCode).toBe(200);
       const login = await next.inject({
         method: 'POST',
         url: '/v1/auth/pin',
-        headers: { 'x-pos-terminal': terminal.json().terminalToken },
+        headers: { 'x-pos-terminal': terminal.terminalToken },
         payload: { pin: members.owner!.pin },
       });
       expect(login.statusCode, login.body).toBe(200);
@@ -149,7 +142,7 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
   });
 
   it('detects every role by PIN without names and preserves role permissions', async () => {
-    const terminal = await automaticTerminal();
+    const terminal = await activate();
     const [storedTerminal] =
       await db.client`select expires_at::text as expires_at from pin_terminals where id=${terminal.terminal.id}`;
     expect(storedTerminal!.expires_at).toBe('infinity');
@@ -193,23 +186,14 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
     expect(security).toHaveLength(2);
     expect(security.every((r) => r.relrowsecurity)).toBe(true);
   });
-  it('automatically prepares access without owner activation and rejects malformed PINs', async () => {
+  it('leaves an unregistered tablet without outlet access and still rejects malformed PINs', async () => {
+    const unregistered = await request('GET', '/auth/terminal', undefined, '');
+    expect(unregistered.statusCode).toBe(200);
+    expect(unregistered.json()).toEqual({ terminal: null });
     expect(
       (await request('POST', '/auth/pin', { pin: members.owner!.pin }, ''))
         .statusCode,
     ).toBe(403);
-    const automatic = await automaticTerminal();
-    expect(
-      (
-        await request(
-          'POST',
-          '/auth/pin',
-          { pin: members.owner!.pin },
-          '',
-          automatic.terminalToken,
-        )
-      ).statusCode,
-    ).toBe(200);
     expect(
       (await request('POST', '/auth/pin', { pin: '12345' }, '')).statusCode,
     ).toBe(400);
@@ -221,6 +205,16 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       ).statusCode,
     ).toBe(409);
     const terminal = await activate();
+    const registered = await request(
+      'GET', '/auth/terminal', undefined, '', terminal.terminalToken,
+    );
+    expect(registered.json()).toMatchObject({
+      terminal: {
+        id: terminal.terminal.id,
+        outlet_name: 'Test outlet',
+        has_pins: true,
+      },
+    });
     const token = (
       await request(
         'POST',
@@ -515,6 +509,11 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
       await db.client`insert into organizations (name,slug) values ('Other test organization',${randomUUID()}) returning id`;
     const [otherOutlet] =
       await db.client`insert into outlets (organization_id,name,code) values (${otherOrg!.id},'Other outlet','OTHER') returning id`;
+    const forbidden = await request('POST', '/auth/terminal', {
+      name: 'Test tablet',
+      outletId: otherOutlet!.id,
+    });
+    expect(forbidden.statusCode).toBe(404);
     const otherToken = 'c'.repeat(64);
     await db.client`insert into pin_terminals (organization_id,outlet_id,name,token_hash,expires_at) values (${otherOrg!.id},${otherOutlet!.id},'Other tablet',${createHash('sha256').update(otherToken).digest('hex')},now()+interval '1 day')`;
     expect(
@@ -528,5 +527,20 @@ describe.skipIf(!adminUrl)('PIN login with automatic outlet access', () => {
         )
       ).statusCode,
     ).toBe(401);
+  });
+
+  it('keeps a shared legacy terminal active when one tablet activates separately', async () => {
+    const legacyToken = 'd'.repeat(64);
+    const legacyHash = createHash('sha256').update(legacyToken).digest('hex');
+    const [legacy] =
+      await db.client`insert into pin_terminals (organization_id,outlet_id,name,token_hash,expires_at)
+        values (${organizationId},${outletId},'Akses PIN otomatis',${legacyHash},'infinity') returning id`;
+    const activated = await request(
+      'POST', '/auth/terminal', { name: 'Tablet baru', outletId }, owner, legacyToken,
+    );
+    expect(activated.statusCode, activated.body).toBe(200);
+    expect(activated.json().terminal.id).not.toBe(legacy!.id);
+    const registered = await request('GET', '/auth/terminal', undefined, '', legacyToken);
+    expect(registered.json()).toMatchObject({ terminal: { id: legacy!.id } });
   });
 });

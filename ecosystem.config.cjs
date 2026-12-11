@@ -30,8 +30,7 @@ module.exports = {
         PORT: '3000',
         NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next',
         API_URL: 'http://127.0.0.1:4000',
-        WEB_ORIGIN:
-          process.env.WEB_ORIGIN || 'https://posmivo.style.dev',
+        WEB_ORIGIN: process.env.WEB_ORIGIN || 'http://localhost:3000',
       },
     },
   ],

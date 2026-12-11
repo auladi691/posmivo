@@ -1,7 +1,7 @@
 {
   "name": "expo-pos-printer",
   "version": "0.1.0",
-  "description": "Direct ESC/POS transport for HalmitPOS on Android",
+  "description": "Direct ESC/POS transport for Posmivo on Android",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "peerDependencies": {

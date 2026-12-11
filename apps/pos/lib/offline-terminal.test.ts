@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { applyOfflineEvent, type OfflineState } from '@pos/contracts/offline';
 import { OfflineTerminal, type TerminalStatus } from './offline-terminal';
 const id = () => crypto.randomUUID();
@@ -81,7 +81,7 @@ function state(): OfflineState {
     },
   };
 }
-async function harness() {
+async function harness(server = state()) {
   let saved: { revision: number; value: string } | null = null,
     online = true,
     failWrite = false,
@@ -91,7 +91,6 @@ async function harness() {
     released = false,
     releases = 0,
     status: TerminalStatus | undefined;
-  let server = state();
   const results = new Map<string, unknown>();
   const remote = async (
     path: string,
@@ -208,6 +207,107 @@ async function harness() {
   };
 }
 describe('durable Android terminal coordinator', () => {
+  it('stops new sales at the confirmed cutoff, keeps queued sales and resumes after renewal', async () => {
+    const initial = state();
+    const cutoff = Date.now() + 120_000;
+    initial.snapshot.me.user.subscription = {
+      package: 'bisnis', outletLimit: 1,
+      activeUntil: new Date(cutoff - 7 * 86_400_000).toISOString(),
+    };
+    const h = await harness(initial);
+    h.deps.now = () => cutoff - 1;
+    h.setOnline(false);
+    const sale = { path: '/sales', method: 'POST' as const, body: h.cart(), key: id() };
+    const queued = await h.terminal.request(sale);
+    expect(queued.syncPending).toBe(true);
+    h.deps.now = () => cutoff;
+    await expect(h.terminal.request({ ...sale, body: h.cart(), key: id() })).rejects.toMatchObject({ status: 403 });
+    expect((await h.terminal.request(sale)).id).toBe(queued.id);
+    h.setOnline(true);
+    await h.terminal.sync();
+    expect(h.server().orders.filter((order) => order.id === queued.id)).toHaveLength(1);
+    h.server().snapshot.me.user.subscription.activeUntil = new Date(cutoff + 86_400_000).toISOString();
+    await h.terminal.tick();
+    h.setOnline(false);
+    expect((await h.terminal.request({ ...sale, body: h.cart(), key: id() })).syncPending).toBe(true);
+  });
+  it('keeps Starter products without recipes visible offline', async () => {
+    const starter = state();
+    starter.snapshot.me.user.subscription = { package: 'starter' };
+    starter.snapshot.catalog.products[0].recipe_id = null;
+    const h = await harness(starter);
+    h.setOnline(false);
+    const catalog = await h.terminal.request({ path: '/catalog?sellable=true', method: 'GET' });
+    expect(catalog.products).toEqual(starter.snapshot.catalog.products);
+  });
+  it('recovers an unconfirmed online payment using the original key after restart', async () => {
+    const h = await harness();
+    const paid = { id: id(), status: 'paid' };
+    const calls: string[] = [];
+    const deps = {
+      ...h.deps,
+      remote: async (...[path, method, body, key]: Parameters<typeof h.deps.remote>) => {
+        if (path !== '/sales') return h.deps.remote(path, method, body, key);
+        calls.push(key!);
+        if (calls.length === 1) throw Error('ACK lost');
+        return paid;
+      },
+    };
+    const terminal = new OfflineTerminal(deps);
+    const request = { path: '/sales', method: 'POST', body: { ...h.cart(), method: 'edc' }, key: id() };
+    await expect(terminal.request(request)).rejects.toThrow('ACK lost');
+
+    const restarted = new OfflineTerminal(deps);
+    const pending = await restarted.request({ path: '/offline/status', method: 'GET' });
+    expect(pending.pending).toMatchObject([{ id: request.key, status: 'pending' }]);
+    const recovered = await restarted.request({ path: '/offline/retry', method: 'POST' });
+    expect(recovered.pending).toHaveLength(0);
+    const refreshed = new OfflineTerminal(deps);
+    await expect(refreshed.request(request)).resolves.toEqual(paid);
+    expect(calls).toEqual([request.key, request.key]);
+    await expect(refreshed.request({ path: '/sales', method: 'POST', body: h.cart(), key: id() }))
+      .resolves.toMatchObject({ offlineAccepted: true });
+  });
+
+  it('returns a confirmed payment when renewing the offline snapshot fails', async () => {
+    const h = await harness();
+    const paid = { id: id(), status: 'paid' };
+    let refreshUnavailable = true;
+    const terminal = new OfflineTerminal({
+      ...h.deps,
+      remote: async (...[path, method, body, key]) => {
+        if (path === '/sales') return paid;
+        if (path === '/offline/workspace' && refreshUnavailable)
+          throw Object.assign(Error('Snapshot tidak bisa dimuat'), { status: 503 });
+        return h.deps.remote(path, method, body, key);
+      },
+    });
+    const request = { path: '/sales', method: 'POST', body: { ...h.cart(), method: 'edc' }, key: id() };
+    await expect(terminal.request(request)).resolves.toEqual(paid);
+    expect(h.status()).toMatchObject({ blocked: true, pending: 0 });
+    refreshUnavailable = false;
+    await terminal.request({ path: '/offline/retry', method: 'POST' });
+    expect(h.status()).toMatchObject({ blocked: false, pending: 0 });
+  });
+
+  it('resolves Android device registration before offline data is available', async () => {
+    const { deps } = await harness();
+    const remote = vi.fn(deps.remote);
+    const device = vi.fn(deps.device);
+    const fresh = new OfflineTerminal({
+      ...deps,
+      read: async () => null,
+      remote,
+      device,
+    });
+    const me = await deps.remote('/auth/me');
+
+    await expect(
+      fresh.request({ path: '/devices', method: 'POST', body: {} }),
+    ).resolves.toEqual({ id: await deps.device() });
+    expect(remote.mock.calls.map(([path]) => path)).toEqual(['/auth/me']);
+    expect(device).toHaveBeenCalledExactlyOnceWith(me.user.outletId);
+  });
   it('resumes cash operations after a cold restart without the server', async () => {
     const h = await harness();
     h.setOnline(false);

@@ -2,6 +2,9 @@ import type { Permission, Role } from '@pos/contracts';
 import type { Database } from '@pos/database';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 declare module 'fastify' {
+  interface FastifyRequest {
+    platformAdmin?: { id: string; email: string };
+  }
   interface FastifyInstance {
     db: Database;
     authenticate: (
@@ -36,6 +39,7 @@ declare module '@fastify/jwt' {
       email: string;
       avatarUrl: string;
       pinTerminalId?: string | null;
+      subscription?: { package: 'lifetime' | 'pending'; activeUntil?: never } | { package: 'free'; outletLimit: 1; activeUntil?: never } | { package: 'starter' | 'bisnis' | 'pro' | 'custom'; outletLimit: number; activeUntil: string };
     };
   }
 }

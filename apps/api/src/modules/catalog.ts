@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Sql } from '@pos/database';
-import { isProductImageUrl } from '@pos/contracts';
+import { hasBasicSales, isProductImageUrl } from '@pos/contracts';
 import { z } from 'zod';
 import { inventoryFilters, inventoryHistory } from '../inventory-history.js';
 import { ingredientStock } from '../inventory-stock.js';
@@ -39,6 +39,7 @@ const productSchema = z.object({
     .default(''),
   price: money,
   active: z.boolean().default(true),
+  stockQuantity: z.number().int().min(0).max(100_000_000).optional(),
 });
 const ingredientSchema = z.object({
   name,
@@ -117,19 +118,32 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
         await app.sql`select * from categories where organization_id=${org} order by sort_order,name`;
       return { products: [], categories };
     }
+    if (hasBasicSales(req.user.subscription?.package)) {
+      const [products, categories] = await Promise.all([
+        app.sql`select p.*,null as recipe_id,null as recipe_version,null as temperature_variants,'[]'::json as recipe,
+          (select sum(quantity) from product_stock_movements where outlet_id=${req.user.outletId} and product_id=p.id) as stock_quantity,
+          coalesce((select json_agg(po order by po.name) from product_options po
+            where po.product_id=p.id and po.active and po.ingredient_id is null),'[]') as options
+          from products p where p.organization_id=${org} and (${!sellable} or p.active) order by p.name`,
+        app.sql`select * from categories where organization_id=${org} order by sort_order,name`,
+      ]);
+      return { products, categories };
+    }
     const recipeSelect = sellable
       ? `'[]'::json as recipe`
       : `coalesce((select json_agg(json_build_object('ingredientId',ri.ingredient_id,'quantity',ri.quantity,'takeawayOnly',ri.takeaway_only,'name',i.name,'unit',i.base_unit)) from recipe_items ri join ingredients i on i.id=ri.ingredient_id where ri.recipe_id=r.id),'[]') as recipe`;
-    const select = `p.*,r.id as recipe_id,r.version as recipe_version,${recipeSelect},coalesce((select json_agg(po order by po.name) from product_options po where po.product_id=p.id and po.active),'[]') as options`;
+    const select = `p.*,r.id as recipe_id,r.version as recipe_version,${recipeSelect},coalesce((select json_agg(po order by po.name) from product_options po where po.product_id=p.id and po.active),'[]') as options,
+      (select sum(quantity) from product_stock_movements where outlet_id=$2 and product_id=p.id) as stock_quantity`;
     const [products, categories] = await Promise.all([
       sellable
         ? app.sql.unsafe(
-            `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active and (r.id is not null or p.temperature_variants is not null) order by p.name`,
-            [org],
+            `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 and p.active and (r.id is not null or p.temperature_variants is not null
+              or ($3::boolean and exists (select 1 from product_stock_movements where outlet_id=$2 and product_id=p.id))) order by p.name`,
+            [org, req.user.outletId, ['bisnis', 'custom'].includes(req.user.subscription?.package ?? '')],
           )
         : app.sql.unsafe(
             `select ${select} from products p left join recipes r on r.product_id=p.id and r.active where p.organization_id=$1 order by p.name`,
-            [org],
+            [org, req.user.outletId],
           ),
       app.sql`select * from categories where organization_id=${org} order by sort_order,name`,
     ]);
@@ -221,6 +235,17 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
             ? await tx`update products set name=${d.name},sku=${sku},category_id=${d.categoryId},image_url=${d.imageUrl},price=${d.price},active=${d.active},updated_at=now() where id=${routeId(req)} and organization_id=${org} returning *`
             : await tx`insert into products (organization_id,name,sku,category_id,image_url,price,active) values (${org},${d.name},${sku},${d.categoryId},${d.imageUrl},${d.price},${d.active}) returning *`;
           if (!rows[0]) fail(404, 'Produk tidak ditemukan.');
+          if (d.active && req.user.subscription?.package === 'free') {
+            const [count] = await tx`select count(*)::int as total from products where organization_id=${org} and active`;
+            if (count!.total > 50) fail(409, 'Paket Free mendukung maksimal 50 produk aktif.');
+          }
+          if (d.stockQuantity !== undefined) {
+            if (!req.user.subscription?.activeUntil && req.user.subscription?.package !== 'free')
+              fail(403, 'Pengaturan stok produk jadi hanya tersedia untuk paket langganan.');
+            await tx`insert into product_stock_movements (outlet_id,product_id,quantity)
+              select ${req.user.outletId},${rows[0].id},${d.stockQuantity}::bigint-coalesce(sum(quantity),0)
+              from product_stock_movements where outlet_id=${req.user.outletId} and product_id=${rows[0].id}`;
+          }
           await audit(
             tx,
             req,
@@ -420,6 +445,8 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     if (d.ingredientId && d.quantity <= 0)
       fail(400, 'Jumlah bahan harus lebih besar dari nol.');
+    if (d.ingredientId && hasBasicSales(req.user.subscription?.package))
+      fail(403, 'Bahan modifier tidak termasuk paket saat ini.');
     return mutate(app.sql, req, async (tx) => {
       if (
         !(

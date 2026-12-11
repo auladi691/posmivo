@@ -75,7 +75,8 @@ export default function Receipt({
     data?.items ?? [],
     routing,
     ticketItemIds,
-  ).filter((target) => target !== 'customer');
+  ).filter((target) => target !== 'customer')
+    .filter((target) => !data?.printTargets || data.printTargets.includes(target));
   const effectiveProductionTarget = productionTargets.includes(productionTarget)
     ? productionTarget
     : productionTargets[0];

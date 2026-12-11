@@ -2,7 +2,75 @@
 
 Dokumen ini menyimpan status lengkap pekerjaan lokal agar agen AI berikutnya bisa langsung melanjutkan tanpa mengulang audit atau kehilangan konteks.
 
-> **Mulai dari [checkpoint HalmitPOS terbaru, 1 Desember 2026](SESSION_CHECKPOINT_2026-12-01.md).** Bagian awal dokumen ini merekam kondisi historis pada 28 November.
+> **Mulai dari [checkpoint rilis 5 Desember 2026](#checkpoint-rilis-5-desember-2026) di bawah.** Bagian bernomor menyimpan riwayat. Lihat juga [checkpoint 1 Desember](SESSION_CHECKPOINT_2026-12-01.md) untuk cutover awal.
+
+## Rilis 6 Desember 2026
+
+- Commit `464916b` dipush ke `origin/main` dan aktif hanya di `baru.`, dari `/home/ubuntu/halmitpos-next/saas-464916b`. Migrasi `0032` diterapkan hanya ke `halmitpos_fresh` setelah izin dan verifikasi backup. APK produksi tidak dibangun ulang.
+- Backup di luar VPS: `/Users/definiteuxd/.halmitpos-backups/halmitpos_fresh-464916b.ouxsWK/halmitpos_fresh.dump`; checksum lulus, restore PostgreSQL 17 terpisah berhasil, migrasi dua kali menjaga jumlah baris di 39 tabel lama.
+- **PASS**: 462 tes, typecheck, lint, audit desain, build API/Web, readiness, halaman publik, penolakan akses API tanpa sesi, layar masuk POS/Admin di BrowserOS Neo, dan status Halmit Beli putus lewat API baca-saja. Tidak dibuat transaksi atau tiket produksi.
+- Rollback aplikasi: pulihkan `api.conf` dan `web.conf` dari `/home/ubuntu/halmitpos-next/rollback-464916b.dUtHnq` ke drop-in `99-saas-f4e30fe.conf` milik masing-masing unit `halmitpos-next`, lalu `daemon-reload` dan restart kedua unit tersebut. Migrasi tambahan kompatibel dengan versi lama; jangan pulihkan backup ke database aktif untuk rollback aplikasi.
+
+## Checkpoint rilis 5 Desember 2026
+
+### Deteksi insiden tanpa laporan, perubahan lokal
+
+- Pada checkpoint 5 Desember, diff dan migrasi `0032_support_failure_signals` masih lokal pada clone `/private/tmp/opencode/halmit-release-next.onJ9Tb` (basis `f9b9c45`). Lihat rilis 6 Desember untuk status produksi terkini.
+- Insiden aktif: tiga operasi berbeda per Organisasi dan kategori dalam 30 menit; pembayaran HTTP 5xx, replay sinkronisasi HTTP 5xx atau 409. Retry dengan kunci sama tidak menaikkan hitungan. Sinyal hanya menyimpan ID Organisasi, kategori, hash operasi, dan waktu. Admin Bantuan memperbarui daftar setiap menit saat tab terlihat.
+- **PASS**. PostgreSQL sintetis: ambang, retry, pembayaran 5xx dengan kode referensi, kedaluwarsa, dan isolasi Organisasi/akses. BrowserOS Neo: insiden terbaca di struktur aksesibilitas saat tiket kosong, tidak meluber pada 320–1440 px termasuk orientasi mendatar, fokus kembali ke Bantuan saat Escape, serta Terang/Gelap/Sistem dan persistensi Sistem sesudah reload.
+- **PASS** untuk keluaran teks TalkBack 15.0.0.639625893 ke mesin TTS fixture di Android 15: tabel mengucapkan nama klien, konteks baris dan kolom; filter akses mengucapkan label; filter Bantuan mengucapkan `Status laporan` dan pilihan `Semua status` tanpa pengulangan nilai. Daftar insiden dikenali sebagai daftar. TalkBack mengucapkan `1 insiden aktif dari pemantauan server.` dan, setelah data fixture kedaluwarsa serta tombol muat ulang dipakai, `Tidak ada insiden aktif dari pemantauan server.` Escape mengembalikan fokus TalkBack ke `Bantuan` pada Admin dan `Laporkan masalah` pada APK fixture. Audio tidak direkam.
+- **PASS**. Setelah insiden fixture kedaluwarsa, penyegaran otomatis mengumumkan `Tidak ada insiden aktif dari pemantauan server.` Setelah tiket fixture berubah dari Diproses ke Selesai, TalkBack mengucapkan `Perubahan tiket tersimpan. Status tiket: Selesai.` **NOT TESTED**: ucapan rincian tiap butir insiden.
+- Perbaikan lokal di `apps/web/app/support.tsx`: pisahkan label dari nilai kontrol status; pertahankan daftar dan pengumuman insiden selama filter tiket dimuat; umumkan status tiket yang dikonfirmasi server. BrowserOS Neo: filter, fokus Escape, tanpa luapan pada 320–1440 px, tema Terang/Gelap/Sistem, dan persistensi Sistem. Typecheck, lint, 240 tes Web, audit desain, dan build Web lulus.
+- Titik lanjut sesi: verifikasi ucapan rincian per butir insiden dengan fixture sintetis. Bukti TTS terpilih tersimpan di `/private/tmp/opencode/halmit-talkback-evidence.txt`. Server Web sementara untuk uji sudah dihentikan; mesin TTS fixture sudah dicopot, TalkBack dinonaktifkan kembali, dan ADB reverse `3014` dipulihkan ke `3014`.
+
+### Rilis lanjutan `f9b9c45`
+
+- Web/API `f9b9c45ef0c6dc29c829e69b2dfd2dd6b3ae02ce` dipush ke `main` dan aktif hanya di `baru.` dari `/home/ubuntu/halmitpos-next/saas-f9b9c45ef0c6`. Tidak ada migrasi. Cadangan drop-in untuk kembali ke `6283a55`: `/home/ubuntu/halmitpos-next/rollback-f9b9c45ef0c6.MlIKN1`.
+- Smoke rilis: API baru dengan koneksi baca-saja ke `halmitpos_fresh` mengonfirmasi Halmit **Beli putus**, tanpa undangan atau jatuh tempo. Setelah restart, `/api/ready` sehat, `/`, `/platform`, dan `/undangan-pemilik` HTTP 200, dan ketiga endpoint privat menolak akses tanpa sesi. BrowserOS Neo menampilkan form Admin Platform live.
+- APK `offlineUat` memakai fixture sintetis. Wi-Fi dan jalur ADB diputus; Bantuan menampilkan **Belum terkirim** untuk laporan bergambar. Setelah `force-stop`, buka ulang APK dan sambungkan kembali: database fixture berisi tepat satu tiket dan satu gambar 68 byte. Admin Platform membuka gambar dan membatalkan tiket itu. Tanpa aktivasi mode offline, layar pembuka setelah restart bisa menunggu koneksi; antrean tetap tersimpan.
+- Admin Platform punya pemulihan kata sandi Pemilik, pencabutan sesi, dan pencabutan perangkat dengan konfirmasi dan audit. Perangkat dengan ruang kerja offline atau hasil cetak yang belum pasti tidak bisa dicabut. Insiden otomatis muncul dari tiga pelapor berbeda dalam 30 menit; telemetri tanpa laporan pengguna belum tersedia.
+- BrowserOS Neo: Sistem mengikuti Terang/Gelap dan bertahan setelah reload; dialog tidak meluber pada 320, 768, 1024, dan 1440 px; nama kontrol, fokus keyboard, dan Escape diperiksa. Pembaca layar serta alur kegagalan pembayaran dan cetak ulang pada APK belum diverifikasi. Tes lokal: API 127, Web 240 (termasuk retry shift), Android 94. Typecheck, lint, audit, build API/Web, dan build APK UAT lulus.
+- WhatsApp resmi `+62 851-7435-5322` aktif di proses API produksi `baru.`. Pada fixture, tombol APK membuka halaman chat untuk nomor itu tanpa mengisi atau mengirim pesan.
+
+### Rilis sebelumnya `6283a55`
+
+- **Riwayat rilis web/API:** `6283a55dd6818406dca6713e71e2c487a8d2a0f1` menyusul `f4e30fe` dan rilis SaaS awal `b0078f3`.
+- **Database:** migrasi `0027`–`0029` sudah ada; `0030_support_tickets` dan `0031_support_ticket_images` berhasil diterapkan pada `halmitpos_fresh`. Cadangan read-only dan checksum di `/Users/definiteuxd/.halmitpos-backups/halmitpos_fresh-6283a55.kSWh8e/`. Restore PostgreSQL 17 lokal terpisah lulus; migrasi dijalankan ulang tanpa perubahan jumlah organisasi, akun, outlet, undangan, atau pesanan. Salinan DB hasil restore lokal sudah dibersihkan. Rollback kode tersedia dari salinan drop-in di `/home/ubuntu/halmitpos-next/rollback-6283a55.*`; pertahankan tabel Bantuan jika perlu rollback kode agar tiket baru tidak hilang.
+- **Smoke test:** `/api/ready` kembali `ready`; `/`, `/platform`, dan `/undangan-pemilik` HTTP 200. Endpoint tiket dan klien menolak akses tanpa sesi. Ada satu HTTP 502 pada pemeriksaan pertama saat web restart, lalu sehat. BrowserOS Neo melihat form login Admin Platform dan menu Bantuan di POS live. Tidak membuat tiket atau transaksi uji di produksi.
+- **Halmit:** pemeriksaan baca-saja dengan API rilis mengonfirmasi satu baris alias `Halmit` untuk `Halmit Signature`, **Beli putus**, tanpa undangan atau jatuh tempo. Detail klien dan antrean bantuan merespons HTTP 200. Jangan daftar ulang, ubah akun, atau terbitkan undangan untuk Halmit. Instalasi `pos.` dan database `coffee_pos` tidak disentuh.
+
+### Fitur selesai
+
+- **Admin Platform:** tabel `DataTable` Velodrome dengan pencarian, filter undangan dan akses terpisah, ringkasan klik **Perlu tindakan**, pengurutan jatuh tempo, CSV sesuai filter, tambah dan detail klien, pembayaran manual, dan penerbitan ulang undangan hanya jika berlaku. Informasi meliputi tanggal daftar dan aktivasi Pemilik, jumlah akun dan outlet aktif, penjualan terakhir, login Pemilik, koneksi dan sinkronisasi perangkat sebagai aktivitas terpisah, riwayat pembayaran, tiket, serta audit. Implementasi: `apps/web/app/platform/`, `apps/api/src/modules/platform.ts`.
+- **Langganan:** Starter Rp149.000/bulan untuk satu outlet, Bisnis Rp245.000/outlet/bulan, Custom dipasarkan sebagai Pro sesuai penawaran mulai dua outlet. Satu organisasi per klien, cabang adalah outlet, alamat POS bersama. Undangan Pemilik terikat email, sekali pakai, berlaku 24 jam, tanpa pendaftaran publik. Pembayaran menambah sebulan kalender Jakarta dari tanggal pembayaran atau akhir masa aktif, mana yang lebih akhir; setelah tujuh hari tenggang, batasi penjualan baru dan tambahan tagihan terbuka dengan pengecualian pelunasan lama, baca/ekspor Pemilik, dan replay Android yang valid. Sandi Admin Platform 8–200 karakter di API.
+- **Bantuan:** semua peran POS dapat membuat dan mengikuti laporan; Pemilik melihat organisasi, Manajer outlet penugasan, staf tiket sendiri. Laporan punya kategori, nomor tiket, konteks dan kode referensi opsional, balasan, satu gambar privat PNG/JPG/WebP maksimal 1 MB, serta status **Terkirim**, **Diproses**, **Menunggu balasan**, **Selesai**, dan **Dibatalkan**. Catatan internal, prioritas, penanggung jawab, serta kode pengelompokan insiden manual hanya untuk Admin Platform. Tiket dibatalkan tidak menerima balasan pelapor. Paket belum aktif tetap bisa membuka Bantuan. Implementasi: `apps/web/app/support.tsx`, `apps/api/src/modules/support.ts`.
+- **Offline dan error:** antrean Bantuan ditandai **Belum terkirim**, memakai `sessionStorage` per akun/organisasi/outlet dan ID permintaan tetap saat retry. Simulasi browser memverifikasi pengiriman setelah koneksi kembali. API dan Web membawa kode referensi 5xx; kode untuk bridge Android sudah di Git, belum terbit sebagai APK baru. Bantuan mengarahkan cek status pembayaran sebelum mencoba lagi, dan cetak ulang bila hanya struk gagal. Jangan simpan PIN, kata sandi, token, atau rincian transaksi di log bantuan.
+
+### Bukti dan gerbang penerimaan
+
+| Gerbang | Status | Bukti atau batas |
+| --- | --- | --- |
+| A · Dokumentasi | PASS | Audit clone rilis memeriksa 136 Markdown, tanpa tautan putus. `docs/PAKET_HALMITPOS.md` ikut commit karena dirujuk `docs/ENVIRONMENTS.md`. |
+| B · Design system | PASS | Tabel, pencarian, filter, pengurutan, formulir, status, dan upload memakai komponen bersama; audit token dan 28 pasangan kontras lulus. |
+| C · Teknis | PASS | Clone rilis: API 127, Web 238, Android 94. Typecheck, lint, audit, serta build API/Web lokal dan Linux lulus. Angka Web 240 sebelumnya berasal dari working tree dengan dua tes shift yang dikeluarkan dari rilis. |
+| D · BrowserOS Neo | PASS untuk alur yang diuji | Fixture sintetis: cari/filter, detail, 15 kombinasi ukuran/pilihan tema pada tabel, reflow 320 px, unggah/buka gambar sebagai POS dan Admin, ubah status, pembatalan, dan Escape dialog bertingkat. Live: form Admin Platform dan navigasi Bantuan. |
+| E · Tema lengkap | NOT TESTED | Terang/Gelap/Sistem diperiksa untuk reflow tabel. Uji terpisah Sistem mengikuti kedua preferensi OS, persistensi reload, dan preservasi state di seluruh alur baru belum lengkap. |
+| F · Aksesibilitas lengkap | NOT TESTED | Audit kontras, Escape, dan overflow tabel diperiksa. Audit menyeluruh keyboard, pembaca layar, target sentuh, dan zoom 200% masih terbuka. |
+| G · Regresi APK/fisik | NOT TESTED | Regresi PostgreSQL, isolasi peran, tipe gambar, idempotensi, dan pembatalan lulus. Bantuan belum diuji pada APK/emulator dengan jaringan benar-benar putus. Printer fisik belum diuji. |
+| H · Bukti lengkap | NOT TESTED | Bukti CLI dan browser tersedia pada sesi rilis, termasuk tangkapan layar Neo untuk tabel dan tiket. Paket artefak lengkap belum dikumpulkan. |
+
+### Sisa pekerjaan setelah `f9b9c45`
+
+1. Uji penyimpanan penuh, pergantian akun, pesan kegagalan pembayaran/cetak ulang pada APK, dan printer fisik. APK produksi bertanda tangan terakhir tetap `0.3.8` (versionCode `16`, `com.halmit.pos`, target `baru.`), di `~/Downloads/HalmitPOS-0.3.8-baru.apk`. `f9b9c45` tidak mengubah kode native.
+2. Lengkapi pembaca layar, zoom 200%, dan preservasi state saat tema atau orientasi berubah.
+3. Pemberitahuan di luar daftar insiden Admin masih terbuka. Deteksi telemetri selesai lokal. Catatan penerimaan: `.scratch/halmitpos-saas/issues/07-operasional-klien-dan-bantuan.md`.
+4. Migrasi identifier internal belum diputuskan.
+
+### Mulai ulang sesi
+
+- Checkout utama masih `main` di `4f70e1b`, dengan working tree campuran serta alternate `.git/objects-preserved-20261114` yang hilang. Jangan `git add -A`, reset, atau bersihkan checkout utama. Clone pembanding/commit rilis ditunjuk oleh `/private/tmp/opencode/halmit-release-review-path`; verifikasi ulang `git ls-remote origin refs/heads/main` sebelum melanjutkan. `apps/web/next-env.d.ts` bisa berubah sebagai artefak build.
+- Fixture sintetis terakhir: `http://localhost:3012` (API `4112`), dan Web build `http://127.0.0.1:3013` memakai API yang sama; kredensial sintetis tersimpan lokal dengan mode `0600`. Cek proses dan buat fixture baru jika perlu. Cookie `localhost` dipakai lintas port; gunakan host loopback berbeda dengan build produksi bila sesi fixture bentrok. Jangan akses DB operasional untuk QA.
+- Referensi wajib: [lingkungan](ENVIRONMENTS.md), [aturan bisnis](business-rules.md), [gerbang kualitas](../quality/acceptance-criteria.md), [DESIGN.md](../DESIGN.md). Rilis lanjutan dibuat di clone yang ditunjuk oleh `/private/tmp/opencode/halmit-release-next-path`. Checkpoint ini disimpan lokal.
 
 - **Workspace:** `/Users/definiteuxd/Documents/PosMivo`
 - **Branch & HEAD saat dilanjutkan:** `main` pada `0166672`, sama dengan referensi lokal `origin/main`. Commit ini mencakup hardening akhir dan 152 baseline visual terautentikasi yang telah disetujui.
@@ -366,7 +434,7 @@ Nilai DB `organizations.settings.accentColor = #fa5f05` sengaja tidak diubah; di
 
 ## 21. HalmitPOS produksi baru berjalan paralel di SumoPod
 
-- VPS `halmit-pos-prod-4gb` menjalankan instalasi lama di `https://pos.149.41.201.43.sslip.io/` dan instalasi HalmitPOS baru di `https://baru.149.41.201.43.sslip.io/`. Rilis baru dibangun dari `3b5dea1` dengan pilihan navigasi tablet lokal dan dukungan `PIN_LOOKUP_SECRET`. Tidak ada perubahan remote Git atau cutover.
+- Instalasi HalmitPOS lama dan baru berjalan paralel saat itu. Rilis baru dibangun dari `3b5dea1` dengan pilihan navigasi tablet lokal dan dukungan `PIN_LOOKUP_SECRET`.
 - Web dan API baru memakai layanan systemd `halmitpos-next-web` dan `halmitpos-next-api` pada loopback 3130 dan 4130. Direktori rilis baru ada di `/home/ubuntu/halmitpos-next/`. Nginx menambahkan virtual host baru dan menggunakan sertifikat HTTPS dengan hook reload yang sudah ada. Instalasi lama tetap pada 3111 dan 4110.
 - Data master `coffee_pos` disalin dari snapshot baca-saja ke `halmitpos_fresh` dengan role PostgreSQL khusus. Avatar dan pengaturan per outlet diterapkan pada database baru. Konfigurasi organisasi lama disalin ke kedua outlet, memakai nama outlet masing-masing. Kunci penandatangan sesi baru berbeda. Lookup PIN lama dipertahankan tanpa menyalin sesi dan token aktivasi lama.
 - **PASS**. Paritas nama serta isi 122 menu dan harga, 95 file foto unik, 8 kategori, 159 bahan, 122 resep aktif, 2 outlet, 4 akun, 4 kredensial PIN, perangkat terdaftar dan pengaturan cetak. Database baru berisi nol pesanan, pembayaran, shift, mutasi dan batch stok, kas, serta pekerjaan cetak. Database lama memiliki 273 pesanan pada pemeriksaan dan tetap dapat diakses aplikasinya. Role baru tidak memiliki izin membaca pesanan lama.

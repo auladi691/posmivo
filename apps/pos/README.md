@@ -1,6 +1,6 @@
-# @pos/mobile — HalmitPOS Android APK Shell
+# @pos/mobile — Posmivo Android APK Shell
 
-Aplikasi tablet kasir Android untuk HalmitPOS. Menggunakan arsitektur **Hybrid Native Shell** (React Native / Expo + WebView Container + Native Kotlin Driver) untuk memberikan tampilan 100% identik dengan web Next.js produksi serta kontrol perangkat keras printer thermal kasir (ESC/POS).
+Aplikasi tablet kasir Android untuk Posmivo. Menggunakan arsitektur **Hybrid Native Shell** (React Native / Expo + WebView Container + Native Kotlin Driver) untuk memberikan tampilan 100% identik dengan web Next.js produksi serta kontrol perangkat keras printer thermal kasir (ESC/POS).
 
 ---
 
@@ -31,8 +31,11 @@ pnpm --filter @pos/mobile test
 
 ### 3. Build Signed Release APK
 
+Tentukan URL web tujuan sebelum membuat APK rilis. Untuk tablet fisik dalam pengembangan, gunakan URL server lokal yang dapat dijangkau tablet.
+
 ```bash
 # Export static bundle
+export EXPO_PUBLIC_WEB_URL=https://pos.example.com
 pnpm --filter @pos/mobile run build
 
 # Compile release APK

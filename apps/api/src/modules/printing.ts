@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
-import { printTargets, type PrintTarget } from '@pos/contracts';
+import { hasBasicSales, printTargets, type PrintTarget } from '@pos/contracts';
 import {
   outletSettingsRow, audit, fail, id, mutate, permission, routeId } from '../core.js';
 import { historicalPrintIssue } from '../print-issues.js';
@@ -117,6 +117,7 @@ export async function enqueueAutomaticPrintJobs(
   req: FastifyRequest,
   options: Parameters<typeof buildAutomaticPrintJobs>[0],
 ) {
+  if (hasBasicSales(req.user.subscription?.package)) options = { ...options, staffItemIds: [] };
   let productionItems: { id: string; categoryId: string }[] = [];
   if (
     options.settings.productionPrintMode === 'stations' &&
@@ -194,6 +195,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         paymentId: id.optional(),
       })
       .parse(req.body);
+    if (hasBasicSales(req.user.subscription?.package) && data.target !== 'customer')
+      fail(403, 'Cetak tiket produksi tidak termasuk paket saat ini.');
     return mutate(app.sql, req, async (tx) => {
       const [order] =
         await tx`select id,order_number from orders where id=${routeId(req)}
@@ -263,10 +266,10 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         fail(
           409,
           data.paymentId
-            ? 'Perbarui tablet printer ke HalmitPOS APK 0.2.5 atau lebih baru untuk mencetak struk per pembayaran.'
+            ? 'Perbarui tablet printer ke Posmivo APK 0.2.5 atau lebih baru untuk mencetak struk per pembayaran.'
             : req.user.permissions.includes('settings.manage')
-              ? 'Printer belum siap. Buka HalmitPOS Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
-              : 'Printer belum siap. Pastikan HalmitPOS Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
+              ? 'Printer belum siap. Buka Posmivo Android pada tablet printer, lalu periksa koneksinya melalui Pengaturan.'
+              : 'Printer belum siap. Pastikan Posmivo Android terbuka pada tablet printer. Minta Pemilik atau Manager memeriksa pengaturan printer.',
         );
       const [existing] =
         await tx`select id,status,delivery_state from print_jobs
@@ -378,11 +381,13 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     const organization =
       await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
     const acceptsStaff =
-      data.targets.includes('staff') &&
+      req.user.subscription?.package !== 'starter' && data.targets.includes('staff') &&
       organization?.settings?.productionPrintMode !== 'stations';
-    const acceptsBar = data.targets.includes('bar');
-    const acceptsKitchen = data.targets.includes('kitchen');
-    const [device] = await app.sql`
+    const acceptsBar = req.user.subscription?.package !== 'starter' && data.targets.includes('bar');
+    const acceptsKitchen = req.user.subscription?.package !== 'starter' && data.targets.includes('kitchen');
+    return app.sql.begin(async (transaction) => {
+      const tx = transaction as unknown as Sql;
+      const [device] = await tx`
       select d.id,a.app_version from devices d join print_agents a on a.device_id=d.id
       where d.id=${data.deviceId}
         and d.organization_id=${req.user.organizationId}
@@ -390,10 +395,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         and d.platform='android'
         and d.revoked_at is null
         and a.last_seen_at > now() - interval '2 minutes'
-    `;
-    if (!device) fail(403, 'Layanan cetak tablet belum aktif.');
-    return app.sql.begin(async (transaction) => {
-      const tx = transaction as unknown as Sql;
+      for share of d`;
+      if (!device) fail(403, 'Layanan cetak tablet belum aktif.');
       await tx`update print_jobs set status='failed',delivery_state='unknown',
         last_error='Tablet terputus saat mencetak. Periksa hasil kertas sebelum mencetak ulang.',updated_at=now()
         where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId}
@@ -584,6 +587,8 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
   app.post('/print-jobs/test', async (req) => {
     permission(req, 'settings.manage');
     const data = z.object({ target: z.enum(printTargets) }).parse(req.body);
+    if (hasBasicSales(req.user.subscription?.package) && data.target !== 'customer')
+      fail(403, 'Cetak tiket produksi tidak termasuk paket saat ini.');
     return mutate(app.sql, req, async (tx) => {
       if (data.target === 'bar' || data.target === 'kitchen')
         await requireStationPrintSchema(tx);

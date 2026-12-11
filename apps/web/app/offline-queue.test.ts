@@ -162,6 +162,18 @@ describe('offline open-order queue', () => {
     expect(offlineQueueSummary(readOfflineOrders(key))).toEqual(result.summary);
   });
 
+  it('retains a paid sale until subscription renewal and retries with the same key', async () => {
+    queueOpenOrder(key, { transactionId: 'sale-1' }, 'sale-key', 'paid_sale');
+    const paused = await syncOfflineOrders(key, async () => {
+      throw Object.assign(new Error('Masa akses berakhir.'), { status: 403, code: 'SALES_ACCESS_ENDED' });
+    });
+    expect(paused.summary).toMatchObject({ pending: 1, failed: 0 });
+    const renewed = await syncOfflineOrders(key, async (item) => {
+      expect(item.idempotencyKey).toBe('sale-key');
+    });
+    expect(renewed).toMatchObject({ synced: 1, summary: { total: 0 } });
+  });
+
   it('deduplicates concurrent sync calls and preserves items queued mid-flight', async () => {
     queueOpenOrder(key, { tableNumber: 'A1' }, 'idem-fixed-1');
 

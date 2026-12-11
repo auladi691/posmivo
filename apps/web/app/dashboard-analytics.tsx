@@ -221,6 +221,7 @@ export function DashboardAnalytics({
   channels = [],
   reversals,
   openBills = [],
+  starter = false,
 }: {
   trend?: Row[];
   products?: Row[];
@@ -256,6 +257,7 @@ export function DashboardAnalytics({
   channels?: Row[];
   reversals?: Row;
   openBills?: Row[];
+  starter?: boolean;
 }) {
   const isPhone = useIsPhoneViewport();
   const [metric, setMetric] = useState('revenue');
@@ -399,7 +401,7 @@ export function DashboardAnalytics({
   const metricOptions = [
     ['revenue', 'Penjualan'],
     ['orders', 'Tagihan'],
-    ['profit', 'Laba'],
+    ...(!starter ? [['profit', 'Laba'] as const] : []),
   ] as const;
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
@@ -535,7 +537,7 @@ export function DashboardAnalytics({
                 </>
               }
             >
-              <h1 className="srOnly">Beranda: {outletName || 'HalmitPOS'}</h1>
+              <h1 className="srOnly">Beranda: {outletName || 'Posmivo'}</h1>
             </MobileTopAppBar>
           </MobileTopBarPortal>
           <section
@@ -666,7 +668,7 @@ export function DashboardAnalytics({
                   <dt>Rata-rata</dt>
                   <dd>{hideBalance ? '••••' : compactRupiah(Math.round(amount(current, 'average')))}</dd>
                 </div>
-                <div>
+                {!starter && <div>
                   <dt>Laba kotor</dt>
                   <dd>
                     {hideBalance
@@ -684,7 +686,7 @@ export function DashboardAnalytics({
                       </span>
                     )}
                   </dd>
-                </div>
+                </div>}
               </dl>
             </div>
             <div className="mobileWalletActions">
@@ -931,7 +933,7 @@ export function DashboardAnalytics({
                 <dt>Rata-rata tagihan</dt>
                 <dd>{rupiah(amount(current, 'average'))}</dd>
               </div>
-              <div>
+              {!starter && <div>
                 <dt>Laba kotor</dt>
                 <dd>
                   {marginPercent === null ? rupiah(profitNow) : `${marginPercent}%`}
@@ -939,7 +941,7 @@ export function DashboardAnalytics({
                     <span style={{ width: `${Math.max(0, Math.min(100, marginPercent ?? 0))}%` }} />
                   </span>
                 </dd>
-              </div>
+              </div>}
             </dl>
           </section>
         )}
@@ -1159,9 +1161,7 @@ export function DashboardAnalytics({
                           <th className="num">
                             <span className="thPill">Tagihan lunas</span>
                           </th>
-                          <th className="num">
-                            <span className="thPill">Laba kotor</span>
-                          </th>
+                          {!starter && <th className="num"><span className="thPill">Laba kotor</span></th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -1170,7 +1170,7 @@ export function DashboardAnalytics({
                             <td>{shortDate(row.day, showYear)}</td>
                             <td>{rupiah(row.revenue)}</td>
                             <td>{row.orders}</td>
-                            <td>{rupiah(row.profit)}</td>
+                            {!starter && <td>{rupiah(row.profit)}</td>}
                           </tr>
                         ))}
                       </tbody>
@@ -1390,7 +1390,7 @@ export function DashboardAnalytics({
             <p className={styles.pkMuted}>Belum ada pembayaran di rentang ini.</p>
           )}
         </section>
-        <section className={`${styles.pkCard} ${styles.pkTypes}`} aria-label="Pesanan per tipe">
+        {!starter && <section className={`${styles.pkCard} ${styles.pkTypes}`} aria-label="Pesanan per tipe">
           <header className={styles.pkCardHead}>
             <span className={styles.pkChip} aria-hidden="true">
               <ShoppingBag size={15} strokeWidth={2} />
@@ -1416,8 +1416,8 @@ export function DashboardAnalytics({
               </li>
             ))}
           </ul>
-        </section>
-        <section className={`${styles.pkCard} ${styles.pkBills}`} aria-label="Tagihan terbuka">
+        </section>}
+        {!starter && <section className={`${styles.pkCard} ${styles.pkBills}`} aria-label="Tagihan terbuka">
           <header className={styles.pkCardHead}>
             <span className={styles.pkChip} aria-hidden="true">
               <ReceiptText size={15} strokeWidth={2} />
@@ -1482,7 +1482,7 @@ export function DashboardAnalytics({
           ) : (
             <p className={styles.pkMuted}>Semua tagihan sudah lunas.</p>
           )}
-        </section>
+        </section>}
         <div className={styles.ordersSlot}>{orders}</div>
         {operations && (
           <div className={styles.sideBentoColumn}>

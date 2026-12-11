@@ -102,11 +102,11 @@ android {
 
     namespace 'com.coffeeshop.pos'
     defaultConfig {
-        applicationId 'com.halmit.pos'
+        applicationId 'com.posmivo.pos'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "0.3.7"
+        versionCode 16
+        versionName "0.3.8"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -147,7 +147,7 @@ android {
             applicationIdSuffix ".offlineuat"
             matchingFallbacks = ['release']
             debuggable false
-            resValue "string", "app_name", "HalmitPOS Offline UAT"
+            resValue "string", "app_name", "Posmivo Offline UAT"
         }
     }
     packagingOptions {

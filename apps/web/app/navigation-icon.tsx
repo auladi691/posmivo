@@ -73,6 +73,12 @@ const glyphs = {
       <path d="M8 16h.01" />
     </>
   ),
+  support: (
+    <>
+      <path d="M21 11.5a9 9 0 0 1-9 9H3l2-4a9 9 0 1 1 16-5Z" />
+      <path d="M9 11h6m-6 4h4" />
+    </>
+  ),
   more: (
     <>
       <rect width="7" height="7" x="3" y="3" rx="1" />

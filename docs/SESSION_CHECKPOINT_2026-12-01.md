@@ -1,6 +1,6 @@
 # Checkpoint HalmitPOS per 1 Desember 2026
 
-**Status deploy: LIVE di VPS SumoPod `halmit-pos-prod-4gb`.** HalmitPOS baru sudah diunggah dan web serta API berjalan di [alamat produksi baru](https://baru.149.41.201.43.sslip.io/). Pada 1 Desember 2026, `/api/ready` kembali terverifikasi memberi HTTP 200 dengan status `ready`. Aplikasi lama tetap berjalan berdampingan pada alamat dan database terpisah.
+**Riwayat proyek sebelumnya.** Pada 1 Desember 2026, `/api/ready` pada instalasi baru terverifikasi memberi HTTP 200 dengan status `ready`. Instalasi lama masih berjalan berdampingan pada alamat dan database terpisah.
 
 Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [standar QA](../quality/acceptance-criteria.md). Untuk UI, baca [DESIGN.md](../DESIGN.md), [aturan Next.js lokal](../apps/web/AGENTS.md), dan [kontrak navigasi](../design-system/navigation.md). Bagian 17–23 pada [checkpoint sebelumnya](SESSION_CHECKPOINT_2026-11-28.md) menyimpan kronologi pekerjaan.
 
@@ -8,15 +8,13 @@ Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [s
 
 | Lingkungan | Alamat | Database |
 | --- | --- | --- |
-| **HalmitPOS baru, produksi** | [baru.149.41.201.43.sslip.io](https://baru.149.41.201.43.sslip.io/) | `halmitpos_fresh` pada SumoPod `halmit-pos-prod-4gb` |
-| **Aplikasi lama** | [pos.149.41.201.43.sslip.io](https://pos.149.41.201.43.sslip.io/) | `coffee_pos` pada VPS SumoPod yang sama |
 | **Lokal** | `http://localhost:3001/` | API pengembangan biasanya di `127.0.0.1:4000`. Alamat Wi-Fi `192.168.1.5:3001` pernah terverifikasi dan dapat berubah. |
 
 **Keputusan pemilik:** aplikasi lama harus tetap berjalan. Jangan ubah, restart, hapus, alihkan alamat, atau menyentuh database, printer, maupun APK aplikasi lama. Semua pekerjaan produksi lanjutan berada di alamat `baru.`. Tempatkan pengujian yang menulis data pada salinan privat. Demo bazar/workshop adalah proyek terpisah dan tidak dikelola dari repo ini.
 
 ## Status kode dan rilis SumoPod
 
-- Workspace `/Users/definiteuxd/Documents/PosMivo`. Repo GitHub `auladi691/halmitpos`, branch `main`. Rilis SumoPod dibangun dari commit dasar `3b5dea1` dengan perubahan yang dirinci di bawah dan dicatat dalam commit yang memuat checkpoint ini. Pertahankan file pengguna yang belum terlacak Git.
+- Rilis tersebut dibangun dari commit dasar `3b5dea1` dengan perubahan yang dirinci di bawah.
 - Root instalasi baru `/home/ubuntu/halmitpos-next/`. API `halmitpos-next-api.service` berjalan dari `release/apps/api` pada loopback **4130**. Web `halmitpos-next-web.service` memakai loopback **3130**. Aplikasi lama tetap pada loopback **3111/4110**.
 - Web aktif `/home/ubuntu/halmitpos-next/web-20261201-sidebar/apps/web`. Drop-in aktif `/etc/systemd/system/halmitpos-next-web.service.d/32-sidebar-20261201.conf`, dengan `NEXT_DIST_DIR=.next-sidebar`. Rilis tepat sebelumnya adalah `web-20261201-settings-final/apps/web` dengan `31-settings-final-20261201.conf`.
 - Jika rollback sidebar sudah diotorisasi, lepaskan drop-in `32-sidebar-20261201.conf` saja, muat ulang definisi systemd, restart layanan **web baru** saja, dan uji `/api/ready`, Pengaturan, serta sidebar. Direktori rilis lama disimpan. Rilis sidebar diverifikasi tanpa mengubah atau me-reload Nginx. PID web dan API instalasi lama tetap sama.
@@ -54,13 +52,11 @@ Mulai dari [AGENTS.md](../AGENTS.md), [aturan bisnis](business-rules.md), dan [s
 
 ### Audit migrasi (read-only, PASS)
 
-- Akses: MCP `browseros-neo` (`http://127.0.0.1:9210/mcp`) terdaftar di config lokal Claude Code. SSH memakai `~/.ssh/halmit-pos-prod` ke `ubuntu@149.41.201.43`. Host key ED25519 `SHA256:+BgxXi/OC6hqUySSjVZ4trR45gTo5QBlh8kDstvVQ1o` dicocokkan dengan IP di dashboard SumoPod dan disimpan di `~/.ssh/known_hosts`.
 - Isi master `coffee_pos` dan `halmitpos_fresh` identik per hash: organizations, outlets, roles, role_permissions, permissions, memberships, categories, products, recipes (242), recipe_items (1012), pin_credentials, feature_flags. Users identik kecuali timestamp. Devices 27/27, print_agents 12/12. Ingredients berisi 159 bahan lama tanpa perubahan + 4 bahan baru.
 - `unit_cost` = 0 untuk semua bahan **di DB lama juga**. Ini bukan kehilangan data migrasi. HPP/laba baru benar setelah harga beli diisi.
 - Pengaturan organisasi lama tersalin ke kedua outlet, kecuali `operationalResetAt` (sengaja dibuang) dan nama outlet. Semua 95 foto menu ada di rilis web aktif. Server baru memakai env `POSMIVO_OFFLINE_OPERATIONS=1`, sedangkan server lama memakai nama `HALMIT_OFFLINE_OPERATIONS` yang tidak dibaca kode.
 - Stok awal Signature (115 receiving + 10 adjustment) diinput 1 Des 10:17 WIB, dengan tanggal hitung 30 Nov. 113 bahan bersaldo > 0. Nagrak masih 0.
 - **Risiko terbuka:** belum ada backup otomatis untuk `halmitpos_fresh`. `pg_dump@.timer` tersedia tapi disabled. Usulan backup harian dengan rotasi 14 hari menunggu izin pemilik.
-- VPS SumoPod lama `halmit-pos-prod` (8 GB) berstatus suspended sejak 28/11/2026. Aplikasi lama dan baru sama-sama berjalan di `halmit-pos-prod-4gb`.
 
 ### Rencana transisi (keputusan pemilik)
 
@@ -112,7 +108,6 @@ Belanja Bar 1 Desember belum diberikan.
 - Commit `1955cc8` (branding logo bulat, ikon/splash APK) lalu `1248788` (perbaikan di bawah), keduanya sudah di-push ke `origin/main`.
 - Rilis aktif: `/home/ubuntu/halmitpos-next/web-20261201-fix/apps/web` dengan `NEXT_DIST_DIR=.next-brand-fix`, drop-in `34-fix-20261201.conf`. Rilis sebelumnya: `web-20261201-brand` (`33-brand-20261201.conf`). Rollback: hapus drop-in teratas, `daemon-reload`, restart `halmitpos-next-web` saja.
 - Pola deploy: build standalone lokal (`NEXT_DIST_DIR=<nama> pnpm build`), salin `static` dan `public` ke standalone, tar, `scp`, uji di port 3199, tambah drop-in, restart web baru. PID aplikasi lama (54298/54305) tetap sama di setiap deploy.
-- Akses SSH dari sandbox harus memakai path absolut: `ssh -i /Users/definiteuxd/.ssh/halmit-pos-prod -o UserKnownHostsFile=/Users/definiteuxd/.ssh/known_hosts ubuntu@149.41.201.43` (sandbox membaca `~` sebagai `/var/root`). Web Console SumoPod butuh password `ubuntu` yang tidak tersimpan.
 
 ### Perbaikan `1248788`
 
@@ -122,10 +117,10 @@ Belanja Bar 1 Desember belum diberikan.
 
 ### APK 0.3.7 untuk klien
 
-- File: `~/Downloads/HalmitPOS-0.3.7-baru.apk` (95 MB, SHA-256 `fe6930be26bdd90180e6cbe3a22fd6eae7cc69c84857f29218bdcf425de3d66a`). Package `com.halmit.pos`, versionCode 15, membuka `https://baru.149.41.201.43.sslip.io`.
+- File: `~/Downloads/HalmitPOS-0.3.7-baru.apk` (95 MB, SHA-256 `fe6930be26bdd90180e6cbe3a22fd6eae7cc69c84857f29218bdcf425de3d66a`). Package `com.halmit.pos`, versionCode 15.
 - Package baru, jadi terpasang terpisah dari APK lama `com.coffeeshop.pos` dan printer harus disetel ulang di setiap tablet. Pemilik setuju dengan konsekuensi ini.
 - Ditandatangani dengan `~/.android/halmit-pos-release.jks` (alias `halmitpos`). Password ada di Keychain `halmit-pos-android-keystore-2026-12`. Update berikutnya wajib memakai keystore ini. Keystore lama `~/.halmit-pos/halmit-pos-release.jks` (alias `halmit-pos-release`, Keychain `halmit-pos-android-release-key`) tidak dipakai.
-- Build: `ANDROID_HOME=/Users/definiteuxd/Library/Android/sdk`, set empat variabel `POSMIVO_ANDROID_*`, dan `EXPO_PUBLIC_WEB_URL=https://baru.149.41.201.43.sslip.io` (wajib: default di `apps/pos/lib/web-bridge.ts` masih `https://posmivo.style.dev`, alamat proyek demo terpisah), lalu `./gradlew assembleRelease` (sekitar 19 menit).
+- Build memakai empat variabel `POSMIVO_ANDROID_*` dan `EXPO_PUBLIC_WEB_URL` sebelum menjalankan `./gradlew assembleRelease` (sekitar 19 menit).
 - Perubahan web tidak memerlukan build APK ulang.
 
 ### QA malam ini

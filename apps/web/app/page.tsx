@@ -26,11 +26,13 @@ import {
   subscribeServer,
 } from './server-connection';
 import type { FormEvent, ReactNode } from 'react';
+import { DataTable, SurfaceCard } from '@/components/design-system';
 import { posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
 import {
   api,
   resolveProductImage,
+  rupiah,
   Row,
   setReauthenticationHandler,
   announceAuthChange,
@@ -116,6 +118,7 @@ import {
   useIsPhoneViewport,
 } from './mobile-primitives';
 import { NavIcon } from './navigation-icon';
+import { SupportTickets, useSupportOutbox } from './support';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
 import { Cashier, Orders, Shifts } from './sales';
@@ -499,6 +502,7 @@ const nav = [
   ['team', 'Tim & akses', '08', 'users.manage', ''],
   ['settings', 'Pengaturan', '09', 'settings.manage', ''],
   ['audit', 'Jejak aktivitas', '10', 'audit.read', ''],
+  ['support', 'Bantuan', '11', '', ''],
 ] as const;
 function heroGreeting() {
   const hour = new Date().getHours();
@@ -523,7 +527,8 @@ type NavIconName =
   | 'reports'
   | 'team'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'support';
 const navCompactLabels: Record<NavIconName, string> = {
   dashboard: 'Beranda',
   cashier: 'Kasir',
@@ -535,6 +540,7 @@ const navCompactLabels: Record<NavIconName, string> = {
   team: 'Tim',
   settings: 'Aturan',
   audit: 'Jejak',
+  support: 'Bantuan',
 };
 const navGroups: ReadonlyArray<{
   label: string;
@@ -543,7 +549,7 @@ const navGroups: ReadonlyArray<{
   { label: 'Utama', ids: ['dashboard', 'cashier', 'orders'] },
   { label: 'Operasional', ids: ['shifts', 'catalog', 'inventory'] },
   { label: 'Laporan & Tim', ids: ['reports', 'team'] },
-  { label: 'Sistem', ids: ['settings', 'audit'] },
+  { label: 'Sistem', ids: ['settings', 'audit', 'support'] },
 ];
 function mobilePrimaryNav(
   items: ReadonlyArray<(typeof nav)[number]>,
@@ -1676,16 +1682,30 @@ export default function Home() {
       document.removeEventListener('visibilitychange', resume);
     };
   }, [Boolean(me)]);
+  const [browserOnline, setBrowserOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setBrowserOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  const supportOnline = browserOnline && (!nativeOffline.ready || nativeOffline.online);
+  const supportOutbox = useSupportOutbox(me ? `${me.user.organizationId}:${me.user.outletId}:${me.user.sub}` : undefined, supportOnline);
   const can = (key: string) => !!me?.user.permissions.includes(key),
     has = (key: string) => !!me?.user.features.includes(key);
   const accessible = nav.filter(
     (n) =>
-      can(n[3]) &&
+      (!n[3] || can(n[3])) &&
       (!n[4] || has(n[4])) &&
+      (me?.user.subscription?.package !== 'starter' || me.user.role !== 'waiter' || n[0] !== 'cashier') &&
       (!nativeOffline.ready ||
         nativeOffline.online ||
-        ['cashier', 'orders', 'shifts'].includes(n[0])) &&
-      (me?.user.role !== 'waiter' || n[0] === 'cashier' || n[0] === 'orders'),
+        ['cashier', 'orders', 'shifts', 'support'].includes(n[0])) &&
+      (me?.user.role !== 'waiter' || ['cashier', 'orders', 'support'].includes(n[0])),
   );
   const active = accessible.find((n) => n[0] === tab) ?? accessible[0];
   const canAccessCashier = accessible.some((n) => n[0] === 'cashier');
@@ -1810,6 +1830,18 @@ export default function Home() {
         }}
       />
     );
+  if (me.user.subscription?.package === 'pending')
+    return (
+      <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
+        <h1 className="v8-type-page-title">Paket belum aktif</h1>
+        <p>Hubungi Admin Platform untuk mencatat pembayaran. Paket akan muncul setelah pembayaran tercatat.</p>
+        <SupportTickets key={`${me.user.sub}:${me.user.outletId}`} online={supportOnline} outbox={supportOutbox} />
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => location.reload()}>Periksa status paket</Button>
+          <Button variant="secondary" onClick={() => void signOut()}>Keluar</Button>
+        </div>
+      </main>
+    );
   const context = {
     me,
     refresh,
@@ -1891,6 +1923,7 @@ export default function Home() {
       team: 'shell.navTeam',
       settings: 'shell.navSettings',
       audit: 'shell.navAudit',
+      support: 'shell.navSupport',
     };
     return tx(keyMap[n[0]], n[1]);
   };
@@ -1909,6 +1942,7 @@ export default function Home() {
       team: 'shell.compactTeam',
       settings: 'shell.compactSettings',
       audit: 'shell.compactAudit',
+      support: 'shell.compactSupport',
     };
     return tx(keyMap[id], fallback);
   };
@@ -2008,7 +2042,7 @@ export default function Home() {
   const menuModalGroups = [
     { label: 'Operasional', ids: ['dashboard', 'cashier', 'orders', 'shifts'] },
     { label: 'Kelola & Laporan', ids: ['catalog', 'inventory', 'reports', 'team'] },
-    { label: 'Sistem', ids: ['settings', 'audit'] },
+    { label: 'Sistem', ids: ['settings', 'audit', 'support'] },
   ];
   const appMenuGroups: AppMenuGroup[] = menuModalGroups
     .map((group) => {
@@ -2245,7 +2279,7 @@ export default function Home() {
                     ? undefined
                     : active
                       ? navLabelFor(active)
-                      : 'HalmitPOS'
+                      : 'Posmivo'
                 }
                 subtitle={active?.[0] === 'dashboard' ? undefined : currentOutletName}
                 leading={
@@ -2346,7 +2380,7 @@ export default function Home() {
                     message={
                       !online
                         ? 'Menu yang sudah dimuat tetap tersedia. Pesanan yang tersimpan akan dikirim saat koneksi kembali.'
-                        : 'Jaringan tersedia, tetapi server HalmitPOS belum menjawab. Draf pesanan tetap aman di perangkat.'
+                        : 'Jaringan tersedia, tetapi server Posmivo belum menjawab. Draf pesanan tetap aman di perangkat.'
                     }
                     pendingCount={offlineQueue.pending}
                   />
@@ -2372,11 +2406,11 @@ export default function Home() {
                 {showUpdateBanner && (
                   <Banner
                     tone="info"
-                    title="Pembaruan HalmitPOS siap dipasang"
+                    title="Pembaruan Posmivo siap dipasang"
                     message={
                       updateDeferReason
                         ? `Versi baru sudah siap. ${updateDeferReason}`
-                        : 'Versi terbaru HalmitPOS sudah diunduh di perangkat ini. Muat ulang sekarang saat tidak ada transaksi aktif.'
+                        : 'Versi terbaru Posmivo sudah diunduh di perangkat ini. Muat ulang sekarang saat tidak ada transaksi aktif.'
                     }
                     action={
                       <div className="flex flex-wrap gap-2">
@@ -2435,6 +2469,8 @@ export default function Home() {
                 />
               ) : active?.[0] === 'audit' ? (
                 <Audit />
+              ) : active?.[0] === 'support' ? (
+                <SupportTickets online={supportOnline} outbox={supportOutbox} />
               ) : (
                 <Empty title="Belum ada menu yang bisa diakses" illustration="empty-data">
                   Hubungi pemilik kedai untuk mengatur aksesmu.
@@ -2748,6 +2784,7 @@ function Dashboard() {
         <>
           <DashboardAnalytics
             trend={data.trend}
+            starter={me.user.subscription?.package === 'starter'}
             products={data.topProducts}
             hourly={data.hourly}
             paymentMix={data.paymentMix}
@@ -2795,12 +2832,32 @@ function Dashboard() {
               updatePeriod({ days, customRange: { from, to } })
             }
             operations={
-              <DashboardOperations
-                data={data}
-                can={can}
-                has={has}
-                goTo={goTo}
-              />
+              <>
+                {me.user.role === 'owner' && me.user.subscription?.package === 'custom' && data.outletSummary && (
+                  <SurfaceCard title="Ringkasan lintas outlet" subtitle="Mengikuti periode dasbor. Pilih outlet dari pemilih outlet untuk membuka laporan lengkap.">
+                    <p>Penjualan gabungan: <strong>{rupiah(data.outletSummary.revenue)}</strong></p>
+                    <p>Laba kotor gabungan: <strong>{rupiah(data.outletSummary.profit)}</strong></p>
+                    <DataTable<{ id: string; name: string; revenue: string; profit: string }>
+                      rows={data.outletSummary.outlets}
+                      rowKey={(outlet) => outlet.id}
+                      regionLabel="Penjualan dan laba per outlet"
+                      empty="Belum ada outlet dengan laporan aktif"
+                      mobileLayout="cards"
+                      columns={[
+                        { label: 'Outlet', render: (outlet) => outlet.name },
+                        { label: 'Penjualan', align: 'right', tabular: true, render: (outlet) => rupiah(Number(outlet.revenue)) },
+                        { label: 'Laba kotor', align: 'right', tabular: true, render: (outlet) => rupiah(Number(outlet.profit)) },
+                      ]}
+                    />
+                  </SurfaceCard>
+                )}
+                <DashboardOperations
+                  data={data}
+                  can={can}
+                  has={has}
+                  goTo={goTo}
+                />
+              </>
             }
             orders={
               <DashboardActivity

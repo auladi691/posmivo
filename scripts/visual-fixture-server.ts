@@ -21,9 +21,9 @@ const { migrate } = createRequire(
 )('drizzle-orm/postgres-js/migrator');
 
 export const FIXTURE_NOW = '2026-11-28T10:30:00+07:00';
-const API_PORT = 4102;
+const API_PORT = Number(process.env.VISUAL_FIXTURE_API_PORT ?? 4102);
 const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? 3002);
-const CREDENTIALS_FILE = '/tmp/posmivo-visual-fixture.json';
+const CREDENTIALS_FILE = process.env.VISUAL_FIXTURE_CREDENTIALS_FILE ?? '/tmp/posmivo-visual-fixture.json';
 
 process.loadEnvFile(new URL('../.env', import.meta.url));
 const base = new URL(process.env.DATABASE_URL!);
@@ -76,6 +76,9 @@ try {
     DATABASE_URL: base.toString(),
     JWT_SECRET: randomUUID() + randomUUID(),
     WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
+    PLATFORM_ADMIN_EMAIL: process.env.PLATFORM_ADMIN_EMAIL,
+    PLATFORM_ADMIN_PASSWORD_HASH: process.env.PLATFORM_ADMIN_PASSWORD_HASH,
+    SUPPORT_WHATSAPP_NUMBER: process.env.SUPPORT_WHATSAPP_NUMBER,
   });
 
   // Stable ids keep order numbers, device ids and links identical between runs.
@@ -324,7 +327,7 @@ try {
         ...process.env,
         API_URL: `http://127.0.0.1:${API_PORT}`,
         WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
-        NEXT_DIST_DIR: '.next-visual-fixture',
+        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? '.next-visual-fixture',
       },
       stdio: 'inherit',
     },

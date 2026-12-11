@@ -1,8 +1,28 @@
-# SESSION — catatan pekerjaan HalmitPOS
+# SESSION — catatan pekerjaan Posmivo
 
-> **Proyek operasional.** Server aktif: VPS SumoPod, `https://baru.149.41.201.43.sslip.io/` (aplikasi lama `pos.` masih berjalan sampai cutover). Penyebutan `posmivo.style.dev` di bagian bertanggal adalah riwayat dan bukan lagi bagian proyek ini. Lihat [ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
+> Proyek baru berjalan lokal. Bagian bertanggal di file ini merekam riwayat proyek sebelumnya. Lihat [lingkungan proyek](docs/ENVIRONMENTS.md).
 
-Status live: https://baru.149.41.201.43.sslip.io/ (VPS SumoPod). Repositori GitHub: [auladi691/halmitpos](https://github.com/auladi691/halmitpos). Cabang utama: `main`. Bagian bertanggal di file ini merekam riwayat sesi.
+## Checkpoint lokal: 10 Desember 2026
+
+- Paket Free, Pro Rp49.000/outlet/bulan, dan Custom tersedia di API lokal, tanpa trial. Free: satu outlet, satu perangkat kasir, pemilik + satu kasir, 50 produk aktif. Pro: maksimal tiga outlet dan 30 akun aktif per outlet. Lihat [penawaran](docs/PAKET_POSMIVO.md), [spesifikasi API](.scratch/halmitpos-saas/spec-free-pro-custom.md), dan [tiket 22](.scratch/halmitpos-saas/issues/22-penawaran-free-pro-custom.md).
+- Lulus: typecheck, lint, dan build API; 129 tes API dengan PostgreSQL lokal, 61 tes kontrak, audit design system. Tes mencakup transaksi dan replay Free saat kuota penuh, kuota akun serentak, serta harga Pro tiga outlet. Build monorepo terblokir dependensi Web; `git diff --check` terblokir objek Git yang hilang.
+- Panel Admin, verifikasi BrowserOS Neo, uji APK/printer fisik, dan pembandingan langsung dengan Moka belum selesai. IDCloudHost kandidat pilot; VPS belum disewa. Repo private `auladi691/posmivo` sudah menjadi `origin`; perubahan sesi ini belum di-commit, di-push, atau di-deploy.
+- Arah berikutnya: sepakati cakupan Super Admin dan alur pendaftaran mandiri sebelum mengubah kode. Pendaftaran Free saat checkpoint masih melalui undangan Admin Platform.
+- Keputusan ronde pertama: Pemilik baru boleh mendaftar mandiri dan langsung mendapat Free setelah verifikasi identitas, tanpa persetujuan admin. Setup wajib selesai sebelum masuk Kasir; isinya belum disepakati. Super Admin memakai panel operasional SaaS, akun pribadi terpisah dengan MFA, dan jejak audit untuk tindakan sensitif. Operasional toko tetap di tangan Pemilik.
+- Keputusan ronde kedua: sebelum masuk Kasir, konfirmasi outlet, zona waktu, pajak/biaya layanan, dan minimal satu produk berharga. Pembayaran tunai tersedia; QRIS, printer, akun staf, dan stok awal dapat dilewati. Layar awal Super Admin mengutamakan masalah yang menghambat toko. Rilis awal menggunakan satu peran Super Admin, tanpa peran Tim Bantuan terpisah.
+- Keputusan ronde ketiga: kode email enam digit untuk pendaftaran dan pemulihan; login berikutnya memakai email/kata sandi. Progres setup tersimpan. Pilot memakai batas 40 outlet Free dengan daftar tunggu otomatis. Pemilik minta upgrade, Super Admin mengonfirmasi pembayaran manual. MFA Super Admin memakai aplikasi autentikator dan kode cadangan sekali pakai.
+- Keputusan ronde keempat: alur daftar tersedia di browser dan APK; antrean berdasarkan email terverifikasi dengan waktu klaim 24 jam. Kode email berlaku 10 menit, maksimal lima percobaan dan tunggu 60 detik untuk kirim ulang. Reset mencabut sesi online tanpa menghapus antrean offline. Upgrade memakai satu tagihan aktif dan referensi transfer. Antrean Admin mengelompokkan masalah dan melacak penanganan. Tindakan sensitif menampilkan dampak serta meminta alasan dan MFA ulang.
+- Keputusan ronde kelima: outlet Free terdaftar tetap memakai slot walau setup belum selesai; reservasi aktif juga dihitung. Kehilangan akses email ditangani lewat bantuan setelah bukti kepemilikan cukup. Tagihan Pro berlaku 24 jam; transfer terlambat atau berbeda ditinjau manual. Penangguhan biasa diberi transisi 24 jam; insiden keamanan bisa ditangguhkan langsung. MFA Admin dipulihkan lewat kode cadangan atau prosedur server pemilik platform. Pengembangan dan uji lokal wajib selesai sebelum pilot terbatas.
+- Rancangan sudah dikonfirmasi. [Spesifikasi Super Admin dan pendaftaran](.scratch/halmitpos-saas/spec-super-admin-pendaftaran.md) serta tiket 23–27 tersimpan di tracker lokal. Belum ada implementasi fitur baru untuk rancangan ini.
+
+## Checkpoint lokal: 11 Desember 2026
+
+- [Tiket 23](.scratch/halmitpos-saas/issues/23-super-admin-mfa.md): akun Super Admin, MFA, pemulihan lewat server, pencabutan sesi, dan MFA ulang untuk tindakan akses klien sudah tersedia lokal. [Prosedur akun](docs/development.md#5-akun-super-admin). Belum di-deploy.
+- Typecheck, lint, test, audit design system, dan build monorepo lulus. Suite API dengan PostgreSQL: 132 tes lulus. BrowserOS Neo memverifikasi login, penolakan kode cadangan bekas, logout, dan pencabutan sesi klien lokal. Tinjauan diff penuh masih terblokir objek Git yang hilang.
+- Lanjut [tiket 24](.scratch/halmitpos-saas/issues/24-panel-super-admin.md): panel paket dan antrean operasional. Pendaftaran mandiri dan upgrade manual masih di tiket 25–26.
+
+- Target hosting pilot dipindah ke [Freestyle `posmivo-vm`](docs/ENVIRONMENTS.md). VM lama dihapus setelah konfirmasi. VM pengganti berjalan dari image Ubuntu bersih, tanpa aplikasi dan rute TLS. Kuota CPU/RAM paket Free sudah habis untuk periode berjalan.
+- Penyimpanan objek Git ditemukan di checkout lama `~/Documents/POS`; referensi lokal dipulihkan dan `git diff --check` lulus.
 
 ## Sesi terbaru: 27 November 2026
 

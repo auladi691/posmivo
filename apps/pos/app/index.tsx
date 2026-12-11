@@ -113,7 +113,7 @@ function LaunchSplash() {
 
   return (
     <Animated.View
-      accessibilityLabel="Memuat HalmitPOS"
+      accessibilityLabel="Memuat Posmivo"
       accessibilityRole="progressbar"
       accessible
       pointerEvents="none"
@@ -149,7 +149,7 @@ function LaunchSplash() {
               { fontSize: isWide ? 46 : width < 360 ? 28 : 34 },
             ]}
           >
-            HalmitPOS
+            Posmivo
           </Text>
           <Text style={splashStyles.tagline}>SMART POS</Text>
         </Animated.View>
@@ -361,7 +361,7 @@ export default function PosmivoWebApp() {
     };
     Alert.alert(
       'Keluar dari aplikasi?',
-      'Cetak otomatis berjalan selama HalmitPOS terbuka. Draft pesanan tetap disimpan di tablet.',
+      'Cetak otomatis berjalan selama Posmivo terbuka. Draft pesanan tetap disimpan di tablet.',
       [
         { text: 'Batal', style: 'cancel', onPress: dismissed },
         {
@@ -534,6 +534,7 @@ export default function PosmivoWebApp() {
                 ? 'Periksa kembali angka, pilihan menu, dan data pesanan.'
                 : (error.message ?? 'Permintaan belum berhasil.'),
             code: error.code,
+            referenceCode: error.referenceCode,
           },
         };
         web.current?.injectJavaScript(
@@ -653,7 +654,7 @@ export default function PosmivoWebApp() {
       {loadError ? (
         <View style={[s.screen, { justifyContent: 'center', padding: 32 }]}>
           <View style={[s.loginCard, { maxWidth: 460, alignSelf: 'center' }]}>
-            <Text style={s.loginTitle}>HalmitPOS belum dapat dimuat</Text>
+            <Text style={s.loginTitle}>Posmivo belum dapat dimuat</Text>
             <Text style={s.loginIntro}>
               Periksa koneksi internet tablet, lalu coba lagi. ({loadError})
             </Text>

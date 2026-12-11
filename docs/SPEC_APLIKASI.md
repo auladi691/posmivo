@@ -1,4 +1,4 @@
-# Spesifikasi Aplikasi HalmitPOS
+# Spesifikasi Aplikasi Posmivo
 
 > Status: acuan tunggal spesifikasi produk-teknis. Rincian desain visual ada di `DESIGN.md` + `design-system/`; rincian akses di `ROLE_ACCESS_AND_NOTIFICATIONS.md`; rincian cetak di `THREE_PRINTERS.md`.
 
@@ -6,7 +6,7 @@
 
 ## 1. Ringkasan produk
 
-**HalmitPOS** adalah platform Point of Sale untuk kedai/kuliner yang berjalan di tiga permukaan: **Web (Next.js)** sebagai aplikasi utama, **API (Fastify)** sebagai backend, dan **APK Android (`com.posmivo.pos`)** sebagai shell WebView + agen cetak. Dirancang multi-organisasi, multi-outlet, multi-peran, dan **tahan offline** — kasir tetap bisa mencatat transaksi saat internet putus dan menyinkronkan setelah pulih.
+**Posmivo** adalah platform Point of Sale untuk kedai/kuliner yang berjalan di tiga permukaan: **Web (Next.js)** sebagai aplikasi utama, **API (Fastify)** sebagai backend, dan **APK Android (`com.posmivo.pos`)** sebagai shell WebView + agen cetak. Dirancang multi-organisasi, multi-outlet, multi-peran, dan **tahan offline** — kasir tetap bisa mencatat transaksi saat internet putus dan menyinkronkan setelah pulih.
 
 Pengguna utama: Pemilik/Manajer (dashboard, laporan, pengaturan), Kasir (kasir, pembayaran, shift), Staf produksi (pesanan masuk, tiket), Pelayan (pesanan meja).
 
@@ -163,7 +163,7 @@ Aturan API: validasi Zod dari `@pos/contracts`, pemeriksaan permission per tinda
 | `POSMIVO_OFFLINE_OPERATIONS` | `1` = mode transaksi offline tablet |
 | `EXPO_PUBLIC_WEB_URL` | URL WebView APK |
 
-- Dev memakai `pnpm dev` (API :4000 dan web :3000). Rilis aktif di VPS SumoPod `https://baru.149.41.201.43.sslip.io/` (database `halmitpos_fresh`). Aplikasi lama `pos.` (`coffee_pos`) berjalan berdampingan sampai cutover. Lihat [ENVIRONMENTS.md](ENVIRONMENTS.md).
+- Dev memakai `pnpm dev` (API :4000 dan web :3000). Lihat [lingkungan proyek](ENVIRONMENTS.md) untuk status GitHub dan hosting.
 - Periksa `/`, `/api/health`, `/api/ready`, dan `/api/offline-shell` setelah perubahan. Artefak deploy, buku menu operasional, dan konfigurasi rahasia mengikuti penyimpanan privat yang sesuai. Kredensial dan dump tidak masuk GitHub.
 - APK: versi 0.3.6 (versionCode 14), scheme `posmivopos`.
 

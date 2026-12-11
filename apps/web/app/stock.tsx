@@ -185,7 +185,10 @@ export function Catalog() {
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { confirm } = useFeedback();
   const { data, error } = useData('/catalog');
-  const { can, has, changed } = useApp();
+  const { can, has, changed, me } = useApp();
+  const plan = me?.user.subscription?.package;
+  const starter = plan === 'starter';
+  const productStock = starter || plan === 'bisnis';
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
     [selected, setSelected] = useState<Row | null>(null),
@@ -211,7 +214,8 @@ export function Catalog() {
     setSelected(null);
     changed();
   };
-  const hasUnsetRecipe = (p: Row) => !p.temperature_variants && !p.recipe_id;
+  const hasUnsetRecipe = (p: Row) => !starter && !p.temperature_variants && !p.recipe_id;
+  const stockLabel = (p: Row) => p.stock_quantity == null ? 'Stok tidak dilacak' : `${p.stock_quantity} unit`;
   const catalogUnitPrice = (p: Row) =>
     p.temperature_variants
       ? Math.min(
@@ -371,7 +375,7 @@ export function Catalog() {
               <span>Aktif</span>
               <strong>{activeCount.toLocaleString('id-ID')}</strong>
             </button>
-            <button
+            {!starter && <button
               type="button"
               className={`mobileStatChip isWarn ${statusFilter === 'unready' ? 'isActive' : ''}`}
               aria-pressed={statusFilter === 'unready'}
@@ -381,7 +385,7 @@ export function Catalog() {
             >
               <span>Resep kosong</span>
               <strong>{unreadyCount.toLocaleString('id-ID')}</strong>
-            </button>
+            </button>}
             <button
               type="button"
               className={`mobileStatChip isDanger ${statusFilter === 'archived' ? 'isActive' : ''}`}
@@ -458,12 +462,12 @@ export function Catalog() {
                   label: 'Aktif',
                   badge: activeCount > 0 ? activeCount : undefined,
                 },
-                {
+                ...(!starter ? [{
                   value: 'unready',
                   label: 'Resep belum diatur',
                   badge: unreadyCount > 0 ? unreadyCount : undefined,
-                  badgeTone: unreadyCount > 0 ? 'critical' : 'default',
-                },
+                  badgeTone: unreadyCount > 0 ? 'critical' as const : 'default' as const,
+                }] : []),
                 {
                   value: 'archived',
                   label: 'Diarsipkan',
@@ -572,7 +576,7 @@ export function Catalog() {
                       <strong className="mobileCardTitle">{p.name}</strong>
                       <span className="mobileCardSub">
                         {p.sku || 'Tanpa SKU'} ·{' '}
-                        {p.temperature_variants
+                        {starter ? stockLabel(p) : p.temperature_variants
                           ? 'Resep Hot & Ice'
                           : p.recipe_id
                             ? `v${p.recipe_version} · ${p.recipe.length} bahan`
@@ -749,9 +753,9 @@ export function Catalog() {
               ),
           },
           {
-            label: 'Resep',
+            label: starter ? 'Stok produk jadi' : 'Resep',
             render: (p) =>
-              p.temperature_variants ? (
+              starter ? stockLabel(p) : p.temperature_variants ? (
                 <span>Resep Hot &amp; Ice</span>
               ) : p.recipe_id ? (
                 <span>
@@ -877,6 +881,8 @@ export function Catalog() {
                   categoryId: d.categoryId || null,
                   imageUrl: d.imageUrl || '',
                   active: d.active === 'true',
+                  stockQuantity: d.stockQuantity === '' || d.stockQuantity === undefined || d.stockQuantity === String(selected?.stock_quantity)
+                    ? undefined : Number(d.stockQuantity),
                 },
               )
             }
@@ -901,6 +907,9 @@ export function Catalog() {
                 min={0}
                 value={selected?.price}
               />
+              {productStock && <Field label="Stok produk jadi di outlet ini (unit)" name="stockQuantity" type="number"
+                required={false} min={0} max={100_000_000} step="1" value={selected?.stock_quantity ?? ''}
+                placeholder="Kosongkan jika tidak diubah" />}
               {selected?.temperature_variants && (
                 <p className="formHint">
                   Harga yang dipakai kasir diatur terpisah melalui Hot / Ice.
@@ -1055,7 +1064,7 @@ export function Catalog() {
               ]}
             />
             <MobileRadioFilterGroup
-              title="Status & resep"
+              title={starter ? 'Status' : 'Status & resep'}
               name="catalog-status"
               value={draftStatus}
               onChange={(next) =>
@@ -1066,10 +1075,10 @@ export function Catalog() {
               options={[
                 { value: 'all', label: `Semua status (${allProducts.length})` },
                 { value: 'active', label: `Aktif (${activeCount})` },
-                {
+                ...(!starter ? [{
                   value: 'unready',
                   label: `Resep belum diatur (${unreadyCount})`,
-                },
+                }] : []),
                 { value: 'archived', label: `Diarsipkan (${archivedCount})` },
               ]}
             />

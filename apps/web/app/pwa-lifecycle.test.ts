@@ -17,10 +17,10 @@ import {
 import { initialServerSnapshot, serverSnapshot } from './server-connection';
 
 describe('manifest & PWA installability', () => {
-  it('exposes complete HalmitPOS manifest with verified icons and display modes', () => {
+  it('exposes complete Posmivo manifest with verified icons and display modes', () => {
     const data = manifest();
-    expect(data.name).toBe('HalmitPOS');
-    expect(data.short_name).toBe('HalmitPOS');
+    expect(data.name).toBe('Posmivo');
+    expect(data.short_name).toBe('Posmivo');
     expect(data.id).toBe('/');
     expect(data.scope).toBe('/');
     expect(data.start_url).toBe('/');

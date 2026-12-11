@@ -8,6 +8,8 @@ import {
   isBrandLogoUrl,
   isQrisImageUrl,
   maxTableCount,
+  salesAccessEnded,
+  salesAccessEndedMessage,
 } from '@pos/contracts';
 export const id = z.string().uuid();
 export const name = z.string().trim().min(1).max(160);
@@ -21,6 +23,14 @@ export function fail(statusCode: number, message: string): never {
 export function permission(request: FastifyRequest, key: string) {
   if (!request.user.permissions.includes(key as never))
     fail(403, 'Anda tidak memiliki izin untuk tindakan ini.');
+}
+export async function requireNewSales(sql: Sql, request: FastifyRequest) {
+  const subscription = request.user.subscription;
+  if (!subscription || !('activeUntil' in subscription)) return;
+  const [payment] = await sql`select active_until from subscription_payments
+    where organization_id=${request.user.organizationId} order by sequence desc limit 1`;
+  if (salesAccessEnded(payment?.active_until.toISOString() ?? subscription.activeUntil, Date.now()))
+    throw Object.assign(new Error(salesAccessEndedMessage), { statusCode: 403, publicCode: 'SALES_ACCESS_ENDED' });
 }
 export function permissionAny(request: FastifyRequest, keys: string[]) {
   if (!keys.some((key) => request.user.permissions.includes(key as never)))

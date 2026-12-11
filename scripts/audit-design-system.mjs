@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * HalmitPOS — Permanent Automated Design System, Token Integrity, Legacy Naming & Contrast Gate
+ * Posmivo — Permanent Automated Design System, Token Integrity, Legacy Naming & Contrast Gate
  *
  * Enforces:
  *  1. Required single-source-of-truth docs, workspace skill, and canonical entry points exist.
@@ -453,7 +453,7 @@ const MAX_IMPORTANT_BUDGET = Object.values(IMPORTANT_ALLOWLIST).reduce((a, b) =>
 // ---------------------------------------------------------------------------
 // Output Report
 // ---------------------------------------------------------------------------
-console.log('HalmitPOS Design System, Token Integrity & Anti-Slop Enforcement Audit');
+console.log('Posmivo Design System, Token Integrity & Anti-Slop Enforcement Audit');
 console.log('====================================================================');
 console.log(`- Authoritative files verified : ${requiredFiles.length}`);
 console.log(`- Markdown files link-checked  : ${mdFiles.length} (${brokenLinks} broken)`);

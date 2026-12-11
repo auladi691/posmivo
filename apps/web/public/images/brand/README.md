@@ -13,7 +13,7 @@ Simbol **H** berasal dari logo Halmit. Wordmark HalmitPOS memakai Geist 600 dan 
 | Android adaptive | Simbol H hitam pada latar putih. Aset Android aktif berada di `apps/pos/assets/`. |
 | Web & homescreen | [Favicon 16px](posmivo-favicon-16.png), [32px](posmivo-favicon-32.png) · [Apple 180px](posmivo-apple-touch-180.png) · [PWA 192px](posmivo-pwa-192.png), [512px](posmivo-pwa-512.png), [maskable 512px](posmivo-pwa-maskable-512.png) |
 
-Logo aktif memakai aset dari folder `logo/`. Sidebar memakai pelat hitam di tema Terang dan pelat putih di tema Gelap. Gunakan `posmivo-wordmark-mono.svg` untuk cetak satu warna.
+Posmivo memakai simbol dari folder `logo/` dan nama dalam teks. Sidebar memakai pelat hitam di tema Terang dan pelat putih di tema Gelap. Berkas `posmivo-wordmark*` adalah arsip desain lama.
 
 ## Splash
 

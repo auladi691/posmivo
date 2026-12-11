@@ -1,16 +1,16 @@
 ---
 name: design-system-guardian
 description: >-
-  Project-specific Design System Guardian for HalmitPOS. Enforces the Velodrome
+  Project-specific Design System Guardian for Posmivo. Enforces the Velodrome
   design system, centralized design tokens, canonical shared components, Light/Dark/System
   theme compliance, responsive standards, Anti-Slop + Apple HIG quality filtering,
   mandatory BrowserOS Neo visual verification, and evidence-based completion before
   any UI change is declared done.
 ---
 
-# HalmitPOS Design System Guardian
+# Posmivo Design System Guardian
 
-Activate and follow this skill for every UI, styling, layout, component, theme, or visual QA task in HalmitPOS. Reference authoritative project documents instead of duplicating specifications.
+Activate and follow this skill for every UI, styling, layout, component, theme, or visual QA task in Posmivo. Reference authoritative project documents instead of duplicating specifications.
 
 ## Mandatory Pre-Work Protocol
 

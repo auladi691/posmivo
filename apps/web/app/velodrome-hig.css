@@ -3969,14 +3969,12 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   }
 }
 
-/* Scroll-driven parallax, hero fade & crisp Apple HIG card scroll reveals */
+/* Keep card text at full opacity throughout the scroll transition. */
 @keyframes vd-hig-reveal {
   from {
-    opacity: 0.82;
     transform: translateY(10px) scale(0.995);
   }
   to {
-    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
@@ -4024,7 +4022,6 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* Refined view-timeline reveal: ensures bottom-most cards reach full opacity */
     .vdHome .pageContent [data-vd-reveal] > * {
       animation: vd-hig-reveal linear both;
       animation-timeline: view();
@@ -7066,7 +7063,6 @@ dialog.vdIosSheetDialog::backdrop {
   font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--color-warning-foreground);
-  opacity: 0.9;
 }
 
 .shiftAgeBannerBtn {

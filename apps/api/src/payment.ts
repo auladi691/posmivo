@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
 import { fail, feature, money, settingsSchema } from './core.js';
-import { isDeliveryOrder, orderTypeLabel } from '@pos/contracts';
+import { hasBasicSales, isDeliveryOrder, orderTypeLabel } from '@pos/contracts';
 
 const paymentPart = z.object({
   method: z.enum(['cash', 'qris_static', 'edc', 'gofood', 'grabfood']),
@@ -32,6 +32,11 @@ export function preparePayments(
   settings: z.infer<typeof settingsSchema>,
   orderType?: string,
 ) {
+  const plan = req.user.subscription?.package;
+  if (hasBasicSales(plan) && (input.method === 'mixed' || isDeliveryOrder(input.method)))
+    fail(403, 'Pembayaran campuran dan pembayaran mitra tidak termasuk paket saat ini.');
+  if (plan === 'free' && input.method === 'edc')
+    fail(403, 'Pembayaran EDC tersedia mulai dari Paket Pro.');
   if (input.method === 'mixed' && !input.payments)
     fail(400, 'Isi pembagian pembayaran.');
   const parts = input.payments ?? [

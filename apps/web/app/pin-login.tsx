@@ -30,12 +30,14 @@ export function PinLogin({
   const [terminal, setTerminal] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [password, setPassword] = useState(false);
+  const [organizations, setOrganizations] = useState<{ id: string; name: string }[]>([]);
   const [pinError, setPinError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [until, setUntil] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const sending = useRef(false);
+  const choosingOrganization = useRef(false);
 
   const theme = useOptionalTheme();
   const resolvedTheme = theme?.resolvedTheme ?? 'light';
@@ -258,16 +260,20 @@ export function PinLogin({
                 <Form
                   key={String(initialized)}
                   successMessage={null}
-                  label={initialized ? 'Masuk' : 'Buat kedai'}
+                  label={organizations.length ? 'Masuk ke organisasi' : initialized ? 'Masuk' : 'Buat kedai'}
                   busyLabel="Sedang masuk…"
-                  onDone={onSignedIn}
-                  submit={(data) =>
-                    api(
+                  submit={async (data) => {
+                    const result = await api(
                       initialized ? '/auth/login' : '/auth/setup',
                       'POST',
                       data,
-                    )
-                  }
+                    );
+                    choosingOrganization.current = Boolean(result.organizations);
+                    if (result.organizations) setOrganizations(result.organizations);
+                  }}
+                  onDone={async () => {
+                    if (!choosingOrganization.current) await onSignedIn();
+                  }}
                 >
                   {!initialized && (
                     <>
@@ -283,6 +289,13 @@ export function PinLogin({
                     autoComplete="username"
                   />
                   <PasswordField setup={!initialized} />
+                  {organizations.length > 0 && (
+                    <Field
+                      label="Organisasi"
+                      name="organizationId"
+                      options={organizations.map(({ id, name }) => ({ value: id, label: name }))}
+                    />
+                  )}
                 </Form>
               </div>
             )}

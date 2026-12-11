@@ -115,7 +115,7 @@ export function BrandSplash() {
         className={styles.splash}
         data-stage={stage}
         role="status"
-        aria-label="Memuat HalmitPOS"
+        aria-label="Memuat Posmivo"
       >
         <div className={styles.flutedVeil} aria-hidden="true" />
 
@@ -130,7 +130,7 @@ export function BrandSplash() {
               <span className={styles.emblemMark} />
             </div>
             <div className={styles.wordmarkGroup}>
-              <span className={styles.wordmarkRow}>HalmitPOS</span>
+              <span className={styles.wordmarkRow}>Posmivo</span>
               <span className={styles.tagline}>Kasir untuk setiap bisnis</span>
             </div>
           </motion.div>

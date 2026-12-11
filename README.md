@@ -1,6 +1,6 @@
-# HalmitPOS — Smart POS for Every Business
+# Posmivo — Smart POS for Every Business
 
-**HalmitPOS** adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
+**Posmivo** adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
 
 ## Ringkasan Platform
 
@@ -12,7 +12,7 @@
 | Kontrak Bersama (`packages/contracts`) | TypeScript, Zod | Skema validasi, izin peran, saluran pesanan, rute cetak tiga tujuan |
 | Android APK Shell (`apps/pos`) | Expo, React Native WebView, Native Kotlin | Shell tablet kasir (`com.posmivo.pos`), agen cetak thermal ESC/POS Bluetooth & LAN |
 | Design System | **Velodrome** ([DESIGN.md](DESIGN.md)) | Soft-minimal SaaS, font **Geist**, dukungan penuh **Terang, Gelap, dan Sistem** |
-| Aset & Brand | **Logo bulat Halmit** ([BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
+| Aset & Brand | [Panduan brand Posmivo](BRAND_GUIDELINES.md) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
 
 ## Mulai Cepat Lokal
 
@@ -44,6 +44,7 @@ Pratinjau interaktif komponen dan token Light/Dark tersedia pada `/dev/design-sy
 
 ## Peta Dokumentasi Resmi
 
+- **Buku panduan operasional** · [Posmivo untuk tim outlet](docs/BUKU_PANDUAN_POSMIVO.md)
 - **Aturan Kerja Agen & Proteksi Proyek**: [AGENTS.md](AGENTS.md)
 - **Identitas Visual & Brand**: [DESIGN.md](DESIGN.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)
 - **Sistem Desain**: [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/components.md](design-system/components.md), [design-system/themes.md](design-system/themes.md), [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md)

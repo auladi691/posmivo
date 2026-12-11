@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 export function keepDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
   if (event.key !== 'Tab') return;
   const dialog = event.currentTarget;
+  if ((event.target as HTMLElement).closest('dialog') !== dialog) return;
   const controls = Array.from(
     dialog.querySelectorAll<HTMLElement>(
       'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',

@@ -10,6 +10,7 @@ const configSchema = z.object({
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32),
   PIN_LOOKUP_SECRET: z.string().min(32).optional(),
+  SUPPORT_WHATSAPP_NUMBER: z.string().regex(/^[1-9]\d{7,14}$/).optional(),
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
 });
 

@@ -62,8 +62,8 @@ describe('top bar tablet', () => {
       'Aldi Kasir',
     );
     expect(
-      container.querySelector('.accountControl')?.getAttribute('aria-label'),
-    ).toBe('Akun aktif: Aldi Cashier, Kasir');
+      container.querySelector('.accountControl .sr-only')?.textContent,
+    ).toBe('Akun aktif: Aldi Cashier');
     await act(async () =>
       (container.querySelector('.accountControl') as HTMLButtonElement).click(),
     );

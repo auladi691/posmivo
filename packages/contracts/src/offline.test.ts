@@ -127,6 +127,58 @@ function cart(state: OfflineState, quantity = 1) {
   };
 }
 describe('offline financial reducer', () => {
+  it('adds items to the selected takeaway bill without creating a new one', () => {
+    const state = opened();
+    const takeaway = { ...cart(state), orderType: 'takeaway', tableNumber: '' };
+    const first = applyOfflineEvent(
+      state,
+      event(state, '/table-orders', takeaway, 1),
+    );
+    const second = applyOfflineEvent(
+      first.state,
+      event(first.state, '/table-orders', takeaway, 1),
+    );
+    const selected = second.state.orders[1]!;
+    const beforeAppend = structuredClone(second.state);
+    const appended = applyOfflineEvent(
+      second.state,
+      event(
+        second.state,
+        '/table-orders',
+        { ...takeaway, orderId: selected.id },
+        1,
+      ),
+    );
+
+    expect(appended.state.orders.map(({ id }) => id)).toEqual(
+      second.state.orders.map(({ id }) => id),
+    );
+    expect(appended.state.orders[0]).toEqual(second.state.orders[0]);
+    expect(second.state).toEqual(beforeAppend);
+    expect(appended.state.orders[1]!.items).toHaveLength(2);
+    expect(appended.state.orders[1]!.grand_total).toBe(
+      selected.grand_total * 2,
+    );
+    expect(appended.effect.order?.id).toBe(selected.id);
+  });
+
+  it('rejects an explicit bill reference that is unavailable or of another order type', () => {
+    const state = opened();
+    const existing = applyOfflineEvent(
+      state,
+      event(state, '/table-orders', cart(state), 1),
+    ).state;
+    const takeaway = { ...cart(state), orderType: 'takeaway', tableNumber: '' };
+    for (const orderId of [randomUUID(), existing.orders[0]!.id]) {
+      expect(() =>
+        applyOfflineEvent(
+          existing,
+          event(existing, '/table-orders', { ...takeaway, orderId }, 1),
+        ),
+      ).toThrow('Muat ulang tagihan aktif');
+    }
+  });
+
   it.each(['gofood', 'grabfood'])(
     'quotes %s at normal prices but never silently records it as offline cash',
     (channel) => {
@@ -317,6 +369,42 @@ describe('offline financial reducer', () => {
     expect(receipt.items).toEqual([]);
     expect(last.state.snapshot.stocks[0]!.quantity).toBe(980);
   });
+  it('combines mixed payment parts and reconstructs a legacy item receipt', () => {
+    const state = opened();
+    const { state: orderState } = applyOfflineEvent(
+      state,
+      event(state, '/table-orders', cart(state, 2), 1),
+    );
+    const order = orderState.orders[0]!;
+    const [item] = order.items;
+    const cash = {
+      id: randomUUID(), amount: 20000, method: 'cash', status: 'paid',
+      split_mode: 'full', idempotency_key: 'checkout:0', receipt_snapshot: {},
+    };
+    const edc = {
+      ...cash, id: randomUUID(), amount: 26200, method: 'edc',
+      idempotency_key: 'checkout:1',
+    };
+    order.payments = [cash, edc];
+    const mixed = offlineReceipt(orderState, order.id, edc.id);
+    expect(mixed.payments).toEqual([cash, edc]);
+    expect(mixed.paymentReceipt).toMatchObject({
+      paidAmount: 46200, paidBefore: 0, totalAtPayment: 46200, remainingAfter: 0,
+    });
+
+    order.payments = [{
+      ...cash,
+      amount: 23100,
+      split_mode: 'item',
+      split_items: [{ orderItemId: item.id, name: 'Kopi', quantity: 1, amount: 23100 }],
+    }];
+    const legacy = offlineReceipt(orderState, order.id, cash.id);
+    expect(legacy.items).toMatchObject([{ id: item.id, quantity: 1, product_name_snapshot: 'Kopi' }]);
+    expect(legacy.paymentReceipt).toMatchObject({
+      paidAmount: 23100, totalAtPayment: 46200, remainingAfter: 23100,
+    });
+  });
+
   it('splits by item with proportional tax and final rounding', () => {
     let state = opened();
     state = applyOfflineEvent(

@@ -1,8 +1,6 @@
 # Status pekerjaan Posmivo
 
-> **Proyek operasional.** Server aktif: VPS SumoPod, `https://baru.149.41.201.43.sslip.io/` (aplikasi lama `pos.` masih berjalan sampai cutover). Penyebutan `posmivo.style.dev` di bagian bertanggal adalah riwayat dan bukan lagi bagian proyek ini. Lihat [ENVIRONMENTS.md](ENVIRONMENTS.md).
-
-Status live: https://baru.149.41.201.43.sslip.io/ (VPS SumoPod). Status terbaru ada di [SESSION_CHECKPOINT_2026-12-01.md](SESSION_CHECKPOINT_2026-12-01.md). Bagian paling atas adalah status terbaru; seluruh bagian bertanggal di bawahnya adalah riwayat rilis dan tidak menggantikan status terbaru.
+> Proyek baru berjalan lokal. Bagian bertanggal di bawah ini adalah riwayat rilis proyek sebelumnya. Lihat [lingkungan proyek](ENVIRONMENTS.md).
 
 # Status terbaru — 15 November 2026 (riwayat rilis; APK 0.3.6)
 

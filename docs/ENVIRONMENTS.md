@@ -1,32 +1,19 @@
-# Lingkungan Server HalmitPOS Operasional
+# Lingkungan Posmivo
 
-Status per 2 Desember 2026. Wajib dibaca sebelum menyentuh server, database, akun, atau deploy.
+Pengembangan berjalan lokal. Remote Git: [auladi691/posmivo](https://github.com/auladi691/posmivo) (private). Target hosting pilot: [Freestyle `posmivo-vm`](https://dash.freestyle.sh/accounts/acct-772f21d53ea9408caf2ec6308e919441/vms/vm-d2cc51c67042435ba8da9a3dcb08f45d) (Ubuntu 24.04 LTS, 4 vCPU, RAM 8 GiB, disk 32 GB). Ikuti [panduan pengembangan lokal](development.md).
 
-Folder dan repo ini **khusus operasional client** dan berisi data nyata.
+VM baru dibuat dari image Ubuntu bersih setelah VM lama dihapus. Belum ada aplikasi atau rute TLS. Dashboard menampilkan penghapusan VM setelah 30 hari tidak aktif. [Kuota Free](https://www.freestyle.sh/docs/vms/pricing-and-limits) setara 50 jam komputasi per bulan pada ukuran ini; kuota CPU/RAM periode berjalan sudah habis saat diperiksa. Sebelum pilot, verifikasi biaya untuk jam operasi yang dibutuhkan dan pemulihan backup di luar VM.
 
-| | Nilai |
-| :--- | :--- |
-| Folder lokal | `/Users/definiteuxd/Documents/PosMivo` |
-| GitHub | `auladi691/halmitpos` (private), branch `main` |
-| Server | VPS SumoPod `halmit-pos-prod-4gb`, IP `149.41.201.43` |
-| Alamat aktif (baru) | `https://baru.149.41.201.43.sslip.io/`, database `halmitpos_fresh` |
-| Aplikasi lama | `https://pos.149.41.201.43.sslip.io/`, database `coffee_pos`. Masih dipakai sampai cutover |
-| Akses | `ssh -i /Users/definiteuxd/.ssh/halmit-pos-prod -o UserKnownHostsFile=/Users/definiteuxd/.ssh/known_hosts ubuntu@149.41.201.43`. Pakai path absolut karena sandbox membaca `~` sebagai `/var/root` |
-| APK | `EXPO_PUBLIC_WEB_URL=https://baru.149.41.201.43.sslip.io`. Tanda tangan wajib memakai keystore rilis Halmit. **Wajib di-set saat build**, karena default di `apps/pos/lib/web-bridge.ts` masih `https://posmivo.style.dev` (server demo) |
+- Gunakan database lokal terpisah dan fixture sintetis untuk pengembangan dan QA. Instalasi, akun, dan data klien lama berada di luar cakupan proyek ini; demo juga terpisah.
+- Isi `EXPO_PUBLIC_WEB_URL` dengan URL web tujuan saat build APK rilis. Tanpa variabel itu, shell membuka server dev melalui alamat host emulator Android.
+- Catatan sesi dan rilis bertanggal mendokumentasikan proyek sebelumnya. Jangan gunakan sebagai konfigurasi atau petunjuk deploy untuk proyek baru.
 
-Rincian cutover, outlet, dan status rilis: [SESSION_CHECKPOINT_2026-12-01.md](SESSION_CHECKPOINT_2026-12-01.md).
+## Aturan SaaS
 
-## Aturan wajib
+Nama tampilan **Posmivo**. Identifier internal mengikuti [AGENTS.md](../AGENTS.md).
 
-1. **Data nyata client.** Jangan isi data dummy, jangan buat transaksi uji, jangan mereset, dan jangan menutup shift produksi untuk verifikasi. Pengujian yang menulis data dilakukan di salinan privat database.
-2. **Aplikasi lama tidak disentuh.** Jangan ubah, restart, hapus, atau alihkan alamat `pos.` dan `coffee_pos` sampai pemilik memutuskan cutover.
-3. **Hanya deploy ke SumoPod.** Repo ini tidak pernah di-deploy ke tempat lain.
-4. **Tidak ada "posmivo" yang terlihat di UI** (permintaan pemilik, 1 Des 2026).
-   - Nama tampilan selalu **HalmitPOS**, dan email akun memakai domain `@halmit.com`.
-   - Pengecualian sesuai [AGENTS.md](../AGENTS.md): identifier internal tetap `posmivo`. Yang termasuk: path aset `/images/posmivo-*`, nama class, kunci storage, package `com.posmivo.pos`, nama database, dan nama service.
-   - Mengganti email akun client yang sedang dipakai mengubah login mereka, jadi butuh persetujuan pemilik dan pemberitahuan ke client lebih dulu.
-5. **Dokumen riwayat.** File bertanggal (`SESSION_CHECKPOINT_*`, `RELEASE_*`, `AUDIT_*`, dan bagian bertanggal di `SESSION.md`, `docs/STATUS.md`, `docs/NEXT_PLAN.md`) hanya catatan sejarah. Sebelum 1 Des 2026, beberapa dokumen menyebut `posmivo.style.dev` sebagai server live. Alamat itu **bukan lagi bagian proyek ini**. Status aktif hanya yang tertulis di file ini.
+Klien baru mendapat organisasi dan outlet di instalasi SaaS yang sama, tanpa VPS atau database baru per klien. Pembagian paket dan batas outlet dicatat di [Paket Posmivo](PAKET_POSMIVO.md).
 
-## Proyek demo terpisah
+Super Admin masuk di `/platform` dengan akun pribadi, kata sandi, dan kode autentikator, terpisah dari akun Pemilik. Akun dibuat dan dipulihkan lewat [terminal privat di server](development.md#5-akun-super-admin). Variabel kredensial lama saja tidak lagi memberi akses. Logout, pemulihan, dan penonaktifan mencabut sesi dari server.
 
-Demo untuk bazar/workshop adalah **proyek terpisah**: folder sendiri, repo GitHub sendiri, server sendiri (Freestyle), database sendiri, dan akun sendiri. Tidak ada kode, data, maupun deploy yang dibagi dengan proyek ini. Jangan mengurus demo dari folder ini, dan jangan menyalin data client ke demo.
+Nomor WhatsApp bantuan resmi: `+62 851-7435-5322`. Atur `SUPPORT_WHATSAPP_NUMBER=6285174355322` pada lingkungan API. Tautan membuka chat tanpa menyertakan isi laporan.

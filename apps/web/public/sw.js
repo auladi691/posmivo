@@ -199,7 +199,7 @@ async function networkOnlyWithOfflineFallback(request) {
     const offlinePage = await cache.match('/offline');
     if (offlinePage) return offlinePage;
     return new Response(
-      'HalmitPOS sedang offline. Periksa koneksi jaringan, lalu muat ulang halaman ini.',
+      'Posmivo sedang offline. Periksa koneksi jaringan, lalu muat ulang halaman ini.',
       {
         status: 503,
         statusText: 'Service Unavailable',

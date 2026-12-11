@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -11,6 +13,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -24,6 +27,32 @@ const timestamps = {
     .defaultNow()
     .notNull(),
 };
+
+export const platformAdmins = pgTable('platform_admins', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  authenticator: text('authenticator').notNull(),
+  lastStep: bigint('last_step', { mode: 'number' }).notNull().default(-1),
+  backupCodes: text('backup_codes').array().notNull(),
+  failedAttempts: integer('failed_attempts').notNull().default(0),
+  retryAfter: timestamp('retry_after', { withTimezone: true }),
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
+});
+
+export const platformAdminSessions = pgTable('platform_admin_sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  adminId: uuid('admin_id').notNull().references(() => platformAdmins.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, (table) => [index('platform_admin_sessions_admin_idx').on(table.adminId)]);
+
+export const platformAdminEvents = pgTable('platform_admin_events', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  adminId: uuid('admin_id').notNull().references(() => platformAdmins.id),
+  action: text('action').notNull(),
+  reason: text('reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const syncStatusEnum = pgEnum('sync_status', [
   'pending',
@@ -94,6 +123,36 @@ export const users = pgTable('users', {
   active: boolean('active').default(true).notNull(),
   ...timestamps,
 });
+
+export const ownerInvitations = pgTable('owner_invitations', {
+  organizationId: uuid('organization_id').primaryKey().references(() => organizations.id),
+  outletId: uuid('outlet_id').notNull().references(() => outlets.id),
+  requestId: uuid('request_id').notNull().unique(),
+  requestFingerprint: text('request_fingerprint').notNull(),
+  email: text('email').notNull(),
+  generation: uuid('generation').notNull().unique().defaultRandom(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+    .default(sql`clock_timestamp() + interval '24 hours'`),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  freePlan: boolean('free_plan').notNull().default(false),
+}).enableRLS();
+
+export const subscriptionPayments = pgTable('subscription_payments', {
+  sequence: bigint('sequence', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
+  organizationId: uuid('organization_id').notNull().references(() => ownerInvitations.organizationId),
+  requestId: uuid('request_id').notNull(),
+  package: text('package', { enum: ['starter', 'bisnis', 'pro', 'custom'] }).notNull(),
+  outletLimit: integer('outlet_limit').notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }).notNull(),
+  activeUntil: timestamp('active_until', { withTimezone: true }).notNull(),
+}, (table) => [
+  unique('subscription_payments_organization_id_request_id_key').on(table.organizationId, table.requestId),
+  index('subscription_payments_latest_idx').on(table.organizationId, table.sequence.desc()),
+  check('subscription_payments_package_check', sql`${table.package} in ('starter', 'bisnis', 'pro', 'custom')`),
+  check('subscription_payments_check', sql`(${table.package} = 'starter' and ${table.outletLimit} = 1) or (${table.package} = 'bisnis' and ${table.outletLimit} > 0) or (${table.package} = 'pro' and ${table.outletLimit} between 1 and 3) or (${table.package} = 'custom' and ${table.outletLimit} > 0)`),
+  check('subscription_payments_amount_check', sql`${table.amount} > 0`),
+]).enableRLS();
 
 export const roles = pgTable(
   'roles',
@@ -303,6 +362,7 @@ export const sessions = pgTable(
   'sessions',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id').references(() => organizations.id),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -675,6 +735,18 @@ export const orders = pgTable(
     ),
   ],
 );
+
+export const productStockMovements = pgTable('product_stock_movements', {
+  id: bigint('id', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
+  outletId: uuid('outlet_id').notNull().references(() => outlets.id),
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').references(() => orders.id),
+  quantity: bigint('quantity', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('product_stock_movements_balance_idx').on(table.outletId, table.productId),
+  index('product_stock_movements_order_idx').on(table.orderId).where(sql`${table.orderId} is not null`),
+]).enableRLS();
 
 export const orderItems = pgTable(
   'order_items',

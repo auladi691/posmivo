@@ -32,6 +32,8 @@ export async function request(
   if (!response.ok)
     throw Object.assign(new Error(data.message ?? 'Permintaan gagal.'), {
       status: response.status,
+      code: data.code,
+      referenceCode: data.referenceCode,
     });
   return data;
 }
