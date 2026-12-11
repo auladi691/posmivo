@@ -190,6 +190,13 @@ export function AccountControl({
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!editing) {
+      setForm({ displayName: name, email: email ?? '', phone: phone ?? '' });
+      setPhoto(avatarUrl ?? '');
+    }
+  }, [avatarUrl, editing, email, name, open, phone]);
+
   async function pickPhoto(file: File) {
     setError('');
     try {
@@ -202,14 +209,25 @@ export function AccountControl({
   }
 
   async function save() {
+    const nextDisplayName = form.displayName.trim();
+    const nextPhone = form.phone.trim();
+    const nextEmail = form.email.trim();
+    if (!nextDisplayName) {
+      setError('Nama jangan sampai kosong, ya.');
+      return;
+    }
+    if (!nextPhone && !nextEmail) {
+      setError('Sisakan minimal satu nomor HP atau email agar kamu tetap bisa masuk.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const { api } = await import('./lib');
       await api('/auth/me', 'PUT', {
-        displayName: form.displayName,
-        email: form.email || null,
-        phone: form.phone || null,
+        displayName: nextDisplayName,
+        email: nextEmail || null,
+        phone: nextPhone || null,
         avatarUrl: photo,
       });
       await onProfileSaved?.();
@@ -265,7 +283,13 @@ export function AccountControl({
           onClose={() => setOpen(false)}
         >
           {editing ? (
-            <div className="accountProfileForm">
+            <form
+              className="accountProfileForm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save();
+              }}
+            >
               <label className="field">
                 <span>Foto profil (opsional)</span>
                 <span className="accountProfilePhoto">
@@ -318,22 +342,38 @@ export function AccountControl({
                 <input
                   type="tel"
                   autoComplete="tel"
+                  placeholder="0812 3456 7890"
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                 />
+                <small className="muted">
+                  {phone
+                    ? 'Dipakai untuk masuk ke Posmivo.'
+                    : 'Opsional untuk akun lama. Jika diisi, kamu juga bisa masuk dengan nomor HP.'}
+                </small>
               </label>
               <label className="field">
                 <span>Email (opsional)</span>
                 <input
                   type="email"
                   autoComplete="email"
+                  placeholder="Opsional, hanya untuk informasi profil"
                   value={form.email}
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 />
+                <small className="muted">
+                  {phone || form.phone.trim()
+                    ? 'Opsional, hanya untuk informasi profil.'
+                    : 'Saat ini dipakai untuk masuk karena nomor HP belum diisi.'}
+                </small>
               </label>
-              {error && <p className="errorLine">{error}</p>}
+              {error && (
+                <p className="errorLine" role="alert">
+                  {error}
+                </p>
+              )}
               <div className="accountActions">
-                <Button type="button" disabled={busy} onClick={() => void save()}>
+                <Button type="submit" disabled={busy}>
                   {busy ? 'Menyimpan…' : 'Simpan'}
                 </Button>
                 <Button
@@ -350,7 +390,7 @@ export function AccountControl({
                   Batal
                 </Button>
               </div>
-            </div>
+            </form>
           ) : (
             <>
               <dl className="accountDetails">
@@ -359,15 +399,13 @@ export function AccountControl({
                   <dd>{name}</dd>
                 </div>
                 <div>
-                  <dt>Nomor HP</dt>
+                  <dt>Nomor HP (login)</dt>
                   <dd>{phone || 'Belum diisi'}</dd>
                 </div>
-                {email && (
-                  <div>
-                    <dt>Email (opsional)</dt>
-                    <dd>{email}</dd>
-                  </div>
-                )}
+                <div>
+                  <dt>Email (opsional)</dt>
+                  <dd>{email || 'Belum diisi'}</dd>
+                </div>
                 <div>
                   <dt>Peran</dt>
                   <dd>{role}</dd>
@@ -382,6 +420,7 @@ export function AccountControl({
                   variant="outline"
                   type="button"
                   onClick={() => {
+                    setError('');
                     setForm({ displayName: name, email: email ?? '', phone: phone ?? '' });
                     setPhoto(avatarUrl ?? '');
                     setEditing(true);

@@ -38,7 +38,7 @@ async function retireUser(tx: Sql, userId: string) {
     if ((error as { code?: string }).code !== '23503') throw error;
     await tx`delete from pin_credentials where user_id=${userId}`;
     await tx`update sessions set revoked_at=now() where user_id=${userId} and revoked_at is null`;
-    await tx`update users set email=${`deleted-${userId}@deleted.invalid`},display_name='Pengguna dihapus',avatar_url='',password_hash='!',active=false,updated_at=now() where id=${userId}`;
+    await tx`update users set email=${`deleted-${userId}@deleted.invalid`},phone=null,display_name='Pengguna dihapus',avatar_url='',password_hash='!',active=false,updated_at=now() where id=${userId}`;
   }
 }
 
@@ -203,7 +203,7 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.get('/team', async (req) => {
     permission(req, 'users.manage');
     const users =
-      await app.sql`select m.id,m.user_id,m.outlet_id,m.active,u.email,u.display_name,r.key as role,exists(select 1 from pin_credentials p where p.user_id=u.id and p.organization_id=m.organization_id) as has_pin from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} order by u.display_name`;
+      await app.sql`select m.id,m.user_id,m.outlet_id,m.active,u.email,u.phone,u.display_name,r.key as role,exists(select 1 from pin_credentials p where p.user_id=u.id and p.organization_id=m.organization_id) as has_pin from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id where m.organization_id=${req.user.organizationId} order by u.display_name`;
     const roleList =
       await app.sql`select r.id,r.key,r.name,coalesce((select json_agg(permission_key order by permission_key) from role_permissions where role_id=r.id),'[]') as permissions from roles r where r.organization_id=${req.user.organizationId} order by r.key`;
     return { users, roles: roleList, permissions };

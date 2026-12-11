@@ -153,7 +153,7 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
       <section className="grid gap-2">
         <h3 className="v8-type-card-title">Pengguna dan akses</h3>
         {detail.members.length ? <ul className="grid gap-2">{detail.members.map((member: Row) => <li key={`${member.id}:${member.outletId}`} className="grid gap-1 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
-          <p>{member.displayName} · {member.email} · {roles[member.role] ?? member.role} · {outletName(member.outletId)} · {member.active ? 'Aktif' : 'Nonaktif'}</p>
+          <p>{[member.displayName, member.phone, member.email, roles[member.role] ?? member.role, outletName(member.outletId), member.active ? 'Aktif' : 'Nonaktif'].filter(Boolean).join(' · ')}</p>
           {member.active && <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setAccess({ action: 'revoke_sessions', id: member.id, name: member.displayName })}>Cabut sesi akun</Button>
             {member.role === 'owner' && !member.selfRegistered && <Button variant="secondary" onClick={() => setAccess({ action: 'reset_owner_password', id: member.id, name: member.displayName })}>Pulihkan akses pemilik</Button>}

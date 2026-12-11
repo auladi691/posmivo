@@ -20,12 +20,14 @@ export function PinLogin({
   initialized,
   error,
   signingOut = false,
+  onPlanIntentChange,
   onSignedIn,
 }: {
   brand: Row | null;
   initialized: boolean | null;
   error: string;
   signingOut?: boolean;
+  onPlanIntentChange?: (pro: boolean) => void;
   onSignedIn: () => Promise<void>;
 }) {
   const [terminal, setTerminal] = useState<Row | null>(null);
@@ -204,7 +206,7 @@ export function PinLogin({
                     }
                   }}
                 >
-                  Masuk dengan email
+                  Masuk dengan akun
                 </button>
               </div>
             )}
@@ -215,7 +217,7 @@ export function PinLogin({
                   ? 'Siapkan kedai'
                   : pinMode
                     ? 'Masuk dengan PIN'
-                    : 'Masuk dengan email'}
+                    : 'Masuk ke akun'}
               </h1>
               <p className={styles.intro}>
                 {initialized === false
@@ -225,10 +227,10 @@ export function PinLogin({
                     : pinMode
                       ? 'Masukkan PIN 6 digit untuk membuka kasir.'
                       : !terminal && pinError
-                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan email.'
+                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan nomor HP atau email.'
                         : terminal && !terminal.has_pins
-                          ? 'PIN tim belum diatur. Masuk dengan email dan kata sandi.'
-                          : 'Masukkan email dan kata sandi akunmu.'}
+                          ? 'PIN tim belum diatur. Masuk dengan nomor HP atau email dan kata sandi.'
+                          : 'Masukkan nomor HP dan kata sandi akunmu. Akun lama juga bisa masuk dengan email.'}
               </p>
             </header>
 
@@ -276,10 +278,24 @@ export function PinLogin({
                   label={organizations.length ? 'Masuk ke organisasi' : initialized ? 'Masuk' : 'Buat kedai'}
                   busyLabel="Sedang masuk…"
                   submit={async (data) => {
+                    const payload = initialized
+                      ? (() => {
+                          const identifier = String(data.identifier ?? '').trim();
+                          return {
+                            ...(identifier.includes('@')
+                              ? { email: identifier }
+                              : { phone: identifier }),
+                            password: data.password,
+                            ...(data.organizationId
+                              ? { organizationId: data.organizationId }
+                              : {}),
+                          };
+                        })()
+                      : data;
                     const result = await api(
                       initialized ? '/auth/login' : '/auth/setup',
                       'POST',
-                      data,
+                      payload,
                     );
                     choosingOrganization.current = Boolean(result.organizations);
                     if (result.organizations) setOrganizations(result.organizations);
@@ -288,19 +304,27 @@ export function PinLogin({
                     if (!choosingOrganization.current) await onSignedIn();
                   }}
                 >
-                  {!initialized && (
+                  {!initialized ? (
                     <>
                       <Field label="Nama kedai" name="businessName" />
                       <Field label="Nama outlet" name="outletName" />
                       <Field label="Nama kamu" name="displayName" />
+                      <Field
+                        label="Alamat email"
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                      />
                     </>
+                  ) : (
+                    <Field
+                      label="Nomor HP atau email"
+                      name="identifier"
+                      type="text"
+                      autoComplete="username"
+                      placeholder="0812 3456 7890 atau email lama"
+                    />
                   )}
-                  <Field
-                    label="Alamat email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                  />
                   <PasswordField setup={!initialized} />
                   {organizations.length > 0 && (
                     <Field
@@ -310,11 +334,34 @@ export function PinLogin({
                     />
                   )}
                 </Form>
-                {initialized && <>
-                  <Button variant="secondary" onClick={() => { setPurpose('register'); setDestination(''); setMessage(''); }}>Daftar Free</Button>
-                  <Button variant="secondary" onClick={() => { setPurpose('recover'); setDestination(''); setMessage(''); }}>Lupa kata sandi?</Button>
-                  {message && <p role="status">{message}</p>}
-                </>}
+                {initialized && (
+                  <div className={styles.authActions}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setRegisterPro(false);
+                        onPlanIntentChange?.(false);
+                        setPurpose('register');
+                        setMessage('');
+                      }}
+                    >
+                      Daftar Free
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      onClick={() => {
+                        setPurpose('recover');
+                        setDestination('');
+                        setMessage('');
+                      }}
+                    >
+                      Lupa kata sandi?
+                    </Button>
+                    {message && <p className={styles.statusMessage} role="status">{message}</p>}
+                  </div>
+                )}
               </div>
             )}
             {!terminal && !loading && pinError && (
@@ -326,32 +373,147 @@ export function PinLogin({
                 Coba muat akses PIN
               </button>
             )}
-            {purpose && <Dialog open title={purpose === 'register' ? (registerPro ? 'Langganan Pro' : 'Daftar Free') : 'Pulihkan kata sandi'} onClose={() => setPurpose(undefined)}>
-              {purpose === 'register' && registerPro && <p>Verifikasi email untuk lanjut ke tagihan Pro. Paket aktif setelah pembayaran dikonfirmasi.</p>}
-              {destination ? <>
-                <p>Kode untuk {destination} berlaku 10 menit. Gunakan kode terbaru.</p>
-                <Form key="confirm" label={purpose === 'register' ? (registerPro ? 'Lanjut ke tagihan Pro' : 'Buat akun Free') : 'Ganti kata sandi'} successMessage={null}
-                  submit={async (data) => {
-                    const result = await api('/auth/email-code/confirm', 'POST', { ...data, email: destination, purpose });
-                    setPurpose(undefined);
-                    if (result.waitlisted) setMessage(`Kuota 40 outlet pilot Free sedang penuh. Email kamu tercatat di daftar tunggu (urutan ke-${result.position}) dengan jendela klaim 24 jam saat slot tersedia.`);
-                    else if (result.signIn) setMessage('Masuk dengan email dan kata sandi untuk melanjutkan.');
-                    else await onSignedIn();
-                  }}>
-                  <Field label="Kode email enam digit" name="code" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
-                  {purpose === 'register' && <Field label="Nama pemilik" name="displayName" />}
-                  <PasswordField setup />
-                </Form>
-                <Button variant="secondary" onClick={() => setDestination('')}>Ubah email atau minta kode lagi</Button>
-              </> : <Form key="request" label="Kirim kode email" successMessage={null} submit={async ({ email }) => {
-                await api('/auth/email-code', 'POST', { email, purpose });
-                setDestination(String(email));
-              }}>
-                <Field label="Alamat email pemilik" name="email" type="email" autoComplete="email" />
-                <p>Kamu bisa meminta kode baru setelah 60 detik.</p>
-              </Form>}
-              {purpose === 'register' && registerPro && <Button variant="secondary" onClick={() => setPurpose(undefined)}>Sudah punya akun? Masuk</Button>}
-            </Dialog>}
+            {purpose === 'register' && (
+              <Dialog
+                open
+                title={registerPro ? 'Langganan Pro' : 'Daftar Free'}
+                onClose={() => setPurpose(undefined)}
+              >
+                <div className={styles.dialogBody}>
+                  <p className={styles.dialogIntro}>
+                    {registerPro
+                      ? 'Buat akun pemilik dengan nomor HP untuk lanjut ke tagihan Pro. Paket aktif setelah transfer dikonfirmasi.'
+                      : 'Buat akun pemilik dan outlet pertamamu dengan nomor HP. Tanpa kode verifikasi.'}
+                  </p>
+                  <Form
+                    key="register-phone"
+                    label={registerPro ? 'Daftar & lanjut ke tagihan Pro' : 'Buat akun Free'}
+                    busyLabel="Membuat akun…"
+                    successMessage={null}
+                    submit={async (data) => {
+                      const email = String(data.email ?? '').trim();
+                      await api('/auth/register', 'POST', {
+                        displayName: String(data.displayName ?? '').trim(),
+                        phone: String(data.phone ?? '').trim(),
+                        password: data.password,
+                        ...(email ? { email } : {}),
+                      });
+                    }}
+                    onDone={async () => {
+                      setPurpose(undefined);
+                      await onSignedIn();
+                    }}
+                  >
+                    <Field
+                      label="Nama pemilik"
+                      name="displayName"
+                      maxLength={120}
+                      autoComplete="name"
+                      placeholder="Nama lengkap atau panggilan"
+                    />
+                    <Field
+                      label="Nomor HP"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      placeholder="0812 3456 7890"
+                    />
+                    <PasswordField setup />
+                    <Field
+                      label="Email (opsional)"
+                      name="email"
+                      type="email"
+                      required={false}
+                      autoComplete="email"
+                      placeholder="Opsional, hanya untuk profil"
+                    />
+                  </Form>
+                  <div className={styles.dialogSecondaryActions}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setPurpose(undefined)}
+                    >
+                      Sudah punya akun? Masuk
+                    </Button>
+                  </div>
+                </div>
+              </Dialog>
+            )}
+            {purpose === 'recover' && (
+              <Dialog
+                open
+                title="Pulihkan kata sandi"
+                onClose={() => setPurpose(undefined)}
+              >
+                <div className={styles.dialogBody}>
+                  <p className={styles.dialogIntro}>
+                    Pemulihan otomatis tersedia untuk akun yang memiliki email terdaftar. Jika akunmu hanya memakai nomor HP, hubungi bantuan Posmivo.
+                  </p>
+                  {destination ? (
+                    <>
+                      <p className={styles.dialogIntro}>
+                        Kode untuk {destination} berlaku 10 menit. Gunakan kode terbaru.
+                      </p>
+                      <Form
+                        key="confirm-recover"
+                        label="Ganti kata sandi"
+                        successMessage={null}
+                        submit={async (data) => {
+                          const result = await api('/auth/email-code/confirm', 'POST', {
+                            ...data,
+                            email: destination,
+                            purpose: 'recover',
+                          });
+                          setPurpose(undefined);
+                          if (result.signIn) {
+                            setMessage('Masuk dengan kata sandi barumu untuk melanjutkan.');
+                          }
+                        }}
+                      >
+                        <Field
+                          label="Kode email enam digit"
+                          name="code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          autoComplete="one-time-code"
+                        />
+                        <PasswordField setup />
+                      </Form>
+                      <div className={styles.dialogSecondaryActions}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => setDestination('')}
+                        >
+                          Ubah email atau minta kode lagi
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <Form
+                      key="request-recover"
+                      label="Kirim kode email"
+                      successMessage={null}
+                      submit={async ({ email }) => {
+                        await api('/auth/email-code', 'POST', { email, purpose: 'recover' });
+                        setDestination(String(email));
+                      }}
+                    >
+                      <Field
+                        label="Alamat email pemilik"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                      />
+                      <p className={styles.dialogHint}>
+                        Kamu bisa meminta kode baru setelah 60 detik.
+                      </p>
+                    </Form>
+                  )}
+                </div>
+              </Dialog>
+            )}
           </section>
         </div>
       </div>

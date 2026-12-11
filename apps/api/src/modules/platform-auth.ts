@@ -4,7 +4,7 @@ import argon2 from 'argon2';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { fail } from '../core.js';
-import { credentials } from './auth/routes.js';
+import { credentials } from './auth/credentials.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');

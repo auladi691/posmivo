@@ -1,16 +1,29 @@
 # SESSION — catatan pekerjaan Posmivo
 
-## Checkpoint lokal: 11 Desember 2026 (konflik kas, Langganan Pro, phone login)
+## Checkpoint lokal: 11 Desember 2026 (pendaftaran & login nomor HP tanpa OTP)
 
-Status pilot: **NO-GO**. Commit `b9b77b3` sudah di-push ke `origin/main`; mencakup pekerjaan SaaS, kas offline, tombol Langganan Pro dan Resend untuk flow email lama. Tidak ada deploy.
+Status pilot: **NO-GO**. Tidak ada deploy.
 
-**Permintaan terbaru:** calon klien daftar/login memakai nomor HP tanpa kode verifikasi. Email opsional, disimpan sebagai informasi profil. Ini menggantikan asumsi verifikasi email untuk flow pendaftaran baru.
+- **Pendaftaran & login nomor HP (tanpa kode verifikasi, email opsional):** selesai di Web UI (`apps/web/app/pin-login.tsx`, `pin-login.module.css`, `page.tsx`, `workspace-header.tsx`, `settings.tsx`, `ui-copy.ts`, `platform/platform-clients.tsx`, `platform/client-detail.tsx`), API (`apps/api/src/modules/auth/{phone,credentials,owner-registration,routes}.ts`, `admin.ts`, `platform.ts`, `platform-auth.ts`), dan sinkronisasi snapshot offline Android (`apps/pos/lib/offline-terminal.ts`).
+  - `Daftar Free` dan `/?daftar=pro` (`Langganan Pro`) menerima nama pemilik, nomor HP, kata sandi, dan email opsional langsung ke `POST /auth/register` tanpa OTP; sesudah daftar `/?daftar=pro` mendarat di `UpgradePanel` lalu dapat melanjutkan ke `Siapkan outlet` atau kembali ke aplikasi.
+  - Login `Masuk ke akun` menerima nomor HP (format lokal `08...` maupun `+62...`) atau email akun lama (`users.phone IS NULL`), serta mempertahankan alur kode email lama khusus pemulihan akun ber-email dan alur staf `/team`.
+  - Profil `Akun aktif` (`AccountControl`) menampilkan `Nomor HP (login)` dan `Email (opsional)`, melarang menghapus satu-satunya identifier login (baik di klien maupun `PUT /v1/auth/me` + constraint DB `users_contact`), serta mengizinkan akun lama tanpa HP mengubah profil.
+  - Perbaikan keamanan/konsistensi backend: memutus siklus impor ESM `credentials` antara `auth/routes.ts` dan `platform.ts`, memperbaiki deteksi duplikat email legacy saat `/register`, mengizinkan penghapusan email/HP opsional secara eksplisit pada `PUT /auth/me`, mengosongkan `phone=null` saat `retireUser`, dan menolak nomor HP invalid termasuk `620...`.
+- **Tes & migrasi lokal:** migrasi `0038_phone_login.sql` lulus pada DB tes lokal `coffee_pos_test`. Tes baru `apps/api/src/phone-auth.test.ts` serta pembaruan `apps/web/app/pin-login.test.tsx` dan `apps/web/app/workspace-header.test.tsx` lulus.
+- **Gerbang kualitas setelah edit akhir:**
+  - `pnpm typecheck` (`6/6` paket) dan `pnpm lint` (`6/6` paket): **PASS**.
+  - `node scripts/audit-design-system.mjs`: **PASS** (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `36` berkas CSS tanpa variabel tak terdefinisi, `77/77` `!important`).
+  - Suite tes per workspace (dijalankan langsung per paket karena `pnpm test` via Turbo terhambat `Permission denied` pada berkas cache `.turbo/cache/` dan `packages/{contracts,database}/.turbo/turbo-build.log` milik `root:staff`): `@pos/contracts` `61/61`, `@pos/database` `0` tes (exit `0`), `@pos/mobile` `96/96`, `@pos/web` `244/244`, `@pos/api` (dengan `TEST_DATABASE_URL=.../coffee_pos_test`) `145/145` — total **546/546 PASS**.
+  - Build web (`NEXT_DIST_DIR=.next-verify-phone pnpm --filter @pos/web build`): **PASS** (direktori sementara sudah dibersihkan).
+  - Build marketing (`pnpm --filter @pos/marketing build`): **BLOCKED** secara lokal oleh `apps/marketing/.next/build/package.json` dan `apps/marketing/out/` milik `root:staff` (`apps/marketing/` tidak berubah sejak `b9b77b3`; `typecheck` & `lint` paket lulus).
+  - **BrowserOS Neo** pada fixture terisolasi (`http://127.0.0.1:3194` + API `127.0.0.1:4194` tanpa Resend): **PASS** untuk Desktop `1440×900`, Tablet `768×1024`, Phone `390×844` (`overflowX = 0`), tema Terang/Gelap/Sistem, `Daftar Free` tanpa OTP → `Siapkan outlet`, login `+62`, `/?daftar=pro` → `Langganan Pro` → `Lanjut siapkan outlet`, `Akun aktif` email opsional & proteksi identifier tunggal, dan login/profil akun email lama tanpa HP. Bukti tangkapan layar: `artifacts/ui-verification/phone-login/` (diabaikan Git).
+- **Yang tetap terbuka / NO-GO:** ADB MuMu `127.0.0.1:26688` tidak tersambung (APK terbaru & dua UI kasir konflik kas belum diuji ulang), Resend belum dikonfigurasi (tidak ada email sungguhan), dan Ticket 27 tetap **NO-GO**.
 
-- **Phone login masih WIP lokal, belum di-commit/dipush.** Sudah ada migration `0038_phone_login.sql`, schema `users.phone`, normalisasi nomor Indonesia, endpoint API `/auth/register`, login via email atau HP, dan profil API menerima HP/email opsional. Registrasi memakai Free slot dan membuat outlet/akun secara transaksional.
-- **Belum selesai:** UI daftar/login HP, UX email opsional pada profil, tes API/database baru untuk alur HP, migrasi lokal + regression suite, BrowserOS Neo. Perubahan phone ini jangan dianggap siap dipakai; typecheck terakhir terjadi sebelum edit terakhir.
-- Pengiriman Resend dari commit sebelumnya hanya bagian flow email lama. Belum ada kunci Resend atau email sungguhan. Karena keputusan sekarang tanpa verifikasi, jangan aktifkan email-code untuk signup baru.
-- **Gerbang sebelum phone WIP:** tidak dijalankan ulang setelah perubahan terakhir. Sebelumnya typecheck, lint, 7/7 tugas tes, audit desain, web/marketing build dan APK build lulus untuk commit `b9b77b3`.
-- APK terbaru belum diuji; ADB MuMu `127.0.0.1:26688` menolak koneksi. Dua UI kasir dan QA/pilot Ticket 27 tetap terbuka.
+---
+
+## Checkpoint lokal: 11 Desember 2026 (konflik kas, Langganan Pro, phone WIP — riwayat sebelum selesai)
+
+Status pilot: **NO-GO**. Commit `b9b77b3` dan `de269fe` sudah di-push ke `origin/main`; mencakup pekerjaan SaaS, kas offline, tombol Langganan Pro, Resend untuk flow email lama, serta fondasi backend/migrasi `0038_phone_login.sql`. Tidak ada deploy.
 
 Status pilot: **NO-GO**. Semua perubahan lokal di `main`; tidak ada deploy.
 

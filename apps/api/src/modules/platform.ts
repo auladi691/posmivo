@@ -6,7 +6,7 @@ import type { Sql } from '@pos/database';
 import { monthlyOutletPrices } from '@pos/contracts';
 import { fail, id, name } from '../core.js';
 import { assignOwner, provisionOrganization } from './auth/provision.js';
-import { credentials } from './auth/routes.js';
+import { credentials } from './auth/credentials.js';
 import { issueSession } from './auth/session.js';
 import { registerSupportRoutes } from './support.js';
 import { deviceOfflineState, enforceProAccountLimit } from './admin.js';
@@ -85,7 +85,7 @@ export const platformRoutes: FastifyPluginAsync = async (app) => {
   app.get('/platform/clients', { preHandler: requireAdmin }, async () => ({
     clients: await app.sql`select g.id as "organizationId",
       case when i.organization_id is null and g.name='Halmit Signature' then 'Halmit' else g.name end as "businessName",
-      o.name as "outletName", i.email, i.expires_at as "expiresAt",
+      o.name as "outletName", i.email, owner_user.phone as phone, i.expires_at as "expiresAt",
       g.created_at as "registeredAt", i.accepted_at as "ownerActivatedAt",
       coalesce(i.self_registered, false) as "selfRegistered",
       coalesce(i.setup_step, 2) as "setupStep",
@@ -105,6 +105,13 @@ export const platformRoutes: FastifyPluginAsync = async (app) => {
         when i.expires_at <= clock_timestamp() then 'expired' else 'pending' end as status
       from organizations g left join owner_invitations i on i.organization_id=g.id
       left join outlets o on o.id=i.outlet_id
+      left join lateral (
+        select u.email, u.phone from memberships m
+        join roles r on r.id=m.role_id and r.organization_id=m.organization_id
+        join users u on u.id=m.user_id
+        where m.organization_id=g.id and r.key='owner'
+        order by m.created_at asc limit 1
+      ) owner_user on true
       left join lateral (select package,outlet_limit,active_until from subscription_payments
         where organization_id=g.id order by sequence desc limit 1) payment on true
       order by g.created_at desc, g.id`,
@@ -121,7 +128,7 @@ export const platformRoutes: FastifyPluginAsync = async (app) => {
     if (!organization) fail(404, 'Klien tidak ditemukan.');
     const [outlets, members, payments, devices, audit, activity, upgradeInvoices, impact] = await Promise.all([
       app.sql`select id,name,active from outlets where organization_id=${organizationId} order by name,id`,
-      app.sql`select u.id,u.display_name as "displayName",u.email,r.key as role,m.outlet_id as "outletId",(m.active and u.active) as active,
+      app.sql`select u.id,u.display_name as "displayName",u.email,u.phone,r.key as role,m.outlet_id as "outletId",(m.active and u.active) as active,
         exists(select 1 from owner_invitations i where i.organization_id=m.organization_id and i.self_registered) as "selfRegistered"
         from memberships m join users u on u.id=m.user_id join roles r on r.id=m.role_id and r.organization_id=m.organization_id
         where m.organization_id=${organizationId} order by u.display_name,u.id,m.outlet_id`,

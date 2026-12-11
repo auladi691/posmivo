@@ -1,6 +1,15 @@
 # Posmivo — verifikasi lokal 11 Desember 2026
 
-Status pilot: belum siap. Semua transaksi dan akun pada pemeriksaan ini sintetis.
+Status pilot: belum siap (**NO-GO**). Semua transaksi dan akun pada pemeriksaan ini sintetis.
+
+**Pendaftaran & login nomor HP tanpa OTP (hasil terakhir):**
+- **Migrasi DB tes lokal (`0038_phone_login.sql`):** PASS pada `coffee_pos_test` (`users.email` nullable, indeks unik `users_phone_key`, constraint `users_contact`).
+- **Typecheck & lint:** PASS (`6/6` paket).
+- **Audit design system (`node scripts/audit-design-system.mjs`):** PASS (`28` pasangan kontras Light+Dark, `0` variabel CSS tak terdefinisi, `77/77` `!important`).
+- **Suite tes per workspace (`546/546` PASS):** `@pos/contracts` `61/61`, `@pos/database` `0` tes, `@pos/mobile` `96/96`, `@pos/web` `244/244` (termasuk `pin-login.test.tsx` dan `workspace-header.test.tsx`), `@pos/api` `145/145` dengan PostgreSQL `coffee_pos_test` (termasuk `apps/api/src/phone-auth.test.ts`: normalisasi HP, constraint DB, daftar tanpa/dengan email, login lokal & `+62`, duplikat HP/email legacy, kuota 40 slot Free penuh, rate limit, profil email opsional, proteksi identifier tunggal, dan login akun email lama). Catatan: `pnpm test` via Turbo terhambat izin `root:staff` di `.turbo/cache/`, sehingga seluruh suite dijalankan langsung per workspace.
+- **Build:** `NEXT_DIST_DIR=.next-verify-phone pnpm --filter @pos/web build` PASS (artefak sementara dibersihkan). `@pos/marketing build` BLOCKED lokal karena `apps/marketing/.next/build/package.json` dan `apps/marketing/out/` berizin `root:staff` (tidak ada perubahan di `apps/marketing` sejak `b9b77b3`).
+- **BrowserOS Neo (`http://127.0.0.1:3194` + API `127.0.0.1:4194`, tanpa Resend):** PASS pada Desktop `1440×900`, Tablet `768×1024`, Phone `390×844` (`overflowX = 0`), Terang/Gelap/Sistem, `Daftar Free` tanpa OTP → `Siapkan outlet`, login `+62`, `/?daftar=pro` → `Langganan Pro` → `Lanjut siapkan outlet`, `Akun aktif` email opsional & blokir hapus identifier terakhir, serta login/profil akun email lama tanpa HP. Tangkapan layar: `artifacts/ui-verification/phone-login/`.
+- **Belum diuji / tetap NO-GO:** APK terbaru di MuMu (`127.0.0.1:26688` menolak koneksi), dua UI kasir konflik tunai, Resend email nyata (belum dikonfigurasi), dan laporan final Ticket 27.
 
 Operasional outlet ini memakai satu tablet kasir, termasuk saat kasir berganti shift. Uji utama: pembayaran pada tablet yang sama tetap tercatat sekali saat internet kembali. Konflik dua perangkat adalah skenario terpisah, di luar penggunaan harian outlet ini.
 

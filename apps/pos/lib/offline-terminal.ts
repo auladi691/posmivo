@@ -293,6 +293,7 @@ export class OfflineTerminal {
             workspace.state.snapshot.me.user.role = me.user.role;
             workspace.state.snapshot.me.user.displayName = me.user.displayName;
             workspace.state.snapshot.me.user.email = me.user.email;
+            workspace.state.snapshot.me.user.phone = me.user.phone;
             workspace.state.snapshot.me.user.avatarUrl = me.user.avatarUrl;
           }
           await this.save();

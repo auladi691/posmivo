@@ -1811,6 +1811,14 @@ export default function Home() {
         initialized={initialized}
         error={error}
         signingOut={signingOut}
+        onPlanIntentChange={(pro) => {
+          setProSignup(pro);
+          if (!pro && typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('daftar');
+            window.history.replaceState(window.history.state, '', url);
+          }
+        }}
         onSignedIn={async () => {
           authGeneration.current++;
           setInitialized(true);
@@ -1837,7 +1845,7 @@ export default function Home() {
   if (proSignup && me.user.role === 'owner' && me.user.subscription?.package === 'free')
     return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
       <h1 className="v8-type-page-title">Langganan Pro</h1>
-      <p>{me.organization?.name} · {me.user.email}</p>
+      <p>{[me.organization?.name, me.user.phone || me.user.email].filter(Boolean).join(' · ')}</p>
       <UpgradePanel />
       <Button variant="secondary" onClick={() => {
         const url = new URL(window.location.href);
@@ -2257,6 +2265,7 @@ export default function Home() {
                     role={roleLabels[me.user.role] ?? me.user.role}
                     outlet={currentOutletName}
                     email={me.user.email}
+                    phone={me.user.phone}
                     avatarUrl={me.user.avatarUrl}
                     onSignOut={requestSignOut}
                     onProfileSaved={refresh}

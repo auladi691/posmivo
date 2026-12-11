@@ -6,7 +6,7 @@ import type { Sql } from '@pos/database';
 import { audit, fail, mutate, name } from '../../core.js';
 import { FREE_PILOT_LIMIT, freeSlotUsage } from '../platform.js';
 import { registerOwnerAccount } from './owner-registration.js';
-import { credentials } from './routes.js';
+import { credentials } from './credentials.js';
 import { issueSession } from './session.js';
 
 export type DeliverEmailCode = (email: string, purpose: 'register' | 'recover', code: string) => Promise<void>;

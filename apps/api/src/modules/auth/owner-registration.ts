@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
 import type { Sql } from '@pos/database';
-import { audit } from '../../core.js';
 import { assignOwner, provisionOrganization } from './provision.js';
 
 export async function registerOwnerAccount(
@@ -18,7 +17,7 @@ export async function registerOwnerAccount(
     input.displayName,
     'Outlet pertama',
   );
-  const hash = await argon2.hash(input.password);
+  const hash = await argon2.hash(input.password, { type: argon2.argon2id });
   const [owner] = await tx`insert into users(email,phone,display_name,password_hash)
     values(${input.email ?? null},${input.phone ?? null},${input.displayName},${hash}) returning id`;
   await assignOwner(tx, organizationId, owner!.id);

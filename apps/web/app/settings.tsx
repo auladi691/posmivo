@@ -922,6 +922,7 @@ export function Team() {
     if (!q) return true;
     const text = [
       u.display_name,
+      u.phone,
       u.email,
       u.role,
       roleLabels[u.role] ?? u.role,
@@ -1177,7 +1178,7 @@ export function Team() {
                     <div className="mobileCardMain">
                       <strong className="mobileCardTitle">{u.display_name}</strong>
                       <span className="mobileCardSub">
-                        {u.email} · {outletText}
+                        {[u.phone || u.email, outletText].filter(Boolean).join(' · ')}
                       </span>
                     </div>
                   </div>
@@ -1272,7 +1273,7 @@ export function Team() {
                 </span>
                 <span className="vdMemberCopy">
                   <strong>{u.display_name}</strong>
-                  <small className="cellSub">{u.email}</small>
+                  {(u.phone || u.email) && <small className="cellSub">{u.phone || u.email}</small>}
                 </span>
               </div>
             ),
@@ -1568,7 +1569,7 @@ export function Team() {
                   <div>
                     <strong>{u.display_name}</strong>
                     <small>
-                      {roleLabels[u.role] ?? u.role} · {u.email}
+                      {[roleLabels[u.role] ?? u.role, u.phone || u.email].filter(Boolean).join(' · ')}
                     </small>
                   </div>
                   <span className="mobileSearchResultAmount">

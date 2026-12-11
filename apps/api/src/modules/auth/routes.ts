@@ -9,11 +9,13 @@ import { issueSession, requirePassword } from './session.js';
 import { assignOwner, provisionOrganization } from './provision.js';
 import { reserveFreeSlot } from '../platform.js';
 import { registerOwnerAccount } from './owner-registration.js';
-import { phone } from './phone.js';
-export const credentials = z.object({
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(200),
-});
+import { credentials } from './credentials.js';
+import { optionalPhone, phone } from './phone.js';
+export { credentials };
+const optionalEmail = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z.string().trim().toLowerCase().email().nullable(),
+);
 async function issue(
   sql: Sql,
   reply: FastifyReply,
@@ -98,16 +100,24 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const data = z.object({
       displayName: name,
       phone,
-      email: z.union([z.string().trim().toLowerCase().email(), z.literal('')]).optional(),
+      email: optionalEmail.optional(),
       password: credentials.shape.password,
     }).parse(request.body);
-    const email = data.email || null;
+    const email = data.email ?? null;
     try {
       const result = await app.sql.begin(async (transaction) => {
         const tx = transaction as unknown as Sql;
         await tx`select pg_advisory_xact_lock(827401)`;
-        const [existing] = await tx`select id from users where phone=${data.phone} or (${email}::text is not null and lower(email)=${email} and phone is not null) for update`;
-        if (existing) fail(409, 'Nomor HP atau email sudah terdaftar. Masuk atau pulihkan kata sandi.');
+        const [existing] = await tx`select phone, lower(email) as email from users
+          where phone=${data.phone}
+             or (${email}::text is not null and lower(email)=${email})
+          for update`;
+        if (existing) {
+          if (existing.phone === data.phone) {
+            fail(409, 'Nomor HP sudah terdaftar. Silakan masuk dengan nomor HP tersebut.');
+          }
+          fail(409, 'Email sudah digunakan akun lain. Kosongkan email atau gunakan email lain.');
+        }
         await reserveFreeSlot(tx);
         const account = await registerOwnerAccount(tx, {
           displayName: data.displayName,
@@ -119,7 +129,15 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       });
       return result;
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') fail(409, 'Nomor HP atau email sudah terdaftar.');
+      const dbError = error as { code?: string; constraint?: string };
+      if (dbError.code === '23505') {
+        fail(
+          409,
+          dbError.constraint === 'users_phone_key'
+            ? 'Nomor HP sudah terdaftar. Silakan masuk dengan nomor HP tersebut.'
+            : 'Email sudah digunakan akun lain. Kosongkan email atau gunakan email lain.',
+        );
+      }
       throw error;
     }
   });
@@ -129,21 +147,27 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     async (request, reply) => {
       const data = z
         .object({
-          email: credentials.shape.email.optional(),
-          phone: phone.optional(),
+          email: z.preprocess(
+            (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+            credentials.shape.email.optional(),
+          ),
+          phone: z.preprocess(
+            (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+            phone.optional(),
+          ),
           password: credentials.shape.password,
           organizationId: id.optional(),
         })
         .refine(
           (value) => Boolean(value.email) !== Boolean(value.phone),
-          'Isi email atau nomor HP.',
+          'Isi nomor HP atau email.',
         )
         .parse(request.body);
       const [user] = data.phone
         ? await app.sql`select * from users where phone=${data.phone} and active`
         : await app.sql`select * from users where lower(email)=${data.email!} and active`;
       if (!user || !(await argon2.verify(user.password_hash, data.password)))
-        fail(401, 'Email, nomor HP, atau kata sandi salah.');
+        fail(401, 'Nomor HP, email, atau kata sandi salah.');
       const scopes = await app.sql`select distinct on (m.organization_id)
         m.organization_id, g.name, o.id as outlet_id from memberships m
         join organizations g on g.id=m.organization_id
@@ -203,8 +227,8 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const d = z
       .object({
         displayName: z.string().trim().min(1, 'Nama tidak boleh kosong.').max(120),
-        email: z.string().trim().toLowerCase().email().nullable(),
-        phone: phone.optional().nullable(),
+        email: optionalEmail.optional(),
+        phone: optionalPhone,
         avatarUrl: z.string().max(2_000_000).default(''),
         password: z.string().max(200).default(''),
       })
@@ -212,8 +236,13 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const [current] =
       await app.sql`select email,phone from users where id=${req.user.sub}`;
     if (!current) fail(404, 'Akun tidak ditemukan.');
-    const changesEmail = current.email !== d.email;
-    const changesPhone = d.phone !== undefined && current.phone !== d.phone;
+    const nextEmail = d.email === undefined ? (current.email as string | null) : d.email;
+    const nextPhone = d.phone === undefined ? (current.phone as string | null) : d.phone;
+    if (!nextEmail && !nextPhone) {
+      fail(400, 'Sisakan minimal satu nomor HP atau email agar kamu tetap bisa masuk.');
+    }
+    const changesEmail = (current.email ?? null) !== nextEmail;
+    const changesPhone = (current.phone ?? null) !== nextPhone;
     if (changesEmail || changesPhone || d.password) {
       await requirePassword(app, req, reply, true);
       if (reply.sent) return;
@@ -231,20 +260,38 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       : null;
     try {
       await app.sql.begin(async (tx) => {
-        const updated = await tx`update users set display_name=${d.displayName},email=${d.email},phone=coalesce(${d.phone ?? null},phone),avatar_url=${d.avatarUrl},password_hash=coalesce(${passwordHash},password_hash),updated_at=now() where id=${req.user.sub} and email is not distinct from ${current.email} and phone is not distinct from ${current.phone} and active returning id`;
+        if (changesPhone && nextPhone) {
+          const [phoneOwner] = await tx`select id from users where phone=${nextPhone} and id<>${req.user.sub}`;
+          if (phoneOwner) fail(409, 'Nomor HP sudah digunakan akun lain.');
+        }
+        if (changesEmail && nextEmail) {
+          const [emailOwner] = await tx`select id from users where lower(email)=${nextEmail} and id<>${req.user.sub}`;
+          if (emailOwner) fail(409, 'Email sudah digunakan akun lain.');
+        }
+        const updated = await tx`update users set display_name=${d.displayName},email=${nextEmail},phone=${nextPhone},avatar_url=${d.avatarUrl},password_hash=coalesce(${passwordHash},password_hash),updated_at=now() where id=${req.user.sub} and email is not distinct from ${current.email} and phone is not distinct from ${current.phone} and active returning id`;
         if (!updated.length) fail(409, 'Profil berubah. Muat ulang sebelum menyimpan.');
         if (passwordHash)
           await tx`update sessions set revoked_at=now() where user_id=${req.user.sub} and id<>${req.user.sid} and revoked_at is null`;
       });
     } catch (error) {
-      if ((error as { code?: string }).code === '23505')
-        fail(409, 'Email telah digunakan.');
+      const dbError = error as { code?: string; constraint?: string };
+      if (dbError.code === '23505') {
+        fail(
+          409,
+          dbError.constraint === 'users_phone_key'
+            ? 'Nomor HP sudah digunakan akun lain.'
+            : 'Email sudah digunakan akun lain.',
+        );
+      }
+      if (dbError.code === '23514') {
+        fail(400, 'Sisakan minimal satu nomor HP atau email agar kamu tetap bisa masuk.');
+      }
       throw error;
     }
     return {
       displayName: d.displayName,
-      email: d.email,
-      phone: d.phone ?? current.phone,
+      email: nextEmail,
+      phone: nextPhone,
       avatarUrl: d.avatarUrl,
     };
   });

@@ -17,6 +17,7 @@ type Client = {
   businessName: string;
   outletName: string | null;
   email: string | null;
+  phone?: string | null;
   status: 'pending' | 'expired' | 'accepted' | 'lifetime';
   selfRegistered?: boolean;
   setupStep?: number;
@@ -243,7 +244,7 @@ export function PlatformClients() {
     client.organizationId === paying || (
       (!invitationStatus || client.status === invitationStatus) &&
       (!accessFilter || accessStatus(client, now) === accessFilter) &&
-      [client.businessName, client.outletName, client.email].some((value) => value?.toLocaleLowerCase('id').includes(term))
+      [client.businessName, client.outletName, client.phone, client.email].some((value) => value?.toLocaleLowerCase('id').includes(term))
     ),
   ) ?? [];
   if (sortByDueDate) visibleClients.sort((a, b) => (a.activeUntil ?? '9999').localeCompare(b.activeUntil ?? '9999'));
@@ -487,7 +488,7 @@ export function PlatformClients() {
                     </>} />
                     <SearchResultsBar totalCount={visibleClients.length} query={query} entityLabel="klien" hasActiveFilters={Boolean(invitationStatus || accessFilter)} onReset={() => { setQuery(''); setInvitationStatus(''); setAccessFilter(''); }} />
                     <DataTable className="mt-2" rows={visibleClients} rowKey={(client) => client.organizationId} regionLabel="Daftar klien, dapat digeser mendatar" emptyState={<p className="p-4">Tidak ada klien yang cocok. Ubah pencarian atau filter.</p>} columns={[
-                      { label: 'Klien', render: (client) => <><Button variant="tertiary" className="whitespace-normal text-start" onClick={() => setActiveClient(client.organizationId)}>{client.businessName}</Button>{client.email && <p className="text-sm text-[var(--vd-ink-2)]">{client.outletName} · {client.email}</p>}</> },
+                      { label: 'Klien', render: (client) => <><Button variant="tertiary" className="whitespace-normal text-start" onClick={() => setActiveClient(client.organizationId)}>{client.businessName}</Button>{(client.phone || client.email) && <p className="text-sm text-[var(--vd-ink-2)]">{[client.outletName, client.phone, client.email].filter(Boolean).join(' · ')}</p>}</> },
                       { label: 'Langganan', render: (client) => <><StatusBadge>{accessLabels[accessStatus(client, now)]}</StatusBadge>{client.package && client.activeUntil && <p className="mt-1 text-xs text-[var(--vd-ink-2)]">{packageLabels[client.package]} · {client.outletLimit} outlet · s/d {jakartaDate.format(new Date(client.activeUntil))}</p>}</> },
                       { label: 'Setup', render: (client) => <StatusBadge tone={client.status === 'accepted' && (client.setupStep ?? 2) >= 2 ? 'success' : client.status === 'expired' ? 'warning' : 'neutral'}>{setupLabel(client)}</StatusBadge> },
                       { label: 'Penangguhan', render: (client) => <StatusBadge tone={client.closedAt || (client.suspendedAt && Date.parse(client.suspendedAt) <= now) ? 'critical' : client.suspendedAt ? 'warning' : 'success'}>{suspensionLabel(client, now)}</StatusBadge> },

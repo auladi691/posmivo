@@ -83,6 +83,158 @@ describe('top bar tablet', () => {
     expect(logout).toHaveBeenCalledTimes(1);
     expect(container.querySelector('dialog')).toBeNull();
   });
+
+  it('menampilkan HP sebagai identitas login, email opsional, dan melarang menghapus satu-satunya identifier', async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ displayName: 'Sari', email: null, phone: '6281234567890' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const onSaved = vi.fn();
+
+    await act(async () =>
+      root.render(
+        <AccountControl
+          name="Sari"
+          role="Pemilik"
+          outlet="Kedai Sari"
+          phone="6281234567890"
+          email={null}
+          onSignOut={vi.fn()}
+          onProfileSaved={onSaved}
+        />,
+      ),
+    );
+    await act(async () =>
+      (container.querySelector('.accountControl') as HTMLButtonElement).click(),
+    );
+    const dialog = container.querySelector('dialog')!;
+    expect(dialog.textContent).toContain('Nomor HP (login)');
+    expect(dialog.textContent).toContain('6281234567890');
+    expect(dialog.textContent).toContain('Email (opsional)');
+    expect(dialog.textContent).toContain('Belum diisi');
+
+    await act(async () =>
+      Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+        .find((b) => b.textContent === 'Ubah profil')!
+        .click(),
+    );
+
+    const phoneInput = dialog.querySelector<HTMLInputElement>('input[type="tel"]')!;
+    const setInputValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!;
+    await act(async () => {
+      setInputValue.call(phoneInput, '');
+      phoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      dialog
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(
+      'Sisakan minimal satu nomor HP atau email',
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+
+    await act(async () => {
+      setInputValue.call(phoneInput, '081234567890');
+      phoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      dialog
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/auth/me',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({
+          displayName: 'Sari',
+          email: null,
+          phone: '081234567890',
+          avatarUrl: '',
+        }),
+      }),
+    );
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('memungkinkan akun email lama mengubah profil tanpa nomor HP', async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          displayName: 'Pemilik Lama Edit',
+          email: 'lama@posmivo.test',
+          phone: null,
+        }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const onSaved = vi.fn();
+
+    await act(async () =>
+      root.render(
+        <AccountControl
+          name="Pemilik Lama"
+          role="Pemilik"
+          outlet="Outlet Lama"
+          email="lama@posmivo.test"
+          phone={null}
+          onSignOut={vi.fn()}
+          onProfileSaved={onSaved}
+        />,
+      ),
+    );
+    await act(async () =>
+      (container.querySelector('.accountControl') as HTMLButtonElement).click(),
+    );
+    const dialog = container.querySelector('dialog')!;
+    await act(async () =>
+      Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+        .find((b) => b.textContent === 'Ubah profil')!
+        .click(),
+    );
+
+    const nameInput = dialog.querySelectorAll<HTMLInputElement>(
+      '.accountProfileForm input:not([type="file"])',
+    )[0]!;
+    const setInputValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!;
+    await act(async () => {
+      setInputValue.call(nameInput, 'Pemilik Lama Edit');
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      dialog
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/auth/me',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({
+          displayName: 'Pemilik Lama Edit',
+          email: 'lama@posmivo.test',
+          phone: null,
+          avatarUrl: '',
+        }),
+      }),
+    );
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
   it('menampilkan kegagalan API lalu pulih, sementara 403 tetap dianggap server tersambung', async () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
