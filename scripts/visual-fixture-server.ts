@@ -48,6 +48,7 @@ async function shutdown(code = 0) {
   await admin.client`drop database if exists ${admin.client(name)} with (force)`;
   await admin.close();
   rmSync(CREDENTIALS_FILE, { force: true });
+  rmSync(`${CREDENTIALS_FILE}.mail`, { force: true });
   process.exit(code);
 }
 process.on('SIGINT', () => void shutdown());
@@ -79,6 +80,8 @@ try {
     PLATFORM_ADMIN_EMAIL: process.env.PLATFORM_ADMIN_EMAIL,
     PLATFORM_ADMIN_PASSWORD_HASH: process.env.PLATFORM_ADMIN_PASSWORD_HASH,
     SUPPORT_WHATSAPP_NUMBER: process.env.SUPPORT_WHATSAPP_NUMBER,
+  }, async (email, purpose, code) => {
+    writeFileSync(`${CREDENTIALS_FILE}.mail`, JSON.stringify({ email, purpose, code }), { mode: 0o600 });
   });
 
   // Stable ids keep order numbers, device ids and links identical between runs.
@@ -320,7 +323,7 @@ try {
   await app.listen({ host: '127.0.0.1', port: API_PORT });
   web = spawn(
     'pnpm',
-    ['--filter', '@pos/web', 'exec', 'next', 'dev', '-p', String(WEB_PORT)],
+    ['--filter', '@pos/web', 'exec', 'next', 'dev', '-H', '127.0.0.1', '-p', String(WEB_PORT)],
     {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: {

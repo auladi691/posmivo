@@ -46,6 +46,7 @@ import {
   type OfflineQueueSummary,
 } from './offline-queue';
 import { PinLogin } from './pin-login';
+import { UpgradePanel } from './upgrade-panel';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
   brandTheme,
@@ -135,6 +136,7 @@ import {
 import { Notice, useFeedback, useOptionalFeedback } from './feedback';
 import {
   BrandLogo,
+  Field,
   OutletPicker,
   PasswordField,
   Modal,
@@ -1189,6 +1191,8 @@ function NotificationCenter({
   );
 }
 export default function Home() {
+  const [proSignup, setProSignup] = useState(false);
+  useEffect(() => { setProSignup(new URLSearchParams(window.location.search).get('daftar') === 'pro'); }, []);
   const nativeOffline = useNativeOffline();
   const { notify, confirm } = useFeedback();
   const [me, setMe] = useState<Row | null>(null),
@@ -1830,6 +1834,39 @@ export default function Home() {
         }}
       />
     );
+  if (proSignup && me.user.role === 'owner' && me.user.subscription?.package === 'free')
+    return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
+      <h1 className="v8-type-page-title">Langganan Pro</h1>
+      <p>{me.organization?.name} · {me.user.email}</p>
+      <UpgradePanel />
+      <Button variant="secondary" onClick={() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('daftar');
+        window.history.replaceState(window.history.state, '', url);
+        setProSignup(false);
+      }}>{me.setupStep === 0 || me.setupStep === 1 ? 'Lanjut siapkan outlet' : 'Kembali ke aplikasi'}</Button>
+    </main>;
+  if (me.setupStep === 0 || me.setupStep === 1)
+    return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
+      <h1 className="v8-type-page-title">Siapkan outlet</h1>
+      <p>{me.setupStep === 0 ? 'Langkah 1 dari 2. Periksa pengaturan yang akan dipakai pada struk.' : 'Langkah 2 dari 2. Tambahkan produk pertama untuk mulai berjualan.'}</p>
+      <Form key={me.setupStep} label={me.setupStep === 0 ? 'Simpan pengaturan outlet' : 'Simpan produk dan lanjut ke shift'} successMessage={null}
+        submit={(data) => api('/auth/setup-outlet', 'POST', me.setupStep === 0
+          ? { step: 'outlet', ...data, taxPercent: Number(data.taxPercent), servicePercent: Number(data.servicePercent) }
+          : { step: 'product', productName: data.productName, price: Number(data.price) })}
+        onDone={async () => { await refresh(); if (me.setupStep === 1) navigateTo('shifts'); }}>
+        {me.setupStep === 0 ? <>
+          <Field label="Nama outlet" name="outletName" value={me.outlets[0]?.name} />
+          <Field label="Zona waktu outlet" name="timezone" options={['Asia/Jakarta','Asia/Makassar','Asia/Jayapura'].map(value => ({ value, label: value }))} />
+          <Field label="Pajak (%)" name="taxPercent" type="number" min={0} max={30} value="0" />
+          <Field label="Biaya layanan (%)" name="servicePercent" type="number" min={0} max={30} value="0" />
+        </> : <>
+          <Field label="Nama produk pertama" name="productName" />
+          <Field label="Harga jual (Rp)" name="price" type="number" min={1} max={100000000} step="1" />
+        </>}
+      </Form>
+      <Button variant="secondary" onClick={() => void signOut()}>Keluar dan lanjut nanti</Button>
+    </main>;
   if (me.user.subscription?.package === 'pending')
     return (
       <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
@@ -2082,6 +2119,7 @@ export default function Home() {
     <AppContext.Provider value={context}>
       <TooltipProvider delayDuration={180}>
         <main
+        data-home-dock={active?.[0] === 'dashboard' && !showSidebar ? '' : undefined}
         className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${showSidebar && compactSidebar ? 'vdSidebarCollapsed' : ''} ${tabletSidebar ? 'vdTabletSidebarShell' : ''}`}
         style={
           APPEARANCE_CUSTOMIZATION_ENABLED

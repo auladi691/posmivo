@@ -1,5 +1,6 @@
 .scene {
   position: relative;
+  min-height: 100vh;
   min-height: 100dvh;
   overflow-x: clip;
   isolation: isolate;
@@ -52,6 +53,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   align-items: stretch;
+  min-height: 100vh;
   min-height: 100dvh;
   max-width: 1480px;
   margin-inline: auto;
@@ -623,7 +625,8 @@
 @media (max-width: 767px) {
   .body {
     grid-template-rows: auto 1fr;
-    min-height: 100dvh;
+    min-height: 100vh;
+  min-height: 100dvh;
   }
 
   .heroChrome {

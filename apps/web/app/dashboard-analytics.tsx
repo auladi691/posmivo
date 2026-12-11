@@ -795,7 +795,7 @@ export function DashboardAnalytics({
               className={styles.heroArt}
             />
           </div>
-          <section className={styles.hero} aria-label="Sorotan hari ini">
+          <section className={`${styles.hero} vdHomeControls`} aria-label="Sorotan hari ini">
             <div className={styles.heroCopy}>
               <h2>
                 {greetingForTimezone(timezone).replace(/,$/, '')}
@@ -916,10 +916,7 @@ export function DashboardAnalytics({
                   <li key={tick}>{compact(tick)}</li>
                 ))}
               </ol>
-              <span
-                className={styles.pkFloatPill}
-                style={{ left: `clamp(64px, ${meter.fill}%, calc(100% - 64px))` }}
-              >
+              <span className={styles.pkFloatPill}>
                 {compactRupiah(totalRevenue)}
                 <em>{previousRevenue > 0 ? `target ${compactRupiah(previousRevenue)}` : 'periode ini'}</em>
               </span>

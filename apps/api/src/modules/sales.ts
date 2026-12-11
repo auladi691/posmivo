@@ -62,7 +62,7 @@ const cartSchema = z.object({
   customerName: z.string().trim().max(120).default(''),
   note: z.string().max(500).default(''),
 });
-const checkoutSchema = cartSchema.extend({
+export const checkoutSchema = cartSchema.extend({
   transactionId: id,
   deviceId: id,
   createdAt: z.string().datetime(),
@@ -513,6 +513,41 @@ async function settleOpenBill(
     const items = await tx<{ productId: string; quantity: number; name: string }[]>`select product_id as "productId", quantity, product_name_snapshot as name from order_items where order_id=${orderId}`;
     await consumeProductStock(tx, req.user.outletId, orderId, items, allowNegativeStock);
   }
+}
+
+// Caller owns the mutation transaction, including any originating self-order.
+export async function recordPaidSale(tx: Sql, req: FastifyRequest, d: z.infer<typeof checkoutSchema>) {
+  permission(req, 'sales.create');
+  await requireNewSales(tx, req, d.offlineShiftId !== undefined ? d.createdAt : undefined);
+  const [device] = await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+  if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
+  const [shift] = await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
+  if (req.user.features.includes('shifts') && !shift)
+    fail(409, 'Buka shift sebelum menerima pembayaran.');
+  if (d.offlineShiftId !== undefined) {
+    feature(req, 'offline_sales');
+    if (req.user.features.includes('shifts') && shift?.id !== d.offlineShiftId)
+      fail(409, 'Shift saat pembayaran offline sudah berubah. Hubungi pengelola untuk mencocokkan penerimaan.');
+    if ((d.orderType !== 'takeaway' && !(hasBasicSales(req.user.subscription?.package) && d.orderType === 'dine_in')) || !['cash', 'qris_static', 'edc'].includes(d.method))
+      fail(400, 'Metode atau jenis pesanan ini tidak mendukung pembayaran offline di web.');
+    if (d.method === 'edc' && !(d.payments?.[0]?.reference ?? d.reference))
+      fail(400, 'Nomor referensi mesin EDC wajib untuk pembayaran offline.');
+  }
+  const q = await quote(tx, req, d);
+  if (q.grandTotal !== d.expectedTotal) fail(409, 'Harga berubah. Periksa ulang total pesanan.');
+  const parts = preparePayments(req, d, q.grandTotal, q.settings, d.orderType);
+  const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+  await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
+  const ticketItemIds = await insertOrderItems(tx, d.transactionId, q.lines);
+  if (req.user.subscription?.activeUntil || req.user.subscription?.package === 'free')
+    await consumeProductStock(tx, req.user.outletId, d.transactionId, q.lines, q.settings.allowNegativeStock);
+  if (await orderItemPaidQuantityAvailable(tx))
+    await tx`update order_items set paid_quantity=quantity where order_id=${d.transactionId}`;
+  await consumeStock(tx, req, q.usage, q.settings.allowNegativeStock, d.transactionId);
+  const change = await savePayments(tx, req, d.transactionId, parts);
+  await enqueueAutomaticPrintJobs(tx, req, { orderId: d.transactionId, orderNumber, settings: q.settings, customer: true, staffItemIds: ticketItemIds });
+  await audit(tx, req, 'sale.paid', 'order', d.transactionId, { total: q.grandTotal, method: d.method, customerName: d.customerName, discountLabel: q.discountLabel });
+  return { id: d.transactionId, orderNumber, total: q.grandTotal, change };
 }
 
 export const salesRoutes: FastifyPluginAsync = async (app) => {
@@ -1266,77 +1301,9 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
     return publicQuote;
   });
   app.post('/sales', async (req) => {
-    const d = checkoutSchema.parse(req.body);
+    const data = checkoutSchema.parse(req.body);
     await ensureSplitBillColumns(app.sql);
-    return mutate(app.sql, req, async (tx) => {
-      permission(req, 'sales.create');
-      await requireNewSales(tx, req);
-      const [device] =
-        await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
-      if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
-      const [shift] =
-        await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
-      if (req.user.features.includes('shifts') && !shift)
-        fail(409, 'Buka shift sebelum menerima pembayaran.');
-      if (d.offlineShiftId !== undefined) {
-        feature(req, 'offline_sales');
-        if (req.user.features.includes('shifts') && shift?.id !== d.offlineShiftId)
-          fail(409, 'Shift saat pembayaran offline sudah berubah. Hubungi pengelola untuk mencocokkan penerimaan.');
-        if ((d.orderType !== 'takeaway' && !(hasBasicSales(req.user.subscription?.package) && d.orderType === 'dine_in')) || !['cash', 'qris_static', 'edc'].includes(d.method))
-          fail(400, 'Metode atau jenis pesanan ini tidak mendukung pembayaran offline di web.');
-        if (d.method === 'edc' && !(d.payments?.[0]?.reference ?? d.reference))
-          fail(400, 'Nomor referensi mesin EDC wajib untuk pembayaran offline.');
-      }
-      const q = await quote(tx, req, d);
-      if (q.grandTotal !== d.expectedTotal)
-        fail(409, 'Harga berubah. Periksa ulang total pesanan.');
-      const parts = preparePayments(
-        req,
-        d,
-        q.grandTotal,
-        q.settings,
-        d.orderType,
-      );
-      const orderNumber = `K-${d.transactionId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-      await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,shift_id,order_type,table_number,customer_name,note,receipt_settings) values (${d.transactionId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'paid',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${d.createdAt},${shift?.id ?? null},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.customerName},${d.note},${tx.json(q.settings)})`;
-      const ticketItemIds = await insertOrderItems(
-        tx,
-        d.transactionId,
-        q.lines,
-      );
-      if (req.user.subscription?.activeUntil || req.user.subscription?.package === 'free')
-        await consumeProductStock(tx, req.user.outletId, d.transactionId, q.lines, q.settings.allowNegativeStock);
-      if (await orderItemPaidQuantityAvailable(tx)) {
-        await tx`update order_items set paid_quantity=quantity where order_id=${d.transactionId}`;
-      }
-      await consumeStock(
-        tx,
-        req,
-        q.usage,
-        q.settings.allowNegativeStock,
-        d.transactionId,
-      );
-      const change = await savePayments(tx, req, d.transactionId, parts);
-      await enqueueAutomaticPrintJobs(tx, req, {
-        orderId: d.transactionId,
-        orderNumber,
-        settings: q.settings,
-        customer: true,
-        staffItemIds: ticketItemIds,
-      });
-      await audit(tx, req, 'sale.paid', 'order', d.transactionId, {
-        total: q.grandTotal,
-        method: d.method,
-        customerName: d.customerName,
-        discountLabel: q.discountLabel,
-      });
-      return {
-        id: d.transactionId,
-        orderNumber,
-        total: q.grandTotal,
-        change,
-      };
-    });
+    return mutate(app.sql, req, (tx) => recordPaidSale(tx, req, data));
   });
   app.get('/sales', async (req) => {
     permission(req, 'catalog.read');

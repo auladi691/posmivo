@@ -28,6 +28,20 @@ const clean = (value: unknown) => {
     );
   return String(value).trim();
 };
+function skuCell(cell: ExcelJS.Cell) {
+  if (typeof cell.value !== 'number') return cell.value;
+  if (Number.isSafeInteger(cell.value) && cell.value >= 0) {
+    const format = cell.numFmt || 'General';
+    if (format === 'General' || format === '@') return String(cell.value);
+    if (/^0{1,160}$/.test(format)) return String(cell.value).padStart(format.length, '0');
+  }
+  // Other Excel number formats cannot reliably identify a product. Report at row validation.
+  return cell.value;
+}
+function readSku(value: unknown) {
+  if (typeof value !== 'number') return clean(value);
+  throw new Error('Isi SKU sebagai teks agar kode tidak berubah.');
+}
 const numeric = (value: unknown, label: string, positive = false) => {
   const text = clean(value);
   const n = Number(text);
@@ -47,14 +61,19 @@ function rows(sheet: ExcelJS.Worksheet | undefined, headers: string[]) {
   if (!sheet) return [];
   if (sheet.rowCount > 501 || sheet.columnCount > headers.length)
     throw new Error('Maksimal 500 baris per sheet; gunakan kolom template.');
-  if (headers.some((h, i) => clean(sheet.getRow(1).getCell(i + 1).value) !== h))
+  const titles = headers.map((_, i) => clean(sheet.getRow(1).getCell(i + 1).value).toLowerCase());
+  const columns = headers.map(header => titles.indexOf(header.toLowerCase()) + 1);
+  if (columns.includes(0))
     throw new Error(
       `Kolom sheet ${sheet.name} harus mengikuti template terbaru.`,
     );
   const result: { line: number; values: unknown[] }[] = [];
   sheet.eachRow((r, line) => {
     if (line > 1) {
-      const values = headers.map((_, i) => r.getCell(i + 1).value);
+      const values = columns.map((column, i) => {
+        const cell = r.getCell(column);
+        return headers[i]?.startsWith('SKU') ? skuCell(cell) : cell.value;
+      });
       if (values.some((v) => v !== null && v !== ''))
         result.push({ line, values });
     }
@@ -100,6 +119,7 @@ function workbookSheet(
   };
   s.columns.forEach((c, i) => {
     c.width = i === 1 ? 32 : 23;
+    if (headers[i]?.startsWith('SKU')) c.numFmt = '@';
   });
   s.autoFilter = {
     from: { row: 1, column: 1 },
@@ -119,8 +139,6 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
       ]);
     return { products, ingredients, categories, recipes, items };
   }
-  const revision = (s: unknown) =>
-    createHash('sha256').update(JSON.stringify(s)).digest('hex');
   for (const kind of ['menu', 'inventory'] as const) {
     const access = (req: any, write = false) => {
       permission(
@@ -265,18 +283,21 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
           const body = payload.parse(req.body);
           async function process(sql: any) {
             const s = await snapshot(sql, req.user.organizationId);
-            const rev = revision(s);
+            const buffer = Buffer.from(body.file, 'base64');
+            const fileHash = createHash('sha256').update(buffer).digest('hex');
+            const rev = createHash('sha256').update(JSON.stringify([
+              req.user.organizationId, req.user.outletId, kind, fileHash, s,
+            ])).digest('hex');
             if (commit && body.revision !== rev)
               fail(
                 409,
-                'Data berubah sejak pratinjau. Unggah dan periksa kembali sebelum menyimpan.',
+                'Berkas, outlet, atau data berubah sejak pratinjau. Unggah dan periksa kembali sebelum menyimpan.',
               );
             const errors: string[] = [];
             const plans: any[] = [];
             const recipes: any[] = [];
             const w = new ExcelJS.Workbook();
             try {
-              const buffer = Buffer.from(body.file, 'base64');
               if (buffer.length < 4) throw new Error('Berkas kosong.');
               checkZip(buffer);
               await w.xlsx.load(buffer as any);
@@ -300,7 +321,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
               for (const row of source)
                 try {
                   const [skuValue, nameValue, ...v] = row.values;
-                  const sku = clean(skuValue),
+                  const sku = readSku(skuValue),
                     name = clean(nameValue);
                   if (!name || name.length > 160 || sku.length > 160)
                     throw new Error('Nama wajib diisi, maksimal 160 karakter.');
@@ -332,7 +353,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                     sku:
                       existing?.sku ||
                       sku ||
-                      `IMP-${randomUUID().slice(0, 8).toUpperCase()}`,
+                      `IMP-${createHash('sha256').update(`${rev}:${row.line}`).digest('hex').slice(0, 16).toUpperCase()}`,
                     name,
                     active: status === 'Aktif',
                     action: existing ? 'Perbarui' : 'Tambah',
@@ -350,6 +371,8 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                       );
                     p.categoryId = cat?.id ?? null;
                     p.price = numeric(v[1], 'Harga');
+                    p.previousPrice = existing ? Number(existing.price) : null;
+                    if (!Number.isInteger(p.price)) throw new Error('Harga harus dalam rupiah bulat.');
                   } else {
                     p.unit = clean(v[0]);
                     if (!['g', 'ml', 'pcs'].includes(p.unit))
@@ -373,7 +396,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                 const recipeMap = new Map<string, any>();
                 for (const row of rows(w.getWorksheet('Resep'), recipeColumns))
                   try {
-                    const sku = clean(row.values[0]);
+                    const sku = readSku(row.values[0]);
                     const p =
                       plans.find((p) => p.sku === sku) ??
                       s.products.find((p: any) => p.sku === sku);
@@ -383,8 +406,9 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                         ?.temperature_variants
                     )
                       throw new Error('Gunakan editor Hot/Ice untuk menu ini.');
+                    const ingredientSku = readSku(row.values[1]);
                     const ingredient = s.ingredients.find(
-                      (i: any) => i.sku === clean(row.values[1]) && i.active,
+                      (i: any) => i.sku === ingredientSku && i.active,
                     );
                     if (!ingredient)
                       throw new Error(
@@ -423,17 +447,22 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                }
                if (active.size > 50) errors.push('Paket Free mendukung maksimal 50 produk aktif.');
              }
-             if (!commit)
+            if (!commit) {
+              const [destination] = await sql`select o.id as "outletId", o.name as "outletName", g.name as "organizationName"
+                from outlets o join organizations g on g.id=o.organization_id
+                where o.id=${req.user.outletId} and g.id=${req.user.organizationId}`;
               return {
+                destination,
                 revision: rev,
                 rows: plans.map((p) => ({
                   name: p.name,
                   sku: p.sku,
                   action: p.action,
                   line: p.line,
+                  ...(kind === 'menu' && { previousPrice: p.previousPrice, price: p.price }),
                   detail:
                     kind === 'menu'
-                      ? `${s.categories.find((c: any) => c.id === p.categoryId)?.name ?? 'Tanpa kategori'} · Rp ${p.price.toLocaleString('id-ID')} · ${p.active ? 'Aktif' : 'Arsip'}`
+                      ? `${s.categories.find((c: any) => c.id === p.categoryId)?.name ?? 'Tanpa kategori'} · ${p.previousPrice != null && p.previousPrice !== p.price ? `Rp ${p.previousPrice.toLocaleString('id-ID')} menjadi ` : ''}Rp ${p.price.toLocaleString('id-ID')} · ${p.active ? 'Aktif' : 'Arsip'}`
                       : `${p.unit} · ${p.area === 'bar' ? 'Bar' : 'Dapur'} · Harga pokok Rp ${p.cost.toLocaleString('id-ID')} · Minimum ${p.minimum} · ${p.active ? 'Aktif' : 'Arsip'}`,
                 })),
                 recipes: recipes.map((p) => ({
@@ -448,7 +477,8 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
                 errors,
                 added: plans.filter((p) => p.action === 'Tambah').length,
                 updated: plans.filter((p) => p.action === 'Perbarui').length,
-              };
+               };
+            }
             if (errors.length) fail(400, errors.slice(0, 10).join('\n'));
             for (const p of plans) {
               if (kind === 'menu') {

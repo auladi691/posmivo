@@ -2,7 +2,7 @@
   /* Ringkasan revamp: page-scoped radii (cards 24, inner 16, controls pill) */
   --home-card-radius: 24px;
   --home-inner-radius: 16px;
-  --home-card-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 12px 32px -18px rgb(15 23 42 / 18%);
+  --home-card-shadow: none;
   margin-bottom: var(--space-5);
 }
 /* Illustrated hero band (Zenith): art right, greeting left, glass pills on top */
@@ -281,6 +281,7 @@
   gap: 6px;
   min-width: 0;
   padding: 20px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius);
   background: var(--color-background-surface);
   box-shadow: var(--home-card-shadow);
@@ -544,7 +545,7 @@
 .operationsPanel {
   min-width: 0;
   background: var(--color-background-surface);
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius);
   padding: 20px;
   box-shadow: var(--home-card-shadow);
@@ -1349,11 +1350,11 @@
   }
 }
 
-/* ===== Velodrome polish: Ringkasan (soft-minimal cards, no hairlines) ===== */
+/* ===== Velodrome polish: Ringkasan (flat utility cards with subtle hairline) ===== */
 .analytics {
   --home-card-radius: 28px;
   --home-inner-radius: 18px;
-  --home-card-shadow: 0 1px 2px rgb(17 17 17 / 3%), 0 8px 24px -20px rgb(17 17 17 / 10%);
+  --home-card-shadow: none;
 }
 
 .panelTitle h2,
@@ -1984,6 +1985,7 @@
   flex-direction: column;
   min-width: 0;
   padding: 20px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius);
   background: var(--vd-surface, #fff);
   box-shadow: var(--home-card-shadow);
@@ -2091,9 +2093,9 @@
 
 /* --- Card 1: revenue meter --- */
 .pkMeter {
-  position: relative;
-  margin-top: 26px;
-  padding-bottom: 46px;
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
 }
 .pkMeterTrack {
   position: relative;
@@ -2138,10 +2140,10 @@
   background: var(--vd-track);
 }
 .pkFloatPill {
-  position: absolute;
-  bottom: 0;
-  translate: -50% 0;
+  justify-self: end;
+  max-width: 100%;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-height: 34px;
@@ -2153,16 +2155,6 @@
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.pkFloatPill::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 1px;
-  height: 36px;
-  background: var(--lime-800, #5a7420);
 }
 .pkFloatPill em {
   padding: 3px 7px;
@@ -3085,16 +3077,6 @@
     min-height: 44px;
   }
 }
-.pkValueRow:has(.pkMark) {
-  position: relative;
-  padding-right: 40px;
-}
-.pkValueRow .pkMark {
-  position: absolute;
-  top: 2px;
-  right: 0;
-  translate: none;
-}
 
 /* Phone: Aktivitas stays a 2-line list (name+meta | total+status) */
 @media (max-width: 767px) {
@@ -3234,7 +3216,7 @@
   min-width: 0;
   height: 100%;
   padding: 20px;
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius, 28px);
   background: var(--vd-surface, #fff);
   box-shadow: var(--home-card-shadow);
@@ -3372,7 +3354,7 @@
   flex: 1;
   min-width: 0;
   padding: 20px;
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius, 28px);
   background: var(--vd-surface, #fff);
   box-shadow: var(--home-card-shadow);
@@ -3665,7 +3647,7 @@
 /* --- Aktivitas terbaru: unified full-width Velodrome table (zero horizontal scroll) --- */
 .ordersSlot > .activityPanel {
   padding: 20px;
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--home-card-radius, 28px);
   background: var(--vd-surface, #fff);
   box-shadow: var(--home-card-shadow);

@@ -1,0 +1,10 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["POSMIVO_CASHIER_ORIGIN"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/components/design-system/**", "$TURBO_ROOT$/apps/web/lib/**", "$TURBO_ROOT$/apps/web/app/tokens.css", "$TURBO_ROOT$/apps/web/app/brand-theme.ts"],
+      "outputs": ["out/**", ".next/**", "!.next/cache/**"]
+    }
+  }
+}

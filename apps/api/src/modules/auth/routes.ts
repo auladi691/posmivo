@@ -129,12 +129,25 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const outlets =
       await app.sql`select distinct o.id,o.name,o.code,o.timezone from outlets o join memberships m on m.organization_id=o.organization_id and (m.outlet_id is null or m.outlet_id=o.id) join roles r on r.id=m.role_id where m.user_id=${u.sub} and m.organization_id=${u.organizationId} and m.active and o.active and (${u.subscription?.package !== 'custom'} or r.key <> 'manager' or m.outlet_id=o.id) order by o.name`;
     const [organization] =
-      await app.sql`select id,settings->>'operationalResetAt' as reset_at from organizations where id=${u.organizationId}`;
+      await app.sql`select g.id,g.settings->>'operationalResetAt' as reset_at,i.setup_step,
+        g.suspension_type as "suspensionType",g.suspension_reason as "suspensionReason",
+        g.suspension_notice_at as "suspensionNoticeAt",g.suspended_at as "suspendedAt",g.closed_at as "closedAt"
+        from organizations g
+        left join owner_invitations i on i.organization_id=g.id and i.self_registered where g.id=${u.organizationId}`;
     const settings = await outletSettings(app.sql, u.organizationId, u.outletId);
     return {
       user: u,
       outlets,
       operationalResetAt: organization?.reset_at ?? null,
+      setupStep: organization?.setup_step ?? 2,
+      suspension: organization?.suspendedAt ? {
+        type: organization.suspensionType,
+        reason: organization.suspensionReason,
+        noticeAt: organization.suspensionNoticeAt,
+        effectiveAt: organization.suspendedAt,
+        active: new Date(organization.suspendedAt).getTime() <= Date.now(),
+      } : null,
+      closedAt: organization?.closedAt ?? null,
       organization: {
         id: organization!.id,
         name: settings.name,

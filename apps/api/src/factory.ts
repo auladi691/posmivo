@@ -7,6 +7,7 @@ import { ZodError } from 'zod';
 import type { AppConfig } from './config.js';
 import { adminRoutes } from './modules/admin.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { registerEmailCodes, resendEmailCode, type DeliverEmailCode } from './modules/auth/email-code.js';
 import { pinRoutes } from './modules/auth/pin.js';
 import { platformRoutes } from './modules/platform.js';
 import { dataTransferRoutes } from './modules/data-transfer.js';
@@ -15,13 +16,14 @@ import { healthRoutes } from './modules/health/routes.js';
 import { reportRoutes } from './modules/reports.js';
 import { offlineRoutes } from './modules/offline.js';
 import { salesRoutes } from './modules/sales.js';
+import { selfOrderRoutes } from './modules/self-order.js';
 import { printingRoutes } from './modules/printing.js';
 import { notificationRoutes } from './modules/notifications.js';
 import { databasePlugin } from './plugins/database.js';
 import { securityPlugin } from './plugins/security.js';
 import type {} from './types/fastify.js';
 
-export async function buildApp(config: AppConfig) {
+export async function buildApp(config: AppConfig, deliverEmailCode?: DeliverEmailCode) {
   const app = Fastify({
     genReqId: () => randomUUID(),
     requestIdHeader: false,
@@ -29,10 +31,10 @@ export async function buildApp(config: AppConfig) {
     bodyLimit: 5 * 1024 * 1024,
   });
 
-  return configureApp(app, config);
+  return configureApp(app, config, deliverEmailCode);
 }
 
-export async function configureApp(app: FastifyInstance, config: AppConfig) {
+export async function configureApp(app: FastifyInstance, config: AppConfig, deliverEmailCode?: DeliverEmailCode) {
   app.decorate('config', config);
 
   await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
@@ -98,7 +100,7 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
       : undefined;
     return reply.code(statusCode).send({
       code: (statusCode === 409 && publicCode === 'PRINT_RESULT_UNCERTAIN') ||
-        (statusCode === 403 && publicCode === 'SALES_ACCESS_ENDED')
+        (statusCode === 403 && ['SALES_ACCESS_ENDED', 'ORGANIZATION_SUSPENDED', 'ORGANIZATION_CLOSED'].includes(String(publicCode)))
         ? publicCode
         : statusCode < 500 ? 'REQUEST_FAILED' : 'INTERNAL_ERROR',
       message: statusCode < 500 ? message : 'Terjadi kesalahan internal.',
@@ -108,11 +110,14 @@ export async function configureApp(app: FastifyInstance, config: AppConfig) {
 
   await app.register(healthRoutes, { prefix: '/v1' });
   await app.register(authRoutes, { prefix: '/v1/auth' });
+  registerEmailCodes(app, deliverEmailCode ?? (config.RESEND_API_KEY && config.EMAIL_FROM
+    ? resendEmailCode(config.RESEND_API_KEY, config.EMAIL_FROM) : undefined));
   await app.register(platformRoutes, { prefix: '/v1' });
   await app.register(pinRoutes, { prefix: '/v1' });
   await app.register(catalogRoutes, { prefix: '/v1' });
   await app.register(dataTransferRoutes, { prefix: '/v1' });
   await app.register(salesRoutes, { prefix: '/v1' });
+  await app.register(selfOrderRoutes, { prefix: '/v1' });
   await app.register(offlineRoutes, { prefix: '/v1' });
   await app.register(printingRoutes, { prefix: '/v1' });
   await app.register(notificationRoutes, { prefix: '/v1' });

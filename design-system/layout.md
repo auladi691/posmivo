@@ -21,6 +21,14 @@ Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman 
 
 ## 4. Safe Area & Viewport
 
+### Kontrak Beranda
+
+- Kartu utilitas: padding empat sisi `--space-5` (24 px), atau `--space-4` (16 px) di ponsel. Judul, angka, dan area plot memakai garis tepi dalam yang sama.
+- Jarak dari baris kontrol terakhir header ke grid: `--space-5`. Saat kontrol membungkus, ukur dari kontrol paling bawah.
+- Label nilai grafik harus muat di kedua ujung skala, termasuk teks pembanding panjang. Tempatkan keterangannya dalam alur layout; jangan menyembunyikan bagian yang meluber.
+- Tinggi kartu ringkasan mengikuti isi, termasuk saat kosong. Jangan meregangkan kartu hanya karena grafik sebelah lebih tinggi.
+- Saat dock tampil, area gulir Beranda berakhir sebelum baris dock. Periksa grafik saat menggulir dan saat mencapai akhir halaman; padding setelah konten terakhir saja tidak cukup.
+
 - Viewport meta menggunakan `viewportFit: 'cover'` dan `interactiveWidget: 'resizes-content'`.
 - Jangan gunakan `100vh` keras pada konten bergulir; gunakan `100dvh` atau tinggi konten otomatis (`auto`).
 - Seluruh halaman wajib mempertahankan `document.documentElement.scrollWidth <= document.documentElement.clientWidth` (`0px` overflow horizontal) pada semua lebar uji.

@@ -122,6 +122,26 @@ async function dataRevision(sql: Sql, organizationId: string) {
 }
 export const offlineRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
+  app.get('/offline/cash-reviews', async (req) => {
+    if (req.user.role !== 'owner') fail(403, 'Hanya Pemilik dapat memeriksa konflik kas.');
+    const reviews = await app.sql`select r.event_id as id, r.amount, o.order_number as "orderNumber", u.display_name as cashier, r.created_at as "createdAt" from offline_duplicate_cash_reviews r
+      join offline_workspaces w on w.id=r.workspace_id join users u on u.id=w.user_id join orders o on o.id=r.order_id
+      where w.organization_id=${req.user.organizationId} and w.outlet_id=${req.user.outletId} and r.returned_at is null order by r.created_at`;
+    return { reviews };
+  });
+  app.post('/offline/cash-reviews/:eventId/return', async (req) => {
+    if (req.user.role !== 'owner') fail(403, 'Hanya Pemilik dapat mengonfirmasi pengembalian uang.');
+    const { eventId } = z.object({ eventId: id }).parse(req.params);
+    const { amount } = z.object({ returned: z.literal(true), amount: z.number().int().positive() }).parse(req.body);
+    return mutate(app.sql, req, async (tx) => {
+      const [row] = await tx`update offline_duplicate_cash_reviews r set returned_at=now(), confirmed_by=${req.user.sub} from offline_workspaces w
+        where w.id=r.workspace_id and w.organization_id=${req.user.organizationId} and w.outlet_id=${req.user.outletId}
+        and r.event_id=${eventId} and r.amount=${amount} and r.returned_at is null returning r.order_id, w.user_id`;
+      if (!row) fail(409, 'Konflik atau jumlah uang tidak sesuai. Muat ulang daftar.');
+      await audit(tx, req, 'offline.duplicate_cash_returned', 'order', row.order_id, { eventId, amount, cashierId: row.user_id });
+      return { returned: true };
+    });
+  });
   app.get('/offline/version', async (req) => {
     permission(req, 'sales.create');
     feature(req, 'offline_sales');
@@ -374,7 +394,7 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.body);
     if (req.headers['idempotency-key'] !== data.event.id)
       fail(400, 'Kunci sinkronisasi harus tetap sama dengan nomor operasi.');
-    return mutate(app.sql, req, async (tx) => {
+    const outcome = await mutate(app.sql, req, async (tx) => {
       const [workspace] =
         await tx`select * from offline_workspaces where id=${data.workspaceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and user_id=${req.user.sub} and revoked_at is null for update`;
       if (!workspace)
@@ -434,6 +454,22 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
         if (error instanceof OfflineError) fail(error.status, error.message);
         throw error;
       }
+      if (data.event.path.endsWith('/pay') && data.event.body.method === 'cash' && applied.effect.order) {
+        const orderId = applied.effect.order.id;
+        const [current] = await orderRows(tx, req, orderId);
+        if (current?.status === 'paid' && current.payments.some((p: OfflineRow) => p.status === 'paid') && !current.payments.some((p: OfflineRow) => p.id === data.event.id)) {
+          const amount = Number(applied.result.paidAmount);
+          await tx`insert into offline_duplicate_cash_reviews(event_id,event,workspace_id,order_id,amount) values (${data.event.id},${tx.json(data.event as never)},${workspace.id},${orderId},${amount}) on conflict do nothing`;
+          const [review] = await tx`select returned_at from offline_duplicate_cash_reviews where event_id=${data.event.id} and workspace_id=${workspace.id} and event=${tx.json(data.event as never)}::jsonb`;
+          if (!review) fail(409, 'Data penerimaan tidak sesuai catatan awal. Hubungi Pemilik.');
+          if (!review.returned_at) return { awaitingCashReturn: true };
+          before.orders = before.orders.map((o) => o.id === orderId ? current : o);
+          before.lastEventId = data.event.id;
+          before.lastOccurredAt = data.event.occurredAt;
+          await tx`update offline_workspaces set state=${tx.json(before as never)}, updated_at=now() where id=${workspace.id}`;
+          return { eventId: data.event.id, cashReturned: true };
+        }
+      }
       await persistEffect(
         tx,
         req,
@@ -451,7 +487,9 @@ export const offlineRoutes: FastifyPluginAsync = async (app) => {
         occurredAt: data.event.occurredAt,
       });
       return { eventId: data.event.id, result: applied.result };
-    });
+    }, (value) => !(value as OfflineRow).awaitingCashReturn) as OfflineRow;
+    if (outcome.awaitingCashReturn) fail(409, 'Tagihan sudah dibayar. Cocokkan uang kedua dengan Pemilik. Setelah uang dikembalikan, Pemilik dapat mengonfirmasi di Pengaturan outlet.');
+    return outcome;
   });
 };
 async function persistEffect(

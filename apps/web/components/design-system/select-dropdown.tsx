@@ -273,7 +273,7 @@ export function Select<T extends string = string>({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -529,7 +529,7 @@ export function MultiSelect<T extends string = string>({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -665,7 +665,7 @@ export function DropdownActionMenu({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-3 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[var(--tds-elevation-01)]"
+              className="w-full rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-3 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="flex flex-col gap-1">{menuItems}</div>

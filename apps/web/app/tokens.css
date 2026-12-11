@@ -109,7 +109,7 @@
   --v8-page-pad-x: 24px;
   --v8-page-pad-y: 20px;
   --v8-section-gap: 24px;
-  --v8-card-pad: 20px;
+  --v8-card-pad: 24px;
   --v8-row-gap: 12px;
   --v8-toolbar-gap: 12px;
   --v8-dialog-pad: 24px;
@@ -391,10 +391,10 @@
 
   /* Elevation */
   --tds-elevation-00: none;
-  --tds-elevation-01: 0 8px 30px rgb(17 17 17 / 6%);
+  --tds-elevation-01: none;
   --tds-elevation-02: 0 14px 40px -6px rgb(17 17 17 / 12%);
   --tds-elevation-03: 0 24px 60px -12px rgb(17 17 17 / 22%), 0 4px 12px rgb(17 17 17 / 6%);
-  --shadow-card: 0 8px 30px rgb(17 17 17 / 6%);
+  --shadow-card: none;
   --shadow-control: 0 2px 10px rgb(17 17 17 / 5%);
   --shadow-navigation: var(--vd-glass-shadow);
   --shadow-float: 0 24px 60px -12px rgb(17 17 17 / 22%), 0 4px 12px rgb(17 17 17 / 6%);
@@ -706,10 +706,10 @@
   --chart-axis: var(--vd-ink-3);
 
   /* Elevation (Dark: surface steps + subtle hairline, no decorative glow) */
-  --tds-elevation-01: 0 2px 10px rgb(0 0 0 / 34%), inset 0 0 0 1px #2d313b;
+  --tds-elevation-01: none;
   --tds-elevation-02: 0 14px 36px -6px rgb(0 0 0 / 56%), 0 0 0 1px #2d313b;
   --tds-elevation-03: 0 24px 60px -12px rgb(0 0 0 / 72%), 0 0 0 1px #363b47;
-  --shadow-card: 0 2px 12px rgb(0 0 0 / 32%), inset 0 0 0 1px #2d313b;
+  --shadow-card: none;
   --shadow-control: 0 2px 8px rgb(0 0 0 / 30%);
   --shadow-navigation: var(--vd-glass-shadow);
   --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 72%), 0 0 0 1px #363b47;
@@ -924,10 +924,10 @@
     --chart-grid: #2a2e38;
     --chart-axis: var(--vd-ink-3);
 
-    --tds-elevation-01: 0 2px 10px rgb(0 0 0 / 34%), inset 0 0 0 1px #2d313b;
+    --tds-elevation-01: none;
     --tds-elevation-02: 0 14px 36px -6px rgb(0 0 0 / 56%), 0 0 0 1px #2d313b;
     --tds-elevation-03: 0 24px 60px -12px rgb(0 0 0 / 72%), 0 0 0 1px #363b47;
-    --shadow-card: 0 2px 12px rgb(0 0 0 / 32%), inset 0 0 0 1px #2d313b;
+    --shadow-card: none;
     --shadow-control: 0 2px 8px rgb(0 0 0 / 30%);
     --shadow-navigation: var(--vd-glass-shadow);
     --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 72%), 0 0 0 1px #363b47;
@@ -997,8 +997,8 @@
   :root {
     --v8-page-pad-x: 18px;
     --v8-page-pad-y: 16px;
-    --v8-section-gap: 20px;
-    --v8-card-pad: 18px;
+    --v8-section-gap: 24px;
+    --v8-card-pad: 24px;
     --v8-dialog-pad: 20px;
   }
 }

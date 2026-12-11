@@ -1,4 +1,5 @@
 'use client';
+import { UpgradePanel } from './upgrade-panel';
 import {
   Download,
   FileText,
@@ -115,6 +116,7 @@ const auditLabels: Record<string, string> = {
   'device.restored': 'Pendaftaran perangkat diaktifkan kembali',
   'offline.released_by_owner': 'Offline dilepas oleh Owner',
   'offline.released': 'Offline perangkat dilepas',
+  'offline.duplicate_cash_returned': 'Pemilik mengonfirmasi uang kedua dikembalikan',
   'category.created': 'Kategori ditambahkan',
   'category.updated': 'Kategori diubah',
   'category.deleted': 'Kategori dihapus',
@@ -3053,6 +3055,7 @@ export function Settings({
   const [settingsTab, setSettingsTab] = useState<
     'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet'
   >('identitas');
+  const cashReviews = useData(settingsTab === 'outlet' && me.user.role === 'owner' ? '/offline/cash-reviews' : '', 30_000);
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
     [terminalModal, setTerminalModal] = useState(false),
@@ -3371,6 +3374,7 @@ export function Settings({
                     </div>
                   </div>
                 </div>
+                {me.user.role === 'owner' && me.user.subscription?.package !== 'lifetime' && <UpgradePanel />}
 
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
@@ -4029,6 +4033,29 @@ export function Settings({
       {/* TAB 5: OUTLET & PERANGKAT */}
       {settingsTab === 'outlet' && (
         <div className="settingsTwoColGrid">
+          {me.user.role === 'owner' && <ErrorLine error={cashReviews.error} />}
+          {me.user.role === 'owner' && Boolean(cashReviews.data?.reviews?.length) && (
+            <section className="settingsGroupCard">
+              <h2>Penerimaan tunai ganda</h2>
+              <p>Cocokkan tagihan dan jumlah dengan kasir. Konfirmasi hanya setelah uang kedua dikembalikan kepada pelanggan.</p>
+              {cashReviews.data!.reviews.map((r: Row) => (
+                <div key={r.id} className="grid gap-2">
+                  <strong>{r.orderNumber} · {rupiah(r.amount)}</strong>
+                  <span>{r.cashier} · {date(r.createdAt)}</span>
+                  <Button variant="secondary" disabled={!online} onClick={() => confirm({
+                    title: `Uang ${rupiah(r.amount)} sudah dikembalikan?`,
+                    description: `Konfirmasi ini dicatat atas nama kamu untuk tagihan ${r.orderNumber}. Pembayaran pertama tetap tercatat.`,
+                    actionLabel: 'Ya, uang kedua sudah dikembalikan',
+                    successMessage: 'Pengembalian tercatat. Kasir dapat mencoba sinkronisasi lagi.',
+                    action: async () => {
+                      await api(`/offline/cash-reviews/${r.id}/return`, 'POST', { returned: true, amount: r.amount });
+                      await cashReviews.reload();
+                    },
+                  })}>Periksa pengembalian</Button>
+                </div>
+              ))}
+            </section>
+          )}
           <section className="settingsGroupCard">
             <div className="sectionTitle">
               <div>

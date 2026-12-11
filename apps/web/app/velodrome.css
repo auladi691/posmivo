@@ -53,6 +53,7 @@ body {
   .vdShell:not(.cashierShell) {
     display: grid;
     grid-template-columns: var(--vd-sidebar-w) minmax(0, 1fr);
+    min-height: 100vh;
     min-height: 100dvh;
     transition: grid-template-columns 240ms cubic-bezier(0.2, 0, 0, 1);
   }
@@ -70,6 +71,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  height: calc(100vh - 24px);
   height: calc(100dvh - 24px);
   margin: 12px 0 12px 12px;
   padding: 16px 12px 12px;
@@ -79,9 +81,10 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--vd-ink-3) transparent;
   scroll-padding-block: 12px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 28px;
   background: var(--vd-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 .vdSidebarBrand {
@@ -818,9 +821,9 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
     .v8-surface-table
   ) {
   background: var(--vd-surface);
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 /* ---------- Buttons ---------- */
@@ -855,10 +858,11 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
 .vdTableCard {
   display: grid;
   gap: 16px;
-  padding: 20px;
+  padding: var(--v8-card-pad, 24px);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   background: var(--vd-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 .vdTableCard .tableWrap {
@@ -897,9 +901,9 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
 .tableWrap,
 .inventoryTableFrame {
   background: var(--vd-surface);
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   padding: 12px;
 }
 
@@ -1190,10 +1194,10 @@ th[aria-sort='descending'] .thSort {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px 14px;
       padding: 16px;
-      border: 0;
+      border: 1px solid var(--color-border-subtle);
       border-radius: 22px;
       background: var(--vd-surface);
-      box-shadow: var(--shadow-card);
+      box-shadow: none;
     }
 
     .vdShell .tableWrap:not([data-mobile-layout='scroll']) tbody td:not([colspan]) {
@@ -1342,8 +1346,9 @@ th[aria-sort='descending'] .thSort {
 .vd-black-card {
   background: var(--gradient-insight);
   color: #ffffff;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 /* ---------- Phone home hero: fluted photo, white type ---------- */
@@ -1603,9 +1608,10 @@ th[aria-sort='descending'] .thSort {
     position: fixed;
     inset: 50% auto auto 50%;
     width: min(420px, calc(100vw - 48px));
+    max-height: calc(100vh - 96px);
     max-height: calc(100dvh - 96px);
     padding: 24px;
-    translate: -50% -50%;
+    transform: translate(-50%, -50%);
     box-shadow: 0 0 0 100vmax rgb(17 17 17 / 28%), 0 32px 72px -24px rgb(17 17 17 / 45%);
     z-index: var(--z-modal);
     transform-origin: center;
@@ -1659,6 +1665,7 @@ th[aria-sort='descending'] .thSort {
 .vdShell .topbarPopover.notificationPopover .notificationPanel {
   position: relative;
   height: auto;
+  max-height: min(520px, calc(100vh - 120px));
   max-height: min(520px, calc(100dvh - 120px));
   border: 0;
   border-radius: 16px;

@@ -341,6 +341,25 @@ describe.skipIf(!adminUrl)('offline replay in isolated PostgreSQL', () => {
     expect(
       await db.client`select * from payments where order_id=${opened.result.id}`,
     ).toHaveLength(0);
+    const paid = await request(`/table-orders/${opened.result.id}/pay`, {
+      deviceId: device, method: 'cash', tendered: 20000, expectedTotal: 20000,
+    });
+    expect(paid.statusCode, paid.body).toBe(200);
+    const movements = await db.client`select id,quantity from inventory_movements where reference_id=${opened.result.id} order by id`;
+    expect((await replay(e)).statusCode).toBe(409);
+    expect((await request('/offline/cash-reviews')).json().reviews).toEqual(expect.arrayContaining([expect.objectContaining({ id: e.id, amount: 20000 })]));
+    const path = `/offline/cash-reviews/${e.id}/return`;
+    expect((await request(path, { returned: false, amount: 20000 })).statusCode).toBe(400);
+    expect((await request(path, { returned: true, amount: 10000 })).statusCode).toBe(409);
+    expect((await replay(e)).statusCode).toBe(409);
+    expect((await request(path, { returned: true, amount: 20000 })).statusCode).toBe(200);
+    const ack = await replay(e);
+    expect(ack.json()).toEqual({ eventId: e.id, cashReturned: true });
+    expect((await replay(e)).json()).toEqual(ack.json());
+    expect(await db.client`select amount::int from payments where order_id=${opened.result.id}`).toEqual([{ amount: 20000 }]);
+    expect(await db.client`select id,quantity from inventory_movements where reference_id=${opened.result.id} order by id`).toEqual(movements);
+    expect(await db.client`select action from audit_logs where entity_id=${opened.result.id} and action='offline.duplicate_cash_returned'`).toHaveLength(1);
+    state.lastEventId = e.id;
   });
   it('keeps the old workspace usable when a snapshot refresh is interrupted', async () => {
     const prior = state.snapshot.id;

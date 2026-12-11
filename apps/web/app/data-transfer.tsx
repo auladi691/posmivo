@@ -181,6 +181,7 @@ export function DataTransfer({
           {preview && (
             <section className="importPreview" aria-label="Pratinjau impor">
               <h3>{filename}</h3>
+              {preview.destination && <p>Outlet aktif: <strong>{preview.destination.outletName}</strong>. Perubahan {kind === 'menu' ? 'menu dan resep' : 'data bahan'} berlaku untuk semua outlet di {preview.destination.organizationName}.</p>}
               <p>
                 {preview.added} data baru · {preview.updated} diperbarui
                 {kind === 'menu'
@@ -198,6 +199,7 @@ export function DataTransfer({
                       <li key={s}>{s}</li>
                     ))}
                   </ul>
+                  <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(preview.errors.join('\n'))}`} download={`Posmivo-${kind}-kesalahan.txt`}>Unduh semua kesalahan</a>
                 </div>
               )}
               <div className="tableWrap" data-mobile-layout="cards">

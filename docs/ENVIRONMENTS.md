@@ -1,8 +1,10 @@
 # Lingkungan Posmivo
 
-Pengembangan berjalan lokal. Remote Git: [auladi691/posmivo](https://github.com/auladi691/posmivo) (private). Target hosting pilot: [Freestyle `posmivo-vm`](https://dash.freestyle.sh/accounts/acct-772f21d53ea9408caf2ec6308e919441/vms/vm-d2cc51c67042435ba8da9a3dcb08f45d) (Ubuntu 24.04 LTS, 4 vCPU, RAM 8 GiB, disk 32 GB). Ikuti [panduan pengembangan lokal](development.md).
+Remote Git: [auladi691/posmivo](https://github.com/auladi691/posmivo) (private). Pengembangan dapat berjalan lokal atau di [InstaBox `posmivo`](https://dashboard.instabox.sh/machines?open=m_agrgfauwa6wennm43aua3ilcu4) (Linux, 4 vCPU, RAM 8 GiB, disk 20 GiB). Ikuti [panduan pengembangan lokal](development.md).
 
-VM baru dibuat dari image Ubuntu bersih setelah VM lama dihapus. Belum ada aplikasi atau rute TLS. Dashboard menampilkan penghapusan VM setelah 30 hari tidak aktif. [Kuota Free](https://www.freestyle.sh/docs/vms/pricing-and-limits) setara 50 jam komputasi per bulan pada ukuran ini; kuota CPU/RAM periode berjalan sudah habis saat diperiksa. Sebelum pilot, verifikasi biaya untuk jam operasi yang dibutuhkan dan pemulihan backup di luar VM.
+VM InstaBox khusus development. Gunakan PostgreSQL `posmivo_dev` dan `posmivo_test` dengan kredensial terpisah dari produksi. Akses Web lewat tunnel lokal, tanpa membuka port aplikasi, API, atau database ke publik. Dashboard menampilkan jeda otomatis setelah 30 menit tidak aktif dan batas waktu jalan 2 jam yang dapat bertambah hingga 8 jam.
+
+Di VM, checkout berada di `/data/workspace/posmivo`. Jalankan `~/.local/posmivo/api` dan `~/.local/posmivo/web` di dua terminal jika proses berhenti setelah VM dimulai ulang. Jalankan perintah proyek seperti `~/.local/posmivo/dev pnpm test` untuk memakai Node.js, pnpm, dan environment development VM. Dari komputer lokal, `npx instabox@0.8.619 port-forward posmivo 3000:3000` membuka Web di `http://localhost:3000` tanpa port publik.
 
 - Gunakan database lokal terpisah dan fixture sintetis untuk pengembangan dan QA. Instalasi, akun, dan data klien lama berada di luar cakupan proyek ini; demo juga terpisah.
 - Isi `EXPO_PUBLIC_WEB_URL` dengan URL web tujuan saat build APK rilis. Tanpa variabel itu, shell membuka server dev melalui alamat host emulator Android.

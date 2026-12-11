@@ -6,6 +6,7 @@ Dokumen ini merangkum arsitektur teknis monorepo Posmivo dan batas sistem yang w
 
 | Paket | Lokasi | Tanggung Jawab |
 | :--- | :--- | :--- |
+| `@pos/marketing` | `apps/marketing/` | Website publik statis dan demo sintetis tanpa akun, API, atau database. CTA membuka pendaftaran di aplikasi kasir. `website/` bukan entry point pemasaran. |
 | `@pos/web` | `apps/web/` | Aplikasi web Next.js 16 (App Router) dengan shell responsif Desktop/Tablet/Ponsel, service worker offline, dan proxy `/api/*` ke API |
 | `@pos/api` | `apps/api/` | Layanan backend Fastify (`/v1/*`) untuk auth, katalog, penjualan, persediaan, shift, laporan, notifikasi, cetak, dan sinkronisasi offline |
 | `@pos/database` | `packages/database/` | Skema PostgreSQL (32 tabel) dan 24 migrasi Drizzle ORM |

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx", "noEmit": true, "lib": ["dom", "dom.iterable", "esnext"],
+    "paths": { "@/*": ["../web/*"] }, "plugins": [{ "name": "next" }]
+  },
+  "include": ["next-env.d.ts", "app/**/*", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

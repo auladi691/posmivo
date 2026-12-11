@@ -171,6 +171,44 @@ describe.skipIf(!url)('Excel transfer isolated database', () => {
       'Biji kopi',
     );
   });
+  it('maps reordered headers, binds confirmation to the reviewed file, and preserves leading zeroes', async () => {
+    const headers = ['Harga', 'Nama menu', 'SKU', 'Status', 'Kategori'];
+    const make = (price: number) => file('Menu', headers, [[price, 'Teh audit', '00042', 'Aktif', '']]);
+    const original = await make(11000);
+    const preview = await call('POST', '/data-transfer/menu/preview', { file: original });
+    expect(preview.json().errors).toEqual([]);
+    const revision = preview.json().revision;
+    const changed = await call('POST', '/data-transfer/menu/import', { file: await make(20000), revision });
+    expect(changed.statusCode).toBe(409);
+    const saves = await Promise.all([1, 2].map(() => call('POST', '/data-transfer/menu/import', { file: original, revision })));
+    expect(saves.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    const exported = await call('GET', '/data-transfer/menu/export');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(exported.rawPayload as any);
+    const menu = workbook.getWorksheet('Menu')!;
+    const match = menu.getRows(2, menu.rowCount - 1)?.filter(row => row.getCell(1).value === '00042');
+    expect(match).toHaveLength(1);
+    expect(match![0]!.getCell(4).value).toBe(11000);
+    // Reimport the actual export, including Excel's numeric display format.
+    const formatted = match![0]!.getCell(1);
+    formatted.value = 42;
+    formatted.numFmt = '00000';
+    match![0]!.getCell(4).value = 12500;
+    menu.addRow(['', 'Es audit', '', 7000, 'Aktif']);
+    const roundTrip = Buffer.from(await workbook.xlsx.writeBuffer()).toString('base64');
+    const reviewed = (await call('POST', '/data-transfer/menu/preview', { file: roundTrip })).json();
+    expect(reviewed.errors).toEqual([]);
+    expect(reviewed.destination).toMatchObject({ outletName: 'Test', organizationName: 'Transfer test' });
+    expect(reviewed.rows.find((r: { sku: string }) => r.sku === '00042')).toMatchObject({ previousPrice: 11000, price: 12500 });
+    const newSku = reviewed.rows.find((r: { name: string }) => r.name === 'Es audit').sku;
+    const apply = await call('POST', '/data-transfer/menu/import', { file: roundTrip, revision: reviewed.revision });
+    expect(apply.statusCode, apply.body).toBe(200);
+    const after = new ExcelJS.Workbook();
+    await after.xlsx.load((await call('GET', '/data-transfer/menu/export')).rawPayload as any);
+    const values = after.getWorksheet('Menu')!.getSheetValues();
+    expect(values).toContainEqual(expect.arrayContaining([newSku, 'Es audit', 7000]));
+    expect(values).toContainEqual(expect.arrayContaining(['00042', 'Teh audit', 12500]));
+  });
   it('denies cashier imports even with a valid authenticated session', async () => {
     const me = (await call('GET', '/auth/me')).json();
     const member = await call('POST', '/team', {

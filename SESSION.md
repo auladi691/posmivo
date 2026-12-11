@@ -1,5 +1,19 @@
 # SESSION — catatan pekerjaan Posmivo
 
+## Checkpoint lokal: 11 Desember 2026 (konflik kas, Langganan Pro, pengirim email)
+
+Status pilot: **NO-GO**. Semua perubahan lokal di `main`; tidak ada deploy.
+
+- **Konflik tunai ganda.** Hanya Pemilik outlet yang dapat mengonfirmasi bahwa uang kedua sudah dikembalikan, di Pengaturan → Outlet & perangkat → Penerimaan tunai ganda. API + PostgreSQL: replay `409` sampai jumlah cocok; dua retry sesudah konfirmasi tetap satu pembayaran, tanpa mutasi stok tambahan, satu catatan audit. Migrasi `packages/database/drizzle/0037_duplicate_cash_reviews.sql`, aturan di `docs/business-rules.md`, tes di `apps/api/src/offline.test.ts`. Verifikasi dua UI kasir langsung masih terbuka.
+- **Langganan Pro dari website.** Tombol "Langganan Pro" di blok harga mengarah ke `/?daftar=pro`; sesudah daftar, Pemilik melihat tagihan Pro sebelum setup outlet. File: `apps/marketing/app/page.tsx`, `apps/web/app/pin-login.tsx`, `apps/web/app/page.tsx`.
+- **Pengiriman kode email.** `RESEND_API_KEY` dan `EMAIL_FROM` (harus berpasangan) mengaktifkan pengirim Resend di API; tanpa konfigurasi endpoint tetap `503`. Diuji dengan `fetch` tiruan, belum ada pengiriman sungguhan.
+- **Gerbang lulus:** typecheck, lint, 7/7 tugas tes, audit design system, build web `.next-verify-build`, build marketing, dan `assembleOfflineUat`.
+- **Terbuka:** pendaftaran/login dengan nomor HP tanpa kode verifikasi, email opsional khusus profil. Belum ada perubahan implementasi nomor HP. Resend baru ditambahkan secara lokal untuk alur email lama, tanpa kredensial dan tanpa email nyata; jangan aktifkan atau deploy sebelum alur nomor HP diputuskan/diimplementasikan. Verifikasi BrowserOS Neo alur Pro/Pemilik dan APK terbaru belum dilakukan. ADB MuMu `127.0.0.1:26688` menolak koneksi.
+
+MuMu, cold start tanpa jaringan: sesi terakhir mencapai Kasir, tetapi APK lama menyembunyikan produk Free tanpa resep. Perbaikan filter di `apps/pos/lib/offline-terminal.ts` lulus regresi Free/Starter. Login PIN baru tetap online; pembayaran yang belum mendapat konfirmasi server harus dipertahankan dengan kunci asal.
+
+11 Desember 2026 — Konfirmasi QR memakai checkout Kasir; regresi resep, HPP dan pembayaran lulus di DB sintetis. Benchmark tiga outlet menghasilkan 96 pembayaran dari 192 permintaan jual/retry. Hasil viewport BrowserOS Neo, angka CPU/RAM dan batas uji: [checkpoint pilot lokal](quality/local-pilot-checkpoint.md). Keputusan Ticket 27: belum buka pilot.
+
 > Proyek baru berjalan lokal. Bagian bertanggal di file ini merekam riwayat proyek sebelumnya. Lihat [lingkungan proyek](docs/ENVIRONMENTS.md).
 
 ## Checkpoint lokal: 10 Desember 2026
@@ -17,12 +31,38 @@
 
 ## Checkpoint lokal: 11 Desember 2026
 
+### Sesi 11 Desember 2026 (tersimpan) — Offline UAT, Kasir, dan Layout Beranda
+
+- **Status pilot:** belum siap. Semua perubahan lokal di working tree `main`; belum di-stage, di-commit, di-push, di-PR, atau di-deploy. Seluruh server background lokal dihentikan oleh pengguna sebelum simpan sesi.
+- **Lulus di MuMu (`offlineUat` 0.3.8 / code 16, WebView 95, Terang, landscape 1280×800):**
+  - Pembayaran tunai offline Rp15.000 (`K-F51AB385FE92`) setelah koneksi pulih dan respons sukses `/v1/offline/replay` pertama sengaja dijatuhkan: PostgreSQL tetap mencatat 1 item, 1 pembayaran Rp15.000, dan 1 mutasi stok `-10 g`.
+  - Konflik pembayaran antarperangkat (MuMu + klien API terpisah): sesi kedua melunasi tagihan Kopi Rp20.000 saat tablet offline; setelah tersambung tablet menandai **perlu ditinjau**, server tetap 1 pembayaran, dan pindah outlet diblokir saat antrean tertunda.
+  - Draf keranjang (2 Snack UAT, Rp30.000) bertahan setelah `force-stop` dan cold start APK.
+  - Pindah outlet dari layar Kasir (Pemilik via email) setelah perbaikan cookie proxy `apps/web/app/api/[...path]/route.ts` (401 permintaan kasir lama tidak menghapus sesi pengganti): Outlet B kosong + **Buka shift**, kembali ke `Tablet Test` memulihkan draf Rp30.000 + **Tutup shift**.
+  - Kartu produk Kasir WebView 95: nama dan harga pindah ke permukaan solid di bawah gambar (`apps/web/app/cashier-product-card.module.css`, `apps/web/app/velodrome-hig.css`).
+- **Website pemasaran (`apps/marketing/`):** ekspor statis dan alur demo sampai **Shift selesai** + CTA **Daftar Free** menuju dialog email kasir lulus di BrowserOS Neo desktop.
+- **Perbaikan Beranda APK & aturan layout (kode & dokumen sudah diubah, verifikasi visual MuMu belum lulus):**
+  - Aturan layout kartu utilitas dari `DESIGN-apple.md` (tetap memakai token warna, tema, dan font Geist Posmivo) diterapkan ke [DESIGN.md](DESIGN.md) dan [design-system/layout.md](design-system/layout.md#kontrak-beranda): padding dalam kartu `--space-5` (24 px, 16 px ponsel), jarak bawah header `--space-5`, label grafik dalam alur layout tanpa meluber (`pkFloatPill`), tinggi kartu mengikuti isi, dan grid 2 baris (`data-home-dock`) agar area gulir berakhir sebelum dock bawah.
+  - File diubah: `apps/web/app/dashboard-analytics.tsx`, `apps/web/app/dashboard.module.css`, `apps/web/app/page.tsx`, `apps/web/app/velodrome-hig.css`, `DESIGN.md`, `design-system/layout.md`.
+  - Gerbang web lulus setelah edit terakhir: `@pos/web` typecheck, lint, 240 tes, `audit-design-system.mjs` (77/77 `!important`, 28 pasangan kontras), dan build kompatibilitas `.next-uat-home`.
+  - **Akar masalah tangkapan layar `home-after.png` masih memakai layout lama:** `OfflineShell.kt` menyajikan HTML/CSS dari cache manifest lokal `current.json` dan menyegarkannya lewat `/api/offline-shell`. Route `apps/web/app/api/offline-shell/route.ts` membaca `process.env.NEXT_DIST_DIR ?? '.next'`, sedangkan server standalone `.next-uat-home` dijalankan tanpa env `NEXT_DIST_DIR=.next-uat-home`, sehingga manifest offline tidak terbarui.
+- **Langkah lanjut saat sesi dibuka kembali:**
+  1. Bersihkan direktori build sementara `.next-uat-*` yang tidak lagi dipakai jika ruang disk sempit (tersisa ~4,8 GiB / 98% terpakai); jangan sentuh backup `.next-env.*` atau data pengguna.
+  2. Jalankan ulang fixture offline UAT + server web `.next-uat-home` dengan `NEXT_DIST_DIR=.next-uat-home` (dan `API_URL`), pastikan `/api/offline-shell` mengembalikan 200 dengan generasi baru, lalu verifikasi visual Beranda APK (atas + saat digulir + akhir halaman) di MuMu dan BrowserOS Neo lintas tema (Terang/Gelap/Sistem) dan orientasi (portrait/landscape).
+  3. Lanjutkan verifikasi sisa gerbang pilot: respons hilang `POST /v1/sales` langsung, penyelesaian konflik oleh Pemilik, cetak tepat sekali 3 tujuan, PIN offline, onboarding lintas perangkat, tiket 24–26, self-order, dan laporan tiket 27. Lihat rincian bukti di [quality/local-pilot-checkpoint.md](quality/local-pilot-checkpoint.md).
+
+### Catatan awal 11 Desember 2026
+
 - [Tiket 23](.scratch/halmitpos-saas/issues/23-super-admin-mfa.md): akun Super Admin, MFA, pemulihan lewat server, pencabutan sesi, dan MFA ulang untuk tindakan akses klien sudah tersedia lokal. [Prosedur akun](docs/development.md#5-akun-super-admin). Belum di-deploy.
 - Typecheck, lint, test, audit design system, dan build monorepo lulus. Suite API dengan PostgreSQL: 132 tes lulus. BrowserOS Neo memverifikasi login, penolakan kode cadangan bekas, logout, dan pencabutan sesi klien lokal. Tinjauan diff penuh masih terblokir objek Git yang hilang.
 - Lanjut [tiket 24](.scratch/halmitpos-saas/issues/24-panel-super-admin.md): panel paket dan antrean operasional. Pendaftaran mandiri dan upgrade manual masih di tiket 25–26.
 
 - Target hosting pilot dipindah ke [Freestyle `posmivo-vm`](docs/ENVIRONMENTS.md). VM lama dihapus setelah konfirmasi. VM pengganti berjalan dari image Ubuntu bersih, tanpa aplikasi dan rute TLS. Kuota CPU/RAM paket Free sudah habis untuk periode berjalan.
 - Penyimpanan objek Git ditemukan di checkout lama `~/Documents/POS`; referensi lokal dipulihkan dan `git diff --check` lulus.
+
+- Target uji hosting beralih ke [InstaBox `posmivo`](docs/ENVIRONMENTS.md). VM Linux Free sudah berjalan; belum ada deploy. Batas runtime Free perlu diuji sebelum dipakai saat shift.
+
+- VM InstaBox ditetapkan khusus development. `main` (`6d009e7`) tersedia di `/data/workspace/posmivo`; Node.js 24.18.0, pnpm 11.9.0, PostgreSQL 17, dan migrasi DB terpasang. PASS: API ready, Web HTTP 200, proxy `/api/ready`, delapan tes integrasi platform, dan layar `Siapkan kedai` melalui tunnel di BrowserOS Neo. Belum ada akun atau data toko di DB development.
 
 ## Sesi terbaru: 27 November 2026
 

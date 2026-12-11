@@ -15,7 +15,7 @@ export const securityPlugin = fp(async (app) => {
     const u = request.user;
     const [access] =
       await app.sql`select r.key as role,u.display_name,u.email,u.avatar_url,m.role_id,s.pin_terminal_id,
-       i.organization_id is not null as monthly,i.free_plan,p.package,p.outlet_limit,p.active_until
+       i.organization_id is not null as monthly,i.free_plan,i.setup_step,p.package,p.outlet_limit,p.active_until
       from sessions s join users u on u.id=s.user_id
       join memberships m on m.user_id=u.id and m.organization_id=${u.organizationId}
       join roles r on r.id=m.role_id and r.organization_id=m.organization_id
@@ -34,6 +34,9 @@ export const securityPlugin = fp(async (app) => {
       package: access.package, outletLimit: access.outlet_limit, activeUntil: access.active_until.toISOString(),
     } : access.free_plan ? { package: 'free', outletLimit: 1 } : { package: access.monthly ? 'pending' : 'lifetime' };
     const route = request.routeOptions.url ?? '';
+    if (access.setup_step != null && access.setup_step < 2 && request.method === 'POST' &&
+        ['/v1/sales', '/v1/sales/quote', '/v1/self-orders/:selfOrderId/confirm', '/v1/table-orders', '/v1/shifts', '/v1/offline/workspace'].includes(route))
+      fail(409, 'Selesaikan setup outlet sebelum membuka kasir.');
     if (u.subscription?.package === 'pending' && !['/v1/auth/me', '/v1/auth/logout'].includes(route) && !route.startsWith('/v1/support/'))
       fail(403, 'Paket belum aktif. Hubungi Admin Platform untuk mencatat pembayaran.');
     const [grants, flags] = await Promise.all([

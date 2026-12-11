@@ -77,7 +77,7 @@ button[type='submit']:disabled {
   cursor: pointer;
 }
 
-/* Unified Velodrome borderless 24px surfaces across all operational sections */
+/* Unified Velodrome flat 24px surfaces across all operational sections */
 :is(
     .activitySubSidebar,
     .activityQueueCard,
@@ -90,10 +90,10 @@ button[type='submit']:disabled {
     .deviceCard,
     .paymentAccountCard
   ) {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
 }
 
 /* Kasir adaptive split view, catalog, cart, and modals; product media stays frozen */
@@ -451,6 +451,7 @@ button[type='submit']:disabled {
 
   .cashierShell .posLayout {
     gap: 12px;
+    height: 100vh;
     height: 100dvh;
     padding: 0 12px 0 0;
   }
@@ -460,13 +461,15 @@ button[type='submit']:disabled {
   }
 
   .cashierShell .cart {
+    height: calc(100vh - 24px);
+    max-height: calc(100vh - 24px);
     height: calc(100dvh - 24px);
     max-height: calc(100dvh - 24px);
     margin: 12px 0;
-    border: 0;
+    border: 1px solid var(--color-border-subtle);
     border-radius: 28px;
     background: var(--vd-surface, #ffffff);
-    box-shadow: 0 1px 2px rgb(17 17 17 / 4%), 0 20px 40px -28px rgb(17 17 17 / 22%);
+    box-shadow: none;
   }
 
   .cashierShell .catalogPane {
@@ -1671,9 +1674,9 @@ dialog.mbsDialog::backdrop {
 
 .mobileSearchDialog .mobileSearchPreviewGrid button.mobileSearchPreviewCard,
 .mobileSearchDialog .mobileSearchResultList button.mobileSearchResultItem {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
   white-space: normal;
   overflow: hidden;
 }
@@ -2366,16 +2369,16 @@ dialog.mbsDialog::backdrop {
 
 /* Laporan — Velodrome control card, reconciliation insets, violet chart & Ringkasan-matched Top Products */
 .reportControlPanel {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-  padding: 18px 20px;
+  box-shadow: none;
+  padding: 16px var(--v8-card-pad, 24px);
 }
 
 .reportReconciliation {
-  padding: 20px;
-  gap: 10px;
+  padding: var(--v8-card-pad, 24px);
+  gap: 12px;
 }
 
 .reportReconciliation > div {
@@ -2393,7 +2396,7 @@ dialog.mbsDialog::backdrop {
 }
 
 .reportSection {
-  padding: 22px;
+  padding: var(--v8-card-pad, 24px);
 }
 
 .reportChartStatBox {
@@ -2460,15 +2463,15 @@ dialog.mbsDialog::backdrop {
 
 /* Tim & akses + Pengaturan + Jejak aktivitas */
 .settingsFullCard {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-  padding: 22px;
+  box-shadow: none;
+  padding: var(--v8-card-pad, 24px);
 }
 
 .settingsGroupCard {
-  padding: 22px;
+  padding: var(--v8-card-pad, 24px);
 }
 
 .settingsGroupCard .field :is(input:not([type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea) {
@@ -2540,7 +2543,7 @@ dialog.mbsDialog::backdrop {
   border: 0;
   border-radius: 16px;
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: var(--shadow-card);
 }
 
 .printerQueueStats > div {
@@ -2567,10 +2570,10 @@ dialog.mbsDialog::backdrop {
 /* Mobile Shared Operational Surface Standardization (Pesanan, Shift, Menu, Persediaan, Laporan, Tim, Pengaturan, Jejak) */
 @media (max-width: 767px) {
   .mobileConsumerCards {
-    border: 0;
+    border: 1px solid var(--color-border-subtle);
     border-radius: 24px;
     background: var(--vd-surface, #ffffff);
-    box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+    box-shadow: none;
   }
 
   .mobileConsumerCard {
@@ -4185,10 +4188,10 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 }
 
 .moreMenuOutlet {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 20px;
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
   padding: 12px 14px;
 }
 
@@ -4248,16 +4251,17 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
 /* Offline fallback & Receipt standalone pages (Velodrome soft-minimal) */
 .receiptPage {
+  min-height: 100vh;
   min-height: 100dvh;
   background: var(--vd-canvas, #ececee);
   color: var(--vd-ink, #111111);
 }
 
 .receiptPage .printActions {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 24px;
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
   padding: 12px 16px;
 }
 
@@ -4270,10 +4274,10 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 }
 
 .receiptPage .receipt {
-  border: 0;
-  border-radius: 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
 }
 
 .offlineFallbackPage .mtaActionBtn {
@@ -4285,10 +4289,11 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 }
 
 .offlineFallbackCard {
-  border: 0;
-  border-radius: 28px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
+  padding: var(--v8-card-pad, 24px);
 }
 
 .offlineFallbackCard h2 {
@@ -5136,12 +5141,59 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 /* 7. Unified Scrollable Velodrome Tables Across ALL 7 Pages & ALL Viewports (Point #11) */
+.vdHome .pageContent [data-vd-reveal] > section {
+  padding: var(--space-5);
+  align-self: start;
+  height: auto;
+  min-height: 0;
+  box-shadow: none;
+}
+
+.vdHome .vdHomeControls {
+  align-items: center;
+  margin-bottom: var(--space-5);
+}
+.vdHome .vdHomeControls > ul { align-self: center; }
+
+@media (max-width: 767px) {
+  .vdHome .pageContent [data-vd-reveal] > section { padding: var(--space-4); }
+}
+
+/* Two rows reserve the actual dock height even while a chart scrolls past. */
+@media screen {
+  .vdShell.vdHome[data-home-dock] {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .vdShell.vdHome[data-home-dock] > .workspace {
+    min-height: 0;
+    height: auto;
+    overflow: auto;
+  }
+  .vdShell.vdHome[data-home-dock] > .vdDockAnchor {
+    position: static;
+    padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
+    background: var(--vd-canvas);
+  }
+}
+
+@supports (height: 100dvh) {
+  @media screen {
+    .vdShell.vdHome[data-home-dock] {
+      height: 100dvh;
+    }
+  }
+}
+
 /* Remove brittle 100dvh overflow:hidden trap on non-cashier pages */
 @media (min-width: 768px) {
-  .vdShell:not(.cashierShell),
-  .vdShell:not(.cashierShell) .workspace {
+  .vdShell:not(.cashierShell):not([data-home-dock]),
+  .vdShell:not(.cashierShell):not([data-home-dock]) .workspace {
     height: auto;
-    min-height: 100dvh;
+    min-height: 100vh;
     overflow: visible;
   }
 }
@@ -5166,10 +5218,10 @@ dialog.vdIosSheetDialog::backdrop {
 
 .vdTable,
 .vdTableCard {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -5361,10 +5413,10 @@ dialog.vdIosSheetDialog::backdrop {
 /* Unified White Velodrome Control Bar (Pesanan, Menu, Persediaan, Tim, Jejak) */
 .catalogControlBar,
 .inventoryToolbar {
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
   padding: 14px 16px;
   gap: 12px;
 }
@@ -5443,7 +5495,7 @@ dialog.vdIosSheetDialog::backdrop {
   .settingsFormContainer .formFooter {
     position: static;
     background: var(--vd-surface, #ffffff);
-    box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+    box-shadow: var(--shadow-card);
   }
 }
 
@@ -6537,7 +6589,7 @@ dialog.vdIosSheetDialog::backdrop {
 .ordersRevampLayout .vdTable:has([class*='empty']) {
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: var(--shadow-card);
 }
 
 .ordersRevampLayout :is(.activityQueueCard, .vdTable) :is(.emptyState, [role='status']) {
@@ -6746,16 +6798,16 @@ dialog.vdIosSheetDialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px 20px;
-  border: 0;
-  border-radius: var(--radius-card, 22px);
+  padding: var(--v8-card-pad, 24px);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  box-shadow: none;
+  transition: border-color 140ms ease;
 }
 
 .orderRichCard:hover {
-  box-shadow: 0 12px 32px rgb(17 17 17 / 9%);
+  border-color: var(--color-border-strong);
 }
 
 .orderRichCardTop {
@@ -7000,10 +7052,11 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mobileOrdersEmptyWrap {
+    border: 1px solid var(--color-border-subtle);
     border-radius: 24px;
     background: var(--vd-surface, #ffffff);
-    box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-    padding: 36px 20px 44px;
+    box-shadow: none;
+    padding: 36px var(--v8-card-pad, 16px) 44px;
     text-align: center;
   }
 
@@ -7291,10 +7344,11 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .vdShell .shiftDetailSection.shiftCardRevamp {
-  border-radius: 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-  padding: 20px 22px;
+  box-shadow: none;
+  padding: var(--v8-card-pad, 24px);
 }
 
 .shiftCardHead {
@@ -7538,10 +7592,11 @@ dialog.vdIosSheetDialog::backdrop {
 
 .shiftLoadingCard,
 .shiftEmptyCard {
+  border: 1px solid var(--color-border-subtle);
   border-radius: 24px;
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
-  padding: 36px 24px;
+  box-shadow: none;
+  padding: 36px var(--v8-card-pad, 24px);
   text-align: center;
   color: var(--vd-ink-2, #6b6e75);
 }
@@ -7646,8 +7701,8 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .vdShell .shiftDetailSection.shiftCardRevamp {
-    padding: 18px;
-    border-radius: 22px;
+    padding: var(--v8-card-pad, 16px);
+    border-radius: var(--radius-card, 24px);
   }
 
   .shiftAgeBanner {
@@ -7779,9 +7834,10 @@ dialog.vdIosSheetDialog::backdrop {
   gap: 12px;
   padding: 12px 14px;
   margin-bottom: 16px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
 }
 
 .reportSlimLeft {
@@ -7836,7 +7892,7 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 13px 16px;
   border-radius: 20px;
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: var(--shadow-card);
   font-size: 0.8438rem;
   color: var(--vd-ink-2, #55585f);
 }
@@ -7874,7 +7930,7 @@ dialog.vdIosSheetDialog::backdrop {
     padding: 14px 18px;
     border-radius: 20px;
     background: var(--vd-surface, #ffffff);
-    box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+    box-shadow: var(--shadow-card);
     display: flex;
     justify-content: flex-end;
   }
@@ -7918,9 +7974,9 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 0;
   border-radius: var(--radius-card, 24px);
   overflow: hidden;
-  border: 0;
+  border: 1px solid var(--color-border-subtle);
   background: var(--vd-surface, #ffffff);
-  box-shadow: var(--shadow-card, 0 8px 30px rgb(17 17 17 / 6%));
+  box-shadow: none;
 }
 
 .inventoryPage .inventoryTableFrame {
@@ -8206,4 +8262,33 @@ html.dark .brandLogo {
     font-size: 8.5pt;
     color: #333;
   }
+}
+
+/* In the flattened WebView cascade, shell controls otherwise override card modules. */
+@supports not selector(:has(*)) {
+  .cashierShell .productGrid .product { padding: 0; }
+  .cashierShell .productGrid .product > button:first-child {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cashierShell .productGrid .menuImage { width: 100%; height: 100%; margin: 0; }
+  .cashierShell .productGrid .product > button:first-child > strong {
+    margin: auto 0 0;
+    padding: .5rem .75rem 0;
+    text-align: left;
+    background: var(--vd-surface);
+  }
+  .cashierShell .productGrid .product > button:first-child > span:last-child { padding: .25rem .75rem .5rem; }
+  .cashierShell .productGrid .product > button:first-child > .sr-only + span { padding: .65rem 3rem 0 .75rem; }
 }

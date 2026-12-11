@@ -858,6 +858,7 @@
   .posLayout {
     display: grid;
     gap: 0;
+    height: 100vh;
     height: 100dvh;
     padding: 0;
     grid-template-columns: minmax(0, 1fr) var(--cashier-cart-width);
@@ -1100,6 +1101,8 @@
   .cart {
     inset: 0 0 0 auto;
     width: min(440px, 86vw);
+    height: 100vh;
+    max-height: 100vh;
     height: 100dvh;
     max-height: 100dvh;
     border-left: 1px solid var(--color-border-subtle);

@@ -11,6 +11,8 @@ const configSchema = z.object({
   JWT_SECRET: z.string().min(32),
   PIN_LOOKUP_SECRET: z.string().min(32).optional(),
   SUPPORT_WHATSAPP_NUMBER: z.string().regex(/^[1-9]\d{7,14}$/).optional(),
+  RESEND_API_KEY: z.string().trim().min(1).optional(),
+  EMAIL_FROM: z.string().email().optional(),
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
 });
 
@@ -20,6 +22,8 @@ export function loadConfig(
   environment: NodeJS.ProcessEnv = process.env,
 ): AppConfig {
   const config = configSchema.parse(environment);
+  if (Boolean(config.RESEND_API_KEY) !== Boolean(config.EMAIL_FROM))
+    throw new Error('Set RESEND_API_KEY and EMAIL_FROM together for verification emails.');
   if (
     config.NODE_ENV === 'production' &&
     (/replace|development|test-only|local-pos/i.test(config.JWT_SECRET) ||

@@ -12,6 +12,7 @@ import { Field, PasswordField } from './components';
 import { useOptionalTheme } from '../lib/design-system/theme';
 import { Form, ErrorLine } from './page';
 import { PinPad } from './pin-pad';
+import { Button, Dialog } from '@/components/design-system';
 import styles from './pin-login.module.css';
 
 export function PinLogin({
@@ -30,6 +31,10 @@ export function PinLogin({
   const [terminal, setTerminal] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [password, setPassword] = useState(false);
+  const [purpose, setPurpose] = useState<'register' | 'recover'>();
+  const [destination, setDestination] = useState('');
+  const [registerPro, setRegisterPro] = useState(false);
+  const [message, setMessage] = useState('');
   const [organizations, setOrganizations] = useState<{ id: string; name: string }[]>([]);
   const [pinError, setPinError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,6 +65,14 @@ export function PinLogin({
   useEffect(() => {
     void loadTerminal();
   }, []);
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get('daftar');
+    if (initialized && (plan === 'free' || plan === 'pro')) {
+      setRegisterPro(plan === 'pro');
+      setPassword(true);
+      setPurpose('register');
+    }
+  }, [initialized]);
   useEffect(() => {
     if (!until) return;
     const tick = () =>
@@ -297,6 +310,11 @@ export function PinLogin({
                     />
                   )}
                 </Form>
+                {initialized && <>
+                  <Button variant="secondary" onClick={() => { setPurpose('register'); setDestination(''); setMessage(''); }}>Daftar Free</Button>
+                  <Button variant="secondary" onClick={() => { setPurpose('recover'); setDestination(''); setMessage(''); }}>Lupa kata sandi?</Button>
+                  {message && <p role="status">{message}</p>}
+                </>}
               </div>
             )}
             {!terminal && !loading && pinError && (
@@ -308,6 +326,32 @@ export function PinLogin({
                 Coba muat akses PIN
               </button>
             )}
+            {purpose && <Dialog open title={purpose === 'register' ? (registerPro ? 'Langganan Pro' : 'Daftar Free') : 'Pulihkan kata sandi'} onClose={() => setPurpose(undefined)}>
+              {purpose === 'register' && registerPro && <p>Verifikasi email untuk lanjut ke tagihan Pro. Paket aktif setelah pembayaran dikonfirmasi.</p>}
+              {destination ? <>
+                <p>Kode untuk {destination} berlaku 10 menit. Gunakan kode terbaru.</p>
+                <Form key="confirm" label={purpose === 'register' ? (registerPro ? 'Lanjut ke tagihan Pro' : 'Buat akun Free') : 'Ganti kata sandi'} successMessage={null}
+                  submit={async (data) => {
+                    const result = await api('/auth/email-code/confirm', 'POST', { ...data, email: destination, purpose });
+                    setPurpose(undefined);
+                    if (result.waitlisted) setMessage(`Kuota 40 outlet pilot Free sedang penuh. Email kamu tercatat di daftar tunggu (urutan ke-${result.position}) dengan jendela klaim 24 jam saat slot tersedia.`);
+                    else if (result.signIn) setMessage('Masuk dengan email dan kata sandi untuk melanjutkan.');
+                    else await onSignedIn();
+                  }}>
+                  <Field label="Kode email enam digit" name="code" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
+                  {purpose === 'register' && <Field label="Nama pemilik" name="displayName" />}
+                  <PasswordField setup />
+                </Form>
+                <Button variant="secondary" onClick={() => setDestination('')}>Ubah email atau minta kode lagi</Button>
+              </> : <Form key="request" label="Kirim kode email" successMessage={null} submit={async ({ email }) => {
+                await api('/auth/email-code', 'POST', { email, purpose });
+                setDestination(String(email));
+              }}>
+                <Field label="Alamat email pemilik" name="email" type="email" autoComplete="email" />
+                <p>Kamu bisa meminta kode baru setelah 60 detik.</p>
+              </Form>}
+              {purpose === 'register' && registerPro && <Button variant="secondary" onClick={() => setPurpose(undefined)}>Sudah punya akun? Masuk</Button>}
+            </Dialog>}
           </section>
         </div>
       </div>

@@ -231,30 +231,30 @@ describe('durable Android terminal coordinator', () => {
     h.setOnline(false);
     expect((await h.terminal.request({ ...sale, body: h.cart(), key: id() })).syncPending).toBe(true);
   });
-  it('keeps Starter products without recipes visible offline', async () => {
+  it.each(['free', 'starter'])('keeps %s products without recipes visible offline', async (plan) => {
     const starter = state();
-    starter.snapshot.me.user.subscription = { package: 'starter' };
+    starter.snapshot.me.user.subscription = { package: plan };
     starter.snapshot.catalog.products[0].recipe_id = null;
     const h = await harness(starter);
     h.setOnline(false);
     const catalog = await h.terminal.request({ path: '/catalog?sellable=true', method: 'GET' });
     expect(catalog.products).toEqual(starter.snapshot.catalog.products);
   });
-  it('recovers an unconfirmed online payment using the original key after restart', async () => {
+  it.each(['/sales', `/self-orders/${id()}/confirm`])('recovers an unconfirmed %s payment using the original key after restart', async (pathToPay) => {
     const h = await harness();
     const paid = { id: id(), status: 'paid' };
     const calls: string[] = [];
     const deps = {
       ...h.deps,
       remote: async (...[path, method, body, key]: Parameters<typeof h.deps.remote>) => {
-        if (path !== '/sales') return h.deps.remote(path, method, body, key);
+        if (path !== pathToPay) return h.deps.remote(path, method, body, key);
         calls.push(key!);
         if (calls.length === 1) throw Error('ACK lost');
         return paid;
       },
     };
     const terminal = new OfflineTerminal(deps);
-    const request = { path: '/sales', method: 'POST', body: { ...h.cart(), method: 'edc' }, key: id() };
+    const request = { path: pathToPay, method: 'POST', body: pathToPay === '/sales' ? { ...h.cart(), method: 'edc' } : { deviceId: id(), method: 'cash', paidAmount: 20000 }, key: id() };
     await expect(terminal.request(request)).rejects.toThrow('ACK lost');
 
     const restarted = new OfflineTerminal(deps);
@@ -614,6 +614,12 @@ describe('offline device handoff', () => {
     };
     await h.terminal.sync();
     expect(h.status()?.review).toBe(1);
+    h.deps.remote = remote;
+    h.setOnline(false);
+    await h.terminal.request({ path: '/offline/retry', method: 'POST' });
+    expect(h.status()?.review).toBe(1);
+    await expect(h.terminal.request({ path: '/sales', method: 'POST', body: h.cart(), key: id() })).rejects.toThrow();
+    h.setOnline(true);
     await expect(h.terminal.request({path:'/offline/disconnect',method:'POST'})).rejects.toThrow('transaksi atau cetakan');
     expect(h.releases()).toBe(0); expect(h.terminal.summary().ready).toBe(true);
   });

@@ -97,3 +97,6 @@ export function salesAccessEnded(activeUntil: string | undefined, at: number) {
 }
 
 export const salesAccessEndedMessage = 'Masa akses penjualan berakhir. Sambungkan internet untuk memeriksa perpanjangan paket.';
+
+export const monthlyOutletPrices = { starter: 149_000, bisnis: 245_000, pro: 49_000 } as const;
+export const subscriptionPlanNames = { free: 'Free', pro: 'Pro', custom: 'Custom', starter: 'Starter', bisnis: 'Bisnis' } as const;

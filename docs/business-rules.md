@@ -42,6 +42,8 @@ Dokumen ini mendefinisikan aturan bisnis dan fungsi inti yang **dilindungi** sel
 
 ## 7. Operasional Offline
 
+- Jika dua kasir menerima tunai untuk tagihan yang sama, hanya Pemilik outlet boleh menutup konflik setelah memastikan uang kedua sudah dikembalikan. Catat jumlah, tagihan, kasir dan konfirmasi Pemilik di audit. Jangan membuat penjualan, pengembalian dana dari pembayaran pertama, mutasi stok, atau kas titipan untuk menutup konflik.
+
 - Saat offline, pembuatan pesanan atau tagihan belum dibayar disimpan ke antrean lokal dengan UUID dan `Idempotency-Key`.
 - Pembayaran Tunai, QRIS statis, dan EDC dapat dicatat saat aplikasi offline. QRIS memerlukan konfirmasi dana masuk; EDC memerlukan konfirmasi berhasil dan nomor referensi. Aplikasi tidak memproses pembayaran ke bank/mitra.
 - Web menyimpan pembayaran penuh pesanan bawa pulang baru di antrean lokal, kemudian memeriksa harga dan shift saat sinkronisasi. Pembayaran tagihan yang sudah tersimpan saat offline memakai mode offline tablet Android yang sudah disiapkan. Jangan hapus antrean pembayaran atau catat ulang penerimaan saat terjadi konflik.

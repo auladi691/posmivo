@@ -19,6 +19,7 @@ describe.skipIf(!databaseUrl)('Platform client onboarding', () => {
   let db: ReturnType<typeof createDatabase>;
   let app: Awaited<ReturnType<typeof buildApp>>;
   let firstToken: string;
+  const mailbox = new Map<string, string[]>();
   let enrollment: NonNullable<Awaited<ReturnType<typeof configurePlatformAdmin>>>;
   let time = Date.now();
 
@@ -51,6 +52,9 @@ describe.skipIf(!databaseUrl)('Platform client onboarding', () => {
       WEB_ORIGIN: 'http://localhost:3000',
       POSMIVO_OFFLINE_OPERATIONS: '1',
       SUPPORT_WHATSAPP_NUMBER: '12025550123',
+    }, async (email, purpose, code) => {
+      const key = `${email}:${purpose}`;
+      mailbox.set(key, [...(mailbox.get(key) ?? []), code]);
     });
     const first = await app.inject({ method: 'POST', url: '/v1/auth/setup', payload: {
       email: 'first@platform.test', password, businessName: 'Halmit Signature',
@@ -601,5 +605,59 @@ describe.skipIf(!databaseUrl)('Platform client onboarding', () => {
     expect((await call('POST', '/auth/switch', managerToken, { outletId: original.user.outletId })).statusCode).toBe(403);
     expect((await call('GET', '/dashboard?days=7', managerToken)).json()).not.toHaveProperty('outletSummary');
     expect((await call('GET', reportPath, managerToken)).json().totals.orders).toBe(1);
+  });
+  it('reserves the last Free outlet once and only renews an expired invitation when space is available', async () => {
+    const login = await signIn(nextCode(), '127.0.0.8');
+    expect(login.statusCode).toBe(200);
+    const post = (path: string, payload: object) => app.inject({ method: 'POST', url: `/v1/platform/clients${path}`, payload,
+      headers: { authorization: `Bearer ${login.json().platformToken}`, 'idempotency-key': randomUUID() } });
+    const invite = (i: number) => post('', { email: `pilot${i}@platform.test`, businessName: `Kedai ${i}`, outletName: 'Utama', package: 'free' });
+    const reservations = [];
+    for (let i = 0; i < 39; i++) {
+      const created = await invite(i);
+      expect(created.statusCode, created.body).toBe(200);
+      reservations.push(created.json().organizationId);
+    }
+    const last = await Promise.all([invite(40), invite(41)]);
+    expect(last.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    await db.client`update owner_invitations set expires_at=now()-interval '1 second' where organization_id=${reservations[0]}`;
+    expect((await invite(42)).statusCode).toBe(200);
+    expect((await post(`/${reservations[0]}/invitation`, {})).statusCode).toBe(409);
+    expect((await post(`/${reservations[1]}/invitation`, {})).statusCode).toBe(200);
+  });
+
+  it('registers exactly once from a six-digit code and revokes old sessions on email recovery', async () => {
+    await db.client`update owner_invitations set expires_at=clock_timestamp()-interval '1 second' where free_plan and accepted_at is null`;
+    const email = 'pemilik@signup.test';
+    const request = (purpose: string) => app.inject({ method: 'POST', url: '/v1/auth/email-code', payload: { email, purpose } });
+    const confirm = (purpose: string, code: string) => app.inject({ method: 'POST', url: '/v1/auth/email-code/confirm', payload: { email, purpose, code, password, displayName: 'Pemilik' } });
+    await Promise.all([request('register'), request('register')]);
+    const codes = mailbox.get(`${email}:register`)!;
+    expect(codes).toHaveLength(1);
+    expect(codes[0]).toMatch(/^\d{6}$/);
+    const wrong = codes[0] === '000000' ? '000001' : '000000';
+    for (let i = 0; i < 5; i++) expect((await confirm('register', wrong)).statusCode).toBe(400);
+    expect((await confirm('register', codes[0]!)).statusCode).toBe(400);
+    await db.client`update email_codes set sent_at=clock_timestamp()-interval '61 seconds' where email=${email}`;
+    expect((await request('register')).statusCode).toBe(200);
+    const newest = mailbox.get(`${email}:register`)!.at(-1)!;
+    const attempts = await Promise.all([confirm('register', newest), confirm('register', newest)]);
+    expect(attempts.map((r) => r.statusCode).sort()).toEqual([200,400]);
+    const token = attempts.find((r) => r.statusCode === 200)!.json().accessToken;
+    const me = () => app.inject({ url: '/v1/auth/me', headers: { authorization: `Bearer ${token}` } });
+    expect((await me()).json().user.subscription.package).toBe('free');
+    const authHeaders = { authorization: `Bearer ${token}` };
+    const setup = (payload: object) => app.inject({ method:'POST',url:'/v1/auth/setup-outlet',headers:{ ...authHeaders,'idempotency-key':randomUUID() },payload });
+    expect((await app.inject({ method:'POST', url:'/v1/sales/quote', headers:authHeaders, payload:{} })).statusCode).toBe(409);
+    const earlyShift = await app.inject({ method:'POST', url:'/v1/shifts', headers:{ ...authHeaders,'idempotency-key':randomUUID() }, payload:{ openingCash:0 } });
+    expect(earlyShift.statusCode).toBe(409);
+    expect(earlyShift.json().message).toContain('setup outlet');
+    expect((await setup({step:'outlet',outletName:'Kopi Timur',timezone:'Asia/Jayapura',taxPercent:0,servicePercent:0})).statusCode).toBe(200);
+    expect((await me()).json()).toMatchObject({setupStep:1, outlets:[{name:'Kopi Timur',timezone:'Asia/Jayapura'}]});
+    expect((await setup({step:'product',productName:'Es teh',price:5000})).statusCode).toBe(200);
+    expect((await me()).json().setupStep).toBe(2);
+    expect((await request('recover')).statusCode).toBe(200);
+    expect((await confirm('recover', mailbox.get(`${email}:recover`)![0]!)).statusCode).toBe(200);
+    expect((await me()).statusCode).toBe(401);
   });
 });

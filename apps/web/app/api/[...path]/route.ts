@@ -94,8 +94,9 @@ async function proxy(
       if (
         path.join('/') === 'auth/logout' ||
         (platformLogout && response.ok) ||
-        (response.status === 401 && path.join('/') !== 'auth/owner-invitation') ||
-        (platform && response.status === 403)
+        // A late polling response can carry the old session after an outlet
+        // switch. It must not erase the replacement HttpOnly cookie.
+        (platform && (response.status === 401 || response.status === 403))
       ) result.cookies.delete(sessionCookie);
       return result;
     }

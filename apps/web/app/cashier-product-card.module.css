@@ -78,6 +78,17 @@ div.grid:global(.productGrid) {
   cursor: not-allowed;
   opacity: 0.65;
 }
+/* Older Android WebViews cannot select the photo state with :has(). Keep
+   captions on their own opaque surface, including failed-image fallbacks. */
+@supports not selector(:has(*)) {
+  .grid .card {
+    content-visibility: visible;
+  }
+  .grid .card .name, .grid .card .footer {
+    background: var(--vd-surface);
+    color: var(--vd-ink);
+  }
+}
 .favBtn {
   position: absolute;
   top: 10px;

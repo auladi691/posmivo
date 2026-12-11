@@ -16,6 +16,8 @@ dialog.mbsDialog {
   inset: 0;
   width: 100%;
   max-width: 100%;
+  height: 100vh;
+  max-height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
@@ -44,6 +46,7 @@ dialog.mbsDialog::backdrop {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  max-height: min(92vh, var(--visual-viewport-height, 92vh));
   max-height: min(92dvh, var(--visual-viewport-height, 92dvh));
   transition: transform var(--motion-panel) var(--ease-out);
 }
@@ -393,6 +396,8 @@ dialog.mobileSearchDialog {
   inset: 0;
   width: 100%;
   max-width: 100%;
+  height: 100vh;
+  max-height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
@@ -405,6 +410,7 @@ dialog.mobileSearchDialog {
 .mobileSearchPage {
   display: flex;
   flex-direction: column;
+  height: min(100vh, var(--visual-viewport-height, 100vh));
   height: min(100dvh, var(--visual-viewport-height, 100dvh));
   background: var(--gray-99);
 }
@@ -2489,11 +2495,11 @@ dialog.mobileSearchDialog {
   .offlineFallbackCard {
     max-width: 520px;
     margin: 24px auto;
-    padding: 32px 28px;
-    border-radius: 24px;
+    padding: var(--v8-card-pad, 24px);
+    border-radius: var(--radius-card, 24px);
     background: var(--color-background-surface);
-    border: 1px solid var(--primary-border);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: none;
     text-align: center;
     display: grid;
     justify-items: center;

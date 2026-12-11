@@ -33,6 +33,7 @@ import {
 import {
   SegmentedTabs,
   Button,
+  SurfaceCard,
 } from '../components/design-system';
 import {
   buildDateRangePresets,
@@ -54,6 +55,7 @@ import {
   nextFulfillmentStatus,
   type FulfillmentStatus,
   isDeliveryOrder,
+  hasBasicSales,
   orderTypeLabel,
   printTargetLabels,
   type PrintTarget,
@@ -456,6 +458,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     refreshOfflineQueue,
     syncOfflineQueue,
     openNavigation,
+    openOutletPicker,
     navigationExpanded,
     shiftControl,
     openShiftModal,
@@ -463,7 +466,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     themeControl,
     goTo,
   } = useApp();
-  const starter = me.user.subscription?.package === 'starter';
+  const starter = hasBasicSales(me.user.subscription?.package);
   const { data: tableData, error: tableError, reload: reloadTables } = useData(starter ? '' : '/table-orders', isActive ? 10000 : 0);
   const currentOutletName =
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
@@ -1672,6 +1675,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               <span className="mobileCashierTitle cashierTopbarTitle">
                 {isWaiter ? 'Pesanan baru' : 'Kasir'}
               </span>
+              {me.outlets.length > 1 && (
+                <Button variant="outline" leadingIcon={<ArrowLeftRight size={16} />} onClick={openOutletPicker}
+                  aria-label={`${tx('shell.switchOutlet', 'Ganti outlet')}: ${currentOutletName}`}>
+                  {currentOutletName}
+                </Button>
+              )}
               <div className="cashierClockGroup">
                 <TopbarClock showTime withSeparator iconPosition="left" />
               </div>
@@ -1732,6 +1741,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 trailing={
                   browseArea === 'menu' ? (
                     <>
+                      {me.outlets.length > 1 && (
+                        <MobileTopAppBarAction icon={<ArrowLeftRight size={18} />} label={`${tx('shell.switchOutlet', 'Ganti outlet')}: ${currentOutletName}`} onClick={() => openOutletPicker?.()} />
+                      )}
                       <MobileTopAppBarAction
                         icon={
                           <Search size={18} strokeWidth={2.1} aria-hidden="true" />
@@ -3457,6 +3469,8 @@ export function Orders() {
   const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 30_000);
   const { can, has, changed, me, goTo } = useApp();
+  const selfOrderQueue = useData(can('sales.create') ? '/self-orders' : '', 30_000);
+  const pendingSelfOrders: Row[] = (selfOrderQueue.data?.selfOrders ?? []).filter((row: Row) => row.status === 'pending_confirmation');
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
@@ -3684,6 +3698,40 @@ export function Orders() {
           if (detail?.id === o.id) setDetail(null);
         } finally {
           setUpdating('');
+        }
+      },
+    });
+  }
+
+  async function receiveSelfOrder(order: Row) {
+    let deviceId: string;
+    let collectionShiftId: string | undefined;
+    try {
+      deviceId = window.__posmivoNative?.offline
+        ? (await api('/devices', 'POST', {})).id
+        : localStorage.getItem(webDeviceKey(me.user.outletId));
+      if (!deviceId) throw new Error('Hubungkan perangkat lewat Kasir sebelum menerima uang.');
+      if (has('shifts')) {
+        collectionShiftId = (await api('/shifts')).shifts.find((shift: Row) => !shift.closed_at)?.id;
+        if (!collectionShiftId) throw new Error('Buka shift sebelum menerima uang.');
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+      return;
+    }
+    setMessage('');
+    const key = crypto.randomUUID();
+    confirm({
+      title: `Terima tunai ${rupiah(order.grandTotal)}?`,
+      description: `Pastikan uang ${order.customerName} untuk ${order.orderCode} sudah diterima sebelum mencatat pembayaran.`,
+      actionLabel: 'Uang sudah diterima',
+      successMessage: 'Pembayaran tercatat.',
+      action: async () => {
+        try {
+          await api(`/self-orders/${order.id}/confirm`, 'POST', { deviceId, collectionShiftId, method: 'cash', paidAmount: order.grandTotal }, key);
+          changed();
+        } finally {
+          await selfOrderQueue.reload();
         }
       },
     });
@@ -3957,6 +4005,22 @@ export function Orders() {
   return (
     <>
       <ErrorLine error={error || message} />
+      {can('sales.create') && selfOrderQueue.error && <ErrorLine error={`Antrean pesanan mandiri: ${selfOrderQueue.error}`} />}
+      {can('sales.create') && pendingSelfOrders.length > 0 && (
+        <SurfaceCard title="Pesanan mandiri" subtitle="Cocokkan kode pelanggan sebelum menerima pembayaran.">
+          <ul className="grid gap-4">
+            {pendingSelfOrders.map((order) => (
+              <li key={order.id} className="grid gap-2">
+                <strong>{order.orderCode} · {order.customerName}</strong>
+                <span>{orderTypeLabel(order.orderType)}{order.tableNumber ? ` · Meja ${order.tableNumber}` : ''}</span>
+                <span>{order.items.map((item: Row) => `${item.quantity} × ${item.name}${item.note ? ` (${item.note})` : ''}`).join(', ')}</span>
+                {order.note && <span>{order.note}</span>}
+                <Button variant="secondary" disabled={Boolean(selfOrderQueue.error)} onClick={() => void receiveSelfOrder(order)}>Terima tunai {rupiah(order.grandTotal)}</Button>
+              </li>
+            ))}
+          </ul>
+        </SurfaceCard>
+      )}
       {isPhone ? (
         <>
           <MobileTopBarPortal active>
@@ -5023,7 +5087,7 @@ function ShiftReportView({
   shiftId: string;
   onOpenCashModal?: () => void;
 }) {
-  const starter = useApp().me.user.subscription?.package === 'starter';
+  const starter = hasBasicSales(useApp().me.user.subscription?.package);
   const { data, error } = useData(`/shifts/${shiftId}`);
   const [activityTab, setActivityTab] = useState<'products' | 'cash'>(
     'products',
@@ -5503,7 +5567,7 @@ export function Shifts() {
   };
   const { data, error } = useData('/shifts', 30_000);
   const { has, changed, me } = useApp();
-  const starter = me.user.subscription?.package === 'starter';
+  const starter = hasBasicSales(me.user.subscription?.package);
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState('');
   const [modalShift, setModalShift] = useState<Row | null>(null);
@@ -5601,7 +5665,7 @@ export function Shifts() {
           <section className="shiftCurrentPanel">
             <ShiftReportView
               shiftId={active.id}
-              onOpenCashModal={me.user.subscription?.package === 'starter' ? undefined : openCashMovement}
+              onOpenCashModal={starter ? undefined : openCashMovement}
             />
           </section>
         ) : (

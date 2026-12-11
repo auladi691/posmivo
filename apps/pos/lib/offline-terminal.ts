@@ -11,7 +11,7 @@ import {
   type OfflineRow,
   type OfflineEffect,
 } from '@pos/contracts/offline';
-import type { PrintTarget } from '@pos/contracts';
+import { hasBasicSales, type PrintTarget } from '@pos/contracts';
 
 type Request = {
   path: string;
@@ -352,17 +352,7 @@ export class OfflineTerminal {
         return this.summary();
       }
       if (this.syncWork) await this.syncWork;
-      await this.serialized(async () => {
-        const w = this.workspace();
-        if (w)
-          w.entries.forEach((e) => {
-            if (e.status === 'review') {
-              e.status = 'pending';
-            }
-          });
-        await this.save();
-      });
-      await this.sync();
+      await this.sync(true);
       const w = this.workspace();
       if (w?.remotePending) await this.onlineOrderChange(w.remotePending);
       else if (w?.refreshRequired) await this.prepare(w.state.snapshot.me);
@@ -433,6 +423,8 @@ export class OfflineTerminal {
     )
       return this.manualPrint(printMatch[1]!, request.body ?? {}, request.key!);
     if (request.method === 'DELETE' && removeOrderItem.test(request.path))
+      return this.onlineOrderChange(request);
+    if (request.method === 'POST' && /^\/self-orders\/[\da-f-]{36}\/confirm$/i.test(request.path))
       return this.onlineOrderChange(request);
     if (
       operational.test(request.path) ||
@@ -540,7 +532,7 @@ export class OfflineTerminal {
         products: state.snapshot.catalog.products.filter(
           (p: OfflineRow) => p.active !== false && (
             p.recipe_id || p.temperature_variants ||
-            state.snapshot.me.user.subscription?.package === 'starter' ||
+            hasBasicSales(state.snapshot.me.user.subscription?.package) ||
             (state.snapshot.me.user.subscription?.activeUntil && p.stock_quantity != null)
           ),
         ),
@@ -884,14 +876,14 @@ export class OfflineTerminal {
     this.publish();
     return result;
   }
-  sync(): Promise<void> {
+  sync(retryReview = false): Promise<void> {
     if (!this.syncWork)
-      this.syncWork = this.performSync().finally(() => {
+      this.syncWork = this.performSync(retryReview).finally(() => {
         this.syncWork = undefined;
       });
     return this.syncWork;
   }
-  private async performSync() {
+  private async performSync(retryReview: boolean) {
     if (this.syncing || this.storageFailed) return;
     this.syncing = true;
     try {
@@ -900,7 +892,7 @@ export class OfflineTerminal {
         const pending = await this.serialized(() => {
           const w = this.workspace();
           const entry = w?.entries.find((e) => e.status !== 'synced');
-          return w && entry && entry.status === 'pending'
+          return w && entry && (entry.status === 'pending' || (retryReview && entry.status === 'review'))
             ? {
                 key: this.data.activeKey,
                 workspaceId: w.state.snapshot.id,
@@ -922,8 +914,16 @@ export class OfflineTerminal {
           if (response.eventId !== pending.entry.event.id)
             throw failure('Nomor konfirmasi sinkronisasi tidak sesuai.');
           await this.serialized(async () => {
-            pending.entry.status = 'synced';
-            pending.entry.error = '';
+              pending.entry.status = 'synced';
+              pending.entry.error = '';
+              if (response.cashReturned) {
+                const workspace = this.data.workspaces[pending.key]!;
+                workspace.refreshRequired = true;
+                pending.entry.result.cashReturned = true;
+                for (const job of workspace.jobs) {
+                  if (job.paymentId === pending.entry.event.id && job.state !== 'sent') job.state = 'resolved';
+                }
+              }
             await this.save();
           });
           this.lastSync = new Date(this.d.now()).toISOString();
@@ -1132,7 +1132,7 @@ export class OfflineTerminal {
         id: remotePending.key,
         at: remotePending.requestedAt ?? remotePending.body?.createdAt,
         path: remotePending.path,
-        label: remotePending.path === '/sales' || remotePending.path.endsWith('/pay')
+        label: remotePending.path === '/sales' || remotePending.path.endsWith('/pay') || remotePending.path.endsWith('/confirm')
           ? 'Pembayaran online belum terkonfirmasi' : 'Perubahan online belum terkonfirmasi',
         status: 'pending',
         error: 'Pilih Coba sinkronkan untuk memastikan hasilnya.',
