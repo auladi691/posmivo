@@ -121,6 +121,20 @@
   border-color: var(--color-critical-foreground);
 }
 
+@media (max-width: 767px) {
+  .field > :is(span, label):not(.ds-field-message):first-child,
+  .ds-field-label,
+  .ds-field-message,
+  .fieldError {
+    font-size: var(--text-small);
+  }
+
+  :is(.field, .ds-field) > :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden']), select, textarea),
+  .passwordInput input {
+    font-size: 1rem;
+  }
+}
+
 /* ---------- Grouping & layout ---------- */
 .formGrid,
 .two {

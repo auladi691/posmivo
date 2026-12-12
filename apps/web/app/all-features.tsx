@@ -5,7 +5,8 @@ import { Check, ChevronRight, Lock } from 'lucide-react';
 import { salesAccessEnded, subscriptionPlanNames, type Role } from '@pos/contracts';
 import { Button, StatusBadge } from '@/components/design-system';
 import { buttonClassName } from '@/components/design-system/button';
-import { StateIllustration, type IllustrationState } from './ui-illustration';
+import { StateIllustration } from './ui-illustration';
+import { AuthFrame } from './auth-frame';
 import { Modal } from './components';
 import { MobileServiceIcon, hasMobileServiceIcon } from './mobile-home-icons';
 import { NavIcon } from './navigation-icon';
@@ -88,24 +89,11 @@ export function UpgradePrompt({ feature, isOwner, onUpgrade, onClose }: { featur
   );
 }
 
-type Slide = { title: string; body: string; art: IllustrationState };
-const roleSlide: Record<Role, Slide> = {
-  owner: { title: 'Ringkasan kedai', art: 'information', body: 'Lihat penjualan outlet di Beranda. Pilih periode untuk membandingkan hasilnya.' },
-  manager: { title: 'Operasional outlet', art: 'information', body: 'Periksa penjualan dan pesanan outlet untuk melihat apa yang perlu ditangani tim hari ini.' },
-  cashier: { title: 'Dari pesanan sampai struk', art: 'print-receipt', body: 'Catat pesanan di Kasir. Periksa total sebelum menerima pembayaran, lalu cetak struk pelanggan.' },
-  waiter: { title: 'Catat pesanan meja', art: 'no-orders', body: 'Pastikan nomor meja dan pilihan menu sesuai pesanan pelanggan sebelum mengirimnya ke bar atau dapur.' },
-  staff: { title: 'Siapkan pesanan', art: 'no-orders', body: 'Buka Pesanan untuk memeriksa menu, jumlah, dan catatan pelanggan sebelum menyiapkannya.' },
-};
-
-function introSlides(role: Role): Slide[] {
-  return [
-    { title: 'Selamat datang di Posmivo', art: 'onboarding', body: 'Periksa nama outlet sebelum mulai bertugas. Menu yang tampil mengikuti aksesmu di kedai.' },
-    roleSlide[role] ?? { title: 'Menu untuk tugasmu', art: 'information', body: 'Gunakan menu yang tersedia untuk peranmu di outlet ini.' },
-    role === 'staff' || role === 'waiter'
-      ? { title: 'Saat koneksi terputus', art: 'connection-lost', body: 'Sambungkan kembali perangkat dan periksa daftar pesanan terbaru sebelum melanjutkan.' }
-      : { title: 'Saat koneksi terputus', art: 'offline-saved', body: 'Periksa antrean di status koneksi. Tunggu sampai sinkronisasi selesai sebelum berganti perangkat.' },
-  ];
-}
+const intro = [
+  { title: 'Selamat datang di Posmivo', art: 'onboarding', body: 'Periksa nama outlet sebelum mulai bertugas. Menu yang tampil mengikuti aksesmu di kedai.' },
+  { title: 'Dari pesanan sampai struk', art: 'print-receipt', body: 'Catat pesanan di Kasir. Periksa total sebelum menerima pembayaran, lalu cetak struk pelanggan.' },
+  { title: 'Saat koneksi terputus', art: 'offline-saved', body: 'Periksa antrean di status koneksi. Tunggu sampai sinkronisasi selesai sebelum berganti perangkat.' },
+] as const;
 
 const anchors = {
   sales: { target: '[data-tour="sales"]', title: 'Ringkasan penjualan', body: 'Cek total penjualan dan jumlah transaksi untuk periode yang dipilih.' },
@@ -144,35 +132,51 @@ function visibleTarget(selector: string) {
 const introKey = 'posmivo:intro:v1';
 
 export function FirstLaunch({ children }: { children: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [step, setStep] = useState(0);
   useEffect(() => {
     try { setReady(!!localStorage.getItem(introKey) || Object.keys(localStorage).some(k => k.startsWith('posmivo:coach:home:'))); } catch { setReady(true); }
   }, []);
-  return ready ? children : <HomeCoachMarks userId="" role="cashier" onIntroDone={() => setReady(true)} />;
+  if (ready === null) return null;
+  if (ready) return children;
+  const current = intro[step]!;
+  const last = step === intro.length - 1;
+  function done() {
+    try { localStorage.setItem(introKey, new Date().toISOString()); } catch {}
+    setReady(true);
+  }
+  return (
+    <AuthFrame title={current.title} description={current.body}>
+      <div className={styles.intro}>
+        <p role="status">Panduan {step + 1} dari {intro.length}</p>
+        <StateIllustration state={current.art} size={144} />
+        <div className={styles.coachActions}>
+          {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Kembali</Button>}
+          <Button onClick={last ? done : () => setStep(step + 1)}>{last ? 'Ke layar masuk' : 'Lanjut'}</Button>
+        </div>
+        {!last && <Button variant="tertiary" onClick={done}>Lewati</Button>}
+      </div>
+    </AuthFrame>
+  );
 }
 
-export function HomeCoachMarks({ userId, role, onIntroDone }: { userId: string; role: Role; onIntroDone?: () => void }) {
-  const intro = introSlides(role);
-  const introOnly = !!onIntroDone;
+export function HomeCoachMarks({ userId, role }: { userId: string; role: Role }) {
   const [step, setStep] = useState(-1);
   const [tour, setTour] = useState<(typeof anchors)[keyof typeof anchors][]>([]);
   const [target, setTarget] = useState<DOMRect>();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const guiding = tour.length > 0;
   const selector = tour[step]?.target;
   const open = step >= 0;
 
   useEffect(() => {
-    try { if (!introOnly && localStorage.getItem(coachKey(userId))) return; } catch { return; }
+    try { if (localStorage.getItem(coachKey(userId))) return; } catch { return; }
     const start = () => {
       if (document.querySelector('[aria-label="Memuat Posmivo"], #posmivo-app[inert], [role="dialog"][aria-modal="true"], dialog[open]')) return;
-      if (!introOnly) {
-        const available = tours[role].filter(({ target }) => visibleTarget(target));
-        if (!available.length) return;
-        setTour(available);
-      }
+      const available = tours[role].filter(({ target }) => visibleTarget(target));
+      if (!available.length) return;
+      setTour(available);
       observer.disconnect();
       setStep(0);
     };
@@ -180,16 +184,15 @@ export function HomeCoachMarks({ userId, role, onIntroDone }: { userId: string; 
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'aria-modal', 'aria-label', 'inert'] });
     start();
     return () => observer.disconnect();
-  }, [userId, role, introOnly]);
+  }, [userId, role]);
 
   const done = useCallback(() => {
-    try { localStorage.setItem(introOnly ? introKey : coachKey(userId), new Date().toISOString()); } catch {}
+    try { localStorage.setItem(coachKey(userId), new Date().toISOString()); } catch {}
     dialog.current?.close();
     setStep(-1);
     setTour([]);
     setTarget(undefined);
-    onIntroDone?.();
-  }, [userId, introOnly, onIntroDone]);
+  }, [userId]);
 
   useLayoutEffect(() => {
     const node = dialog.current;
@@ -262,38 +265,36 @@ export function HomeCoachMarks({ userId, role, onIntroDone }: { userId: string; 
   }, [done, open, selector, step, tour]);
 
   if (!open) return null;
-  const steps = guiding ? tour : intro;
-  const current = steps[step]!;
-  const last = step === steps.length - 1;
+  const current = tour[step]!;
+  const last = step === tour.length - 1;
   const advance = () => {
     if (!last) return setStep(step + 1);
     done();
   };
   return (
-    <dialog ref={dialog} className={styles.tour} data-guiding={guiding}
+    <dialog ref={dialog} className={styles.tour} data-guiding="true"
       aria-labelledby="coach-title" aria-describedby="coach-body" onCancel={done}>
-      {guiding && target && (
+      {target && (
         <div className={styles.spotlight} aria-hidden="true" style={{
           left: target.left - 4, top: target.top - 4, width: target.width + 8, height: target.height + 8,
         }} />
       )}
       <div className={styles.coach} ref={panel}>
         <div className={styles.coachHeader}>
-          <span>Panduan {step + 1} dari {steps.length}</span>
+          <span>Panduan {step + 1} dari {tour.length}</span>
           <Button variant="tertiary" size="sm" onClick={done}>Lewati</Button>
         </div>
-        <div key={guiding ? 'tour-' + step : step} className={styles.slide} aria-live="polite">
-          {!guiding && <StateIllustration state={intro[step]!.art} size={192} />}
+        <div key={step} className={styles.slide} aria-live="polite">
           <h2 id="coach-title">{current.title}</h2>
           <p id="coach-body">{current.body}</p>
         </div>
         <div className={styles.progress} aria-hidden="true">
-          {steps.map(({ title }, i) => <span key={title} data-current={step === i} />)}
+          {tour.map(({ title }, i) => <span key={title} data-current={step === i} />)}
         </div>
         <div className={styles.coachActions}>
           {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Kembali</Button>}
           <button ref={next} type="button" className={buttonClassName('primary')} onClick={advance}>
-            {last ? (guiding ? 'Selesai' : 'Mulai') : 'Lanjut'}
+            {last ? 'Selesai' : 'Lanjut'}
           </button>
         </div>
       </div>

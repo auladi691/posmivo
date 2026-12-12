@@ -84,6 +84,8 @@ describe('direct receipt printing', () => {
     expect(notify).toHaveBeenCalledWith(
       'Tiket bar masuk antrean cetak.',
       'info',
+      undefined,
+      { title: 'Status permintaan cetak', illustration: 'print-receipt' },
     );
     expect(window.print).not.toHaveBeenCalled();
     expect(window.open).not.toHaveBeenCalled();
@@ -95,12 +97,19 @@ describe('direct receipt printing', () => {
       .mockResolvedValue({ status: 'queued', reused: true });
     await render();
     await choose('kitchen');
-    expect(notify).toHaveBeenCalledWith('Printer belum terhubung.', 'error');
+    expect(notify).toHaveBeenCalledWith(
+      'Printer belum terhubung.',
+      'error',
+      undefined,
+      { title: 'Permintaan cetak gagal', illustration: 'printer-error' },
+    );
     await choose('kitchen');
     expect(api.mock.calls[0]![3]).toBe(api.mock.calls[1]![3]);
     expect(notify).toHaveBeenLastCalledWith(
       'Tiket dapur sudah ada di antrean cetak.',
       'info',
+      undefined,
+      { title: 'Status permintaan cetak', illustration: 'print-receipt' },
     );
     expect(window.print).not.toHaveBeenCalled();
   });
@@ -141,8 +150,10 @@ describe('direct receipt printing', () => {
     expect(api).toHaveBeenCalledTimes(1);
     await act(async () => finish({ status: 'processing', reused: true }));
     expect(notify).toHaveBeenCalledWith(
-      'Struk pelanggan sedang dicetak.',
+      'Permintaan cetak sedang diproses: Struk pelanggan.',
       'info',
+      undefined,
+      { title: 'Status permintaan cetak', illustration: 'print-receipt' },
     );
   });
   it('offers only the production mode configured by the outlet', async () => {

@@ -6,7 +6,8 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 import { Modal } from './components';
-import { StatusIcon, useFeedback } from './feedback';
+import { StatusIcon } from './feedback';
+import { StateIllustration } from './ui-illustration';
 import { ErrorLine, useData } from './page';
 import { api, date, type Row } from './lib';
 import { Button } from '@/components/design-system/button';
@@ -107,8 +108,8 @@ export function PrinterIssueDialog({
     `/print-jobs/issues?scope=${scope}&page=${page}&limit=8`,
     5000,
   );
-  const { notify } = useFeedback();
   const [busy, setBusy] = useState('');
+  const [actionStatus, setActionStatus] = useState('');
   const [actionError, setActionError] = useState('');
   const [checking, setChecking] = useState('');
   const sending = useRef(false);
@@ -118,6 +119,7 @@ export function PrinterIssueDialog({
     if (sending.current) return;
     sending.current = true;
     setBusy(job.id);
+    setActionStatus(action === 'retry' ? 'Mengirim permintaan cetak ulang…' : 'Menyimpan hasil pemeriksaan…');
     setActionError('');
     const request = `${job.id}:${action}:${confirmed}`;
     const key = keys.current.get(request) ?? crypto.randomUUID();
@@ -131,7 +133,7 @@ export function PrinterIssueDialog({
       );
       keys.current.delete(request);
       setChecking('');
-      notify(
+      setActionStatus(
         action === 'retry'
           ? 'Permintaan cetak ulang masuk antrean.'
           : 'Catatan sudah ditandai diperiksa.',
@@ -141,6 +143,7 @@ export function PrinterIssueDialog({
         setPage(page - 1);
       else await reload();
     } catch (cause) {
+      setActionStatus('');
       setActionError((cause as Error).message);
     } finally {
       sending.current = false;
@@ -168,6 +171,7 @@ export function PrinterIssueDialog({
             onClick={() => {
               setPage(1);
               setChecking('');
+              setActionStatus('');
               setActionError('');
               onScopeChange(tab);
             }}
@@ -178,11 +182,15 @@ export function PrinterIssueDialog({
           </button>
         ))}
       </div>
-      <p className="printerIssueDescription">
-        {scope === 'active'
-          ? 'Hanya cetakan yang memerlukan tindakan. Periksa kertas sebelum mengulang hasil yang belum pasti.'
-          : 'Catatan lama dan yang sudah diperiksa. Tidak dikirim ulang secara otomatis; data pesanan tetap tersimpan.'}
-      </p>
+      <div className="printerIssueDescription flex items-center gap-3">
+        {scope === 'active' && jobs.length > 0 && <StateIllustration state="printer-error" size={64} />}
+        <p>
+          {scope === 'active'
+            ? 'Hanya cetakan yang memerlukan tindakan. Periksa kertas sebelum mengulang hasil yang belum pasti.'
+            : 'Catatan lama dan yang sudah diperiksa. Tidak dikirim ulang secara otomatis; data pesanan tetap tersimpan.'}
+        </p>
+      </div>
+      <p role="status" className="muted">{actionStatus}</p>
       <ErrorLine error={actionError || error} />
       {!data && !error ? (
         <p className="muted" role="status">

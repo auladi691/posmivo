@@ -729,6 +729,7 @@ export function Modal({
   const dragStartY = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
   const titleId = useId();
+  const descriptionId = useId();
   const isPhone = useIsPhoneViewport();
   const useFullscreenMobileBar = isPhone && mobileMode === 'fullscreen';
   const resolvedVariant: ModalHeaderVariant =
@@ -763,6 +764,7 @@ export function Modal({
       data-header-variant={useFullscreenMobileBar ? resolvedVariant : undefined}
       style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       aria-labelledby={titleId}
+      aria-describedby={subtitle ? descriptionId : undefined}
       onKeyDown={keepDialogFocus}
       onClick={(e) => {
         if (dismissibleByBackdrop && !locked && e.target === e.currentTarget) {
@@ -825,14 +827,17 @@ export function Modal({
                 <h2 id={titleId} className="mtaTitle">
                   {title}
                 </h2>
-                {subtitle && <p className="mtaSubtitle">{subtitle}</p>}
+                {subtitle && <p id={descriptionId} className="mtaSubtitle">{subtitle}</p>}
               </div>
             </div>
             {headerAction && <div className="mtaTrailing">{headerAction}</div>}
           </div>
         ) : (
           <div className="modalHeaderRow">
-            <h2 id={titleId}>{title}</h2>
+            <div className="min-w-0">
+              <h2 id={titleId}>{title}</h2>
+              {subtitle && <p id={descriptionId} className="mt-1 text-sm text-[var(--vd-ink-2)]">{subtitle}</p>}
+            </div>
             <button
               type="button"
               className="iconButton"

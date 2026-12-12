@@ -1009,24 +1009,20 @@ dialog.mobileSearchDialog {
   .mtaTitle {
     margin: 0;
     font-family: var(--font-heading);
-    font-size: 1.125rem;
+    font-size: var(--text-title);
     line-height: 1.22;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 
   .mtaSubtitle {
     margin: 2px 0 0;
-    font-size: 0.75rem;
-    line-height: 1.28;
+    font-size: var(--text-small);
+    line-height: 1.35;
     color: var(--color-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 
   .mtaTrailing {
@@ -1238,8 +1234,22 @@ dialog.mobileSearchDialog {
 
   .mobileSummaryChip,
   .mobileSummaryResetChip {
-    min-height: 36px;
+    min-height: var(--touch-target);
     padding: 6px 12px;
+  }
+
+  .mobileSummaryChip {
+    max-inline-size: 100%;
+  }
+
+  .mobileSummaryChip > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .mobileSummaryChip > svg {
+    flex-shrink: 0;
   }
 
   .pageContent {

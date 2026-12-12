@@ -36,11 +36,13 @@ export function useDirectPrint() {
         requests.current.delete(scope);
         notify(
           result.status === 'processing'
-            ? `${printTargetLabels[target]} sedang dicetak.`
+            ? `Permintaan cetak sedang diproses: ${printTargetLabels[target]}.`
             : result.reused
               ? `${printTargetLabels[target]} sudah ada di antrean cetak.`
               : `${printTargetLabels[target]} masuk antrean cetak.`,
           'info',
+          undefined,
+          { title: 'Status permintaan cetak', illustration: 'print-receipt' },
         );
       } catch (cause) {
         if ((cause as { code?: string }).code === 'PRINT_RESULT_UNCERTAIN') {
@@ -76,6 +78,8 @@ export function useDirectPrint() {
             ? cause.message
             : 'Permintaan cetak belum dapat dikirim. Coba lagi.',
           'error',
+          undefined,
+          { title: 'Permintaan cetak gagal', illustration: 'printer-error' },
         );
       } finally {
         sending.current = false;

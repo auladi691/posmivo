@@ -32,7 +32,7 @@ function Harness() {
         Periksa & bayar
       </button>
       {open && (
-        <Modal title="Terima pembayaran" onClose={() => setOpen(false)}>
+        <Modal title="Terima pembayaran" subtitle="Meja 3 · Rp33.000" onClose={() => setOpen(false)}>
           <button type="button" onClick={() => setOpen(false)}>Tutup</button>
         </Modal>
       )}
@@ -50,6 +50,9 @@ it('returns focus to a trigger that was disabled while the dialog loaded', async
   await act(async () => trigger.click());
   expect(document.activeElement).toBe(document.body);
   await act(async () => new Promise((r) => setTimeout(r, 10)));
+  const dialog = container.querySelector('dialog')!;
+  const description = document.getElementById(dialog.getAttribute('aria-describedby') ?? '');
+  expect(description?.textContent).toBe('Meja 3 · Rp33.000');
   const close = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Tutup')!;
   await act(async () => close.click());
   await act(async () => new Promise<void>((r) => requestAnimationFrame(() => r())));

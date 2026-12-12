@@ -5969,10 +5969,10 @@ dialog.vdIosSheetDialog::backdrop {
 
   .mtaInlineControls .mtaActionBtn,
   .mtaInlineControls .actionMenuTrigger.mtaActionBtn {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
     border-radius: 999px;
     background: var(--vd-surface);
     border: 1px solid rgb(17 17 17 / 6%);
@@ -5983,7 +5983,7 @@ dialog.vdIosSheetDialog::backdrop {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 40px;
+    min-height: var(--touch-target);
     padding: 0 14px;
     border: 1px solid rgb(17 17 17 / 6%);
     border-radius: 999px;
@@ -6063,8 +6063,7 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mobileActiveFilterChips .mobileSummaryChip {
-    min-height: 34px;
-    padding: 0 12px;
+    padding: 6px 12px;
     line-height: 1.2;
     flex: none;
   }
@@ -6632,7 +6631,7 @@ dialog.vdIosSheetDialog::backdrop {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 18px;
   border: 0;
   border-radius: 999px;

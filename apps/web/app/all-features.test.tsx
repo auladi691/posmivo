@@ -94,7 +94,9 @@ describe('HomeCoachMarks', () => {
   it('menampilkan intro sebelum login dan melewatinya saat kembali', () => {
     act(() => root.render(<FirstLaunch>Login</FirstLaunch>));
     expect(container.textContent).not.toContain('Login');
-    click('Lanjut'); click('Lanjut'); click('Mulai');
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(container.querySelector('main h1')?.textContent).toBe('Selamat datang di Posmivo');
+    click('Lanjut'); click('Lanjut'); click('Ke layar masuk');
     expect(container.textContent).toBe('Login');
     act(() => root.render(null));
     act(() => root.render(<FirstLaunch>Login</FirstLaunch>));
@@ -134,14 +136,16 @@ describe('HomeCoachMarks', () => {
     document.body.append(opener, splash, alert);
     alert.showModal();
     try {
-      act(() => root.render(<FirstLaunch>Login</FirstLaunch>));
+      opener.dataset.navId = 'orders';
+      opener.getBoundingClientRect = () => new DOMRect(64, 80, 48, 48);
+      act(() => root.render(<HomeCoachMarks userId="staf" role="staff" />));
       expect(container.textContent).toBe('');
       await act(async () => { splash.remove(); await new Promise(requestAnimationFrame); });
       expect(container.textContent).toBe('');
       await act(async () => { alert.close(); opener.focus(); await new Promise(requestAnimationFrame); });
-      expect(document.activeElement?.textContent).toBe('Lanjut');
-      click('Lanjut'); click('Lanjut'); click('Mulai');
-      expect(container.textContent).toBe('Login');
+      expect(document.activeElement?.textContent).toBe('Selesai');
+      click('Selesai');
+      expect(container.textContent).toBe('');
       expect(document.activeElement).toBe(opener);
     } finally { opener.remove(); splash.remove(); alert.remove(); }
   });

@@ -77,6 +77,7 @@ import { DateRangePicker } from './date-range-picker';
 import { ProductImage } from './product-image';
 import productCardStyles from './cashier-product-card.module.css';
 import { ActionMenu } from './action-menu';
+import { StateIllustration } from './ui-illustration';
 import {
   badge,
   CurrencyField,
@@ -1243,16 +1244,13 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       tablePayment?.order_type ?? pending?.body.orderType ?? orderType;
     const paidMethod = method ?? pending?.body.method;
     const syncText = result.syncPending
-      ? `${paymentLabels[paidMethod] ?? 'Pembayaran'} tersimpan di perangkat. Menunggu sinkronisasi. `
-      : '';
-    const printText = printSettings.customerAutoPrint && !result.webSyncPending
-      ? ' Struk masuk antrean cetak.'
+      ? `${paymentLabels[paidMethod] ?? 'Pembayaran'} tersimpan di perangkat, belum tersinkron. `
       : '';
     notify(
       isDeliveryOrder(channel)
-        ? `Pesanan ${orderTypeLabel(channel)} tercatat. Pembayaran melalui mitra.${printText}`
-        : `${syncText}${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. Kembalian ${rupiah(result.change)}.${printText}`,
-      'success',
+        ? `${syncText || `Pesanan ${orderTypeLabel(channel)} tercatat. `}Pembayaran melalui mitra.`
+        : `${syncText || `${tablePayment?.table_number ? `Pembayaran Meja ${tablePayment.table_number}` : 'Pembayaran'} tercatat. `}Kembalian ${rupiah(result.change)}.`,
+      result.syncPending ? 'info' : 'success',
       has('receipts') && !result.webSyncPending
         ? {
             label: 'Lihat struk',
@@ -3015,13 +3013,13 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           }}
         />
       )}
-      {checkout && (
+      {isActive && checkout && (
         <Modal
           title={
             pending
-              ? pending.kind === 'order'
-                ? 'Pesanan belum terkonfirmasi'
-                : 'Pembayaran belum terkonfirmasi'
+              ? busy
+                ? pending.kind === 'order' ? 'Memproses pesanan' : 'Memproses pembayaran'
+                : pending.kind === 'order' ? 'Pesanan belum terkonfirmasi' : 'Pembayaran belum terkonfirmasi'
               : tablePayment
                 ? tablePayment.table_number
                   ? `Bayar Meja ${tablePayment.table_number}`
@@ -3032,7 +3030,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           }
           subtitle={
             pending
-              ? 'Verifikasi status tagihan sebelum mencoba lagi'
+              ? busy ? undefined : 'Verifikasi status tagihan sebelum mencoba lagi'
               : tablePayment
                 ? tablePayment.customer_name || 'Selesaikan pembayaran tagihan aktif'
                 : isDeliveryOrder(orderType)
@@ -3057,18 +3055,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             }
           }}
         >
-          {payError && (
-            <Notice>
-              {pending || tablePayment
-                ? `Hasil ${pending?.kind === 'order' ? 'pesanan' : 'pembayaran'} perlu diperiksa. ${payError} Periksa daftar pesanan sebelum menerima pembayaran lagi.`
-                : payError}
-            </Notice>
-          )}
+          {payError && !pending && <Notice>{payError}</Notice>}
           {pending ? (
-            <>
+            busy ? (
+              <p role="status">Menunggu hasil. Jangan ulangi transaksi.</p>
+            ) : <div className="grid max-w-xl gap-3">
+              {pending.kind !== 'order' && <StateIllustration state="payment-pending-review" size={96} />}
               <p>
-                Permintaan sudah dikirim ke server, tetapi hasilnya belum dapat dipastikan karena gangguan koneksi. Jangan membuat tagihan baru atau menyerahkan kembalian sebelum status dikonfirmasi. Periksa ulang dengan nomor transaksi yang sama.
+                Hasil permintaan belum bisa dipastikan. Jangan buat tagihan baru atau serahkan kembalian sebelum statusnya jelas. Gunakan tombol di bawah untuk memeriksa permintaan yang sama.
               </p>
+              {payError && <Notice>{payError}</Notice>}
               {pending.kind !== 'order' && (
                 <p>
                   Nominal{' '}
@@ -3080,17 +3076,11 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               )}
               <Button
                 fullWidth
-                type="submit"
-                disabled={busy}
                 onClick={() => void pay({})}
               >
-                {busy
-                  ? 'Memeriksa…'
-                  : pending.kind === 'order'
-                    ? 'Periksa / kirim ulang pesanan'
-                    : 'Periksa / kirim ulang pembayaran'}
+                {pending.kind === 'order' ? 'Periksa pesanan' : 'Periksa pembayaran'}
               </Button>
-            </>
+            </div>
           ) : (
             quote && (
               <div className="checkoutLayout">

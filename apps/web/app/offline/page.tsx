@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, Wifi } from 'lucide-react';
+import { StateIllustration } from '../ui-illustration';
 import Receipt from '../receipt/[id]/page';
 import { Button } from '../../components/design-system/button';
 import {
@@ -97,13 +98,11 @@ export default function OfflineReceipt() {
       <section className="offlineFallbackCard" role="status" aria-live="polite">
         {missingReceipt ? (
           <>
-            <span className="mobileOrderDetailIconBadge" aria-hidden="true">
-              {recoveryState === 'ready' ? (
+            {recoveryState === 'ready' ? (
+              <span className="mobileOrderDetailIconBadge" aria-hidden="true">
                 <Wifi size={22} strokeWidth={2} />
-              ) : (
-                <WifiOff size={22} strokeWidth={2} />
-              )}
-            </span>
+              </span>
+            ) : <StateIllustration state="connection-lost" size={96} />}
             <h2>{titleText}</h2>
             <p className="muted">{descriptionText}</p>
             <div className="offlineFallbackActions">
@@ -111,15 +110,7 @@ export default function OfflineReceipt() {
                 type="button"
                 variant="secondary"
                 size="lg"
-                disabled={checking}
-                leadingIcon={
-                  <RefreshCw
-                    size={16}
-                    strokeWidth={2}
-                    className={checking ? 'animate-spin' : undefined}
-                    aria-hidden="true"
-                  />
-                }
+                loading={checking}
                 onClick={() => void verifyConnection()}
               >
                 {checking ? 'Memeriksa…' : 'Coba sambungkan ulang'}

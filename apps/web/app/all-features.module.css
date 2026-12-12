@@ -174,12 +174,12 @@
 .tour[data-guiding='true'] .coach { position: absolute; width: min(350px, 100% - 24px); }
 .coachHeader, .coachActions, .progress { display: flex; gap: 8px; align-items: center; }
 .coachHeader { justify-content: space-between; margin-right: -12px; font-size: var(--text-caption); font-weight: 600; color: var(--primary-deep); }
-.slide { text-align: center; }
 .slide h2 { margin: 8px 0; font-size: var(--text-title); line-height: 1.25; font-weight: 700; }
 .slide p { margin: 0; color: var(--vd-ink-2); font-size: var(--text-small); line-height: 1.5; }
-.slide img { object-fit: contain; width: 100%; height: 100%; }
-.slide > span { max-width: 30vh; max-height: 30vh; }
-.tour[data-guiding='true'] .slide { text-align: start; }
+.intro { display: grid; gap: var(--space-3); }
+.intro > p { margin: 0; color: var(--vd-ink-2); font-size: var(--text-small); }
+.intro > span { justify-self: center; max-width: 100%; }
+.intro img { width: 100%; height: 100%; object-fit: contain; }
 .progress { justify-content: center; margin: 18px 0; gap: 5px; }
 .progress span { width: 7px; height: 7px; background: var(--vd-track); border-radius: var(--radius-pill); }
 .progress [data-current='true'] { width: 22px; background: var(--primary); }
@@ -188,11 +188,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .tile { transition: transform 120ms ease, background 120ms ease; }
   .slide { animation: slide-in 340ms cubic-bezier(.22,1,.36,1) both; }
-  .slide img { animation: lift-in 480ms cubic-bezier(.22,1,.36,1) both; }
   .progress span { transition: width 220ms ease, background 220ms ease; }
 }
 @keyframes slide-in { from { opacity: 0; transform: translateX(14px); } }
-@keyframes lift-in { from { opacity: 0; transform: translateY(12px) scale(.94); } }
 
 /* Profil toko */
 .profileHeader {

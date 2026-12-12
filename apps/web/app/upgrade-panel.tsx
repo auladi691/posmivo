@@ -305,7 +305,7 @@ export function UpgradePanel() {
 
         {invoices.filter((i) => i.id !== activeInvoice?.id).length > 0 && (
           <details className="text-sm">
-            <summary className="cursor-pointer font-medium text-[var(--color-text-secondary)]">Riwayat tagihan upgrade ({invoices.filter((i) => i.id !== activeInvoice?.id).length})</summary>
+            <summary className="min-h-11 cursor-pointer content-center font-medium text-[var(--color-text-secondary)]">Riwayat tagihan upgrade ({invoices.filter((i) => i.id !== activeInvoice?.id).length})</summary>
             <ul className="mt-2 grid gap-2">
               {invoices.filter((i) => i.id !== activeInvoice?.id).map((inv) => (
                 <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border-subtle)] px-3 py-2 text-xs">

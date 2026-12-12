@@ -106,6 +106,9 @@ describe('compact printer issue interface', () => {
   });
   it('uses human names and requires paper checking before an uncertain retry', async () => {
     await dialog();
+    const art = container.querySelector('.stateIllustration');
+    expect(art?.getAttribute('aria-hidden')).toBe('true');
+    expect(art?.querySelector('img')?.alt).toBe('');
     expect(container.textContent).toContain('Meja 3 · Nisa');
     expect(container.textContent).not.toContain(job.id);
     await click('Coba lagi');
@@ -130,6 +133,8 @@ describe('compact printer issue interface', () => {
     expect(calls.api.mock.calls.some(([path]) => path.endsWith('/retry'))).toBe(
       false,
     );
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Catatan sudah ditandai diperiksa.');
+    expect(calls.notify).not.toHaveBeenCalled();
   });
   it('prevents combined legacy tickets from being retried through history', async () => {
     calls.useData.mockReturnValue({
