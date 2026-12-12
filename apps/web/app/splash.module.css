@@ -4,18 +4,25 @@
   z-index: 9999;
   overflow: hidden;
   pointer-events: auto;
-  background: var(--vd-canvas);
+  /* Same cream as the splash art, so contain never shows a mismatched band on unusual aspect ratios. */
+  background: var(--service-paper);
   transition: opacity 240ms ease-out;
 }
-.splash[data-stage='fade'] { opacity: 0; }
+.splash[data-stage='fade'] {
+  opacity: 0;
+}
 /* Server-rendered poster only shows when the pre-paint entry script marked a cold open. */
-:global(html:not([data-entry='cold'])) .splash { display: none; }
-.splash img, .motion {
+:global(html:not([data-entry='cold'])) .splash {
+  display: none;
+}
+.splash img,
+.motion {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 .reloadBar {
   position: fixed;
@@ -50,7 +57,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion { display: none; }
+  .motion {
+    display: none;
+  }
   .splash {
     transition-duration: 0ms;
   }

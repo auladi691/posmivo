@@ -673,7 +673,7 @@ export function DropdownActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border border-[var(--color-border-control)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        className="inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-md)] border border-transparent bg-[var(--color-background-surface)] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </button>

@@ -4,8 +4,7 @@ import type { CSSProperties } from 'react';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
   BRAND_ACCENT_COOKIE,
-  THEME_MODE_ENABLED,
-  brandThemeForMode,
+  brandTheme,
   normalizeBrandAccent,
   resolveShellBrandAccent,
 } from './brand-theme';
@@ -15,13 +14,6 @@ import './globals.css';
 import localFont from 'next/font/local';
 import { cn } from '@/lib/utils';
 import { DesignSystemProviders } from '@/components/design-system/providers';
-import {
-  DEFAULT_THEME_MODE,
-  THEME_COOKIE_NAME,
-  THEME_STORAGE_KEY,
-  normalizeThemeMode,
-  type ThemeMode,
-} from '@/lib/design-system/theme-mode';
 import {
   LOCALE_COOKIE_NAME,
   normalizeLocale,
@@ -66,26 +58,17 @@ export const metadata: Metadata = {
 // Decide before body paint: a reload or Android WebView must never flash the web poster.
 const ENTRY_SCRIPT = `(() => {let mode='none';if(!navigator.userAgent.includes('PosmivoNativeSplash')){const preview=new URLSearchParams(location.search).get('splash');const nav=performance.getEntriesByType('navigation')[0]?.type;let seen=false;try{seen=sessionStorage.getItem('posmivo:app-launched')==='1'}catch{}mode=preview==='1'||(${process.env.NODE_ENV !== 'production'}&&preview==='hold')||(!seen&&nav!=='reload'&&nav!=='back_forward')?'cold':'reload'}document.documentElement.dataset.entry=mode})();`;
 
-const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode;}if(m!=='light'&&m!=='dark'&&m!=='system'){m='${DEFAULT_THEME_MODE}';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#f3f7fc'):(resolved==='dark'?'#111215':'#f3f7fc');}}catch(e){}`;
-
 async function resolveInitialBootPrefs(): Promise<{
   accent?: string;
-  themeMode: ThemeMode;
   locale: Locale;
 }> {
-  let themeMode: ThemeMode = DEFAULT_THEME_MODE;
   let locale: Locale = 'id';
   let accent: string | undefined;
 
   try {
     const cookieStore = await cookies();
     locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value) ?? 'id';
-    if (THEME_MODE_ENABLED) {
-      themeMode =
-        normalizeThemeMode(cookieStore.get(THEME_COOKIE_NAME)?.value) ??
-        DEFAULT_THEME_MODE;
-    }
-    if (!APPEARANCE_CUSTOMIZATION_ENABLED) return { themeMode, locale };
+    if (!APPEARANCE_CUSTOMIZATION_ENABLED) return { locale };
     const fromCookie = normalizeBrandAccent(
       cookieStore.get(BRAND_ACCENT_COOKIE)?.value,
     );
@@ -109,61 +92,36 @@ async function resolveInitialBootPrefs(): Promise<{
     }
   }
 
-  return { accent, themeMode, locale };
+  return { accent, locale };
 }
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const {
-    accent: initialAccent,
-    themeMode: initialThemeMode,
-    locale: initialLocale,
-  } = await resolveInitialBootPrefs();
-  const initialStyle =
-    initialAccent && initialThemeMode !== 'system'
-      ? (brandThemeForMode(
-          initialAccent,
-          initialThemeMode === 'dark' ? 'dark' : 'light',
-        ) as CSSProperties)
-      : undefined;
-  const metaColorScheme =
-    initialThemeMode === 'system' ? 'light dark' : initialThemeMode;
-  const htmlThemeClass =
-    initialThemeMode === 'dark'
-      ? 'dark'
-      : initialThemeMode === 'light'
-        ? 'light'
-        : undefined;
+  const { accent: initialAccent, locale: initialLocale } =
+    await resolveInitialBootPrefs();
+  const initialStyle = initialAccent
+    ? (brandTheme(initialAccent) as CSSProperties)
+    : undefined;
 
   return (
     <html
       lang={initialLocale}
-      data-theme-mode={initialThemeMode}
-      data-theme={initialThemeMode === 'system' ? undefined : initialThemeMode}
+      data-theme="light"
       style={initialStyle}
       suppressHydrationWarning
-      className={cn(
-        'font-sans antialiased',
-        htmlThemeClass,
-        publicSans.variable,
-      )}
+      className={cn('light font-sans antialiased', publicSans.variable)}
     >
       <head>
-        <meta name="color-scheme" content={metaColorScheme} />
+        {/* Light-only POS: `only light` also opts out of browser/WebView auto-darkening. */}
+        <meta name="color-scheme" content="only light" />
         <meta name="text-scale" content="scale" />
         <script dangerouslySetInnerHTML={{ __html: ENTRY_SCRIPT }} />
-        {THEME_MODE_ENABLED && (
-          <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
-        )}
       </head>
       <body>
         <BrandSplash />
         <div id="posmivo-app" style={{ display: 'contents' }}>
-          <DesignSystemProviders
-            initialThemeMode={initialThemeMode}
-            initialLocale={initialLocale}
-          >
+          <DesignSystemProviders initialLocale={initialLocale}>
             {children}
           </DesignSystemProviders>
         </div>

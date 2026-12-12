@@ -501,6 +501,17 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     const changedOrder = await app.inject({ ...submitOrder, payload: { ...submitOrder.payload, customerName: 'Pesanan lain' } });
     expect(changedOrder.statusCode).toBe(409);
 
+    // Kasir mendapat notifikasi self-order baru; pelanggan bisa melacak status dengan kode pesanan.
+    const ownerAuth = { authorization: `Bearer ${freshToken}` };
+    const soId = soCreate.json().id as string;
+    const soCode = soCreate.json().orderCode as string;
+    const notesBefore = (await app.inject({ url: '/v1/notifications', headers: ownerAuth })).json();
+    expect(notesBefore.notifications.some((n: { kind: string; message: string }) => n.kind === 'self_order_new' && n.message.includes(soCode))).toBe(true);
+    const statusPending = await app.inject({ url: `/v1/public/self-orders/${soId}?code=${soCode}` });
+    expect(statusPending.statusCode, statusPending.body).toBe(200);
+    expect(statusPending.json()).toMatchObject({ orderCode: soCode, status: 'pending_confirmation', statusLabel: 'Menunggu konfirmasi' });
+    expect((await app.inject({ url: `/v1/public/self-orders/${soId}?code=SO-SALAH000` })).statusCode).toBe(404);
+
     const ingredient = await app.inject({ method: 'POST', url: '/v1/ingredients',
       headers: { authorization: `Bearer ${freshToken}`, 'idempotency-key': randomUUID() },
       payload: { name: 'Bahan QR', baseUnit: 'g', unitCost: 50, initialQuantity: 100 },
@@ -528,12 +539,94 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
       payload: { deviceId, method: 'cash', paidAmount: 50000 },
     });
     expect(soConfirmAgain.statusCode).toBe(409);
+    const statusDone = (await app.inject({ url: `/v1/public/self-orders/${soId}?code=${soCode}` })).json();
+    expect(statusDone).toMatchObject({ status: 'confirmed', statusLabel: 'Diterima kasir' });
+    const notesAfter = (await app.inject({ url: '/v1/notifications', headers: ownerAuth })).json();
+    expect(notesAfter.notifications.some((n: { kind: string; message: string }) => n.kind === 'self_order_new' && n.message.includes(soCode))).toBe(false);
+
+    // QR meja: nomor meja dibatasi jumlah meja outlet; menu publik memberi tahu jumlah meja.
+    const pubMenuAfter = (await app.inject({ url: `/v1/public/outlets/${outletId}/menu` })).json();
+    expect(pubMenuAfter.outlet).toMatchObject({ usesTables: true, tableCount: 50 });
+    expect(pubMenuAfter.outlet).not.toHaveProperty('selfOrderWhatsapp');
+    const badTable = await app.inject({ ...submitOrder, headers: { 'idempotency-key': randomUUID() }, payload: { ...submitOrder.payload, tableNumber: 51 } });
+    expect(badTable.statusCode, badTable.body).toBe(400);
+    expect((await app.inject({ ...submitOrder, headers: { 'idempotency-key': randomUUID() }, payload: { ...submitOrder.payload, channel: 'whatsapp' } })).statusCode).toBe(400);
+
+    // Bayar nanti: kasir mengonfirmasi di meja, pesanan masuk tagihan aktif meja; pesanan kedua dari meja yang sama ditambahkan ke tagihan itu.
+    const later = async (customerName: string, payload: Record<string, unknown> = {}) => {
+      const so = await app.inject({ ...submitOrder, headers: { 'idempotency-key': randomUUID() }, payload: { ...submitOrder.payload, tableNumber: 7, customerName, ...payload } });
+      expect(so.statusCode, so.body).toBe(200);
+      return { so: so.json(), confirm: await app.inject({ method: 'POST', url: `/v1/self-orders/${so.json().id}/confirm`,
+        headers: { ...ownerAuth, 'idempotency-key': randomUUID() }, payload: { deviceId, mode: 'pay_later' } }) };
+    };
+    const firstLater = await later('Tamu Meja 7');
+    expect(firstLater.confirm.statusCode, firstLater.confirm.body).toBe(200);
+    const secondLater = await later('Tamu Meja 7 tambah');
+    expect(secondLater.confirm.statusCode, secondLater.confirm.body).toBe(200);
+    expect(secondLater.confirm.json().orderId).toBe(firstLater.confirm.json().orderId);
+    const openBills = (await app.inject({ url: '/v1/table-orders', headers: ownerAuth })).json().orders;
+    const bill = openBills.find((o: { id: string }) => o.id === firstLater.confirm.json().orderId);
+    expect(bill).toMatchObject({ table_number: '7', status: 'open', order_type: 'dine_in', customer_name: 'Tamu Meja 7' });
+    expect(Number(bill.grand_total)).toBe(88000);
+    expect((await app.inject({ url: `/v1/public/self-orders/${firstLater.so.id}?code=${firstLater.so.orderCode}` })).json()).toMatchObject({ status: 'confirmed' });
+    const takeawayLater = await later('Bungkus', { orderType: 'takeaway', tableNumber: undefined });
+    expect(takeawayLater.confirm.statusCode).toBe(400);
+    await app.inject({ method: 'POST', url: `/v1/self-orders/${takeawayLater.so.id}/reject`, headers: { ...ownerAuth, 'idempotency-key': randomUUID() }, payload: { reason: 'Uji bungkus' } });
+    const cancelBill = await app.inject({ method: 'POST', url: `/v1/table-orders/${bill.id}/cancel`, headers: { ...ownerAuth, 'idempotency-key': randomUUID() }, payload: { reason: 'Uji bayar nanti selesai' } });
+    expect(cancelBill.statusCode, cancelBill.body).toBe(200);
+
+    // Menu publik hanya berisi menu yang bisa dijual kasir (Pro: punya resep / varian Hot-Ice / stok barang jadi).
+    const [noRecipe] = await db.client`insert into products (organization_id,name,sku,price) values (${orgId},'Menu Tanpa Resep','NR-1',15000) returning id`;
+    const [iced] = await db.client`insert into products (organization_id,name,sku,price) values (${orgId},'Kopi Hot Ice','HI-1',20000) returning id`;
+    const temps = await app.inject({ method: 'PUT', url: `/v1/products/${iced!.id}/temperatures`, headers: { ...ownerAuth, 'idempotency-key': randomUUID() },
+      payload: { enabled: true, variants: { hot: { price: 20000, items: [{ ingredientId: ingredient.json().id, quantity: 5 }] }, ice: { price: 23000, items: [{ ingredientId: ingredient.json().id, quantity: 5 }] } } } });
+    expect(temps.statusCode, temps.body).toBe(200);
+    const menuNow = (await app.inject({ url: `/v1/public/outlets/${outletId}/menu` })).json().products;
+    expect(menuNow.some((p: { id: string }) => p.id === noRecipe!.id)).toBe(false);
+    const icedMenu = menuNow.find((p: { id: string }) => p.id === iced!.id);
+    expect(icedMenu.temperatures).toEqual({ hot: 20000, ice: 23000 });
+    expect(JSON.stringify(icedMenu)).not.toContain('ingredientId');
+    const takeaway = (items: unknown[]) => app.inject({ ...submitOrder, headers: { 'idempotency-key': randomUUID() }, payload: { customerName: 'Uji Menu', orderType: 'takeaway', items } });
+    expect((await takeaway([{ productId: noRecipe!.id, quantity: 1 }])).statusCode).toBe(400);
+    expect((await takeaway([{ productId: iced!.id, quantity: 1 }])).statusCode).toBe(400);
+    expect((await takeaway([{ productId, quantity: 1, temperature: 'ice' }])).statusCode).toBe(400);
+    const icedOrder = await takeaway([{ productId: iced!.id, quantity: 2, temperature: 'ice' }]);
+    expect(icedOrder.statusCode, icedOrder.body).toBe(200);
+    expect(icedOrder.json().subtotal).toBe(46000);
+    const icedPaid = await app.inject({ method: 'POST', url: `/v1/self-orders/${icedOrder.json().id}/confirm`, headers: { ...ownerAuth, 'idempotency-key': randomUUID() }, payload: { deviceId, method: 'cash', paidAmount: 50000 } });
+    expect(icedPaid.statusCode, icedPaid.body).toBe(200);
+    expect(icedPaid.json().total).toBe(46000);
+
+    // Menu habis terbaca sama di Kasir dan menu publik; pesanan mandiri berisi menu habis ditolak.
+    const scarce = await app.inject({ method: 'POST', url: '/v1/ingredients', headers: { ...ownerAuth, 'idempotency-key': randomUUID() },
+      payload: { name: 'Bahan Langka', baseUnit: 'g', unitCost: 10, initialQuantity: 3 } });
+    expect(scarce.statusCode, scarce.body).toBe(200);
+    const [rare] = await db.client`insert into products (organization_id,name,sku,price) values (${orgId},'Menu Langka','RL-1',12000) returning id`;
+    expect((await app.inject({ method: 'PUT', url: `/v1/products/${rare!.id}/recipe`, headers: { ...ownerAuth, 'idempotency-key': randomUUID() },
+      payload: { items: [{ ingredientId: scarce.json().id, quantity: 5 }] } })).statusCode).toBe(200);
+    const publicRare = (await app.inject({ url: `/v1/public/outlets/${outletId}/menu` })).json().products.find((p: { id: string }) => p.id === rare!.id);
+    expect(publicRare).toMatchObject({ soldOut: true });
+    expect(icedMenu).toMatchObject({ soldOut: false });
+    const kasirRare = (await app.inject({ url: '/v1/catalog?sellable=true', headers: ownerAuth })).json().products.find((p: { id: string }) => p.id === rare!.id);
+    expect(kasirRare).toMatchObject({ sold_out: true });
+    const rareOrder = await takeaway([{ productId: rare!.id, quantity: 1 }]);
+    expect(rareOrder.statusCode).toBe(400);
+    expect(rareOrder.json().message).toContain('habis');
+
+    // Pengaturan self-order: sakelar terima pesanan.
+    const currentSettings = (await app.inject({ url: '/v1/settings', headers: ownerAuth })).json().settings;
+    const putSettings = (extra: Record<string, unknown>) => app.inject({ method: 'PUT', url: '/v1/settings',
+      headers: { ...ownerAuth, 'idempotency-key': randomUUID() }, payload: { ...currentSettings, qrisImageUrl: currentSettings.qrisImageUrl || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', ...extra } });
+    expect((await putSettings({ selfOrderEnabled: false })).statusCode).toBe(200);
+    expect((await app.inject({ url: `/v1/public/outlets/${outletId}/menu` })).json().outlet).toMatchObject({ selfOrderEnabled: false });
+    expect((await app.inject({ ...submitOrder, headers: { 'idempotency-key': randomUUID() } })).statusCode).toBe(404);
+    expect((await putSettings({ selfOrderEnabled: true })).statusCode).toBe(200);
     const orderId = soConfirm.json().orderId;
     expect(await db.client`select cost_total::int as cost from orders where id=${orderId}`).toEqual([{ cost: 1000 }]);
     expect(await db.client`select quantity::int as grams from inventory_movements where reference_id=${orderId} and ingredient_id=${ingredient.json().id}`).toEqual([{ grams: -20 }]);
     expect(await db.client`select amount::int as amount from payments where order_id=${orderId}`).toEqual([{ amount: 44000 }]);
 
-    // Shift cash reconciliation check (opening 100k + paid cash orders: 44k settleOld + 22k replayOk + 22k sale1 + 44k selfOrder = 232k, minus 10k cash_out = 222k)
+    // Shift cash reconciliation check (opening 100k + paid cash orders: 44k settleOld + 22k replayOk + 22k sale1 + 44k selfOrder + 46k self-order Ice = 278k, minus 10k cash_out = 268k)
     const cashMove = await app.inject({
       method: 'POST',
       url: `/v1/shifts/${shiftId}/cash`,
@@ -546,10 +639,10 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
       method: 'POST',
       url: `/v1/shifts/${shiftId}/close`,
       headers: { authorization: `Bearer ${freshToken}`, 'idempotency-key': randomUUID() },
-      payload: { closingCash: 220000, note: 'Selisih receh -2000' },
+      payload: { closingCash: 266000, note: 'Selisih receh -2000' },
     });
     expect(closeShift.statusCode, closeShift.body).toBe(200);
-    expect(Number(closeShift.json().expected_cash)).toBe(222000);
+    expect(Number(closeShift.json().expected_cash)).toBe(268000);
     expect(Number(closeShift.json().closing_cash) - Number(closeShift.json().expected_cash)).toBe(-2000);
 
     // Excel import concurrency & opening stock ledger via preview + revision lock

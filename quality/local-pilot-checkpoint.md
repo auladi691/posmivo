@@ -2,7 +2,79 @@
 
 Status pilot: belum siap (**NO-GO**). Semua transaksi dan akun pada pemeriksaan ini sintetis.
 
-**Daftar WhatsApp, pembayaran Pro QRIS + screenshot bukti bayar, & notif WA (hasil terakhir, lokal):**
+**Pelayan konfirmasi di meja, menu pelanggan seperti Kasir, menu Habis (terbaru):**
+
+| Gerbang | Status |
+| :--- | :--- |
+| Typecheck & lint | PASS (6/6) |
+| `@pos/api` | PASS (147/147) |
+| `@pos/web` | PASS (252/252) |
+| Audit design system | PASS |
+| Build web | PASS (percobaan ulang; percobaan pertama gagal unduh font Google) |
+| BrowserOS Neo | PASS |
+| Gambar QR per meja | BLOCKED (dependensi `uqr` belum diizinkan) |
+
+- Bukti: `artifacts/ui-verification/self-order-waiter-soldout/`.
+
+**Pesanan mandiri QR meja, bayar sekarang atau nanti (terbaru, menggantikan alur WhatsApp pesanan mandiri):**
+
+| Gerbang | Status |
+| :--- | :--- |
+| Typecheck & lint | PASS (6/6) |
+| `@pos/api` | PASS (146/146) |
+| `@pos/web` | PASS (252/252) |
+| Audit design system | PASS |
+| Build web | PASS |
+| BrowserOS Neo (fixture Pro sintetis) | PASS |
+| Gambar QR per meja | BLOCKED (menunggu izin dependensi `uqr`) |
+| Migrasi `0041` di DB non-uji, printer fisik, APK | NOT TESTED |
+
+- Bukti: `artifacts/ui-verification/self-order-table-qr/`.
+
+**Pesanan mandiri ke kasir, WhatsApp `wa.me`, printer USB/76 mm, tab `Pesanan, meja & stok` (hasil terakhir lokal):**
+
+| Gerbang | Status | Catatan |
+| :--- | :--- | :--- |
+| Typecheck & lint `@pos/web` | PASS | |
+| Tes `@pos/web` | PASS | 252/252 |
+| Tes `@pos/api` | PASS | 146/146 |
+| Tes `@pos/mobile` | PASS | 103/103 |
+| Audit design system | PASS | |
+| Build web | PASS | Artefak dibersihkan. |
+| BrowserOS Neo | PASS | Lihat rincian di bawah. |
+
+- **BrowserOS Neo:**
+  - Alur yang diuji:
+    - Popup dan badge pesanan masuk.
+    - Tolak dengan alasan.
+    - Hubungkan perangkat, lalu terima & bayar tunai.
+    - Status pelanggan ditolak dan diterima, termasuk setelah reload.
+    - Tautan WhatsApp di struk, rekap shift, dan pesanan pelanggan.
+  - Matriks: 1440/1024/768/390 dan landscape 844×390, `overflowX=0`. Terang, Gelap, dan Sistem (mengikuti OS) dengan reload.
+  - Bukti: `artifacts/ui-verification/self-order-whatsapp/`.
+- **NOT TESTED:**
+  - Printer fisik (LAN, Bluetooth, USB).
+  - APK di perangkat.
+  - Migrasi `0040` di DB selain DB uji.
+
+**Tahap 2 — Audit & perapihan Admin `/platform` (hasil terakhir lokal):**
+- **Typecheck & lint:** PASS (`6/6` paket).
+- **Audit design system:** PASS (`28` pasangan kontras Light+Dark, `77/77` `!important`).
+- **Tes:** `@pos/web` `249/249` PASS (termasuk regresi `invoiceLabels` di `upgrade-panel.test.tsx`). Paket lain tidak berubah sejak Tahap 1 (`551/551`).
+- **Build:** `NEXT_DIST_DIR=.next-verify-admin-build pnpm --filter @pos/web build` PASS (artefak dibersihkan).
+- **BrowserOS Neo (`http://127.0.0.1:3197` + API `127.0.0.1:4197`, DB sementara dihapus):** PASS setelah perbaikan kartu KPI (bukan lagi pill di dalam kartu, 2 kolom di ponsel, klik menggulir ke bagian terkait), kartu `Antrean masalah` mengikuti isi, nama klien sejajar, badge tagihan berbahasa Indonesia di detail klien, dan `Reset filter` `44px`. Matriks: `1440×900`, `768×1024`, `390×844`, `720×450` (zoom 200%), `overflowX = 0`, tanpa target `< 44px`, Terang/Gelap/Sistem + reload, focus ring terlihat, empat dialog utama. Bukti: `artifacts/ui-verification/admin-audit/`.
+- **NOT TESTED:** QRIS asli pemilik (belum diterima), aksi `Cocok & aktifkan`/`Tolak`/penangguhan lewat UI pada putaran ini (sudah tercakup tes API), portrait/landscape perangkat fisik.
+
+**Tahap 1 — Audit & perapihan menyeluruh Aplikasi Web (`apps/web`, hasil terakhir lokal):**
+- **Typecheck & lint:** PASS (`6/6` paket).
+- **Audit design system (`node scripts/audit-design-system.mjs`):** PASS (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `36` berkas CSS tanpa variabel tak terdefinisi, `77/77` `!important`).
+- **Suite tes per workspace (`551/551` PASS):** `@pos/contracts` `61/61`, `@pos/database` `0` tes, `@pos/mobile` `96/96`, `@pos/web` `248/248` (termasuk regresi `payment-form.test.tsx`, `dashboard-analytics.test.tsx`, `settings.test.tsx`), `@pos/api` `146/146` dengan PostgreSQL `coffee_pos_test` (termasuk cek SKU slug `setup-outlet` di `phone-auth.test.ts`).
+- **Build:** `NEXT_DIST_DIR=.next-verify-app-build pnpm --filter @pos/web build` PASS (artefak sementara dibersihkan & `apps/web/next-env.d.ts` dipulihkan).
+- **BrowserOS Neo (`http://127.0.0.1:3196` + API `127.0.0.1:4196`, DB sementara `pos_app_audit_verify` dihapus):** PASS sesudah perbaikan untuk gating paket Free (`hasBasicSales`, nol `403` `/api/table-orders`, tanpa kartu `Pesanan per tipe` / `Laba kotor Rp 0` / peringatan resep palsu, sakelar `Persediaan` & `Resep` terkunci Pro), pelestarian `Uang tunai diterima` saat re-select metode & kembalian pada `/receipt/[id]`, kartu menu placeholder tidak menimpa judul, modal `Anggota baru` tidak tembus pandang, footer `Pengaturan` tidak menumpuk di atas kontrol, filter `"Semua pembayaran"` utuh, target sentuh `>= 44×44 px`, `0 px` overflow horizontal di `1440×900`, `768×1024`, `390×844`, & `720×450` (zoom 200%), serta tema Terang/Gelap/Sistem. Bukti: `artifacts/ui-verification/app-audit/`.
+- **Terkendala lokal (`BLOCKED`):** `apps/web/app/pesan/[outletId]/page.tsx` berizin `root:staff` (perapihan minor `"Makan di tempat"` & `min-h-11` tertunda sampai `chown`).
+- **Belum selesai / tetap NO-GO:** Tahap 3 (Website `apps/marketing`), gambar QRIS asli milik pemilik, APK terbaru di MuMu (`127.0.0.1:26688`), dua UI kasir konflik tunai, Resend email nyata, dan laporan Ticket 27.
+
+**Daftar WhatsApp, pembayaran Pro QRIS + screenshot bukti bayar, & notif WA (`a215a34`):**
 - **Migrasi DB tes lokal (`0039_pro_qris_proof.sql`):** PASS pada `coffee_pos_test` (`upgrade_invoices.proof_image_url` dan `platform_billing_settings`).
 - **Typecheck & lint:** PASS (`6/6` paket).
 - **Audit design system (`node scripts/audit-design-system.mjs`):** PASS (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `77/77` `!important`).
@@ -66,3 +138,20 @@ Operasional outlet ini memakai satu tablet kasir, termasuk saat kasir berganti s
 Perubahan produk: `apps/api/src/modules/{data-transfer,platform}.ts`, `apps/web/app/data-transfer.tsx`, `apps/web/app/platform/{platform-clients,client-detail}.tsx`, `packages/contracts/src/index.ts`. Pengujian: `apps/api/src/{data-transfer,platform}.test.ts`, `scripts/fixture-sale-load.mjs`, `turbo.json`.
 
 Jangan gunakan `localhost` beda port untuk mengisolasi cookie sesi dua fixture. Port bukan bagian dari cakupan cookie. Saat pengujian dengan dua fixture, pratinjau pada port 3175 menerima 401. Pengujian lewat build lokal pada `127.0.0.1:3176`, API 4175, berhasil. Tidak ada staging Git, commit, push, PR atau deploy.
+
+## Checkpoint lokal: 11 Desember 2026: Semua fitur, Profil toko, coach mark, popup upgrade
+
+- **Beranda mobile:** 7 pintasan + `Lihat semua` (grid 4×2, ikon 2.5D terisi). `Lihat semua` membuka halaman `Semua fitur` (tab `features`), bukan sheet.
+- **Semua fitur:** daftar sesuai izin peran. Fitur yang terkunci paket (Persediaan di Free) tampil dengan gembok + label Pro, lalu membuka popup upgrade. Pemilik diarahkan ke `Langganan Pro` (tagihan QRIS asli + verifikasi Super Admin).
+- **Profil toko** (tab `profile`): header inverse, kartu paket Pro emas / Free netral (token `--tier-*`), strip manfaat, 2 kartu ringkasan, grup pengaturan, Tampilan, Keluar. Tablet dua kolom.
+- **Coach mark:** Beranda 3 langkah, kunci `posmivo:coach:home:v1:<userId>`.
+- **Menu Lainnya:** tambah `Profil toko` dan `Semua fitur`.
+- **Docs:** baru `docs/ux-flows.md`, `docs/frontend.md`, `docs/ui-quality.md`; tambah bagian di `DESIGN.md` dan baris tabel di `AGENTS.md`.
+- **Gerbang:** typecheck/lint 6/6 PASS, `@pos/web` 254/254 (tambahan `all-features.test.tsx`), audit PASS, build PASS.
+- **BrowserOS Neo (fixture sintetis):** PASS. Free 390×844 Gelap/Terang, Pro 1024×768 Gelap, Pro 768×1024 Terang; `overflowX=0`; ganti tema langsung tanpa kehilangan state.
+  - Dua cacat ditemukan lalu diperbaiki: deskripsi kartu tidak membungkus, dan label `Gelap` pada ThemeSwitcher tidak terlihat karena selector CSS terlalu luas.
+  - Bukti: `artifacts/ui-verification/semua-fitur-profil/`.
+- **Belum:**
+  - Migrasi `Modal` sheet di ponsel ke halaman penuh: NOT TESTED / belum dikerjakan.
+  - Splash APK adaptif dan Google Play Billing: BLOCKED (butuh build APK / keputusan distribusi).
+  - Gambar referensi `image(7).webp` dan `image(8).webp` tidak ada di mesin: perbandingan visual BLOCKED.

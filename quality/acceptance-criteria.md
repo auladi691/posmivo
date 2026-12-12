@@ -10,8 +10,8 @@ Dokumen ini menjadi acuan tunggal untuk menyatakan apakah pekerjaan UI/Design Sy
 | **Gate B** | Design System | Hanya token resmi Velodrome (`tokens.css`), komponen kanonik `@/components/design-system` dipakai ulang, ukuran/spacing/radius konsisten |
 | **Gate C** | Kualitas Teknis | `typecheck`, `lint`, `test`, `audit-design-system`, dan production `build` lulus tanpa error baru |
 | **Gate D** | BrowserOS Neo | Aplikasi nyata diperiksa di BrowserOS Neo (baseline + hasil akhir) lintas matriks perangkat, orientasi, dan interaksi nyata |
-| **Gate E** | Tema | Light, Dark, System mengikuti Light, System mengikuti Dark, perpindahan langsung, persistensi reload, dan preservasi state terverifikasi |
-| **Gate F** | Aksesibilitas & UX | Kontras WCAG 2.2 AA terukur, focus ring terlihat di Light & Dark, target sentuh `>= 44px`, overlay/keyboard/Escape benar, tanpa overflow horizontal |
+| **Gate E** | Tampilan Terang | Tetap Terang saat OS gelap, preferensi tema lama terhapus, tetap Terang setelah reload, dan cetak tinta gelap di kertas putih ([theme-verification.md](theme-verification.md)) |
+| **Gate F** | Aksesibilitas & UX | Kontras WCAG 2.2 AA terukur, focus ring terlihat, target sentuh `>= 44px`, overlay/keyboard/Escape benar, tanpa overflow horizontal |
 | **Gate G** | Regresi | Konsumen komponen bersama diperiksa ulang; bisnis logika, foto produk, printer, dan cetak struk ink-on-white tetap utuh |
 | **Gate H** | Bukti | Catatan verifikasi, screenshot aktual di `artifacts/ui-verification/`, daftar cacat + perbaikan, dan keterbatasan tersisa terdokumentasi jujur |
 

@@ -35,7 +35,8 @@ export function BrandSplash() {
   // the pre-paint script marked this navigation as cold.
   const [stage, setStage] = useState<SplashStage>('show');
   const [mode, setMode] = useState<'cold' | 'reload' | 'none'>('cold');
-  const [reduceMotion, setReduceMotion] = useState(false);
+  // Mount the decoder only after confirming a cold launch with motion enabled.
+  const [playMotion, setPlayMotion] = useState(false);
   const visibleSince = useRef<number | null>(null);
   const mediaDone = useRef(false);
   const finish = useRef<() => void>(() => {});
@@ -47,9 +48,9 @@ export function BrandSplash() {
       setStage('done');
       return;
     }
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setReduceMotion(reduce);
-
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
     if (current === 'reload') {
       const barMs = reduce ? 120 : 280;
       const t1 = window.setTimeout(() => setStage('fade'), barMs);
@@ -60,9 +61,12 @@ export function BrandSplash() {
       };
     }
 
-    const hold = new URLSearchParams(window.location.search).get('splash') === 'hold';
-    const preview = new URLSearchParams(window.location.search).get('splash') === '1';
+    const hold =
+      new URLSearchParams(window.location.search).get('splash') === 'hold';
+    const preview =
+      new URLSearchParams(window.location.search).get('splash') === '1';
     setAppInert(true);
+    setPlayMotion(!reduce);
     const timers: number[] = [];
     let closed = false;
     const close = () => {
@@ -75,16 +79,20 @@ export function BrandSplash() {
       }
       setStage('fade');
       timers.push(
-        window.setTimeout(() => {
-          setStage('done');
-          setAppInert(false);
-          document.documentElement.dataset.entry = 'done';
-        }, reduce ? 140 : 260),
+        window.setTimeout(
+          () => {
+            setStage('done');
+            setAppInert(false);
+            document.documentElement.dataset.entry = 'done';
+          },
+          reduce ? 140 : 260,
+        ),
       );
     };
     const tryClose = () => {
       if (visibleSince.current === null || !mediaDone.current) return;
-      const remaining = MIN_VISIBLE_MS - (performance.now() - visibleSince.current);
+      const remaining =
+        MIN_VISIBLE_MS - (performance.now() - visibleSince.current);
       if (remaining <= 0) close();
       else timers.push(window.setTimeout(close, remaining));
     };
@@ -124,13 +132,22 @@ export function BrandSplash() {
 
   const art = '/images/brand/kafe/splash-';
   return (
-    <div className={styles.splash} data-stage={stage} role="status" aria-label="Memuat Posmivo">
+    <div
+      className={styles.splash}
+      data-stage={stage}
+      role="status"
+      aria-label="Memuat Posmivo"
+    >
       <picture aria-hidden="true">
         <source media="(orientation: portrait)" srcSet={art + 'ponsel.jpg'} />
         <img src={art + 'tablet.jpg'} alt="" />
       </picture>
-      {!reduceMotion && (
-        <SplashMotion className={styles.motion} onStart={markVisible} onFinish={markDone} />
+      {playMotion && (
+        <SplashMotion
+          className={styles.motion}
+          onStart={markVisible}
+          onFinish={markDone}
+        />
       )}
     </div>
   );

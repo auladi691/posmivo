@@ -1,19 +1,22 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { posmivoBrand } from '@pos/contracts';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Row } from './lib';
-import {
-  APPEARANCE_CUSTOMIZATION_ENABLED,
-  brandTheme,
-  applyBrandTheme,
-  resolveShellBrandAccent,
-} from './brand-theme';
+import { applyBrandTheme, resolveShellBrandAccent } from './brand-theme';
 import { Field, PasswordField } from './components';
-import { useOptionalTheme } from '../lib/design-system/theme';
-import { Form, ErrorLine } from './page';
+import { Form } from './page';
 import { PinPad } from './pin-pad';
-import { Button, Dialog } from '@/components/design-system';
+import { Button } from '@/components/design-system';
+import { AuthFrame } from './auth-frame';
 import styles from './pin-login.module.css';
+
+type Route = 'default' | 'account' | 'recover' | 'free' | 'pro';
+function readRoute(): Route {
+  const query = new URLSearchParams(window.location.search);
+  const plan = query.get('daftar');
+  if (plan === 'free' || plan === 'pro') return plan;
+  const auth = query.get('auth');
+  return auth === 'account' || auth === 'recover' ? auth : 'default';
+}
 
 export function PinLogin({
   brand,
@@ -30,14 +33,15 @@ export function PinLogin({
   onPlanIntentChange?: (pro: boolean) => void;
   onSignedIn: () => Promise<void>;
 }) {
+  const [route, setRoute] = useState<Route>('default');
   const [terminal, setTerminal] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
-  const [password, setPassword] = useState(false);
-  const [purpose, setPurpose] = useState<'register' | 'recover'>();
   const [destination, setDestination] = useState('');
-  const [registerPro, setRegisterPro] = useState(false);
   const [message, setMessage] = useState('');
-  const [organizations, setOrganizations] = useState<{ id: string; name: string }[]>([]);
+  const [organizations, setOrganizations] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [terminalError, setTerminalError] = useState('');
   const [pinError, setPinError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resetKey, setResetKey] = useState(0);
@@ -45,21 +49,50 @@ export function PinLogin({
   const [seconds, setSeconds] = useState(0);
   const sending = useRef(false);
   const choosingOrganization = useRef(false);
-
-  const theme = useOptionalTheme();
-  const resolvedTheme = theme?.resolvedTheme ?? 'light';
-
+  const planIntent = useRef(onPlanIntentChange);
   useEffect(() => {
-    applyBrandTheme(resolveShellBrandAccent(brand?.accentColor), resolvedTheme);
-  }, [brand?.accentColor, resolvedTheme]);
+    planIntent.current = onPlanIntentChange;
+  }, [onPlanIntentChange]);
+  const change = useCallback((next: Route) => {
+    setRoute(next);
+    setDestination('');
+    setMessage('');
+    setPinError('');
+    setOrganizations([]);
+    choosingOrganization.current = false;
+    setResetKey((n) => n + 1);
+    planIntent.current?.(next === 'pro');
+  }, []);
+  function navigate(next: Route, replace = false) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('daftar');
+    url.searchParams.delete('auth');
+    if (next === 'pro' || next === 'free') url.searchParams.set('daftar', next);
+    else if (next !== 'default') url.searchParams.set('auth', next);
+    window.history[replace ? 'replaceState' : 'pushState'](
+      window.history.state,
+      '',
+      url,
+    );
+    change(next);
+  }
+  useEffect(() => {
+    const sync = () => change(readRoute());
+    sync();
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, [change]);
+  useEffect(() => {
+    applyBrandTheme(resolveShellBrandAccent(brand?.accentColor));
+  }, [brand?.accentColor]);
   async function loadTerminal() {
     setLoading(true);
     try {
-      const data = await api('/auth/terminal');
-      setTerminal(data.terminal);
-      setPinError('');
+      const result = await api('/auth/terminal');
+      setTerminal(result.terminal);
+      setTerminalError('');
     } catch (e) {
-      setPinError((e as Error).message);
+      setTerminalError((e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -68,14 +101,6 @@ export function PinLogin({
     void loadTerminal();
   }, []);
   useEffect(() => {
-    const plan = new URLSearchParams(window.location.search).get('daftar');
-    if (initialized && (plan === 'free' || plan === 'pro')) {
-      setRegisterPro(plan === 'pro');
-      setPassword(true);
-      setPurpose('register');
-    }
-  }, [initialized]);
-  useEffect(() => {
     if (!until) return;
     const tick = () =>
       setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
@@ -83,7 +108,7 @@ export function PinLogin({
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [until]);
-  async function login(pin: string) {
+  async function loginPin(pin: string) {
     if (sending.current || seconds > 0) return;
     sending.current = true;
     setBusy(true);
@@ -99,424 +124,355 @@ export function PinLogin({
         setUntil(Date.now() + failure.retryAfter * 1000);
       }
       if (failure.code === 'TERMINAL_REQUIRED') setTerminal(null);
-      setResetKey((key) => key + 1);
+      setResetKey((n) => n + 1);
     } finally {
       setBusy(false);
       sending.current = false;
     }
   }
-  const pinMode = !!terminal?.has_pins && !password && initialized !== false;
-  const authAccent = resolveShellBrandAccent(brand?.accentColor);
 
+  const canPin = Boolean(initialized && terminal?.has_pins);
+  const pinMode = canPin && route === 'default';
+  const register = initialized && (route === 'free' || route === 'pro');
+  const recover = initialized && route === 'recover';
+  const title =
+    initialized === false
+      ? 'Siapkan kedai'
+      : register
+        ? route === 'pro'
+          ? 'Langganan Pro'
+          : 'Daftar Free'
+        : recover
+          ? destination
+            ? 'Buat kata sandi baru'
+            : 'Lupa kata sandi?'
+          : pinMode
+            ? 'Masuk dengan PIN'
+            : 'Masuk ke akun';
+  const description =
+    initialized === false
+      ? 'Buat akun pemilik dan outlet pertamamu.'
+      : register
+        ? route === 'pro'
+          ? 'Daftar dengan nomor WhatsApp untuk lanjut ke pembayaran Pro lewat QRIS.'
+          : 'Daftar dengan nomor WhatsApp. Tanpa kode verifikasi.'
+        : recover
+          ? destination
+            ? `Jika email terdaftar, kode dikirim ke ${destination}. Gunakan kode terbaru dalam 10 menit.`
+            : 'Masukkan email akunmu. Untuk akun tanpa email, hubungi bantuan Posmivo.'
+          : loading
+            ? 'Menyiapkan akses masuk…'
+            : pinMode
+              ? [terminal?.outlet_name, 'Masukkan PIN 6 digit.']
+                  .filter(Boolean)
+                  .join(' · ')
+              : terminalError
+                ? 'PIN belum bisa dimuat. Masuk dengan akun atau coba lagi.'
+                : terminal && !terminal.has_pins
+                  ? 'PIN tim belum diatur. Masuk dengan akun dulu.'
+                  : 'Gunakan nomor WhatsApp atau email akunmu.';
+  const shared = {
+    inlineFeedback: true,
+    successMessage: null,
+    onBusyChange: setBusy,
+  };
+  const back = (
+    <Button variant="link" disabled={busy} onClick={() => navigate('account')}>
+      Kembali ke masuk
+    </Button>
+  );
   return (
-    <main
-      className={styles.scene}
-      style={
-        APPEARANCE_CUSTOMIZATION_ENABLED
-          ? (brandTheme(authAccent, resolvedTheme) as React.CSSProperties)
-          : undefined
-      }
-    >
-      <div className={styles.backdrop} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/velodrome/hero-pos.webp"
-          className={styles.backdropPhoto}
-          alt=""
-          width={1600}
-          height={900}
-          fetchPriority="high"
-          decoding="async"
-        />
-        <div className={styles.backdropScrim} />
-      </div>
-
-      <div className={styles.body}>
-        <div className={styles.caption}>
-          <div className={styles.heroChrome}>
-            <div className={styles.heroTopRow}>
-              <div className={styles.heroBrandPill}>
-                <img
-                  src={
-                    resolvedTheme === 'dark'
-                      ? '/images/brand/posmivo-symbol-inverse.svg?v=kafe1'
-                      : '/images/brand/posmivo-symbol.svg?v=kafe1'
-                  }
-                  alt=""
-                  width={22}
-                  height={22}
-                />
-                <span>{posmivoBrand.name}</span>
-              </div>
-            </div>
-
-            <div className={styles.heroCopy}>
-              <p className={styles.photoTitle}>
-                <span className={styles.photoTitleLight}>Kasir kedai,</span>
-                <span className={styles.photoTitleItalic}>
-                  untuk setiap bisnis.
-                </span>
-              </p>
-              <p className={styles.photoSub}>
-                Kelola transaksi, antrean meja, shift kas, dan stok kedai dalam
-                satu ruang kerja yang cepat.
-              </p>
-            </div>
+    <AuthFrame title={title} description={description}>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      {initialized === null && error && (
+        <Button variant="secondary" onClick={() => window.location.reload()}>
+          Muat ulang halaman
+        </Button>
+      )}
+      {message && (
+        <p className={styles.notice} role="status">
+          {message}
+        </p>
+      )}
+      {loading || initialized === null || signingOut ? (
+        <p role="status">
+          {signingOut ? 'Mengakhiri sesi…' : 'Menyiapkan akses…'}
+        </p>
+      ) : register ? (
+        <>
+          <Form
+            key="register"
+            {...shared}
+            label={
+              route === 'pro'
+                ? 'Daftar & lanjut ke tagihan Pro'
+                : 'Buat akun Free'
+            }
+            busyLabel="Membuat akun…"
+            submit={async (data) => {
+              const email = String(data.email ?? '').trim();
+              await api('/auth/register', 'POST', {
+                displayName: String(data.displayName ?? '').trim(),
+                phone: String(data.phone ?? '').trim(),
+                password: data.password,
+                ...(email ? { email } : {}),
+              });
+            }}
+            onDone={async () => {
+              await onSignedIn();
+              setRoute('account');
+            }}
+          >
+            <Field
+              label="Nama pemilik"
+              name="displayName"
+              maxLength={120}
+              autoComplete="name"
+              placeholder="Contoh: Dewi Putri"
+            />
+            <Field
+              label="Nomor WhatsApp"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="Contoh: 0812 3456 7890"
+            />
+            <PasswordField setup />
+            <Field
+              label="Email (opsional)"
+              name="email"
+              type="email"
+              required={false}
+              autoComplete="email"
+              placeholder="Contoh: dewi@kedai.id"
+            />
+          </Form>
+          <div className={styles.links}>{back}</div>
+        </>
+      ) : recover ? (
+        <>
+          {destination ? (
+            <Form
+              key="confirm-recover"
+              {...shared}
+              label="Ganti kata sandi"
+              busyLabel="Mengganti kata sandi…"
+              submit={async (data) => {
+                await api('/auth/email-code/confirm', 'POST', {
+                  ...data,
+                  email: destination,
+                  purpose: 'recover',
+                });
+              }}
+              onDone={() => {
+                navigate('account', true);
+                setMessage(
+                  'Kata sandi sudah diganti. Masuk dengan kata sandi barumu.',
+                );
+              }}
+            >
+              <Field
+                label="Kode email enam digit"
+                name="code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
+              <PasswordField setup />
+            </Form>
+          ) : (
+            <Form
+              key="request-recover"
+              {...shared}
+              label="Kirim kode email"
+              busyLabel="Mengirim permintaan…"
+              submit={async ({ email }) => {
+                await api('/auth/email-code', 'POST', {
+                  email,
+                  purpose: 'recover',
+                });
+                setDestination(String(email));
+              }}
+            >
+              <Field
+                label="Alamat email pemilik"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="Contoh: dewi@kedai.id"
+                hint="Kamu bisa meminta kode baru setelah 60 detik."
+              />
+            </Form>
+          )}
+          <div className={styles.links}>
+            {destination && (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDestination('')}
+              >
+                Ubah email atau minta kode lagi
+              </Button>
+            )}
+            {back}
+          </div>
+        </>
+      ) : pinMode ? (
+        <div data-login-mode="pin">
+          <PinPad
+            onComplete={loginPin}
+            disabled={busy || seconds > 0}
+            resetKey={resetKey}
+          />
+          <p
+            className={pinError ? styles.error : styles.feedback}
+            role={pinError ? 'alert' : 'status'}
+          >
+            {busy
+              ? 'Sedang masuk…'
+              : seconds
+                ? `Coba lagi dalam ${seconds} detik.`
+                : pinError}
+          </p>
+          <div className={styles.links}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => navigate('account')}
+            >
+              Masuk dengan akun
+            </Button>
           </div>
         </div>
-
-        <div
-          className={styles.access}
-          data-login-mode={pinMode ? 'pin' : undefined}
-        >
-          <section className={styles.card} aria-label="Masuk ke kedai">
-            {terminal?.has_pins && initialized !== false && (
-              <div
-                className={styles.modeSwitch}
-                role="tablist"
-                aria-label="Metode masuk"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={pinMode}
+      ) : (
+        <>
+          {(terminalError || pinError) && (
+            <p role="alert" className={styles.error}>
+              {terminalError || pinError}
+            </p>
+          )}
+          <Form
+            key={initialized ? 'account' : 'setup'}
+            {...shared}
+            label={
+              organizations.length
+                ? 'Masuk ke organisasi'
+                : initialized
+                  ? 'Masuk'
+                  : 'Buat kedai'
+            }
+            busyLabel={initialized ? 'Sedang masuk…' : 'Membuat kedai…'}
+            submit={async (data) => {
+              const identifier = String(data.identifier ?? '').trim();
+              const payload = initialized
+                ? {
+                    ...(identifier.includes('@')
+                      ? { email: identifier }
+                      : { phone: identifier }),
+                    password: data.password,
+                    ...(data.organizationId
+                      ? { organizationId: data.organizationId }
+                      : {}),
+                  }
+                : data;
+              const result = await api(
+                initialized ? '/auth/login' : '/auth/setup',
+                'POST',
+                payload,
+              );
+              choosingOrganization.current = Boolean(result.organizations);
+              if (result.organizations) setOrganizations(result.organizations);
+            }}
+            onDone={async () => {
+              if (!choosingOrganization.current) await onSignedIn();
+            }}
+          >
+            {!initialized ? (
+              <>
+                <Field label="Nama kedai" name="businessName" />
+                <Field label="Nama outlet" name="outletName" />
+                <Field
+                  label="Nama kamu"
+                  name="displayName"
+                  autoComplete="name"
+                />
+                <Field
+                  label="Alamat email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                />
+              </>
+            ) : (
+              <Field
+                label="Nomor WhatsApp atau email"
+                name="identifier"
+                autoComplete="username"
+                placeholder="0812 3456 7890 atau email"
+              />
+            )}
+            <PasswordField setup={!initialized} />
+            {organizations.length > 0 && (
+              <Field
+                label="Organisasi"
+                name="organizationId"
+                options={organizations.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                }))}
+              />
+            )}
+            {initialized && (
+              <div className={styles.recover}>
+                <Button
+                  variant="link"
                   disabled={busy}
-                  className={pinMode ? styles.modeTabActive : styles.modeTab}
-                  onClick={() => {
-                    if (!pinMode) {
-                      setPassword(false);
-                      setPinError('');
-                      setResetKey((v) => v + 1);
-                    }
-                  }}
+                  onClick={() => navigate('recover')}
+                >
+                  Lupa kata sandi?
+                </Button>
+              </div>
+            )}
+          </Form>
+          {initialized && (
+            <div className={styles.links}>
+              {canPin && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => navigate('default')}
                 >
                   Masuk dengan PIN
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!pinMode}
+                </Button>
+              )}
+              <p>
+                Belum punya akun?{' '}
+                <Button
+                  variant="link"
                   disabled={busy}
-                  className={!pinMode ? styles.modeTabActive : styles.modeTab}
-                  onClick={() => {
-                    if (pinMode) {
-                      setPassword(true);
-                      setPinError('');
-                      setResetKey((v) => v + 1);
-                    }
-                  }}
+                  onClick={() => navigate('free')}
                 >
-                  Masuk dengan akun
-                </button>
-              </div>
-            )}
-
-            <header className={styles.cardHeader}>
-              <h1>
-                {initialized === false
-                  ? 'Siapkan kedai'
-                  : pinMode
-                    ? 'Masuk dengan PIN'
-                    : 'Masuk ke akun'}
-              </h1>
-              <p className={styles.intro}>
-                {initialized === false
-                  ? 'Buat akun pemilik dan outlet pertamamu.'
-                  : loading
-                    ? 'Menyiapkan akses masuk…'
-                    : pinMode
-                      ? 'Masukkan PIN 6 digit untuk membuka kasir.'
-                      : !terminal && pinError
-                        ? 'Akses PIN belum bisa dimuat. Coba lagi atau masuk dengan nomor WhatsApp atau email.'
-                        : terminal && !terminal.has_pins
-                          ? 'PIN tim belum diatur. Masuk dengan nomor WhatsApp atau email dan kata sandi.'
-                          : 'Masukkan nomor WhatsApp dan kata sandi akunmu. Akun lama juga bisa masuk dengan email.'}
+                  Daftar Free
+                </Button>
               </p>
-            </header>
-
-            <ErrorLine error={error} />
-            {initialized === null && error && (
-              <button
-                type="button"
-                className={styles.retryAction}
-                onClick={() => window.location.reload()}
-              >
-                Muat ulang halaman
-              </button>
-            )}
-            {loading || initialized === null || signingOut ? (
-              <div className={styles.statusBox} role="status">
-                <span className={styles.statusDot} aria-hidden="true" />
-                <span>
-                  {signingOut ? 'Mengakhiri sesi…' : 'Menyiapkan akses…'}
-                </span>
-              </div>
-            ) : pinMode ? (
-              <div className={styles.pinStage}>
-                <PinPad
-                  onComplete={(pin) => void login(pin)}
-                  disabled={busy || seconds > 0}
-                  resetKey={resetKey}
-                />
-                <p
-                  role={pinError ? 'alert' : 'status'}
-                  className={`${styles.feedback} ${pinError ? styles.error : ''}`}
+              {terminalError && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={loadTerminal}
                 >
-                  {busy
-                    ? 'Sedang masuk…'
-                    : seconds > 0
-                      ? `Coba lagi dalam ${seconds} detik.`
-                      : pinError}
-                </p>
-              </div>
-            ) : (
-              <div className={styles.emailStage}>
-                <ErrorLine error={pinError} />
-                <Form
-                  key={String(initialized)}
-                  successMessage={null}
-                  label={organizations.length ? 'Masuk ke organisasi' : initialized ? 'Masuk' : 'Buat kedai'}
-                  busyLabel="Sedang masuk…"
-                  submit={async (data) => {
-                    const payload = initialized
-                      ? (() => {
-                          const identifier = String(data.identifier ?? '').trim();
-                          return {
-                            ...(identifier.includes('@')
-                              ? { email: identifier }
-                              : { phone: identifier }),
-                            password: data.password,
-                            ...(data.organizationId
-                              ? { organizationId: data.organizationId }
-                              : {}),
-                          };
-                        })()
-                      : data;
-                    const result = await api(
-                      initialized ? '/auth/login' : '/auth/setup',
-                      'POST',
-                      payload,
-                    );
-                    choosingOrganization.current = Boolean(result.organizations);
-                    if (result.organizations) setOrganizations(result.organizations);
-                  }}
-                  onDone={async () => {
-                    if (!choosingOrganization.current) await onSignedIn();
-                  }}
-                >
-                  {!initialized ? (
-                    <>
-                      <Field label="Nama kedai" name="businessName" />
-                      <Field label="Nama outlet" name="outletName" />
-                      <Field label="Nama kamu" name="displayName" />
-                      <Field
-                        label="Alamat email"
-                        name="email"
-                        type="email"
-                        autoComplete="username"
-                      />
-                    </>
-                  ) : (
-                    <Field
-                      label="Nomor WhatsApp atau email"
-                      name="identifier"
-                      type="text"
-                      autoComplete="username"
-                      placeholder="0812 3456 7890 atau email lama"
-                    />
-                  )}
-                  <PasswordField setup={!initialized} />
-                  {organizations.length > 0 && (
-                    <Field
-                      label="Organisasi"
-                      name="organizationId"
-                      options={organizations.map(({ id, name }) => ({ value: id, label: name }))}
-                    />
-                  )}
-                </Form>
-                {initialized && (
-                  <div className={styles.authActions}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => {
-                        setRegisterPro(false);
-                        onPlanIntentChange?.(false);
-                        setPurpose('register');
-                        setMessage('');
-                      }}
-                    >
-                      Daftar Free
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      onClick={() => {
-                        setPurpose('recover');
-                        setDestination('');
-                        setMessage('');
-                      }}
-                    >
-                      Lupa kata sandi?
-                    </Button>
-                    {message && <p className={styles.statusMessage} role="status">{message}</p>}
-                  </div>
-                )}
-              </div>
-            )}
-            {!terminal && !loading && pinError && (
-              <button
-                type="button"
-                className={styles.alternate}
-                onClick={() => void loadTerminal()}
-              >
-                Coba muat akses PIN
-              </button>
-            )}
-            {purpose === 'register' && (
-              <Dialog
-                open
-                title={registerPro ? 'Langganan Pro' : 'Daftar Free'}
-                onClose={() => setPurpose(undefined)}
-              >
-                <div className={styles.dialogBody}>
-                  <p className={styles.dialogIntro}>
-                    {registerPro
-                      ? 'Buat akun pemilik dengan nomor WhatsApp untuk lanjut bayar Pro lewat QRIS. Pemberitahuan aktivasi akan dikirim ke WhatsApp ini.'
-                      : 'Buat akun pemilik dan outlet pertamamu dengan nomor WhatsApp. Tanpa kode verifikasi.'}
-                  </p>
-                  <Form
-                    key="register-phone"
-                    label={registerPro ? 'Daftar & lanjut ke tagihan Pro' : 'Buat akun Free'}
-                    busyLabel="Membuat akun…"
-                    successMessage={null}
-                    submit={async (data) => {
-                      const email = String(data.email ?? '').trim();
-                      await api('/auth/register', 'POST', {
-                        displayName: String(data.displayName ?? '').trim(),
-                        phone: String(data.phone ?? '').trim(),
-                        password: data.password,
-                        ...(email ? { email } : {}),
-                      });
-                    }}
-                    onDone={async () => {
-                      setPurpose(undefined);
-                      await onSignedIn();
-                    }}
-                  >
-                    <Field
-                      label="Nama pemilik"
-                      name="displayName"
-                      maxLength={120}
-                      autoComplete="name"
-                      placeholder="Nama lengkap atau panggilan"
-                    />
-                    <Field
-                      label="Nomor WhatsApp"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="0812 3456 7890"
-                    />
-                    <PasswordField setup />
-                    <Field
-                      label="Email (opsional)"
-                      name="email"
-                      type="email"
-                      required={false}
-                      autoComplete="email"
-                      placeholder="Opsional, hanya untuk profil"
-                    />
-                  </Form>
-                  <div className={styles.dialogSecondaryActions}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setPurpose(undefined)}
-                    >
-                      Sudah punya akun? Masuk
-                    </Button>
-                  </div>
-                </div>
-              </Dialog>
-            )}
-            {purpose === 'recover' && (
-              <Dialog
-                open
-                title="Pulihkan kata sandi"
-                onClose={() => setPurpose(undefined)}
-              >
-                <div className={styles.dialogBody}>
-                  <p className={styles.dialogIntro}>
-                    Pemulihan otomatis tersedia untuk akun yang memiliki email terdaftar. Jika akunmu hanya memakai nomor WhatsApp, hubungi bantuan Posmivo.
-                  </p>
-                  {destination ? (
-                    <>
-                      <p className={styles.dialogIntro}>
-                        Kode untuk {destination} berlaku 10 menit. Gunakan kode terbaru.
-                      </p>
-                      <Form
-                        key="confirm-recover"
-                        label="Ganti kata sandi"
-                        successMessage={null}
-                        submit={async (data) => {
-                          const result = await api('/auth/email-code/confirm', 'POST', {
-                            ...data,
-                            email: destination,
-                            purpose: 'recover',
-                          });
-                          setPurpose(undefined);
-                          if (result.signIn) {
-                            setMessage('Masuk dengan kata sandi barumu untuk melanjutkan.');
-                          }
-                        }}
-                      >
-                        <Field
-                          label="Kode email enam digit"
-                          name="code"
-                          pattern="[0-9]{6}"
-                          maxLength={6}
-                          autoComplete="one-time-code"
-                        />
-                        <PasswordField setup />
-                      </Form>
-                      <div className={styles.dialogSecondaryActions}>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => setDestination('')}
-                        >
-                          Ubah email atau minta kode lagi
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <Form
-                      key="request-recover"
-                      label="Kirim kode email"
-                      successMessage={null}
-                      submit={async ({ email }) => {
-                        await api('/auth/email-code', 'POST', { email, purpose: 'recover' });
-                        setDestination(String(email));
-                      }}
-                    >
-                      <Field
-                        label="Alamat email pemilik"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                      />
-                      <p className={styles.dialogHint}>
-                        Kamu bisa meminta kode baru setelah 60 detik.
-                      </p>
-                    </Form>
-                  )}
-                </div>
-              </Dialog>
-            )}
-          </section>
-        </div>
-      </div>
-    </main>
+                  Coba muat akses PIN
+                </Button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </AuthFrame>
   );
 }

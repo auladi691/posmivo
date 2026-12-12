@@ -6,7 +6,7 @@ Fondasi ini mendefinisikan skala visual resmi HalmitPOS. Seluruh nilai executabl
 
 Velodrome menggunakan hierarki permukaan netral dengan dua aksen terbatas: **Lime** (positif, progress, CTA sorotan, selalu dengan teks gelap `#111111`) dan **Lavender** (tautan, seri grafik primer, indikator fokus keyboard).
 
-- Nilai lengkap Light dan Dark: [design-tokens.md](design-tokens.md) dan [themes.md](themes.md).
+- Nilai lengkap (hanya Light): [design-tokens.md](design-tokens.md) dan [themes.md](themes.md).
 - Semua teks normal wajib memenuhi kontras WCAG 2.2 AA minimal `4.5:1`; teks besar (`>= 18px` bold / `>= 24px`) dan batas komponen interaktif minimal `3:1`.
 
 ## 2. Tipografi
@@ -59,6 +59,5 @@ Padding halaman responsif dikendalikan terpusat melalui `--v8-page-pad-x`, `--v8
 | Sheet, dialog, sidebar | `--v8-radius-sheet` | `28px` | Bottom sheet, modal dialog, sidebar desktop |
 
 - **Elevasi**:
-  - Light: `--shadow-card` lembut tanpa border tebal; overlay memakai `--shadow-float`.
-  - Dark: pemisahan permukaan berbasis tingkat luminance + hairline border `var(--color-border-subtle)` + shadow fungsional hanya pada popover, dock, dan modal.
+  - `--shadow-card` lembut tanpa border tebal; overlay memakai `--shadow-float`. Hanya mode Terang.
 - **Hirarki Z-Index**: `--z-nav: 40`, `--z-toolbar: 45`, `--z-floating: 50`, `--z-popover: 60`, `--z-modal: 80`, `--z-toast: 90`.

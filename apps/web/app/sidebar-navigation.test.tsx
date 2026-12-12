@@ -2,7 +2,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@/lib/design-system/theme';
 import { FeedbackProvider } from './feedback';
 import { api } from './lib';
 import Home from './page';
@@ -27,7 +26,7 @@ it.each(['owner', 'waiter'])('keeps %s destinations reachable across tablet, des
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<ThemeProvider><FeedbackProvider><Home /></FeedbackProvider></ThemeProvider>));
+    await act(async () => root.render(<FeedbackProvider><Home /></FeedbackProvider>));
     const nav = host.querySelector('#main-navigation')!;
     const button = (id: string) => nav.querySelector<HTMLButtonElement>(`[data-nav-id="${id}"]`);
     expect(nav).not.toBeNull();

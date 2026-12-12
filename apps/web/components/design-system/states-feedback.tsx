@@ -67,16 +67,16 @@ export function Spinner({
           cx="12"
           cy="12"
           r="9"
-          stroke="var(--vd-track, #e6e7ea)"
+          stroke="var(--vd-track)"
           strokeWidth="3"
         />
         <path
           d="M21 12a9 9 0 0 0-9-9"
-          stroke="var(--vd-ink, #111111)"
+          stroke="var(--vd-ink)"
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <circle cx="12" cy="3" r="1.5" fill="var(--lime-500, #1d65f3)" />
+        <circle cx="12" cy="3" r="1.5" fill="var(--lime-500)" />
       </svg>
       <span className="sr-only">{label}</span>
     </span>
@@ -186,7 +186,7 @@ export function Banner({
     offline:
       'border-[var(--color-warning-border)] bg-[var(--color-warning-background)] text-[var(--color-warning-foreground)]',
     gradient:
-      'border-transparent bg-[image:var(--vd-gradient-violet)] text-[#ffffff]',
+      'border-transparent bg-[image:var(--vd-gradient-violet)] text-[var(--vd-ink-inverse)]',
   };
 
   const Icon =
@@ -223,7 +223,7 @@ export function Banner({
           type="button"
           aria-label={dismissLabel}
           onClick={onDismiss}
-          className="v8-ghost-control -mt-1 -mr-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--tds-radius-sm)] opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          className="v8-ghost-control -my-2 -mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--tds-radius-sm)] opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
@@ -248,7 +248,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-10 text-center shadow-[var(--shadow-card)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface)] px-6 py-10 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >
@@ -286,7 +286,7 @@ export function SuccessState({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >
@@ -323,7 +323,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface,#ffffff)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
+        'flex flex-col items-center justify-center rounded-[24px] border-0 bg-[var(--vd-surface)] px-6 py-8 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >

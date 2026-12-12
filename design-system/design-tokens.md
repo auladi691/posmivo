@@ -1,72 +1,76 @@
 # Design Tokens — Sumber Kebenaran Executable
 
-Seluruh nilai design token aktif berada pada satu berkas sumber kebenaran tunggal: [apps/web/app/tokens.css](../apps/web/app/tokens.css) (diimpor di `@layer base` pada `globals.css`), yang mendefinisikan primitif serta token semantik Light (`:root`), Dark (`:root[data-theme="dark"]`, `:root.dark`), dan System (`@media (prefers-color-scheme: dark)` saat mode `system`).
+Seluruh nilai design token aktif berada pada satu berkas sumber kebenaran tunggal: [apps/web/app/tokens.css](../apps/web/app/tokens.css) (diimpor di `@layer base` pada `globals.css`), yang mendefinisikan primitif serta token semantik Light di `:root`. Posmivo hanya memakai mode Terang ([themes.md](themes.md)), jadi tidak ada token Dark.
 
-Runtime helper di [apps/web/app/brand-theme.ts](../apps/web/app/brand-theme.ts) dan [apps/web/lib/design-system/theme.tsx](../apps/web/lib/design-system/theme.tsx) wajib sinkron 100% dengan token CSS di bawah ini.
+Runtime helper di [apps/web/app/brand-theme.ts](../apps/web/app/brand-theme.ts) wajib sinkron 100% dengan token CSS di bawah ini.
 
 ## 1. Primitif Velodrome
 
-| Token | Light | Dark | Fungsi |
-| :--- | :--- | :--- | :--- |
-| `--vd-canvas` | `#ECECEE` | `#111215` | Latar kanvas utama |
-| `--vd-canvas-2` | `#F3F3F5` | `#15171C` | Kanvas sekunder / transisi hero |
-| `--vd-surface` | `#FFFFFF` | `#191B20` | Kartu, panel, sidebar, dialog |
-| `--vd-subtle` | `#F5F5F7` | `#22252C` | Well, header tabel, field input, track segmen |
-| `--vd-track` | `#E6E7EA` | `#2D313B` | Border halus, pemisah, track progress |
-| `--vd-hatch` | `#D5D8DD` | `#3B404D` | Pola arsiran track target & dashed border |
-| `--vd-ink` | `#111111` | `#F3F4F6` | Teks primer & ikon penekanan tinggi |
-| `--vd-ink-2` | `#55585F` | `#B8BCC6` | Teks sekunder |
-| `--vd-ink-3` | `#60636A` | `#989DA9` | Teks metadata / label tersier (WCAG AA >= 4.5:1) |
-| `--lime-300` | `#C5D94A` | `#C5D94A` | Sorotan lime terang |
-| `--lime-500` | `#9DBF3A` | `#B2D444` | Aksen lime utama (teks di atasnya selalu `#111111`) |
-| `--lime-ink` | `#3F5216` | `#C9E66B` | Teks status sukses di atas permukaan `--lime-50` |
-| `--violet-500` | `#7A5CD6` | `#A78BFA` | Focus ring, tautan aktif, garis grafik primer |
+| Token | Light | Fungsi |
+| :--- | :--- | :--- |
+| `--vd-canvas` | `#F3F7FC` | Latar kanvas utama |
+| `--vd-canvas-2` | `#F7FAFF` | Kanvas sekunder / transisi hero |
+| `--vd-surface` | `#FFFFFF` | Kartu, panel, sidebar, dialog |
+| `--vd-subtle` | `#F2F6FC` | Well, header tabel, track segmen |
+| `--vd-well` | `#EDF3FB` | Inset ringkasan di dalam kartu |
+| `--vd-field` | `#E8EFF9` | Latar field input terisi |
+| `--vd-track` | `#DFE8F5` | Border halus, pemisah, track progress, tombol nonaktif |
+| `--vd-hatch` | `#CDD9EC` | Pola arsiran track target & dashed border |
+| `--vd-ink` | `#112444` | Teks primer & ikon penekanan tinggi |
+| `--vd-ink-2` | `#445772` | Teks sekunder |
+| `--vd-ink-3` | `#526480` | Teks metadata / label tersier (WCAG AA >= 4.5:1) |
+| `--lime-300` | `#287192` | Alias lama, kini keluarga Calypso |
+| `--lime-500` | `#246887` | Alias lama, kini keluarga Calypso |
+| `--lime-ink` | `#174E68` | Teks status sukses di atas `--lime-50` (`#E5F5FA`) |
+| `--violet-500` | `#1D65F3` | Alias lama untuk Blue Ribbon: focus ring, tautan, garis grafik primer |
 
-## 2. Token Semantik Lintas Tema
+## 2. Token semantik
 
-| Kategori | Token Semantik | Light | Dark |
-| :--- | :--- | :--- | :--- |
-| Permukaan | `--color-background-page` / `--background` | `#ECECEE` | `#111215` |
-| Permukaan | `--color-background-surface` / `--card` | `#FFFFFF` | `#191B20` |
-| Permukaan | `--color-background-elevated` / `--popover` | `#FFFFFF` | `#20232A` |
-| Permukaan | `--color-background-subtle` / `--secondary` | `#F5F5F7` | `#22252C` |
-| Permukaan | `--color-background-well` | `#EFEFF1` | `#1D2027` |
-| Permukaan | `--color-background-hover` | `#F2F2F4` | `#292D36` |
-| Teks | `--color-text-primary` / `--foreground` | `#111111` | `#F3F4F6` |
-| Teks | `--color-text-secondary` | `#55585F` | `#B8BCC6` |
-| Teks | `--color-text-tertiary` / `--muted-foreground` | `#60636A` | `#989DA9` |
-| Border | `--color-border-subtle` / `--border` | `#E6E7EA` | `#2D313B` |
-| Border | `--color-border-control` / `--input` | `#8A8D96` | `#686E7C` |
-| Border | `--color-border-strong` | `#6F737C` | `#7C8394` |
-| Aksi Primer | `--primary` / `--primary-foreground` | `#1D65F3` / `#FFFFFF` | `#1D65F3` / `#FFFFFF` |
-| Aksi Hover | `--primary-deep` | `#154FC4` | `#154FC4` |
-| Fokus | `--ring` / `--focus-ring` | `#7A5CD6` | `#A78BFA` |
-| Sukses | `--color-success-foreground` / `-background` | `#3F5216` / `#F3F7E3` | `#C9E66B` / `#1F2A14` |
-| Peringatan | `--color-warning-foreground` / `-background` | `#8A5A00` / `#FBF1D9` | `#FCD34D` / `#2E2310` |
-| Kritis | `--color-critical-foreground` / `-background` | `#A12B25` / `#FCE9E7` | `#FCA5A5` / `#331819` |
-| Informasi | `--color-info-foreground` / `-background` | `#5F43B8` / `#EFEAFC` | `#C4B5FD` / `#231E36` |
-| Grafik | `--chart-1` .. `--chart-5` | `#7A5CD6`, `#9CA0AA`, `#9DBF3A`, `#5A7420`, `#B49CF0` | `#A78BFA`, `#686E7C`, `#B2D444`, `#C5D94A`, `#C4B5FD` |
-| Liquid Glass | `--nav-glass-fill` / `--nav-glass-border` | `rgb(255 255 255 / 72%)` / `rgb(255 255 255 / 65%)` | `rgb(25 27 32 / 80%)` / `rgb(255 255 255 / 12%)` |
+| Kategori | Token Semantik | Light |
+| :--- | :--- | :--- |
+| Permukaan | `--color-background-page` / `--background` | `#F3F7FC` |
+| Permukaan | `--color-background-surface` / `--card` | `#FFFFFF` |
+| Permukaan | `--color-background-elevated` / `--popover` | `#FFFFFF` |
+| Permukaan | `--color-background-subtle` / `--secondary` | `#F2F6FC` |
+| Permukaan | `--color-background-well` | `#EDF3FB` |
+| Permukaan | `--color-background-hover` | `#E9F1FC` |
+| Teks | `--color-text-primary` / `--foreground` | `#112444` |
+| Teks | `--color-text-secondary` | `#445772` |
+| Teks | `--color-text-tertiary` / `--muted-foreground` | `#526480` |
+| Border | `--color-border-subtle` / `--border` | `#DFE8F5` |
+| Border | `--color-border-control` | `#7989A2` |
+| Border | `--color-border-strong` | `#C9CBD0` |
+| Aksi Primer | `--primary` / `--primary-foreground` | `#1D65F3` / `#FFFFFF` |
+| Aksi Hover | `--primary-deep` | `#154FC4` |
+| Aksi Sekunder | `--primary-soft` / hover `--tds-b200` | `#E8F1FF` / `#CEE2FF` |
+| Fokus | `--ring` | `#1D65F3` |
+| Sukses | `--color-success-foreground` / `-background` | `#174E68` / `#E5F5FA` |
+| Peringatan | `--color-warning-foreground` / `-background` | `#8A5A00` / `#FBF1D9` |
+| Kritis | `--color-critical-foreground` / `-background` | `#A12B25` / `#FCE9E7` |
+| Kritis (aksi solid) | `--color-critical-action` | `#C2362F` |
+| Informasi | `--color-info-foreground` / `-background` | `#154FC4` / `#E8F1FF` |
+| Grafik | `--chart-1` .. `--chart-5` | `#1D65F3`, `#F05C06`, `#287192`, `#C78BFF`, `#154FC4` |
+| Liquid Glass | `--nav-glass-fill` / `--nav-glass-border` | `rgb(255 255 255 / 72%)` / `rgb(255 255 255 / 60%)` |
 
-### Peran warna brand (status 2026-11-28)
+### Peran warna brand (status 2026-12-12)
 
 Pengguna mengonfirmasi pembersihan aksen lama (`#FA5F05`, `#007CFF`). Identitas kafe yang disetujui pada 11 Desember 2026 memakai Blue Ribbon untuk logo dan aksi primer.
 
 | Peran | Nilai | Catatan |
 | :--- | :--- | :--- |
-| Brand | `#9DBF3A` (Light) / `#B2D444` (Dark), highlight `#C5D94A` | Titik logo, progress, sorotan positif. Teks di atasnya `#111111`. |
-| Aksi primer | `#1D65F3` | Teks putih pada kedua tema. |
-| Fokus & tautan | `#7A5CD6` / `#A78BFA` | `--ring`, tidak dipakai untuk status. |
-| Semantik | `--color-success/warning/critical/info-*` | Selalu dengan ikon atau teks. |
-| Grafik | `--chart-1..5` | Lavender, netral, lime. |
+| Aksi primer | `#1D65F3` | Teks putih. Hover/pressed `#154FC4`. |
+| Teks di permukaan berwarna | `--primary-deep` `#154FC4` | Jangan pakai `--primary` di atas `#E8F1FF` (hanya 4.39:1). |
+| Fokus & tautan | `--ring` `#1D65F3` | Tidak dipakai untuk status. |
+| Semantik | `--color-success/warning/critical/info-*` | Selalu dengan ikon atau teks. Palet pemilik tidak punya hijau, jadi sukses selalu dipasangkan ikon centang. |
+| Grafik | `--chart-1..5` | Blue Ribbon, Orange, Calypso, Lavender, Blue Ribbon deep. |
 | Dekoratif | `StateIllustration`, `MobileServiceIcon` | Palet ilustrasi lama dibekukan sebagai aset (lihat `ASSETS.md`), bukan token UI. |
 
-Default `posmivoBrand.accentColor` dan `DEFAULT_ACCENT` sekarang `#9DBF3A`. Nilai lama `#FA5F05` (oranye) dan `#007CFF` (biru Passport) dari data organisasi dipetakan ke lime oleh `resolveShellBrandAccent`; data DB tidak diubah. Preset biru dihapus dari `accentPresets`.
+Nilai lama `#FA5F05` (oranye) dan `#007CFF` (biru Passport) dari data organisasi dipetakan ulang oleh `resolveShellBrandAccent`; data DB tidak diubah. Preset biru Passport dihapus dari `accentPresets`.
 
 ## 3. Kompatibilitas Alias Legacy
 
-Nama token `--tds-*` dan alias lama dipertahankan di `tokens.css` hanya untuk kompatibilitas mundur dan dipetakan langsung ke palet Velodrome Light dan Dark. Komponen kanonik wajib memakai token semantik (`--color-*`, `--vd-*`, `--primary`, `--ring`, `--chart-*`) dan tidak boleh menulis hex literal untuk warna permukaan, teks, atau border.
+Nama token `--tds-*`, `--lime-*`, `--violet-*`, dan alias lama dipertahankan di `tokens.css` hanya untuk kompatibilitas mundur dan dipetakan langsung ke palet Light saat ini. Komponen kanonik wajib memakai token semantik (`--color-*`, `--vd-*`, `--primary`, `--ring`, `--chart-*`) dan tidak boleh menulis hex literal untuk warna permukaan, teks, atau border.
 
 ## 4. Validasi Otomatis
 
-Kontras seluruh pasangan token utama Light & Dark diverifikasi secara otomatis oleh `scripts/audit-design-system.mjs` dan unit test `apps/web/lib/design-system/foundation.test.tsx`.
+`scripts/audit-design-system.mjs` memverifikasi 29 pasangan kontras Light (teks, peran tombol default dan hover, focus ring, input terisi, status) dan gagal bila ada selector gelap di CSS aplikasi. Unit test `apps/web/lib/design-system/foundation.test.tsx` ikut memeriksa token utama.

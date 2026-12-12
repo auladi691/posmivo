@@ -6,15 +6,15 @@
  *  1. Required single-source-of-truth docs, workspace skill, and canonical entry points exist.
  *  2. Zero broken relative Markdown links across project-owned docs.
  *  3. Single `:root` token declaration authority (apps/web/app/tokens.css only).
- *  4. Complete Light, Dark, and pre-hydration System blocks (Dark never forces color-scheme: light).
- *  5. Mathematical WCAG 2.2 AA contrast verification across 28 Light & Dark semantic pairs.
+ *  4. Light-only appearance: no Dark token block, OS `prefers-color-scheme: dark` rule, or dark selector in app CSS.
+ *  5. Mathematical WCAG 2.2 AA contrast verification across Light semantic pairs (text, buttons, status, focus).
  *  6. Zero undefined CSS custom properties (`var(--...)`) across shared components and stylesheets.
  *  7. Zero legacy versioned filenames (`v8-tokens.css`, `mobile-v4.css`, `cashier-pilot.css`,
  *     `v8-components.css`, `design-tokens.css`) or active legacy imports (`components/v8`, `lib/v8`, `V8Button`).
  *  8. Zero deprecated Passport/TDS blue (#007cff / #0064d2) or legacy Astryx forest green (#294b38)
  *     in core Velodrome tokens, stylesheets, or shared components.
  *  9. Zero em-dash (`—`) in active TSX/locale UI copy (Anti-Slop R-02).
- * 10. The app uses light appearance only (`THEME_MODE_ENABLED = false`).
+ * 10. No theme switcher code paths remain (ThemeSwitcher, useOptionalTheme, THEME_MODE_ENABLED).
  * 11. CSS `!important` budget check prevents new override accumulation.
  */
 
@@ -43,6 +43,8 @@ function walkFiles(dir, extFilter, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (
       ['node_modules', '.git', 'dist', 'build', 'artifacts', 'coverage'].includes(entry.name) ||
+      // Agent worktrees are disposable full repository copies, not project-owned docs.
+      path.relative(ROOT, path.join(dir, entry.name)) === path.join('.claude', 'worktrees') ||
       entry.name.startsWith('.next')
     ) {
       continue;
@@ -93,7 +95,6 @@ const requiredFiles = [
   'apps/web/app/responsive-mobile.css',
   'apps/web/app/cashier.css',
   'apps/web/components/design-system/index.ts',
-  'apps/web/lib/design-system/theme.tsx',
   'scripts/visual-regression.mjs',
 ];
 
@@ -187,20 +188,16 @@ const tokensPath = 'apps/web/app/tokens.css';
 const tokensCss = read(tokensPath);
 
 const lightBlockMatch = tokensCss.match(/:root\s*\{([\s\S]*?)\n\}/);
-const darkBlockMatch = tokensCss.match(
-  /:root\[data-theme='dark'\],\s*:root\.dark\s*\{([\s\S]*?)\n\}/,
-);
-const systemDarkMatch = tokensCss.match(
-  /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{[\s\S]*?:root:not\(\[data-theme='light'\]\):not\(\.light\)\s*\{([\s\S]*?)\n\s*\}/,
-);
-
 if (!lightBlockMatch) errors.push(`[TOKENS] Missing :root Light token block in ${tokensPath}`);
-if (!darkBlockMatch) errors.push(`[TOKENS] Missing Dark token block in ${tokensPath}`);
-if (!systemDarkMatch) {
-  errors.push(`[TOKENS] Missing pre-hydration prefers-color-scheme: dark block in ${tokensPath}`);
+if (!/color-scheme:\s*light\s*;/.test(lightBlockMatch?.[1] ?? '')) {
+  errors.push(`[THEME] :root must declare 'color-scheme: light' in ${tokensPath}`);
 }
-if (darkBlockMatch && /color-scheme:\s*light\s*;/i.test(darkBlockMatch[1])) {
-  errors.push(`[THEME] Dark token block forces 'color-scheme: light' in ${tokensPath}`);
+// Light-only: dark selectors or OS dark media queries would let a stale class or OS setting recolor the POS.
+for (const file of cssFiles) {
+  const txt = fs.readFileSync(file, 'utf8');
+  if (/prefers-color-scheme:\s*dark|data-theme=['"]dark|html\.dark|:root\.dark/.test(txt)) {
+    errors.push(`[THEME] Dark-mode rule found in light-only stylesheet ${rel(file)}`);
+  }
 }
 
 function parseVars(block) {
@@ -255,46 +252,59 @@ function contrastRatio(fgHex, bgHex) {
 }
 
 const contrastPairs = [
+  // Text on surfaces
   ['--vd-ink', '--vd-canvas', 4.5, 'Primary ink on canvas'],
   ['--vd-ink', '--vd-surface', 4.5, 'Primary ink on surface'],
   ['--vd-ink-2', '--vd-surface', 4.5, 'Secondary ink on surface'],
   ['--vd-ink-3', '--vd-surface', 4.5, 'Muted ink on surface'],
   ['--vd-ink-3', '--vd-canvas', 4.5, 'Muted ink on canvas'],
-  ['--primary-foreground', '--primary', 4.5, 'Primary button text on primary'],
+  // Buttons: default and hover/pressed for each role
+  ['--primary-foreground', '--primary', 4.5, 'Primary button label'],
+  ['--primary-foreground', '--primary-deep', 4.5, 'Primary button label (hover/pressed)'],
+  ['--primary-deep', '--primary-soft', 4.5, 'Secondary button label'],
+  ['--primary-deep', '--tds-b200', 4.5, 'Secondary button label (hover/pressed)'],
+  ['--vd-ink', '--color-background-hover', 4.5, 'Tertiary button label (hover)'],
+  ['--primary-deep', '--vd-surface', 4.5, 'Link button label on surface'],
+  ['--color-critical-foreground', '--color-critical-background', 4.5, 'Destructive button label'],
+  ['--primary-foreground', '--color-critical-action', 4.5, 'Danger-solid button label'],
+  ['--ring', '--vd-surface', 3.0, 'Focus ring on surface'],
+  ['--ring', '--vd-canvas', 3.0, 'Focus ring on canvas'],
+  // Form fields (filled input)
+  ['--vd-ink', '--vd-field', 4.5, 'Input value on filled field'],
+  ['--vd-ink-3', '--vd-field', 4.5, 'Placeholder on filled field'],
+  ['--color-border-control', '--vd-surface', 3.0, 'Control border on surface'],
+  ['--color-border-control', '--vd-canvas', 3.0, 'Control border on canvas'],
+  ['--color-critical-foreground', '--vd-surface', 4.5, 'Field error text on surface'],
+  // Status and feedback
   ['--vd-accent-ink', '--lime-500', 4.5, 'Accent ink on lime-500'],
   ['--vd-accent-ink', '--lime-300', 4.5, 'Accent ink on lime-300'],
-  ['--violet-500', '--vd-surface', 3.0, 'Violet focus/link on surface (non-text / UI)'],
   ['--color-success-foreground', '--color-success-background', 4.5, 'Success text on success bg'],
   ['--color-warning-foreground', '--color-warning-background', 4.5, 'Warning text on warning bg'],
   ['--color-critical-foreground', '--color-critical-background', 4.5, 'Critical text on critical bg'],
   ['--color-info-foreground', '--color-info-background', 4.5, 'Info text on info bg'],
-  ['--color-border-control', '--vd-surface', 3.0, 'Control border on surface'],
+  ['--color-neutral-foreground', '--color-neutral-background', 4.5, 'Neutral text on neutral bg'],
+  ['--color-success-foreground', '--vd-surface', 4.5, 'Success text on surface'],
+  ['--color-warning-foreground', '--vd-surface', 4.5, 'Warning text on surface'],
 ];
 
 const contrastSummary = [];
 
-if (lightBlockMatch && darkBlockMatch) {
-  const lightVars = parseVars(lightBlockMatch[1]);
-  const darkVars = new Map([...lightVars, ...parseVars(darkBlockMatch[1])]);
-
-  for (const [modeName, vars] of [
-    ['Light', lightVars],
-    ['Dark', darkVars],
-  ]) {
-    for (const [fgVar, bgVar, minRatio, label] of contrastPairs) {
-      const fg = resolveColor(fgVar, vars);
-      const bg = resolveColor(bgVar, vars);
-      if (!fg || !bg) {
-        errors.push(`[CONTRAST:${modeName}] Unresolved token pair ${fgVar} (${fg}) on ${bgVar} (${bg})`);
-        continue;
-      }
-      const ratio = contrastRatio(fg, bg);
-      contrastSummary.push({ modeName, label, fg, bg, ratio: Number(ratio.toFixed(2)), minRatio });
-      if (ratio < minRatio) {
-        errors.push(
-          `[CONTRAST:${modeName}] FAIL ${label}: ${fg} on ${bg} = ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`,
-        );
-      }
+if (lightBlockMatch) {
+  const vars = parseVars(lightBlockMatch[1]);
+  const modeName = 'Light';
+  for (const [fgVar, bgVar, minRatio, label] of contrastPairs) {
+    const fg = resolveColor(fgVar, vars);
+    const bg = resolveColor(bgVar, vars);
+    if (!fg || !bg) {
+      errors.push(`[CONTRAST:${modeName}] Unresolved token pair ${fgVar} (${fg}) on ${bgVar} (${bg})`);
+      continue;
+    }
+    const ratio = contrastRatio(fg, bg);
+    contrastSummary.push({ modeName, label, fg, bg, ratio: Number(ratio.toFixed(2)), minRatio });
+    if (ratio < minRatio) {
+      errors.push(
+        `[CONTRAST:${modeName}] FAIL ${label}: ${fg} on ${bg} = ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`,
+      );
     }
   }
 }
@@ -418,8 +428,15 @@ for (const file of tsFiles) {
 }
 
 const brandThemeTs = read('apps/web/app/brand-theme.ts');
-if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*false\s*;/.test(brandThemeTs)) {
-  errors.push('[THEME] THEME_MODE_ENABLED must be false in apps/web/app/brand-theme.ts');
+if (/THEME_MODE_ENABLED|brandThemeForMode/.test(brandThemeTs)) {
+  errors.push('[THEME] Retired theme-mode code found in apps/web/app/brand-theme.ts');
+}
+for (const file of walkFiles(path.join(ROOT, 'apps/web'), (name) => /\.(tsx?|mjs)$/.test(name))) {
+  const r = rel(file);
+  if (r.includes('node_modules') || r.includes('/.next')) continue;
+  if (/\b(ThemeSwitcher|useOptionalTheme|ThemeProvider)\b|lib\/design-system\/theme['"]/.test(fs.readFileSync(file, 'utf8'))) {
+    errors.push(`[THEME] Retired theme switcher reference in ${r}`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +474,7 @@ console.log('Posmivo Design System, Token Integrity & Anti-Slop Enforcement Audi
 console.log('====================================================================');
 console.log(`- Authoritative files verified : ${requiredFiles.length}`);
 console.log(`- Markdown files link-checked  : ${mdFiles.length} (${brokenLinks} broken)`);
-console.log(`- Contrast pairs verified      : ${contrastSummary.length} (Light + Dark)`);
+console.log(`- Contrast pairs verified      : ${contrastSummary.length} (Light only)`);
 console.log(`- Undefined CSS vars checked   : ${cssFiles.length + dsComponentFiles.length} files (${undefinedVarCount} undefined)`);
 console.log(`- Guarded core UI files        : ${guardedFiles.length}`);
 console.log(`- CSS !important budget        : ${totalImportant}/${MAX_IMPORTANT_BUDGET}`);

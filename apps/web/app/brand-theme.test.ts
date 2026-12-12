@@ -23,12 +23,12 @@ describe('brand color readability', () => {
     const previousAccent = sessionStorage.getItem('pos:brand-accent');
     try {
       sessionStorage.setItem('pos:brand-accent', '#d64005');
-      applyBrandTheme(undefined, 'dark');
+      applyBrandTheme(undefined);
       expect(root.style.getPropertyValue('--brand-accent')).toBe('#1d65f3');
       expect(root.style.getPropertyValue('--primary')).toBe('#1d65f3');
       expect(root.style.getPropertyValue('--primary-foreground')).toBe('#ffffff');
       expect(root.style.getPropertyValue('--primary-soft')).toBe('#e8f1ff');
-      applyBrandTheme('#294b38', 'light');
+      applyBrandTheme('#294b38');
       expect(root.style.getPropertyValue('--brand-accent')).toBe('#1d65f3');
       expect(root.style.getPropertyValue('--primary')).toBe('#1d65f3');
       expect(root.style.getPropertyValue('--primary-soft')).toBe('#e8f1ff');

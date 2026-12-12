@@ -97,7 +97,7 @@ function ToastRow({
               item.action?.onClick();
               onDismiss(item.id);
             }}
-            className="v8-ghost-control mt-1.5 inline-flex min-h-9 cursor-pointer items-center text-xs font-semibold text-[var(--primary-deep)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            className="v8-ghost-control mt-0.5 -mb-1.5 inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[var(--primary-deep)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
           >
             {item.action.label}
           </button>

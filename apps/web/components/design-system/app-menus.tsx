@@ -19,9 +19,6 @@ import { useOverlayBack } from '@/lib/overlay-back';
 import { useOptionalI18n } from '@/lib/design-system/i18n';
 import { resolveTransition, dsTransitions, dsVariants } from '@/lib/design-system/motion';
 import { BrandLogo, OutletPicker } from '@/app/components';
-import { ThemeSwitcher } from './navigation';
-import { THEME_MODE_ENABLED } from '@/app/brand-theme';
-import { useOptionalTheme } from '@/lib/design-system/theme';
 
 export interface AppMenuGroupItem {
   id: string;
@@ -57,11 +54,7 @@ function MoreMenuHeader({
   closeLabel: string;
   onClose: () => void;
 }) {
-  const theme = useOptionalTheme();
-  const symbolSrc =
-    theme?.resolvedTheme === 'dark'
-      ? '/images/brand/posmivo-symbol-inverse.svg?v=kafe1'
-      : '/images/posmivo-symbol-ink.svg?v=kafe1';
+  const symbolSrc = '/images/posmivo-symbol-ink.svg?v=kafe1';
   return (
     <header className="moreMenuHeader">
       <span className="moreMenuMark" aria-hidden="true">
@@ -191,7 +184,7 @@ export function MobileMoreMenuSheet({
         initial="initial"
         animate="animate"
         transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
-        className="moreMenuSheetSurface flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full flex-col overflow-hidden rounded-t-[30px] bg-[var(--vd-surface,#ffffff)]"
+        className="moreMenuSheetSurface flex max-h-[min(88dvh,var(--visual-viewport-height,88dvh))] w-full flex-col overflow-hidden rounded-t-[30px] bg-[var(--vd-surface)]"
       >
         <div className="moreMenuSheetGrabber" aria-hidden="true" />
         <MoreMenuHeader
@@ -237,7 +230,7 @@ export function MobileMoreMenuSheet({
               aria-label={group.label}
               className="flex flex-col gap-3"
             >
-              <h3 className="!m-0 text-[14px] leading-tight font-bold tracking-[-0.015em] text-[var(--vd-ink,#111111)]">
+              <h3 className="!m-0 text-[14px] leading-tight font-bold tracking-[-0.015em] text-[var(--vd-ink)]">
                 {group.label}
               </h3>
               <div className="moreMenuGrid moreMenuIconOnlyGrid">
@@ -253,10 +246,10 @@ export function MobileMoreMenuSheet({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1 text-center shadow-none transition-transform active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1 text-center shadow-none transition-transform active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500)]',
                       item.active
-                        ? 'font-semibold text-[var(--vd-ink,#111111)]'
-                        : 'font-medium text-[var(--vd-ink-2,#3f4249)]',
+                        ? 'font-semibold text-[var(--vd-ink)]'
+                        : 'font-medium text-[var(--vd-ink-2)]',
                     )}
                   >
                     <span
@@ -281,14 +274,6 @@ export function MobileMoreMenuSheet({
         </div>
 
         <footer className="flex shrink-0 flex-col gap-2.5 border-t border-[var(--color-border-subtle)] bg-[var(--vd-surface)] px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
-          {THEME_MODE_ENABLED && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-xs font-semibold text-[var(--vd-ink-2)]">
-                {tx('theme.label', 'Tampilan')}
-              </span>
-              <ThemeSwitcher />
-            </div>
-          )}
           <div className="flex items-center justify-between gap-3">
             <span className="min-w-0 flex-1 pl-1">
               <strong className="block truncate text-sm font-semibold text-[var(--vd-ink)]">
@@ -506,7 +491,7 @@ export function TabletMorePopover({
           right: `${pos.right}px`,
           maxHeight: `${pos.maxHeight}px`,
         }}
-        className="tabletMorePopoverSurface fixed flex w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-surface,#ffffff)] shadow-[0_28px_72px_-20px_rgb(17_17_17/30%),0_0_0_0.5px_rgb(17_17_17/8%)] focus:outline-none"
+        className="tabletMorePopoverSurface fixed flex w-[min(460px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] border-0 bg-[var(--vd-surface)] shadow-[0_28px_72px_-20px_rgb(17_17_17/30%),0_0_0_0.5px_rgb(17_17_17/8%)] focus:outline-none"
       >
         <MoreMenuHeader
           title={tx('shell.allNavMenus', 'Semua menu navigasi')}
@@ -519,7 +504,7 @@ export function TabletMorePopover({
         <div className="v8-scroll-y vdNoScrollbar overscroll-contain flex min-h-0 flex-1 flex-col gap-5 p-5">
           {groups.map((group) => (
             <div key={group.label} className="flex flex-col gap-3">
-              <p className="text-[13.5px] font-bold tracking-[-0.015em] text-[var(--vd-ink,#111111)]">
+              <p className="text-[13.5px] font-bold tracking-[-0.015em] text-[var(--vd-ink)]">
                 {group.label}
               </p>
               <div className="moreMenuGrid moreMenuIconOnlyGrid">
@@ -535,10 +520,10 @@ export function TabletMorePopover({
                       onClose();
                     }}
                     className={cn(
-                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1.5 text-center shadow-none transition-transform hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]',
+                      'v8-ghost-control moreMenuItem moreMenuIconAction relative flex cursor-pointer flex-col items-center justify-start gap-2 rounded-2xl border-0 bg-transparent p-1.5 text-center shadow-none transition-transform hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500)]',
                       item.active
-                        ? 'font-semibold text-[var(--vd-ink,#111111)]'
-                        : 'font-medium text-[var(--vd-ink-2,#3f4249)] hover:text-[var(--vd-ink,#111111)]',
+                        ? 'font-semibold text-[var(--vd-ink)]'
+                        : 'font-medium text-[var(--vd-ink-2)] hover:text-[var(--vd-ink)]',
                     )}
                   >
                     <span
@@ -563,8 +548,8 @@ export function TabletMorePopover({
 
           {/* Outlet switch sits after navigation so Sistem (Pengaturan) stays visible without scrolling. */}
           {outlets.length > 1 && (
-            <div className="rounded-[18px] bg-[var(--vd-subtle,#f5f5f7)] p-3 shadow-none">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3,#6b6e75)]">
+            <div className="rounded-[18px] bg-[var(--vd-subtle)] p-3 shadow-none">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--vd-ink-3)]">
                 <Store className="size-3.5" aria-hidden="true" />
                 <span>{tx('shell.switchOutlet', 'Ganti outlet')}</span>
               </div>
@@ -586,7 +571,6 @@ export function TabletMorePopover({
               {userRole} · {activeOutletName}
             </span>
           </div>
-          {THEME_MODE_ENABLED && <ThemeSwitcher compact />}
           <button
             type="button"
             aria-label={tx('shell.signOut', 'Keluar')}

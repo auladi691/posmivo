@@ -31,7 +31,7 @@ export function SelfOrderBadge() {
   const count = usePendingSelfOrders().length;
   if (!count) return null;
   return (
-    <span className="v8-tabular absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--color-critical-action)] px-1 text-[11px] font-semibold leading-none text-[#ffffff]" aria-label={`${count} pesanan mandiri menunggu`}>
+    <span className="v8-tabular absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--color-critical-action)] px-1 text-[11px] font-semibold leading-none text-[var(--vd-ink-inverse)]" aria-label={`${count} pesanan mandiri menunggu`}>
       {count > 9 ? '9+' : count}
     </span>
   );

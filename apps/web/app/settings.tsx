@@ -9,7 +9,6 @@ import {
   Search,
   SlidersHorizontal,
   TrendingUp,
-  Upload,
   Wallet,
   Wifi,
   WifiOff,
@@ -30,7 +29,7 @@ import {
 import { ActionMenu } from './action-menu';
 import { DatePickerField, DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, date, number, Row, rupiah, today } from './lib';
 import { ReportTrendSection } from './report-trend-chart';
 import {
@@ -42,15 +41,14 @@ import {
   Switch,
 } from './components';
 import { DataTable as Table } from '../components/design-system/data-table';
+import listStyles from './operational-list.module.css';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
-  THEME_MODE_ENABLED,
   brandTheme,
   accentPresets,
   applyBrandTheme,
   resolveShellBrandAccent,
 } from './brand-theme';
-import { useOptionalTheme } from '../lib/design-system/theme';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   applyPwaUpdate,
@@ -65,10 +63,14 @@ import {
   subscribeServer,
 } from './server-connection';
 import {
+  FileUpload,
+  FormField,
+  TextInput,
+  useFormErrors,
+  Checkbox,
   KpiSummaryCard,
   LocaleSwitcher,
   SegmentedTabs,
-  ThemeSwitcher,
   Button,
 } from '../components/design-system';
 
@@ -415,26 +417,9 @@ export function Reports() {
           Sumber dana di bawah hanya menunjukkan porsi metode terpilih.
         </p>
       )}
-      {data &&
-        Number(data.totals?.orders ?? 0) === 0 &&
-        applied.from === today() &&
-        applied.to === today() && (
-          <div className="reportEmptyDayBanner" role="status">
-            <span>
-              Belum ada penjualan lunas hari ini. Kamu bisa cek tren 7 hari
-              terakhir untuk melihat perbandingan performa.
-            </span>
-            <button
-              type="button"
-              className="reportEmptyDayBtn"
-              onClick={() => chooseRecentDays(7)}
-            >
-              Lihat 7 hari terakhir
-            </button>
-          </div>
-        )}
       {data && (
         <>
+          <div className="reportResults">
           <div className="metrics reportKpiGrid reportKpiGrid4">
             <KpiSummaryCard
               label="Penjualan lunas"
@@ -575,6 +560,7 @@ export function Reports() {
                     </div>
                   ) : (
                     <Table
+                      mobileLayout="compare"
                       rows={data.payments}
                       empty="Belum ada pembayaran"
                       columns={[
@@ -590,6 +576,7 @@ export function Reports() {
                         },
                         {
                           label: 'Diterima',
+                          summary: true,
                           align: 'right',
                           tabular: true,
                           render: (r) => <strong>{rupiah(r.total)}</strong>,
@@ -618,6 +605,7 @@ export function Reports() {
                 </div>
               </div>
               <Table
+                mobileLayout="compare"
                 rows={data.products}
                 pageSize={25}
                 empty="Belum ada menu terjual"
@@ -633,6 +621,7 @@ export function Reports() {
                   },
                   {
                     label: 'Penjualan sebelum diskon',
+                    summary: true,
                     align: 'right',
                     render: (r) => rupiah(r.total),
                   },
@@ -691,6 +680,7 @@ export function Reports() {
                 </div>
               </div>
               <Table
+                mobileLayout="compare"
                 rows={data.unsold ?? []}
                 pageSize={25}
                 empty="Semua menu aktif terjual di periode ini"
@@ -711,6 +701,7 @@ export function Reports() {
                     Pemakaian stok dari tagihan lunas. Tagihan aktif belum mengurangi stok.
                   </p>
                   <Table
+                    mobileLayout="compare"
                     rows={data.usage ?? []}
                     empty="Belum ada pemakaian bahan dari tagihan lunas"
                     columns={[
@@ -737,6 +728,7 @@ export function Reports() {
                   </div>
                 </div>
                 <Table
+                  mobileLayout="compare"
                   rows={data.waste}
                   empty="Tidak ada bahan terbuang yang tercatat pada periode ini"
                   columns={[
@@ -770,6 +762,7 @@ export function Reports() {
                 </div>
               </div>
               <Table
+                mobileLayout="compare"
                 rows={data.rows}
                 pageSize={25}
                 columns={[
@@ -795,6 +788,7 @@ export function Reports() {
                   },
                   {
                     label: 'Status',
+                    summary: true,
                     render: (r) => badge(r.status),
                   },
                   {
@@ -803,6 +797,7 @@ export function Reports() {
                   },
                   {
                     label: 'Total',
+                    summary: true,
                     align: 'right',
                     render: (r) => rupiah(r.grand_total),
                   },
@@ -814,6 +809,7 @@ export function Reports() {
             {!starter && 'Biaya bahan memakai biaya satuan saat transaksi dan belum termasuk gaji atau biaya operasional lain. '}
             Zona waktu: {data.timezone}.
           </p>
+          </div>
           <ReportPrint
             data={data}
             outlet={outletName}
@@ -1164,8 +1160,8 @@ export function Team() {
           )}
         </div>
       )}
-      {isPhone && data && visibleUsers.length > 0 ? (
-        <div className="mobileConsumerCards" role="region" aria-label="Daftar anggota tim">
+      {isPhone && teamTab === 'members' && data && visibleUsers.length > 0 ? (
+        <div className={`mobileConsumerCards ${listStyles.group}`} role="region" aria-label="Daftar anggota tim">
           {visibleUsers.map((u) => {
             const outletText = u.outlet_id
               ? (me.outlets.find((o: Row) => o.id === u.outlet_id)?.name ??
@@ -1256,6 +1252,8 @@ export function Team() {
       ) : teamTab === 'members' ? (
         <Table
           rows={visibleUsers}
+          mobileLayout="cards"
+          regionLabel="Daftar anggota tim"
         loading={!data && !error}
         illustration={isFiltered ? 'search' : 'welcome'}
         empty={
@@ -1283,6 +1281,7 @@ export function Team() {
           },
           {
             label: 'Peran',
+            summary: true,
             render: (u) => roleLabels[u.role] ?? u.role,
           },
           {
@@ -1303,6 +1302,7 @@ export function Team() {
           },
           {
             label: 'Status',
+            summary: true,
             render: (u) => (
               <span className={`badge ${u.active ? 'paid' : 'voided'}`}>
                 {u.active ? 'Aktif' : 'Nonaktif'}
@@ -1519,14 +1519,16 @@ export function Team() {
             onDone={done}
           >
             {data?.permissions.map((p: string) => (
-              <label className="checkRow" key={p}>
-                <input
-                  type="checkbox"
-                  name={p}
-                  defaultChecked={selected.permissions.includes(p)}
+              <div key={p}>
+                <Checkbox
+                  label={permissionLabels[p] ?? p}
+                  checked={selected.permissions.includes(p)}
+                  onChange={(checked) => setSelected({ ...selected, permissions: checked
+                    ? [...selected.permissions, p]
+                    : selected.permissions.filter((permission: string) => permission !== p) })}
                 />
-                <span>{permissionLabels[p] ?? p}</span>
-              </label>
+                {selected.permissions.includes(p) && <input type="hidden" name={p} value="on" />}
+              </div>
             ))}
           </Form>
         </Modal>
@@ -2009,7 +2011,7 @@ function DiscountPresetEditor({
                 <div className="discountPresetRow">
                   <label>
                     <span>Nama preset {index + 1}</span>
-                    <input
+                    <TextInput
                       value={preset.label}
                       placeholder="Contoh: Promo kopi pagi"
                       required
@@ -2039,7 +2041,7 @@ function DiscountPresetEditor({
                         ? 'Persen (%)'
                         : 'Nominal (Rp)'}
                     </span>
-                    <input
+                    <TextInput
                       type="number"
                       inputMode="numeric"
                       min={1}
@@ -2089,7 +2091,7 @@ function DiscountPresetEditor({
                   </label>
                   <label>
                     <span>Maks. potongan (Rp)</span>
-                    <input
+                    <TextInput
                       type="number"
                       inputMode="numeric"
                       min={0}
@@ -2241,6 +2243,15 @@ function ReceiptTemplateEditor({
   const [previewKind, setPreviewKind] = useState<
     'paid' | 'unpaid' | 'staff' | 'kitchen' | 'bar' | 'split'
   >('paid');
+  const { errors: serverErrors } = useFormErrors();
+  useEffect(() => {
+    // Server rejected a template field on another tab: open that tab so Form can focus it.
+    const tab = Object.keys(serverErrors)
+      .map((name) => document.querySelector<HTMLElement>(`[data-field-name="${name}"]`))
+      .find(Boolean)
+      ?.closest<HTMLElement>('[data-template-tab]')?.dataset.templateTab;
+    if (tab === 'customer' || tab === 'production' || tab === 'split') setTemplateTab(tab);
+  }, [serverErrors]);
 
   const [receiptPaidTitle, setReceiptPaidTitle] = useState(
     String(settings.receiptPaidTitle || 'STRUK PEMBAYARAN'),
@@ -2491,66 +2502,60 @@ function ReceiptTemplateEditor({
           hidden={templateTab !== 'customer'}
         >
           <div className="formGrid">
-            <label className="field">
-              <span>Judul struk lunas</span>
-              <input
+            <FormField label="Judul struk lunas" name="receiptPaidTitle">
+              <TextInput
                 value={receiptPaidTitle}
                 minLength={2}
                 maxLength={60}
                 required
                 onChange={(e) => setReceiptPaidTitle(e.target.value)}
               />
-            </label>
-            {!starter && <label className="field">
-              <span>Judul tagihan sementara</span>
-              <input
+            </FormField>
+            {!starter && <FormField label="Judul tagihan sementara" name="receiptBillTitle">
+              <TextInput
                 value={receiptBillTitle}
                 minLength={2}
                 maxLength={60}
                 required
                 onChange={(e) => setReceiptBillTitle(e.target.value)}
               />
-            </label>}
+            </FormField>}
           </div>
           <div className="formGrid">
-            <label className="field">
-              <span>Sub-judul / slogan header struk (opsional)</span>
-              <input
+            <FormField label="Sub-judul / slogan header struk (opsional)" name="receiptHeader">
+              <TextInput
                 value={receiptHeader}
                 maxLength={160}
                 placeholder="Contoh: Kopi & Kudapan Hangat Setiap Hari"
                 onChange={(e) => setReceiptHeader(e.target.value)}
               />
-            </label>
-            <label className="field">
-              <span>Kontak / telepon / media sosial di struk (opsional)</span>
-              <input
+            </FormField>
+            <FormField label="Kontak / telepon / media sosial di struk (opsional)" name="receiptPhone">
+              <TextInput
                 value={receiptPhone}
                 maxLength={80}
                 placeholder="Contoh: WA 0812-3456-7890 · @kedaikopi"
                 onChange={(e) => setReceiptPhone(e.target.value)}
               />
-            </label>
+            </FormField>
           </div>
           <div className="formGrid">
-            <label className="field">
-              <span>Pesan akhir struk lunas</span>
-              <input
+            <FormField label="Pesan akhir struk lunas" name="receiptFooter">
+              <TextInput
                 value={receiptFooter}
                 maxLength={300}
                 placeholder="Terima kasih. Sampai jumpa kembali."
                 onChange={(e) => setReceiptFooter(e.target.value)}
               />
-            </label>
-            {!starter && <label className="field">
-              <span>Pesan akhir tagihan sementara (belum bayar)</span>
-              <input
+            </FormField>
+            {!starter && <FormField label="Pesan akhir tagihan sementara (belum bayar)" name="receiptUnpaidFooter">
+              <TextInput
                 value={receiptUnpaidFooter}
                 maxLength={200}
                 placeholder="Tagihan ini belum dibayar."
                 onChange={(e) => setReceiptUnpaidFooter(e.target.value)}
               />
-            </label>}
+            </FormField>}
           </div>
           <div className="receiptToggleGrid">
             {(
@@ -2592,14 +2597,7 @@ function ReceiptTemplateEditor({
                 ],
               ] as const
             ).map(([label, checked, setter]) => (
-              <label className="receiptCheckItem" key={label}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={(e) => setter(e.target.checked)}
-                />
-                <span>{label}</span>
-              </label>
+              <Checkbox key={label} checked={checked} onChange={setter} label={label} />
             ))}
           </div>
         </div>
@@ -2643,59 +2641,54 @@ function ReceiptTemplateEditor({
           </div>
           {!stations ? (
             <div className="formGrid">
-              <label className="field">
-                <span>Judul tiket gabungan (Dapur / Barista)</span>
-                <input
+              <FormField label="Judul tiket gabungan (Dapur / Barista)" name="staffTicketTitle">
+                <TextInput
                   value={staffTicketTitle}
                   minLength={2}
                   maxLength={60}
                   required
                   onChange={(e) => setStaffTicketTitle(e.target.value)}
                 />
-              </label>
-              <label className="field">
-                <span>Catatan kaki tiket produksi (opsional)</span>
-                <input
+              </FormField>
+              <FormField label="Catatan kaki tiket produksi (opsional)" name="ticketFooter">
+                <TextInput
                   value={ticketFooter}
                   maxLength={160}
                   placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
                   onChange={(e) => setTicketFooter(e.target.value)}
                 />
-              </label>
+              </FormField>
             </div>
           ) : (
             <>
               <div className="formGrid">
-                <label className="field">
-                  <span>Judul tiket khusus dapur</span>
-                  <input
+                <FormField label="Judul tiket khusus dapur" name="kitchenTicketTitle">
+                  <TextInput
                     value={kitchenTicketTitle}
                     minLength={2}
                     maxLength={60}
                     required
                     onChange={(e) => setKitchenTicketTitle(e.target.value)}
                   />
-                </label>
-                <label className="field">
-                  <span>Judul tiket khusus bar</span>
-                  <input
+                </FormField>
+                <FormField label="Judul tiket khusus bar" name="barTicketTitle">
+                  <TextInput
                     value={barTicketTitle}
                     minLength={2}
                     maxLength={60}
                     required
                     onChange={(e) => setBarTicketTitle(e.target.value)}
                   />
-                </label>
+                </FormField>
               </div>
-              <label className="field">
-                <span>Catatan kaki tiket produksi (opsional)</span>
-                <input
+              <FormField label="Catatan kaki tiket produksi (opsional)" name="ticketFooter">
+                <TextInput
                   value={ticketFooter}
                   maxLength={160}
                   placeholder="Contoh: Periksa kembali pesanan sebelum disajikan"
                   onChange={(e) => setTicketFooter(e.target.value)}
                 />
-              </label>
+              </FormField>
             </>
           )}
           <div className="receiptToggleGrid">
@@ -2723,14 +2716,7 @@ function ReceiptTemplateEditor({
                 ],
               ] as const
             ).map(([label, checked, setter]) => (
-              <label className="receiptCheckItem" key={label}>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={(e) => setter(e.target.checked)}
-                />
-                <span>{label}</span>
-              </label>
+              <Checkbox key={label} checked={checked} onChange={setter} label={label} />
             ))}
           </div>
         </div>
@@ -2740,27 +2726,17 @@ function ReceiptTemplateEditor({
           data-template-tab="split"
           hidden={templateTab !== 'split'}
         >
-          <label className="field">
-            <span>Judul struk pembayaran sebagian / pisah tagihan</span>
-            <input
+          <FormField label="Judul struk pembayaran sebagian / pisah tagihan" name="splitReceiptTitle">
+            <TextInput
               value={splitReceiptTitle}
               minLength={2}
               maxLength={60}
               required
               onChange={(e) => setSplitReceiptTitle(e.target.value)}
             />
-          </label>
+          </FormField>
           <div className="receiptToggleGrid">
-            <label className="receiptCheckItem">
-              <input
-                type="checkbox"
-                checked={splitShowRemaining}
-                onChange={(e) => setSplitShowRemaining(e.target.checked)}
-              />
-              <span>
-                Tampilkan baris sisa tagihan setelah pembayaran ini
-              </span>
-            </label>
+            <Checkbox checked={splitShowRemaining} onChange={setSplitShowRemaining} label="Tampilkan baris sisa tagihan setelah pembayaran ini" />
           </div>
         </div>
       </div>
@@ -3067,10 +3043,8 @@ export function Settings() {
     initialServerSnapshot,
   );
   const [pwaActionStatus, setPwaActionStatus] = useState('');
-  const theme = useOptionalTheme();
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
-  const resolvedTheme = theme?.resolvedTheme ?? 'light';
   const isPhone = useIsPhoneViewport();
   const catalog = useData(
     can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
@@ -3097,17 +3071,12 @@ export function Settings() {
     [qrisStatusNote, setQrisStatusNote] = useState(''),
     [failedQrisUrl, setFailedQrisUrl] = useState(''),
     [loadedQrisUrl, setLoadedQrisUrl] = useState('');
-  const logoFileInputRef = useRef<HTMLInputElement>(null);
-  const qrisFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
-      applyBrandTheme(
-        resolveShellBrandAccent(data?.settings?.accentColor),
-        resolvedTheme,
-      );
+      applyBrandTheme(resolveShellBrandAccent(data?.settings?.accentColor));
     };
-  }, [data?.settings?.accentColor, resolvedTheme]);
+  }, [data?.settings?.accentColor]);
 
   async function handleLogoFileChange(file: File) {
     setLogoUploadError('');
@@ -3180,15 +3149,6 @@ export function Settings() {
           <MobileTopAppBar
             variant="main"
             title={tx('shell.navSettings', 'Pengaturan')}
-            trailing={
-              data && settingsTab !== 'fitur' && settingsTab !== 'outlet' ? (
-                <MobileTopAppBarPill
-                  label="Simpan"
-                  type="submit"
-                  form="settings-main-form"
-                />
-              ) : null
-            }
             secondaryContent={
               data ? (
                 <SegmentedTabs
@@ -3347,22 +3307,6 @@ export function Settings() {
                     pattern="https://.*"
                   />
                   <div className="mt-4 flex flex-col gap-3 border-t border-[var(--color-border-subtle)] pt-4">
-                    {THEME_MODE_ENABLED && (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
-                            {tx('theme.label', 'Tampilan')}
-                          </strong>
-                          <small className="text-xs text-[var(--color-text-secondary)]">
-                            {tx(
-                              'shell.settingsThemeHint',
-                              'Ikuti perangkat atau pilih terang/gelap. Langsung diterapkan.',
-                            )}
-                          </small>
-                        </div>
-                        <ThemeSwitcher />
-                      </div>
-                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
@@ -3393,7 +3337,6 @@ export function Settings() {
                         resolveShellBrandAccent(
                           colorDraft ?? data.settings.accentColor,
                         ),
-                        resolvedTheme,
                       ) as React.CSSProperties
                     }
                   >
@@ -3420,16 +3363,12 @@ export function Settings() {
                           : data.settings.logoUrl || ''
                       }
                     />
-                    <input
-                      ref={logoFileInputRef}
-                      type="file"
+                    <FileUpload
+                      label="Logo kedai"
                       accept="image/png,image/jpeg,image/webp"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handleLogoFileChange(file);
-                        e.target.value = '';
-                      }}
+                      maxSizeLabel="PNG, JPG, atau WebP"
+                      loading={logoUploading}
+                      onSelectFile={handleLogoFileChange}
                     />
                     <div className="logoControlBox">
                       {(() => {
@@ -3454,20 +3393,6 @@ export function Settings() {
                                     : 'Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan tanpa pecah.')}
                               </p>
                               <div className="qrisActionButtons">
-                                <button
-                                  type="button"
-                                  className="button"
-                                  disabled={logoUploading}
-                                  onClick={() =>
-                                    logoFileInputRef.current?.click()
-                                  }
-                                >
-                                  {logoUploading
-                                    ? 'Memproses…'
-                                    : currentLogo
-                                      ? 'Unggah logo baru'
-                                      : 'Unggah berkas logo'}
-                                </button>
                                 {currentLogo !== posmivoBrand.logoUrl && (
                                   <button
                                     type="button"
@@ -3678,16 +3603,12 @@ export function Settings() {
                           : data.settings.qrisImageUrl || ''
                       }
                     />
-                    <input
-                      ref={qrisFileInputRef}
-                      type="file"
+                    <FileUpload
+                      label="QRIS merchant utama"
                       accept="image/png,image/jpeg,image/webp"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handleQrisFileChange(file);
-                        e.target.value = '';
-                      }}
+                      maxSizeLabel="PNG, JPG, atau WebP"
+                      loading={qrisUploading}
+                      onSelectFile={handleQrisFileChange}
                     />
                     <div className="qrisUploadContainer">
                       {(() => {
@@ -3695,23 +3616,6 @@ export function Settings() {
                         if (!url) {
                           return (
                             <div className="qrisUploadEmpty">
-                              <button
-                                type="button"
-                                className="button"
-                                disabled={qrisUploading}
-                                onClick={() =>
-                                  qrisFileInputRef.current?.click()
-                                }
-                              >
-                                <Upload
-                                  size={18}
-                                  strokeWidth={1.75}
-                                  aria-hidden="true"
-                                />
-                                {qrisUploading
-                                  ? 'Memproses QRIS…'
-                                  : 'Unggah berkas QRIS'}
-                              </button>
                               <p className="footnote">
                                 Pilih berkas gambar QRIS merchant resmi (PNG,
                                 JPG, atau WebP). Otomatis diringankan tanpa
@@ -3730,15 +3634,6 @@ export function Settings() {
                                   didukung nih. Coba unggah lagi ya.
                                 </p>
                                 <div className="qrisActionButtons">
-                                  <button
-                                    type="button"
-                                    className="button"
-                                    onClick={() =>
-                                      qrisFileInputRef.current?.click()
-                                    }
-                                  >
-                                    Pilih berkas lain
-                                  </button>
                                   <button
                                     type="button"
                                     className="button qrisDeleteBtn"
@@ -3778,18 +3673,6 @@ export function Settings() {
                                     : 'Gambar QRIS aktif tersimpan untuk transaksi kasir.')}
                               </p>
                               <div className="qrisActionButtons">
-                                <button
-                                  type="button"
-                                  className="button"
-                                  disabled={qrisUploading}
-                                  onClick={() =>
-                                    qrisFileInputRef.current?.click()
-                                  }
-                                >
-                                  {qrisUploading
-                                    ? 'Memproses…'
-                                    : 'Ganti gambar'}
-                                </button>
                                 <button
                                   type="button"
                                   className="button qrisDeleteBtn"

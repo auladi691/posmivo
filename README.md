@@ -2,6 +2,8 @@
 
 **Posmivo** adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
 
+[Lanjutkan sesi desain POS · 11 Desember 2026](docs/SESSION_CHECKPOINT_2026-12-11.md) untuk status warna, ilustrasi, splash, dan verifikasi MuMu.
+
 ## Ringkasan Platform
 
 | Komponen | Teknologi | Keterangan |
@@ -11,7 +13,7 @@
 | Database (`packages/database`) | PostgreSQL, Drizzle ORM | Skema multi-tenant (`organization_id`, `outlet_id`), ledger stok immutable, 24 migrasi |
 | Kontrak Bersama (`packages/contracts`) | TypeScript, Zod | Skema validasi, izin peran, saluran pesanan, rute cetak tiga tujuan |
 | Android APK Shell (`apps/pos`) | Expo, React Native WebView, Native Kotlin | Shell tablet kasir (`com.posmivo.pos`), agen cetak thermal ESC/POS Bluetooth & LAN |
-| Design System | **Velodrome** ([DESIGN.md](DESIGN.md)) | Soft-minimal SaaS, font **Geist**, dukungan penuh **Terang, Gelap, dan Sistem** |
+| Design System | **Velodrome** ([DESIGN.md](DESIGN.md)) | Soft-minimal SaaS, font **Public Sans**, hanya mode **Terang** |
 | Aset & Brand | [Panduan brand Posmivo](BRAND_GUIDELINES.md) | Inventaris aset web & Android di [design-system/ASSETS.md](design-system/ASSETS.md) |
 
 ## Mulai Cepat Lokal
@@ -40,7 +42,7 @@ pnpm --filter @pos/contracts test
 NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build
 ```
 
-Pratinjau interaktif komponen dan token Light/Dark tersedia pada `/dev/design-system`.
+Pratinjau interaktif komponen dan token Light tersedia pada `/dev/design-system`.
 
 ## Peta Dokumentasi Resmi
 

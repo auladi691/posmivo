@@ -7,8 +7,7 @@ import {
   applyBrandTheme,
   resolveShellBrandAccent,
 } from '../../brand-theme';
-import { useOptionalTheme } from '../../../lib/design-system/theme';
-import { ThemeSwitcher, buttonClassName } from '../../../components/design-system';
+import { buttonClassName } from '../../../components/design-system';
 import { paymentSourceLabel } from '../../payment-options';
 import {
   orderTypeLabel,
@@ -63,14 +62,9 @@ export default function Receipt({
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id, queryReady, paymentId]);
-  const theme = useOptionalTheme();
-  const resolvedTheme = theme?.resolvedTheme ?? 'light';
   useEffect(() => {
-    applyBrandTheme(
-      resolveShellBrandAccent(data?.settings?.accentColor),
-      resolvedTheme,
-    );
-  }, [data?.settings?.accentColor, resolvedTheme]);
+    applyBrandTheme(resolveShellBrandAccent(data?.settings?.accentColor));
+  }, [data?.settings?.accentColor]);
   const routing = data?.printRouting ?? data?.order.receipt_settings ?? {};
   const productionTargets = receiptPrintTargets(
     data?.items ?? [],
@@ -146,7 +140,6 @@ export default function Receipt({
       style={
         brandTheme(
           resolveShellBrandAccent(s?.accentColor),
-          resolvedTheme,
         ) as React.CSSProperties
       }
     >
@@ -237,7 +230,7 @@ export default function Receipt({
       />
       <div className="printActions desktopTabletOnlyReceiptBar">
         <Button
-          variant="outline"
+          variant="secondary"
           type="submit"
           disabled={
             directPrint.busy || (isProductionTicket && !visibleItems.length)
@@ -254,13 +247,13 @@ export default function Receipt({
           {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
         </Button>
         {shareUrl && (
-          <a className={buttonClassName('outline')} href={shareUrl} target="_blank" rel="noreferrer">
+          <a className={buttonClassName('secondary')} href={shareUrl} target="_blank" rel="noreferrer">
             <MessageCircle size={16} aria-hidden="true" /> Kirim via WhatsApp
           </a>
         )}
         {!paymentId && productionTargets.length > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             type="submit"
             onClick={() => {
               if (!ticket && effectiveProductionTarget)
@@ -290,7 +283,6 @@ export default function Receipt({
             ))}
           </SelectControl>
         )}
-        <ThemeSwitcher compact />
         <a className="button" href="/">
           Kembali ke kedai
         </a>

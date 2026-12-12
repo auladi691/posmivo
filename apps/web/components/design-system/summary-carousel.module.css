@@ -1,0 +1,41 @@
+.carousel {
+  min-inline-size: 0;
+}
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(17rem, 84%);
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-control) transparent;
+}
+.track > li {
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--vd-subtle);
+  scroll-snap-align: start;
+  overflow-wrap: anywhere;
+}
+.track:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.controls button[aria-disabled='true'] {
+  color: var(--vd-ink-3);
+  background: var(--vd-subtle);
+  cursor: default;
+}

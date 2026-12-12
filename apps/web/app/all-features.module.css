@@ -196,25 +196,25 @@
 
 /* Profil toko */
 .profileHeader {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
-  padding: 20px 16px;
-  border-radius: 24px;
-  background: var(--gradient-brand);
-  color: var(--primary-foreground);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
 }
 
 .avatar {
   display: grid;
-  flex: none;
   place-items: center;
   width: 56px;
   height: 56px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--primary-foreground);
-  color: var(--primary);
+  border-radius: var(--radius-full);
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
   font-weight: 700;
 }
 
@@ -230,14 +230,13 @@
 }
 
 .profileName strong {
-  font-size: 1.125rem;
+  font-size: var(--text-title);
+  line-height: 1.2;
 }
 
-.profileName small {
-  opacity: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.profileName small, .summary dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
 }
 
 .tierCard {
@@ -245,25 +244,40 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
-  padding: 18px;
-  /* Fill alone separates the plan card; a frame would repeat the cue. */
-  border: 0;
-  border-radius: var(--radius-lg);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--tier-free-border);
+  border-radius: var(--radius-card);
   background: var(--tier-free-background);
   color: var(--tier-free-foreground);
 }
+
+.tierCard[data-tier='starter'] {
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
+  border-color: var(--color-info-border);
+}
+
 .tierCard[data-tier='pro'] {
   background: var(--tier-pro-background);
   color: var(--tier-pro-foreground);
+  border-color: var(--tier-pro-border);
 }
-.tierCard strong { font-size: var(--text-small); font-weight: 500; color: inherit; }
-.tierCard > div {
-  display: grid;
-  gap: 2px;
-}
+.tierCard[data-tier='bisnis'] { background: var(--color-success-background); color: var(--color-success-foreground); border-color: transparent; }
+.tierCard[data-tier='custom'] { background: var(--vd-ink); color: var(--vd-ink-inverse); border-color: transparent; }
 
-.tierLabel { font-size: var(--v8-type-section-title-size); font-weight: 700; }
+.tierCard[data-tier='lifetime'] { border-style: double; border-width: 3px; }
+.tierCard[data-tier='pending'] { border-style: dashed; }
+.tierCard > div { display: grid; justify-items: start; gap: var(--space-1); }
+.tierCard p { margin: 0; font-size: var(--text-small); }
+.tierLabel { margin: 0; font-size: var(--v8-type-section-title-size); font-weight: 700; }
+.tierCard:is([data-tier='pro'], [data-tier='bisnis'], [data-tier='custom']) .tierLabel {
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+}
+.tierCard[data-tier='bisnis'] .tierLabel { border-radius: var(--radius-pill); }
+.tierCard[data-tier='custom'] .tierLabel { border-radius: 0; }
 .benefitStrip {
   display: flex;
   flex: 1 0 100%;
@@ -274,29 +288,19 @@
   list-style: none;
 }
 .benefitStrip li { display: flex; align-items: center; gap: 4px; font-size: var(--text-caption); }
+/* Ringkasan ikut kartu identitas, dipisah garis agar tidak jadi dua kartu mengambang. */
 .summary {
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
-.summary > div {
-  display: grid;
-  gap: 4px;
-  padding: 14px;
-  border-radius: 18px;
-  border: 0;
-  box-shadow: var(--panel-shadow);
-  background: var(--color-background-surface);
-}
-
-.summary small {
-  color: var(--color-text-secondary);
-}
-
-.summary strong {
-  font-size: 1.125rem;
-}
+.summary > div { display: grid; gap: var(--space-1); min-width: 0; }
+.summary > div + div { padding-left: var(--space-4); border-left: 1px solid var(--color-border-subtle); }
+.summary dd { margin: 0; font-size: var(--text-body, 1rem); font-weight: 600; }
 
 .profileGroups {
   display: grid;
@@ -312,7 +316,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   border: 0;
   box-shadow: var(--panel-shadow);
   background: var(--color-background-surface);
@@ -331,24 +335,35 @@
   min-height: 56px;
   padding: 8px 14px;
   border: 0;
+  /* Baris persegi; hanya ul yang membulatkan grup, jadi hover tidak berubah jadi pill. */
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-primary);
   text-align: left;
   cursor: pointer;
 }
 
+.settingsGroup li > button:focus-visible { outline-offset: -2px; }
+
 .settingsGroup li > button > span:nth-child(2) {
   display: grid;
   flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+
+.settingsGroup li > button > svg { flex: none; }
 
 .settingsGroup li > button small {
   color: var(--color-text-secondary);
 }
 
 .identity { display: grid; min-width: 0; gap: 12px; }
-.profileName strong, .summary strong { overflow-wrap: anywhere; }
-.settingsGroup li > button:hover, .tile:hover { background: var(--primary-soft); }
+.profileName strong, .summary dd { overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .settingsGroup li > button:hover, .tile:hover { background: var(--color-background-hover); }
+}
 /* Tablet: profil dua kolom (identitas kiri, pengaturan kanan). */
 @media (min-width: 900px) {
   .profile {

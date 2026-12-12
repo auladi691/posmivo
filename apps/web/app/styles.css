@@ -24,10 +24,11 @@ button,
 .button {
   -webkit-tap-highlight-color: transparent;
   align-items: center;
-  background: var(--white);
-  border: 1px solid var(--color-border-button);
+  /* Default role for an otherwise unstyled button is Secondary: soft fill, no border. */
+  background: var(--primary-soft);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  color: var(--ink);
+  color: var(--primary-deep);
   cursor: pointer;
   display: inline-flex;
   font-weight: var(--weight-medium);
@@ -47,14 +48,13 @@ button,
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled),
   .button:hover {
-    background: var(--color-background-well);
-    border-color: var(--color-border-button);
+    background: var(--tds-b200);
   }
 }
 button:active:not(:disabled),
 .button:active {
   transform: scale(0.98);
-  background: var(--color-background-hover);
+  background: var(--tds-b200);
 }
 button:disabled {
   cursor: not-allowed;
@@ -65,24 +65,24 @@ button:disabled {
 .primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+  color: var(--primary-foreground, var(--color-on-accent));
 }
 .primary:focus-visible {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+  color: var(--primary-foreground, var(--color-on-accent));
 }
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
     background: var(--primary);
     border-color: var(--primary);
-    color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+    color: var(--primary-foreground, var(--color-on-accent));
     filter: brightness(0.93);
   }
 }
 .primary:active:not(:disabled) {
   background: var(--primary);
-  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+  color: var(--primary-foreground, var(--color-on-accent));
   filter: brightness(0.86);
 }
 a {
@@ -221,16 +221,20 @@ strong {
   min-width: 0;
 }
 .notice-error {
-  background: var(--coral-soft);
-  color: var(--coral-text);
+  background: var(--color-critical-background);
+  color: var(--color-critical-foreground);
 }
 .notice-success {
-  background: var(--green-soft);
-  color: var(--green-text);
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
+}
+.notice-warning {
+  background: var(--color-warning-background);
+  color: var(--color-warning-foreground);
 }
 .notice-info {
-  background: var(--primary-soft);
-  color: var(--ink);
+  background: var(--color-info-background);
+  color: var(--color-info-foreground);
 }
 .offlineQueueItems {
   display: grid;
@@ -1074,14 +1078,16 @@ td > button {
   min-height: 44px;
   padding: 8px 14px;
 }
-.danger {
-  background: var(--coral-soft);
-  border-color: color-mix(in srgb, var(--color-critical-foreground) 32%, transparent);
-  color: var(--coral-text);
+.danger,
+.qrisDeleteBtn {
+  /* Destructive role: soft critical fill, critical label, no border (matches Button `destructive`). */
+  background: var(--color-critical-background);
+  border-color: transparent;
+  color: var(--color-critical-foreground);
 }
-.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--coral-text) 14%, var(--color-background-surface));
-  border-color: var(--coral-text);
+.danger:hover:not(:disabled),
+.qrisDeleteBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-critical-foreground) 14%, var(--color-background-surface));
 }
 .badge {
   background: var(--color-background-subtle);
@@ -1654,9 +1660,9 @@ dialog.pos-feedback[open]::backdrop {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .pos-feedback-actions .actionLink {
-  background: var(--canvas, #f3f4f6);
-  border: 1px solid var(--line, #e5e7eb);
-  color: var(--ink, #111827);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  color: var(--ink);
 }
 @media (max-height: 480px) {
   dialog.pos-feedback {
@@ -2780,18 +2786,6 @@ dialog.pos-feedback[open]::backdrop {
   min-height: var(--touch-target);
   padding: 8px 16px;
 }
-.qrisDeleteBtn {
-  background: transparent;
-  border-color: var(--line);
-  color: var(--muted);
-}
-@media (hover: hover) and (pointer: fine) {
-  .qrisDeleteBtn:hover:not(:disabled) {
-    background: var(--vd-surface);
-    border-color: var(--line);
-    color: var(--color-critical-foreground);
-  }
-}
 .orderDetail h3 {
   font-size: var(--text-body);
   margin: 22px 0 9px;
@@ -3626,7 +3620,7 @@ dialog.pos-feedback[open]::backdrop {
   gap: 8px;
 }
 .checkoutDiscountVal {
-  color: var(--color-critical-foreground, #dc2626);
+  color: var(--color-critical-foreground);
   font-weight: 500;
 }
 .checkoutDiscountLabel {
@@ -3652,7 +3646,7 @@ dialog.pos-feedback[open]::backdrop {
 @media (hover: hover) and (pointer: fine) {
   .checkoutDiscountBtn:hover {
     background: var(--primary);
-    color: var(--color-on-accent, #ffffff);
+    color: var(--color-on-accent);
   }
 }
 .checkoutDiscountLocked {
@@ -5331,7 +5325,7 @@ small.inventoryWarning {
   display: grid;
   gap: 4px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line, #e0e5df);
+  border-bottom: 1px solid var(--line);
 }
 .offlineStatusRow p {
   margin: 0;
@@ -5383,24 +5377,24 @@ small.inventoryWarning {
     color var(--motion-fast) var(--ease-out);
 }
 .connectionStatusCard.online {
-  background: var(--color-success-background, #edf9f5);
-  border: 1px solid var(--color-border-subtle, #dfe3de);
-  color: var(--color-success-foreground, #126652);
+  background: var(--color-success-background);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-success-foreground);
 }
 .connectionStatusCard.offline {
-  background: var(--color-warning-background, #fff5df);
-  border: 1px solid var(--color-warning-border, #e8bf68);
-  color: var(--color-warning-foreground, #775013);
+  background: var(--color-warning-background);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-foreground);
 }
 .connectionStatusCard.pending {
-  background: var(--color-warning-background, #fff5df);
-  border: 1px solid var(--color-warning-border, #e8bf68);
-  color: var(--color-warning-foreground, #775013);
+  background: var(--color-warning-background);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-foreground);
 }
 .connectionStatusCard.attention {
-  background: var(--color-critical-background, #fff2f2);
-  border: 1px solid var(--color-critical-border, #f0b3b7);
-  color: var(--color-critical-foreground, #af3030);
+  background: var(--color-critical-background);
+  border: 1px solid var(--color-critical-border);
+  color: var(--color-critical-foreground);
 }
 .connectionStatusHeader {
   display: flex;
@@ -5448,8 +5442,8 @@ small.inventoryWarning {
   margin-bottom: 16px;
 }
 .connectionMetaItem {
-  background: var(--color-background-subtle, #f0f2ef);
-  border: 1px solid var(--color-border-subtle, #dfe3de);
+  background: var(--color-background-subtle);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm, 12px);
   padding: 10px 14px;
   display: flex;
@@ -5458,7 +5452,7 @@ small.inventoryWarning {
 }
 .connectionMetaLabel {
   font-size: 0.6875rem;
-  color: var(--color-text-secondary, #616862);
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 550;
@@ -5466,22 +5460,22 @@ small.inventoryWarning {
 .connectionMetaVal {
   font-size: 0.8438rem;
   font-weight: 600;
-  color: var(--color-text-primary, #1f2420);
+  color: var(--color-text-primary);
 }
 .connectionMetaVal.valOnline {
-  color: var(--color-success-foreground, #126652);
+  color: var(--color-success-foreground);
 }
 .connectionMetaVal.valOffline {
-  color: var(--color-warning-foreground, #775013);
+  color: var(--color-warning-foreground);
 }
 .connectionAlert {
-  background: var(--color-critical-background, #fff2f2);
-  border: 1px solid var(--color-critical-border, #f0b3b7);
+  background: var(--color-critical-background);
+  border: 1px solid var(--color-critical-border);
   border-radius: var(--radius-sm, 12px);
   padding: 10px 14px;
   margin-bottom: 12px;
   font-size: 0.8125rem;
-  color: var(--color-critical-foreground, #af3030);
+  color: var(--color-critical-foreground);
 }
 .connectionAlert strong {
   display: block;
@@ -5491,11 +5485,11 @@ small.inventoryWarning {
   margin: 0;
 }
 .connectionErrorAlert {
-  background: var(--color-critical-background, #fff2f2);
-  border: 1px solid var(--color-critical-border, #f0b3b7);
+  background: var(--color-critical-background);
+  border: 1px solid var(--color-critical-border);
   border-radius: var(--radius-sm, 12px);
   padding: 8px 12px;
-  color: var(--color-critical-foreground, #af3030);
+  color: var(--color-critical-foreground);
   font-size: 0.7812rem;
   margin-bottom: 12px;
 }
@@ -5505,7 +5499,7 @@ small.inventoryWarning {
 .connectionPendingSection,
 .connectionPrintSection {
   margin-bottom: 16px;
-  border-top: 1px solid var(--line, #e0e5df);
+  border-top: 1px solid var(--line);
   padding-top: 12px;
 }
 .connectionSectionTitle {
@@ -5667,17 +5661,6 @@ small.inventoryWarning {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
-.importFileButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 60px;
-  width: 100%;
-  border-style: dashed;
-  background: var(--white);
-  overflow-wrap: anywhere;
 }
 
 
@@ -6473,7 +6456,7 @@ svg.lucide {
 }
 .navItem.active .navIcon {
   background: var(--primary);
-  color: var(--color-on-accent, #ffffff);
+  color: var(--color-on-accent);
 }
 .drawerFooter {
   margin-top: auto;
@@ -7588,7 +7571,7 @@ td {
 .auditDetails[open] > summary {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-foreground, var(--color-on-accent, #ffffff));
+  color: var(--primary-foreground, var(--color-on-accent));
 }
 .auditDetails > pre {
   margin: 10px 0 0;
@@ -9704,7 +9687,7 @@ td > button.tableActionLink {
   color: var(--color-warning-foreground);
 }
 .topbarMeta .printerStatusPill:focus-visible {
-  outline: 2px solid var(--ring, #000000);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {

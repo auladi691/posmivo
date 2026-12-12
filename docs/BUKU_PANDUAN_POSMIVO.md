@@ -18,7 +18,7 @@ Panduan operasional untuk kasir, pelayan, staf Bar dan Dapur, manajer, serta pem
 | --- | --- |
 | Pelayan | Menyimpan pesanan meja, melihat status pesanan, dan menandai pesanan disajikan sesuai izin. |
 | Staf Bar atau Dapur | Melihat tiket produksi, menyiapkan pesanan, dan menandai pesanan siap. |
-| Kasir | Menyimpan tagihan, menerima pembayaran, mencatat mutasi kas, dan mengelola shift. |
+| Kasir | Menyimpan tagihan, menerima pembayaran, mencatat void/refund dengan alasan, mencatat mutasi kas, dan mengelola shift. |
 | Pemilik atau manajer | Memantau penjualan dan persediaan, mengelola menu dan resep, serta meninjau koreksi transaksi sesuai izin. |
 
 ## 2. Buka shift
@@ -52,7 +52,7 @@ Untuk pesanan dari GoFood atau GrabFood, pilih jenis layanan mitra yang sesuai j
 
 3. Pilih **Catat pembayaran** dan baca statusnya. Jika hasilnya belum terkonfirmasi, buka **Pesanan** atau **Tagihan aktif** untuk memeriksa. Gunakan opsi **Periksa / kirim ulang** pada transaksi yang sama bila tersedia. Hindari menerima uang lagi atau membuat tagihan pengganti sampai hasilnya jelas.
 
-Untuk transaksi yang sudah tercatat tetapi perlu dibatalkan atau dikembalikan, minta pengguna berwenang membuka detail pesanan dan memeriksa tindakan koreksi yang tersedia. Simpan alasan. Untuk pembayaran nontunai, pastikan pengembalian dana juga diselesaikan pada kanal pembayaran yang digunakan.
+Untuk transaksi yang sudah tercatat tetapi perlu dibatalkan atau dikembalikan, buka detail pesanan lalu pilih **Catat koreksi transaksi**. Kasir, manajer, dan pemilik dapat melakukannya. Alasan wajib diisi dan tercatat di jejak aktivitas. Untuk pembayaran nontunai, pastikan pengembalian dana juga diselesaikan pada kanal pembayaran yang digunakan.
 
 ## 5. Siapkan pesanan dan cek cetak
 

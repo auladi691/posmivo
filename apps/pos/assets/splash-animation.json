@@ -1,6 +1,5 @@
 {
-  "durationMs": 5000,
-  "frames": 50,
+  "durationMs": 5500,
   "portrait": { "width": 720, "height": 1280 },
   "landscape": { "width": 1280, "height": 800 }
 }

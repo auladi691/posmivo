@@ -21,25 +21,25 @@ export type StatusTone =
 
 const labelTintStyles: Record<StatusTone, string> = {
   neutral:
-    'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)]',
-  info: 'bg-[var(--color-info-background)] text-[var(--color-info-foreground)] border-[var(--color-info-border)]',
+    'bg-[var(--color-background-subtle)] text-[var(--color-text-secondary)]',
+  info: 'bg-[var(--color-info-background)] text-[var(--color-info-foreground)]',
   success:
-    'bg-[var(--color-success-background)] text-[var(--color-success-foreground)] border-[var(--color-success-border)]',
+    'bg-[var(--color-success-background)] text-[var(--color-success-foreground)]',
   warning:
-    'bg-[var(--color-warning-background)] text-[var(--color-warning-foreground)] border-[var(--color-warning-border)]',
+    'bg-[var(--color-warning-background)] text-[var(--color-warning-foreground)]',
   critical:
-    'bg-[var(--color-critical-background)] text-[var(--color-critical-foreground)] border-[var(--color-critical-border)]',
+    'bg-[var(--color-critical-background)] text-[var(--color-critical-foreground)]',
   brand:
-    'bg-[var(--color-info-background)] text-[var(--color-info-foreground)] border-[var(--color-info-border)]',
-  usp: 'bg-[var(--color-success-background)] text-[var(--color-success-foreground)] border-[var(--color-success-border)]',
+    'bg-[var(--color-info-background)] text-[var(--color-info-foreground)]',
+  usp: 'bg-[var(--color-success-background)] text-[var(--color-success-foreground)]',
 };
 
 const labelSolidStyles: Record<StatusTone, string> = {
-  neutral: 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent',
-  info: 'bg-[var(--violet-700)] text-[#ffffff] border-transparent',
+  neutral: 'bg-[var(--vd-ink-2)] text-[var(--vd-ink-inverse)] border-transparent',
+  info: 'bg-[var(--color-info-foreground)] text-[var(--vd-ink-inverse)] border-transparent',
   success: 'bg-[var(--lime-500)] text-[var(--vd-accent-ink)] border-transparent',
   warning: 'bg-[var(--color-warning-foreground)] text-[var(--vd-ink-inverse)] border-transparent',
-  critical: 'bg-[var(--color-critical-action)] text-[#ffffff] border-transparent',
+  critical: 'bg-[var(--color-critical-action)] text-[var(--vd-ink-inverse)] border-transparent',
   brand: 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent',
   usp: 'bg-[var(--lime-500)] text-[var(--vd-accent-ink)] border-transparent',
 };
@@ -80,7 +80,7 @@ export function StatusBadge({
       data-slot="v8-status-badge"
       data-tone={tone}
       className={cn(
-        'inline-flex w-fit shrink-0 items-center gap-1 rounded-[var(--tds-radius-xs)] border font-semibold whitespace-nowrap',
+        'inline-flex w-fit shrink-0 items-center gap-1 rounded-[var(--tds-radius-xs)] border-0 font-semibold whitespace-nowrap',
         size === 'sm'
           ? 'min-h-5 px-1.5 py-0.5 text-[10px] leading-tight'
           : 'min-h-6 px-2 py-0.5 text-xs leading-tight',
@@ -119,7 +119,7 @@ export function Badge({
         ? 'bg-[var(--color-text-muted)] text-[var(--vd-ink-inverse)]'
         : tone === 'brand'
           ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-          : 'bg-[var(--color-critical-action)] text-[#ffffff]';
+          : 'bg-[var(--color-critical-action)] text-[var(--vd-ink-inverse)]';
 
   if (dot) {
     return (
@@ -209,7 +209,7 @@ export interface FilterChipProps
   icon?: ReactNode;
 }
 
-/* Passport Chips: 4px radius, N0/N200 inactive, B100/B400 selected, R400 error, N100 disabled */
+/* Keep the border for selected and invalid states, not at rest. */
 export function FilterChip({
   selected = false,
   invalid = false,
@@ -225,12 +225,12 @@ export function FilterChip({
       type={type}
       aria-pressed={selected}
       className={cn(
-        'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--tds-radius-xs)] border px-3 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] md:min-h-8',
+        'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--tds-radius-xs)] border px-3 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
         selected
-          ? 'border-[var(--tds-b400)] bg-[var(--tds-b100)] font-bold text-[var(--primary)]'
+          ? 'border-[var(--tds-b400)] bg-[var(--tds-b100)] font-bold text-[var(--primary-deep)]'
           : invalid
             ? 'border-[var(--tds-r400)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)]'
-            : 'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:border-[var(--tds-b200)] hover:bg-[var(--color-background-hover)]',
+            : 'border-transparent bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
         className,
       )}
       {...props}
@@ -252,7 +252,7 @@ export function FilterChip({
           className={cn(
             'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold v8-tabular',
             selected
-              ? 'bg-[var(--color-background-surface)] text-[var(--primary)]'
+              ? 'bg-[var(--color-background-surface)] text-[var(--primary-deep)]'
               : 'bg-[var(--tds-n100)] text-[var(--color-text-secondary)]',
           )}
         >

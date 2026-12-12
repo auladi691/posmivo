@@ -105,7 +105,7 @@ export function SegmentedTabs<T extends string = string>({
               'v8-ghost-control relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 text-sm whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
               variant === 'underline'
                 ? 'min-h-[48px] rounded-t-xl pb-2.5'
-                : 'min-h-11 rounded-full border-0 pointer-fine:min-h-9',
+                : 'min-h-11 rounded-full border-0',
               active
                 ? variant === 'segmented'
                   ? 'font-semibold text-[var(--primary-foreground)]'

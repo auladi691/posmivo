@@ -40,5 +40,29 @@ describe('bahasa antarmuka', () => {
     expect(
       validationDetail('price', 'Too small: expected number to be >=0'),
     ).toContain('Harga:');
+    expect(
+      validationDetail('mapsUrl', 'Invalid string: must start with "https://"'),
+    ).toBe('Tautan lokasi: gunakan tautan yang diawali https://.');
+    expect(
+      validationDetail('name', 'Too big: expected string to have <=160 characters'),
+    ).toBe('Nama: maksimal 160 karakter.');
+  });
+});
+
+describe('serverFieldErrors', () => {
+  it('maps 4xx zod details to field names with fix-it copy, first issue wins', async () => {
+    const { serverFieldErrors } = await import('./lib');
+    expect(
+      serverFieldErrors(400, [
+        { path: 'email', message: 'Invalid email' },
+        { path: 'email', message: 'Required' },
+        { path: 'name', message: 'Too small: expected string to have >=2 characters' },
+      ]),
+    ).toEqual({
+      email: 'Masukkan alamat email yang valid.',
+      name: 'Minimal 2 karakter.',
+    });
+    expect(serverFieldErrors(500, [{ path: 'email', message: 'x' }])).toBeUndefined();
+    expect(serverFieldErrors(400, undefined)).toBeUndefined();
   });
 });

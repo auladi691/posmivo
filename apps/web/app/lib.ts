@@ -183,9 +183,27 @@ export async function api(
             ? ` ${data.details.map((d: Row) => validationDetail(String(d.path), String(d.message))).join(' ')}`
             : ''),
       ),
-      { status: response.status, code: data.code, retryAfter: data.retryAfter },
+      {
+        status: response.status,
+        code: data.code,
+        retryAfter: data.retryAfter,
+        fieldErrors: serverFieldErrors(response.status, data.details),
+      },
     );
   return data;
+}
+
+/** Zod `details` from a 4xx response, keyed by form field name for inline errors. */
+export function serverFieldErrors(status: number, details: unknown) {
+  if (status >= 500 || !Array.isArray(details)) return undefined;
+  const errors: Record<string, string> = {};
+  for (const d of details as Row[]) {
+    const path = String(d.path ?? '');
+    if (!path || errors[path]) continue;
+    const text = validationDetail(path, String(d.message)).replace(/^[^:]+:\s*/, '');
+    errors[path] = text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  return Object.keys(errors).length ? errors : undefined;
 }
 
 export const DEFAULT_PRODUCT_IMAGE = '/images/menu-placeholder.svg';

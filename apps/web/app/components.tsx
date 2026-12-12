@@ -21,7 +21,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
+import {
+  FieldMessage,
+  optionalLabel,
+  useServerFieldError,
+} from '@/components/design-system/form-controls';
 import { posmivoBrand, isBrandLogoUrl } from '@pos/contracts';
 import { fieldValidation } from './ui-copy';
 import { keepDialogFocus } from './dialog-focus';
@@ -74,6 +79,8 @@ export function Field({
   placeholder,
   onChange,
   autoComplete,
+  inputMode,
+  hint,
 }: {
   label: string;
   name: string;
@@ -90,30 +97,49 @@ export function Field({
   placeholder?: string;
   onChange?: (value: string) => void;
   autoComplete?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
+  /** Persistent help text under the control (format, units, consequence). */
+  hint?: string;
 }) {
   const errorId = useId();
-  const [validation, setValidation] = useState('');
+  const [ownValidation, setValidation] = useState('');
+  const server = useServerFieldError(name);
+  const validation = ownValidation || server.error || '';
+  const hintId = `${errorId}-hint`;
   const accessibility = {
     'aria-labelledby': `${errorId}-label`,
     'aria-invalid': validation ? true : undefined,
-    'aria-describedby': validation ? errorId : undefined,
+    'aria-describedby':
+      [hint && hintId, validation && errorId].filter(Boolean).join(' ') || undefined,
+  };
+  // Text-like inputs only: a select always holds a value, so "(opsional)" adds noise there.
+  const shownLabel = options ? label : optionalLabel(label, !required);
+  const messages = (
+    <>
+      {hint && <FieldMessage id={hintId} tone="hint">{hint}</FieldMessage>}
+      {validation && <FieldMessage id={errorId} tone="error">{validation}</FieldMessage>}
+    </>
+  );
+  const clear = () => {
+    setValidation('');
+    server.clear();
   };
   if (type === 'date') {
     return (
       <div
         className="field"
-        onInputCapture={() => setValidation('')}
+        onInputCapture={clear}
         onInvalidCapture={(event) => {
           event.preventDefault();
           const input = event.target as HTMLInputElement;
           setValidation(
-            fieldValidation(label, input.validity, input.min, input.max),
+            fieldValidation(label, input.validity, input.min, input.max, input.minLength),
           );
           if (input.form?.querySelector(':invalid') === input) input.focus();
         }}
       >
         <label id={`${errorId}-label`} htmlFor={`${errorId}-control`}>
-          {label}
+          {shownLabel}
         </label>
         <DatePickerField
           {...accessibility}
@@ -128,32 +154,28 @@ export function Field({
           label={label}
           fullWidth
           onChange={(next) => {
-            setValidation('');
+            clear();
             onChange?.(next);
           }}
         />
-        {validation && (
-          <small className="fieldError" id={errorId}>
-            {validation}
-          </small>
-        )}
+        {messages}
       </div>
     );
   }
   return (
     <label
       className="field"
-      onInputCapture={() => setValidation('')}
+      onInputCapture={clear}
       onInvalidCapture={(event) => {
         event.preventDefault();
         const input = event.target as HTMLInputElement;
         setValidation(
-          fieldValidation(label, input.validity, input.min, input.max),
+          fieldValidation(label, input.validity, input.min, input.max, input.minLength),
         );
         if (input.form?.querySelector(':invalid') === input) input.focus();
       }}
     >
-      <span id={`${errorId}-label`}>{label}</span>
+      <span id={`${errorId}-label`}>{shownLabel}</span>
       {options ? (
         <SelectControl
           {...accessibility}
@@ -193,23 +215,27 @@ export function Field({
           step={step}
           placeholder={placeholder}
           inputMode={
-            type === 'number'
+            inputMode ??
+            (type === 'number'
               ? step === 'any' || String(step).includes('.')
                 ? 'decimal'
                 : 'numeric'
-              : undefined
+              : type === 'tel' || type === 'email'
+                ? type
+                : undefined)
           }
           autoComplete={
-            autoComplete ?? (type === 'password' ? 'new-password' : undefined)
+            autoComplete ??
+            (type === 'password'
+              ? 'new-password'
+              : type === 'tel' || type === 'email'
+                ? type
+                : undefined)
           }
           onChange={(e) => onChange?.(e.target.value)}
         />
       )}
-      {validation && (
-        <small className="fieldError" id={errorId}>
-          {validation}
-        </small>
-      )}
+      {messages}
     </label>
   );
 }
@@ -225,7 +251,9 @@ export function CurrencyField({
   onChange,
   onErrorChange,
   error: externalError = '',
+  hint,
 }: {
+  hint?: string;
   label: string;
   name: string;
   value?: string | number;
@@ -245,7 +273,8 @@ export function CurrencyField({
     formatRupiahInput(value === undefined || value === '' ? '' : Number(value)),
   );
   const [ownValidation, setValidation] = useState('');
-  const validation = ownValidation || externalError;
+  const server = useServerFieldError(name);
+  const validation = ownValidation || externalError || server.error || '';
   const raw = normalizeRupiahInput(display);
   const error = currencyError(raw, min, fractionDigits);
 
@@ -284,6 +313,7 @@ export function CurrencyField({
     caret.current = target;
     setDisplay(formatted);
     setValidation('');
+    server.clear();
     if (numeric !== null && !currencyError(numeric, 0, fractionDigits))
       onChange?.(numeric);
   };
@@ -291,13 +321,16 @@ export function CurrencyField({
   return (
     <div className="field">
       <label id={`${id}-label`} htmlFor={id}>
-        {label}
+        {optionalLabel(label, !required)}
       </label>
       <input
         ref={inputRef}
         id={id}
         aria-labelledby={`${id}-label`}
-        aria-describedby={validation ? `${id}-error` : undefined}
+        aria-describedby={
+          [hint && `${id}-hint`, validation && `${id}-error`].filter(Boolean).join(' ') ||
+          undefined
+        }
         aria-invalid={validation ? true : undefined}
         type="text"
         inputMode={fractionDigits === 4 ? 'decimal' : 'numeric'}
@@ -337,10 +370,9 @@ export function CurrencyField({
         }}
       />
       <input type="hidden" name={name} value={raw ?? ''} disabled={disabled} />
+      {hint && <FieldMessage id={`${id}-hint`} tone="hint">{hint}</FieldMessage>}
       {validation && (
-        <small id={`${id}-error`} className="fieldError">
-          {validation}
-        </small>
+        <FieldMessage id={`${id}-error`} tone="error">{validation}</FieldMessage>
       )}
     </div>
   );
@@ -350,7 +382,9 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  const [validation, setValidation] = useState('');
+  const [ownValidation, setValidation] = useState('');
+  const server = useServerFieldError('password');
+  const validation = ownValidation || server.error || '';
   return (
     <div className="field passwordField">
       <label htmlFor={id}>Kata sandi</label>
@@ -363,7 +397,10 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           required
           minLength={setup ? 8 : undefined}
           aria-invalid={validation ? true : undefined}
-          onInput={() => setValidation('')}
+          onInput={() => {
+            setValidation('');
+            server.clear();
+          }}
           onInvalid={(event) => {
             event.preventDefault();
             setValidation(
@@ -407,11 +444,9 @@ export function PasswordField({ setup = false }: { setup?: boolean }) {
           )}
         </button>
       </div>
-      {setup && <small id={`${id}-hint`}>Minimal 8 karakter.</small>}
+      {setup && <FieldMessage id={`${id}-hint`} tone="hint">Minimal 8 karakter.</FieldMessage>}
       {validation && (
-        <small className="fieldError" id={`${id}-error`}>
-          {validation}
-        </small>
+        <FieldMessage id={`${id}-error`} tone="error">{validation}</FieldMessage>
       )}
       {capsLock && (
         <small id={`${id}-caps`} role="status">
@@ -433,18 +468,17 @@ export function BrandLogo({
 }) {
   const [failedUrl, setFailedUrl] = useState('');
   const valid = !!src && isBrandLogoUrl(src) && failedUrl !== src;
-  // Aksen legacy toko (hijau/biru/forest) dimigrasi ke ink seperti shell,
-  // agar identitas kedai lama tetap konsisten dengan arah Warm Document.
+  // Legacy store accents fall back to the shell ink token (light-only Velodrome).
   const resolvedColor = APPEARANCE_CUSTOMIZATION_ENABLED
     ? resolveShellBrandAccent(color)
-    : '#111111';
+    : 'var(--vd-ink)';
   return (
     <span
       className={`brandLogo${valid ? '' : ' brandLogoFallback'}`}
       style={{
         color: /^#[0-9a-f]{6}$/i.test(resolvedColor)
           ? resolvedColor
-          : '#111111',
+          : 'var(--vd-ink)',
       }}
     >
       {valid ? (

@@ -1,30 +1,38 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { FeedbackProvider } from '@/app/feedback';
-import { ThemeProvider, type ThemeMode } from '@/lib/design-system/theme';
 import { I18nProvider, type Locale } from '@/lib/design-system/i18n';
+
+/** Drop the appearance preference kept by the retired Terang/Gelap/Sistem switcher. */
+function clearRetiredThemePreference() {
+  try {
+    localStorage.removeItem('pos:theme');
+  } catch {
+    // Storage can be unavailable in restricted contexts.
+  }
+  if (document.cookie.includes('pos_theme=')) {
+    document.cookie = 'pos_theme=; path=/; max-age=0; samesite=lax';
+  }
+}
 
 export function DesignSystemProviders({
   children,
-  initialThemeMode,
   initialLocale = 'id',
 }: {
   children: ReactNode;
-  initialThemeMode?: ThemeMode;
   initialLocale?: Locale;
 }) {
+  useEffect(clearRetiredThemePreference, []);
   return (
     <MotionConfig reducedMotion="user">
-      <ThemeProvider initialMode={initialThemeMode}>
-        <I18nProvider initialLocale={initialLocale}>
-          <TooltipProvider>
-            <FeedbackProvider>{children}</FeedbackProvider>
-          </TooltipProvider>
-        </I18nProvider>
-      </ThemeProvider>
+      <I18nProvider initialLocale={initialLocale}>
+        <TooltipProvider>
+          <FeedbackProvider>{children}</FeedbackProvider>
+        </TooltipProvider>
+      </I18nProvider>
     </MotionConfig>
   );
 }

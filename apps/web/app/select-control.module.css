@@ -13,7 +13,8 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 9px 14px 9px 16px;
-  border: 1px solid var(--color-border-control);
+  /* Borderless at rest like text fields; focus ring and invalid border stay. */
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: var(--vd-field);
   background-image: none;

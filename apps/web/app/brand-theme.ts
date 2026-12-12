@@ -1,6 +1,5 @@
 type Rgb = [number, number, number];
 
-export const THEME_MODE_ENABLED = false;
 export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
@@ -110,31 +109,6 @@ const VELODROME_LIGHT_THEME: BrandThemeVars = {
   '--brand-track': '#dfe8f5',
 };
 
-const VELODROME_DARK_THEME: BrandThemeVars = {
-  '--brand-accent': '#b2d444',
-  '--brand-vivid': '#c5d94a',
-  '--primary': '#1d65f3',
-  '--primary-deep': '#154fc4',
-  '--primary-foreground': '#ffffff',
-  '--primary-soft': '#22252c',
-  '--primary-border': '#2d313b',
-  '--accent': '#22252c',
-  '--accent-foreground': '#f3f4f6',
-  '--surface-tint': '#1f2b14',
-  '--surface-tint-foreground': '#c9e66b',
-  '--color-accent-muted': '#22252c',
-  '--color-on-accent': '#ffffff',
-  '--tinted-label': '#a78bfa',
-  '--ring': '#a78bfa',
-  '--sidebar-primary': '#1d65f3',
-  '--sidebar-primary-foreground': '#ffffff',
-  '--sidebar-accent': '#22252c',
-  '--sidebar-accent-foreground': '#f3f4f6',
-  '--brand-line': '#2d313b',
-  '--brand-wash': '#22252c',
-  '--brand-track': '#2d313b',
-};
-
 const INK_LIGHT_THEME: BrandThemeVars = {
   '--brand-accent': '#0b0c0d',
   '--brand-vivid': '#0b0c0d',
@@ -160,38 +134,7 @@ const INK_LIGHT_THEME: BrandThemeVars = {
   '--brand-track': '#e6e8ea',
 };
 
-const INK_DARK_THEME: BrandThemeVars = {
-  '--brand-accent': '#f6f6f6',
-  '--brand-vivid': '#f6f6f6',
-  '--primary': '#f6f6f6',
-  '--primary-deep': '#f6f6f6',
-  '--primary-foreground': '#0b0c0d',
-  '--primary-soft': '#24292e',
-  '--primary-border': '#333f48',
-  '--accent': '#f6f6f6',
-  '--accent-foreground': '#0b0c0d',
-  '--surface-tint': '#24292e',
-  '--surface-tint-foreground': '#f6f6f6',
-  '--color-accent-muted': '#24292e',
-  '--color-on-accent': '#0b0c0d',
-  '--tinted-label': '#f6f6f6',
-  '--ring': '#f6f6f6',
-  '--sidebar-primary': '#f6f6f6',
-  '--sidebar-primary-foreground': '#0b0c0d',
-  '--sidebar-accent': '#24292e',
-  '--sidebar-accent-foreground': '#f6f6f6',
-  '--brand-line': '#333f48',
-  '--brand-wash': '#1b1f24',
-  '--brand-track': '#2a333c',
-};
-
-export function brandTheme(
-  accent?: string,
-  mode: 'light' | 'dark' = 'light',
-): BrandThemeVars {
-  if (mode === 'dark') {
-    return brandThemeForMode(accent, 'dark');
-  }
+export function brandTheme(accent?: string): BrandThemeVars {
   const color = /^#[0-9a-f]{6}$/i.test(accent ?? '')
     ? accent!.toLowerCase()
     : DEFAULT_ACCENT;
@@ -260,90 +203,6 @@ export function brandTheme(
   };
 }
 
-/**
- * Generates mode-aware brand accent variables so outlet branding keeps WCAG AA
- * readability in both Light (#ffffff surface) and Dark (#0b0c0d surface) modes.
- */
-export function brandThemeForMode(
-  accent?: string,
-  mode: 'light' | 'dark' = 'light',
-): BrandThemeVars {
-  if (mode === 'light') return brandTheme(accent);
-
-  const color = /^#[0-9a-f]{6}$/i.test(accent ?? '')
-    ? accent!.toLowerCase()
-    : DEFAULT_ACCENT;
-  if (color === DEFAULT_ACCENT) {
-    return { ...VELODROME_DARK_THEME };
-  }
-  const rgb = channels(color);
-  const darkBase: Rgb = [11, 12, 13];
-  const mix = (a: Rgb, b: Rgb, weightA: number): Rgb => [
-    a[0] * weightA + b[0] * (1 - weightA),
-    a[1] * weightA + b[1] * (1 - weightA),
-    a[2] * weightA + b[2] * (1 - weightA),
-  ];
-
-  // Monochrome accents: invert into the ink action (white fill, onyx label).
-  if (luminance(rgb) < 0.02 || luminance(rgb) > 0.95) {
-    return { ...INK_DARK_THEME, '--brand-accent': '#f6f6f6', '--brand-vivid': '#f6f6f6' };
-  }
-
-  // Action fill against white text: maintain >= 4.8:1 in dark surfaces
-  let actionFill = color;
-  for (
-    let factor = 1;
-    factor > 0.2 && 1.05 / (luminance(channels(actionFill)) + 0.05) < 4.9;
-    factor -= 0.03
-  ) {
-    actionFill = hexColor(rgb.map((v) => v * factor));
-  }
-
-  // Soft tinted badge/nav active surface blended into the onyx ground
-  const soft = hexColor(mix(rgb, darkBase, 0.24));
-  const softLum = luminance(channels(soft));
-
-  // Readable bright accent label against both #0b0c0d and soft surface (>= 5.2:1)
-  let brightLabel = color;
-  for (
-    let whiteWeight = 0;
-    whiteWeight <= 0.88 &&
-    ((luminance(channels(brightLabel)) + 0.05) / (softLum + 0.05) < 5.2 ||
-      (luminance(channels(brightLabel)) + 0.05) / (luminance(darkBase) + 0.05) <
-        5.5);
-    whiteWeight += 0.04
-  ) {
-    brightLabel = hexColor(mix([255, 255, 255], rgb, whiteWeight));
-  }
-
-  const border = hexColor(mix(channels(brightLabel), darkBase, 0.42));
-
-  return {
-    '--brand-accent': brightLabel,
-    '--brand-vivid': color,
-    '--primary': actionFill,
-    '--primary-deep': brightLabel,
-    '--primary-foreground': '#ffffff',
-    '--primary-soft': soft,
-    '--primary-border': border,
-    '--accent': actionFill,
-    '--accent-foreground': '#ffffff',
-    '--surface-tint': soft,
-    '--surface-tint-foreground': brightLabel,
-    '--color-accent-muted': soft,
-    '--color-on-accent': '#ffffff',
-    '--tinted-label': brightLabel,
-    '--ring': brightLabel,
-    '--sidebar-primary': actionFill,
-    '--sidebar-primary-foreground': '#ffffff',
-    '--sidebar-accent': soft,
-    '--sidebar-accent-foreground': brightLabel,
-    '--brand-line': hexColor(mix(rgb, darkBase, 0.32)),
-    '--brand-wash': hexColor(mix(rgb, darkBase, 0.14)),
-    '--brand-track': hexColor(mix(rgb, darkBase, 0.22)),
-  };
-}
-
 export const BRAND_ACCENT_COOKIE = 'pos_brand_accent';
 export const BRAND_THEME_VARS_KEY = 'pos:brand-theme-vars';
 
@@ -400,21 +259,13 @@ export function getCachedBrandAccent(): string | undefined {
   return undefined;
 }
 
-export function applyBrandTheme(
-  accent?: string,
-  mode?: 'light' | 'dark',
-) {
+export function applyBrandTheme(accent?: string) {
   if (typeof document === 'undefined') return;
   const resolvedAccent = APPEARANCE_CUSTOMIZATION_ENABLED
     ? normalizeBrandAccent(accent) ?? getCachedBrandAccent()
     : DEFAULT_ACCENT;
   const root = document.documentElement;
-  const resolvedMode = !THEME_MODE_ENABLED ? 'light' :
-    mode ??
-    (root.dataset.theme === 'dark' || root.classList.contains('dark')
-      ? 'dark'
-      : 'light');
-  const theme = brandThemeForMode(resolvedAccent, resolvedMode);
+  const theme = brandTheme(resolvedAccent);
   for (const [key, value] of Object.entries(theme) as Array<[string, string]>) {
     root.style.setProperty(key, value);
   }

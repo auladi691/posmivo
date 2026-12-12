@@ -197,6 +197,8 @@ export function DashboardAnalytics({
   onPeriodChange,
   customRange,
   onCustomRangeChange = () => undefined,
+  overview,
+  queue,
   operations,
   orders,
   updatedAt: _updatedAt,
@@ -231,6 +233,8 @@ export function DashboardAnalytics({
   onPeriodChange: (days: number) => void;
   customRange?: { from: string; to: string } | null;
   onCustomRangeChange?: (from: string, to: string) => void;
+  overview?: ReactNode;
+  queue?: ReactNode;
   operations?: ReactNode;
   orders?: ReactNode;
   action?: ReactNode;
@@ -1344,6 +1348,8 @@ export function DashboardAnalytics({
           onClose={() => setSelectedBillId(null)}
         />
       )}
+      {overview && <div className="my-4 grid min-w-0 gap-4">{overview}</div>}
+      {queue}
       <footer className={styles.note}>
         Penjualan lunas termasuk pajak dan layanan · Laba kotor belum dikurangi
         biaya operasional

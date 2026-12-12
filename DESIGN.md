@@ -1,47 +1,34 @@
 ---
 version: velodrome-2.0
 name: Posmivo-Velodrome-design-system
-description: Sistem desain operasional Velodrome untuk Posmivo (Web, Mobile WebView, dan APK Android). Mengikuti struktur dan disiplin ruang DESIGN-apple.md dengan warna, tema Light/Dark/System, tipografi Geist, dan aturan bisnis milik Posmivo. Permukaan datar dan tenang membuat angka keuangan, tombol kasir, dan foto produk tampil jernih tanpa dekorasi berlebih.
+description: Sistem desain operasional Velodrome untuk Posmivo (Web, Mobile WebView, dan APK Android). Mengikuti struktur dan disiplin ruang DESIGN-apple.md dengan warna mode terang saja, tipografi Public Sans, dan aturan bisnis milik Posmivo. Permukaan datar dan tenang membuat angka keuangan, tombol kasir, dan foto produk tampil jernih tanpa dekorasi berlebih.
 
 colors:
-  primary: "#1D65F3"
-  primary-focus: "#7a5cd6"
-  primary-on-dark: "#1D65F3"
+  primary: "#1d65f3"
+  primary-deep: "#154fc4"
+  primary-soft: "#e8f1ff"
+  primary-focus: "#1d65f3"
   on-primary: "#ffffff"
-  on-primary-dark: "#ffffff"
-  accent-positive: "#9dbf3a"
-  accent-positive-vivid: "#c5d94a"
-  accent-positive-dark: "#b2d444"
-  accent-positive-ink: "#111111"
-  accent-secondary: "#7a5cd6"
-  accent-secondary-dark: "#a78bfa"
-  ink: "#111111"
-  ink-muted-80: "#55585f"
-  ink-muted-48: "#60636a"
-  body: "#111111"
-  body-on-dark: "#f3f4f6"
-  body-muted-on-dark: "#b8bcc6"
-  body-tertiary-on-dark: "#989da9"
-  canvas: "#ececee"
+  ink: "#112444"
+  ink-muted-80: "#445772"
+  ink-muted-48: "#526480"
+  canvas: "#f3f7fc"
   canvas-surface: "#ffffff"
-  canvas-subtle: "#f5f5f7"
-  canvas-well: "#efeff1"
-  hairline: "#e6e7ea"
-  hatch: "#d5d8dd"
-  canvas-dark: "#111215"
-  surface-dark: "#191b20"
-  surface-elevated-dark: "#20232a"
-  surface-subtle-dark: "#22252c"
-  hairline-dark: "#2d313b"
+  canvas-subtle: "#f2f6fc"
+  canvas-well: "#edf3fb"
+  field: "#e8eff9"
+  hairline: "#dfe8f5"
+  border-control: "#7989a2"
   surface-black: "#0e0e0e"
-  status-success-fg: "#3f5216"
-  status-success-bg: "#f3f7e3"
-  status-success-fg-dark: "#c9e66b"
-  status-success-bg-dark: "#1f2b14"
+  status-success-fg: "#174e68"
+  status-success-bg: "#e5f5fa"
   status-warning-fg: "#8a5a00"
-  status-warning-fg-dark: "#fcd34d"
+  status-warning-bg: "#fbf1d9"
   status-critical-fg: "#a12b25"
-  status-critical-fg-dark: "#fca5a5"
+  status-critical-bg: "#fce9e7"
+  status-critical-action: "#c2362f"
+  status-info-fg: "#154fc4"
+  status-info-bg: "#e8f1ff"
 
 typography:
   hero-display:
@@ -221,50 +208,64 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 - **Permukaan pemasaran & hero** (`apps/marketing/` dan hero Beranda): foto lebar berkarakter dengan ruang lega dan kontras tinggi; pada Beranda, hero fluted-glass hijau menyatu halus ke kanvas halaman.
 
 **Karakteristik utama:**
-- Permukaan tenang berbasis warna Posmivo: kanvas `#ececee` + kartu `#ffffff` (Terang), atau arang bertingkat `#111215` → `#191b20` → `#22252c` (Gelap), tanpa inversi otomatis.
-- Satu hierarki aksi yang tegas: aksi primer Blue Ribbon (`#1D65F3` dengan teks putih pada kedua tema), aksen positif **Lime** (`#9dbf3a` / `#c5d94a`) selalu dengan teks gelap `#111111`, dan aksen fokus/grafik **Lavender** (`#7a5cd6` / `#a78bfa`).
+- Permukaan tenang berbasis warna Posmivo: kanvas `#f3f7fc` + kartu `#ffffff`, hanya mode Terang, tanpa inversi otomatis.
+- Satu hierarki aksi yang tegas: aksi primer Blue Ribbon (`#1D65F3` dengan teks putih), aksi pendamping `--primary-soft` dengan label `--primary-deep`, dan focus ring `--ring` (`#1D65F3`).
 - Tipografi tunggal **Geist** dengan tracking negatif pada judul/nominal besar dan `tabular-nums` wajib untuk setiap angka uang dan tabel.
-- Elevasi minimal: kartu utilitas datar (`box-shadow: none` pada Beranda; hairline `1px` di Dark mode), `backdrop-filter` hanya untuk dock mengambang dan overlay fungsional.
+- Elevasi minimal: kartu utilitas datar (`box-shadow: none` pada Beranda), `backdrop-filter` hanya untuk dock mengambang dan overlay fungsional.
 - Micro-interaction konsisten: `transform: scale(0.95)` saat tekan, durasi singkat `120–260ms`, dan turun ke `0ms` saat `prefers-reduced-motion: reduce`.
-- Identitas logo bulat dari folder `logo/`: varian berpelat hitam di tema Terang dan berpelat putih di tema Gelap, termasuk saat sidebar diciutkan ([panduan brand](BRAND_GUIDELINES.md)).
+- Identitas logo bulat dari folder `logo/`, satu varian untuk tampilan Terang, termasuk saat sidebar diciutkan ([panduan brand](BRAND_GUIDELINES.md)).
 
 ## Colors
 
-> **Cakupan:** Seluruh mode tampilan — **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)** — dikendalikan oleh satu penyedia tema (`apps/web/lib/design-system/theme.tsx`) dan satu sumber token (`apps/web/app/tokens.css`). Seluruh pasangan teks/latar diverifikasi memenuhi WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3:1` teks besar & batas kontrol).
+> **Cakupan:** Posmivo hanya memakai mode **Terang** ([design-system/themes.md](design-system/themes.md)). Satu sumber token: `apps/web/app/tokens.css`, dengan `color-scheme: light` di `:root` dan `<meta name="color-scheme" content="only light">`. Seluruh pasangan teks/latar memenuhi WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3:1` teks besar & batas kontrol); `scripts/audit-design-system.mjs` memeriksa 29 pasangan Light.
 
 ### Brand & Accent
-- **Aksi primer Blue Ribbon** (`--primary` bernilai `#1D65F3` dengan teks putih pada kedua tema): Tombol utama, pill navigasi aktif, dan tombol bayar. Kontras tinggi tanpa silau sepanjang shift.
-- **Lime Positif** (`--lime-500` Light `#9dbf3a` / Dark `#b2d444`, `--lime-300` `#c5d94a`, teks `--vd-accent-ink` `#111111`): Progress penjualan, indikator aktif, dan sorotan positif. Teks di atas lime **wajib gelap `#111111`**, dilarang putih.
-- **Lavender Fokus & Grafik** (`--violet-500` Light `#7a5cd6` / Dark `#a78bfa`): Focus ring keyboard (`:focus-visible`), garis grafik tren utama, dan tautan interaktif.
+- **Aksi primer Blue Ribbon** (`--primary` `#1d65f3`, label `--primary-foreground` putih, hover/pressed `--primary-deep` `#154fc4`): tombol utama, pill navigasi aktif, tombol bayar.
+- **Fokus** (`--ring` `#1d65f3`): focus ring keyboard (`:focus-visible`) dan tautan.
+- **Grafik** (`--chart-1..5`): Blue Ribbon `#1d65f3`, Orange `#f05c06`, Calypso `#287192`, Lavender `#c78bff`, Blue Ribbon deep `#154fc4`.
+- **Teks di permukaan berwarna** memakai `--primary-deep`, bukan `--primary` (`#1d65f3` di atas `#e8f1ff` hanya `4.39:1`).
 
 ### Surface
-| Peran | Token CSS | Light (`data-theme="light"`) | Dark (`data-theme="dark"`) | Penggunaan |
-| :--- | :--- | :--- | :--- | :--- |
-| Kanvas halaman | `--vd-canvas` | `#ececee` | `#111215` | Latar dasar seluruh layar |
-| Permukaan kartu | `--vd-surface` | `#ffffff` | `#191b20` | Kartu KPI, panel, modal, tabel |
-| Permukaan terangkat | `--vd-elevated` | `#ffffff` | `#20232a` | Popover, dialog, menu aksi |
-| Permukaan sekunder | `--vd-subtle` | `#f5f5f7` | `#22252c` | Header tabel, track segmen, sub-panel, input isi |
-| Sumur / well | `--vd-well` | `#efeff1` | `#1d2027` | Inset ringkasan di dalam kartu |
-| Hitam pekat chrome | `--vd-black` | `#0e0e0e` | `#0c0d10` | Pill kontras tinggi di atas foto hero |
+| Peran | Token CSS | Nilai | Penggunaan |
+| :--- | :--- | :--- | :--- |
+| Kanvas halaman | `--vd-canvas` | `#f3f7fc` | Latar dasar seluruh layar |
+| Permukaan kartu | `--vd-surface` | `#ffffff` | Kartu KPI, panel, modal, tabel |
+| Permukaan terangkat | `--vd-elevated` | `#ffffff` | Popover, dialog, menu aksi |
+| Permukaan sekunder | `--vd-subtle` | `#f2f6fc` | Header tabel, track segmen, sub-panel |
+| Sumur / well | `--vd-well` | `#edf3fb` | Inset ringkasan di dalam kartu |
+| Field input | `--vd-field` | `#e8eff9` | Latar field formulir terisi |
+| Hitam pekat chrome | `--vd-black` | `#0e0e0e` | Pill kontras tinggi di atas foto hero |
 
 ### Text
-| Peran | Token CSS | Light | Dark | Penggunaan |
-| :--- | :--- | :--- | :--- | :--- |
-| Teks utama | `--vd-ink` | `#111111` | `#f3f4f6` | Judul, nominal utama, label aktif |
-| Teks sekunder | `--vd-ink-2` | `#55585f` | `#b8bcc6` | Deskripsi, isi pendukung |
-| Teks tersier / metadata | `--vd-ink-3` | `#60636a` | `#989da9` | Label kecil, waktu, subjudul (lulus WCAG AA >= 4.5:1) |
-| Teks inversi | `--vd-ink-inverse` | `#ffffff` | `#111111` | Teks di atas tombol primer |
+| Peran | Token CSS | Nilai | Penggunaan |
+| :--- | :--- | :--- | :--- |
+| Teks utama | `--vd-ink` | `#112444` | Judul, nominal utama, label aktif |
+| Teks sekunder | `--vd-ink-2` | `#445772` | Deskripsi, isi pendukung |
+| Teks tersier / metadata | `--vd-ink-3` | `#526480` | Label kecil, waktu, subjudul (lulus WCAG AA >= 4.5:1) |
+| Teks inversi | `--vd-ink-inverse` | `#ffffff` | Teks di atas tombol primer dan danger-solid |
 
 ### Hairlines, Borders & Status
-- **Pemisah & track** (`--vd-track` — Light `#e6e7ea` / Dark `#2d313b`): Pemisah halus, track meteran, dan hairline `1px` kartu pada tema Gelap.
-- **Batas kontrol** (`--color-border-control` — Dark `#6e768a`): Batas input dan kontrol dengan kontras non-teks `>= 3:1`.
+- **Pemisah & track** (`--vd-track` `#dfe8f5`): pemisah halus, track meteran, latar tombol nonaktif.
+- **Batas kontrol** (`--color-border-control` `#7989a2`): batas kontrol dengan kontras non-teks `>= 3:1`.
 - **Status semantik** (selalu dipasangkan dengan ikon atau teks, bukan warna saja):
-  - **Sukses**: Light `#3f5216` di atas `#f3f7e3`; Dark `#c9e66b` di atas `#1f2b14`.
-  - **Peringatan**: Light `#8a5a00`; Dark `#fcd34d`.
-  - **Kritis / Error**: Light `#a12b25`; Dark `#fca5a5`.
+  - **Sukses**: `#174e68` di atas `#e5f5fa` (keluarga Calypso). Palet pemilik tidak punya hijau, jadi sukses selalu dipasangkan ikon centang.
+  - **Peringatan**: `#8a5a00` di atas `#fbf1d9`.
+  - **Kritis / Error**: `#a12b25` di atas `#fce9e7`; aksi solid `--color-critical-action` `#c2362f`.
+  - **Informasi**: `#154fc4` di atas `#e8f1ff`.
+
+### Peran warna tombol
+| Peran | Isi | Label | Hover / pressed |
+| :--- | :--- | :--- | :--- |
+| Primary | `--primary` `#1d65f3` | `--primary-foreground` putih | `--primary-deep` `#154fc4` |
+| Secondary | `--primary-soft` `#e8f1ff`, tanpa border | `--primary-deep` | `--tds-b200` `#cee2ff` |
+| Tertiary | transparan | `--vd-ink` | `--color-background-hover` |
+| Destructive | `--color-critical-background` `#fce9e7`, tanpa border | `--color-critical-foreground` `#a12b25` | `brightness(0.95)` / `0.9` |
+| Danger-solid | `--color-critical-action` `#c2362f` | `--vd-ink-inverse` | `brightness(0.95)` / `0.9` |
+| Link | tanpa isi | `--primary-deep` | garis bawah |
+| Disabled | `--vd-track` | `--vd-ink-3` | tidak berubah |
 
 ### Brand Gradient
-**Tanpa gradien dekoratif pada permukaan UI.** Kedalaman atmosfer pada hero Beranda berasal dari foto fluted-glass (`/images/velodrome/hero-pos.webp`) yang memudar lembut ke `var(--vd-canvas)`. Gradien hanya dipakai sangat terbatas pada isian bar/meter data (`--vd-gradient-lime`) dan tidak pernah sebagai latar kartu atau tombol generik.
+**Tanpa gradien dekoratif pada permukaan UI.** Kedalaman atmosfer pada hero Beranda berasal dari foto (`/images/velodrome/hero-pos.webp`) yang memudar lembut ke `var(--vd-canvas)`. Gradien hanya dipakai sangat terbatas pada isian bar/meter data dan tidak pernah sebagai latar kartu atau tombol generik.
 
 ## Typography
 
@@ -316,12 +317,11 @@ Ruang kosong melayani keterbacaan angka dan kecepatan ketuk kasir. Kartu ringkas
 
 | Level | Perlakuan | Penggunaan |
 | :--- | :--- | :--- |
-| Datar (Utilitas) | Tanpa bayangan (`box-shadow: none`), kontras permukaan `#ffffff` di atas `#ececee` (Light) | Kartu KPI Beranda, sel data, panel utilitas |
-| Soft hairline | `1px solid var(--vd-track)` (`#2d313b` Dark) | Pemisahan kartu pada Dark mode, batas tabel bersarang |
+| Datar (Utilitas) | Tanpa bayangan (`box-shadow: none`), kontras permukaan `#ffffff` di atas `#f3f7fc` | Kartu KPI Beranda, sel data, panel utilitas |
 | Ambient halus | `--shadow-card` lembut hanya bila perlu pemisahan kontrol melayang | Kontrol topbar Kasir, kartu mengambang di atas kanvas |
 | Backdrop blur | `backdrop-filter: blur(24px) saturate(185%)` pada `--vd-glass-fill` | Dock navigasi bawah liquid glass, popover melayang |
 
-**Filosofi bayangan.** Jangan menumpuk bayangan tebal pada kartu utilitas, tombol, atau teks. Di tema Terang, pemisahan utama datang dari kontras warna permukaan (`#ececee` vs `#ffffff`); di tema Gelap, pemisahan datang dari tingkat terang arang bertingkat (`#111215` → `#191b20` → `#22252c`) plus hairline `1px` tanpa glow.
+**Filosofi bayangan.** Jangan menumpuk bayangan tebal pada kartu utilitas, tombol, atau teks. Pemisahan utama datang dari kontras warna permukaan (`#f3f7fc` vs `#ffffff`).
 
 ## Shapes
 
@@ -340,7 +340,7 @@ Ruang kosong melayani keterbacaan angka dan kecepatan ketuk kasir. Kartu ringkas
 | `{rounded.full}` | `999px / 50%` | Tombol ikon melingkar (`44 × 44px`), bingkai avatar/logo outlet |
 
 ### Photography Geometry
-- **Hero Beranda:** Foto fluted-glass full-bleed (`/images/velodrome/hero-pos.webp`) menyatu lembut ke `--vd-canvas` di Terang maupun Gelap.
+- **Hero Beranda:** Foto fluted-glass full-bleed (`/images/velodrome/hero-pos.webp`) menyatu lembut ke `--vd-canvas`.
 - **Foto produk Kasir (Dilindungi):** Aset di `apps/web/public/images/products/` dan `menu-book/` dibekukan. Kartu menu Kasir menampilkan foto penuh (`object-fit: cover`) dengan scrim bawah pada browser modern, dan permukaan solid kontras tinggi di bawah foto pada fallback WebView lama agar nama & harga selalu terbaca. Jangan kembali ke `object-fit: contain`.
 - **Aset brand (Dilindungi):** Logo dan ilustrasi di [design-system/ASSETS.md](design-system/ASSETS.md) tidak diganti atau diinversi otomatis.
 
@@ -351,13 +351,21 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 ### Navigation
 - **`sidebar-desktop`** — Sidebar kiri mengambang (`>= 1200px`), radius `28px`, menampilkan logo bulat Posmivo dan grup navigasi; dapat diciutkan menjadi rel ikon `80px`.
 - **`floating-dock`** — Dock bawah liquid glass (`< 1200px`), target sentuh `>= 44px`, item aktif berlatar primer solid kontras tinggi, menu tambahan via `MobileMoreMenuSheet` / `TabletMorePopover`. Pada Beranda (`data-home-dock`), duduk di baris grid terpisah sehingga tidak menimpa grafik.
-- **Topbar operasional** — Topbar polos `.vdTopbar` di luar Beranda; layar masuk mempertahankan desain existing dengan identitas Posmivo di atas hero tanpa pill informasi toko di sebelahnya.
+- **Topbar operasional** — Topbar polos `.vdTopbar` di luar Beranda; autentikasi memakai `AuthFrame`, ilustrasi kedai, dan identitas Posmivo di panel form.
 
 ### Buttons
-- **`button-primary`** — Latar `--primary` (`#1D65F3` pada kedua tema), teks `--primary-foreground`, radius `999px`, `min-height: 44px`, padding `0 20px`. Active: `transform: scale(0.95)`. Focus: `outline: 2px solid var(--violet-500); outline-offset: 2px`.
-- **`button-secondary-pill`** — Latar `--vd-surface`, teks `--vd-ink`, radius `999px`, `min-height: 44px`, padding `0 18px`.
-- **`button-icon-circular`** — `44 × 44px`, radius `999px`, ikon `18px` stroke `1.75`.
-- **Status nonaktif (`:disabled`)** — Latar `--vd-track`, teks `--vd-ink-2`, `opacity: 1` (menjaga rasio kontras `>= 4.5:1`).
+Sumber: `apps/web/components/design-system/button.tsx`. Varian: `primary`, `secondary`, `tertiary`, `destructive`, `danger-solid`, `invert`, `link`. Semua radius `999px`, `min-height: 44px`, active `transform: scale(0.95)`.
+- **Primary**: satu aksi utama per konteks (Simpan, Masuk, Bayar). Isi `--primary`, label putih, hover/pressed `--primary-deep`.
+- **Secondary**: aksi pendamping (Batal, Kembali, Coba lagi). Isi `--primary-soft`, tanpa border, label `--primary-deep`, hover/pressed `--tds-b200`. `button`/`.button` lama tanpa gaya ikut peran ini.
+- **Tertiary**: penekanan rendah. Transparan, label ink, hover `--color-background-hover`.
+- **Destructive**: menghapus, membatalkan, atau menolak data (Hapus, Batalkan, Tolak, Cabut, Tangguhkan). Isi `--color-critical-background`, label `--color-critical-foreground`, tanpa border. `.danger` dan `.qrisDeleteBtn` lama mengikuti peran ini.
+- **Danger-solid**: langkah konfirmasi di dialog destruktif. Isi `--color-critical-action`, label `--vd-ink-inverse`.
+- **Link**: label `--primary-deep`, garis bawah saat hover.
+- **Focus**: `outline: 2px solid var(--ring)` (`#1d65f3`), `outline-offset: 2px`, di semua varian.
+- **Disabled**: isi `--vd-track`, label `--vd-ink-3`.
+- **Loading**: warna peran tetap, spinner tampil, `aria-busy` dan `aria-disabled`, fokus tetap, klik diabaikan.
+- **Selected**: pilihan nilai (SegmentedTabs `segmented`, LocaleSwitcher, jumlah outlet) memakai isi primer dan label putih. Tab tampilan (`outline`/`underline`) memakai chip putih terangkat atau garis bawah primer dengan label ink. Filter (FilterChip) memakai isi `--tds-b100`, border `--tds-b400`, label tebal `--primary-deep`, dan `aria-pressed`.
+- **`button-icon-circular`**: `44 × 44px`, radius `999px`, ikon `18px` stroke `1.75`.
 
 ### Cards & Containers
 - **`utility-card`** — Latar `--vd-surface`, radius `24px`, padding `24px` (desktop/tablet) atau `16px` (ponsel), datar tanpa bayangan pada Beranda, tinggi mengikuti konten (`height: auto`). Semua label grafik, badge delta, dan inset sub-panel tetap berada di dalam padding kartu.
@@ -365,9 +373,9 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 - **`modal-sheet`** — Dialog / bottom sheet radius `28px`, padding `24px`, `max-width: calc(100vw - 32px)`, keyboard Escape & focus trap aktif.
 
 ### Inputs, Forms & Print
-- **`search-input`** — Latar `--vd-surface`, radius `999px`, `min-height: 44px`, padding `0 16px`, focus ring `--violet-500` pada wrapper (`:focus-within`).
+- **`search-input`** — Latar `--vd-surface`, radius `999px`, `min-height: 44px`, padding `0 16px`, focus ring `--ring` pada wrapper (`:focus-within`).
 - **Input multi-kolom & textarea** — Radius `14px–16px`, `min-height: 44px`, label jelas di atas field, pesan error menyebut langkah perbaikan konkret ([design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md)).
-- **Cetak struk (`@media print` & `/receipt/[id]`)** — Wajib tetap tinta gelap di atas kertas putih terlepas dari mode Terang/Gelap/Sistem.
+- **Cetak struk (`@media print` & `/receipt/[id]`)** — Wajib tetap tinta gelap di atas kertas putih.
 
 ### Tier langganan, Semua fitur, dan popup mobile (11 Des 2026)
 
@@ -379,17 +387,18 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 ## Do's and Don'ts
 
 ### Do
-- Gunakan hanya token semantik dari `apps/web/app/tokens.css` agar Terang, Gelap, dan Sistem bekerja serentak.
+- Gunakan hanya token semantik dari `apps/web/app/tokens.css` (hanya mode Terang).
 - Beri padding dalam seragam `24px` (`--space-5`) pada kartu utilitas desktop/tablet dan `16px` (`--space-4`) pada ponsel.
 - Jaga tinggi kartu mengikuti isi (`align-self: start; height: auto`) dan pastikan seluruh label grafik berada di dalam kartu.
 - Pasang `font-variant-numeric: tabular-nums` pada semua nominal rupiah, jumlah transaksi, dan kolom angka tabel.
-- Gunakan `transform: scale(0.95)` untuk umpan balik tekan tombol dan `outline: 2px solid var(--violet-500)` untuk `:focus-visible`.
+- Gunakan `transform: scale(0.95)` untuk umpan balik tekan tombol dan `outline: 2px solid var(--ring)` untuk `:focus-visible`.
 - Pastikan setiap target sentuh `>= 44 × 44px` dan ruang dock bawah dipisahkan dari area gulir sehingga tidak menimpa konten.
 - Sediakan fallback kompatibel Android WebView 95 untuk fitur CSS modern (`100vh` sebelum `@supports (height: 100dvh)`, hindari `:has()` pada layout inti).
 
 ### Don't
 - Jangan kembalikan palet biru Passport/TDS (`#007CFF`, `#0064D2`), hijau hutan lama (`#294B38`), atau font Inter/Plus Jakarta Sans.
-- Jangan menulis warna hex atau `rgb()` hardcoded pada halaman yang merusak Dark mode atau melanggar kontras WCAG 2.2 AA.
+- Jangan menulis warna hex atau `rgb()` hardcoded pada halaman, dan jangan melanggar kontras WCAG 2.2 AA.
+- Jangan menambah token Dark, selector `[data-theme='dark']`/`.dark`, `@media (prefers-color-scheme: dark)`, kelas `dark:`, atau pemilih tema.
 - Jangan menaruh teks putih di atas latar Lime (`#9dbf3a` / `#c5d94a`); teks di atas Lime wajib gelap (`#111111`).
 - Jangan menambah gradien neon, bayangan kartu tebal, glassmorphism berlapis pada konten data, atau elemen dekoratif yang meluber keluar kartu.
 - Jangan memakai `:has()` atau `100dvh` tanpa fallback untuk tata letak penting yang berjalan di APK WebView 95.
@@ -413,11 +422,10 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 - **Target sentuh:** Minimal `44 × 44px` untuk semua tombol, tab dock, pemicu dropdown, dan input di seluruh ukuran layar.
 - **Navigasi:** Sidebar mengambang (`>= 1200px`, dapat diciutkan ke `80px`) → Dock bawah liquid glass + `TabletMorePopover` / `MobileMoreMenuSheet` (`< 1200px`).
 - **Tabel operasional:** Selalu berada di dalam wrapper gulir horizontal/vertikal aman (`min-width: 0; max-width: 100%`) agar tidak pernah memecahkan lebar halaman pada zoom `200%` atau ponsel.
-- **Pengaturan tampilan:** `Tampilan: Terang | Gelap | Sistem` diterapkan seketika di Pengaturan tanpa tombol Simpan dan tanpa menghilangkan state keranjang/formulir.
 
 ## Iteration Guide
 
 1. Perbaiki satu komponen atau permukaan dalam satu waktu; rujuk token semantik di `apps/web/app/tokens.css` dan komponen kanonik di `apps/web/components/design-system/`.
 2. Selalu gunakan token (`var(--vd-*)`, `var(--space-*)`, `var(--radius-*)`), jangan inline hex yang mematahkan tema.
 3. Jalankan `node scripts/audit-design-system.mjs`, `typecheck`, `lint`, `test`, dan build lokal setelah setiap perubahan UI.
-4. Verifikasi visual nyata di **BrowserOS Neo** (Terang, Gelap, Sistem mengikuti Terang/Gelap; desktop, tablet, ponsel; portrait dan landscape) dan di **emulator APK** bila menyentuh layar kasir/Beranda.
+4. Verifikasi visual nyata di **BrowserOS Neo** (tampilan Terang, termasuk saat OS dalam mode gelap; desktop, tablet, ponsel; portrait dan landscape) dan di **emulator APK** bila menyentuh layar kasir/Beranda.

@@ -186,6 +186,42 @@ describe('feedback terpusat popup dialog', () => {
     );
   });
 
+  it('menahan fokus di isian tidak valid dan menjaga submit auth tetap tunggal hingga selesai', async () => {
+    const submit = vi.fn().mockResolvedValue(undefined);
+    const onBusyChange = vi.fn();
+    let finish!: () => void;
+    const onDone = () => new Promise<void>((resolve) => { finish = resolve; });
+    await act(async () => root.render(
+      <FeedbackProvider>
+        <Form inlineFeedback submit={submit} onDone={onDone} onBusyChange={onBusyChange}>
+          <input aria-label="Email" name="email" type="email" required />
+          <input aria-label="Kata sandi" name="password" type="password" required />
+        </Form>
+      </FeedbackProvider>,
+    ));
+    const form = container.querySelector('form')!;
+    const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
+    const password = form.querySelector<HTMLInputElement>('[name="password"]')!;
+    await act(async () => {
+      form.checkValidity();
+    });
+    expect(document.activeElement).toBe(email);
+    expect(document.body.querySelector('dialog')).toBeNull();
+    expect(submit).not.toHaveBeenCalled();
+
+    email.value = 'pemilik@example.test';
+    password.value = 'contoh-rahasia';
+    const send = () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await act(async () => { send(); send(); });
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(onBusyChange.mock.calls).toEqual([[true]]);
+    expect(form.getAttribute('aria-busy')).toBe('true');
+    await act(async () => finish());
+    expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+    expect(form.querySelector('[role="status"]')?.textContent).toBe('Perubahan tersimpan.');
+    expect(document.body.querySelector('dialog')).toBeNull();
+  });
+
   it('tidak menyimpan dua kali ketika pembaruan tampilan gagal', async () => {
     const submit = vi.fn().mockResolvedValue(undefined);
     const onDone = vi
@@ -208,15 +244,11 @@ describe('feedback terpusat popup dialog', () => {
           new Event('submit', { bubbles: true, cancelable: true }),
         ),
     );
-    expect(document.body.textContent).toContain('Data sudah tersimpan');
-    await act(async () => button('Tutup').click());
-    await act(async () =>
-      container
-        .querySelector('form')!
-        .dispatchEvent(
-          new Event('submit', { bubbles: true, cancelable: true }),
-        ),
+    expect(container.querySelector('form [role="alert"]')?.textContent).toBe(
+      'Data sudah tersimpan. Muat ulang tampilan tanpa menyimpan lagi.',
     );
+    expect(document.body.querySelector('dialog')).toBeNull();
+    await act(async () => button('Muat ulang tampilan').click());
     expect(submit).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(2);
     expect(document.body.textContent).toContain('Perubahan tersimpan.');

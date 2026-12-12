@@ -5,6 +5,7 @@ import { api, rupiah, type Row } from '../lib';
 import { SupportTickets } from '../support';
 import { Form } from '../page';
 import { buildUpgradeWhatsappUrl } from './upgrade-wa';
+import { invoiceLabels } from '../upgrade-panel';
 
 const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 const timestamp = (value: string | null | undefined) => value ? `${dateTime.format(new Date(value))} WIB` : 'Belum tercatat';
@@ -137,10 +138,10 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
           <div className="flex flex-wrap gap-2">
             {!org?.suspendedAt ? (
               <>
-                <Button variant="secondary" onClick={() => setAccess({ action: 'suspend_standard', id: organizationId, name: org?.name ?? 'Organisasi' })}>
+                <Button variant="destructive" onClick={() => setAccess({ action: 'suspend_standard', id: organizationId, name: org?.name ?? 'Organisasi' })}>
                   Tangguhkan (24 jam)
                 </Button>
-                <Button variant="secondary" onClick={() => setAccess({ action: 'suspend_security', id: organizationId, name: org?.name ?? 'Organisasi' })}>
+                <Button variant="destructive" onClick={() => setAccess({ action: 'suspend_security', id: organizationId, name: org?.name ?? 'Organisasi' })}>
                   Tangguhkan keamanan (segera)
                 </Button>
               </>
@@ -149,7 +150,7 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
                 Cabut penangguhan
               </Button>
             )}
-            <Button variant="secondary" onClick={() => setAccess({ action: 'close_by_owner', id: organizationId, name: org?.name ?? 'Organisasi' })}>
+            <Button variant="destructive" onClick={() => setAccess({ action: 'close_by_owner', id: organizationId, name: org?.name ?? 'Organisasi' })}>
               Tutup atas permintaan pemilik
             </Button>
           </div>
@@ -175,7 +176,7 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
                 <li key={inv.id} className="grid gap-2 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>Pro {inv.outletLimit} outlet · <span className="v8-tabular">{rupiah(inv.amount)}</span></strong>
-                    <StatusBadge tone={inv.status === 'approved' ? 'success' : inv.status === 'submitted' ? 'warning' : 'neutral'}>{inv.status}</StatusBadge>
+                    <StatusBadge tone={invoiceLabels[inv.status]?.tone ?? 'neutral'}>{invoiceLabels[inv.status]?.label ?? inv.status}</StatusBadge>
                   </div>
                   {inv.transferReference && <p className="text-xs">Referensi: <strong>{inv.transferReference}</strong>{inv.transferNote ? ` · ${inv.transferNote}` : ''}</p>}
                   {!inv.transferReference && inv.transferNote && <p className="text-xs">Catatan: {inv.transferNote}</p>}
@@ -183,13 +184,13 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
                     <div className="flex flex-wrap items-center gap-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={String(inv.proofImageUrl)} alt="Bukti bayar QRIS" className="h-16 w-16 rounded-lg border border-[var(--color-border-subtle)] object-cover" />
-                      <Button variant="outline" onClick={() => setPreviewProof(String(inv.proofImageUrl))}>Lihat bukti bayar</Button>
+                      <Button variant="secondary" onClick={() => setPreviewProof(String(inv.proofImageUrl))}>Lihat bukti bayar</Button>
                     </div>
                   )}
                   {inv.status === 'submitted' && (
                     <div className="flex flex-wrap gap-2">
                       <Button disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'approve')}>Cocok & aktifkan Pro</Button>
-                      <Button variant="secondary" disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
+                      <Button variant="destructive" disabled={reviewingInvoice === inv.id} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
                     </div>
                   )}
                   {historyWa && (
@@ -214,7 +215,7 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
         {detail.members.length ? <ul className="grid gap-2">{detail.members.map((member: Row) => <li key={`${member.id}:${member.outletId}`} className="grid gap-1 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
           <p>{[member.displayName, member.phone, member.email, roles[member.role] ?? member.role, outletName(member.outletId), member.active ? 'Aktif' : 'Nonaktif'].filter(Boolean).join(' · ')}</p>
           {member.active && <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setAccess({ action: 'revoke_sessions', id: member.id, name: member.displayName })}>Cabut sesi akun</Button>
+            <Button variant="destructive" onClick={() => setAccess({ action: 'revoke_sessions', id: member.id, name: member.displayName })}>Cabut sesi akun</Button>
             {member.role === 'owner' && !member.selfRegistered && <Button variant="secondary" onClick={() => setAccess({ action: 'reset_owner_password', id: member.id, name: member.displayName })}>Pulihkan akses pemilik</Button>}
           </div>}
         </li>)}</ul> : <p>Belum ada pengguna.</p>}
@@ -224,7 +225,7 @@ export function ClientDetail({ organizationId, onChanged }: { organizationId: st
         <h3 className="v8-type-card-title">Perangkat</h3>
         {detail.devices.length ? <ul className="grid gap-2">{detail.devices.map((device: Row) => <li key={device.id} className="grid gap-1 rounded-xl border border-[var(--color-border-subtle)] p-3 text-sm">
           <p>{device.name} · {outletName(device.outletId)} · {device.platform}{device.appVersion ? ` ${device.appVersion}` : ''} · {device.revokedAt ? 'Akses dicabut' : `Terakhir terhubung: ${timestamp(device.lastSeenAt)}`} · Sinkronisasi offline terakhir: {timestamp(device.lastSyncAt)}</p>
-          {!device.revokedAt && <Button variant="secondary" onClick={() => setAccess({ action: 'revoke_device', id: device.id, name: device.name })}>Cabut akses perangkat</Button>}
+          {!device.revokedAt && <Button variant="destructive" onClick={() => setAccess({ action: 'revoke_device', id: device.id, name: device.name })}>Cabut akses perangkat</Button>}
         </li>)}</ul> : <p>Belum ada perangkat.</p>}
       </section>
 

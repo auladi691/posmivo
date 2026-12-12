@@ -11,6 +11,7 @@ import {
   paymentSourceLabel,
 } from './payment-options';
 import { Button } from '@/components/design-system/button';
+import { Checkbox } from '@/components/design-system/form-controls';
 
 export type SplitBillMode = 'full' | 'item' | 'equal' | 'amount';
 
@@ -326,7 +327,7 @@ export function PaymentForm({
           {fullOnly && splitMode !== 'full' && (
             <Notice>
               <p>Pembayaran sebagian di web memerlukan koneksi.</p>
-              <Button variant="outline" type="button" onClick={() => changeSplitMode('full')}>
+              <Button variant="secondary" type="button" onClick={() => changeSplitMode('full')}>
                 Beralih ke pembayaran penuh
               </Button>
             </Notice>
@@ -648,12 +649,11 @@ export function PaymentForm({
                 }}
               />
               {allowMixed && hasCash && targetTotal > 1 && (!offline || mixed) && (
-                <label className="checkRow">
-                  <input
-                    type="checkbox"
+                <Checkbox
+                    label="Bayar sebagian dengan tunai"
                     checked={mixed}
-                    onChange={(event) => {
-                      const enabled = event.target.checked;
+                    disabled={busy}
+                    onChange={(enabled) => {
                       setMixed(enabled);
                       if (enabled) {
                         setCashAmount(0);
@@ -663,9 +663,7 @@ export function PaymentForm({
                       }
                       resetConfirmation();
                     }}
-                  />
-                  <span>Bayar sebagian dengan tunai</span>
-                </label>
+                />
               )}
             </>
           )}

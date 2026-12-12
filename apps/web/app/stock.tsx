@@ -1,6 +1,8 @@
 'use client';
 import { DataTransfer } from './data-transfer';
 import {
+  FileUpload,
+  TextInput,
   SegmentedTabs,
   Button,
   IconButton,
@@ -8,14 +10,13 @@ import {
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { ActionMenu } from './action-menu';
 import { SelectControl } from './select-control';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Plus,
   Search,
   SlidersHorizontal,
-  Upload,
 } from 'lucide-react';
 import {
   MobileActiveFilterStrip,
@@ -42,6 +43,9 @@ import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
 import { compressImageFile, formatFileSize } from './image-upload';
 import { ErrorLine, Form, useApp, useData } from './page';
+import listStyles from './operational-list.module.css';
+import { useListPage } from '../components/design-system/use-list-page';
+import { Pagination } from '../components/design-system/navigation-extras';
 
 function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
   const [imageUrl, setImageUrl] = useState(initialUrl);
@@ -49,7 +53,6 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
   const [uploadError, setUploadError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [failedUrl, setFailedUrl] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleFile(file: File) {
     setUploadError('');
@@ -74,48 +77,21 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
     <div className="field">
       <span>Foto produk (opsional)</span>
       <input type="hidden" name="imageUrl" value={imageUrl} />
-      <input
-        ref={inputRef}
-        type="file"
+      <FileUpload
+        label="Foto produk"
         accept="image/png,image/jpeg,image/webp"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleFile(file);
-          e.target.value = '';
-        }}
+        maxSizeLabel="PNG, JPG, atau WebP. Otomatis diringankan."
+        loading={uploading}
+        error={uploadError}
+        onSelectFile={handleFile}
       />
       <div className="qrisUploadContainer">
-        {!imageUrl ? (
-          <div className="qrisUploadEmpty">
-            <button
-              type="button"
-              className="button"
-              disabled={uploading}
-              onClick={() => inputRef.current?.click()}
-            >
-              <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
-              {uploading ? 'Memproses foto…' : 'Unggah foto produk'}
-            </button>
-            <p className="footnote">
-              Pilih berkas gambar PNG, JPG, atau WebP. Otomatis diringankan agar
-              cepat dimuat tanpa pecah.
-            </p>
-          </div>
-        ) : failedUrl === imageUrl ? (
+        {!imageUrl ? null : failedUrl === imageUrl ? (
           <div className="qrisSettingsPreview" role="alert">
             <div className="qrisPreviewContent">
               <strong>Foto produk tidak dapat dimuat</strong>
               <p>Berkas gambar mungkin rusak atau tidak didukung.</p>
               <div className="qrisActionButtons">
-                <button
-                  type="button"
-                  className="button"
-                  disabled={uploading}
-                  onClick={() => inputRef.current?.click()}
-                >
-                  Pilih berkas lain
-                </button>
                 <button
                   type="button"
                   className="button qrisDeleteBtn"
@@ -149,14 +125,6 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
               <div className="qrisActionButtons">
                 <button
                   type="button"
-                  className="button"
-                  disabled={uploading}
-                  onClick={() => inputRef.current?.click()}
-                >
-                  {uploading ? 'Memproses…' : 'Ganti foto'}
-                </button>
-                <button
-                  type="button"
                   className="button qrisDeleteBtn"
                   disabled={uploading}
                   onClick={() => {
@@ -172,11 +140,6 @@ function ProductImageField({ initialUrl = '' }: { initialUrl?: string }) {
           </div>
         )}
       </div>
-      {uploadError && (
-        <small className="fieldError" role="alert">
-          {uploadError}
-        </small>
-      )}
     </div>
   );
 }
@@ -253,6 +216,7 @@ export function Catalog() {
           }
           return catalogUnitPrice(b) - catalogUnitPrice(a);
         });
+  const menuPage = useListPage(products, JSON.stringify([search, categoryFilter, statusFilter, sortBy]));
   const isFiltered = Boolean(
     search || categoryFilter || statusFilter !== 'all' || sortBy !== 'default',
   );
@@ -554,8 +518,8 @@ export function Catalog() {
         </div>
       )}
       {isPhone && data && products.length > 0 ? (
-        <div className="mobileConsumerCards" role="region" aria-label="Daftar menu">
-          {products.map((p: Row) => {
+        <div className={`mobileConsumerCards ${listStyles.group}`} role="region" aria-label="Daftar menu">
+          {menuPage.rows.map((p: Row) => {
             const catIndex = categoriesList.findIndex(
               (c: Row) => c.id === p.category_id,
             );
@@ -689,8 +653,9 @@ export function Catalog() {
         </div>
       ) : (
         <Table
-        rows={products}
-        pageSize={25}
+        rows={menuPage.rows}
+        mobileLayout="cards"
+        regionLabel="Daftar menu"
         illustration={isFiltered ? 'search' : 'welcome'}
         loading={!data && !error}
         empty={isFiltered ? 'Menu tidak ditemukan' : 'Belum ada menu'}
@@ -741,6 +706,7 @@ export function Catalog() {
             label: 'Harga',
             align: 'right',
             tabular: true,
+            summary: true,
             render: (p) =>
               p.temperature_variants ? (
                 <span className="catalogPriceStack">
@@ -768,6 +734,7 @@ export function Catalog() {
           },
           {
             label: 'Status',
+            summary: true,
             render: (p) => (
               <span className={`badge ${p.active ? 'paid' : 'voided'}`}>
                 {p.active ? 'Aktif' : 'Arsip'}
@@ -854,6 +821,7 @@ export function Catalog() {
         ]}
       />
       )}
+      {menuPage.pagination.totalPages > 1 && <Pagination variant="pill" {...menuPage.pagination} />}
       {modal === 'category' && (
         <CategoriesModal
           categories={data?.categories ?? []}
@@ -1184,7 +1152,7 @@ function CategoriesModal({
               <div className="alertItem" key={c.id}>
                 {isEditing ? (
                   <>
-                    <input
+                    <TextInput
                       aria-label={`Nama baru untuk kategori ${c.name}`}
                       value={editingName}
                       maxLength={160}
@@ -1372,7 +1340,7 @@ function RecipeEditor({
                   </option>
                 ))}
             </SelectControl>
-            <input
+            <TextInput
               aria-label={`Jumlah bahan ${index + 1}`}
               type="number"
               inputMode="decimal"

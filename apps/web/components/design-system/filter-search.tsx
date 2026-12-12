@@ -110,7 +110,7 @@ export function FilterBar({
         </div>
         {onOpenAdvancedFilters && (
           <Button
-            variant={activeFilterCount > 0 ? 'secondary' : 'outline'}
+            variant="secondary"
             size="md"
             leadingIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
             onClick={onOpenAdvancedFilters}
@@ -170,7 +170,7 @@ export function SearchResultsBar({
         <button
           type="button"
           onClick={onReset}
-          className="v8-ghost-control inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-[var(--tds-radius-xs)] px-2 text-xs font-bold text-[var(--primary)] hover:bg-[var(--tds-b100)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          className="v8-ghost-control inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-[var(--tds-radius-xs)] px-2 text-xs font-bold text-[var(--primary-deep)] hover:bg-[var(--tds-b100)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           <span>Reset filter</span>

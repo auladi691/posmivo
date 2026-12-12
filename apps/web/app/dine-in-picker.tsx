@@ -185,7 +185,7 @@ export function DineInPicker({
               </section>
             )}
             <div className="pickerActions">
-              <Button variant="outline" type="button" onClick={() => setOpen(null)}>
+              <Button variant="secondary" type="button" onClick={() => setOpen(null)}>
                 Batal
               </Button>
             </div>
@@ -284,7 +284,7 @@ export function DineInPicker({
               ))}
             </div>
             <div className="pickerActions">
-              <Button variant="outline" type="button" onClick={() => setOpen(null)}>
+              <Button variant="secondary" type="button" onClick={() => setOpen(null)}>
                 Batal
               </Button>
               <Button type="submit">

@@ -58,9 +58,10 @@ describe('PaymentForm', () => {
       method.value = 'edc';
       method.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const mixed = container.querySelector<HTMLInputElement>(
-      '.checkRow input[type="checkbox"]',
+    const mixedLabel = [...container.querySelectorAll('label')].find(
+      (label) => label.textContent?.includes('Bayar sebagian dengan tunai'),
     )!;
+    const mixed = mixedLabel.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     await act(async () => mixed.click());
 
     const moneyInputs = container.querySelectorAll<HTMLInputElement>(
@@ -76,10 +77,8 @@ describe('PaymentForm', () => {
     expect(moneyInputs[1]!.value).toBe('40.000');
     expect(container.textContent).toContain('Rp\u00a060.000');
 
-    const checks = container.querySelectorAll<HTMLInputElement>(
-      '.checkRow input[type="checkbox"]',
-    );
-    await act(async () => checks[1]!.click());
+    const confirmation = container.querySelector<HTMLInputElement>('input[type="checkbox"][required]')!;
+    await act(async () => confirmation.click());
     await act(async () => {
       container
         .querySelector('form')!

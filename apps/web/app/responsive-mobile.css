@@ -307,7 +307,7 @@ dialog.mbsDialog::backdrop {
   min-width: 22px;
   min-height: 22px;
   margin: 0;
-  accent-color: var(--primary, #000000);
+  accent-color: var(--primary);
 }
 
 .mfsDateInputsGrid {
@@ -1484,8 +1484,8 @@ dialog.mobileSearchDialog {
 
   .modalDialog[open][data-mobile-mode='fullscreen'] > .modalHeader.isMobileAppBarHeader {
     padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-    border-bottom: 1px solid var(--color-border-subtle, #e1e3e4);
-    background: var(--gray-100, #ffffff);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background: var(--gray-100);
   }
 
   .modalDialog[open][data-mobile-mode='fullscreen']
@@ -1621,12 +1621,12 @@ dialog.mobileSearchDialog {
   }
 
   .mobileZenithFriendlyDot.isActive {
-    background: #10b981;
-    box-shadow: 0 0 0 3px rgb(16 185 129 / 20%);
+    background: var(--tds-g500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tds-g500) 20%, transparent);
   }
 
   .mobileZenithFriendlyDot.isIdle {
-    background: #94a3b8;
+    background: var(--tds-n400);
   }
 
   .mobileZenithWalletCard {
@@ -1826,7 +1826,7 @@ dialog.mobileSearchDialog {
   }
 
   .mobileZenithIconDot.isOk {
-    background: #10b981;
+    background: var(--tds-g500);
   }
 
   .mobileZenithIconBadge {
@@ -1838,7 +1838,7 @@ dialog.mobileSearchDialog {
     padding: 0 5px;
     border-radius: 999px;
     border: 2px solid var(--color-background-surface);
-    background: #ef4444;
+    background: var(--tds-r500);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
@@ -1937,14 +1937,14 @@ dialog.mobileSearchDialog {
   }
 
   .mobileZenithStatusPill.isWarn {
-    background: var(--color-warning-background, #fbf1d9);
-    color: var(--color-warning-foreground, #8a5a00);
+    background: var(--color-warning-background);
+    color: var(--color-warning-foreground);
     box-shadow: none;
   }
 
   .mobileZenithStatusPill.isOk {
-    background: var(--lime-50, #f3f7e3);
-    color: var(--lime-ink, #3f5216);
+    background: var(--lime-50);
+    color: var(--lime-ink);
   }
 
   .mobileZenithStatusChevron {
@@ -1977,7 +1977,7 @@ dialog.mobileSearchDialog {
     padding: 4px 4px 4px 8px;
     border: 0;
     background: transparent;
-    color: var(--violet-500, #7a5cd6);
+    color: var(--violet-500);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -1995,7 +1995,7 @@ dialog.mobileSearchDialog {
     gap: 6px;
     padding: 16px;
     border-radius: 22px;
-    background: var(--vd-surface, #ffffff);
+    background: var(--vd-surface);
     border: 0;
     box-shadow: var(--home-card-shadow, 0 8px 24px -16px rgb(17 17 17 / 12%));
     min-width: 0;
@@ -2008,7 +2008,7 @@ dialog.mobileSearchDialog {
   .mobileHomeKpiLabel {
     font-size: 0.75rem;
     font-weight: 500;
-    color: var(--vd-ink-3, #6b6e75);
+    color: var(--vd-ink-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2029,13 +2029,13 @@ dialog.mobileSearchDialog {
     letter-spacing: -0.03em;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
-    color: var(--vd-ink, #111111);
+    color: var(--vd-ink);
   }
 
   .mobileHomeKpiUnit {
     font-size: 0.75rem;
     font-weight: 500;
-    color: var(--vd-ink-3, #6b6e75);
+    color: var(--vd-ink-3);
     flex: none;
   }
 
@@ -2044,8 +2044,8 @@ dialog.mobileSearchDialog {
     align-items: center;
     padding: 2px 9px;
     border-radius: 999px;
-    background: var(--lime-50, #f3f7e3);
-    color: var(--lime-ink, #3f5216);
+    background: var(--lime-50);
+    color: var(--lime-ink);
     font-size: 0.75rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -2058,15 +2058,15 @@ dialog.mobileSearchDialog {
   }
 
   .mobileHomeKpiDelta.isPositive {
-    color: var(--lime-ink, #3f5216);
+    color: var(--lime-ink);
   }
 
   .mobileHomeKpiDelta.isNegative {
-    color: var(--color-critical-foreground, #a12b25);
+    color: var(--color-critical-foreground);
   }
 
   .mobileHomeKpiDelta.isNeutral {
-    color: var(--vd-ink-3, #6b6e75);
+    color: var(--vd-ink-3);
   }
 
   [data-mobile-curated='true'] {
@@ -2128,16 +2128,6 @@ dialog.mobileSearchDialog {
     border-radius: var(--tds-radius-md);
     font-weight: 700;
     font-size: 0.8438rem;
-  }
-
-  /* Settings bottom submit row kept non-floating because Top App Bar carries sticky Save pill */
-  .settingsFormContainer .formFooter {
-    position: static;
-    padding: 12px;
-    margin-top: 16px;
-    border-radius: var(--radius-xl);
-    background: var(--gray-100, #ffffff);
-    border: 1px solid var(--color-border-subtle);
   }
 
   @media (min-height: 521px) {
@@ -2491,6 +2481,6 @@ dialog.mobileSearchDialog {
   height: 8px;
   padding: 0;
   border: 0;
-  background: #7bc043;
-  box-shadow: 0 0 0 2px var(--color-background-surface, #fff);
+  background: var(--tds-g500);
+  box-shadow: 0 0 0 2px var(--color-background-surface);
 }

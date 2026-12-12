@@ -1,11 +1,8 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
-import { useOptionalTheme, type ThemeMode } from '@/lib/design-system/theme';
-import { THEME_MODE_ENABLED } from '@/app/brand-theme';
 import { useOptionalI18n, type Locale } from '@/lib/design-system/i18n';
 import { resolveTransition, dsTransitions, dsVariants } from '@/lib/design-system/motion';
 
@@ -15,113 +12,6 @@ export interface NavItemSpec {
   icon: ReactNode;
   badge?: string | number;
   group?: string;
-}
-
-export function ThemeSwitcher({
-  className,
-  compact = false,
-}: {
-  className?: string;
-  compact?: boolean;
-}) {
-  const theme = useOptionalTheme();
-  const i18n = useOptionalI18n();
-  const reducedMotion = useReducedMotion();
-  const groupId = useId();
-  if (!THEME_MODE_ENABLED || !theme) return null;
-  const { mode, setMode } = theme;
-
-  const options: { value: ThemeMode; label: string; icon: ReactNode }[] = [
-    {
-      value: 'light',
-      label: i18n?.t('theme.light') ?? 'Terang',
-      icon: <Sun className="size-4" aria-hidden="true" />,
-    },
-    {
-      value: 'dark',
-      label: i18n?.t('theme.dark') ?? 'Gelap',
-      icon: <Moon className="size-4" aria-hidden="true" />,
-    },
-    {
-      value: 'system',
-      label: i18n?.t('theme.system') ?? 'Sistem',
-      icon: <Monitor className="size-4" aria-hidden="true" />,
-    },
-  ];
-
-  const handleKeyDown = (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) => {
-    if (
-      event.key !== 'ArrowRight' &&
-      event.key !== 'ArrowDown' &&
-      event.key !== 'ArrowLeft' &&
-      event.key !== 'ArrowUp'
-    ) {
-      return;
-    }
-    event.preventDefault();
-    const delta =
-      event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
-    const nextIndex = (index + delta + options.length) % options.length;
-    const nextOpt = options[nextIndex]!;
-    setMode(nextOpt.value);
-    const parent = event.currentTarget.parentElement;
-    const buttons = parent?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
-    buttons?.[nextIndex]?.focus();
-  };
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label={i18n?.t('theme.label') ?? 'Tampilan'}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-background-well)] p-1',
-        className,
-      )}
-    >
-      {options.map((opt, index) => {
-        const active = mode === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            aria-label={opt.label}
-            title={opt.label}
-            tabIndex={active ? 0 : -1}
-            onClick={() => setMode(opt.value)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cn(
-              'v8-ghost-control relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
-              compact && 'min-w-11 px-2',
-              active
-                ? 'font-semibold text-[var(--primary-foreground)]'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
-            )}
-          >
-            {active && (
-              <motion.span
-                layoutId={`${groupId}-theme-pill`}
-                transition={resolveTransition(
-                  dsTransitions.tabIndicator,
-                  reducedMotion,
-                )}
-                className="absolute inset-0 rounded-full bg-[var(--primary)]"
-                aria-hidden="true"
-              />
-            )}
-            <span className="relative z-1 inline-flex items-center gap-1.5">
-              {opt.icon}
-              {!compact && <span>{opt.label}</span>}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 export function LocaleSwitcher({ className }: { className?: string }) {

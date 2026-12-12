@@ -8,16 +8,17 @@ Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini
 
 | Otoritas | Lokasi | Peran |
 | :--- | :--- | :--- |
-| Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Light, Dark, System), tipografi, warna, anti-pattern |
+| Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Terang saja), tipografi, warna, anti-pattern |
 | Identitas brand & logo | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) | Logo bulat, wordmark, splash, batas penamaan Posmivo |
-| Fondasi & token executable | [apps/web/app/tokens.css](apps/web/app/tokens.css) | Nilai token primer, semantik Light/Dark, radius, spacing, elevasi, motion, chart |
+| Fondasi & token executable | [apps/web/app/tokens.css](apps/web/app/tokens.css) | Nilai token primer, semantik Light, radius, spacing, elevasi, motion, chart |
 | Skin & layout global | [apps/web/app/velodrome.css](apps/web/app/velodrome.css), [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css) | Shell responsif, sidebar, floating liquid glass dock, kontrol global |
 | Komponen UI kanonik | [apps/web/components/design-system/index.ts](apps/web/components/design-system/index.ts) | Implementasi komponen bersama (pratinjau interaktif di `/dev/design-system`) |
 | Kontrak design system | [design-system/](design-system/foundations.md) | Foundations, token, komponen, layout, navigasi, responsif, interaksi, tema, a11y, copy |
 | Aturan bisnis terproteksi | [docs/business-rules.md](docs/business-rules.md) | Alur transaksi, stok, pembayaran, printer, offline, dan aset yang dilindungi |
 | Lingkungan server | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | GitHub, pengembangan lokal, dan status hosting Altare |
 | Arsitektur & pengembangan | [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/development.md) | Batas tenant/outlet, alur API, perintah build/test lokal |
-| Standar verifikasi & QA | [quality/acceptance-criteria.md](quality/acceptance-criteria.md) | Matriks perangkat, matriks tema, prosedur BrowserOS Neo, gerbang kualitas A sampai H |
+| Standar verifikasi & QA | [quality/acceptance-criteria.md](quality/acceptance-criteria.md) | Matriks perangkat, verifikasi tampilan Terang, prosedur BrowserOS Neo, gerbang kualitas A sampai H |
+| Alur & kualitas mobile/tablet | [docs/ux-flows.md](docs/ux-flows.md), [docs/frontend.md](docs/frontend.md), [docs/ui-quality.md](docs/ui-quality.md) | Semua fitur, Profil toko, popup mobile, coach mark, upgrade |
 | Panduan copy Indonesia | [design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md) | Sapaan "kamu", sentence case, baku-santai, konfirmasi destruktif, format angka/waktu |
 | Aturan Next.js lokal | [apps/web/AGENTS.md](apps/web/AGENTS.md) | Wajib dibaca sebelum mengubah kode frontend Next.js |
 
@@ -36,19 +37,19 @@ Pertahankan seluruh perilaku berikut tanpa perubahan diam-diam:
 ## Kepatuhan Design System & Tema
 
 - Gunakan hanya sistem **Velodrome** ([DESIGN.md](DESIGN.md)). Jangan kembalikan palet biru Passport/TDS (`#007CFF`/`#0064D2`), hijau hutan lama (`#294B38`), font Plus Jakarta Sans/Inter, atau override warna hardcoded per halaman.
-- Semua halaman, komponen, overlay, dan grafik wajib mendukung tiga mode tampilan: **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)** melalui satu penyedia tema terpusat (`apps/web/lib/design-system/theme.tsx`) dan token semantik di `apps/web/app/tokens.css`. Pertahankan pilihan tampilan yang sudah disimpan pengguna.
-- Pertahankan desain layar masuk yang ada. Di bagian atas hero, tampilkan identitas Posmivo tanpa pill informasi toko di sebelahnya.
-- Pengaturan tampilan berada di Pengaturan (`Tampilan: Terang | Gelap | Sistem` / `Appearance: Light | Dark | System`), diterapkan seketika tanpa tombol Simpan dan tanpa menghilangkan state aplikasi.
+- Posmivo hanya memakai mode **Terang** ([design-system/themes.md](design-system/themes.md)). Semua halaman, komponen, overlay, dan grafik memakai token semantik Light di `apps/web/app/tokens.css`, dengan `color-scheme: only light`.
+- Autentikasi memakai satu bingkai terang: ilustrasi kedai dan panel form inline. Tampilkan identitas Posmivo di panel form, tanpa pill informasi toko.
+- Tidak ada pemilih tema atau pengaturan Tampilan. Jangan menambah token Dark, selector `[data-theme='dark']`/`.dark`, `@media (prefers-color-scheme: dark)`, atau kelas `dark:`.
 - Perbaiki inkonsistensi pada token bersama atau komponen kanonik di `apps/web/components/design-system/`, bukan dengan menambal CSS lokal per halaman.
 - Terapkan filter kualitas Anti-Slop (During Mode saat mengembangkan, After Mode saat mengaudit) dan prinsip ergonomi Apple HIG tanpa meniru gaya native iOS secara membabi buta.
-- Target aksesibilitas: WCAG 2.2 Level AA (kontras teks minimal `4.5:1`, teks besar dan batas kontrol minimal `3:1`, target sentuh `>= 44px`, focus ring terlihat di Light dan Dark, reflow zoom `200%`, `prefers-reduced-motion`).
+- Target aksesibilitas: WCAG 2.2 Level AA (kontras teks minimal `4.5:1`, teks besar dan batas kontrol minimal `3:1`, target sentuh `>= 44px`, focus ring terlihat di tampilan Terang, reflow zoom `200%`, `prefers-reduced-motion`).
 
 ## Verifikasi Wajib di BrowserOS Neo
 
 Kompilasi atau build sukses bukan bukti kesiapan UI. Setiap perubahan UI wajib diverifikasi di **BrowserOS Neo** (`browseros-neo`):
 
 1. Buka aplikasi lokal di tab milik sesi agen sendiri tanpa mengganggu tab atau draft pengguna.
-2. Periksa hasil render nyata lintas matriks perangkat ([quality/device-matrix.md](quality/device-matrix.md)), orientasi portrait dan landscape, serta matriks tema ([quality/theme-verification.md](quality/theme-verification.md): Light, Dark, System mengikuti Light, System mengikuti Dark, perpindahan langsung, dan persistensi muat ulang).
+2. Periksa hasil render nyata lintas matriks perangkat ([quality/device-matrix.md](quality/device-matrix.md)), orientasi portrait dan landscape, serta tampilan Terang saat OS dalam mode gelap, preferensi tema lama, dan muat ulang ([quality/theme-verification.md](quality/theme-verification.md)).
 3. Uji interaksi nyata (navigasi, filter, dialog, sheet, form, fokus keyboard, dan perubahan orientasi tanpa kehilangan state).
 4. Jangan pernah membuat transaksi asli, mengubah pengaturan produksi, menutup shift produksi, atau memicu printer fisik hanya untuk verifikasi visual.
 5. Jika ditemukan cacat visual atau konsistensi, perbaiki akar masalahnya dan verifikasi ulang di BrowserOS Neo sampai semua kriteria penerimaan terpenuhi.

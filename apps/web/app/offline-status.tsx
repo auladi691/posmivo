@@ -253,7 +253,7 @@ export function OfflineStatusControl({
             <div className="connectionModalActions">
               {data?.canConfigurePrinter && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   className="connectionActionBtn"
                   type="button"
                   onClick={() => window.__posmivoOpenPrinterSettings?.()}
@@ -265,7 +265,7 @@ export function OfflineStatusControl({
                 data.canManageOffline &&
                 (status.ready || releasing) && (
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     className="connectionActionBtn"
                     type="button"
                     disabled={busy || !status.online}
@@ -330,7 +330,7 @@ export function OfflineStatusControl({
                 )}
               {!released && !releasing && (
                 <Button
-                  variant={data?.offlineDeviceControls && data.canManageOffline && !status.ready ? 'outline' : 'primary'}
+                  variant={data?.offlineDeviceControls && data.canManageOffline && !status.ready ? 'secondary' : 'primary'}
                   className="connectionActionBtn"
                   disabled={busy}
                   onClick={async () => {

@@ -2,20 +2,15 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  brandTheme,
-  brandThemeForMode,
-  resolveShellBrandAccent,
-} from '@/app/brand-theme';
+import { resolveShellBrandAccent } from '@/app/brand-theme';
 import {
   MobileMoreMenuSheet,
   TabletMorePopover,
   type AppMenuGroup,
 } from '@/components/design-system/app-menus';
 import { FloatingLiquidDock } from '@/components/design-system/floating-dock';
-import { LocaleSwitcher, ThemeSwitcher } from '@/components/design-system/navigation';
+import { LocaleSwitcher } from '@/components/design-system/navigation';
 import { I18nProvider } from '@/lib/design-system/i18n';
-import { ThemeProvider } from '@/lib/design-system/theme';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -79,12 +74,7 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
     expect(select).toHaveBeenCalledOnce();
   });
 
-  it('renders ThemeSwitcher as null safely outside ThemeProvider and toggles locales via LocaleSwitcher', async () => {
-    await act(async () => {
-      root.render(<ThemeSwitcher compact />);
-    });
-    expect(container.innerHTML).toBe('');
-
+  it('toggles locales via LocaleSwitcher', async () => {
     await act(async () => {
       root.render(
         <I18nProvider>
@@ -104,15 +94,11 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('delegates brandTheme(..., "dark") to dark-mode tokens and resolves the shell to Velodrome lime', () => {
+  it('resolves every legacy or custom accent to the Velodrome shell blue', () => {
     expect(resolveShellBrandAccent('#294b38')).toBe('#1d65f3');
     expect(resolveShellBrandAccent('#191919')).toBe('#1d65f3');
     expect(resolveShellBrandAccent(undefined)).toBe('#1d65f3');
     expect(resolveShellBrandAccent('#0f766e')).toBe('#1d65f3');
-
-    expect(brandTheme('#0072ff', 'dark')).toEqual(
-      brandThemeForMode('#0072ff', 'dark'),
-    );
   });
 
   it('opens MobileMoreMenuSheet, fires item selection & sign-out callbacks cleanly', async () => {
@@ -138,7 +124,6 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
 
     await act(async () => {
       root.render(
-        <ThemeProvider>
           <MobileMoreMenuSheet
             open
             onClose={onClose}
@@ -153,7 +138,6 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
             userRole="Pemilik"
             onSignOut={onSignOut}
           />
-        </ThemeProvider>,
       );
     });
 
@@ -279,7 +263,6 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
     await act(async () => {
       root.render(
         <I18nProvider initialLocale="en">
-          <ThemeProvider>
             <MobileMoreMenuSheet
               open
               onClose={() => undefined}
@@ -294,7 +277,6 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
               userRole="Owner"
               onSignOut={() => undefined}
             />
-          </ThemeProvider>
         </I18nProvider>,
       );
     });

@@ -1,21 +1,20 @@
-# Matriks Verifikasi Tema (Light, Dark, System) — HalmitPOS
+# Matriks verifikasi tampilan Terang (Posmivo)
 
-Setiap rute dan komponen bersama wajib diuji secara eksplisit pada empat kondisi tema berikut di BrowserOS Neo, bukan hanya Light dan Dark terpisah.
+Posmivo hanya memakai mode Terang ([design-system/themes.md](../design-system/themes.md)). Uji kondisi berikut di BrowserOS Neo pada setiap perubahan UI.
 
-## 1. Kondisi Wajib
+## 1. Kondisi wajib
 
-| Kondisi | Konfigurasi Uji | Kriteria Lulus |
+| Kondisi | Konfigurasi uji | Kriteria lulus |
 | :--- | :--- | :--- |
-| **Light** | Preferensi `Terang` (`light`) | `data-theme="light"`, kelas `.light`, kanvas `#ECECEE`, kartu `#FFFFFF`, teks `#111111`, kontras >= 4.5:1 |
-| **Dark** | Preferensi `Gelap` (`dark`) | `data-theme="dark"`, kelas `.dark`, kanvas `#111215`, kartu `#191B20`, teks `#F3F4F6`, tidak ada blok putih tertinggal, kontras >= 4.5:1 |
-| **System -> Light** | Preferensi `Sistem` (`system`) + OS `prefers-color-scheme: light` | `data-theme-mode="system"`, `data-theme="light"`, preferensi tetap `'system'` |
-| **System -> Dark** | Preferensi `Sistem` (`system`) + OS `prefers-color-scheme: dark` | `data-theme-mode="system"`, `data-theme="dark"`, bereaksi langsung saat media scheme berubah tanpa mengubah preferensi menjadi `'dark'` |
+| **Default** | Tanpa preferensi tersimpan, OS terang | `data-theme="light"`, kelas `.light`, kanvas `#f3f7fc`, kartu `#ffffff`, teks `#112444`, kontras >= 4.5:1 |
+| **OS gelap** | OS `prefers-color-scheme: dark` | Tetap Terang di semua rute, termasuk 404, `/offline`, `/pesan/[outletId]`, dan `/receipt/[id]`. Tidak ada blok gelap atau auto-darkening |
+| **Preferensi lama di localStorage** | `pos:theme` bernilai `dark` atau `system` | Tetap Terang, lalu kunci `pos:theme` terhapus setelah dimuat |
+| **Cookie lama** | Cookie `pos_theme=dark` | Tetap Terang sejak render pertama, lalu cookie kedaluwarsa |
+| **Muat ulang** | `page.reload()` setelah kondisi di atas | Tetap Terang tanpa kilatan gelap |
+| **Cetak** | `@media print` dan kertas `.receipt` | Tinta gelap di atas kertas putih |
 
-## 2. Skenario Interaksi Tema Wajib
+## 2. Pemeriksaan tambahan
 
-1. **Default pengguna baru**: Tanpa `pos:theme` tersimpan, aplikasi otomatis memakai `'system'` dan mengikuti `prefers-color-scheme` OS.
-2. **Perpindahan langsung**: `Terang -> Gelap`, `Gelap -> Terang`, `Gelap -> Sistem`, dan perubahan OS `prefers-color-scheme` saat mode `Sistem` aktif.
-3. **Persistensi reload**: Pilihan tersimpan di `localStorage` (`pos:theme`) dan cookie (`pos_theme`), bertahan setelah `page.reload()` tanpa flash tema yang salah.
-4. **Preservasi state**: Mengganti tema saat keranjang Kasir berisi item, filter Pesanan aktif, atau dialog terbuka tidak menghapus state dan tidak memuat ulang halaman.
-5. **Independensi cetak**: Permukaan kertas struk `.receipt` dan `@media print` tetap ink-on-white baik di mode Light maupun Dark.
-6. **Cakupan lengkap**: Verifikasi navigasi (sidebar, topbar, floating liquid glass dock, `MobileMoreMenuSheet`, `TabletMorePopover`), formulir, tabel, badge, grafik (`Ringkasan`, `Laporan`), dialog/popover/toast, Login, `/offline`, dan `/dev/design-system`.
+1. Tidak ada pemilih tema di mana pun: Pengaturan, `MobileMoreMenuSheet`, `TabletMorePopover`, dan `/dev/design-system`.
+2. `<meta name="color-scheme" content="only light">` ada di `<head>`.
+3. Cakupan: navigasi (sidebar, topbar, dock), formulir, tabel, badge, grafik (`Ringkasan`, `Laporan`), dialog, popover, toast, Login, dan `/offline`.

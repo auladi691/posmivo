@@ -1,0 +1,240 @@
+.group:is(:global(.mobileConsumerCards), :global(.ordersCardGrid)) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: visible;
+  background: var(--color-background-surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+:global(.vdShell)
+  .group:is(:global(.mobileConsumerCards), :global(.ordersCardGrid))
+  > article {
+  min-inline-size: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+:global(.vdShell)
+  .group:is(:global(.mobileConsumerCards), :global(.ordersCardGrid))
+  > article
+  + article {
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.group
+  :is(
+    :global(.mobileCardTopRow),
+    :global(.orderRichCardTop),
+    :global(.orderRichCardFooter),
+    :global(.rowActions)
+  ) {
+  flex-wrap: wrap;
+}
+
+.group :global(.orderRichCardFooter) {
+  border-block-start-color: var(--color-border-subtle);
+}
+
+.group :global(.orderRichCardActions) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.group :is(:global(.mobileCardPriceCol), :global(.orderRichCardPrice)) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.group
+  :is(
+    :global(.orderRichCardTitleWrap),
+    :global(.mobileCardMediaRow),
+    :global(.mobileCardTopRow) > :global(.mobileCardMain)
+  ) {
+  flex-basis: min(11rem, 100%);
+}
+
+.group :global(.inventoryCheckbox) {
+  min-inline-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+}
+
+:global(.vdShell) .group :global(.mobileCardActionRow):has(> :nth-child(2)) {
+  flex: 0 1 auto;
+  padding-block-start: 0;
+  border-block-start: 0;
+  gap: var(--space-2);
+}
+
+.group :global(.mobileCardActionRow):has(> :nth-child(2)) > * {
+  flex: 0 1 auto;
+}
+
+.group
+  :global(.mobileCardActionRow):has(> :nth-child(2))
+  > :global(.actionMenuTrigger) {
+  inline-size: auto;
+}
+
+:global(.vdShell)
+  .group
+  :is(
+    :global(.mobileCardActionRow),
+    :global(.orderRichCardActions),
+    :global(.mobileOrderActionStrip)
+  )
+  :is(:global(.actionBtn), :global(.actionMenuTrigger)) {
+  min-inline-size: var(--touch-target);
+  min-block-size: var(--touch-target);
+  white-space: normal;
+}
+
+.orderStages:global(.mobileOrdersSubStrip) {
+  min-inline-size: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.orderStages :global(.mobileOrdersStagePill) {
+  min-block-size: var(--touch-target);
+}
+
+.inventory {
+  container: inventory-list / inline-size;
+  min-inline-size: 0;
+}
+
+.pickLabel {
+  display: none;
+}
+
+/* The stock table keeps its bulk-selection checkbox in the compact header. */
+@container inventory-list (width < 44rem) {
+  :global(.vdShell)
+    .inventory
+    :global(.inventoryTableFrame[data-mobile-layout='scroll']) {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  :global(.vdShell)
+    .inventory
+    :global(.inventoryTableFrame[data-mobile-layout='scroll'])
+    :is(table, thead, tbody) {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  :global(.vdShell)
+    .inventory
+    :global(.inventoryTableFrame[data-mobile-layout='scroll'])
+    tr {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .inventory :global(.inventoryTable) tbody tr {
+    background: var(--vd-surface);
+  }
+
+  .inventory :global(.inventoryTable) thead tr:has(:global(.inventoryPick)) {
+    background: var(--vd-subtle);
+    border-block-end: 1px solid var(--color-border-subtle);
+  }
+
+  .inventory :global(.inventoryTable) tbody tr + tr {
+    border-block-start: 1px solid var(--color-border-subtle);
+  }
+
+  :global(.vdShell)
+    .inventory
+    :global(.inventoryTableFrame[data-mobile-layout='scroll'] .inventoryTable)
+    :is(th, td) {
+    display: block;
+    width: auto;
+    min-inline-size: 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .inventory
+    :global(.inventoryTable)
+    thead
+    tr:not(:has(:global(.inventoryPick))),
+  .inventory :global(.inventoryTable) thead th:not(:global(.inventoryPick)) {
+    position: absolute;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+
+  .inventory :global(.inventoryCheckbox) {
+    display: inline-flex;
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    gap: var(--space-2);
+  }
+
+  .inventory thead :global(.inventoryCheckbox) {
+    inline-size: auto;
+  }
+
+  .inventory .pickLabel {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .inventory
+    :global(.inventoryTable)
+    td:is(
+      :global(.inventoryPick) + td,
+      :first-child:not([data-label]):not(:global(.inventoryPick)),
+      [data-label='Bahan']
+    ) {
+    flex: 1 1 min(8rem, 70%);
+  }
+
+  .inventory :global(.inventoryTable) td:global(.inventoryAction) {
+    margin-inline-start: auto;
+  }
+
+  .inventory :global(.inventoryTable) td[data-label='Waktu'] {
+    flex-basis: 100%;
+  }
+
+  :global(.vdShell)
+    .inventory
+    :global(.inventoryTableFrame[data-mobile-layout='scroll'])
+    td:is(:global(.inventoryNumeric))::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--color-text-secondary);
+    font-size: var(--text-badge);
+  }
+
+  .inventory :global(.inventoryAction) button {
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+  }
+}

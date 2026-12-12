@@ -8,6 +8,7 @@ export const controlColors = {
   boundary: '#7989a2',
   field: '#f7faff',
   surface: '#ffffff',
+  paper: '#fff6e4', // --service-paper in apps/web/app/tokens.css
 } as const;
 
 export function Input({

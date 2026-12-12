@@ -76,8 +76,7 @@ body {
   overflow: hidden auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;
-  scrollbar-width: thin;
-  scrollbar-color: var(--vd-ink-3) transparent;
+  scrollbar-width: none;
   scroll-padding-block: 12px;
   border: 1px solid var(--color-border-subtle);
   border-radius: 28px;
@@ -196,6 +195,9 @@ body {
 .vdSidebarOutlet .outletOptions {
   min-width: 232px;
 }
+
+.vdSidebar::-webkit-scrollbar, .vdSidebar nav::-webkit-scrollbar { display: none; }
+.vdSidebar nav { scrollbar-width: none; }
 
 /* Nav */
 .vdSidebar nav {
@@ -673,32 +675,32 @@ body {
   color: inherit;
 }
 
-/* Status = one dot inside the icon: lime ok, red offline, amber needs attention */
+/* Status = one dot inside the icon: success ok, critical offline, amber needs attention (StatusIndicator scale) */
 .vdShell .topbar .topbarIconStatusDot {
   right: 9px;
   bottom: 9px;
   width: 8px;
   height: 8px;
   border: 0;
-  background: #7bc043;
+  background: var(--tds-g500);
   box-shadow: 0 0 0 2px var(--vd-surface);
 }
 
 .vdHero .topbarIconStatusDot {
-  background: #b9e15a;
+  background: var(--tds-g500);
   box-shadow: 0 0 0 2px rgb(17 17 17 / 35%);
 }
 
 .vdShell .topbar :is(.connection.offline, .printerStatusPill.offline) .topbarIconStatusDot,
 .vdShell .topbar .connection.offline .topbarIconStatusDot,
 .vdShell .topbar .printerStatusPill.offline .topbarIconStatusDot {
-  background: #ff5a4f;
+  background: var(--tds-r500);
 }
 
 .vdShell .topbar .connection.pending .topbarIconStatusDot,
 .vdShell .topbar .connection.attention .topbarIconStatusDot,
 .vdShell .topbar .printerStatusPill.warning .topbarIconStatusDot {
-  background: #f2b33d;
+  background: var(--tds-o500);
 }
 
 .vdShell .topbar .notificationTrigger {
@@ -1694,8 +1696,8 @@ th[aria-sort='descending'] .thSort {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--vd-track, #e6e7ea);
-  color: var(--vd-ink-2, #55585f);
+  background: var(--vd-track);
+  color: var(--vd-ink-2);
   font-size: 0.625rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1815,7 +1817,7 @@ th[aria-sort='descending'] .thSort {
   margin-top: 12px;
   padding: 10px 10px 10px 12px;
   border-radius: 18px;
-  background: var(--vd-subtle, #f5f5f7);
+  background: var(--vd-subtle);
 }
 
 .networkTestGauge {
@@ -1824,8 +1826,8 @@ th[aria-sort='descending'] .thSort {
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  background: var(--vd-surface, #fff);
-  color: var(--vd-ink, #111);
+  background: var(--vd-surface);
+  color: var(--vd-ink);
 }
 
 .networkTestGauge.done {
@@ -1854,12 +1856,12 @@ th[aria-sort='descending'] .thSort {
 }
 
 .networkTestCopy small {
-  color: var(--vd-ink-3, #6b6e75);
+  color: var(--vd-ink-3);
   font-size: 0.75rem;
 }
 
 .networkTestCopy strong {
-  color: var(--vd-ink, #111);
+  color: var(--vd-ink);
   font-size: 0.9375rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1870,8 +1872,8 @@ th[aria-sort='descending'] .thSort {
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--primary, #111);
-  color: var(--primary-foreground, #fff);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;

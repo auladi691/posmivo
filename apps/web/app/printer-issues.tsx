@@ -237,7 +237,7 @@ export function PrinterIssueDialog({
                     <small>Cetak ulang dari Pesanan → Bar / Dapur</small>
                   ) : (
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       type="button"
                       disabled={!!busy}
                       onClick={() =>

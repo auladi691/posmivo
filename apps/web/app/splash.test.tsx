@@ -9,7 +9,8 @@ let host: HTMLDivElement;
 let root: Root;
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const motion = vi.hoisted(() => ({
-  callbacks: undefined as { onStart: () => void; onFinish: () => void } | undefined,
+  callbacks: undefined as
+    { onStart: () => void; onFinish: () => void } | undefined,
 }));
 vi.mock('./splash-motion', () => ({
   SplashMotion: (callbacks: NonNullable<typeof motion.callbacks>) => {
@@ -19,6 +20,7 @@ vi.mock('./splash-motion', () => ({
 }));
 beforeEach(() => {
   vi.useFakeTimers();
+  motion.callbacks = undefined;
   document.documentElement.dataset.entry = 'cold';
   host = document.createElement('div');
   document.body.append(host);
@@ -44,13 +46,25 @@ it('holds cold entry until playback has been visible for five seconds AND ends',
   expect(host.querySelector('[aria-label="Memuat Posmivo"]')).toBeNull();
 });
 
+it('keeps the still poster under reduced motion', () => {
+  vi.spyOn(window, 'matchMedia').mockReturnValue({
+    matches: true,
+  } as MediaQueryList);
+  act(() => root.render(<BrandSplash />));
+  expect(motion.callbacks).toBeUndefined();
+  advance(4999);
+  expect(host.querySelector('[aria-label="Memuat Posmivo"]')).not.toBeNull();
+  advance(300);
+  expect(host.querySelector('[aria-label="Memuat Posmivo"]')).toBeNull();
+});
+
 it('never traps the app when media stalls', () => {
   act(() => root.render(<BrandSplash />));
   advance(12_400);
   expect(host.querySelector('[aria-label="Memuat Posmivo"]')).toBeNull();
 });
 
-it('keeps the poster visible for five seconds if the frame sheet fails', () => {
+it('keeps the poster visible for five seconds if the video fails', () => {
   act(() => root.render(<BrandSplash />));
   act(() => motion.callbacks!.onFinish());
   advance(4999);

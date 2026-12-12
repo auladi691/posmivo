@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { monthlyOutletPrices, subscriptionPlanNames } from '@pos/contracts';
-import { Button, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
+import { Button, FileUpload, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
 import { api, rupiah, type Row } from './lib';
 
 const jakartaDateTime = new Intl.DateTimeFormat('id-ID', {
@@ -30,7 +30,6 @@ export function UpgradePanel() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const createKey = useRef<{ outlets: number; key: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -220,16 +219,13 @@ export function UpgradePanel() {
 
                 <div className="grid gap-2 text-sm">
                   <span className="font-medium text-[var(--color-text-primary)]">Screenshot bukti bayar QRIS</span>
-                  <input
-                    ref={fileRef}
-                    type="file"
+                  <FileUpload
+                    label={proofImageUrl ? 'Ganti screenshot bukti bayar' : 'Pilih screenshot bukti bayar'}
                     accept="image/png,image/jpeg,image/webp"
-                    hidden
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void pickProofFile(file);
-                      e.target.value = '';
-                    }}
+                    maxSizeLabel="PNG, JPG, atau WebP"
+                    loading={pickingProof}
+                    disabled={busy}
+                    onSelectFile={pickProofFile}
                   />
                   {proofImageUrl && (
                     <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-2">
@@ -242,18 +238,11 @@ export function UpgradePanel() {
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy || pickingProof}
-                      onClick={() => fileRef.current?.click()}
-                    >
-                      {pickingProof ? 'Memproses gambar…' : proofImageUrl ? 'Ganti screenshot' : 'Pilih screenshot bukti bayar'}
-                    </Button>
+
                     {proofImageUrl && (
                       <Button
                         type="button"
-                        variant="tertiary"
+                        variant="destructive"
                         disabled={busy}
                         onClick={() => setProofImageUrl('')}
                       >
@@ -280,7 +269,7 @@ export function UpgradePanel() {
                   >
                     Kirim bukti bayar
                   </Button>
-                  <Button type="button" variant="secondary" disabled={busy} onClick={() => void cancelInvoice(activeInvoice.id)}>
+                  <Button type="button" variant="destructive" disabled={busy} onClick={() => void cancelInvoice(activeInvoice.id)}>
                     Batalkan tagihan
                   </Button>
                 </div>

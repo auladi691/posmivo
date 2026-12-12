@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -13,7 +13,9 @@ export interface AccordionItem {
   disabled?: boolean;
 }
 
-/* Passport Accordion: N0 card, 8px radius, chevron rotation, >= 44px tap area */
+const groupSurface = 'overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-background-surface)]';
+const dividers = 'divide-y divide-[var(--color-border-subtle)]';
+const rowAction = 'v8-ghost-control flex w-full min-h-12 items-center gap-3 rounded-none border-0 px-4 py-3 text-left whitespace-normal cursor-pointer transition-colors hover:enabled:bg-[var(--color-background-hover)] active:enabled:bg-[var(--vd-track)] active:scale-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50';
 export function Accordion({
   items,
   defaultOpenIds = [],
@@ -25,6 +27,7 @@ export function Accordion({
   multiple?: boolean;
   className?: string;
 }) {
+  const groupId = useId();
   const [openIds, setOpenIds] = useState<string[]>(defaultOpenIds);
 
   const toggle = (id: string) => {
@@ -38,16 +41,13 @@ export function Accordion({
   };
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn(groupSurface, dividers, className)}>
       {items.map((item) => {
         const isOpen = openIds.includes(item.id);
-        const panelId = `v8-acc-panel-${item.id}`;
-        const triggerId = `v8-acc-trigger-${item.id}`;
+        const panelId = `${groupId}-panel-${item.id}`;
+        const triggerId = `${groupId}-trigger-${item.id}`;
         return (
-          <div
-            key={item.id}
-            className="overflow-hidden rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] shadow-[var(--tds-elevation-01)]"
-          >
+          <div key={item.id}>
             <button
               id={triggerId}
               type="button"
@@ -55,7 +55,7 @@ export function Accordion({
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => toggle(item.id)}
-              className="v8-ghost-control flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+              className={cn(rowAction, 'justify-between')}
             >
               <span className="flex min-w-0 flex-1 items-center gap-3">
                 {item.leading && (
@@ -85,7 +85,7 @@ export function Accordion({
                 id={panelId}
                 role="region"
                 aria-labelledby={triggerId}
-                className="border-t border-[var(--color-border-subtle)] px-4 py-3 text-sm text-[var(--color-text-secondary)]"
+                className="px-4 pb-3 text-sm text-[var(--color-text-secondary)]"
               >
                 {item.content}
               </div>
@@ -110,8 +110,8 @@ export function List({
     <div
       role="list"
       className={cn(
-        'overflow-hidden rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] shadow-[var(--tds-elevation-01)]',
-        divided && 'divide-y divide-[var(--color-border-subtle)]',
+        groupSurface,
+        divided && dividers,
         className,
       )}
     >
@@ -171,19 +171,20 @@ export function ListItem({
 
   if (interactive) {
     return (
+      <div role="listitem">
       <button
         type="button"
-        role="listitem"
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          'v8-ghost-control flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--color-background-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50',
+          rowAction, 'min-h-14',
           selected && 'bg-[var(--tds-b100)]/55',
           className,
         )}
       >
         {content}
       </button>
+      </div>
     );
   }
 
@@ -255,7 +256,7 @@ export function Avatar({
         <span
           aria-label={name}
           className={cn(
-            'inline-flex items-center justify-center rounded-full bg-[var(--tds-b100)] font-bold text-[var(--primary)] select-none',
+            'inline-flex items-center justify-center rounded-full bg-[var(--tds-b100)] font-bold text-[var(--primary-deep)] select-none',
             sizeClass,
           )}
         >

@@ -118,14 +118,14 @@ export function Dialog({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)]"
+              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink)]"
             >
               {title}
             </h2>
             {description && (
               <p
                 id={descId}
-                className="mt-1 text-sm text-[var(--vd-ink-2,#55585f)]"
+                className="mt-1 text-sm text-[var(--vd-ink-2)]"
               >
                 {description}
               </p>
@@ -136,7 +136,7 @@ export function Dialog({
             aria-label="Tutup dialog"
             disabled={locked}
             onClick={onClose}
-            className="v8-ghost-control inline-flex size-10 min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] transition-colors hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle)] text-[var(--vd-ink)] transition-colors hover:bg-[var(--vd-track)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -211,7 +211,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button
-            variant="outline"
+            variant="secondary"
             size="md"
             disabled={loading}
             onClick={onClose}
@@ -373,7 +373,7 @@ export function BottomSheet({
               <h2
                 id={titleId}
                 className={cn(
-                  'font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)] transition-[font-size] duration-150',
+                  'font-semibold tracking-[-0.02em] text-[var(--vd-ink)] transition-[font-size] duration-150',
                   scrolled
                     ? 'truncate text-base leading-6'
                     : 'text-[1.0625rem] leading-6',
@@ -382,7 +382,7 @@ export function BottomSheet({
                 {title}
               </h2>
               {subtitle && !scrolled && (
-                <p className="mt-0.5 text-xs text-[var(--vd-ink-2,#55585f)]">
+                <p className="mt-0.5 text-xs text-[var(--vd-ink-2)]">
                   {subtitle}
                 </p>
               )}
@@ -394,7 +394,7 @@ export function BottomSheet({
                 aria-label="Tutup panel"
                 disabled={locked}
                 onClick={onClose}
-                className="v8-ghost-control inline-flex size-10 min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
+                className="v8-ghost-control inline-flex size-11 min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle)] text-[var(--vd-ink)] hover:bg-[var(--vd-track)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500)]"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -463,6 +463,7 @@ export function SideSheet({
       if (dialog.open) dialog.close();
       return;
     }
+    const opener = document.activeElement;
     if (!dialog.open) {
       try {
         dialog.showModal();
@@ -477,6 +478,9 @@ export function SideSheet({
         } catch {
           dialog.open = false;
         }
+      }
+      if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [isPhone, open]);
@@ -533,12 +537,12 @@ export function SideSheet({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink,#111111)]"
+              className="text-lg font-semibold tracking-[-0.02em] text-[var(--vd-ink)]"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-[var(--vd-ink-2,#55585f)]">
+              <p className="mt-0.5 text-xs text-[var(--vd-ink-2)]">
                 {subtitle}
               </p>
             )}
@@ -548,7 +552,7 @@ export function SideSheet({
             aria-label="Tutup panel samping"
             disabled={locked}
             onClick={onClose}
-            className="v8-ghost-control inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle,#f5f5f7)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-track,#e6e7ea)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
+            className="v8-ghost-control inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-subtle)] text-[var(--vd-ink)] hover:bg-[var(--vd-track)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--violet-500)]"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -619,7 +623,7 @@ export function Popover({
           animate="animate"
           transition={resolveTransition(dsTransitions.popover, reducedMotion)}
           className={cn(
-            'absolute top-[calc(100%+8px)] z-[var(--z-popover)] w-72 max-w-[calc(100dvw-24px)] rounded-[22px] border-0 bg-[var(--vd-surface,#ffffff)] p-4 shadow-[0_24px_56px_-18px_rgb(17_17_17/28%),0_0_0_0.5px_rgb(17_17_17/7%)]',
+            'absolute top-[calc(100%+8px)] z-[var(--z-popover)] w-72 max-w-[calc(100dvw-24px)] rounded-[22px] border-0 bg-[var(--vd-surface)] p-4 shadow-[0_24px_56px_-18px_rgb(17_17_17/28%),0_0_0_0.5px_rgb(17_17_17/7%)]',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >

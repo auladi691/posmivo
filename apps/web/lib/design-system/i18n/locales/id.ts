@@ -20,12 +20,6 @@ export const idDictionary: I18nDictionary = {
     next: 'Lanjut',
     previous: 'Sebelumnya',
   },
-  theme: {
-    label: 'Tampilan',
-    system: 'Sistem',
-    light: 'Terang',
-    dark: 'Gelap',
-  },
   locale: {
     label: 'Bahasa',
     id: 'Indonesia',
@@ -90,7 +84,6 @@ export const idDictionary: I18nDictionary = {
     allNavMenus: 'Semua menu navigasi',
     closeMenu: 'Tutup menu',
     switchOutlet: 'Ganti outlet',
-    appearanceTheme: 'Tema tampilan',
     heroShiftActiveLabel: 'shift aktif',
     heroShiftActiveLabelOne: 'shift aktif',
     heroLowStockLabelOne: 'bahan menipis',
@@ -122,8 +115,6 @@ export const idDictionary: I18nDictionary = {
     compactSettings: 'Aturan',
     compactAudit: 'Jejak',
     settingsThemeTitle: 'Tampilan',
-    settingsThemeHint:
-      'Ikuti perangkat atau pilih terang/gelap. Langsung diterapkan.',
     settingsLocaleTitle: 'Bahasa antarmuka',
     settingsLocaleHint:
       'Disimpan di perangkat tanpa memengaruhi data transaksi.',

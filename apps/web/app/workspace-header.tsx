@@ -317,7 +317,7 @@ export function AccountControl({
                     }}
                   />
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     type="button"
                     onClick={() => fileRef.current?.click()}
                   >
@@ -384,7 +384,7 @@ export function AccountControl({
                   {busy ? 'Menyimpan…' : 'Simpan'}
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   type="button"
                   disabled={busy}
                   onClick={() => {
@@ -424,7 +424,7 @@ export function AccountControl({
               </dl>
               <div className="accountActions">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     setError('');
@@ -436,7 +436,7 @@ export function AccountControl({
                   Ubah profil
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   type="submit"
                   onClick={() => {
                     setOpen(false);

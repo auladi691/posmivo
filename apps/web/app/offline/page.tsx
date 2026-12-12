@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import Receipt from '../receipt/[id]/page';
-import { ThemeSwitcher } from '../../components/design-system';
 import { Button } from '../../components/design-system/button';
 import {
   MobileTopAppBar,
@@ -94,7 +93,6 @@ export default function OfflineReceipt() {
             icon={<ArrowLeft size={20} strokeWidth={2.1} />}
           />
         }
-        trailing={<ThemeSwitcher compact />}
       />
       <section className="offlineFallbackCard" role="status" aria-live="polite">
         {missingReceipt ? (

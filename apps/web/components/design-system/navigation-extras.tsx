@@ -120,7 +120,7 @@ export function Pagination({
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           className={cn(
-            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9',
+            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
             isPill
               ? 'rounded-full border-0 bg-transparent text-[var(--vd-ink-2)] hover:bg-[var(--color-background-hover)]'
               : 'rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
@@ -146,7 +146,7 @@ export function Pagination({
                 aria-current={entry === safePage ? 'page' : undefined}
                 onClick={() => onPageChange(entry)}
                 className={cn(
-                  'inline-flex size-9 min-h-9 min-w-9 cursor-pointer items-center justify-center text-xs font-bold v8-tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+                  'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center text-sm font-bold v8-tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
                   isPill
                     ? entry === safePage
                       ? 'rounded-full border-0 bg-[var(--primary)] text-[var(--primary-foreground)]'
@@ -168,7 +168,7 @@ export function Pagination({
           disabled={safePage >= safeTotal}
           onClick={() => onPageChange(safePage + 1)}
           className={cn(
-            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 sm:min-h-9 sm:min-w-9',
+            'inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
             isPill
               ? 'rounded-full border-0 bg-transparent text-[var(--vd-ink-2)] hover:bg-[var(--color-background-hover)]'
               : 'rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',

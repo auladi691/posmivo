@@ -59,14 +59,42 @@ const fieldLabels: Record<string, string> = {
   imageUrl: 'Foto menu',
   qrisImageUrl: 'Gambar QRIS',
   qrisLabel: 'Nama QRIS utama',
+  mapsUrl: 'Tautan lokasi',
+  address: 'Alamat',
   accentColor: 'Warna identitas',
+  receiptPaidTitle: 'Judul struk lunas',
+  receiptBillTitle: 'Judul tagihan sementara',
+  splitReceiptTitle: 'Judul struk pisah tagihan',
+  receiptHeader: 'Sub-judul struk',
+  receiptPhone: 'Kontak di struk',
+  receiptFooter: 'Pesan akhir struk lunas',
+  receiptUnpaidFooter: 'Pesan akhir tagihan sementara',
+  staffTicketTitle: 'Judul tiket gabungan',
+  kitchenTicketTitle: 'Judul tiket dapur',
+  barTicketTitle: 'Judul tiket bar',
+  ticketFooter: 'Catatan kaki tiket produksi',
 };
 export function validationDetail(path: string, message: string) {
   const field = fieldLabels[path] ?? 'Isian formulir';
-  const length = message.match(/string to have >=(\d+) characters/);
-  if (length) return `${field}: minimal ${length[1]} karakter.`;
-  if (/email/i.test(message))
-    return `${field}: masukkan alamat email yang valid.`;
+  // Zod v4 issue messages (apps/api uses zod 4); custom Indonesian refine messages pass through.
+  const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
+    [/string to have >=(\d+) characters/, (m) => `minimal ${m[1]} karakter.`],
+    [/string to have <=(\d+) characters/, (m) => `maksimal ${m[1]} karakter.`],
+    [/number to be >=?(-?[\d.]+)/, (m) => `isi angka minimal ${m[1]}.`],
+    [/number to be <=?(-?[\d.]+)/, (m) => `isi angka maksimal ${m[1]}.`],
+    [/expected int\b/, () => 'gunakan angka bulat tanpa koma.'],
+    [/email/i, () => 'masukkan alamat email yang valid.'],
+    [/must start with "https:\/\/"/, () => 'gunakan tautan yang diawali https://.'],
+    [/Invalid URL/i, () => 'masukkan tautan lengkap, misalnya https://contoh.com.'],
+    [/expected string, received undefined/, () => 'jangan lupa diisi.'],
+    [/expected number/, () => 'isi dengan angka.'],
+    [/Invalid option/, () => 'pilih salah satu opsi yang tersedia.'],
+    [/must match pattern/, () => 'periksa lagi formatnya.'],
+  ];
+  for (const [pattern, text] of rules) {
+    const match = message.match(pattern);
+    if (match) return `${field}: ${text(match)}`;
+  }
   if (/^Too (small|big)|^Invalid |^Unrecognized /i.test(message))
     return `${field}: periksa format dan batas nilai pada formulir.`;
   return `${field}: ${message}`;
@@ -77,11 +105,18 @@ export function fieldValidation(
   validity: Pick<
     ValidityState,
     'valueMissing' | 'typeMismatch' | 'rangeUnderflow' | 'rangeOverflow'
-  >,
+  > &
+    Partial<Pick<ValidityState, 'tooShort'>>,
   min?: string,
   max?: string,
+  minLength?: number,
 ) {
-  if (validity.valueMissing) return `${label} jangan lupa diisi, ya.`;
+  if (validity.valueMissing)
+    return label.endsWith('?')
+      ? `Kolom “${label}” jangan lupa diisi, ya.`
+      : `${label} jangan lupa diisi, ya.`;
+  if (validity.tooShort && minLength && minLength > 0)
+    return `${label} minimal ${minLength} karakter, ya.`;
   if (validity.typeMismatch) return `Periksa format ${label.toLowerCase()}, ya.`;
   if (validity.rangeUnderflow) return `${label} minimal ${min}, ya.`;
   if (validity.rangeOverflow) return `${label} maksimal ${max}, ya.`;

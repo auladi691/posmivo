@@ -2,9 +2,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Settings } from './settings';
+import { Settings, Team } from './settings';
 import { FeedbackProvider } from './feedback';
-import { ThemeProvider } from '@/lib/design-system/theme';
 
 const deviceRows = vi.hoisted(() => ({
   rows: [] as Record<string, any>[],
@@ -93,11 +92,9 @@ beforeEach(async () => {
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <ThemeProvider initialMode="system">
         <FeedbackProvider>
           <Settings />
         </FeedbackProvider>
-      </ThemeProvider>,
     ),
   );
 });
@@ -106,6 +103,19 @@ afterEach(async () => {
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('submits only checked role permissions after granting and revoking access', async () => {
+  calls.read.mockReturnValue({ data: { users: [], permissions: ['orders.read', 'reports.read'], roles: [{ id: 'role-1', key: 'cashier', permissions: ['orders.read'] }] }, reload: vi.fn() });
+  await act(async () => root.render(<FeedbackProvider><Team /></FeedbackProvider>));
+  const click = async (text: string) => act(async () => [...document.querySelectorAll('button')].find(b => b.textContent?.includes(text))!.click());
+  await click('Izin per peran');
+  await click('Atur izin');
+  const form = document.querySelector('dialog form')! as HTMLFormElement;
+  expect(Object.fromEntries(new FormData(form))).toEqual({ 'orders.read': 'on' });
+  for (const box of form.querySelectorAll<HTMLInputElement>('[type="checkbox"]')) await act(async () => box.click());
+  await act(async () => form.requestSubmit());
+  expect(calls.api).toHaveBeenCalledWith('/roles/role-1', 'PUT', { permissions: ['reports.read'] });
 });
 
 it('submits the edited combined ticket title through the complete settings form', async () => {
@@ -144,8 +154,9 @@ it('submits the edited combined ticket title through the complete settings form'
 
   const label = [...container.querySelectorAll('label')].find((element) =>
     element.textContent?.includes('Judul tiket gabungan'),
-  )!;
-  const input = label.querySelector('input')!;
+  ) as HTMLLabelElement;
+  // FormField: label sits beside the control and points at it via htmlFor.
+  const input = container.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`)!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -244,11 +255,9 @@ it('removes an unbound device only after Owner confirms synchronization', async 
   ];
   await act(async () =>
     root.render(
-      <ThemeProvider initialMode="system">
         <FeedbackProvider>
           <Settings />
         </FeedbackProvider>
-      </ThemeProvider>,
     ),
   );
   await act(async () =>
@@ -354,11 +363,9 @@ it('shows deleted devices and restores their registration only after Owner confi
   ];
   await act(async () =>
     root.render(
-      <ThemeProvider initialMode="system">
         <FeedbackProvider>
           <Settings />
         </FeedbackProvider>
-      </ThemeProvider>,
     ),
   );
   await act(async () =>
@@ -427,11 +434,9 @@ it('mengunci sakelar Persediaan dan Resep serta menyembunyikan laba di paket Fre
   }));
   await act(async () =>
     root.render(
-      <ThemeProvider initialMode="system">
         <FeedbackProvider>
           <Settings />
         </FeedbackProvider>
-      </ThemeProvider>,
     ),
   );
   const featTab = [...container.querySelectorAll('button')].find(

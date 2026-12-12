@@ -1,0 +1,191 @@
+/*
+ * Canonical Velodrome form fields: rounded filled input, label above, help and
+ * messages below. One source for legacy `.field` wrappers (components.tsx Field,
+ * CurrencyField, raw settings inputs) and design-system `FormField`.
+ * Control rules target direct children of a field only, so composite shells
+ * (search pills, password/percent wrappers, pickers) keep their own styling.
+ * Tailwind classes on design-system controls (utilities layer) still win.
+ */
+
+/* ---------- Field structure ---------- */
+.field,
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v8-form-label-gap);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Same rhythm as legacy `.field` (styles.css), so mixed forms stay evenly spaced. */
+.ds-field {
+  margin-block-end: 16px;
+}
+
+.field > :is(span, label):not(.ds-field-message):first-child,
+.ds-field-label {
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ds-field-message,
+.fieldError {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.ds-field-message > svg {
+  margin-block-start: 0.1em;
+}
+
+.ds-field-message[data-tone='error'],
+.fieldError {
+  color: var(--color-critical-foreground);
+}
+
+.ds-field-message[data-tone='warning'] {
+  color: var(--color-warning-foreground);
+}
+
+.ds-field-message[data-tone='success'] {
+  color: var(--color-success-foreground);
+}
+
+/* Legacy error lines get the FieldMessage icon too, so state never relies on color alone. */
+.fieldError::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-block-start: 0.1em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- Field controls: filled, rounded, borderless at rest ---------- */
+:is(.field, .ds-field) > :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden'], .v8-raw-input), select, textarea) {
+  min-height: var(--control-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding-inline: 16px;
+  background-color: var(--vd-field);
+  color: var(--color-text-primary);
+}
+
+/* Inputs center their text natively; zero block padding keeps them at the 44px control height. */
+:is(.field, .ds-field) > :is(input, select) {
+  padding-block: 0;
+}
+
+:is(.field, .ds-field) > textarea:not(.v8-raw-input) {
+  min-height: 96px;
+  padding-block: 12px;
+  resize: vertical;
+}
+
+:is(.field, .ds-field) > :is(input, textarea)::placeholder {
+  color: var(--color-text-tertiary);
+  opacity: 1;
+}
+
+:is(.field, .ds-field) > :is(input, select, textarea):focus-visible {
+  background-color: var(--vd-surface);
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Read-only: unfilled with a dashed edge, so it reads as neither editable nor disabled. */
+:is(.field, .ds-field) > :is(input, textarea)[readonly] {
+  border-style: dashed;
+  border-color: var(--color-border-control);
+  background-color: transparent;
+}
+
+:is(.field, .ds-field) > :is(input, select, textarea):disabled {
+  border-color: transparent;
+  background-color: var(--vd-subtle);
+  color: var(--tds-text-disabled);
+  cursor: not-allowed;
+}
+
+:is(.field, .ds-field) > :is(input, select, textarea)[aria-invalid='true'] {
+  border-style: solid;
+  border-color: var(--color-critical-foreground);
+}
+
+/* ---------- Grouping & layout ---------- */
+.formGrid,
+.two {
+  /* Top-align so a help or error line under one field never shifts its neighbour. */
+  align-items: start;
+}
+
+.ds-field-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ds-field-group > legend {
+  margin-block-end: 0.75rem;
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ds-field-group > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  /* Rows are spaced by each field's own bottom margin, like `.formGrid`. */
+  gap: 0 1rem;
+}
+
+.ds-field-group > div > * {
+  min-inline-size: 0;
+}
+
+/* ---------- Native select (device picker) ---------- */
+.ds-native-select {
+  appearance: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  background-color: var(--vd-field);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.ds-native-select:focus-visible {
+  background-color: var(--vd-surface);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ds-native-select:disabled {
+  background-color: var(--vd-subtle);
+  cursor: not-allowed;
+}
+
+.ds-native-select[data-state='warning'] {
+  border-color: var(--color-warning-foreground);
+}
+
+.ds-native-select[data-state='success'] {
+  border-color: var(--color-success-foreground);
+}
+
+.ds-native-select[aria-invalid='true'] {
+  border-color: var(--color-critical-foreground);
+}

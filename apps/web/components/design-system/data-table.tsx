@@ -3,6 +3,7 @@
 import {
   Children,
   isValidElement,
+  useId,
   useState,
   type ReactElement,
   type ReactNode,
@@ -11,6 +12,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ActionMenu } from '@/app/action-menu';
 import { Button } from './button';
+import { NativeSelect } from './form-controls';
 import { Pagination } from './navigation-extras';
 import { Illustration, type IllustrationKind } from '@/app/ui-illustration';
 
@@ -20,6 +22,8 @@ export interface TableColumn<T = any> {
   align?: 'left' | 'right' | 'center';
   isActions?: boolean;
   tabular?: boolean;
+  /** Show this value beside the identity column in the compact list. */
+  summary?: boolean;
   /** Makes the header a sort toggle. */
   sortValue?: (row: T) => string | number;
   render: (row: T) => ReactNode;
@@ -93,7 +97,7 @@ const isActionColumn = (c: TableColumn, ci: number, total: number) =>
   (c.isActions !== false && c.label === 'Tindakan' && ci === total - 1);
 
 const alignOf = (c: TableColumn, ci: number, total: number) =>
-  c.align ?? (isActionColumn(c, ci, total) ? 'right' : undefined);
+  c.align ?? (c.tabular || isActionColumn(c, ci, total) ? 'right' : undefined);
 
 const alignClass = (align?: TableColumn['align']) =>
   align === 'right'
@@ -134,7 +138,7 @@ export function DataTable<T = any>({
   error?: string;
   onRetry?: () => void;
   /** Phones: stack rows as cards, or keep a scrollable table. */
-  mobileLayout?: 'cards' | 'scroll';
+  mobileLayout?: 'cards' | 'scroll' | 'compare';
   /** Toolbar: title left, controls (search pill, filter, export) right. */
   title?: ReactNode;
   toolbar?: ReactNode;
@@ -146,6 +150,14 @@ export function DataTable<T = any>({
 }) {
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const [page, setPage] = useState(1);
+  const [fullTable, setFullTable] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const regionId = useId();
+  const adaptive = mobileLayout !== 'scroll';
+  const hasSummary = columns.some((c) => c.summary);
+  const detailColumn = (c: TableColumn<T>, i: number) =>
+    hasSummary && i > 0 && !c.summary && !isActionColumn(c, i, columns.length);
+  const hasDetails = columns.some(detailColumn);
   const keyOf = (r: T, i: number) =>
     rowKey ? rowKey(r, i) : String((r as any).id ?? i);
 
@@ -214,9 +226,58 @@ export function DataTable<T = any>({
 
     body = (
       <>
+        {adaptive && !fullTable && columns.some((c) => c.sortValue) && (
+          <label className="vdCompactSort">
+            Urutkan
+            <NativeSelect
+              value={sort ? `${sort.col}:${sort.dir}` : ''}
+              onChange={(e) => {
+                const [col, dir] = e.target.value.split(':');
+                setSort(
+                  col ? { col: Number(col), dir: dir === '1' ? 1 : -1 } : null,
+                );
+              }}
+            >
+              <option value="">Urutan awal</option>
+              {columns.flatMap((c, i) =>
+                c.sortValue
+                  ? [1, -1].map((dir) => (
+                      <option key={`${i}:${dir}`} value={`${i}:${dir}`}>
+                        {c.label}: {dir === 1 ? 'menaik' : 'menurun'}
+                      </option>
+                    ))
+                  : [],
+              )}
+            </NativeSelect>
+          </label>
+        )}
+        {mobileLayout === 'compare' && (
+          <div className="vdTableMode">
+            <Button
+              variant="secondary"
+              aria-controls={regionId}
+              aria-pressed={fullTable}
+              onClick={() => setFullTable(!fullTable)}
+            >
+              {fullTable ? 'Kembali ke daftar' : 'Lihat tabel lengkap'}
+            </Button>
+            {fullTable && (
+              <small id={`${regionId}-hint`}>
+                Geser mendatar atau fokuskan tabel dan gunakan tombol panah.
+              </small>
+            )}
+          </div>
+        )}
         <div
+          id={regionId}
           className="tableWrap"
-          data-mobile-layout={mobileLayout}
+          data-mobile-layout="scroll"
+          data-compact={(adaptive && !fullTable) || undefined}
+          aria-describedby={
+            mobileLayout === 'compare' && fullTable
+              ? `${regionId}-hint`
+              : undefined
+          }
           tabIndex={0}
           role="region"
           aria-label={regionLabel}
@@ -279,14 +340,18 @@ export function DataTable<T = any>({
                 return (
                   <tr
                     key={key}
+                    data-expanded={expanded === key || undefined}
                     aria-selected={
-                      selectedKey !== undefined ? selectedKey === key : undefined
+                      selectedKey !== undefined
+                        ? selectedKey === key
+                        : undefined
                     }
                   >
                     {columns.map((c, ci) => (
                       <td
                         key={c.key ?? c.label}
                         data-label={c.label}
+                        data-detail={detailColumn(c, ci) || undefined}
                         className={cn(
                           alignClass(alignOf(c, ci, columns.length)),
                           c.tabular && 'v8-tabular',
@@ -305,6 +370,20 @@ export function DataTable<T = any>({
                           </TableActions>
                         ) : (
                           c.render(r)
+                        )}
+                        {adaptive && hasDetails && ci === 0 && (
+                          <button
+                            type="button"
+                            className="vdCompactDetails"
+                            aria-expanded={expanded === key}
+                            onClick={() =>
+                              setExpanded(expanded === key ? null : key)
+                            }
+                          >
+                            {expanded === key
+                              ? 'Tutup rincian'
+                              : 'Lihat rincian'}
+                          </button>
                         )}
                       </td>
                     ))}

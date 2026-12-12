@@ -1,0 +1,115 @@
+.vdTable {
+  container: vd-table / inline-size;
+  min-inline-size: 0;
+}
+.vdTable :is(.vdTableMode, .vdCompactSort, .vdCompactDetails) {
+  display: none;
+}
+.vdTable .tableWrap[data-mobile-layout] {
+  border-radius: 0;
+  padding: 0;
+  max-inline-size: 100%;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+}
+.vdTable .tableWrap[data-mobile-layout] table :is(td, th) {
+  border-inline: 0;
+  border-radius: 0;
+}
+.vdShell .vdTable .tableWrap[data-mobile-layout] :is(td, th).tableColRight {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.vdTable .tableWrap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@container vd-table (max-width: 44rem) {
+  .vdTableMode,
+  .vdTable .vdTableMode,
+  .vdTable .vdCompactSort {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .vdTableMode small {
+    color: var(--vd-ink-2);
+  }
+  .vdTable .tableWrap[data-compact] {
+    max-height: none;
+    overflow: visible;
+  }
+  .vdTable .tableWrap[data-compact] table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .vdTable .tableWrap[data-compact] thead {
+    display: none;
+  }
+  .vdTable .tableWrap[data-compact] tbody {
+    display: block;
+  }
+  .vdTable .tableWrap[data-compact] tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    background: var(--vd-surface);
+  }
+  .vdTable .tableWrap[data-compact] tbody tr + tr {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .vdShell .vdTable .tableWrap[data-compact] tbody tr > td,
+  .vdTable .tableWrap[data-compact] tbody tr > td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vdTable .tableWrap[data-compact] td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .vdTable
+    .tableWrap[data-compact]
+    td[data-label]:not(:first-child):not(:has(.vdRowActions))::before {
+    display: inline;
+    content: attr(data-label);
+    color: var(--vd-ink-2);
+    font-size: var(--text-small);
+  }
+  .vdTable
+    .tableWrap[data-compact]
+    tbody
+    tr:not([data-expanded])
+    > td[data-detail] {
+    display: none;
+  }
+  .vdTable .tableWrap[data-compact] .vdCompactDetails {
+    display: inline-flex;
+    background: transparent;
+    color: var(--primary-deep);
+    min-height: var(--touch-target);
+    border: 0;
+  }
+  .vdTable .tableWrap[data-compact] tr[aria-selected='true'] {
+    background: var(--primary-soft);
+  }
+  .vdTable .tableWrap[data-compact] .vdRowActions {
+    opacity: 1;
+    flex-wrap: wrap;
+  }
+}

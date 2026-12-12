@@ -89,21 +89,6 @@ vi.mock('@/components/design-system', () => ({
       {children}
     </button>
   ),
-  Dialog: ({
-    open,
-    title,
-    children,
-  }: {
-    open: boolean;
-    title: string;
-    children: ReactNode;
-  }) =>
-    open ? (
-      <dialog open aria-label={title}>
-        <h2>{title}</h2>
-        {children}
-      </dialog>
-    ) : null,
 }));
 
 (
@@ -143,7 +128,7 @@ describe('Login access and phone signup', () => {
   it('distinguishes a failed request from an unconfigured PIN and allows retry', async () => {
     vi.mocked(api).mockRejectedValueOnce(new Error('Koneksi terputus.'));
     await renderLogin();
-    expect(container.textContent).toContain('Akses PIN belum bisa dimuat.');
+    expect(container.textContent).toContain('PIN belum bisa dimuat.');
     expect(container.textContent).not.toContain('PIN tim belum diatur.');
     expect(container.querySelector('[data-login-mode="pin"]')).toBeNull();
     expect(
@@ -157,7 +142,7 @@ describe('Login access and phone signup', () => {
     await act(async () => retry.click());
     expect(container.textContent).toContain('Masuk dengan PIN');
     expect(container.querySelector('[data-login-mode="pin"]')).not.toBeNull();
-    expect(container.textContent).not.toContain('Akses PIN belum bisa dimuat.');
+    expect(container.textContent).not.toContain('PIN belum bisa dimuat.');
     expect(
       container.querySelector('[aria-label="PIN 6 digit"]'),
     ).not.toBeNull();
@@ -193,7 +178,7 @@ describe('Login access and phone signup', () => {
       .mockResolvedValueOnce({ ok: true });
     await renderLogin();
     expect(container.textContent).toContain(
-      'Masukkan nomor WhatsApp dan kata sandi akunmu.',
+      'Gunakan nomor WhatsApp atau email akunmu.',
     );
 
     const idInput = container.querySelector<HTMLInputElement>(
@@ -207,7 +192,9 @@ describe('Login access and phone signup', () => {
     idInput.value = '0812 3456 7890';
     passInput.value = 'secret-pass-1';
     await act(async () => {
-      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
     });
     expect(vi.mocked(api)).toHaveBeenCalledWith('/auth/login', 'POST', {
       phone: '0812 3456 7890',
@@ -217,7 +204,9 @@ describe('Login access and phone signup', () => {
     idInput.value = 'owner@legacy.test';
     passInput.value = 'secret-pass-2';
     await act(async () => {
-      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
     });
     expect(vi.mocked(api)).toHaveBeenCalledWith('/auth/login', 'POST', {
       email: 'owner@legacy.test',
@@ -226,7 +215,7 @@ describe('Login access and phone signup', () => {
     expect(onSignedIn).toHaveBeenCalledTimes(2);
   });
 
-  it('opens phone registration dialog without OTP and submits to /auth/register', async () => {
+  it('opens inline registration without OTP and submits to /auth/register', async () => {
     vi.mocked(api)
       .mockResolvedValueOnce({ terminal: null })
       .mockResolvedValueOnce({ ok: true });
@@ -237,34 +226,48 @@ describe('Login access and phone signup', () => {
     )!;
     await act(async () => signupButton.click());
 
-    const dialog = container.querySelector('dialog[aria-label="Daftar Free"]')!;
-    expect(dialog).not.toBeNull();
-    expect(dialog.querySelector('input[name="code"]')).toBeNull();
-    expect(dialog.textContent).toContain('Tanpa kode verifikasi');
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(container.querySelector('h1')?.textContent).toBe('Daftar Free');
+    expect(container.querySelectorAll('form')).toHaveLength(1);
+    const form = container.querySelector('form')!;
+    expect(form).not.toBeNull();
+    expect(form.querySelector('input[name="code"]')).toBeNull();
+    expect(container.textContent).toContain('Tanpa kode verifikasi');
 
-    const nameInput = dialog.querySelector<HTMLInputElement>(
+    const nameInput = form.querySelector<HTMLInputElement>(
       'input[name="displayName"]',
     )!;
-    const phoneInput = dialog.querySelector<HTMLInputElement>(
+    const phoneInput = form.querySelector<HTMLInputElement>(
       'input[name="phone"]',
     )!;
-    const emailInput = dialog.querySelector<HTMLInputElement>(
+    const emailInput = form.querySelector<HTMLInputElement>(
       'input[name="email"]',
     )!;
-    const passInput = dialog.querySelector<HTMLInputElement>(
+    const passInput = form.querySelector<HTMLInputElement>(
       'input[name="password"]',
     )!;
     expect(emailInput.required).toBe(false);
 
+    let finishSignIn!: () => void;
+    onSignedIn.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSignIn = resolve;
+        }),
+    );
     nameInput.value = 'Pemilik Baru';
     phoneInput.value = '081234567890';
     passInput.value = 'password-baru-1';
     await act(async () => {
-      dialog
-        .querySelector('form')!
-        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
     });
 
+    expect(form.isConnected).toBe(true);
+    expect(phoneInput.value).toBe('081234567890');
+    await act(async () => finishSignIn());
+    expect(form.isConnected).toBe(false);
     expect(vi.mocked(api)).toHaveBeenCalledWith('/auth/register', 'POST', {
       displayName: 'Pemilik Baru',
       phone: '081234567890',
@@ -274,14 +277,78 @@ describe('Login access and phone signup', () => {
     expect(onSignedIn).toHaveBeenCalledTimes(1);
   });
 
-  it('opens Langganan Pro signup dialog from /?daftar=pro without OTP', async () => {
+  it('keeps recovery in the panel and discards passwords when the flow changes', async () => {
+    vi.mocked(api)
+      .mockResolvedValueOnce({ terminal: { has_pins: true } })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ signIn: true });
+    const click = async (label: string) => {
+      const button = [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === label,
+      )!;
+      await act(async () => button.click());
+    };
+    const submit = () =>
+      act(async () => {
+        container
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true }),
+          );
+      });
+    await renderLogin();
+    await click('Masuk dengan akun');
+    container.querySelector<HTMLInputElement>('[name=password]')!.value =
+      'secret-for-test';
+    await click('Daftar Free');
+    expect(
+      container.querySelector<HTMLInputElement>('[name=password]')!.value,
+    ).toBe('');
+    await click('Kembali ke masuk');
+    expect(
+      container.querySelector<HTMLInputElement>('[name=password]')!.value,
+    ).toBe('');
+    await click('Lupa kata sandi?');
+    container.querySelector<HTMLInputElement>('[name=email]')!.value =
+      'pemilik@example.test';
+    await submit();
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+    expect(container.querySelector('h1')?.textContent).toBe(
+      'Buat kata sandi baru',
+    );
+    container.querySelector<HTMLInputElement>('[name=code]')!.value = '123456';
+    container.querySelector<HTMLInputElement>('[name=password]')!.value =
+      'test-password';
+    await submit();
+    expect(vi.mocked(api)).toHaveBeenCalledWith(
+      '/auth/email-code/confirm',
+      'POST',
+      {
+        purpose: 'recover',
+        email: 'pemilik@example.test',
+        code: '123456',
+        password: 'test-password',
+      },
+    );
+    expect(container.querySelector('[role=status]')?.textContent).toContain(
+      'Kata sandi sudah diganti',
+    );
+    expect(container.querySelector('dialog')).toBeNull();
+    await click('Masuk dengan PIN');
+    expect(container.querySelector('[data-login-mode=pin]')).not.toBeNull();
+    expect(container.querySelector('[name=password]')).toBeNull();
+  });
+
+  it('opens inline Langganan Pro signup from /?daftar=pro without OTP', async () => {
     window.history.replaceState({}, '', '/?daftar=pro');
     vi.mocked(api).mockResolvedValueOnce({ terminal: null });
     await renderLogin();
 
-    const dialog = container.querySelector('dialog[aria-label="Langganan Pro"]')!;
-    expect(dialog).not.toBeNull();
-    expect(dialog.querySelector('input[name="code"]')).toBeNull();
-    expect(dialog.textContent).toContain('Daftar & lanjut ke tagihan Pro');
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(container.querySelector('h1')?.textContent).toBe('Langganan Pro');
+    const form = container.querySelector('form')!;
+    expect(form).not.toBeNull();
+    expect(form.querySelector('input[name="code"]')).toBeNull();
+    expect(form.textContent).toContain('Daftar & lanjut ke tagihan Pro');
   });
 });

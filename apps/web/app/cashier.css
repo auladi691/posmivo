@@ -499,7 +499,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lime-500, #9dbf3a);
+  background: var(--lime-500);
   border: 1.5px solid var(--color-background-surface);
 }
 

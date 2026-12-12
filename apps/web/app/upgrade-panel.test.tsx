@@ -62,6 +62,7 @@ describe('UpgradePanel QRIS dan screenshot bukti bayar', () => {
           },
         ],
       })
+      .mockRejectedValueOnce(new Error('Koneksi terputus. Coba lagi.'))
       .mockResolvedValueOnce({
         id: 'inv-1',
         status: 'submitted',
@@ -124,6 +125,10 @@ describe('UpgradePanel QRIS dan screenshot bukti bayar', () => {
       submitBtn.click();
     });
 
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Koneksi terputus. Coba lagi.');
+    expect(noteInput.value).toBe('Bayar via BCA');
+    expect(submitBtn.disabled).toBe(false);
+    await act(async () => submitBtn.click());
     expect(vi.mocked(api)).toHaveBeenCalledWith('/billing/upgrade/invoices/inv-1/proof', 'POST', {
       proofImageUrl: sampleProof,
       transferNote: 'Bayar via BCA',

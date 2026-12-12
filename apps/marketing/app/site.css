@@ -10,13 +10,12 @@ header, footer { justify-content: space-between; padding-block: 1.25rem; }
 header { border-bottom: 1px solid var(--color-border-control); }
 a, summary { cursor: pointer; }
 a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
+nav a { min-width: 44px; justify-content: center; }
 nav a:hover, .demo > a { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .skip { position: absolute; top: -10rem; background: var(--vd-surface); padding: .75rem; z-index: 2; }
 .skip:focus { top: .5rem; }
 .brand { font-size: 1.45rem; font-weight: 650; gap: .5rem; letter-spacing: -.04em; }
-.darkMark, [data-theme=dark] .lightMark { display: none; }
-[data-theme=dark] .darkMark { display: block; }
 .hero { display: grid; grid-template-columns: 0.92fr 1.08fr; align-items: center; gap: clamp(2rem,5vw,5rem); padding-block: clamp(3rem,10vw,9rem); }
 .poster { width: 100%; height: auto; border-radius: var(--radius-card); }
 h1,h2,strong,dt { line-height: 1.08; font-weight: 600; letter-spacing: -.045em; }

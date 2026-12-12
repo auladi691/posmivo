@@ -84,8 +84,11 @@ describe('Posmivo Velodrome design system components', () => {
 
     const group = container.querySelector('[role="group"]');
     expect(group?.getAttribute('aria-label')).toBe('Aksi');
-    const busyBtn = container.querySelector('button[aria-busy="true"]');
-    expect(busyBtn?.hasAttribute('disabled')).toBe(true);
+    const busyBtn = container.querySelector<HTMLButtonElement>('button[aria-busy="true"]');
+    // Loading keeps focus and role colors (no `disabled`) but ignores activation.
+    expect(busyBtn?.disabled).toBe(false);
+    expect(busyBtn?.getAttribute('aria-disabled')).toBe('true');
+    await act(async () => busyBtn?.click());
     const link = container.querySelector('a[aria-disabled="true"]');
     expect(link).not.toBeNull();
     await act(async () => {
@@ -200,7 +203,7 @@ describe('Posmivo Velodrome design system components', () => {
       );
     });
 
-    const accBtn = container.querySelector('#v8-acc-trigger-tax') as HTMLButtonElement;
+    const accBtn = [...container.querySelectorAll<HTMLButtonElement>('button[aria-controls]')].find(button => button.textContent === 'Pajak')!;
     expect(accBtn.getAttribute('aria-expanded')).toBe('false');
     await act(async () => {
       accBtn.click();

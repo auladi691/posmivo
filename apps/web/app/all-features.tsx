@@ -335,31 +335,31 @@ export function StoreProfile({ me, outletName, roleLabel, groups, onUpgrade, onS
   return (
     <div className={styles.profile}>
       <div className={styles.identity}>
-      <header className={styles.profileHeader}>
-        <span className={styles.avatar}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo ? <img src={logo} alt="" /> : <span aria-hidden="true">{initials}</span>}
-        </span>
-        <span className={styles.profileName}>
-          <strong>{me.organization.name}</strong>
-          <small>{outletName} · {me.user.displayName}</small>
-        </span>
-      </header>
-      <section className={styles.tierCard} data-tier={premium ? 'pro' : 'basic'} aria-label="Paket langganan">
-        <div>
-          <span className={styles.tierLabel}>{planName ? `Paket ${planName}` : 'Paket toko'}</span>
-          <strong>{status.detail}</strong>
-        </div>
-        {pkg === 'free' && me.user.role === 'owner' && onUpgrade && <Button size="sm" onClick={onUpgrade}>Upgrade ke Pro</Button>}
-        {status.badge && <StatusBadge tone={status.tone}>{status.badge}</StatusBadge>}
-        {benefits.length > 0 && <ul className={styles.benefitStrip} aria-label="Manfaat paket">
-          {benefits.map((b) => <li key={b}><Check size={15} aria-hidden="true" />{b}</li>)}
-        </ul>}
-      </section>
-      <div className={styles.summary}>
-        <div><small>Outlet</small><strong className="v8-tabular">{me.outlets.length}{sub.outletLimit ? ` / ${sub.outletLimit}` : ''}</strong></div>
-        <div><small>Peran kamu</small><strong>{roleLabel}</strong></div>
-      </div>
+        <header className={styles.profileHeader}>
+          <span className={styles.avatar}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {logo ? <img src={logo} alt="" /> : <span aria-hidden="true">{initials}</span>}
+          </span>
+          <div className={styles.profileName}>
+            <strong>{me.organization.name}</strong>
+            <small>{outletName} · {me.user.displayName}</small>
+          </div>
+          <dl className={styles.summary}>
+            <div><dt>Outlet</dt><dd className="v8-tabular">{me.outlets.length}{sub.outletLimit ? ` / ${sub.outletLimit}` : ''}</dd></div>
+            <div><dt>Peran kamu</dt><dd>{roleLabel}</dd></div>
+          </dl>
+        </header>
+        <section className={styles.tierCard} data-tier={planName || pkg === 'pending' ? pkg : 'unknown'} aria-label="Paket langganan">
+          <div>
+            <h2 className={styles.tierLabel}>{planName ? `Paket ${planName}` : 'Paket toko'}</h2>
+            <p>{status.detail}</p>
+          </div>
+          {pkg === 'free' && me.user.role === 'owner' && onUpgrade && <Button size="sm" onClick={onUpgrade}>Upgrade ke Pro</Button>}
+          {status.badge && <StatusBadge tone={status.tone}>{status.badge}</StatusBadge>}
+          {benefits.length > 0 && <ul className={styles.benefitStrip} aria-label="Manfaat paket">
+            {benefits.map((b) => <li key={b}><Check size={15} aria-hidden="true" />{b}</li>)}
+          </ul>}
+        </section>
       </div>
       <div className={styles.profileGroups}>
         {groups.filter((g) => g.items.length).map((group) => (
@@ -378,7 +378,7 @@ export function StoreProfile({ me, outletName, roleLabel, groups, onUpgrade, onS
             </ul>
           </section>
         ))}
-        <Button variant="destructive" fullWidth onClick={onSignOut}>Keluar</Button>
+        <Button variant="secondary" fullWidth onClick={onSignOut}>Keluar</Button>
       </div>
     </div>
   );

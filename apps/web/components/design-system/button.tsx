@@ -14,40 +14,35 @@ export type ButtonVariant =
   | 'primary'
   | 'secondary'
   | 'tertiary'
-  | 'outline'
   | 'destructive'
   | 'danger-solid'
   | 'invert'
-  | 'glass-floating'
   | 'link';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-/* Velodrome button semantics (Light & Dark adaptive):
-   - Primary: --primary fill with --primary-foreground text
-   - Secondary: borderless, tinted blue with --primary-deep text
-   - Tertiary: transparent fill, --color-text-primary text, hover well fill
-   - Destructive (soft): --color-critical-background fill, --color-critical-foreground
-   - Danger Solid: --color-critical-action fill, white text (#ffffff, WCAG AA >= 4.5:1)
-   - Invert: surface fill, primary text (for dark/gradient surfaces)
-   - Disabled: muted track fill, --color-text-muted */
+/* Velodrome button roles (light-only). Contrast pairs are checked by scripts/audit-design-system.mjs.
+   - Primary: the one main action (Simpan, Masuk, Bayar). --primary fill, --primary-foreground label.
+   - Secondary: companion actions (Batal, Kembali, Coba lagi). Soft --primary-soft fill, no border.
+   - Tertiary: low-emphasis actions in dense rows. Transparent, ink label, hover/pressed fill.
+   - Destructive: removes or voids data (Hapus, Batalkan). Soft critical fill + critical label.
+   - Danger-solid: the confirm step of a destructive dialog. --color-critical-action fill.
+   - Invert: actions on photo/gradient heroes. Surface fill.
+   - Link: inline navigation. --primary-deep label, underline on hover.
+   Disabled uses --vd-track + --vd-ink-3; loading keeps the role colors and shows a spinner. */
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent hover:bg-[var(--primary-deep)] active:bg-[var(--primary-deep)] disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
   secondary:
-    'border-0 bg-[var(--primary-soft)] text-[var(--primary-deep)] hover:bg-[var(--tds-b200)] active:bg-[var(--vd-track)] disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
+    'border-transparent bg-[var(--primary-soft)] text-[var(--primary-deep)] hover:bg-[var(--tds-b200)] active:bg-[var(--tds-b200)] disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
   tertiary:
     'bg-transparent text-[var(--color-text-primary)] border-transparent hover:bg-[var(--color-background-hover)] active:bg-[var(--vd-track)] disabled:bg-transparent disabled:text-[var(--vd-ink-3)]',
-  outline:
-    'bg-[var(--color-background-surface)] text-[var(--color-text-primary)] border-[var(--color-border-control)] hover:bg-[var(--color-background-hover)] hover:border-[var(--color-border-strong)] active:bg-[var(--color-background-well)] disabled:bg-[var(--color-background-subtle)] disabled:text-[var(--vd-ink-3)] disabled:border-[var(--color-border-subtle)]',
   destructive:
     'bg-[var(--color-critical-background)] text-[var(--color-critical-foreground)] border-transparent hover:brightness-95 active:brightness-90 disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
   'danger-solid':
-    'bg-[var(--color-critical-action)] text-[var(--primary-foreground)] border-transparent hover:brightness-95 active:brightness-90 disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
+    'bg-[var(--color-critical-action)] text-[var(--vd-ink-inverse)] border-transparent hover:brightness-95 active:brightness-90 disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
   invert:
     'bg-[var(--color-background-surface)] text-[var(--color-text-primary)] border-transparent hover:bg-[var(--color-background-hover)] active:bg-[var(--color-background-well)] disabled:bg-[var(--vd-track)] disabled:text-[var(--vd-ink-3)]',
-  'glass-floating':
-    'v8-glass-floating text-[var(--color-text-primary)] hover:brightness-98',
   link: 'bg-transparent text-[var(--primary-deep)] border-transparent underline-offset-4 hover:underline px-1 disabled:text-[var(--vd-ink-3)]',
 };
 
@@ -58,7 +53,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 /** Classes for an anchor that must look like a Button (e.g. an external wa.me link). */
-export function buttonClassName(variant: ButtonVariant = 'outline', size: ButtonSize = 'md') {
+export function buttonClassName(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md') {
   return cn(
     'inline-flex shrink-0 items-center justify-center border whitespace-nowrap no-underline transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
     variantClasses[variant],
@@ -99,7 +94,9 @@ export function Button({
     <motion.button
       type={type}
       data-button-variant={variant}
-      disabled={isDisabled}
+      // Loading keeps focus and role colors (no `disabled`), but swallows activation.
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       whileTap={
         isDisabled || variant === 'link'
@@ -109,13 +106,20 @@ export function Button({
       transition={resolveTransition(dsTransitions.press, reducedMotion)}
       className={cn(
         variant === 'tertiary' || variant === 'link' ? 'v8-ghost-control' : '',
-        'inline-flex shrink-0 cursor-pointer items-center justify-center border whitespace-nowrap select-none transition-[background-color,border-color,color,filter,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:pointer-events-none disabled:cursor-not-allowed',
+        'inline-flex shrink-0 cursor-pointer items-center justify-center border whitespace-nowrap select-none transition-[background-color,border-color,color,filter,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:pointer-events-none disabled:cursor-not-allowed aria-busy:cursor-progress',
         variantClasses[variant],
         sizeClasses[size],
         fullWidth && 'w-full',
         className,
       )}
       {...props}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault();
+          return;
+        }
+        props.onClick?.(event);
+      }}
     >
       {loading ? (
         <Loader2
@@ -146,7 +150,7 @@ export interface IconButtonProps
 }
 
 export function IconButton({
-  variant = 'outline',
+  variant = 'secondary',
   size = 'md',
   shape = 'rounded',
   loading = false,

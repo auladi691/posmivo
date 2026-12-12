@@ -248,7 +248,7 @@ h2,
     background: #ffffff;
     color: #000000;
     box-shadow: none;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--color-border-subtle);
     border-radius: 8px;
     padding: 12px 14px;
     break-inside: avoid;
@@ -531,7 +531,7 @@ h2,
 }
 
 :where(button.button, a.button, .headingActions button:not(.primary), .formFooter button:not(.primary), .toolbarResetBtn, .actionMenuTrigger) {
-  border-color: var(--color-border-subtle);
+  border-color: transparent;
   box-shadow: none;
 }
 
@@ -619,14 +619,14 @@ button.primary:disabled {
 
 .toolbarSearchPill {
   border-color: transparent;
-  background-color: var(--tds-n0, #ffffff);
+  background-color: var(--tds-n0);
   box-shadow: 0 1px 6px rgb(48 49 53 / 6%);
 }
 
 :where(.catalogSearch) {
   border-radius: var(--tds-radius-md);
   border-color: transparent;
-  background-color: var(--tds-n0, #ffffff);
+  background-color: var(--tds-n0);
   box-shadow: 0 1px 6px rgb(48 49 53 / 6%);
 }
 
@@ -1094,15 +1094,15 @@ button.primary:disabled {
 }
 
 .activityStatePill.isActive::before {
-  background: var(--violet-500, #7a5cd6);
+  background: var(--violet-500);
 }
 
 .activityStatePill.isClosed {
-  color: var(--color-success-foreground, #047857);
+  color: var(--color-success-foreground);
 }
 
 .activityStatePill.isClosed::before {
-  background: var(--color-success-action, #10b981);
+  background: var(--color-success-foreground);
 }
 
 /* Calm neutral secondary action button inside order & table rows */
@@ -1565,7 +1565,7 @@ button.primary:disabled {
   border-radius: 0;
   border: 0;
   background: transparent;
-  color: var(--tds-n600, #71747d);
+  color: var(--tds-n600);
   font-size: 0.7188rem;
   font-weight: 600;
   letter-spacing: 0.03em;

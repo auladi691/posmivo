@@ -1,11 +1,11 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
 import { ActionMenu } from './action-menu';
 import { Modal } from './components';
 import { api, type Row } from './lib';
 import { useFeedback } from './feedback';
 import { Button } from '@/components/design-system/button';
+import { FileUpload, FormField } from '@/components/design-system/form-controls';
 
 export function DataTransfer({
   kind,
@@ -33,7 +33,6 @@ export function DataTransfer({
     [error, setError] = useState('');
   const [preview, setPreview] = useState<Row | null>(null),
     [filename, setFilename] = useState('');
-  const input = useRef<HTMLInputElement>(null);
   const file = useRef(''),
     requestKey = useRef('');
   const { notify } = useFeedback();
@@ -143,31 +142,16 @@ export function DataTransfer({
               ? 'Impor memperbarui data bahan. Jumlah stok dan tanggal masuk tetap dicatat melalui Stok masuk.'
               : 'SKU yang sama memperbarui menu. Foto dan pilihan tambahan tetap. Sheet Resep yang diisi akan membuat versi resep baru.'}
           </p>
-          <label className="field">
-            <span>Berkas Excel</span>
-            <input
-              ref={input}
-              type="file"
+          <FormField label="Berkas Excel">
+            <FileUpload
               accept=".xlsx"
-              hidden
-              disabled={busy}
-              onChange={(e) => {
-                const selected = e.target.files?.[0];
-                if (selected) void choose(selected);
-                e.target.value = '';
-              }}
+              label="Pilih berkas Excel"
+              maxSizeLabel="Maksimal 1 MB, 500 baris per sheet."
+              fileName={filename || null}
+              loading={busy}
+              onSelectFile={(selected) => void choose(selected)}
             />
-            <button
-              type="button"
-              className="importFileButton"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
-              {filename || 'Pilih berkas Excel'}
-            </button>
-            <small>Maksimal 1 MB, 500 baris per sheet.</small>
-          </label>
+          </FormField>
           {busy && (
             <p role="status">
               {preview ? 'Menyimpan impor…' : 'Memeriksa berkas…'}
@@ -249,7 +233,7 @@ export function DataTransfer({
           )}
           <div className="formFooter dataTransferFooter">
             <Button
-              variant="outline"
+              variant="secondary"
               type="button"
               disabled={busy}
               onClick={() => setOpen(false)}

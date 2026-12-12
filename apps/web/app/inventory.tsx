@@ -41,6 +41,7 @@ import {
 } from './components';
 import { EmptyBlock as Empty } from '../components/design-system/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
+import listStyles from './operational-list.module.css';
 
 const areas = preparationAreas.filter((a) => a.value !== 'unassigned');
 const types: Record<string, string> = {
@@ -85,7 +86,7 @@ function InventoryTable({
   label: string;
 }) {
   return (
-    <div className="vdTable vdTableCard">
+    <div className={`vdTable vdTableCard ${listStyles.inventory}`}>
       <div
         className="tableWrap inventoryTableFrame"
         data-mobile-layout="scroll"
@@ -341,7 +342,7 @@ export function Inventory() {
       </div>
       <ErrorLine error={error} />
       {!data && !error && <p role="status">Memuat persediaan…</p>}
-      {error && <Button variant="outline" type="submit" onClick={() => void reload()}>Coba lagi</Button>}
+      {error && <Button variant="secondary" type="submit" onClick={() => void reload()}>Coba lagi</Button>}
       {view === 'stock' && data && (
         <>
           {isPhone ? (
@@ -562,7 +563,7 @@ export function Inventory() {
                 : 'Tambahkan bahan baku untuk mulai mencatat stok.'}
             </Empty>
           ) : isPhone ? (
-            <div className="mobileConsumerCards" role="region" aria-label="Daftar stok bahan">
+            <div className={`mobileConsumerCards ${listStyles.group}`} role="region" aria-label="Daftar stok bahan">
               {pagedRows.map((i) => {
                 const state = stockCondition(i);
                 const areaText =
@@ -660,6 +661,7 @@ export function Inventory() {
                             )
                           }
                         />
+                        <span className={listStyles.pickLabel} aria-hidden="true">Pilih semua</span>
                       </label>
                     </th>
                   )}
@@ -708,7 +710,7 @@ export function Inventory() {
                         )?.label ?? 'Belum diatur'}
                       </small>
                     </td>
-                    <td className="inventoryNumeric">
+                    <td className="inventoryNumeric tableColRight" data-label="Stok siap pakai">
                       <strong>
                         {number(usableStock(i))} {i.base_unit}
                       </strong>
@@ -835,11 +837,11 @@ export function Inventory() {
               >
                 Stok masuk
               </Button>
-              <Button variant="outline" type="submit" onClick={() => open('ingredient', ingredient)}>
+              <Button variant="secondary" type="submit" onClick={() => open('ingredient', ingredient)}>
                 Ubah bahan
               </Button>
               <Button
-                variant="outline"
+                variant="secondary"
                 type="submit"
                 disabled={!ingredient.active}
                 onClick={() => {
@@ -1558,9 +1560,9 @@ function InventoryHistory({
               : 'Coba rentang tanggal lain atau reset filter yang aktif.'}
           </Empty>
           <div className="inventoryEmptyActions">
-            <Button variant="outline" type="submit" onClick={reset}>Reset filter</Button>
+            <Button variant="secondary" type="submit" onClick={reset}>Reset filter</Button>
             <Button
-              variant="outline"
+              variant="secondary"
               type="submit"
               onClick={() => {
                 setFrom('');
@@ -1573,7 +1575,7 @@ function InventoryHistory({
           </div>
         </>
       ) : isPhone ? (
-        <div className="mobileConsumerCards" role="region" aria-label="Riwayat pergerakan stok">
+        <div className={`mobileConsumerCards ${listStyles.group}`} role="region" aria-label="Riwayat pergerakan stok">
           {rows.map((r) => (
             <article className="mobileConsumerCard" key={r.id}>
               <div className="mobileCardTopRow">
@@ -1633,10 +1635,10 @@ function InventoryHistory({
               <th>
                 <span className="thPill">Aktivitas</span>
               </th>
-              <th className="inventoryNumeric">
+              <th className="inventoryNumeric tableColRight">
                 <span className="thPill">Perubahan</span>
               </th>
-              <th className="inventoryNumeric">
+              <th className="inventoryNumeric tableColRight">
                 <span className="thPill">Saldo akhir</span>
               </th>
               <th className="inventoryAction">
@@ -1666,7 +1668,7 @@ function InventoryHistory({
                 <strong>{r.name}</strong>
               </td>
               <td data-label="Aktivitas">{types[r.type] ?? r.type}</td>
-              <td className="inventoryNumeric" data-label="Perubahan">
+              <td className="inventoryNumeric tableColRight" data-label="Perubahan">
                 <span
                   className={Number(r.quantity) < 0 ? 'inventoryWarning' : ''}
                 >
@@ -1674,7 +1676,7 @@ function InventoryHistory({
                   {number(r.quantity)} {r.base_unit}
                 </span>
               </td>
-              <td className="inventoryNumeric" data-label="Saldo akhir">
+              <td className="inventoryNumeric tableColRight" data-label="Saldo akhir">
                 {number(r.balance_after)} {r.base_unit}
               </td>
               <td className="inventoryAction" data-label="Rincian">

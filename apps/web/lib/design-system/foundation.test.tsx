@@ -2,7 +2,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { brandThemeForMode } from '@/app/brand-theme';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { brandTheme } from '@/app/brand-theme';
+import { DesignSystemProviders } from '@/components/design-system/providers';
 import { DataTable as Table } from '@/components/design-system/data-table';
 import { FeedbackProvider, useFeedback } from '@/app/feedback';
 import {
@@ -22,7 +25,6 @@ import {
   formatDate,
   useI18n,
 } from '@/lib/design-system/i18n';
-import { ThemeProvider, useTheme } from '@/lib/design-system/theme';
 
 function luminance(hex: string) {
   const linear = [1, 3, 5].map((offset) => {
@@ -75,35 +77,39 @@ async function click(el: Element | null) {
   });
 }
 
-describe('V8 Theme Architecture', () => {
-  it.each(['dark', 'system'] as const)('keeps light appearance with a saved %s preference', async (saved) => {
-    localStorage.setItem('pos:theme', saved);
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    function Harness() {
-      const { mode, resolvedTheme, setMode } = useTheme();
-      return <button onClick={() => setMode('dark')}>{mode}:{resolvedTheme}</button>;
-    }
-    await act(async () => root.render(<ThemeProvider initialMode={saved}><Harness /></ThemeProvider>));
-    await click(container.querySelector('button'));
-    expect(container.textContent).toBe('light:light');
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content).toBe('light');
-    expect(localStorage.getItem('pos:theme')).toBe(saved);
+describe('Light-only appearance', () => {
+  it('drops a saved Gelap/Sistem preference from storage and cookie', async () => {
+    localStorage.setItem('pos:theme', 'dark');
+    document.cookie = 'pos_theme=dark; path=/';
+    await act(async () =>
+      root.render(<DesignSystemProviders><p>Kasir</p></DesignSystemProviders>),
+    );
+    expect(localStorage.getItem('pos:theme')).toBeNull();
+    expect(document.cookie).not.toContain('pos_theme=dark');
   });
 
-  it('maintains WCAG AA contrast for custom accents in dark mode', () => {
+  it('ships no dark-theme selectors or OS dark media queries in app CSS', () => {
+    const appDir = join(process.cwd(), 'app');
+    const offenders = readdirSync(appDir, { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith('.css'))
+      .filter((file) =>
+        /prefers-color-scheme:\s*dark|data-theme=['"]dark|html\.dark|:root\.dark/.test(
+          readFileSync(join(appDir, file), 'utf8'),
+        ),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps WCAG AA contrast for custom accents on the light surface', () => {
     for (const color of ['#0072ff', '#d64005', '#0f766e', '#1c1917']) {
-      const darkTokens = brandThemeForMode(color, 'dark');
-      // Concept C: the label color is whatever --primary-foreground resolves to
-      // (white on colored fills, near-black on the inverted ink fill).
-      const primaryLum = luminance(darkTokens['--primary']);
-      const foregroundLum = luminance(darkTokens['--primary-foreground']);
+      const tokens = brandTheme(color);
+      const primaryLum = luminance(tokens['--primary']);
+      const foregroundLum = luminance(tokens['--primary-foreground']);
       const onPrimary =
         (Math.max(primaryLum, foregroundLum) + 0.05) /
         (Math.min(primaryLum, foregroundLum) + 0.05);
-      const labelOnSurface =
-        (luminance(darkTokens['--primary-deep']) + 0.05) /
-        (luminance('#191919') + 0.05);
+      const labelOnSurface = 1.05 / (luminance(tokens['--primary-deep']) + 0.05);
       expect(onPrimary).toBeGreaterThanOrEqual(4.5);
       expect(labelOnSurface).toBeGreaterThanOrEqual(4.5);
     }

@@ -11,7 +11,7 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   Download,
-  LayoutGrid,
+  List,
   Menu,
   Minus,
   Pencil,
@@ -33,6 +33,8 @@ import {
 } from 'lucide-react';
 import {
   SegmentedTabs,
+  FormField,
+  TextInput,
   Button,
   SurfaceCard,
 } from '../components/design-system';
@@ -97,6 +99,13 @@ import { OrderTypePicker } from './order-type-picker';
 import { OpenBills, useOpenBillClock } from './open-bills';
 import { openBillDuration } from './open-bill-duration';
 import billStyles from './open-bills.module.css';
+import listStyles from './operational-list.module.css';
+import selfOrderStyles from './self-order-queue.module.css';
+import { SummaryCarousel } from '../components/design-system/summary-carousel';
+import { StatusBadge } from '../components/design-system/badge-chip';
+import { activeOrder, needsFulfillment } from './order-queue';
+import { useListPage } from '../components/design-system/use-list-page';
+import { Pagination } from '../components/design-system/navigation-extras';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import {
   calculateDiscount,
@@ -322,14 +331,14 @@ function CashierActiveBills({
         </button>
       </div>
       <ul
-        className="trackOrderStrip"
+        className={billStyles.workList}
         aria-label="Tagihan dengan total terbesar"
       >
         {featured.map((order) => (
           <li key={order.id}>
             <button
               type="button"
-              className="trackOrderMiniCard"
+              className={billStyles.workRow}
               aria-haspopup="dialog"
               onClick={() => onOpen(order)}
             >
@@ -466,7 +475,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     shiftControl,
     openShiftModal,
     notificationsControl,
-    themeControl,
     goTo,
   } = useApp();
   const starter = hasBasicSales(me.user.subscription?.package);
@@ -1619,7 +1627,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <div className="offlineQueueActions">
                     {online && item.syncStatus === 'pending' && (
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         type="button"
                         onClick={() => void syncOfflineQueue()}
                       >
@@ -1628,7 +1636,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     )}
                     {online && needsReview && (
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         type="button"
                         onClick={() => retryQueuedOrder(item.id)}
                       >
@@ -1637,7 +1645,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     )}
                     {needsReview && item.kind === 'open_order' && (
                       <Button
-                        variant="outline"
+                        variant="destructive"
                         type="button"
                         onClick={() => discardQueuedOrder(item.id)}
                       >
@@ -1650,12 +1658,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             })}
           </div>
           {online && offlineQueue.failed + offlineQueue.conflict > 1 && (
-            <Button variant="outline" type="button" onClick={retryQueuedOrders}>
+            <Button variant="secondary" type="button" onClick={retryQueuedOrders}>
               Coba ulang semua yang ditinjau
             </Button>
           )}
           {online && offlineQueue.pending > 1 && (
-            <Button variant="outline" type="button" onClick={() => void syncOfflineQueue()}>
+            <Button variant="secondary" type="button" onClick={() => void syncOfflineQueue()}>
               Kirim semua pesanan menunggu
             </Button>
           )}
@@ -1684,7 +1692,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 {isWaiter ? 'Pesanan baru' : 'Kasir'}
               </span>
               {me.outlets.length > 1 && (
-                <Button variant="outline" leadingIcon={<ArrowLeftRight size={16} />} onClick={openOutletPicker}
+                <Button variant="secondary" leadingIcon={<ArrowLeftRight size={16} />} onClick={openOutletPicker}
                   aria-label={`${tx('shell.switchOutlet', 'Ganti outlet')}: ${currentOutletName}`}>
                   {currentOutletName}
                 </Button>
@@ -1698,7 +1706,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 online={online}
                 queue={offlineQueue}
               />
-              {themeControl}
               {notificationsControl}
               {shiftControl}
             </div>
@@ -2536,9 +2543,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   title="Detail pesanan"
                   onClose={() => setOrderDetailsOpen(false)}
                 >
-                  <label className="field">
-                    <span>Nama pelanggan (opsional)</span>
-                    <input
+                  <FormField label="Nama pelanggan (opsional)">
+                    <TextInput
                       value={customerName}
                       disabled={!!pending}
                       onChange={(event) => setCustomerName(event.target.value)}
@@ -2546,17 +2552,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       maxLength={120}
                       autoComplete="off"
                     />
-                  </label>
-                  <label className="field">
-                    <span>Catatan seluruh pesanan</span>
-                    <input
+                  </FormField>
+                  <FormField label="Catatan seluruh pesanan (opsional)">
+                    <TextInput
                       value={note}
                       disabled={!!pending}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Contoh: pisahkan kemasan"
                       maxLength={500}
                     />
-                  </label>
+                  </FormField>
                   <div className="formFooter">
                     <Button
                       type="button"
@@ -2614,7 +2619,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <Button
                     fullWidth
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     disabled={busy || !!discountError}
                     onClick={() => void saveOpenOrder()}
                   >
@@ -2812,7 +2817,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 ((order.order_type === 'dine_in' && order.table_number) ||
                   order.order_type === 'takeaway') && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     startAddingTo(order);
@@ -2824,7 +2829,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 </Button>
               )}
               <Button
-                variant="outline"
+                variant="secondary"
                 type="button"
                 onClick={() => {
                   setTrackDetailOrder(null);
@@ -3493,6 +3498,7 @@ export function Orders() {
   const [selfOrderDetailId, setSelfOrderDetailId] = useState<string | null>(null);
   const [selfOrderChecked, setSelfOrderChecked] = useState(false);
   const [selfOrderError, setSelfOrderError] = useState('');
+  const [selfOrdersExpanded, setSelfOrdersExpanded] = useState(false);
   const selfOrderDetail = pendingSelfOrders.find((row) => String(row.id) === selfOrderDetailId) ?? null;
   const canPayLater = !hasBasicSales(me.user.subscription?.package);
   const openSelfOrderDetail = (id: string) => {
@@ -3548,14 +3554,8 @@ export function Orders() {
     >('newest'),
     [updating, setUpdating] = useState('');
 
-  const activeOrder = (order: Row) =>
-    order.status === 'paid' ||
-    (order.status === 'open' && order.order_type === 'dine_in');
-
   const allOrders: Row[] = data?.orders ?? [];
-  const activeQueueOrders = allOrders.filter(
-    (o) => activeOrder(o) && o.fulfillment !== 'served',
-  );
+  const activeQueueOrders = allOrders.filter(needsFulfillment);
   const unpaidOrders = allOrders.filter((o) => o.status === 'open');
   const historyOrders = allOrders.filter((o) => o.status !== 'open');
 
@@ -3664,6 +3664,7 @@ export function Orders() {
               : Number(a.grand_total ?? 0) - Number(b.grand_total ?? 0),
           );
 
+  const orderPage = useListPage(visibleOrders, JSON.stringify([ordersTab, q, stageFilter, activeChannel, unpaidChannel, historyFilter, dateRange, sortBy]));
   const visibleUnpaidTotal =
     ordersTab === 'unpaid'
       ? visibleOrders.reduce(
@@ -3950,6 +3951,32 @@ export function Orders() {
     preparing: 'Disiapkan',
     ready: 'Siap diambil',
   };
+  const orderStatusTabs = ([
+    ['active', 'Perlu diproses', activeQueueOrders.length],
+    ['unpaid', 'Belum bayar', unpaidOrders.length],
+    ['history', 'Riwayat', historyOrders.length],
+  ] as const).map(([value, label, count]) => ({
+    value,
+    label,
+    badge: number(count),
+    badgeTone: value === 'unpaid' && count > 0 ? ('critical' as const) : ('default' as const),
+  }));
+  const statusTabs = (
+    <SegmentedTabs
+      variant="outline"
+      className={selfOrderStyles.statusTabs}
+      ariaLabel="Status pesanan"
+      value={ordersTab}
+      onChange={setOrdersTab}
+      options={orderStatusTabs}
+    />
+  );
+  const activeStageOptions = [
+    ['all', activeChannelOrders.length],
+    ['queued', queuedCount],
+    ['preparing', preparingCount],
+    ['ready', readyCount],
+  ] as const;
   const channelLabelMap: Record<ChannelFilter, string> = {
     all: 'Semua layanan',
     dine_in: 'Makan di sini',
@@ -4081,36 +4108,72 @@ export function Orders() {
     setFilterSheetOpen(true);
   };
 
+  const renderSelfOrder = (order: Row) => (
+    <div className={selfOrderStyles.card}>
+      <div className={selfOrderStyles.top}>
+        <strong>{order.orderCode} · {order.customerName}</strong>
+        <span className="v8-tabular font-semibold">{rupiah(order.grandTotal)}</span>
+      </div>
+      <span className={selfOrderStyles.meta}>
+        {order.tableNumber ? `Meja ${order.tableNumber}` : orderTypeLabel(order.orderType)} · {date(order.createdAt)}
+      </span>
+      <span className={selfOrderStyles.items}>{summarizeOrderItems(order.items)}</span>
+      {order.note && <span className={selfOrderStyles.note}>Catatan: {order.note}</span>}
+      <div>
+        <Button
+          disabled={Boolean(selfOrderQueue.error)}
+          aria-label={`Lihat detail ${order.orderCode}`}
+          onClick={() => openSelfOrderDetail(String(order.id))}
+        >
+          Lihat detail
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <ErrorLine error={error || message} />
       {canSelfOrders && selfOrderQueue.error && <ErrorLine error={`Antrean pesanan mandiri: ${selfOrderQueue.error}`} />}
       {canSelfOrders && (
         <SurfaceCard
-          title={`Pesanan mandiri masuk${pendingSelfOrders.length ? ` (${pendingSelfOrders.length})` : ''}`}
-          subtitle="Dari QR pelanggan. Buka detail, datangi pelanggan untuk konfirmasi, lalu pilih bayar sekarang atau nanti."
+          title="Pesanan mandiri masuk"
+          subtitle="Dari QR pelanggan. Cocokkan pesanan dengan pelanggan sebelum memilih cara bayar."
         >
-          {pendingSelfOrders.length === 0 ? (
-            <p className="text-sm text-[var(--vd-ink-2)]">Belum ada pesanan mandiri yang menunggu.</p>
+          {pendingSelfOrders.length > 0 ? (
+            <>
+              <div className={selfOrderStyles.head}>
+                <StatusBadge tone="warning">{number(pendingSelfOrders.length)} menunggu konfirmasi</StatusBadge>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  aria-expanded={selfOrdersExpanded}
+                  onClick={() => setSelfOrdersExpanded((open) => !open)}
+                >
+                  {selfOrdersExpanded ? 'Ringkas' : `Lihat semua (${number(pendingSelfOrders.length)})`}
+                </Button>
+              </div>
+              {selfOrdersExpanded ? (
+                <ul className={selfOrderStyles.grid} aria-label="Semua pesanan mandiri menunggu">
+                  {pendingSelfOrders.map((order) => <li key={order.id}>{renderSelfOrder(order)}</li>)}
+                </ul>
+              ) : (
+                <SummaryCarousel
+                  label="Pesanan mandiri menunggu"
+                  context={`orders-self-orders:${me.user.sub}:${me.user.outletId}`}
+                  items={pendingSelfOrders.map((order) => ({ ...order, id: String(order.id) }))}
+                  render={renderSelfOrder}
+                />
+              )}
+            </>
           ) : (
-            <ul className="grid gap-3">
-              {pendingSelfOrders.map((order) => (
-                <li key={order.id} className="grid gap-2 rounded-2xl bg-[var(--vd-subtle)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <strong>{order.orderCode} · {order.customerName}</strong>
-                    <span className="v8-tabular font-semibold">{rupiah(order.grandTotal)}</span>
-                  </div>
-                  <span className="text-sm text-[var(--vd-ink-2)]">
-                    {order.tableNumber ? `Meja ${order.tableNumber}` : orderTypeLabel(order.orderType)} · {date(order.createdAt)}
-                  </span>
-                  <span className="text-sm">{order.items.map((item: Row) => `${item.quantity} × ${item.name}${item.note ? ` (${item.note})` : ''}`).join(', ')}</span>
-                  {order.note && <span className="text-sm text-[var(--vd-ink-2)]">Catatan: {order.note}</span>}
-                  <div className="flex flex-wrap gap-2">
-                    <Button disabled={Boolean(selfOrderQueue.error)} onClick={() => openSelfOrderDetail(String(order.id))}>Lihat detail</Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <p className="text-sm text-[var(--vd-ink-2)]" role="status">
+              {selfOrderQueue.error
+                ? 'Antrean pesanan mandiri belum bisa dimuat.'
+                : selfOrderQueue.data
+                  ? 'Belum ada pesanan mandiri yang menunggu.'
+                  : 'Memuat pesanan mandiri…'}
+            </p>
           )}
         </SurfaceCard>
       )}
@@ -4144,7 +4207,7 @@ export function Orders() {
                   : `Panggil ${selfOrderDetail.customerName} dengan kode ${selfOrderDetail.orderCode}, cocokkan pesanannya, lalu lanjutkan.`}
               </p>
               <div className="mt-4 flex flex-wrap justify-end gap-2">
-                <Button variant="secondary" onClick={() => { setSelfOrderReject(selfOrderDetail); setSelfOrderDetailId(null); }}>Tolak</Button>
+                <Button variant="destructive" onClick={() => { setSelfOrderReject(selfOrderDetail); setSelfOrderDetailId(null); }}>Tolak</Button>
                 <Button onClick={() => setSelfOrderChecked(true)}>Sudah dicek ke pelanggan</Button>
               </div>
             </>
@@ -4246,50 +4309,18 @@ export function Orders() {
                   />
                 </>
               }
-              secondaryContent={
-                <div
-                  className="statusFilter mtaSubTabs"
-                  role="tablist"
-                  aria-label="Kategori daftar pesanan"
-                >
-                  {(
-                    [
-                      ['active', 'Perlu diproses', activeQueueOrders.length],
-                      ['unpaid', 'Belum bayar', unpaidOrders.length],
-                      ['history', 'Riwayat', historyOrders.length],
-                    ] as const
-                  ).map(([value, label, count]) => (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={ordersTab === value}
-                      className={ordersTab === value ? 'selected' : ''}
-                      key={value}
-                      onClick={() => setOrdersTab(value)}
-                    >
-                      {label}
-                      {count > 0 ? ` (${number(count)})` : ''}
-                    </button>
-                  ))}
-                </div>
-              }
+              secondaryContent={statusTabs}
             />
           </MobileTopBarPortal>
 
           {ordersTab === 'active' && activeQueueOrders.length > 0 && (
             <div
-              className="mobileOrdersSubStrip"
+              className={`mobileOrdersSubStrip ${listStyles.orderStages}`}
               role="group"
               aria-label="Tahap pengerjaan pesanan"
             >
-              {(
-                [
-                  ['all', `Semua (${number(activeChannelOrders.length)})`],
-                  ['queued', `Menunggu (${number(queuedCount)})`],
-                  ['preparing', `Disiapkan (${number(preparingCount)})`],
-                  ['ready', `Siap (${number(readyCount)})`],
-                ] as const
-              ).map(([value, label]) => (
+              <span className={selfOrderStyles.stageLabel} aria-hidden="true">Tahap</span>
+              {activeStageOptions.map(([value, count]) => (
                 <button
                   type="button"
                   key={value}
@@ -4297,7 +4328,7 @@ export function Orders() {
                   className={`mobileOrdersStagePill${stageFilter === value ? ' isSelected' : ''}`}
                   onClick={() => setStageFilter(value)}
                 >
-                  {label}
+                  {value === 'all' ? 'Semua' : stageLabelMap[value]} ({number(count)})
                 </button>
               ))}
             </div>
@@ -4320,35 +4351,7 @@ export function Orders() {
       ) : (
         <div className="ordersRevampLayout">
           <div className="pageToolbarRow ordersToolbarRow">
-            <SegmentedTabs
-              variant="outline"
-              ariaLabel="Kategori daftar pesanan"
-              value={ordersTab}
-              onChange={(next) => setOrdersTab(next as OrdersTab)}
-              options={[
-                {
-                  value: 'active',
-                  label: 'Perlu diproses',
-                  badge:
-                    activeQueueOrders.length > 0
-                      ? activeQueueOrders.length
-                      : undefined,
-                },
-                {
-                  value: 'unpaid',
-                  label: 'Belum bayar',
-                  badge:
-                    unpaidOrders.length > 0 ? unpaidOrders.length : undefined,
-                  badgeTone: unpaidOrders.length > 0 ? 'critical' : 'default',
-                },
-                {
-                  value: 'history',
-                  label: 'Riwayat',
-                  badge:
-                    historyOrders.length > 0 ? historyOrders.length : undefined,
-                },
-              ]}
-            />
+            {statusTabs}
             <div className="headingActions ordersViewActions">
               {can('orders.create') && (
                 <button
@@ -4384,7 +4387,7 @@ export function Orders() {
                       aria-pressed={effectiveView === 'cards'}
                       onClick={() => setViewMode('cards')}
                     >
-                      <LayoutGrid
+                      <List
                         size={18}
                         strokeWidth={1.75}
                         aria-hidden="true"
@@ -4403,16 +4406,10 @@ export function Orders() {
                   <div
                     className="statusFilter ordersStatusFilter"
                     role="group"
-                    aria-label="Filter tahap pesanan"
+                    aria-label="Tahap pengerjaan pesanan"
                   >
-                    {(
-                      [
-                        ['all', 'Semua', activeChannelOrders.length],
-                        ['queued', 'Menunggu', queuedCount],
-                        ['preparing', 'Disiapkan', preparingCount],
-                        ['ready', 'Siap', readyCount],
-                      ] as const
-                    ).map(([value, label, count]) => (
+                    <span className={selfOrderStyles.stageLabel} aria-hidden="true">Tahap</span>
+                    {activeStageOptions.map(([value, count]) => (
                       <button
                         type="button"
                         className={stageFilter === value ? 'selected' : ''}
@@ -4420,7 +4417,7 @@ export function Orders() {
                         aria-pressed={stageFilter === value}
                         onClick={() => setStageFilter(value)}
                       >
-                        <span>{label}</span>
+                        <span>{value === 'all' ? 'Semua' : stageLabelMap[value]}</span>
                         <span className="ordersFilterCount">
                           {number(count)}
                         </span>
@@ -4559,11 +4556,11 @@ export function Orders() {
               </section>
             ) : (
               <section
-                className="ordersCardGrid"
+                className={`ordersCardGrid ${listStyles.group}`}
                 role="list"
-                aria-label="Daftar kartu pesanan"
+                aria-label="Daftar pesanan"
               >
-                {visibleOrders.map((order) => {
+                {orderPage.rows.map((order) => {
                   const itemsSummary = summarizeOrderItems(order.items);
                   return (
                     <article
@@ -4615,10 +4612,11 @@ export function Orders() {
             <Table
               key={ordersTab}
               className="ordersTable"
-              pageSize={25}
+              mobileLayout="cards"
+              regionLabel="Daftar pesanan"
               loading={!data && !error}
               emptyState={emptyStateNode}
-              rows={visibleOrders}
+              rows={orderPage.rows}
               columns={[
                 {
                   label: 'Pesanan',
@@ -4657,12 +4655,14 @@ export function Orders() {
                 },
                 {
                   label: 'Status',
+                  summary: true,
                   render: (o) => renderPrimaryStatus(o),
                 },
                 {
                   label: 'Total',
                   align: 'right',
                   tabular: true,
+                  summary: true,
                   render: (o) => (
                     <strong className="orderTotalCell">
                       {rupiah(o.grand_total)}
@@ -4682,11 +4682,11 @@ export function Orders() {
 
       {isPhone && data && visibleOrders.length > 0 && (
         <div
-          className="mobileConsumerCards mobileOrdersList"
+          className={`mobileConsumerCards mobileOrdersList ${listStyles.group}`}
           role="region"
           aria-label="Daftar pesanan"
         >
-          {visibleOrders.map((o) => {
+          {orderPage.rows.map((o) => {
             const itemsSummary = summarizeOrderItems(o.items);
             return (
               <article className="mobileConsumerCard mobileOrderCard" key={o.id}>
@@ -4726,6 +4726,7 @@ export function Orders() {
         </div>
       )}
 
+      {orderPage.pagination.totalPages > 1 && <Pagination variant="pill" {...orderPage.pagination} />}
       {isPhone && (!data || visibleOrders.length === 0) && (
         <div className="mobileOrdersEmptyWrap">
           {!data && !error ? (
@@ -5338,18 +5339,17 @@ function ShiftReportView({
 
   return (
     <div className="shiftPrintArea shiftRevampArea">
-      {/* 1. Unified Obsidian Spotlight Hero (Single source of truth for Shift KPIs & Primary Actions) */}
-      <section className="shiftPrintHeading shiftSpotlightHero shiftHeroRevamp">
-        <div className="shiftHeroHeader">
-          <div className="shiftHeroIdentity">
+      <section className="shiftSummary">
+        <div className="shiftSummaryHead">
+          <div className="grid min-w-0 gap-2">
             <div className="shiftHeroBadgeRow">
-              <span className="eyebrow">
+              <StatusBadge tone={isClosed ? 'neutral' : 'success'}>
                 {isClosed ? 'Shift selesai' : 'Shift aktif'}
-              </span>
+              </StatusBadge>
               {isClosed && !starter && formatShiftVarianceBadge(variance)}
             </div>
             <h2>{shift.display_name}</h2>
-            <p className="muted">
+            <p className="shiftSummaryMeta">
               {shift.outlet_name} · Mulai {formatOrderTime(shift.opened_at)}
               {isClosed
                 ? ` · Selesai ${formatOrderTime(shift.closed_at)}`
@@ -5360,27 +5360,13 @@ function ShiftReportView({
           </div>
           <div className="shiftHeroBtns">
             {!isClosed && onOpenCashModal && (
-              <button
-                type="button"
-                className="printReportBtn shiftHeroLimeBtn"
-                onClick={onOpenCashModal}
-              >
-                <ArrowLeftRight size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Kas masuk / keluar</span>
-              </button>
+              <Button size="sm" leadingIcon={<ArrowLeftRight size={15} strokeWidth={2} />} onClick={onOpenCashModal}>
+                Kas masuk / keluar
+              </Button>
             )}
-            <button
-              type="button"
-              className={
-                !isClosed && onOpenCashModal
-                  ? 'shiftHeroGhostBtn'
-                  : 'printReportBtn'
-              }
-              onClick={print}
-            >
-              <Printer size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Cetak rekap</span>
-            </button>
+            <Button variant="secondary" size="sm" leadingIcon={<Printer size={15} strokeWidth={2} />} onClick={print}>
+              Cetak rekap
+            </Button>
             <a
               className={
                 !isClosed && onOpenCashModal
@@ -5398,7 +5384,7 @@ function ShiftReportView({
         </div>
 
         <div className="shiftHeroMetrics">
-          <div className="shiftHeroMetricCard isHighlight">
+          <div className="shiftSummaryMetric isHighlight">
             <small>Kas seharusnya di laci</small>
             <strong>{rupiah(summary.expectedCash)}</strong>
             <span>
@@ -5407,14 +5393,14 @@ function ShiftReportView({
                 : `Modal awal ${rupiah(shift.opening_cash)}`}
             </span>
           </div>
-          <div className="shiftHeroMetricCard">
+          <div className="shiftSummaryMetric">
             <small>Total penerimaan</small>
             <strong>{rupiah(totalPaid)}</strong>
             <span>
               {number(summary.paidOrders)} transaksi · {number(summary.soldQuantity)} menu
             </span>
           </div>
-          <div className="shiftHeroMetricCard">
+          <div className="shiftSummaryMetric">
             <small>Pembayaran non-tunai</small>
             <strong>{rupiah(nonCashTotal)}</strong>
             <span>QRIS, EDC & mitra antar</span>

@@ -3,7 +3,7 @@
 import { use, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Minus, Plus } from 'lucide-react';
-import { Button, StatusBadge, SurfaceCard, TextInput, ThemeSwitcher } from '@/components/design-system';
+import { Button, FormErrorsProvider, FormField, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
 import { api, resolveProductImage, rupiah, type Row } from '../../lib';
 import { Modal } from '../../components';
 import { ProductImage } from '../../product-image';
@@ -36,6 +36,7 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<Row | null>(null);
   const [status, setStatus] = useState<Row | null>(null);
 
@@ -98,6 +99,7 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
   async function submitOrder() {
     setBusy(true);
     setError('');
+    setFieldErrors({});
     try {
       const storageKey = `posmivo-self-order-attempt:${outletId}`;
       const attempt = sessionStorage.getItem(storageKey) || crypto.randomUUID();
@@ -114,7 +116,9 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
       setStatus(null);
       setCart({});
     } catch (e) {
+      // Isian tetap; error per kolom dari server tampil di kolomnya.
       setError((e as Error).message);
+      setFieldErrors((e as { fieldErrors?: Record<string, string> }).fieldErrors ?? {});
     } finally {
       setBusy(false);
     }
@@ -124,17 +128,15 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
     <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} className="dark:hidden" />
-          <Image src="/images/brand/posmivo-symbol-inverse.svg" alt="" width={36} height={36} className="hidden dark:block" />
+          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} />
           <div>
             <strong className="block text-base">{menu?.outlet.name ?? 'Pesan mandiri Posmivo'}</strong>
             <span className="text-xs text-[var(--color-text-secondary)]">Pesan dari meja · dikonfirmasi kasir</span>
           </div>
         </div>
-        <ThemeSwitcher compact />
       </header>
 
-      {error && <p role="alert" className="text-sm text-[var(--color-critical-foreground)]">{error}</p>}
+      {error && !menu && <p role="alert" className="text-sm text-[var(--color-critical-foreground)]">{error}</p>}
 
       {submitted ? (
         <SurfaceCard title={`Pesanan ${submitted.orderCode}`} subtitle={waiting ? (submitted.tableNumber ? `Kasir akan datang ke Meja ${submitted.tableNumber} untuk konfirmasi pesanan.` : 'Tunjukkan kode ini ke kasir untuk konfirmasi pesanan.') : status?.status === 'rejected' ? 'Hubungi kasir bila ada pertanyaan tentang pesanan ini.' : 'Pesanan sedang diproses. Status di halaman ini diperbarui otomatis.'}>
@@ -240,29 +242,38 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
                   ))}
                 </ul>
               )}
-              <div className="flex flex-wrap gap-2">
-                {dineInAllowed && <Button type="button" variant={type === 'dine_in' ? 'primary' : 'secondary'} onClick={() => setOrderType('dine_in')}>{table ? `Makan di sini · Meja ${table}` : 'Makan di sini'}</Button>}
-                <Button type="button" variant={type === 'takeaway' ? 'primary' : 'secondary'} onClick={() => setOrderType('takeaway')}>Bawa pulang</Button>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Jenis pesanan">
+                {dineInAllowed && <Button type="button" aria-pressed={type === 'dine_in'} variant={type === 'dine_in' ? 'primary' : 'secondary'} onClick={() => setOrderType('dine_in')}>{table ? `Makan di sini · Meja ${table}` : 'Makan di sini'}</Button>}
+                <Button type="button" aria-pressed={type === 'takeaway'} variant={type === 'takeaway' ? 'primary' : 'secondary'} onClick={() => setOrderType('takeaway')}>Bawa pulang</Button>
               </div>
               {usesTables && !table && (
                 <p className="text-sm text-[var(--color-text-secondary)]">
                   {meja ? 'QR meja tidak dikenali. Minta bantuan kasir, atau pesan untuk dibawa pulang.' : 'Untuk makan di sini, scan QR yang ada di meja kamu.'}
                 </p>
               )}
-              <label className="grid gap-1 text-sm">
-                <span>Nama pemesan</span>
-                <TextInput value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Nama panggilan kamu" />
-              </label>
-              <label className="grid gap-1 text-sm">
-                <span>Catatan (opsional)</span>
-                <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Es sedikit, tanpa gula, dll." />
-              </label>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <strong className="v8-tabular text-base">Subtotal: {rupiah(subtotal)}</strong>
-                <Button disabled={busy || items.length === 0 || customerName.trim().length < 2} onClick={() => void submitOrder()}>
-                  Kirim untuk konfirmasi kasir
-                </Button>
-              </div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!busy) void submitOrder();
+                }}
+              >
+                <FormErrorsProvider value={{ errors: fieldErrors, clear: (name) => setFieldErrors(({ [name]: _cleared, ...rest }) => rest) }}>
+                  <FormField label="Nama pemesan" hint="Kasir memanggil kamu dengan nama ini.">
+                    <TextInput name="customerName" value={customerName} required minLength={2} maxLength={160} autoComplete="given-name" onChange={(e) => setCustomerName(e.target.value)} placeholder="Contoh: Dewi" />
+                  </FormField>
+                  <FormField label="Catatan" optional>
+                    <TextInput name="note" value={note} maxLength={240} onChange={(e) => setNote(e.target.value)} placeholder="Contoh: es sedikit, tanpa gula" />
+                  </FormField>
+                </FormErrorsProvider>
+                {error && <p role="alert" className="mb-3 text-sm text-[var(--color-critical-foreground)]">{error}</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <strong className="v8-tabular text-base">Subtotal: {rupiah(subtotal)}</strong>
+                  <Button type="submit" loading={busy} disabled={items.length === 0}>
+                    {busy ? 'Mengirim pesanan…' : 'Kirim untuk konfirmasi kasir'}
+                  </Button>
+                </div>
+                {items.length === 0 && <p className="mt-2 text-xs text-[var(--color-text-secondary)]">Pilih minimal 1 menu untuk mengirim pesanan.</p>}
+              </form>
             </div>
           </SurfaceCard>
         </>

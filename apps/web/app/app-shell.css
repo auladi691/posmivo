@@ -106,20 +106,20 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-success-foreground, #0f7a4c);
+  background: var(--color-success-foreground);
   border: 1.5px solid var(--color-background-surface);
   pointer-events: none;
 }
 
 .topbar .connection.offline .topbarIconStatusDot,
 .topbar .printerStatusPill.offline .topbarIconStatusDot {
-  background: var(--color-critical-action, #ef4444);
+  background: var(--color-critical-action);
 }
 
 .topbar .connection.pending .topbarIconStatusDot,
 .topbar .connection.attention .topbarIconStatusDot,
 .topbar .printerStatusPill.warning .topbarIconStatusDot {
-  background: var(--color-warning-foreground, #b45309);
+  background: var(--color-warning-foreground);
 }
 
 .topbar .topbarIconBadge {
@@ -191,11 +191,11 @@
 }
 
 .shiftStatusPill.isOpen .shiftPowerIcon {
-  color: var(--color-success-foreground, #0f7a4c);
+  color: var(--color-success-foreground);
 }
 
 .shiftStatusPill.isClosed .shiftPowerIcon {
-  color: var(--color-critical-foreground, #dc2626);
+  color: var(--color-critical-foreground);
 }
 
 /* Brand lockup & Outlet switcher card */
@@ -408,7 +408,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--color-critical-action, #ef4444);
+    background: var(--color-critical-action);
     color: #ffffff;
     box-shadow: none;
   }

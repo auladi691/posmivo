@@ -75,37 +75,43 @@ const offlineStoreKey = Crypto.digestStringAsync(
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
 const launchArt = {
-  portrait: { still: require('../assets/splash-ponsel.jpg'), motion: require('../assets/splash-ponsel.webp') },
-  landscape: { still: require('../assets/splash-tablet.jpg'), motion: require('../assets/splash-tablet.webp') },
+  portrait: { still: require('../assets/splash-ponsel.jpg'), motion: require('../assets/splash-ponsel-motion.webp') },
+  landscape: { still: require('../assets/splash-tablet.jpg'), motion: require('../assets/splash-tablet-motion.webp') },
 };
 
 function LaunchSplash({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
   const { width, height } = useWindowDimensions();
-  const art = launchArt[height > width ? 'portrait' : 'landscape'];
+  const [portrait, setPortrait] = useState(height > width);
+  const art = launchArt[portrait ? 'portrait' : 'landscape'];
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState(false);
+  const [motionFailed, setMotionFailed] = useState(false);
+  const motion = !reduceMotion && !motionFailed;
+  // Hold counts from the moment art is on screen; slow decoders must not truncate it.
+  const [artShownAt, setArtShownAt] = useState(0);
   const [finished, setFinished] = useState(false);
   useEffect(() => {
     if (!shown) return;
-    const timer = setTimeout(() => setFinished(true), animation.durationMs);
+    setFinished(false);
+    const timer = setTimeout(() => setFinished(true), artShownAt && motion ? animation.durationMs : 5000);
     return () => clearTimeout(timer);
-  }, [shown]);
+  }, [shown, artShownAt, motion]);
 
   useEffect(() => {
     if (ready && finished) onFinish();
   }, [ready, finished, onFinish]);
 
   return (
-    <Modal visible animationType="none" statusBarTranslucent onShow={() => {
-      setShown(true);
-    }} onRequestClose={() => {}}>
+    <Modal visible animationType="none" statusBarTranslucent navigationBarTranslucent
+      onShow={() => setShown(true)} onRequestClose={() => {}}>
       <View accessible accessibilityRole="progressbar" accessibilityLabel="Memuat Posmivo"
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: controlColors.surface }}>
+        onLayout={({ nativeEvent: { layout } }) => setPortrait(layout.height > layout.width)}
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: controlColors.paper }}>
         <Text style={s.loginTitle}>Posmivo</Text>
-        <Image source={art.still} fadeDuration={0} resizeMode="cover" accessible={false}
-          style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
-        {shown && !reduceMotion && (
-          <Image source={art.motion} fadeDuration={0} resizeMode="cover" accessible={false}
+        {/* The poster is the final frame; layering it under the motion made the wordmark vanish then redraw. */}
+        {shown && (
+          <Image source={motion ? art.motion : art.still} fadeDuration={0} resizeMode="contain" accessible={false}
+            onLoad={() => setArtShownAt(Date.now())} onError={() => setMotionFailed(true)}
             style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
         )}
       </View>

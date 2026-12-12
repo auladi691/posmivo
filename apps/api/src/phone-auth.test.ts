@@ -132,6 +132,45 @@ describe.skipIf(!databaseUrl)('pendaftaran dan login nomor HP serta profil email
     });
     expect(localLogin.statusCode, localLogin.body).toBe(200);
 
+    const step1 = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/setup-outlet',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
+      },
+      payload: {
+        step: 'outlet',
+        outletName: 'Outlet Rina',
+        timezone: 'Asia/Jakarta',
+        taxPercent: 0,
+        servicePercent: 0,
+      },
+    });
+    expect(step1.statusCode, step1.body).toBe(200);
+
+    const step2 = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/setup-outlet',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
+      },
+      payload: {
+        step: 'product',
+        productName: 'Kopi Susu Audit',
+        price: 22000,
+      },
+    });
+    expect(step2.statusCode, step2.body).toBe(200);
+
+    const catalog = await app.inject({
+      url: '/v1/catalog',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(catalog.statusCode, catalog.body).toBe(200);
+    expect(catalog.json().products[0].sku).toMatch(/^KOPI-SUSU-AUDIT-[0-9A-F]{6}$/);
+
     const plus62Login = await app.inject({
       method: 'POST',
       url: '/v1/auth/login',

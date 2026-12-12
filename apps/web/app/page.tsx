@@ -26,13 +26,13 @@ import {
   subscribeServer,
 } from './server-connection';
 import type { FormEvent, ReactNode } from 'react';
-import { DataTable, SurfaceCard } from '@/components/design-system';
+import { DashboardOutlets } from './dashboard-outlets';
+import { DashboardQueue } from './dashboard-queue';
 import { hasBasicSales, posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
 import {
   api,
   resolveProductImage,
-  rupiah,
   Row,
   setReauthenticationHandler,
   announceAuthChange,
@@ -45,6 +45,7 @@ import {
   syncOfflineOrders,
   type OfflineQueueSummary,
 } from './offline-queue';
+import { AuthFrame } from './auth-frame';
 import { PinLogin } from './pin-login';
 import { UpgradePanel } from './upgrade-panel';
 import { AllFeatures, FirstLaunch, HomeCoachMarks, StoreProfile, UpgradePrompt, type FeatureGroup, type FeatureItem } from './all-features';
@@ -68,13 +69,12 @@ import {
   ShiftStatusPill,
   type ShiftModalMode,
 } from './shift-control';
-import { useOptionalTheme } from '../lib/design-system/theme';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   FloatingLiquidDock,
   MobileMoreMenuSheet,
-  ThemeSwitcher,
   Button,
+  FormErrorsProvider,
   useDockScrollState,
   type AppMenuGroup,
 } from '../components/design-system';
@@ -330,7 +330,6 @@ type Context = {
   openShiftModal?: (mode: ShiftModalMode | 'auto') => void;
   notificationsControl?: ReactNode;
   notificationsHomeControl?: ReactNode;
-  themeControl?: ReactNode;
   openUpgrade?: () => void;
   signOut?: () => void;
 };
@@ -409,6 +408,8 @@ export function Form({
   label = 'Simpan',
   busyLabel = 'Menyimpan…',
   onDone,
+  onBusyChange,
+  inlineFeedback = false,
   successMessage = 'Perubahan tersimpan.',
 }: {
   id?: string;
@@ -417,22 +418,63 @@ export function Form({
   label?: string;
   busyLabel?: string;
   onDone?: () => void | Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
+  inlineFeedback?: boolean;
   successMessage?: string | null;
 }) {
   const { notify } = useFeedback();
+  const [success, setSuccess] = useState('');
   const sending = useRef(false);
   const saved = useRef(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const clearFieldError = useCallback(
+    (name: string) =>
+      setFieldErrors(({ [name]: _cleared, ...rest }) => rest),
+    [],
+  );
+  useEffect(() => {
+    // Server rejected specific fields: move focus to the first one so long forms stay navigable.
+    const first = Object.keys(fieldErrors)[0];
+    const form = formRef.current;
+    if (!first || !form) return;
+    const control =
+      'input:not([type=hidden]), select, textarea, [data-slot="select-trigger"], button';
+    // Next frame: a section may first need to reveal the field (e.g. switch a hidden tab).
+    const frame = requestAnimationFrame(() => {
+      const key = CSS.escape(first);
+      const named = form.querySelector<HTMLElement>(`[name="${key}"]`);
+      const target =
+        named && named.getAttribute('type') !== 'hidden'
+          ? named
+          : (form.querySelector(`[data-field-name="${key}"]`) ??
+              named?.closest('.field, .ds-field'))?.querySelector<HTMLElement>(control);
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fieldErrors]);
+  const focusBeforeSubmit = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    // The submit button is disabled while saving, which drops focus to <body>; put it back.
+    if (!busy && document.activeElement === document.body)
+      focusBeforeSubmit.current?.focus();
+  }, [busy]);
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sending.current) return;
     sending.current = true;
     const form = e.currentTarget;
+    focusBeforeSubmit.current =
+      (e.nativeEvent as SubmitEvent).submitter ?? (document.activeElement as HTMLElement | null);
     setBusy(true);
     setError('');
+    setFieldErrors({});
+    setSuccess('');
     try {
+      onBusyChange?.(true);
       if (!saved.current) {
         await submit(Object.fromEntries(new FormData(form)));
         saved.current = true;
@@ -440,9 +482,15 @@ export function Form({
       await onDone?.();
       saved.current = false;
       setRefreshOnly(false);
-      if (successMessage) notify(successMessage);
+      if (successMessage) {
+        if (inlineFeedback) setSuccess(successMessage);
+        else notify(successMessage);
+      }
     } catch (e) {
       setRefreshOnly(saved.current);
+      // Inputs are uncontrolled and never reset here, so the user's entries survive a failed save.
+      if (!saved.current)
+        setFieldErrors((e as { fieldErrors?: Record<string, string> }).fieldErrors ?? {});
       setError(
         saved.current
           ? 'Data sudah tersimpan. Muat ulang tampilan tanpa menyimpan lagi.'
@@ -451,40 +499,50 @@ export function Form({
     } finally {
       setBusy(false);
       sending.current = false;
+      onBusyChange?.(false);
     }
   }
   return (
     <form
+      ref={formRef}
       id={id}
       onSubmit={send}
       aria-busy={busy}
       noValidate={refreshOnly}
       onInvalidCapture={(event) => {
+        if (inlineFeedback) event.preventDefault();
         const input = event.target as HTMLInputElement;
-        if (input !== event.currentTarget.querySelector(':invalid')) return;
+        const firstInvalid = Array.from(event.currentTarget.elements).find(
+          (element) => 'willValidate' in element && element.willValidate &&
+            'validity' in element && !(element.validity as ValidityState).valid,
+        );
+        if (input !== firstInvalid) return;
+        const focusInvalid = () => {
+          const target = input.closest('.field')?.querySelector<HTMLElement>(
+            '[data-slot="select-trigger"]',
+          ) ?? input;
+          target.focus();
+        };
+        if (inlineFeedback) {
+          setSuccess('');
+          focusInvalid();
+          return;
+        }
         notify(
           'Lengkapi kolom yang ditandai, ya.',
           'warning',
           undefined,
-          {
-            title: 'Isian belum lengkap',
-            onDismiss: () => {
-              const focusTarget =
-                input
-                  .closest('.field')
-                  ?.querySelector<HTMLElement>(
-                    '[data-slot="select-trigger"]',
-                  ) ?? input;
-              focusTarget.focus();
-            },
-          },
+          { title: 'Isian belum lengkap', onDismiss: focusInvalid },
         );
       }}
     >
-      {children}
-      <ErrorLine error={error} />
+      <FormErrorsProvider value={{ errors: fieldErrors, clear: clearFieldError }}>
+        {children}
+      </FormErrorsProvider>
+      {error && <Notice>{error}</Notice>}
+      {inlineFeedback && success && <Notice tone="success">{success}</Notice>}
       <div className="formFooter">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" loading={busy}>
           {busy
             ? refreshOnly
               ? 'Memuat ulang…'
@@ -1206,7 +1264,15 @@ function NotificationCenter({
 }
 export default function Home() {
   const [proSignup, setProSignup] = useState(false);
-  useEffect(() => { setProSignup(new URLSearchParams(window.location.search).get('daftar') === 'pro'); }, []);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [directSignup, setDirectSignup] = useState<boolean | null>(null);
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupError, setSetupError] = useState('');
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get('daftar');
+    setDirectSignup(plan === 'free' || plan === 'pro');
+    setProSignup(plan === 'pro');
+  }, []);
   const nativeOffline = useNativeOffline();
   const { notify, confirm } = useFeedback();
   const [me, setMe] = useState<Row | null>(null),
@@ -1243,7 +1309,6 @@ export default function Home() {
     serverSnapshot,
     initialServerSnapshot,
   );
-  const theme = useOptionalTheme();
   useEffect(() => {
     try {
       setSidebarCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
@@ -1257,13 +1322,12 @@ export default function Home() {
     const translated = i18n.t(key);
     return !translated || translated === key ? fallback : translated;
   };
-  const resolvedTheme = theme?.resolvedTheme ?? 'light';
   const activeAccent = resolveShellBrandAccent(
     me?.organization?.settings?.accentColor ?? brand?.accentColor,
   );
   useEffect(() => {
-    applyBrandTheme(activeAccent, resolvedTheme);
-  }, [activeAccent, resolvedTheme]);
+    applyBrandTheme(activeAccent);
+  }, [activeAccent]);
   const [signingOut, setSigningOut] = useState(false);
   const [reauthOpen, setReauthOpen] = useState(false);
   const reauthResolve = useRef<{
@@ -1478,8 +1542,9 @@ export default function Home() {
       document.removeEventListener('visibilitychange', onResume);
     };
   }, [me]);
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (inlineFeedback = false) => {
     if (lockSending.current) return;
+    if (inlineFeedback) setSetupError('');
     lockSending.current = true;
     setSigningOut(true);
     authGeneration.current++;
@@ -1498,16 +1563,17 @@ export default function Home() {
           );
       } catch {}
       setMe(null);
+      setProSignup(false);
+      setUpgradeOpen(false);
       clearDataCache();
       clearServiceWorkerRuntimeCaches();
       setError('');
       announceAuthChange();
     } catch (cause) {
-      notify(
-        (cause as Error).message ||
-          'Belum dapat keluar. Periksa koneksi, lalu coba lagi.',
-        'error',
-      );
+      const message = (cause as Error).message ||
+        'Belum dapat keluar. Periksa koneksi, lalu coba lagi.';
+      if (inlineFeedback) setSetupError(message);
+      else notify(message, 'error');
     } finally {
       lockSending.current = false;
       setSigningOut(false);
@@ -1788,21 +1854,15 @@ export default function Home() {
 
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [Boolean(me), me?.user.sub, me?.user.outletId, accessibleTabsKey]);
-  if (!me)
-    return (
-      <FirstLaunch><PinLogin
+  if (!me) {
+    if (directSignup === null) return null;
+    const login = (
+      <PinLogin
         brand={brand}
         initialized={initialized}
         error={error}
         signingOut={signingOut}
-        onPlanIntentChange={(pro) => {
-          setProSignup(pro);
-          if (!pro && typeof window !== 'undefined') {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('daftar');
-            window.history.replaceState(window.history.state, '', url);
-          }
-        }}
+        onPlanIntentChange={setProSignup}
         onSignedIn={async () => {
           authGeneration.current++;
           setInitialized(true);
@@ -1820,29 +1880,42 @@ export default function Home() {
             });
           }
           announceAuthChange();
-          notify(
-            `Masuk sebagai ${context.user.displayName} · ${roleLabels[context.user.role] ?? context.user.role}.`,
-          );
         }}
-      /></FirstLaunch>
+      />
     );
-  if (proSignup && me.user.role === 'owner' && me.user.subscription?.package === 'free')
-    return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
-      <h1 className="v8-type-page-title">Langganan Pro</h1>
-      <p>{[me.organization?.name, me.user.phone || me.user.email].filter(Boolean).join(' · ')}</p>
+    return directSignup ? login : <FirstLaunch>{login}</FirstLaunch>;
+  }
+  const needsSetup = me.setupStep === 0 || me.setupStep === 1;
+  if ((proSignup || upgradeOpen) && me.user.role === 'owner' && me.user.subscription?.package === 'free') {
+    const description = [me.organization?.name, me.user.phone || me.user.email].filter(Boolean).join(' · ');
+    const content = <>
       <UpgradePanel />
       <Button variant="secondary" onClick={() => {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('daftar');
-        window.history.replaceState(window.history.state, '', url);
-        setProSignup(false);
-      }}>{me.setupStep === 0 || me.setupStep === 1 ? 'Lanjut siapkan outlet' : 'Kembali ke aplikasi'}</Button>
-    </main>;
-  if (me.setupStep === 0 || me.setupStep === 1)
-    return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
-      <h1 className="v8-type-page-title">Siapkan outlet</h1>
-      <p>{me.setupStep === 0 ? 'Langkah 1 dari 2. Periksa pengaturan yang akan dipakai pada struk.' : 'Langkah 2 dari 2. Tambahkan produk pertama untuk mulai berjualan.'}</p>
-      <Form key={me.setupStep} label={me.setupStep === 0 ? 'Simpan pengaturan outlet' : 'Simpan produk dan lanjut ke shift'} successMessage={null}
+        if (proSignup) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('daftar');
+          window.history.replaceState(window.history.state, '', url);
+          setProSignup(false);
+        }
+        setUpgradeOpen(false);
+      }}>{needsSetup ? 'Lanjut siapkan outlet' : 'Kembali ke aplikasi'}</Button>
+    </>;
+    return proSignup ? (
+      <AuthFrame title="Langganan Pro" description={description}>{content}</AuthFrame>
+    ) : (
+      <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
+        <h1 className="v8-type-page-title">Langganan Pro</h1>
+        <p>{description}</p>
+        {content}
+      </main>
+    );
+  }
+  if (needsSetup)
+    return <AuthFrame
+      title={me.setupStep === 0 ? 'Siapkan outlet' : 'Tambahkan produk pertama'}
+      description={me.setupStep === 0 ? 'Langkah 1 dari 2. Periksa pengaturan yang akan dipakai pada struk.' : 'Langkah 2 dari 2. Tambahkan produk pertama untuk mulai berjualan.'}
+    >
+      <Form key={me.setupStep} inlineFeedback onBusyChange={setSetupBusy} label={me.setupStep === 0 ? 'Simpan pengaturan outlet' : 'Simpan produk dan lanjut ke shift'} successMessage={null}
         submit={(data) => api('/auth/setup-outlet', 'POST', me.setupStep === 0
           ? { step: 'outlet', ...data, taxPercent: Number(data.taxPercent), servicePercent: Number(data.servicePercent) }
           : { step: 'product', productName: data.productName, price: Number(data.price) })}
@@ -1857,19 +1930,19 @@ export default function Home() {
           <Field label="Harga jual (Rp)" name="price" type="number" min={1} max={100000000} step="1" />
         </>}
       </Form>
-      <Button variant="secondary" onClick={() => void signOut()}>Keluar dan lanjut nanti</Button>
-    </main>;
+      {setupError && <Notice>{setupError}</Notice>}
+      <Button variant="secondary" disabled={setupBusy} loading={signingOut} onClick={() => void signOut(true)}>Keluar dan lanjut nanti</Button>
+    </AuthFrame>;
   if (me.user.subscription?.package === 'pending')
     return (
-      <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
-        <h1 className="v8-type-page-title">Paket belum aktif</h1>
-        <p>Hubungi Admin Platform untuk mencatat pembayaran. Paket akan muncul setelah pembayaran tercatat.</p>
+      <AuthFrame title="Paket belum aktif" description="Hubungi Admin Platform untuk mencatat pembayaran. Paket akan muncul setelah pembayaran tercatat.">
         <SupportTickets key={`${me.user.sub}:${me.user.outletId}`} online={supportOnline} outbox={supportOutbox} />
+        {setupError && <Notice>{setupError}</Notice>}
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => location.reload()}>Periksa status paket</Button>
-          <Button variant="secondary" onClick={() => void signOut()}>Keluar</Button>
+          <Button disabled={signingOut} onClick={() => location.reload()}>Periksa status paket</Button>
+          <Button variant="secondary" loading={signingOut} onClick={() => void signOut(true)}>Keluar</Button>
         </div>
-      </main>
+      </AuthFrame>
     );
   const context = {
     me,
@@ -1927,8 +2000,7 @@ export default function Home() {
     ),
     notificationsControl: <NotificationCenter variant="mobile" />,
     notificationsHomeControl: <NotificationCenter variant="home" />,
-    themeControl: <ThemeSwitcher compact />,
-    openUpgrade: me.user.role === 'owner' && me.user.subscription?.package === 'free' ? () => setProSignup(true) : undefined,
+    openUpgrade: me.user.role === 'owner' && me.user.subscription?.package === 'free' ? () => setUpgradeOpen(true) : undefined,
     signOut: requestSignOut,
   };
   const currentOutletName =
@@ -2120,7 +2192,6 @@ export default function Home() {
           APPEARANCE_CUSTOMIZATION_ENABLED
             ? (brandTheme(
                 resolveShellBrandAccent(me.organization.settings?.accentColor),
-                resolvedTheme,
               ) as React.CSSProperties)
             : undefined
         }
@@ -2132,11 +2203,7 @@ export default function Home() {
           >
             <div className="vdSidebarBrand">
               <img
-                src={
-                  resolvedTheme === 'dark'
-                    ? '/images/brand/posmivo-symbol-inverse.svg?v=kafe1'
-                    : '/images/brand/posmivo-symbol.svg?v=kafe1'
-                }
+                src="/images/brand/posmivo-symbol.svg?v=kafe1"
                 alt=""
                 width={40}
                 height={40}
@@ -2860,34 +2927,13 @@ function Dashboard() {
             onCustomRangeChange={(from, to) =>
               updatePeriod({ days, customRange: { from, to } })
             }
-            operations={
-              <>
-                {me.user.role === 'owner' && me.user.subscription?.package === 'custom' && data.outletSummary && (
-                  <SurfaceCard title="Ringkasan lintas outlet" subtitle="Mengikuti periode dasbor. Pilih outlet dari pemilih outlet untuk membuka laporan lengkap.">
-                    <p>Penjualan gabungan: <strong>{rupiah(data.outletSummary.revenue)}</strong></p>
-                    <p>Laba kotor gabungan: <strong>{rupiah(data.outletSummary.profit)}</strong></p>
-                    <DataTable<{ id: string; name: string; revenue: string; profit: string }>
-                      rows={data.outletSummary.outlets}
-                      rowKey={(outlet) => outlet.id}
-                      regionLabel="Penjualan dan laba per outlet"
-                      empty="Belum ada outlet dengan laporan aktif"
-                      mobileLayout="cards"
-                      columns={[
-                        { label: 'Outlet', render: (outlet) => outlet.name },
-                        { label: 'Penjualan', align: 'right', tabular: true, render: (outlet) => rupiah(Number(outlet.revenue)) },
-                        { label: 'Laba kotor', align: 'right', tabular: true, render: (outlet) => rupiah(Number(outlet.profit)) },
-                      ]}
-                    />
-                  </SurfaceCard>
-                )}
-                <DashboardOperations
-                  data={data}
-                  can={can}
-                  has={has}
-                  goTo={goTo}
-                />
-              </>
+            queue={allowed('catalog.read') && <DashboardQueue key={periodKey} onViewOrders={() => goTo('orders')} />}
+            overview={
+              me.user.role === 'owner' && me.user.subscription?.package === 'custom' && data.outletSummary && (
+                <DashboardOutlets summary={data.outletSummary} context={`${periodKey}:${dashboardQuery}`} />
+              )
             }
+            operations={<DashboardOperations data={data} can={can} has={has} goTo={goTo} />}
             orders={
               <DashboardActivity
                 rows={data.activity}

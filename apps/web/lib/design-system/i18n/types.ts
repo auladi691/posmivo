@@ -22,12 +22,6 @@ export interface I18nDictionary {
     next: string;
     previous: string;
   };
-  theme: {
-    label: string;
-    system: string;
-    light: string;
-    dark: string;
-  };
   locale: {
     label: string;
     id: string;
@@ -91,7 +85,6 @@ export interface I18nDictionary {
     allNavMenus: string;
     closeMenu: string;
     switchOutlet: string;
-    appearanceTheme: string;
     heroShiftActiveLabel: string;
     heroShiftActiveLabelOne: string;
     heroLowStockLabelOne: string;
@@ -123,7 +116,6 @@ export interface I18nDictionary {
     compactSettings: string;
     compactAudit: string;
     settingsThemeTitle: string;
-    settingsThemeHint: string;
     settingsLocaleTitle: string;
     settingsLocaleHint: string;
     settingsTabletNavigation: string;

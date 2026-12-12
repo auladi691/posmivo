@@ -189,7 +189,7 @@ export function KpiSummaryCard({
                 'text-base font-medium tracking-[-0.01em]',
                 isInsight
                   ? 'text-[var(--gradient-insight-muted)]'
-                  : 'text-[var(--vd-ink-2,#55585f)]',
+                  : 'text-[var(--vd-ink-2)]',
               )}
             >
               {prefix}

@@ -59,31 +59,31 @@ export default function DashboardAreaChart({
       >
         <defs>
           <linearGradient id="pkAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--chart-1, #7a5cd6)" stopOpacity={0.2} />
-            <stop offset="100%" stopColor="var(--chart-1, #7a5cd6)" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.2} />
+            <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="var(--chart-grid, #ececef)" />
+        <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
           minTickGap={28}
-          tick={{ fontSize: 11, fill: 'var(--chart-axis, #60636a)' }}
+          tick={{ fontSize: 11, fill: 'var(--chart-axis)' }}
           dy={6}
         />
         <YAxis
           width={52}
           tickLine={false}
           axisLine={false}
-          tick={{ fontSize: 11, fill: 'var(--chart-axis, #60636a)' }}
+          tick={{ fontSize: 11, fill: 'var(--chart-axis)' }}
           tickFormatter={formatTick}
         />
         {active && (
           <ReferenceLine
             x={active.label}
-            stroke="var(--chart-axis, #60636a)"
+            stroke="var(--chart-axis)"
             strokeOpacity={0.5}
             strokeDasharray="3 4"
           />
@@ -91,7 +91,7 @@ export default function DashboardAreaChart({
         <Line
           type="linear"
           dataKey="prev"
-          stroke="var(--chart-2, #9ca0aa)"
+          stroke="var(--chart-2)"
           strokeWidth={2}
           dot={false}
           activeDot={false}
@@ -100,7 +100,7 @@ export default function DashboardAreaChart({
         <Area
           type="linear"
           dataKey="value"
-          stroke="var(--chart-1, #7a5cd6)"
+          stroke="var(--chart-1)"
           strokeWidth={2.5}
           fill="url(#pkAreaFill)"
           dot={false}

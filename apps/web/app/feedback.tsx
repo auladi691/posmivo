@@ -367,7 +367,7 @@ function FeedbackPopup({
           </a>
         ) : item.action ? (
           <Button
-            variant="outline"
+            variant="secondary"
             type="button"
             onClick={() => {
               close();
@@ -529,7 +529,7 @@ function ConfirmationPopup({
       )}
       <div className="pos-feedback-actions">
         <Button
-          variant="outline"
+          variant="secondary"
           type="button"
           disabled={busy}
           onClick={close}

@@ -20,12 +20,6 @@ export const enDictionary: I18nDictionary = {
     next: 'Next',
     previous: 'Previous',
   },
-  theme: {
-    label: 'Appearance',
-    system: 'System',
-    light: 'Light',
-    dark: 'Dark',
-  },
   locale: {
     label: 'Language',
     id: 'Indonesia',
@@ -90,7 +84,6 @@ export const enDictionary: I18nDictionary = {
     allNavMenus: 'Navigation menu',
     closeMenu: 'Close menu',
     switchOutlet: 'Switch outlet',
-    appearanceTheme: 'Appearance theme',
     heroShiftActiveLabel: 'active shifts',
     heroShiftActiveLabelOne: 'active shift',
     heroLowStockLabelOne: 'low-stock item',
@@ -122,8 +115,6 @@ export const enDictionary: I18nDictionary = {
     compactSettings: 'Settings',
     compactAudit: 'Logs',
     settingsThemeTitle: 'Appearance',
-    settingsThemeHint:
-      'Follow system or choose light/dark. Applied immediately.',
     settingsLocaleTitle: 'Interface language',
     settingsLocaleHint:
       'Saved on this device without affecting transaction data.',

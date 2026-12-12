@@ -116,7 +116,14 @@ export function registerEmailCodes(app: FastifyInstance, deliver?: DeliverEmailC
         const [product] = await tx`select id from products where organization_id=${organizationId} and active and price>0 limit 1`;
         if (!product) {
           if (!input.productName || !input.price) fail(400, 'Tambahkan satu produk aktif dengan harga jual.');
-          const [created] = await tx`insert into products(organization_id,name,sku,price) values(${organizationId},${input.productName},${randomUUID()},${input.price}) returning id`;
+          const skuPrefix = input.productName
+            .normalize('NFKD')
+            .replace(/[^a-zA-Z0-9]+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 18)
+            .toUpperCase();
+          const sku = `${skuPrefix || 'ITEM'}-${randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()}`;
+          const [created] = await tx`insert into products(organization_id,name,sku,price) values(${organizationId},${input.productName},${sku},${input.price}) returning id`;
           await audit(tx,req,'product.created','product',created!.id);
         }
       }

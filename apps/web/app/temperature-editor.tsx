@@ -4,7 +4,7 @@ import { CurrencyField, Modal } from './components';
 import { ErrorLine, Form, useData } from './page';
 import { api, type Row } from './lib';
 import { SelectControl } from './select-control';
-import { SegmentedTabs } from '../components/design-system';
+import { Checkbox, SegmentedTabs, TextInput } from '../components/design-system';
 import { temperatureLabel, type Temperature } from './product-temperature';
 
 export function TemperatureEditor({
@@ -93,14 +93,7 @@ export function TemperatureEditor({
         }}
         onDone={onClose}
       >
-        <label className="checkRow">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)}
-          />
-          <span>Sediakan pilihan Hot dan Ice</span>
-        </label>
+        <Checkbox checked={enabled} onChange={setEnabled} label="Sediakan pilihan Hot dan Ice" />
         {enabled ? (
           <>
             {!product.temperature_variants && (
@@ -168,7 +161,7 @@ export function TemperatureEditor({
                         </option>
                       ))}
                   </SelectControl>
-                  <input
+                  <TextInput
                     aria-label={`Jumlah bahan ${temperatureLabel(tab)} ${index + 1}`}
                     type="number"
                     inputMode="decimal"

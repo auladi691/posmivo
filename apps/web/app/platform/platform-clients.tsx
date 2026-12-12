@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AlertTriangle, Building2, Clock, Mail, Wallet } from 'lucide-react';
 import { monthlyOutletPrices, salesAccessEnded, subscriptionPlanNames as packageLabels } from '@pos/contracts';
-import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput, ThemeSwitcher } from '@/components/design-system';
+import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
 import { Field, PasswordField } from '../components';
 import { api, rupiah, type Row } from '../lib';
 import { ErrorLine, Form } from '../page';
@@ -130,7 +130,7 @@ function PaymentRecord({ client, onDone, onCancel }: { client: Client; onDone: (
         await api(`/platform/clients/${client.organizationId}/payments`, 'POST', data, request.current.key);
       }} onDone={onDone}>
       <label className="field">
-        Paket
+        <span>Paket</span>
         <SelectControl value={plan} onChange={(event) => setPlan(event.target.value as typeof plan)}>
           {(!client.package || client.package === 'starter') && <option value="starter">Starter</option>}
           {legacy && <option value="bisnis">{packageLabels.bisnis}</option>}
@@ -140,14 +140,14 @@ function PaymentRecord({ client, onDone, onCancel }: { client: Client; onDone: (
       </label>
       {plan !== 'starter' && (
         <label className="field">
-          Jumlah outlet dilanggan
-          <input type="number" required min={1} max={plan === 'pro' ? 3 : 9999} step={1} value={outlets} onChange={(event) => setOutlets(event.target.value)} />
+          <span>Jumlah outlet dilanggan</span>
+          <input type="number" inputMode="numeric" required min={1} max={plan === 'pro' ? 3 : 9999} step={1} value={outlets} onChange={(event) => setOutlets(event.target.value)} />
         </label>
       )}
       {plan === 'custom' ? (
         <label className="field">
-          Pembayaran sesuai kontrak untuk 1 bulan (Rp)
-          <input type="number" required min={1} max={2147483647} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <span>Pembayaran sesuai kontrak untuk 1 bulan (Rp)</span>
+          <input type="number" inputMode="numeric" required min={1} max={2147483647} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </label>
       ) : <p className="v8-tabular">{rupiah(monthlyOutletPrices[plan] * outletLimit)} untuk 1 bulan</p>}
       <p className="text-[var(--vd-ink-2)]">Catat hanya setelah pembayaran diterima.</p>
@@ -322,11 +322,11 @@ export function PlatformClients() {
   const pendingUpgrades = upgrades.filter((u) => u.status === 'submitted');
 
   const summary = clients && [
-    { label: 'Masalah terbuka', count: openIssues.length, icon: AlertTriangle, invitation: '', access: '' },
-    { label: 'Upgrade perlu cek', count: pendingUpgrades.length, icon: Clock, invitation: '', access: '' },
-    { label: 'Klien terdaftar', count: clients.length, icon: Building2, invitation: '', access: '' },
-    ...(['pending', 'expired'] as const).map((status) => ({ label: statusLabels[status], count: clients.filter((client) => client.status === status).length, icon: Mail, invitation: status, access: '' })),
-    ...(['due', 'grace', 'restricted'] as const).map((status) => ({ label: accessLabels[status], count: clients.filter((client) => accessStatus(client, now) === status).length, icon: Wallet, invitation: '', access: status })),
+    { label: 'Masalah terbuka', count: openIssues.length, icon: AlertTriangle, invitation: '', access: '', target: 'platform-issues' },
+    { label: 'Upgrade perlu cek', count: pendingUpgrades.length, icon: Clock, invitation: '', access: '', target: 'platform-upgrades' },
+    { label: 'Klien terdaftar', count: clients.length, icon: Building2, invitation: '', access: '', target: 'platform-clients' },
+    ...(['pending', 'expired'] as const).map((status) => ({ label: statusLabels[status], count: clients.filter((client) => client.status === status).length, icon: Mail, invitation: status, access: '', target: 'platform-clients' })),
+    ...(['due', 'grace', 'restricted'] as const).map((status) => ({ label: accessLabels[status], count: clients.filter((client) => accessStatus(client, now) === status).length, icon: Wallet, invitation: '', access: status, target: 'platform-clients' })),
   ];
 
   function showInvitation(email: string, result: Row) {
@@ -356,12 +356,10 @@ export function PlatformClients() {
     <main className={`mx-auto grid w-full gap-6 p-4 sm:p-6 ${clients ? 'max-w-7xl' : 'max-w-xl'}`}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} className="dark:hidden" />
-          <Image src="/images/brand/posmivo-symbol-inverse.svg" alt="" width={36} height={36} className="hidden dark:block" />
+          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} />
           <span className="font-semibold">Posmivo</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ThemeSwitcher compact />
           {clients && (
             <Button variant="secondary" disabled={busy} onClick={async () => {
               setBusy(true);
@@ -417,27 +415,26 @@ export function PlatformClients() {
         <>
           <section aria-labelledby="platform-actions" className="grid gap-3">
             <h2 id="platform-actions" className="v8-type-card-title">Ringkasan prioritas</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {summary?.map(({ label, count, icon: Icon, invitation, access }) => (
-                <SurfaceCard key={label}>
-                  <Button type="button" variant="secondary" className="w-full justify-start text-start" onClick={() => {
-                    setQuery('');
-                    setInvitationStatus(invitation);
-                    setAccessFilter(access);
-                  }}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--vd-subtle)]"><Icon size={18} aria-hidden="true" /></span>
-                    <span className="grid whitespace-normal">
-                      <span className="text-sm">{label}</span>
-                      <span className="v8-tabular text-2xl font-semibold">{count}</span>
-                    </span>
-                  </Button>
-                </SurfaceCard>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {summary?.map(({ label, count, icon: Icon, invitation, access, target }) => (
+                <button key={label} type="button" className="v8-surface-solid flex min-h-11 flex-col items-start justify-start gap-3 sm:flex-row sm:items-center rounded-[var(--radius-card)] p-[var(--v8-card-pad)] text-start transition-transform active:scale-[0.98] motion-reduce:transition-none" onClick={() => {
+                  setQuery('');
+                  setInvitationStatus(invitation);
+                  setAccessFilter(access);
+                  document.getElementById(target)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+                }}>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--vd-subtle)]"><Icon size={18} aria-hidden="true" /></span>
+                  <span className="grid">
+                    <span className="text-sm text-[var(--vd-ink-2)]">{label}</span>
+                    <span className="v8-tabular text-2xl font-semibold">{count}</span>
+                  </span>
+                </button>
               ))}
             </div>
           </section>
 
-          <section aria-labelledby="platform-issue-queue" className="grid gap-4 lg:grid-cols-2">
-            <SurfaceCard title="Antrean masalah" subtitle="Dikelompokkan per organisasi & sumber. Otomatis dibuka kembali bila berulang.">
+          <section aria-label="Antrean masalah dan verifikasi upgrade" className="grid items-start gap-4 lg:grid-cols-2">
+            <div id="platform-issues" className="scroll-mt-4"><SurfaceCard title="Antrean masalah" subtitle="Dikelompokkan per organisasi & sumber. Otomatis dibuka kembali bila berulang.">
               {issues.length === 0 ? (
                 <p className="text-sm text-[var(--vd-ink-2)]">Tidak ada sinyal masalah aktif.</p>
               ) : (
@@ -468,9 +465,9 @@ export function PlatformClients() {
                   ))}
                 </ul>
               )}
-            </SurfaceCard>
+            </SurfaceCard></div>
 
-            <div className="grid gap-4">
+            <div id="platform-upgrades" className="grid scroll-mt-4 gap-4">
               <SurfaceCard title="Verifikasi upgrade Pro" subtitle="Cocokkan screenshot bukti bayar QRIS lalu aktifkan Pro dan kirim pemberitahuan WhatsApp.">
                 {waNotify && (
                   <div className="mb-3 grid gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-3 text-sm" role="status">
@@ -528,7 +525,7 @@ export function PlatformClients() {
                               className="h-20 w-20 rounded-xl border border-[var(--color-border-subtle)] object-cover"
                             />
                             <Button
-                              variant="outline"
+                              variant="secondary"
                               onClick={() =>
                                 setPreviewProof({
                                   imageUrl: String(inv.proofImageUrl),
@@ -543,7 +540,7 @@ export function PlatformClients() {
                         )}
                         <div className="flex flex-wrap gap-2">
                           <Button disabled={busy} onClick={() => void reviewUpgrade(inv.id, 'approve')}>Cocok & aktifkan</Button>
-                          <Button variant="secondary" disabled={busy} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
+                          <Button variant="destructive" disabled={busy} onClick={() => void reviewUpgrade(inv.id, 'reject')}>Tolak</Button>
                         </div>
                       </li>
                     ))}
@@ -590,7 +587,7 @@ export function PlatformClients() {
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy || qrisPicking}
                       onClick={() => qrisFileRef.current?.click()}
                     >
@@ -604,7 +601,7 @@ export function PlatformClients() {
                     </Button>
                     {qrisImageInput && (
                       <Button
-                        variant="tertiary"
+                        variant="destructive"
                         disabled={busy}
                         onClick={() => void saveBillingQris('')}
                       >
@@ -673,7 +670,7 @@ export function PlatformClients() {
                     </>} />
                     <SearchResultsBar totalCount={visibleClients.length} query={query} entityLabel="klien" hasActiveFilters={Boolean(invitationStatus || accessFilter)} onReset={() => { setQuery(''); setInvitationStatus(''); setAccessFilter(''); }} />
                     <DataTable className="mt-2" rows={visibleClients} rowKey={(client) => client.organizationId} regionLabel="Daftar klien, dapat digeser mendatar" emptyState={<p className="p-4">Tidak ada klien yang cocok. Ubah pencarian atau filter.</p>} columns={[
-                      { label: 'Klien', render: (client) => <><Button variant="tertiary" className="whitespace-normal text-start" onClick={() => setActiveClient(client.organizationId)}>{client.businessName}</Button>{(client.phone || client.email) && <p className="text-sm text-[var(--vd-ink-2)]">{[client.outletName, client.phone, client.email].filter(Boolean).join(' · ')}</p>}</> },
+                      { label: 'Klien', render: (client) => <><Button variant="tertiary" className="whitespace-normal px-0 text-start hover:bg-transparent hover:underline" onClick={() => setActiveClient(client.organizationId)}>{client.businessName}</Button>{(client.phone || client.email) && <p className="text-sm text-[var(--vd-ink-2)]">{[client.outletName, client.phone, client.email].filter(Boolean).join(' · ')}</p>}</> },
                       { label: 'Langganan', render: (client) => <><StatusBadge>{accessLabels[accessStatus(client, now)]}</StatusBadge>{client.package && client.activeUntil && <p className="mt-1 text-xs text-[var(--vd-ink-2)]">{packageLabels[client.package]} · {client.outletLimit} outlet · s/d {jakartaDate.format(new Date(client.activeUntil))}</p>}</> },
                       { label: 'Setup', render: (client) => <StatusBadge tone={client.status === 'accepted' && (client.setupStep ?? 2) >= 2 ? 'success' : client.status === 'expired' ? 'warning' : 'neutral'}>{setupLabel(client)}</StatusBadge> },
                       { label: 'Penangguhan', render: (client) => <StatusBadge tone={client.closedAt || (client.suspendedAt && Date.parse(client.suspendedAt) <= now) ? 'critical' : client.suspendedAt ? 'warning' : 'success'}>{suspensionLabel(client, now)}</StatusBadge> },
@@ -739,7 +736,7 @@ export function PlatformClients() {
                 <h2 ref={invitationHeading} tabIndex={-1} className="v8-type-card-title">Undangan pemilik</h2>
                 <p className="break-words text-[var(--vd-ink-2)]">Kirim tautan ini ke {invite.email} lewat WhatsApp. Berlaku sampai {jakartaDateTime.format(new Date(invite.expiresAt))} WIB.</p>
                 <label className="field mt-3">
-                  Tautan undangan
+                  <span>Tautan undangan</span>
                   <input className="w-full min-w-0" readOnly value={invite.url} onFocus={(event) => event.currentTarget.select()} />
                 </label>
                 <Button variant="secondary" onClick={async () => {

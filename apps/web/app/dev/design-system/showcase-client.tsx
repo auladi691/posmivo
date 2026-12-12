@@ -4,6 +4,7 @@ import { StateIllustration, stateArt, type IllustrationState } from '../../ui-il
 
 import { useState } from 'react';
 import { posmivoBrand } from '@pos/contracts';
+import { DashboardOutlets } from '../../dashboard-outlets';
 import {
   ArrowRight,
   Bell,
@@ -30,7 +31,6 @@ import {
   SegmentedTabs,
   StatusBadge,
   SurfaceCard,
-  ThemeSwitcher,
   Accordion,
   ActionToolbar,
   Avatar,
@@ -154,8 +154,8 @@ const VELODROME_SWATCHES = [
   { token: '--vd-subtle', bg: 'var(--vd-subtle)', fg: 'var(--vd-ink)', label: 'Subtle / Well' },
   { token: '--vd-track', bg: 'var(--vd-track)', fg: 'var(--vd-ink)', label: 'Border / Track' },
   { token: '--primary', bg: 'var(--primary)', fg: 'var(--primary-foreground)', label: 'Primary Action' },
-  { token: '--lime-500', bg: 'var(--lime-500)', fg: 'var(--vd-accent-ink)', label: 'Brand Lime' },
-  { token: '--lime-300', bg: 'var(--lime-300)', fg: 'var(--vd-accent-ink)', label: 'Lime Highlight' },
+  { token: '--lime-500', bg: 'var(--lime-500)', fg: 'var(--vd-accent-ink)', label: 'Calypso (sukses)' },
+  { token: '--lime-300', bg: 'var(--lime-300)', fg: 'var(--vd-accent-ink)', label: 'Calypso terang' },
   { token: '--violet-500', bg: 'var(--violet-500)', fg: 'var(--vd-ink-inverse)', label: 'Focus & Chart' },
   { token: '--color-success-background', bg: 'var(--color-success-background)', fg: 'var(--color-success-foreground)', label: 'Success Status' },
   { token: '--color-warning-background', bg: 'var(--color-warning-background)', fg: 'var(--color-warning-foreground)', label: 'Warning Status' },
@@ -209,6 +209,7 @@ export function ShowcaseClient() {
   const [sortBy, setSortBy] = useState('terlaris');
   const [page, setPage] = useState(2);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [rowDetail, setRowDetail] = useState<'order' | 'shift' | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sideSheetOpen, setSideSheetOpen] = useState(false);
@@ -252,6 +253,8 @@ export function ShowcaseClient() {
     {
       key: 'price',
       label: 'Harga',
+      summary: true,
+      sortValue: (row) => row.price,
       align: 'right',
       tabular: true,
       render: (row) => `Rp ${row.price.toLocaleString('id-ID')}`,
@@ -287,7 +290,6 @@ export function ShowcaseClient() {
             }
             actions={
               <div className="flex flex-wrap items-center gap-2">
-                <ThemeSwitcher />
                 <Button
                   variant="primary"
                   size="md"
@@ -297,6 +299,7 @@ export function ShowcaseClient() {
                       ? feedback.toast('Notifikasi menggunakan token elevasi & kontras Velodrome.', {
                           title: 'Notifikasi Velodrome',
                           tone: 'success',
+                          action: { label: 'Lihat detail outlet', onClick: () => setDialogOpen(true) },
                         })
                       : feedback.notify(
                           'Notifikasi menggunakan token elevasi & kontras Velodrome.',
@@ -345,12 +348,12 @@ export function ShowcaseClient() {
           {/* 1. Foundations */}
           <SurfaceCard
             title="1. Foundations: Velodrome Tokens"
-            subtitle="Palet warna netral, aksen lime & lavender, tipografi Geist, radius, dan elevasi."
+            subtitle="Palet terang Velodrome: Blue Ribbon, Calypso, Lavender, tipografi Public Sans, radius, dan elevasi."
           >
             <div className="flex flex-col gap-6">
               <div>
                 <p className="mb-2 text-xs font-bold uppercase text-[var(--color-text-secondary)]">
-                  Semantic Color Tokens (Adaptive Light &amp; Dark)
+                  Semantic Color Tokens (Light)
                 </p>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
                   {VELODROME_SWATCHES.map((sw) => (
@@ -380,7 +383,7 @@ export function ShowcaseClient() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <p className="text-xs font-bold uppercase text-[var(--color-text-secondary)]">
-                    Typography Scale (Geist)
+                    Typography Scale (Public Sans)
                   </p>
                   <p className="tds-h1">Heading 1: Ringkasan Kedai</p>
                   <p className="tds-h2">Heading 2: Performa Penjualan</p>
@@ -522,7 +525,7 @@ export function ShowcaseClient() {
                 <Button variant="tertiary" disabled={isDisabled}>
                   Tertiary
                 </Button>
-                <Button variant="outline" disabled={isDisabled} leadingIcon={<Download className="size-4" />}>
+                <Button variant="secondary" disabled={isDisabled} leadingIcon={<Download className="size-4" />}>
                   Outline
                 </Button>
                 <Button variant="destructive" disabled={isDisabled} leadingIcon={<Trash2 className="size-4" />}>
@@ -539,7 +542,7 @@ export function ShowcaseClient() {
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
-                <IconButton aria-label="Notifikasi" variant="outline" disabled={isDisabled} loading={isLoading}>
+                <IconButton aria-label="Notifikasi" variant="secondary" disabled={isDisabled} loading={isLoading}>
                   <Bell className="size-4" />
                 </IconButton>
                 <IconButton aria-label="Tambah" variant="primary" shape="circle" disabled={isDisabled}>
@@ -549,10 +552,10 @@ export function ShowcaseClient() {
                   <Button variant="secondary" size="sm" disabled={isDisabled}>
                     Harian
                   </Button>
-                  <Button variant="outline" size="sm" disabled={isDisabled}>
+                  <Button variant="secondary" size="sm" disabled={isDisabled}>
                     Mingguan
                   </Button>
-                  <Button variant="outline" size="sm" disabled={isDisabled}>
+                  <Button variant="secondary" size="sm" disabled={isDisabled}>
                     Bulanan
                   </Button>
                 </ButtonGroup>
@@ -806,6 +809,12 @@ export function ShowcaseClient() {
             </div>
           </SurfaceCard>
 
+          <section aria-label="Contoh data outlet">
+            <DashboardOutlets context="galeri-outlet" summary={{
+              outlets: ['Melati', 'Kenanga', 'Mawar', 'Anggrek', 'Flamboyan'].map((name, i) => ({ id: `demo-${i}`, name: `Contoh · ${name}`, revenue: String((i + 1) * 100000), profit: String((i + 1) * 20000) })),
+              revenue: 1500000, profit: 300000,
+            }} />
+          </section>
           {/* 6. Data Display */}
           <SurfaceCard title="2D. Data Display: KPI, Badges, Labels, Status Indicator, Avatar, List, Accordion & Table">
             <div className="flex flex-col gap-5">
@@ -859,7 +868,7 @@ export function ShowcaseClient() {
                       subtitle="10 Nov 2026, 15.04 · 3 item"
                       trailing={<strong className="text-sm font-bold v8-tabular">Rp 78.000</strong>}
                       showChevron
-                      onClick={() => {}}
+                      onClick={() => setRowDetail('order')}
                     />
                     <ListItem
                       leading={<MobileServiceIcon id="shifts" size={38} />}
@@ -867,7 +876,7 @@ export function ShowcaseClient() {
                       subtitle="Kasir: Arsyila · Sedang berjalan"
                       trailing={<StatusBadge tone="success">Aktif</StatusBadge>}
                       showChevron
-                      onClick={() => {}}
+                      onClick={() => setRowDetail('shift')}
                     />
                   </List>
                 }
@@ -897,6 +906,7 @@ export function ShowcaseClient() {
                 rows={DEMO_PRODUCTS}
                 rowKey={(row) => row.id}
                 regionLabel="Daftar menu contoh"
+                mobileLayout="compare"
               />
             </div>
           </SurfaceCard>
@@ -905,7 +915,7 @@ export function ShowcaseClient() {
           <SurfaceCard title="2E & 2F. Overlays (Dialog, Confirm, Bottom Sheet, Side Sheet, Popover, Tooltip) & Filter/Search">
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" onClick={() => setDialogOpen(true)}>
+                <Button variant="secondary" onClick={() => setDialogOpen(true)}>
                   Buka Dialog
                 </Button>
                 <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
@@ -919,7 +929,7 @@ export function ShowcaseClient() {
                 </Button>
                 <Popover
                   trigger={({ toggle, ...aria }) => (
-                    <Button variant="outline" onClick={toggle} {...aria}>
+                    <Button variant="secondary" onClick={toggle} {...aria}>
                       Buka Popover
                     </Button>
                   )}
@@ -1056,14 +1066,18 @@ export function ShowcaseClient() {
           />
         </Container>
 
+        <Dialog open={rowDetail !== null} onClose={() => setRowDetail(null)}
+          title={rowDetail === 'order' ? 'Detail pesanan contoh' : 'Rekap shift contoh'}>
+          {rowDetail === 'order' ? <><strong>Meja 15 · Kopi Susu Gula Aren</strong><p>10 Nov 2026, 15.04 · 3 item</p><p>Total: Rp 78.000</p></> : <><strong>Rekap shift pagi</strong><p>Kasir: Arsyila</p><StatusBadge tone="success">Aktif</StatusBadge></>}
+        </Dialog>
         <Dialog
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           title="Detail Outlet"
-          description="Contoh modal dialog Velodrome dengan radius 28px dan elevasi adaptif Light & Dark."
+          description="Contoh modal dialog Velodrome dengan radius 28px dan elevasi Velodrome."
           footer={
             <>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              <Button variant="secondary" onClick={() => setDialogOpen(false)}>
                 Tutup
               </Button>
               <Button variant="primary" onClick={() => setDialogOpen(false)}>

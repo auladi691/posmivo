@@ -1,5 +1,6 @@
 'use client';
 import { AlertCircle, ChevronRight, Store } from 'lucide-react';
+import { Button, StatusBadge } from '../components/design-system';
 import { date, number, rupiah, type Row } from './lib';
 import { shiftOpenedOnEarlierDay } from './shift-status';
 import styles from './dashboard.module.css';
@@ -57,83 +58,52 @@ export function DashboardOperations({
       </header>
       <div className={styles.operationsGrid}>
         {has('shifts') && (
-          <section
-            className={`${styles.conditionSection} ${styles.conditionDark}`}
-            data-tone={shiftAttention ? 'warning' : 'ok'}
-          >
-            <div className={styles.conditionDarkMesh} aria-hidden="true">
-              <span className={styles.conditionDarkOrbLime} />
-              <span className={styles.conditionDarkOrbViolet} />
-              <svg
-                className={styles.conditionDarkArt}
-                viewBox="0 0 180 180"
-                fill="none"
-              >
-                <circle cx="116" cy="90" r="68" stroke="currentColor" strokeWidth="1" strokeOpacity="0.16" />
-                <circle cx="116" cy="90" r="44" stroke="currentColor" strokeWidth="1" strokeOpacity="0.12" />
-                <path
-                  d="M92 52h26c15.5 0 26 9.8 26 23.5S133.5 99 118 99h-11v29H92V52Zm15 34h10.5c7 0 11.5-3.8 11.5-10.5S124.5 65 117.5 65H107v21Z"
-                  fill="currentColor"
-                  fillOpacity="0.09"
-                />
-              </svg>
-            </div>
-            <div className={styles.conditionDarkHead}>
-              <span className={styles.conditionDarkBadge}>
-                <i aria-hidden="true" />
+          <section className={`shiftSummary ${styles.conditionShift}`}>
+            <div className="shiftSummaryHead">
+              <StatusBadge tone={shiftAttention ? 'warning' : 'success'}>
                 {oldShift
                   ? 'Shift perlu ditutup'
                   : shifts.length
                     ? 'Shift aktif'
                     : 'Shift belum dibuka'}
-              </span>
+              </StatusBadge>
               {can('sales.create') && (
-                <button
-                  type="button"
-                  className={
-                    shiftAttention
-                      ? styles.conditionDarkCtaLime
-                      : styles.conditionDarkCtaGlass
-                  }
+                <Button
+                  size="sm"
+                  variant={shiftAttention ? 'primary' : 'secondary'}
                   onClick={() => goTo('shifts')}
                 >
                   {shifts.length ? 'Lihat shift' : 'Buka shift'}
-                </button>
+                </Button>
               )}
             </div>
             {primaryShift ? (
               <>
-                <div className={styles.conditionDarkMetric}>
-                  <span className={styles.conditionDarkMetricLabel}>
-                    Kas seharusnya
-                  </span>
-                  <strong className={styles.conditionDarkValue}>
-                    {rupiah(primaryExpectedCash)}
-                  </strong>
+                <div className="shiftSummaryMetric isHighlight">
+                  <small>Kas seharusnya di laci</small>
+                  <strong>{rupiah(primaryExpectedCash)}</strong>
                 </div>
-                <div className={styles.conditionDarkFoot}>
-                  <p className={styles.conditionSub}>
+                <div>
+                  <p className="shiftSummaryMeta">
                     Dibuka {date(primaryShift.opened_at)} oleh{' '}
                     {primaryShift.display_name}.
                   </p>
                   {oldShift && (
-                    <p className={styles.conditionWarning}>
+                    <p className="shiftSummaryMeta">
                       Shift hari sebelumnya belum ditutup.
                     </p>
                   )}
                   {shifts.length > 1 && (
-                    <p className={styles.conditionSub}>
+                    <p className="shiftSummaryMeta">
                       +{shifts.length - 1} shift aktif lainnya
                     </p>
                   )}
                 </div>
               </>
             ) : (
-              <div className={styles.conditionDarkMetric}>
-                <strong className={styles.conditionDarkValue}>Belum aktif</strong>
-                <p className={styles.conditionSub}>
-                  Buka shift sebelum menerima pembayaran.
-                </p>
+              <div className="shiftSummaryMetric isHighlight">
+                <strong>Belum aktif</strong>
+                <span>Buka shift sebelum menerima pembayaran.</span>
               </div>
             )}
           </section>
@@ -165,16 +135,12 @@ export function DashboardOperations({
               </strong>
               <h3>{lowStock.length ? 'bahan menipis' : 'Stok cukup'}</h3>
             </div>
-            <p className={styles.conditionBody}>
-              {lowStock.length
-                ? `${lowStock
-                    .slice(0, 3)
-                    .map((item) => item.name)
-                    .join(
-                      ', ',
-                    )}${lowStock.length > 3 ? `, dan ${lowStock.length - 3} lainnya.` : '.'}`
-                : 'Tidak ada peringatan stok.'}
-            </p>
+            {lowStock.length ? <ul className="m-0 list-none divide-y divide-[var(--color-border-subtle)] p-0">
+              {lowStock.map(item => <li key={item.id ?? item.name} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                <span className="min-w-0 break-words">{item.name}</span>
+                <strong className="v8-tabular">{number(item.balance)} {item.base_unit}</strong>
+              </li>)}
+            </ul> : <p className={styles.conditionBody}>Tidak ada peringatan stok.</p>}
           </section>
         )}
         {has('catalog') && menu && (

@@ -26,7 +26,11 @@
 @import './shared-components.css' layer(components);
 @import './velodrome.css' layer(velodrome);
 @import './velodrome-hig.css' layer(velodrome);
+@import './form-fields.css' layer(velodrome);
+@import './data-table.css' layer(velodrome);
 
+/* Light-only: pin third-party `dark:` variants (shadcn utilities) to a class Posmivo never sets,
+   so Tailwind's default prefers-color-scheme media query cannot switch them on. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -53,7 +57,7 @@
   --color-accent-foreground: var(--surface-tint-foreground, var(--accent-foreground));
   --color-accent: var(--surface-tint, var(--secondary));
   --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--surface-muted, #f0efed);
+  --color-muted: var(--surface-muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -151,7 +155,7 @@
     summary,
     [tabindex]:not([tabindex='-1'])
   ):focus-visible {
-    outline: 2px solid var(--violet-500, #7a5cd6);
+    outline: 2px solid var(--violet-500);
     outline-offset: 2px;
   }
 

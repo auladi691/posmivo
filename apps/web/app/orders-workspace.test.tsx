@@ -299,6 +299,45 @@ describe('Orders redesigned workspace', () => {
     expect(container.textContent).toContain('Lunas · Tunai');
   });
 
+  it('shows pending self-orders as a carousel with urgency count and a path to all of them', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const selfOrders = ['A1', 'A2', 'A3'].map((code, index) => ({
+      id: `self-${index}`,
+      status: 'pending_confirmation',
+      orderCode: code,
+      customerName: `Tamu ${index}`,
+      grandTotal: 20000,
+      tableNumber: String(index + 1),
+      orderType: 'dine_in',
+      createdAt: '2026-11-27T14:30:00.000Z',
+      items: [{ name: 'Teh', quantity: 1, price: 20000 }],
+    }));
+    read.mockImplementation((path: string) => ({
+      data: path === '/self-orders' ? { selfOrders } : { orders: sampleOrders },
+      error: '',
+      reload: vi.fn(),
+    }));
+    await renderOrders();
+
+    const carousel = container.querySelector('[aria-label="Pesanan mandiri menunggu"]');
+    expect(carousel?.querySelectorAll('li').length).toBe(3);
+    expect(container.textContent).toContain('3 menunggu konfirmasi');
+
+    const all = [...container.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Lihat semua (3)',
+    )!;
+    await act(async () => all.click());
+    expect(container.querySelector('[aria-label="Semua pesanan mandiri menunggu"]')?.querySelectorAll('li').length).toBe(3);
+
+    expect(container.querySelector('[aria-label="Tahap pengerjaan pesanan"]')?.textContent).toContain('Tahap');
+  });
+
   it('keeps the same 3 task tabs and contextual strips on mobile viewports', async () => {
     phoneState.isPhone = true;
     await renderOrders();

@@ -3,21 +3,25 @@
 import {
   Children,
   cloneElement,
+  createContext,
   isValidElement,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
   type ClipboardEvent,
-  type InputHTMLAttributes,
+  type ComponentPropsWithRef,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
-  type TextareaHTMLAttributes,
 } from 'react';
 import {
   Check,
+  CircleAlert,
+  CircleCheck,
   Clock,
+  TriangleAlert,
   Eye,
   EyeOff,
   FileUp,
@@ -27,8 +31,59 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { fieldValidation } from '@/app/ui-copy';
 
 export type ValidationState = 'default' | 'error' | 'warning' | 'success';
+
+/** Server-side field errors (keyed by control `name`) shared by a form with its fields. */
+const FormErrorsContext = createContext<{
+  errors: Record<string, string>;
+  clear: (name: string) => void;
+}>({ errors: {}, clear: () => {} });
+export const FormErrorsProvider = FormErrorsContext.Provider;
+
+export function useFormErrors() {
+  return useContext(FormErrorsContext);
+}
+
+export function useServerFieldError(name?: string) {
+  const { errors, clear } = useContext(FormErrorsContext);
+  return {
+    error: name ? errors[name] : undefined,
+    clear: () => {
+      if (name && errors[name]) clear(name);
+    },
+  };
+}
+
+/** Posmivo convention: required fields stay unmarked, optional ones say "(opsional)". */
+export function optionalLabel(label: string, optional?: boolean) {
+  return optional && !/opsional|optional/i.test(label) ? `${label} (opsional)` : label;
+}
+
+export function FieldMessage({
+  id,
+  tone,
+  children,
+}: {
+  id: string;
+  tone: 'error' | 'warning' | 'success' | 'hint';
+  children: ReactNode;
+}) {
+  const Icon = tone === 'error' ? CircleAlert : tone === 'warning' ? TriangleAlert : tone === 'success' ? CircleCheck : null;
+  return (
+    // span, not p: legacy `.field` wrappers are <label>, which only allows phrasing content.
+    <span
+      id={id}
+      role={tone === 'error' ? 'alert' : tone === 'hint' ? undefined : 'status'}
+      className="ds-field-message"
+      data-tone={tone}
+    >
+      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+      <span>{children}</span>
+    </span>
+  );
+}
 
 function validationBorderClass(state: ValidationState, invalid?: boolean) {
   const effective: ValidationState = invalid ? 'error' : state;
@@ -43,20 +98,27 @@ export function FormField({
   label,
   htmlFor,
   hint,
-  error,
+  error: errorProp,
   warning,
   success,
   required = false,
+  optional = false,
+  name,
   children,
   className,
 }: {
+  /** Server error key when the control has no `name` (e.g. mirrored into a hidden input). */
+  name?: string;
   label: string;
   htmlFor?: string;
   hint?: string;
   error?: string;
   warning?: string;
   success?: string;
+  /** Sets native `required`; no visual marker (see `optional`). */
   required?: boolean;
+  /** Appends "(opsional)" to the label. */
+  optional?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -66,19 +128,23 @@ export function FormField({
       ? (children as ReactElement<Record<string, unknown>>)
       : null;
   const childProps = child?.props ?? {};
+  const errorKey = name ?? (typeof childProps.name === 'string' ? childProps.name : undefined);
+  const server = useServerFieldError(errorKey);
+  const [clientError, setClientError] = useState('');
+  const error = errorProp || clientError || server.error;
   const childId = typeof childProps.id === 'string' ? childProps.id : undefined;
   const fieldId = htmlFor ?? childId ?? autoId;
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
 
-  const hasStatusMsg = Boolean(error || warning || success || hint);
-  const describedBy = error ? errorId : hasStatusMsg ? hintId : undefined;
+  const statusId = `${fieldId}-status`;
+  const describedBy = error ? errorId : warning || success ? statusId : undefined;
   const childDescribedBy =
     typeof childProps['aria-describedby'] === 'string'
       ? childProps['aria-describedby']
       : undefined;
   const mergedDescribedBy =
-    [childDescribedBy, describedBy].filter(Boolean).join(' ') || undefined;
+    [childDescribedBy, hint && hintId, describedBy].filter(Boolean).join(' ') || undefined;
 
   const derivedState: ValidationState = error
     ? 'error'
@@ -94,7 +160,7 @@ export function FormField({
         required: required || Boolean(childProps.required) || undefined,
         'aria-invalid': error ? true : childProps['aria-invalid'],
         'aria-describedby': mergedDescribedBy,
-        ...(derivedState !== 'default' && !childProps.validationState
+        ...(typeof child.type !== 'string' && derivedState !== 'default' && !childProps.validationState
           ? { validationState: derivedState }
           : {}),
         ...(error ? { 'aria-errormessage': errorId } : {}),
@@ -102,58 +168,47 @@ export function FormField({
     : children;
 
   return (
-    <div className={cn('flex flex-col gap-[var(--v8-form-label-gap)]', className)}>
-      <label
-        htmlFor={fieldId}
-        className="text-xs font-bold tracking-[0.005em] text-[var(--color-text-primary)]"
-      >
-        {label}
-        {required && (
-          <span
-            className="ml-1 text-[var(--tds-text-alert)]"
-            aria-hidden="true"
-          >
-            *
-          </span>
-        )}
+    <div
+      className={cn('ds-field', className)}
+      data-field-name={errorKey}
+      onInputCapture={() => {
+        setClientError('');
+        server.clear();
+      }}
+      onInvalidCapture={(event) => {
+        // Inline copy instead of the browser bubble; the Form still raises its summary toast.
+        event.preventDefault();
+        const input = event.target as HTMLInputElement;
+        setClientError(fieldValidation(label, input.validity, input.min, input.max, input.minLength));
+        if (input.form?.querySelector(':invalid') === input) input.focus();
+      }}
+    >
+      <label htmlFor={fieldId} className="ds-field-label">
+        {optionalLabel(label, optional)}
       </label>
       {control}
+      {hint && <FieldMessage id={hintId} tone="hint">{hint}</FieldMessage>}
       {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-xs font-medium text-[var(--tds-text-alert)]"
-        >
-          {error}
-        </p>
+        <FieldMessage id={errorId} tone="error">{error}</FieldMessage>
       ) : warning ? (
-        <p
-          id={hintId}
-          className="text-xs font-medium text-[var(--tds-text-analytic)]"
-        >
-          {warning}
-        </p>
+        <FieldMessage id={statusId} tone="warning">{warning}</FieldMessage>
       ) : success ? (
-        <p
-          id={hintId}
-          className="text-xs font-medium text-[var(--tds-text-positive)]"
-        >
-          {success}
-        </p>
-      ) : hint ? (
-        <p
-          id={hintId}
-          className="text-xs text-[var(--color-text-secondary)]"
-        >
-          {hint}
-        </p>
+        <FieldMessage id={statusId} tone="success">{success}</FieldMessage>
       ) : null}
     </div>
   );
 }
 
+export function FieldGroup({ legend, children, className, ...props }: ComponentPropsWithRef<'fieldset'> & { legend: string }) {
+  return <fieldset className={cn('ds-field-group', className)} {...props}><legend>{legend}</legend><div>{children}</div></fieldset>;
+}
+
+export function NativeSelect({ className, validationState = 'default', ...props }: ComponentPropsWithRef<'select'> & { validationState?: ValidationState }) {
+  return <select className={cn('ds-native-select', className)} data-state={validationState} aria-invalid={validationState === 'error' || undefined} {...props} />;
+}
+
 export interface TextInputProps
-  extends InputHTMLAttributes<HTMLInputElement> {
+  extends ComponentPropsWithRef<'input'> {
   invalid?: boolean;
   validationState?: ValidationState;
   leadingAddon?: ReactNode;
@@ -175,7 +230,7 @@ export function TextInput({
       className={cn(
         'flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] border px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--ring)] transition-[border-color,background-color,box-shadow] duration-150',
         readOnly
-          ? 'border-transparent bg-[var(--vd-subtle)]'
+          ? 'border-dashed border-[var(--color-border-control)] bg-transparent'
           : 'bg-[var(--vd-field)] focus-within:bg-[var(--vd-surface)]',
         !readOnly && validationBorderClass(validationState, invalid),
         disabled &&
@@ -192,7 +247,7 @@ export function TextInput({
         disabled={disabled}
         readOnly={readOnly}
         aria-invalid={invalid || validationState === 'error' || undefined}
-        className="v8-raw-input w-full min-w-0 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--tds-n500)] focus:outline-none disabled:cursor-not-allowed disabled:text-[var(--tds-n400)] md:text-sm"
+        className="v8-raw-input w-full min-w-0 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none disabled:cursor-not-allowed disabled:text-[var(--tds-n400)] md:text-sm"
         {...props}
       />
       {trailingAddon && (
@@ -211,7 +266,7 @@ export function Textarea({
   disabled,
   className,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+}: ComponentPropsWithRef<'textarea'> & {
   invalid?: boolean;
   validationState?: ValidationState;
 }) {
@@ -221,10 +276,10 @@ export function Textarea({
       disabled={disabled}
       aria-invalid={invalid || validationState === 'error' || undefined}
       className={cn(
-        'min-h-24 w-full rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-base text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--tds-n500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] md:text-sm',
+        'min-h-24 w-full rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-base text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--color-text-tertiary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] md:text-sm',
         readOnly
-          ? 'border-transparent bg-[var(--vd-subtle)]'
-          : 'bg-[var(--vd-field)] focus-within:bg-[var(--vd-surface)]',
+          ? 'border-dashed border-[var(--color-border-control)] bg-transparent'
+          : 'bg-[var(--vd-field)] focus:bg-[var(--vd-surface)]',
         !readOnly && validationBorderClass(validationState, invalid),
         className,
       )}
@@ -448,10 +503,9 @@ export function PinInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           className={cn(
-            'size-11 rounded-[var(--radius-sm)] border bg-[var(--vd-field)] text-center text-base font-bold text-[var(--color-text-primary)] v8-tabular transition-[border-color,box-shadow] focus:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
-            invalid
-              ? 'border-[var(--tds-r400)] focus:border-[var(--tds-r500)] focus:ring-2 focus:ring-[var(--tds-r100)]'
-              : 'border-transparent focus:border-[var(--primary)] focus:bg-[var(--vd-surface)] focus:ring-2 focus:ring-[var(--tds-b100)]',
+            'size-11 rounded-[var(--radius-sm)] border bg-[var(--vd-field)] text-center text-base font-bold text-[var(--color-text-primary)] v8-tabular transition-[border-color,background-color] disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
+            'focus-visible:bg-[var(--vd-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+            invalid ? 'border-[var(--color-critical-foreground)]' : 'border-transparent',
           )}
         />
       ))}
@@ -499,7 +553,11 @@ export function FileUpload({
   onClear,
   label = 'Pilih berkas',
   className,
+  id,
+  'aria-describedby': describedBy,
 }: {
+  id?: string;
+  'aria-describedby'?: string;
   accept?: string;
   maxSizeLabel?: string;
   fileName?: string | null;
@@ -513,6 +571,9 @@ export function FileUpload({
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoId = useId();
+  const nameId = `${autoId}-name`;
+  const errorId = `${autoId}-error`;
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
@@ -534,7 +595,7 @@ export function FileUpload({
         className={cn(
           'flex min-h-[72px] items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-dashed bg-[var(--color-background-surface)] p-3 transition-colors',
           error
-            ? 'border-[var(--tds-r400)] bg-[var(--tds-r100)]/20'
+            ? 'border-[var(--color-critical-foreground)] bg-[var(--color-critical-background)]'
             : 'border-[var(--color-border-control)] hover:border-[var(--tds-b400)]',
           disabled && 'opacity-55',
         )}
@@ -555,41 +616,40 @@ export function FileUpload({
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
+            <p id={nameId} className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
               {fileName || label}
             </p>
-            <p className="text-xs text-[var(--color-text-secondary)]">
+            <p className="text-xs text-[var(--color-text-secondary)]" aria-live="polite">
               {loading ? 'Mengunggah berkas...' : maxSizeLabel}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
+            id={id}
             type="button"
             disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            aria-describedby={[describedBy, nameId, error && errorId].filter(Boolean).join(' ')}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-9 cursor-pointer items-center rounded-[var(--tds-radius-sm)] bg-[var(--tds-b100)] px-3 text-xs font-bold text-[var(--primary)] transition-colors hover:bg-[var(--tds-b200)]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--tds-radius-sm)] bg-[var(--tds-b100)] px-3 text-xs font-bold text-[var(--primary-deep)] transition-colors hover:bg-[var(--tds-b200)]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {fileName ? 'Ganti' : 'Unggah'}
           </button>
           {fileName && onClear && (
             <button
               type="button"
-              aria-label="Hapus berkas"
+              aria-label={`Hapus ${fileName}`}
               disabled={disabled || loading}
               onClick={onClear}
-              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-critical-background)] text-[var(--color-critical-foreground)] transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-critical-background)] text-[var(--color-critical-foreground)] transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
             >
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
-      {error && (
-        <p role="alert" className="text-xs font-medium text-[var(--tds-text-alert)]">
-          {error}
-        </p>
-      )}
+      {error && <FieldMessage id={errorId} tone="error">{error}</FieldMessage>}
     </div>
   );
 }
@@ -782,12 +842,12 @@ export function Checkbox({
           className={cn(
             'inline-flex size-5 items-center justify-center rounded-[4px] border transition-[background-color,border-color,transform] duration-100 active:scale-85 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]',
             readOnly
-              ? 'border-[var(--tds-n400)] bg-[var(--tds-n100)] text-[var(--tds-n600)]'
+              ? 'border-dashed border-[var(--color-border-control)] bg-[var(--vd-subtle)] text-[var(--vd-ink-2)]'
               : isSelected
-                ? 'border-[var(--tds-b400)] bg-[var(--tds-b400)] text-[var(--tds-n0)]'
+                ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
                 : invalid
-                  ? 'border-[var(--tds-r400)] bg-[var(--tds-n0)] text-transparent'
-                  : 'border-[var(--tds-n400)] bg-[var(--tds-n0)] text-transparent',
+                  ? 'border-[var(--color-critical-foreground)] bg-[var(--vd-surface)] text-transparent'
+                  : 'border-[var(--color-border-control)] bg-[var(--vd-surface)] text-transparent',
           )}
         >
           {indeterminate ? (
@@ -801,7 +861,7 @@ export function Checkbox({
         className={cn(
           'text-sm font-medium',
           invalid
-            ? 'text-[var(--tds-text-alert)]'
+            ? 'text-[var(--color-critical-foreground)]'
             : 'text-[var(--color-text-primary)]',
         )}
       >
@@ -864,9 +924,9 @@ export function RadioGroup<T extends string = string>({
                 cn(
                   'rounded-[var(--radius-sm)] border px-3.5 py-2.5',
                   selected
-                    ? 'border-[var(--tds-b400)] bg-[var(--tds-b100)]/45'
+                    ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
                     : invalid
-                      ? 'border-[var(--tds-r400)] bg-[var(--color-background-surface)]'
+                      ? 'border-[var(--color-critical-foreground)] bg-[var(--color-background-surface)]'
                       : 'border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] hover:bg-[var(--color-background-hover)]',
                 ),
               optDisabled && 'cursor-not-allowed opacity-55',
@@ -885,15 +945,15 @@ export function RadioGroup<T extends string = string>({
               className={cn(
                 'inline-flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]',
                 selected
-                  ? 'border-[var(--tds-b400)] bg-[var(--tds-n0)]'
+                  ? 'border-[var(--primary)] bg-[var(--vd-surface)]'
                   : invalid
-                    ? 'border-[var(--tds-r400)] bg-[var(--tds-n0)]'
-                    : 'border-[var(--tds-n400)] bg-[var(--tds-n0)]',
+                    ? 'border-[var(--color-critical-foreground)] bg-[var(--vd-surface)]'
+                    : 'border-[var(--color-border-control)] bg-[var(--vd-surface)]',
               )}
               aria-hidden="true"
             >
               {selected && (
-                <span className="size-2.5 rounded-full bg-[var(--tds-b400)]" />
+                <span className="size-2.5 rounded-full bg-[var(--primary)]" />
               )}
             </span>
             <span className="min-w-0 flex-1">

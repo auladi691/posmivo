@@ -203,7 +203,7 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
           }}>{code} · {reports} laporan aktif</Button>)}
         </div>
       </section>}
-      <label className="field w-full sm:max-w-64">Status laporan<SelectControl value={status} onChange={(event) => {
+      <label className="field w-full sm:max-w-64"><span>Status laporan</span><SelectControl value={status} onChange={(event) => {
         setOffset(0);
         setStatus(event.target.value);
       }}><option value="">Semua status</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
@@ -260,7 +260,7 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
           setStatus('');
           reload();
         }}>
-          <label className="field">Kategori<SelectControl name="category">{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
+          <label className="field"><span>Kategori</span><SelectControl name="category">{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
           <FormField label="Judul singkat" required><TextInput name="title" required maxLength={120} placeholder="Contoh: Struk tidak tercetak" /></FormField>
           <FormField label="Apa yang terjadi?" hint="Ceritakan kapan masalah muncul dan apa yang kamu lakukan sebelumnya." required><Textarea name="description" required maxLength={4000} rows={4} /></FormField>
           <FormField label="Kode referensi error (opsional)"><TextInput name="referenceCode" maxLength={80} pattern="[A-Za-z0-9\-]+" /></FormField>
@@ -313,11 +313,10 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
             if (toast) toast('Perubahan tiket tersimpan.', { tone: 'success' });
             else notify('Perubahan tiket tersimpan.');
           }} onDone={reload}>
-            <label className="field">Status tiket<SelectControl name="status" defaultValue={current.ticket.status}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
-            <label className="field">Prioritas<SelectControl name="priority" defaultValue={current.ticket.priority ?? 'normal'}>{Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
-            <label className="field">Penanggung jawab<input name="assignee" maxLength={100} defaultValue={current.ticket.assignee ?? ''} /></label>
-            <label className="field">Kode insiden<input name="incidentCode" maxLength={40} pattern="[A-Za-z0-9\-]+" defaultValue={current.ticket.incident_code ?? ''} /></label>
-            <p className="text-sm text-[var(--vd-ink-2)]">Gunakan kode yang sama untuk laporan dengan penyebab yang sama. Kode ini hanya terlihat di Admin Platform.</p>
+            <label className="field"><span>Status tiket</span><SelectControl name="status" defaultValue={current.ticket.status}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
+            <label className="field"><span>Prioritas</span><SelectControl name="priority" defaultValue={current.ticket.priority ?? 'normal'}>{Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
+            <FormField label="Penanggung jawab"><TextInput name="assignee" maxLength={100} defaultValue={current.ticket.assignee ?? ''} /></FormField>
+            <FormField label="Kode insiden" hint="Gunakan kode yang sama untuk laporan dengan penyebab yang sama. Kode ini hanya terlihat di Admin Platform."><TextInput name="incidentCode" maxLength={40} pattern="[A-Za-z0-9\-]+" defaultValue={current.ticket.incident_code ?? ''} /></FormField>
           </Form>}
           {admin || current.ticket.status !== 'cancelled' ? <Form key={`reply-${detailUrl}-${current.messages.at(-1)?.id ?? ''}`} label="Kirim balasan" successMessage="Balasan terkirim." submit={async (data) => {
             if (!online) throw new Error('Balasan belum terkirim. Sambungkan internet, lalu coba lagi.');
@@ -327,7 +326,7 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
             await api(`${detailUrl}/messages`, 'POST', payload, replyRequest.current.id);
             replyRequest.current = null;
           }} onDone={reload}>
-            {admin && <label className="field">Jenis balasan<SelectControl name="visibility"><option value="public">Balasan untuk klien</option><option value="internal">Catatan internal</option></SelectControl></label>}
+            {admin && <label className="field"><span>Jenis balasan</span><SelectControl name="visibility"><option value="public">Balasan untuk klien</option><option value="internal">Catatan internal</option></SelectControl></label>}
             <FormField label="Pesan" required><Textarea name="body" required maxLength={4000} rows={3} /></FormField>
           </Form> : <p>Tiket dibatalkan. Buat laporan baru jika masih butuh bantuan.</p>}
         </div> : !detailError && <p role="status">{online ? 'Memuat detail tiket…' : 'Detail tiket tidak tersedia saat offline.'}</p>}

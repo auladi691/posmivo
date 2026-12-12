@@ -54,7 +54,11 @@ export {
   Checkbox,
   CurrencyInput,
   FileUpload,
+  FieldGroup,
+  FieldMessage,
+  FormErrorsProvider,
   FormField,
+  NativeSelect,
   NumberInput,
   PasswordInput,
   PinInput,
@@ -64,6 +68,9 @@ export {
   Textarea,
   TextInput,
   TimeInput,
+  optionalLabel,
+  useFormErrors,
+  useServerFieldError,
   type RadioOption,
   type TextInputProps,
   type ValidationState,
@@ -81,7 +88,6 @@ export {
   GlassPhoneBottomBar,
   GlassTabletDock,
   LocaleSwitcher,
-  ThemeSwitcher,
   type NavItemSpec,
 } from './navigation';
 export {
@@ -129,3 +135,5 @@ export {
   hasMobileServiceIcon,
   type MobileServiceIconVariant,
 } from '@/app/mobile-home-icons';
+
+export { SummaryCarousel } from './summary-carousel';

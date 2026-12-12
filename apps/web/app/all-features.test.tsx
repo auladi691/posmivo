@@ -20,6 +20,20 @@ describe('StoreProfile', () => {
     expect(card.textContent).not.toMatch(/Aktif|Gratis selamanya|Upgrade ke Pro/);
   });
 
+  it('memberi tiap paket nyata tampilan tersendiri', () => {
+    const tiers = ['free', 'starter', 'pro', 'bisnis', 'custom', 'lifetime', 'pending', undefined]
+      .map((pkg) => renderProfile(pkg ? { package: pkg } : undefined).getAttribute('data-tier'));
+    expect(tiers).toEqual(['free', 'starter', 'pro', 'bisnis', 'custom', 'lifetime', 'pending', 'unknown']);
+    expect(renderProfile({ package: 'bisnis' }).textContent).toContain('Paket Bisnis');
+  });
+
+  it('tetap menyediakan tombol Keluar', () => {
+    const onSignOut = vi.fn();
+    act(() => root.render(<StoreProfile me={{ user: { role: 'cashier' }, organization: { name: 'Kedai' }, outlets: [] }} outletName="Pusat" roleLabel="Kasir" groups={[]} onSignOut={onSignOut} />));
+    click('Keluar');
+    expect(onSignOut).toHaveBeenCalledOnce();
+  });
+
   it('menawarkan upgrade hanya ke pemilik paket Free', () => {
     expect(renderProfile({ package: 'free' }).textContent).toContain('Upgrade ke Pro');
     expect(renderProfile({ package: 'free' }, 'cashier').textContent).not.toContain('Upgrade ke Pro');
