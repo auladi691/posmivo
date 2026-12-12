@@ -17,21 +17,21 @@ function luminance(hex: string) {
 }
 
 describe('brand color readability', () => {
-  it('ignores saved and incoming accents without overwriting the saved preference while honoring light and dark modes', () => {
+  it('ignores saved and incoming accents without overwriting the saved preference and always displays light colors', () => {
     const root = document.documentElement;
     const previousStyle = root.getAttribute('style');
     const previousAccent = sessionStorage.getItem('pos:brand-accent');
     try {
       sessionStorage.setItem('pos:brand-accent', '#d64005');
       applyBrandTheme(undefined, 'dark');
-      expect(root.style.getPropertyValue('--brand-accent')).toBe('#b2d444');
-      expect(root.style.getPropertyValue('--primary')).toBe('#f3f4f6');
-      expect(root.style.getPropertyValue('--primary-foreground')).toBe('#111111');
-      expect(root.style.getPropertyValue('--primary-soft')).toBe('#22252c');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#1d65f3');
+      expect(root.style.getPropertyValue('--primary')).toBe('#1d65f3');
+      expect(root.style.getPropertyValue('--primary-foreground')).toBe('#ffffff');
+      expect(root.style.getPropertyValue('--primary-soft')).toBe('#e8f1ff');
       applyBrandTheme('#294b38', 'light');
-      expect(root.style.getPropertyValue('--brand-accent')).toBe('#9dbf3a');
-      expect(root.style.getPropertyValue('--primary')).toBe('#111111');
-      expect(root.style.getPropertyValue('--primary-soft')).toBe('#f5f5f7');
+      expect(root.style.getPropertyValue('--brand-accent')).toBe('#1d65f3');
+      expect(root.style.getPropertyValue('--primary')).toBe('#1d65f3');
+      expect(root.style.getPropertyValue('--primary-soft')).toBe('#e8f1ff');
       expect(sessionStorage.getItem('pos:brand-accent')).toBe('#d64005');
     } finally {
       if (previousStyle === null) root.removeAttribute('style');
@@ -46,7 +46,7 @@ describe('brand color readability', () => {
     '#00ff00',
     '#000000',
     '#ff0000',
-    '#9dbf3a',
+    '#1d65f3',
     '#1c8370',
     '#2d71f8',
     '#294b38',
@@ -61,13 +61,13 @@ describe('brand color readability', () => {
   it('uses the established palette for absent or invalid colors', () => {
     expect(brandTheme()).toEqual(brandTheme('not-a-color'));
     const theme = brandTheme();
-    expect(theme['--brand-accent']).toBe('#9dbf3a');
+    expect(theme['--brand-accent']).toBe('#1d65f3');
     expect(1.05 / (luminance(theme['--primary']) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('uses the fixed shell accent key for default, legacy, and custom colors', () => {
     for (const accent of [undefined, '#007cff', '#fa5f05', '#191919', '#294B38', '#0072ff', '#1d411c', '#d64005']) {
-      expect(resolveShellBrandAccent(accent)).toBe('#9dbf3a');
+      expect(resolveShellBrandAccent(accent)).toBe('#1d65f3');
     }
   });
 });

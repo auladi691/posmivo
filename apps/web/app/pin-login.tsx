@@ -139,8 +139,8 @@ export function PinLogin({
                 <img
                   src={
                     resolvedTheme === 'dark'
-                      ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
-                      : '/images/brand/posmivo-symbol.svg?v=h2'
+                      ? '/images/brand/posmivo-symbol-inverse.svg?v=kafe1'
+                      : '/images/brand/posmivo-symbol.svg?v=kafe1'
                   }
                   alt=""
                   width={22}

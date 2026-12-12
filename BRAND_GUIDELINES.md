@@ -25,9 +25,9 @@ Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan 
 
 ## 3. Logo, Wordmark, App Icon & Splash
 
-- **Logo aktif**: logo bulat dari folder `logo/`, dengan pelat hitam untuk Terang dan pelat putih untuk Gelap. Wordmark UI **Posmivo** memakai Geist 600. Saat sidebar diciutkan, logo tetap terlihat.
-- **Splash web**: logo bulat sesuai tema, wordmark Posmivo, dan bilah sinyal lime. Web menampilkan garis tipis saat refresh.
-- **Android**: ikon launcher memakai simbol hitam di tengah bidang putih. Splash awal dan layar pemuatan menempatkan simbol langsung di tengah latar abu muda. Nama Posmivo dan bilah lime tampil di bawah simbol saat WebView dimuat.
+- **Logo aktif**: lettering Posmivo dan simbol mesin kasir Blue Ribbon. Gunakan master [logo kafe](design-system/brand-concepts/posmivo-kafe/logo.svg) serta ikon launcher yang disetujui.
+- **Splash web dan APK**: kasir melayani pelanggan dalam kafe, terminal disentuh, dan struk keluar. Pilih komposisi sesuai orientasi serta poster saat gerakan dikurangi.
+- **Ilustrasi state**: gunakan [panduan produksi dan registri](design-system/PROMPT_ILUSTRASI.md) untuk 16 kondisi operasional.
 - **Logo outlet**: gambar di pemilih outlet dan menu Lainnya dibingkai bulat. Logo yang diunggah melalui Pengaturan tetap digunakan melalui `BrandLogo`, dengan inisial sebagai fallback.
 - Inventaris file lengkap web & Android: [design-system/ASSETS.md](design-system/ASSETS.md).
 

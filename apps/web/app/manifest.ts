@@ -15,21 +15,21 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'id',
     dir: 'ltr',
     categories: ['business', 'finance', 'productivity'],
-    background_color: '#ececee',
-    theme_color: '#ececee',
+    background_color: '#f3f7fc',
+    theme_color: '#f3f7fc',
     icons: [
       {
-        src: '/images/brand/posmivo-pwa-192.png?v=h2',
+        src: '/images/brand/posmivo-pwa-192.png?v=kafe1',
         sizes: '192x192',
         type: 'image/png',
       },
       {
-        src: '/images/brand/posmivo-pwa-512.png?v=h2',
+        src: '/images/brand/posmivo-pwa-512.png?v=kafe1',
         sizes: '512x512',
         type: 'image/png',
       },
       {
-        src: '/images/brand/posmivo-pwa-maskable-512.png?v=h2',
+        src: '/images/brand/posmivo-pwa-maskable-512.png?v=kafe1',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { DashboardAnalytics } from './dashboard-analytics';
+import { DashboardOperations } from './dashboard-operations';
 const render = (previous: number, current: number, orders = 1) =>
   renderToStaticMarkup(
     <DashboardAnalytics
@@ -126,5 +127,25 @@ describe('ringkasan periode', () => {
     expect(html).not.toContain('type="search"');
     expect(html).not.toContain('aria-label="Filter menu terlaris"');
     expect(html).not.toContain('aria-label="Cari menu terlaris"');
+  });
+
+  it('menghilangkan peringatan resep pada Kondisi kedai bila persediaan & resep tidak aktif (paket Free)', () => {
+    const html = renderToStaticMarkup(
+      <DashboardOperations
+        data={{
+          openShifts: [{ opened_at: new Date().toISOString(), opening_cash: 100000, cash_sales: 0, cash_movements: 0, display_name: 'Pemilik' }],
+          lowStock: [],
+          menuReadiness: { active: 3, drafts: 3, ready: 0 },
+        }}
+        can={() => true}
+        has={(feature) => feature === 'catalog' || feature === 'shifts'}
+        goTo={() => {}}
+      />,
+    );
+    expect(html).toContain('3');
+    expect(html).toContain('menu siap dijual');
+    expect(html).toContain('Tidak ada peringatan');
+    expect(html).not.toContain('menu belum siap');
+    expect(html).not.toContain('Lengkapi resep');
   });
 });

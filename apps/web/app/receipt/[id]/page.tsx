@@ -8,7 +8,7 @@ import {
   resolveShellBrandAccent,
 } from '../../brand-theme';
 import { useOptionalTheme } from '../../../lib/design-system/theme';
-import { ThemeSwitcher } from '../../../components/design-system';
+import { ThemeSwitcher, buttonClassName } from '../../../components/design-system';
 import { paymentSourceLabel } from '../../payment-options';
 import {
   orderTypeLabel,
@@ -16,7 +16,8 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 import { useDirectPrint } from '../../direct-print';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Printer } from 'lucide-react';
+import { receiptWhatsappText, whatsappUrl } from '../../whatsapp-share';
 import {
   MobileTopAppBar,
   MobileTopAppBarAction,
@@ -135,6 +136,10 @@ export default function Receipt({
     routing,
     ticketItemIds,
   );
+  const shareUrl =
+    !isProductionTicket && o.status === 'paid'
+      ? whatsappUrl(receiptWhatsappText(o, items, payments, s.name || o.outlet_name))
+      : '';
   return (
     <main
       className="receiptPage"
@@ -159,6 +164,14 @@ export default function Receipt({
           />
         }
         trailing={
+          <>
+          {shareUrl && (
+            <MobileTopAppBarAction
+              href={shareUrl}
+              label="Kirim struk via WhatsApp"
+              icon={<MessageCircle size={19} strokeWidth={2} />}
+            />
+          )}
           <MobileTopAppBarAction
             label="Cetak langsung"
             disabled={
@@ -174,6 +187,7 @@ export default function Receipt({
               )
             }
           />
+          </>
         }
         secondaryContent={
           !paymentId && productionTargets.length > 0 ? (
@@ -239,6 +253,11 @@ export default function Receipt({
         >
           {directPrint.busy ? 'Mengirim…' : 'Cetak langsung'}
         </Button>
+        {shareUrl && (
+          <a className={buttonClassName('outline')} href={shareUrl} target="_blank" rel="noreferrer">
+            <MessageCircle size={16} aria-hidden="true" /> Kirim via WhatsApp
+          </a>
+        )}
         {!paymentId && productionTargets.length > 0 && (
           <Button
             variant="outline"

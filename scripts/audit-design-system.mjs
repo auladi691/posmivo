@@ -14,7 +14,7 @@
  *  8. Zero deprecated Passport/TDS blue (#007cff / #0064d2) or legacy Astryx forest green (#294b38)
  *     in core Velodrome tokens, stylesheets, or shared components.
  *  9. Zero em-dash (`—`) in active TSX/locale UI copy (Anti-Slop R-02).
- * 10. Theme architecture stays enabled (`THEME_MODE_ENABLED = true`).
+ * 10. The app uses light appearance only (`THEME_MODE_ENABLED = false`).
  * 11. CSS `!important` budget check prevents new override accumulation.
  */
 
@@ -303,7 +303,7 @@ if (lightBlockMatch && darkBlockMatch) {
 // 5. Undefined CSS Custom Property Detection (Components + Stylesheets)
 // ---------------------------------------------------------------------------
 const allDefinedVars = new Set([
-  '--font-geist',
+  '--font-public-sans',
   '--font-heading',
   '--font-sans',
   '--fade-start',
@@ -418,8 +418,8 @@ for (const file of tsFiles) {
 }
 
 const brandThemeTs = read('apps/web/app/brand-theme.ts');
-if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*true\s*;/.test(brandThemeTs)) {
-  errors.push('[THEME] THEME_MODE_ENABLED must be true in apps/web/app/brand-theme.ts');
+if (!/export\s+const\s+THEME_MODE_ENABLED\s*=\s*false\s*;/.test(brandThemeTs)) {
+  errors.push('[THEME] THEME_MODE_ENABLED must be false in apps/web/app/brand-theme.ts');
 }
 
 // ---------------------------------------------------------------------------

@@ -47,10 +47,10 @@ dialog::backdrop {
 .v8-surface-modal {
   background-color: var(--color-background-surface);
   color: var(--color-text-primary);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
 }
 
-/* Cards stay flat by V9 policy: border, spacing and type carry the hierarchy. */
+/* Surface tone and spacing separate cards from the workspace. */
 .v8-surface-solid {
   border-radius: var(--radius-card);
 }
@@ -304,7 +304,7 @@ dialog::backdrop {
 
 @media (max-width: 767px) {
   .v8-toast-region {
-    inset: auto var(--space-3) calc(96px + env(safe-area-inset-bottom)) var(--space-3);
+    inset: auto calc(var(--space-3) + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(var(--space-3) + env(safe-area-inset-left));
     width: auto;
     max-width: none;
   }
@@ -831,17 +831,16 @@ select[class*='select-control'],
   text-transform: uppercase;
 }
 
-/* One secondary button look everywhere: surface + subtle border. Primary stays the only filled CTA. */
-:is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not(.iconOnly):not([role='menuitem']) {
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-primary);
+/* One secondary button look everywhere: tinted fill without a decorative border. Primary stays the only filled CTA. */
+:is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not([data-button-variant]):not(.primary):not(.danger):not(.qrisDeleteBtn):not(.iconOnly):not([role='menuitem']) {
+  background: var(--primary-soft);
+  border: 0;
+  color: var(--primary-deep);
   font-weight: 600;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not(.primary):not(.danger):not(.qrisDeleteBtn):not([role='menuitem']):hover:not(:disabled) {
-    background: var(--color-background-subtle);
-    border-color: var(--color-border-strong);
+  :is(.headingActions, .rowActions, .mobileCardActionRow, .qrisActionButtons) :is(button, a.button, .button, .actionMenuTrigger):not([data-button-variant]):not(.primary):not(.danger):not(.qrisDeleteBtn):not([role='menuitem']):hover:not(:disabled) {
+    background: var(--tds-b200);
   }
 }
 
@@ -870,20 +869,18 @@ select[class*='select-control'],
 
 /* Audit "Lihat catatan" follows the shared secondary button look. */
 .auditDetails > summary {
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-primary);
+  background: var(--primary-soft);
+  border: 0;
+  color: var(--primary-deep);
   font-weight: 600;
 }
 .auditDetails[open] > summary {
-  background: var(--color-background-subtle);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
+  background: var(--tds-b200);
+  color: var(--primary-deep);
 }
 @media (hover: hover) and (pointer: fine) {
   .auditDetails > summary:hover {
-    background: var(--color-background-subtle);
-    border-color: var(--color-border-strong);
+    background: var(--tds-b200);
   }
 }
 

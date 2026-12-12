@@ -29,6 +29,7 @@ import {
   Wifi,
   WifiOff,
   X,
+  MessageCircle,
 } from 'lucide-react';
 import {
   SegmentedTabs,
@@ -115,6 +116,8 @@ import {
   saveCashierDraft,
 } from './cashier-draft';
 import { PaymentForm } from './payment-form';
+import { shiftWhatsappText, whatsappUrl } from './whatsapp-share';
+import { SELF_ORDER_OPEN_EVENT, SELF_ORDER_OPEN_KEY } from './self-order-alert';
 import { paymentLabels, paymentSourceLabel } from './payment-options';
 import { buildPrintUrl } from './print-flow';
 import {
@@ -571,6 +574,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           setCheckout(true);
           return;
         }
+        if (starter) return;
         void api('/table-orders')
           .then((res) => {
             reloadTables();
@@ -1203,7 +1207,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     }
   }
   async function openAppendedBillPayment(orderId: string) {
-    const activeBills = await api('/table-orders').catch(() => null);
+    const activeBills = starter
+      ? null
+      : await api('/table-orders').catch(() => null);
     const order = activeBills?.orders?.find((bill: Row) => bill.id === orderId);
     if (order) {
       payTable(order);
@@ -1284,7 +1290,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       })),
     };
     setTablePayment(updatedOrder);
-    const refreshed = await api('/table-orders').catch(() => null);
+    const refreshed = starter
+      ? null
+      : await api('/table-orders').catch(() => null);
     const matching = refreshed?.orders?.find((row: Row) => row.id === result.id);
     if (matching) setTablePayment(matching);
     void reloadTables();
@@ -1973,10 +1981,13 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   .filter((line) => line.product.id === p.id)
                   .reduce((sumQty, line) => sumQty + line.quantity, 0);
                 const isFav = favoriteSet.has(String(p.id));
+                // Habis: tetap bisa dijual bila pemilik mengizinkan stok negatif (server memakai aturan yang sama).
+                const soldOut = Boolean(p.sold_out);
                 return (
                   <article
                     className={`product ${productCardStyles.card}`}
                     data-card-tone={tagFor(p.category_id)}
+                    data-sold-out={soldOut ? 'true' : undefined}
                     data-in-cart={inCartQty > 0 ? 'true' : undefined}
                     data-favorite={isFav ? 'true' : undefined}
                     key={p.id}
@@ -1984,7 +1995,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     <button
                       type="button"
                       className={productCardStyles.cardTrigger}
-                      disabled={!!pending}
+                      disabled={!!pending || (soldOut && !me.organization.settings.allowNegativeStock)}
                       onClick={() =>
                         p.options.length || p.temperature_variants
                           ? (setOptionTemperature(''), setOptionProduct(p))
@@ -1997,6 +2008,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           {data?.categories.find((c: Row) => c.id === p.category_id)
                             ?.name ?? 'Menu'}
                         </span>
+                        {soldOut && <span className={productCardStyles.soldOutPill}>Habis</span>}
                         {inCartQty > 0 && (
                           <span
                             className={productCardStyles.inCartPill}
@@ -2908,6 +2920,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 product={optionProduct}
                 value={optionTemperature}
                 onChange={setOptionTemperature}
+                allowSoldOut={Boolean(me.organization.settings.allowNegativeStock)}
               />
             )}
             {optionProduct.options.length > 0 && (
@@ -3469,8 +3482,35 @@ export function Orders() {
   const { notify, confirm } = useFeedback();
   const { data, error } = useData('/sales', 30_000);
   const { can, has, changed, me, goTo } = useApp();
-  const selfOrderQueue = useData(can('sales.create') ? '/self-orders' : '', 30_000);
+  const canSelfOrders = can('sales.create') || can('orders.create');
+  const selfOrderQueue = useData(canSelfOrders ? '/self-orders' : '', 10_000);
+  const [selfOrderPay, setSelfOrderPay] = useState<{ order: Row; deviceId: string; collectionShiftId?: string; key: string } | null>(null);
+  const [selfOrderReject, setSelfOrderReject] = useState<Row | null>(null);
+  const [selfOrderDeviceLink, setSelfOrderDeviceLink] = useState(false);
+  const [selfOrderBusy, setSelfOrderBusy] = useState(false);
   const pendingSelfOrders: Row[] = (selfOrderQueue.data?.selfOrders ?? []).filter((row: Row) => row.status === 'pending_confirmation');
+  // Detail pesanan mandiri: langkah 1 cek ke pelanggan, langkah 2 bayar sekarang / nanti.
+  const [selfOrderDetailId, setSelfOrderDetailId] = useState<string | null>(null);
+  const [selfOrderChecked, setSelfOrderChecked] = useState(false);
+  const [selfOrderError, setSelfOrderError] = useState('');
+  const selfOrderDetail = pendingSelfOrders.find((row) => String(row.id) === selfOrderDetailId) ?? null;
+  const canPayLater = !hasBasicSales(me.user.subscription?.package);
+  const openSelfOrderDetail = (id: string) => {
+    setSelfOrderDetailId(id);
+    setSelfOrderChecked(false);
+    setSelfOrderError('');
+  };
+  useEffect(() => {
+    const take = () => {
+      const id = sessionStorage.getItem(SELF_ORDER_OPEN_KEY);
+      if (!id) return;
+      sessionStorage.removeItem(SELF_ORDER_OPEN_KEY);
+      openSelfOrderDetail(id);
+    };
+    take();
+    window.addEventListener(SELF_ORDER_OPEN_EVENT, take);
+    return () => window.removeEventListener(SELF_ORDER_OPEN_EVENT, take);
+  }, []);
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
   const [selected, setSelected] = useState<Row | null>(null),
@@ -3703,38 +3743,77 @@ export function Orders() {
     });
   }
 
-  async function receiveSelfOrder(order: Row) {
+  async function selfOrderDevice(payNow: boolean): Promise<{ deviceId: string; collectionShiftId?: string } | null> {
     let deviceId: string;
     let collectionShiftId: string | undefined;
     try {
       deviceId = window.__posmivoNative?.offline
         ? (await api('/devices', 'POST', {})).id
         : localStorage.getItem(webDeviceKey(me.user.outletId));
-      if (!deviceId) throw new Error('Hubungkan perangkat lewat Kasir sebelum menerima uang.');
-      if (has('shifts')) {
+      if (!deviceId) {
+        setSelfOrderDeviceLink(true);
+        return null;
+      }
+      // Bayar nanti: shift dicek server (pelayan tidak punya akses daftar shift).
+      if (payNow && has('shifts')) {
         collectionShiftId = (await api('/shifts')).shifts.find((shift: Row) => !shift.closed_at)?.id;
-        if (!collectionShiftId) throw new Error('Buka shift sebelum menerima uang.');
+        if (!collectionShiftId) throw new Error('Buka shift dulu sebelum mengonfirmasi pesanan.');
       }
     } catch (error) {
-      setMessage((error as Error).message);
-      return;
+      setSelfOrderError((error as Error).message);
+      return null;
     }
-    setMessage('');
-    const key = crypto.randomUUID();
-    confirm({
-      title: `Terima tunai ${rupiah(order.grandTotal)}?`,
-      description: `Pastikan uang ${order.customerName} untuk ${order.orderCode} sudah diterima sebelum mencatat pembayaran.`,
-      actionLabel: 'Uang sudah diterima',
-      successMessage: 'Pembayaran tercatat.',
-      action: async () => {
-        try {
-          await api(`/self-orders/${order.id}/confirm`, 'POST', { deviceId, collectionShiftId, method: 'cash', paidAmount: order.grandTotal }, key);
-          changed();
-        } finally {
-          await selfOrderQueue.reload();
-        }
-      },
-    });
+    setSelfOrderError('');
+    return { deviceId, collectionShiftId };
+  }
+
+  async function receiveSelfOrder(order: Row) {
+    const ctx = await selfOrderDevice(true);
+    if (!ctx) return;
+    setSelfOrderDetailId(null);
+    setSelfOrderPay({ order, ...ctx, key: crypto.randomUUID() });
+  }
+
+  async function payLaterSelfOrder(order: Row) {
+    const ctx = await selfOrderDevice(false);
+    if (!ctx) return;
+    setSelfOrderBusy(true);
+    try {
+      await api(`/self-orders/${order.id}/confirm`, 'POST', { deviceId: ctx.deviceId, mode: 'pay_later' }, crypto.randomUUID());
+      setSelfOrderDetailId(null);
+      notify(`Pesanan masuk ke tagihan aktif Meja ${order.tableNumber}. Pembayaran bisa dilakukan nanti.`);
+      changed();
+    } catch (error) {
+      setSelfOrderError((error as Error).message);
+    } finally {
+      setSelfOrderBusy(false);
+    }
+  }
+
+  async function paySelfOrder(d: Row) {
+    if (!selfOrderPay) return;
+    const { order, deviceId, collectionShiftId, key } = selfOrderPay;
+    const part = (d.payments as Row[] | undefined)?.[0];
+    setSelfOrderBusy(true);
+    try {
+      const res = await api(`/self-orders/${order.id}/confirm`, 'POST', {
+        deviceId,
+        collectionShiftId,
+        method: d.method,
+        paidAmount: Number(d.tendered),
+        confirmed: d.confirmed === 'on',
+        ...(part?.accountId ? { accountId: part.accountId } : {}),
+        ...(d.reference ? { reference: String(d.reference) } : {}),
+      }, key);
+      setSelfOrderPay(null);
+      notify(res.change > 0 ? `Pembayaran tercatat. Kembalian ${rupiah(res.change)}.` : 'Pembayaran tercatat.');
+      changed();
+    } catch (error) {
+      setSelfOrderError((error as Error).message);
+    } finally {
+      setSelfOrderBusy(false);
+      changed(['/self-orders', '/notifications']);
+    }
   }
 
   const renderPrimaryStatus = (o: Row) => {
@@ -4005,21 +4084,138 @@ export function Orders() {
   return (
     <>
       <ErrorLine error={error || message} />
-      {can('sales.create') && selfOrderQueue.error && <ErrorLine error={`Antrean pesanan mandiri: ${selfOrderQueue.error}`} />}
-      {can('sales.create') && pendingSelfOrders.length > 0 && (
-        <SurfaceCard title="Pesanan mandiri" subtitle="Cocokkan kode pelanggan sebelum menerima pembayaran.">
-          <ul className="grid gap-4">
-            {pendingSelfOrders.map((order) => (
-              <li key={order.id} className="grid gap-2">
-                <strong>{order.orderCode} · {order.customerName}</strong>
-                <span>{orderTypeLabel(order.orderType)}{order.tableNumber ? ` · Meja ${order.tableNumber}` : ''}</span>
-                <span>{order.items.map((item: Row) => `${item.quantity} × ${item.name}${item.note ? ` (${item.note})` : ''}`).join(', ')}</span>
-                {order.note && <span>{order.note}</span>}
-                <Button variant="secondary" disabled={Boolean(selfOrderQueue.error)} onClick={() => void receiveSelfOrder(order)}>Terima tunai {rupiah(order.grandTotal)}</Button>
+      {canSelfOrders && selfOrderQueue.error && <ErrorLine error={`Antrean pesanan mandiri: ${selfOrderQueue.error}`} />}
+      {canSelfOrders && (
+        <SurfaceCard
+          title={`Pesanan mandiri masuk${pendingSelfOrders.length ? ` (${pendingSelfOrders.length})` : ''}`}
+          subtitle="Dari QR pelanggan. Buka detail, datangi pelanggan untuk konfirmasi, lalu pilih bayar sekarang atau nanti."
+        >
+          {pendingSelfOrders.length === 0 ? (
+            <p className="text-sm text-[var(--vd-ink-2)]">Belum ada pesanan mandiri yang menunggu.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {pendingSelfOrders.map((order) => (
+                <li key={order.id} className="grid gap-2 rounded-2xl bg-[var(--vd-subtle)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>{order.orderCode} · {order.customerName}</strong>
+                    <span className="v8-tabular font-semibold">{rupiah(order.grandTotal)}</span>
+                  </div>
+                  <span className="text-sm text-[var(--vd-ink-2)]">
+                    {order.tableNumber ? `Meja ${order.tableNumber}` : orderTypeLabel(order.orderType)} · {date(order.createdAt)}
+                  </span>
+                  <span className="text-sm">{order.items.map((item: Row) => `${item.quantity} × ${item.name}${item.note ? ` (${item.note})` : ''}`).join(', ')}</span>
+                  {order.note && <span className="text-sm text-[var(--vd-ink-2)]">Catatan: {order.note}</span>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={Boolean(selfOrderQueue.error)} onClick={() => openSelfOrderDetail(String(order.id))}>Lihat detail</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SurfaceCard>
+      )}
+      {selfOrderDetail && (
+        <Modal
+          title={`${selfOrderDetail.orderCode} · ${selfOrderDetail.tableNumber ? `Meja ${selfOrderDetail.tableNumber}` : orderTypeLabel(selfOrderDetail.orderType)}`}
+          subtitle={`${selfOrderDetail.customerName} · ${date(selfOrderDetail.createdAt)}`}
+          onClose={() => !selfOrderBusy && setSelfOrderDetailId(null)}
+        >
+          <ul className="grid gap-2">
+            {selfOrderDetail.items.map((item: Row, index: number) => (
+              <li key={index} className="flex items-start justify-between gap-3 text-sm">
+                <span>
+                  {item.quantity} × {item.name}
+                  {item.note && <span className="block text-[var(--vd-ink-2)]">{item.note}</span>}
+                </span>
+                <span className="v8-tabular">{rupiah(Number(item.price) * Number(item.quantity))}</span>
               </li>
             ))}
           </ul>
-        </SurfaceCard>
+          {selfOrderDetail.note && <p className="mt-3 text-sm text-[var(--vd-ink-2)]">Catatan: {selfOrderDetail.note}</p>}
+          <div className="mt-3 flex justify-between border-t border-[var(--color-border-subtle)] pt-3 font-semibold">
+            <span>Total</span>
+            <span className="v8-tabular">{rupiah(selfOrderDetail.grandTotal)}</span>
+          </div>
+          {!selfOrderChecked ? (
+            <>
+              <p className="mt-4 rounded-2xl bg-[var(--color-background-well)] p-3 text-sm">
+                {selfOrderDetail.tableNumber
+                  ? `Datangi Meja ${selfOrderDetail.tableNumber}, cocokkan pesanan dengan ${selfOrderDetail.customerName}, lalu lanjutkan.`
+                  : `Panggil ${selfOrderDetail.customerName} dengan kode ${selfOrderDetail.orderCode}, cocokkan pesanannya, lalu lanjutkan.`}
+              </p>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button variant="secondary" onClick={() => { setSelfOrderReject(selfOrderDetail); setSelfOrderDetailId(null); }}>Tolak</Button>
+                <Button onClick={() => setSelfOrderChecked(true)}>Sudah dicek ke pelanggan</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {can('sales.create') ? (
+                <p className="mt-4 text-sm font-semibold">Pelanggan mau bayar sekarang atau nanti?</p>
+              ) : (
+                <p className="mt-4 text-sm">
+                  {canPayLater && selfOrderDetail.tableNumber
+                    ? 'Konfirmasi agar pesanan diproses dan masuk tagihan meja. Pelanggan membayar di kasir.'
+                    : 'Pesanan ini perlu dibayar langsung. Minta kasir mengonfirmasi dan menerima pembayaran.'}
+                </p>
+              )}
+              {selfOrderError && <p role="alert" className="mt-2 text-sm text-[var(--color-critical-foreground)]">{selfOrderError}</p>}
+              {can('sales.create') && !(canPayLater && selfOrderDetail.tableNumber) && (
+                <p className="mt-1 text-sm text-[var(--vd-ink-2)]">
+                  {canPayLater ? 'Bayar nanti hanya untuk pesanan makan di sini dengan nomor meja.' : 'Bayar nanti (tagihan meja) tersedia di paket Pro.'}
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button variant="tertiary" disabled={selfOrderBusy} onClick={() => setSelfOrderChecked(false)}>Kembali</Button>
+                {canPayLater && selfOrderDetail.tableNumber && (
+                  <Button variant={can('sales.create') ? 'secondary' : 'primary'} loading={selfOrderBusy} onClick={() => void payLaterSelfOrder(selfOrderDetail)}>
+                    {can('sales.create') ? 'Bayar nanti' : 'Konfirmasi, bayar di kasir'}
+                  </Button>
+                )}
+                {can('sales.create') && <Button disabled={selfOrderBusy} onClick={() => void receiveSelfOrder(selfOrderDetail)}>Bayar sekarang</Button>}
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+      {selfOrderPay && (
+        <Modal
+          title={`Bayar ${selfOrderPay.order.orderCode}`}
+          subtitle={`${selfOrderPay.order.customerName} · ${rupiah(selfOrderPay.order.grandTotal)}`}
+          onClose={() => !selfOrderBusy && setSelfOrderPay(null)}
+        >
+          {selfOrderError && <p role="alert" className="mb-3 text-sm text-[var(--color-critical-foreground)]">{selfOrderError}</p>}
+          <PaymentForm
+            total={Number(selfOrderPay.order.grandTotal)}
+            allowSplit={false}
+            allowMixed={false}
+            qrisLabel={me.organization.settings.qrisLabel}
+            qrisUrl={me.organization.settings.qrisImageUrl}
+            accounts={me.organization.settings.paymentAccounts ?? []}
+            hasCash={has('payments.cash')}
+            hasQris={has('payments.qris_static')}
+            pay={paySelfOrder}
+            busy={selfOrderBusy}
+          />
+        </Modal>
+      )}
+      {selfOrderDeviceLink && (
+        <DeviceLink outletId={me.user.outletId} canRegister={can('settings.manage')} onClose={() => setSelfOrderDeviceLink(false)} />
+      )}
+      {selfOrderReject && (
+        <Modal title={`Tolak ${selfOrderReject.orderCode}?`} subtitle="Pelanggan melihat status ditolak di halaman pesanannya." onClose={() => setSelfOrderReject(null)}>
+          <Form
+            label="Tolak pesanan"
+            successMessage="Pesanan mandiri ditolak."
+            submit={(d) => api(`/self-orders/${selfOrderReject.id}/reject`, 'POST', { reason: String(d.reason ?? '').trim() })}
+            onDone={async () => {
+              setSelfOrderReject(null);
+              changed(['/self-orders', '/notifications']);
+            }}
+          >
+            <Field label="Alasan penolakan" name="reason" type="textarea" minLength={3} maxLength={200} placeholder="Contoh: menu habis, outlet segera tutup" />
+          </Form>
+        </Modal>
       )}
       {isPhone ? (
         <>
@@ -5185,6 +5381,19 @@ function ShiftReportView({
               <Printer size={15} strokeWidth={2} aria-hidden="true" />
               <span>Cetak rekap</span>
             </button>
+            <a
+              className={
+                !isClosed && onOpenCashModal
+                  ? 'shiftHeroGhostBtn'
+                  : 'printReportBtn'
+              }
+              href={whatsappUrl(shiftWhatsappText({ shift, summary, payments }))}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Kirim via WhatsApp</span>
+            </a>
           </div>
         </div>
 

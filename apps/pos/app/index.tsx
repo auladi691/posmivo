@@ -14,27 +14,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  ZoomIn,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 import * as Print from 'expo-print';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import {
   discoverLanPrinters,
+  getUsbPrinters,
   type BondedPrinter,
   type LanPrinter,
+  type UsbPrinter,
 } from 'expo-pos-printer';
-import { Button, s } from '../lib/ui';
+import animation from '../assets/splash-animation.json';
+import { Button, controlColors, s } from '../lib/ui';
 import { PrinterSettingsPanel } from '../lib/printer-settings';
 import { printTargetLabels } from '@pos/contracts';
 import {
@@ -83,136 +74,52 @@ const offlineStoreKey = Crypto.digestStringAsync(
 ).then((hash) => `terminal-v1:${hash}`);
 const toast = (message: string) =>
   ToastAndroid.show(message, ToastAndroid.LONG);
-const launchSymbol = require('../assets/posmivo-launch-symbol.png');
+const launchArt = {
+  portrait: { still: require('../assets/splash-ponsel.jpg'), motion: require('../assets/splash-ponsel.webp') },
+  landscape: { still: require('../assets/splash-tablet.jpg'), motion: require('../assets/splash-tablet.webp') },
+};
 
-function LaunchSplash() {
-  const { width } = useWindowDimensions();
+function LaunchSplash({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const art = launchArt[height > width ? 'portrait' : 'landscape'];
   const reduceMotion = useReducedMotion();
-  const isWide = width >= 640;
-  const symbolSize = isWide ? 64 : width < 360 ? 48 : 56;
-  const signalProgress = useSharedValue(0.18);
+  const [shown, setShown] = useState(false);
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setFinished(true), animation.durationMs);
+    return () => clearTimeout(timer);
+  }, [shown]);
 
   useEffect(() => {
-    if (reduceMotion) {
-      signalProgress.value = 1;
-      return;
-    }
-    signalProgress.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }),
-        withTiming(0.28, { duration: 600, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
-    );
-  }, [reduceMotion, signalProgress]);
-
-  const signalBarStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: signalProgress.value }],
-  }));
+    if (ready && finished) onFinish();
+  }, [ready, finished, onFinish]);
 
   return (
-    <Animated.View
-      accessibilityLabel="Memuat Posmivo"
-      accessibilityRole="progressbar"
-      accessible
-      pointerEvents="none"
-      exiting={reduceMotion ? undefined : FadeOut.duration(220)}
-      style={splashStyles.screen}
-    >
-      <View style={splashStyles.lockup}>
-        <Animated.View
-          entering={
-            reduceMotion
-              ? undefined
-              : ZoomIn.duration(420).springify().damping(16).stiffness(190)
-          }
-        >
-          <Image
-            source={launchSymbol}
-            resizeMode="contain"
-            style={{ width: symbolSize, height: symbolSize }}
-            accessible={false}
-          />
-        </Animated.View>
-        <Animated.View
-          entering={
-            reduceMotion
-              ? undefined
-              : FadeInDown.delay(180).duration(380).easing(Easing.out(Easing.cubic))
-          }
-          style={splashStyles.wordmarkGroup}
-        >
-          <Text
-            style={[
-              splashStyles.wordmark,
-              { fontSize: isWide ? 46 : width < 360 ? 28 : 34 },
-            ]}
-          >
-            Posmivo
-          </Text>
-          <Text style={splashStyles.tagline}>SMART POS</Text>
-        </Animated.View>
+    <Modal visible animationType="none" statusBarTranslucent onShow={() => {
+      setShown(true);
+    }} onRequestClose={() => {}}>
+      <View accessible accessibilityRole="progressbar" accessibilityLabel="Memuat Posmivo"
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: controlColors.surface }}>
+        <Text style={s.loginTitle}>Posmivo</Text>
+        <Image source={art.still} fadeDuration={0} resizeMode="cover" accessible={false}
+          style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+        {shown && !reduceMotion && (
+          <Image source={art.motion} fadeDuration={0} resizeMode="cover" accessible={false}
+            style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+        )}
       </View>
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeIn.delay(240).duration(280)}
-        style={[splashStyles.signalTrack, { width: isWide ? 124 : 96 }]}
-      >
-        <Animated.View style={[splashStyles.signalFill, signalBarStyle]} />
-      </Animated.View>
-    </Animated.View>
+    </Modal>
   );
 }
-
-const splashStyles = StyleSheet.create({
-  screen: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 24,
-    backgroundColor: '#ececee',
-    paddingHorizontal: 24,
-  },
-  lockup: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 16,
-  },
-  wordmarkGroup: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  wordmark: {
-    fontWeight: '600',
-    letterSpacing: -1.4,
-    color: '#111111',
-    lineHeight: 50,
-  },
-  tagline: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 2.2,
-    color: '#55585f',
-  },
-  signalTrack: {
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(17, 17, 17, 0.09)',
-    overflow: 'hidden',
-  },
-  signalFill: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: '#9dbf3a',
-  },
-});
 
 export default function PosmivoWebApp() {
   const { fontScale } = useWindowDimensions();
   const web = useRef<WebView>(null);
   const [shellInstalled, setShellInstalled] = useState(false);
+  const [webReady, setWebReady] = useState(false);
   const [launchPending, setLaunchPending] = useState(true);
+  const finishLaunch = useCallback(() => setLaunchPending(false), []);
   const [shellUpdateAvailable, setShellUpdateAvailable] = useState(false);
   const shellLoaded = useRef(false);
   const shellRefresh = useRef<Promise<void> | null>(null);
@@ -327,6 +234,11 @@ export default function PosmivoWebApp() {
   const [agentStatus, setAgentStatus] =
     useState<AgentStatus>(initialAgentStatus);
   const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    if (webReady || loadError) return;
+    const deadline = setTimeout(() => setLoadError('Waktu muat habis.'), 20000);
+    return () => clearTimeout(deadline);
+  }, [webReady, loadError]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsOutletId, setSettingsOutletId] = useState('');
   const [settings, setSettings] = useState<PrinterSettings>(
@@ -334,6 +246,8 @@ export default function PosmivoWebApp() {
   );
   const [lanPrinters, setLanPrinters] = useState<LanPrinter[]>([]);
   const [paired, setPaired] = useState<BondedPrinter[]>([]);
+  const [usbPrinters, setUsbPrinters] = useState<UsbPrinter[]>([]);
+  const [settingsOutletName, setSettingsOutletName] = useState('');
   const [savedSettings, setSavedSettings] = useState<PrinterSettings>(
     defaultPrinterSettings,
   );
@@ -428,6 +342,10 @@ export default function PosmivoWebApp() {
       }
       const outletId = String(me!.user.outletId);
       setSettingsOutletId(outletId);
+      setSettingsOutletName(
+        me!.outlets?.find((outlet: { id: string }) => outlet.id === outletId)
+          ?.name ?? '',
+      );
       setNotice('');
       const stored = await loadPrinterSettings(outletId);
       setSettings(stored);
@@ -477,6 +395,17 @@ export default function PosmivoWebApp() {
       );
     }, 'lan');
 
+  const findUsb = () =>
+    withBusy(async () => {
+      const devices = await getUsbPrinters();
+      setUsbPrinters(devices);
+      setNotice(
+        devices.length
+          ? `${devices.length} printer USB ditemukan. Pilih lalu lakukan tes cetak.`
+          : 'Belum ditemukan. Periksa kabel OTG dan pastikan printer menyala.',
+      );
+    }, 'usb');
+
   const saveSettings = () =>
     withBusy(async () => {
       validatePrinterSettings(settings);
@@ -500,6 +429,15 @@ export default function PosmivoWebApp() {
         kind: 'test',
         payload: {
           message: 'Tes printer berhasil',
+          outletName: settingsOutletName,
+          connection: (
+            {
+              bluetooth: 'Bluetooth',
+              lan: 'LAN / Wi-Fi',
+              usb: 'USB',
+              system: 'Sistem',
+            } as const
+          )[settings[target].connection],
           createdAt: new Date().toISOString(),
         },
       });
@@ -626,10 +564,10 @@ export default function PosmivoWebApp() {
             justifyContent: 'space-between',
             paddingHorizontal: 16,
             paddingVertical: 6,
-            backgroundColor: '#edf3ee',
+            backgroundColor: controlColors.primarySoft,
           }}
         >
-          <Text style={{ color: '#28583f' }}>Tampilan baru tersedia</Text>
+          <Text style={{ color: controlColors.primaryInk }}>Tampilan baru tersedia</Text>
           <Button
             title="Muat ulang"
             onPress={() =>
@@ -705,7 +643,7 @@ export default function PosmivoWebApp() {
         }}
         onLoadEnd={(event) => {
           if (shellInstalled && event.nativeEvent.url !== 'about:blank')
-            setLaunchPending(false);
+            setWebReady(true);
         }}
         onError={(event) => setLoadError(event.nativeEvent.description)}
         onHttpError={(event) => {
@@ -733,7 +671,7 @@ export default function PosmivoWebApp() {
         mixedContentMode="never"
         applicationNameForUserAgent={`PosmivoPOS/${APP_VERSION} PosmivoNativeSplash`}
       />
-      {launchPending && !loadError && <LaunchSplash />}
+      {launchPending && <LaunchSplash ready={webReady || !!loadError} onFinish={finishLaunch} />}
       <Modal
         visible={settingsOpen}
         animationType="slide"
@@ -785,6 +723,8 @@ export default function PosmivoWebApp() {
               paired={paired}
               lanPrinters={lanPrinters}
               onFindLan={() => void findLan()}
+              usbPrinters={usbPrinters}
+              onFindUsb={() => void findUsb()}
               busyAction={busyAction}
               dirty={JSON.stringify(settings) !== JSON.stringify(savedSettings)}
               busy={busy}

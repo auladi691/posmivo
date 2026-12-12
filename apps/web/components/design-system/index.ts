@@ -23,6 +23,7 @@ export {
 export {
   Button,
   ButtonGroup,
+  buttonClassName,
   IconButton,
   ActionLink,
   QuantityControl,

@@ -16,6 +16,7 @@ const calls = vi.hoisted(() => ({
   read: vi.fn(),
   refresh: vi.fn(),
   changed: vi.fn(),
+  subscriptionPackage: undefined as string | undefined,
 }));
 vi.mock('./lib', async () => ({
   ...(await vi.importActual<typeof import('./lib')>('./lib')),
@@ -25,7 +26,16 @@ vi.mock('./page', async () => ({
   ...(await vi.importActual<typeof import('./page')>('./page')),
   useData: calls.read,
   useApp: () => ({
-    me: { user: { role: 'owner', outletId: 'outlet' }, outlets: [] },
+    me: {
+      user: {
+        role: 'owner',
+        outletId: 'outlet',
+        ...(calls.subscriptionPackage
+          ? { subscription: { package: calls.subscriptionPackage } }
+          : {}),
+      },
+      outlets: [],
+    },
     can: () => true,
     refresh: calls.refresh,
     changed: calls.changed,
@@ -37,6 +47,7 @@ let root: Root;
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.clearAllMocks();
+  calls.subscriptionPackage = undefined;
   deviceRows.rows = [];
   deviceRows.removed = [];
   deviceRows.agents = [];
@@ -384,23 +395,59 @@ it('shows deleted devices and restores their registration only after Owner confi
     );
   });
 
-it('switches appearance mode immediately without requiring the settings Save button', async () => {
-  localStorage.clear();
-  const group = container.querySelector('[role="radiogroup"][aria-label="Tampilan"]');
-  expect(group).not.toBeNull();
-  const darkBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Gelap"]')!;
-  const lightBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Terang"]')!;
-  const systemBtn = group!.querySelector<HTMLButtonElement>('[role="radio"][aria-label="Sistem"]')!;
-  expect(darkBtn).not.toBeNull();
-  expect(lightBtn).not.toBeNull();
-  expect(systemBtn).not.toBeNull();
+it('tidak menawarkan penggantian tema', () => {
+  expect(container.querySelector('[role="radiogroup"][aria-label="Tampilan"]')).toBeNull();
+});
 
-  await act(async () => darkBtn.click());
-  expect(document.documentElement.dataset.theme).toBe('dark');
-  expect(localStorage.getItem('pos:theme')).toBe('dark');
-  expect(calls.api).not.toHaveBeenCalledWith('/settings', 'PUT', expect.anything());
+it('mengunci sakelar Persediaan dan Resep serta menyembunyikan laba di paket Free', async () => {
+  calls.subscriptionPackage = 'free';
+  calls.read.mockImplementation((path: string) => ({
+    data:
+      path === '/settings'
+        ? {
+            settings: {
+              name: 'Kedai Free',
+              staffTicketTitle: 'PESANAN',
+              productionPrintMode: 'combined',
+              taxPercent: 0,
+              servicePercent: 0,
+              tableCount: 10,
+              qrisLabel: 'QRIS utama',
+              discountPresets: [],
+            },
+            flags: [
+              { key: 'catalog', enabled: true, outlet_id: null },
+              { key: 'inventory', enabled: true, outlet_id: null },
+              { key: 'recipes', enabled: true, outlet_id: null },
+            ],
+          }
+        : {},
+    error: '',
+    reload: vi.fn().mockResolvedValue(true),
+  }));
+  await act(async () =>
+    root.render(
+      <ThemeProvider initialMode="system">
+        <FeedbackProvider>
+          <Settings />
+        </FeedbackProvider>
+      </ThemeProvider>,
+    ),
+  );
+  const featTab = [...container.querySelectorAll('button')].find(
+    (b) => b.textContent === 'Fitur operasional',
+  )!;
+  await act(async () => featTab.click());
 
-  await act(async () => systemBtn.click());
-  expect(document.documentElement.dataset.themeMode).toBe('system');
-  expect(localStorage.getItem('pos:theme')).toBe('system');
+  const invSwitch = container.querySelector<HTMLInputElement>(
+    'input[role="switch"][aria-label="Persediaan"]',
+  )!;
+  const recipeSwitch = container.querySelector<HTMLInputElement>(
+    'input[role="switch"][aria-label="Resep & pemakaian bahan"]',
+  )!;
+  expect(invSwitch.checked).toBe(false);
+  expect(invSwitch.disabled).toBe(true);
+  expect(recipeSwitch.checked).toBe(false);
+  expect(recipeSwitch.disabled).toBe(true);
+  expect(container.textContent).toContain('Tersedia mulai dari Paket Pro.');
 });

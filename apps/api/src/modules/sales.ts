@@ -70,7 +70,7 @@ export const checkoutSchema = cartSchema.extend({
   expectedTotal: money,
   offlineShiftId: id.nullable().optional(),
 });
-const tableOrderSchema = cartSchema.extend({
+export const tableOrderSchema = cartSchema.extend({
   deviceId: id,
   // Adds to this open bill (used for takeaway, which has no table to match on).
   orderId: id.optional(),
@@ -550,6 +550,72 @@ export async function recordPaidSale(tx: Sql, req: FastifyRequest, d: z.infer<ty
   return { id: d.transactionId, orderNumber, total: q.grandTotal, change };
 }
 
+/** Opens a table bill, or adds lines to the open bill of the same table. Used by POST /table-orders and self-order "bayar nanti". */
+export async function openTableOrder(
+  tx: Sql,
+  req: FastifyRequest,
+  d: z.infer<typeof tableOrderSchema>,
+) {
+  permissionAny(req, ['sales.create', 'orders.create']);
+  await requireNewSales(tx, req);
+  const [device] =
+    await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
+  if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
+  const [shift] =
+    await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
+  if (req.user.features.includes('shifts') && !shift)
+    fail(409, 'Buka shift sebelum membuat tagihan meja.');
+  const q = await quote(tx, req, d);
+  const [existing] = d.orderId
+    ? await tx`select * from orders where id=${d.orderId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type=${d.orderType} and status='open' for update`
+    : d.orderType === 'dine_in'
+      ? await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`
+      : [undefined];
+  if (d.orderId && !existing)
+    fail(409, 'Tagihan ini sudah dibayar atau dibatalkan. Muat ulang tagihan aktif.');
+  const orderId = existing?.id ?? randomUUID();
+  const prefix = d.orderType === 'dine_in' ? 'M' : 'S';
+  const orderNumber =
+    existing?.order_number ??
+    `${prefix}-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+  if (existing) {
+    const discountLabel = [existing.discount_label, q.discountLabel]
+      .filter(Boolean)
+      .join(', ');
+    const discountType = !q.discountType
+      ? existing.discount_type
+      : !existing.discount_type || existing.discount_type === q.discountType
+        ? q.discountType
+        : 'mixed';
+    const discountValue = Number(existing.discount_value) + q.discountValue;
+    await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},fulfillment='queued',updated_at=now() where id=${orderId}`;
+  } else
+    await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
+  const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
+  const [order] = await tx`select * from orders where id=${orderId}`;
+  await enqueueAutomaticPrintJobs(tx, req, {
+    orderId,
+    orderNumber,
+    settings: q.settings,
+    staffItemIds: ticketItemIds,
+  });
+  await audit(
+    tx,
+    req,
+    existing ? 'table_order.items_added' : 'table_order.opened',
+    'order',
+    orderId,
+    {
+      tableNumber: d.tableNumber,
+      orderType: d.orderType,
+      guestCount: d.guestCount,
+      customerName: d.customerName,
+      discountLabel: q.discountLabel,
+    },
+  );
+  return { ...order, id: orderId, order_number: orderNumber, ticketItemIds };
+}
+
 export const salesRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', async (req) => {
@@ -680,66 +746,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
       orderType: rawBody.orderType === 'takeaway' ? 'takeaway' : 'dine_in',
     });
     await ensureSplitBillColumns(app.sql);
-    return mutate(app.sql, req, async (tx) => {
-      permissionAny(req, ['sales.create', 'orders.create']);
-      await requireNewSales(tx, req);
-      const [device] =
-        await tx`select id from devices where id=${d.deviceId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and revoked_at is null`;
-      if (!device) fail(403, 'Daftarkan perangkat pada outlet ini.');
-      const [shift] =
-        await tx`select id from shifts where outlet_id=${req.user.outletId} and organization_id=${req.user.organizationId} and closed_at is null order by opened_at limit 1`;
-      if (req.user.features.includes('shifts') && !shift)
-        fail(409, 'Buka shift sebelum membuat tagihan meja.');
-      const q = await quote(tx, req, d);
-      const [existing] = d.orderId
-        ? await tx`select * from orders where id=${d.orderId} and organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type=${d.orderType} and status='open' for update`
-        : d.orderType === 'dine_in'
-          ? await tx`select * from orders where organization_id=${req.user.organizationId} and outlet_id=${req.user.outletId} and order_type='dine_in' and table_number=${d.tableNumber} and status='open'`
-          : [undefined];
-      if (d.orderId && !existing)
-        fail(409, 'Tagihan ini sudah dibayar atau dibatalkan. Muat ulang tagihan aktif.');
-      const orderId = existing?.id ?? randomUUID();
-      const prefix = d.orderType === 'dine_in' ? 'M' : 'S';
-      const orderNumber =
-        existing?.order_number ??
-        `${prefix}-${orderId.replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-      if (existing) {
-        const discountLabel = [existing.discount_label, q.discountLabel]
-          .filter(Boolean)
-          .join(', ');
-        const discountType = !q.discountType
-          ? existing.discount_type
-          : !existing.discount_type || existing.discount_type === q.discountType
-            ? q.discountType
-            : 'mixed';
-        const discountValue = Number(existing.discount_value) + q.discountValue;
-        await tx`update orders set subtotal=subtotal+${q.subtotal},discount_total=discount_total+${q.discountTotal},discount_label=${discountLabel},discount_type=${discountType},discount_value=${discountValue},tax_total=tax_total+${q.taxTotal},service_total=service_total+${q.serviceTotal},grand_total=grand_total+${q.grandTotal},cost_total=cost_total+${q.costTotal},guest_count=${d.guestCount},customer_name=${d.customerName || existing.customer_name},note=${d.note || existing.note},fulfillment='queued',updated_at=now() where id=${orderId}`;
-      } else
-        await tx`insert into orders (id,organization_id,outlet_id,device_id,cashier_user_id,order_number,status,subtotal,discount_total,discount_label,discount_type,discount_value,tax_total,service_total,grand_total,cost_total,idempotency_key,client_created_at,order_type,table_number,guest_count,customer_name,note,receipt_settings) values (${orderId},${req.user.organizationId},${req.user.outletId},${d.deviceId},${req.user.sub},${orderNumber},'open',${q.subtotal},${q.discountTotal},${q.discountLabel},${q.discountType},${q.discountValue},${q.taxTotal},${q.serviceTotal},${q.grandTotal},${q.costTotal},${String(req.headers['idempotency-key'])},${new Date().toISOString()},${d.orderType},${d.orderType === 'dine_in' ? d.tableNumber : ''},${d.guestCount},${d.customerName},${d.note},${tx.json(q.settings)})`;
-      const ticketItemIds = await insertOrderItems(tx, orderId, q.lines);
-      const [order] = await tx`select * from orders where id=${orderId}`;
-      await enqueueAutomaticPrintJobs(tx, req, {
-        orderId,
-        orderNumber,
-        settings: q.settings,
-        staffItemIds: ticketItemIds,
-      });
-      await audit(
-        tx,
-        req,
-        existing ? 'table_order.items_added' : 'table_order.opened',
-        'order',
-        orderId,
-        {
-          tableNumber: d.tableNumber,
-          orderType: d.orderType,
-          guestCount: d.guestCount,
-          customerName: d.customerName,
-          discountLabel: q.discountLabel,
-        },
-      );
-      return { ...order, ticketItemIds };
-    });
+    return mutate(app.sql, req, (tx) => openTableOrder(tx, req, d));
   });
   app.post('/table-orders/:id/pay', async (req) => {
     const d = tablePaymentSchema.parse(req.body);
@@ -1347,7 +1354,7 @@ export const salesRoutes: FastifyPluginAsync = async (app) => {
         barCategoryIds: routingSettings.barCategoryIds ?? [],
         kitchenCategoryIds: routingSettings.kitchenCategoryIds ?? [],
       };
-      const mayReadInventory = req.user.permissions.includes('inventory.read') && req.user.subscription?.package !== 'starter';
+      const mayReadInventory = req.user.permissions.includes('inventory.read') && !hasBasicSales(req.user.subscription?.package);
       const materialStatus = !mayReadInventory
         ? 'hidden'
         : order.status === 'open'

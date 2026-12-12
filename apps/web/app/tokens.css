@@ -10,15 +10,30 @@
    ===================================================================== */
 
 :root {
-  color-scheme: light dark;
-  accent-color: #9dbf3a;
+  color-scheme: light;
+  accent-color: var(--primary);
 
+  --blue-ribbon: #1d65f3;
+  --calypso: #287192;
+  --orange: #f05c06;
+  --lavender: #c78bff;
+  --panel-shadow: 0 3px 14px rgb(25 63 113 / 5%);
+  --blue-ribbon-deep: #154fc4;
+
+  /* Pigments shared by the flat POS service illustrations in every theme. */
+  --service-backdrop: #dceff6;
+  --service-teal: #287192;
+  --service-mint: #8bc8be;
+  --service-coral: #e38362;
+  --service-ochre: #ffb45c;
+  --service-paper: #fff6e4;
+  --service-ink: #294851;
   --product-thumbnail-blend: multiply;
 
-  /* ---------- Typography (Geist only) ---------- */
-  --v8-font-display: var(--font-geist), 'Geist', system-ui, sans-serif;
-  --v8-font-ui: var(--font-geist), 'Geist', system-ui, sans-serif;
-  --v8-font-editorial: var(--font-geist), 'Geist', system-ui, sans-serif;
+  /* ---------- Typography (Public Sans) ---------- */
+  --v8-font-display: var(--font-public-sans), 'Public Sans', system-ui, sans-serif;
+  --v8-font-ui: var(--font-public-sans), 'Public Sans', system-ui, sans-serif;
+  --v8-font-editorial: var(--font-public-sans), 'Public Sans', system-ui, sans-serif;
   --font-display: var(--v8-font-display);
   --font-ui: var(--v8-font-ui);
   --font-editorial: var(--v8-font-editorial);
@@ -212,44 +227,46 @@
   --z-toast: 90;
 
   /* ---------- Velodrome Light Primitives ---------- */
-  --vd-canvas: #ececee;
-  --vd-canvas-2: #f3f3f5;
+  --vd-canvas: #f3f7fc;
+  --vd-canvas-2: #f7faff;
+  /* Filled, borderless text-field surface: distinct on canvas and white cards. */
+  --vd-field: #e8eff9;
   --vd-surface: #ffffff;
   --vd-elevated: #ffffff;
-  --vd-subtle: #f5f5f7;
-  --vd-well: #efeff1;
-  --vd-track: #e6e7ea;
-  --vd-hatch: #d5d8dd;
-  --vd-ink: #111111;
-  --vd-ink-2: #55585f;
-  --vd-ink-3: #60636a;
+  --vd-subtle: #f2f6fc;
+  --vd-well: #edf3fb;
+  --vd-track: #dfe8f5;
+  --vd-hatch: #cdd9ec;
+  --vd-ink: #112444;
+  --vd-ink-2: #445772;
+  --vd-ink-3: #526480;
   --vd-ink-inverse: #ffffff;
-  --vd-accent-ink: #111111;
+  --vd-accent-ink: #ffffff;
   --vd-black: #0e0e0e;
-  --vd-hero-fade-rgb: 236 236 238;
+  --vd-hero-fade-rgb: 243 247 252;
   --vd-card-border: transparent;
   --vd-card-ring: 0 0 0 0 transparent;
 
-  --lime-50: #f3f7e3;
-  --lime-100: #e6efc3;
-  --lime-300: #c5d94a;
-  --lime-500: #9dbf3a;
-  --lime-600: #7a9a2a;
-  --lime-800: #5a7420;
-  --lime-ink: #3f5216;
+  --lime-50: #e5f5fa;
+  --lime-100: #c8e7f3;
+  --lime-300: #287192;
+  --lime-500: #246887;
+  --lime-600: #225b76;
+  --lime-800: #1a4e66;
+  --lime-ink: #174e68;
 
-  --violet-50: #efeafc;
-  --violet-100: #e1d8f8;
-  --violet-300: #b49cf0;
-  --violet-400: #8c6fe0;
-  --violet-500: #7a5cd6;
-  --violet-700: #6447c2;
+  --violet-50: #e8f1ff;
+  --violet-100: #cee2ff;
+  --violet-300: #c78bff;
+  --violet-400: #5088ee;
+  --violet-500: #1d65f3;
+  --violet-700: #154fc4;
   --violet: var(--violet-500);
 
-  --vd-gradient-lime: linear-gradient(180deg, #b3d045 0%, #8aad30 55%, #6e8e24 100%);
-  --vd-gradient-violet: linear-gradient(160deg, #b49cf0 0%, #8c6fe0 100%);
+  --vd-gradient-lime: linear-gradient(180deg, #5aa4c3 0%, #287192 55%, #1a4e66 100%);
+  --vd-gradient-violet: linear-gradient(160deg, #c78bff 0%, #5088ee 100%);
   --vd-hatch-pattern: repeating-linear-gradient(135deg, var(--vd-hatch) 0 2px, transparent 2px 7px);
-  --vd-hero-image: url('/images/velodrome/hero-pos.webp');
+  --vd-hero-image: url('/images/brand/kafe/hero-kasir-lengkap.webp');
   --vd-glass-fill: rgb(255 255 255 / 72%);
   --vd-glass-dark: rgb(14 14 14 / 58%);
   --vd-glass-blur: blur(20px) saturate(180%);
@@ -257,20 +274,20 @@
   --vd-glass-shadow: 0 18px 40px -12px rgb(17 17 17 / 24%), 0 2px 6px rgb(17 17 17 / 8%);
 
   /* ---------- Semantic Tokens (Light) ---------- */
-  --brand-accent: var(--lime-500);
-  --brand-vivid: var(--lime-300);
-  --primary: #111111;
-  --primary-deep: #2a2a2a;
+  --brand-accent: var(--blue-ribbon);
+  --brand-vivid: var(--blue-ribbon-deep);
+  --primary: var(--blue-ribbon);
+  --primary-deep: var(--blue-ribbon-deep);
   --primary-foreground: #ffffff;
-  --primary-soft: var(--vd-subtle);
+  --primary-soft: var(--violet-50);
   --primary-border: var(--vd-track);
   --surface-tint: var(--lime-50);
   --surface-tint-foreground: var(--lime-ink);
   --tinted-label: var(--violet-700);
   --segment-active-bg: #ffffff;
   --segment-active-border: transparent;
-  --mobile-nav-active-bg: #111111;
-  --mobile-nav-active-fg: #ffffff;
+  --mobile-nav-active-bg: var(--primary);
+  --mobile-nav-active-fg: var(--primary-foreground);
   --dark-azure: var(--vd-ink-2);
   --graphite: var(--vd-ink-2);
   --onyx: var(--vd-ink);
@@ -282,8 +299,8 @@
   --color-background-popover: var(--vd-elevated);
   --color-background-subtle: var(--vd-subtle);
   --color-background-well: var(--vd-well);
-  --color-background-muted: #e8e8eb;
-  --color-background-hover: #f0f1f3;
+  --color-background-muted: #e6eef9;
+  --color-background-hover: #e9f1fc;
   --color-obsidian: var(--vd-ink);
   --color-obsidian-soft: var(--vd-ink-2);
   --color-sky-soft: var(--vd-subtle);
@@ -295,8 +312,8 @@
 
   --color-border-subtle: var(--vd-track);
   --color-border-dashed: var(--vd-hatch);
-  --color-border-control: #8e929c;
-  --color-border-emphasis: #60636a;
+  --color-border-control: #7989a2;
+  --color-border-emphasis: #526480;
   --color-border-button: var(--color-border-subtle);
   --color-border-strong: #c9cbd0;
 
@@ -313,6 +330,13 @@
   --color-info-foreground: var(--violet-700);
   --color-info-background: var(--violet-50);
   --color-info-border: var(--violet-100);
+  /* Tier langganan: Pro emas, Free netral. */
+  --tier-pro-background: #f7e9bf;
+  --tier-pro-foreground: #4d3700;
+  --tier-pro-border: #e2c46a;
+  --tier-free-background: var(--vd-subtle);
+  --tier-free-foreground: var(--vd-ink);
+  --tier-free-border: var(--vd-track);
   --color-neutral-foreground: var(--vd-ink-2);
   --color-neutral-background: var(--vd-subtle);
   --color-neutral-border: var(--vd-track);
@@ -329,8 +353,8 @@
   --hero-spotlight-cta-fg: var(--vd-accent-ink);
 
   /* Gradients */
-  --gradient-brand: var(--vd-gradient-lime);
-  --gradient-hero: linear-gradient(180deg, #f3f3f5 0%, #ececee 100%);
+  --gradient-brand: linear-gradient(135deg, var(--blue-ribbon), var(--blue-ribbon-deep));
+  --gradient-hero: linear-gradient(180deg, #f7faff 0%, #f3f7fc 100%);
   --gradient-insight: linear-gradient(160deg, #1b1b1e 0%, #0e0e10 100%);
   --gradient-insight-foreground: #ffffff;
   --gradient-insight-muted: #c9cbd0;
@@ -382,10 +406,10 @@
 
   /* Charts */
   --chart-1: var(--violet-500);
-  --chart-2: #9ca0aa;
-  --chart-3: var(--lime-500);
-  --chart-4: var(--lime-800);
-  --chart-5: var(--violet-300);
+  --chart-2: var(--orange);
+  --chart-3: var(--calypso);
+  --chart-4: var(--lavender);
+  --chart-5: var(--blue-ribbon-deep);
   --chart-grid: #ececef;
   --chart-axis: var(--vd-ink-3);
 
@@ -584,9 +608,9 @@
 
   --brand-accent: var(--lime-500);
   --brand-vivid: var(--lime-300);
-  --primary: #f3f4f6;
-  --primary-deep: #dce0e6;
-  --primary-foreground: #111111;
+  --primary: var(--blue-ribbon);
+  --primary-deep: var(--blue-ribbon-deep);
+  --primary-foreground: #ffffff;
   --primary-soft: var(--vd-subtle);
   --primary-border: var(--vd-track);
   --surface-tint: var(--lime-50);
@@ -594,8 +618,8 @@
   --tinted-label: var(--violet-500);
   --segment-active-bg: #2b2f3a;
   --segment-active-border: #3b404d;
-  --mobile-nav-active-bg: #f3f4f6;
-  --mobile-nav-active-fg: #111111;
+  --mobile-nav-active-bg: var(--primary);
+  --mobile-nav-active-fg: var(--primary-foreground);
 
   --color-background-page: var(--vd-canvas);
   --color-background-workspace: var(--vd-canvas);
@@ -635,6 +659,13 @@
   --color-info-foreground: #d4c6ff;
   --color-info-background: #241e38;
   --color-info-border: #42356b;
+  /* Tier langganan: Pro emas, Free netral. */
+  --tier-pro-background: #33280c;
+  --tier-pro-foreground: #f5d77a;
+  --tier-pro-border: #6b5418;
+  --tier-free-background: var(--vd-subtle);
+  --tier-free-foreground: var(--vd-ink);
+  --tier-free-border: var(--vd-track);
   --color-neutral-foreground: var(--vd-ink-2);
   --color-neutral-background: var(--vd-subtle);
   --color-neutral-border: var(--vd-track);
@@ -808,9 +839,9 @@
 
     --brand-accent: var(--lime-500);
     --brand-vivid: var(--lime-300);
-    --primary: #f3f4f6;
-    --primary-deep: #dce0e6;
-    --primary-foreground: #111111;
+    --primary: var(--blue-ribbon);
+    --primary-deep: var(--blue-ribbon-deep);
+    --primary-foreground: #ffffff;
     --primary-soft: var(--vd-subtle);
     --primary-border: var(--vd-track);
     --surface-tint: var(--lime-50);
@@ -818,8 +849,8 @@
     --tinted-label: var(--violet-500);
     --segment-active-bg: #2b2f3a;
     --segment-active-border: #3b404d;
-    --mobile-nav-active-bg: #f3f4f6;
-    --mobile-nav-active-fg: #111111;
+    --mobile-nav-active-bg: var(--primary);
+    --mobile-nav-active-fg: var(--primary-foreground);
 
     --color-background-page: var(--vd-canvas);
     --color-background-workspace: var(--vd-canvas);
@@ -856,6 +887,13 @@
     --color-info-foreground: #d4c6ff;
     --color-info-background: #241e38;
     --color-info-border: #42356b;
+    /* Tier langganan: Pro emas, Free netral. */
+    --tier-pro-background: #33280c;
+    --tier-pro-foreground: #f5d77a;
+    --tier-pro-border: #6b5418;
+    --tier-free-background: var(--vd-subtle);
+    --tier-free-foreground: var(--vd-ink);
+    --tier-free-border: var(--vd-track);
     --color-neutral-foreground: var(--vd-ink-2);
     --color-neutral-background: var(--vd-subtle);
     --color-neutral-border: var(--vd-track);
@@ -1005,7 +1043,7 @@
 
 @media (max-width: 767px) {
   :root {
-    --v8-page-pad-x: 14px;
+    --v8-page-pad-x: 12px;
     --v8-page-pad-y: 12px;
     --v8-section-gap: 16px;
     --v8-card-pad: 16px;

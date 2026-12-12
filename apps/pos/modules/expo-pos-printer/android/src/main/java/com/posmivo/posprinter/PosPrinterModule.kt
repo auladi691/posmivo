@@ -4,7 +4,16 @@ import com.reactnativecommunity.webview.OfflineWebViewClient
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbEndpoint
+import android.hardware.usb.UsbInterface
+import android.hardware.usb.UsbManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -13,7 +22,9 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -101,6 +112,54 @@ class PosPrinterModule : Module() {
       }
     }
 
+    AsyncFunction("getUsbPrinters").Coroutine<List<Map<String, String>>> {
+      withContext(Dispatchers.IO) {
+        usbPrinters().map { device ->
+          mapOf(
+            "id" to usbId(device),
+            "name" to (runCatching { device.productName }.getOrNull() ?: "Printer USB ${usbId(device)}")
+          )
+        }
+      }
+    }
+
+    AsyncFunction("printUsb") Coroutine { id: String, bytes: List<Int> ->
+      val manager = usbManager()
+      // ponytail: two identical printers (same vendor:product) resolve to the
+      // first one; add serial/port matching if an outlet ever needs that.
+      val device = usbPrinters().firstOrNull { usbId(it) == id }
+        ?: notSent("Printer USB tidak terdeteksi. Periksa kabel OTG dan daya printer.")
+      ensureUsbPermission(manager, device)
+      withContext(Dispatchers.IO) {
+        val (usbInterface, endpoint) = usbOut(device)!!
+        val connection = manager.openDevice(device)
+          ?: notSent("Printer USB tidak dapat dibuka.")
+        var writing = false
+        try {
+          if (!connection.claimInterface(usbInterface, true))
+            notSent("Printer USB sedang dipakai aplikasi lain.")
+          val data = bytes.toByteArray()
+          var offset = 0
+          while (offset < data.size) {
+            val size = minOf(4096, data.size - offset)
+            writing = true
+            val sent = connection.bulkTransfer(endpoint, data, offset, size, 5000)
+            if (sent <= 0) throw java.io.IOException("USB bulkTransfer gagal ($sent)")
+            offset += sent
+          }
+          delay(200)
+        } catch (error: CodedException) {
+          throw error
+        } catch (error: Exception) {
+          throw deliveryError(writing, error)
+        } finally {
+          runCatching { connection.releaseInterface(usbInterface) }
+          runCatching { connection.close() }
+        }
+        true
+      }
+    }
+
     AsyncFunction("printBluetooth") Coroutine { address: String, bytes: List<Int> ->
       withContext(Dispatchers.IO) {
         ensureBluetoothPermission()
@@ -137,6 +196,50 @@ class PosPrinterModule : Module() {
         }
         true
       }
+    }
+  }
+
+  // ESC/POS over USB OTG. Picks the printer-class interface (7) or, for
+  // vendor-specific printers, any interface with a bulk OUT endpoint.
+  private fun usbManager() = context.getSystemService(Context.USB_SERVICE) as UsbManager
+
+  private fun usbId(device: UsbDevice) = "${device.vendorId}:${device.productId}"
+
+  private fun usbOut(device: UsbDevice): Pair<UsbInterface, UsbEndpoint>? =
+    (0 until device.interfaceCount).map { device.getInterface(it) }
+      .filter { it.interfaceClass == UsbConstants.USB_CLASS_PRINTER || it.interfaceClass == UsbConstants.USB_CLASS_VENDOR_SPEC }
+      .sortedBy { if (it.interfaceClass == UsbConstants.USB_CLASS_PRINTER) 0 else 1 }
+      .firstNotNullOfOrNull { usbInterface ->
+        (0 until usbInterface.endpointCount).map { usbInterface.getEndpoint(it) }
+          .firstOrNull { it.type == UsbConstants.USB_ENDPOINT_XFER_BULK && it.direction == UsbConstants.USB_DIR_OUT }
+          ?.let { usbInterface to it }
+      }
+
+  private fun usbPrinters() = usbManager().deviceList.values.filter { usbOut(it) != null }
+
+  private suspend fun ensureUsbPermission(manager: UsbManager, device: UsbDevice) {
+    if (manager.hasPermission(device)) return
+    val action = "${context.packageName}.USB_PRINTER_PERMISSION"
+    val result = CompletableDeferred<Boolean>()
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(ctx: Context, intent: Intent) {
+        result.complete(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
+      }
+    }
+    val filter = IntentFilter(action)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+      context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    else context.registerReceiver(receiver, filter)
+    try {
+      // The system fills EXTRA_PERMISSION_GRANTED, so the intent must be mutable
+      // and explicit (package set) for Android 12+ / 14+.
+      val intent = Intent(action).setPackage(context.packageName)
+      val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+      manager.requestPermission(device, PendingIntent.getBroadcast(context, 0, intent, flags))
+      if (withTimeoutOrNull(60000) { result.await() } != true)
+        notSent("Izin printer USB belum diberikan. Coba tes cetak lagi lalu pilih Izinkan.")
+    } finally {
+      runCatching { context.unregisterReceiver(receiver) }
     }
   }
 

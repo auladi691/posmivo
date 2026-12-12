@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActionLink, Button, Dialog, FileUpload, FormField, StatusBadge, SurfaceCard, Textarea, TextInput } from '@/components/design-system';
 import { api } from './lib';
 import { Form } from './page';
+import { useFeedback } from './feedback';
 import { SelectControl } from './select-control';
 import { updateSupportOutbox } from './support-outbox-storage';
 
@@ -123,7 +124,7 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
   const [error, setError] = useState('');
   const [detailError, setDetailError] = useState('');
   const [created, setCreated] = useState('');
-  const [saved, setSaved] = useState(false);
+  const { toast, notify } = useFeedback();
   const [file, setFile] = useState<File>();
   const [fileError, setFileError] = useState('');
   const [attachment, setAttachment] = useState<{ url: string; image?: TicketImage; error?: string }>();
@@ -220,7 +221,6 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
                 setDetail(undefined);
                 setDetailError('');
                 setAttachment(undefined);
-                setSaved(false);
                 setSelected(ticket.id);
               }}><span className="min-w-0">{ticket.title}</span><StatusBadge tone={statusTones[ticket.status]}>{statuses[ticket.status]}</StatusBadge></Button>
               <p className="mt-1 break-words text-sm text-[var(--vd-ink-2)]">
@@ -309,9 +309,9 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
             <p className="whitespace-pre-wrap">{message.body}</p>
           </li>)}</ul>}
           {admin && <Form key={JSON.stringify([detailUrl, current.ticket.status, current.ticket.priority, current.ticket.assignee, current.ticket.incident_code])} label="Simpan perubahan tiket" successMessage={null} submit={async (data) => {
-            setSaved(false);
             await api(detailUrl!, 'PATCH', { status: data.status, priority: data.priority, assignee: data.assignee.trim() || null, incidentCode: data.incidentCode.trim() || null });
-            setSaved(true);
+            if (toast) toast('Perubahan tiket tersimpan.', { tone: 'success' });
+            else notify('Perubahan tiket tersimpan.');
           }} onDone={reload}>
             <label className="field">Status tiket<SelectControl name="status" defaultValue={current.ticket.status}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
             <label className="field">Prioritas<SelectControl name="priority" defaultValue={current.ticket.priority ?? 'normal'}>{Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
@@ -319,7 +319,6 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
             <label className="field">Kode insiden<input name="incidentCode" maxLength={40} pattern="[A-Za-z0-9\-]+" defaultValue={current.ticket.incident_code ?? ''} /></label>
             <p className="text-sm text-[var(--vd-ink-2)]">Gunakan kode yang sama untuk laporan dengan penyebab yang sama. Kode ini hanya terlihat di Admin Platform.</p>
           </Form>}
-          {admin && saved && <p role="status">Perubahan tiket tersimpan.</p>}
           {admin || current.ticket.status !== 'cancelled' ? <Form key={`reply-${detailUrl}-${current.messages.at(-1)?.id ?? ''}`} label="Kirim balasan" successMessage="Balasan terkirim." submit={async (data) => {
             if (!online) throw new Error('Balasan belum terkirim. Sambungkan internet, lalu coba lagi.');
             const payload = { body: data.body, ...(admin && { internal: data.visibility === 'internal' }) };

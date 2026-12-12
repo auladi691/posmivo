@@ -12,7 +12,7 @@ import {
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { BrandSplash } from './splash';
 import './globals.css';
-import { Geist } from 'next/font/google';
+import localFont from 'next/font/local';
 import { cn } from '@/lib/utils';
 import { DesignSystemProviders } from '@/components/design-system/providers';
 import {
@@ -28,11 +28,10 @@ import {
 } from '@/lib/design-system/i18n/locale';
 import type { Locale } from '@/lib/design-system/i18n/types';
 
-const geist = Geist({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-geist',
+const publicSans = localFont({
+  src: './fonts/PublicSans.ttf',
+  weight: '100 900',
+  variable: '--font-public-sans',
   display: 'swap',
 });
 
@@ -41,10 +40,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ececee' },
-    { media: '(prefers-color-scheme: dark)', color: '#111215' },
-  ],
+  themeColor: '#f3f7fc',
 };
 
 export const metadata: Metadata = {
@@ -62,12 +58,15 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    icon: '/icon.svg?v=h2',
-    apple: '/images/brand/posmivo-apple-touch-180.png?v=h2',
+    icon: '/icon.svg?v=kafe1',
+    apple: '/images/brand/posmivo-apple-touch-180.png?v=kafe1',
   },
 };
 
-const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode;}if(m!=='light'&&m!=='dark'&&m!=='system'){m='${DEFAULT_THEME_MODE}';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#ececee'):(resolved==='dark'?'#111215':'#ececee');}}catch(e){}`;
+// Decide before body paint: a reload or Android WebView must never flash the web poster.
+const ENTRY_SCRIPT = `(() => {let mode='none';if(!navigator.userAgent.includes('PosmivoNativeSplash')){const preview=new URLSearchParams(location.search).get('splash');const nav=performance.getEntriesByType('navigation')[0]?.type;let seen=false;try{seen=sessionStorage.getItem('posmivo:app-launched')==='1'}catch{}mode=preview==='1'||(${process.env.NODE_ENV !== 'production'}&&preview==='hold')||(!seen&&nav!=='reload'&&nav!=='back_forward')?'cold':'reload'}document.documentElement.dataset.entry=mode})();`;
+
+const PRE_PAINT_THEME_SCRIPT = `try{var d=document.documentElement,m=null;try{m=localStorage.getItem('${THEME_STORAGE_KEY}');}catch(e){}if(m!=='light'&&m!=='dark'&&m!=='system'){m=d.dataset.themeMode;}if(m!=='light'&&m!=='dark'&&m!=='system'){m='${DEFAULT_THEME_MODE}';}var sysDark=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=m==='system'?(sysDark?'dark':'light'):m;d.dataset.themeMode=m;d.dataset.theme=resolved;d.classList.toggle('dark',resolved==='dark');d.classList.toggle('light',resolved==='light');var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.content=m==='system'?'light dark':resolved;var tMetas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<tMetas.length;i++){var tm=tMetas[i],med=tm.getAttribute('media')||'';tm.content=m==='system'?(med.indexOf('dark')>=0?'#111215':'#f3f7fc'):(resolved==='dark'?'#111215':'#f3f7fc');}}catch(e){}`;
 
 async function resolveInitialBootPrefs(): Promise<{
   accent?: string;
@@ -147,24 +146,27 @@ export default async function RootLayout({
       className={cn(
         'font-sans antialiased',
         htmlThemeClass,
-        geist.variable,
+        publicSans.variable,
       )}
     >
       <head>
         <meta name="color-scheme" content={metaColorScheme} />
         <meta name="text-scale" content="scale" />
+        <script dangerouslySetInnerHTML={{ __html: ENTRY_SCRIPT }} />
         {THEME_MODE_ENABLED && (
           <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_THEME_SCRIPT }} />
         )}
       </head>
       <body>
         <BrandSplash />
-        <DesignSystemProviders
-          initialThemeMode={initialThemeMode}
-          initialLocale={initialLocale}
-        >
-          {children}
-        </DesignSystemProviders>
+        <div id="posmivo-app" style={{ display: 'contents' }}>
+          <DesignSystemProviders
+            initialThemeMode={initialThemeMode}
+            initialLocale={initialLocale}
+          >
+            {children}
+          </DesignSystemProviders>
+        </div>
         <ServiceWorkerRegistration />
       </body>
     </html>

@@ -26,7 +26,8 @@ describe('manifest & PWA installability', () => {
     expect(data.start_url).toBe('/');
     expect(data.display).toBe('standalone');
     expect(data.orientation).toBe('any');
-    expect(data.background_color).toBe('#ececee');
+    expect(data.background_color).toBe('#f3f7fc');
+    expect(data.theme_color).toBe('#f3f7fc');
     expect(data.icons).toHaveLength(3);
     expect(data.icons?.some((icon) => icon.purpose === 'maskable')).toBe(true);
   });

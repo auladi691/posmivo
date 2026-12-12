@@ -99,8 +99,9 @@ a {
 input,
 select,
 textarea {
-  background: var(--white);
-  border: 1px solid var(--color-border-control);
+  /* Borderless at rest (POS light): filled surface marks the field; focus and error keep a visible edge. */
+  background: var(--vd-field);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: var(--ink);
   max-width: 100%;
@@ -280,7 +281,7 @@ strong {
   font-size: 0.8125rem;
 }
 [aria-invalid='true'] {
-  border-color: var(--coral-text);
+  border-color: var(--color-critical-foreground);
 }
 .srOnly {
   position: absolute;
@@ -1386,7 +1387,7 @@ td > button {
   transition: transform var(--motion-control) var(--ease-out);
 }
 .switchControl input:checked + .switchTrack {
-  background: var(--primary-deep);
+  background: var(--primary);
 }
 .switchControl input:checked + .switchTrack::after {
   transform: translateX(20px);
@@ -1492,7 +1493,7 @@ dialog[open]::backdrop {
 }
 @keyframes panel-enter {
   from {
-    opacity: 0;
+    opacity: 0.94;
     transform: translateY(6px);
   }
   to {
@@ -3786,11 +3787,9 @@ button,
 }
 input,
 select {
-  border-color: var(--color-border-control);
   border-radius: var(--radius-control);
 }
 textarea {
-  border-color: var(--color-border-control);
   border-radius: var(--radius-control);
 }
 .primary {

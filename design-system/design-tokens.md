@@ -38,8 +38,8 @@ Runtime helper di [apps/web/app/brand-theme.ts](../apps/web/app/brand-theme.ts) 
 | Border | `--color-border-subtle` / `--border` | `#E6E7EA` | `#2D313B` |
 | Border | `--color-border-control` / `--input` | `#8A8D96` | `#686E7C` |
 | Border | `--color-border-strong` | `#6F737C` | `#7C8394` |
-| Aksi Primer | `--primary` / `--primary-foreground` | `#111111` / `#FFFFFF` | `#F3F4F6` / `#111111` |
-| Aksi Hover | `--primary-deep` | `#2A2A2A` | `#DCE0E6` |
+| Aksi Primer | `--primary` / `--primary-foreground` | `#1D65F3` / `#FFFFFF` | `#1D65F3` / `#FFFFFF` |
+| Aksi Hover | `--primary-deep` | `#154FC4` | `#154FC4` |
 | Fokus | `--ring` / `--focus-ring` | `#7A5CD6` | `#A78BFA` |
 | Sukses | `--color-success-foreground` / `-background` | `#3F5216` / `#F3F7E3` | `#C9E66B` / `#1F2A14` |
 | Peringatan | `--color-warning-foreground` / `-background` | `#8A5A00` / `#FBF1D9` | `#FCD34D` / `#2E2310` |
@@ -50,12 +50,12 @@ Runtime helper di [apps/web/app/brand-theme.ts](../apps/web/app/brand-theme.ts) 
 
 ### Peran warna brand (status 2026-11-28)
 
-Pengguna mengonfirmasi pembersihan aksen lama (`#FA5F05`, `#007CFF`). Pemisahan dual-lime (Light `#9DBF3A` / Dark `#B2D444`) dan aksi primer monokrom adalah perilaku yang berjalan saat ini dan belum dikonfirmasi ulang secara eksplisit.
+Pengguna mengonfirmasi pembersihan aksen lama (`#FA5F05`, `#007CFF`). Identitas kafe yang disetujui pada 11 Desember 2026 memakai Blue Ribbon untuk logo dan aksi primer.
 
 | Peran | Nilai | Catatan |
 | :--- | :--- | :--- |
 | Brand | `#9DBF3A` (Light) / `#B2D444` (Dark), highlight `#C5D94A` | Titik logo, progress, sorotan positif. Teks di atasnya `#111111`. |
-| Aksi primer | `#111111` / `#F3F4F6` | Monokrom, bukan lime. |
+| Aksi primer | `#1D65F3` | Teks putih pada kedua tema. |
 | Fokus & tautan | `#7A5CD6` / `#A78BFA` | `--ring`, tidak dipakai untuk status. |
 | Semantik | `--color-success/warning/critical/info-*` | Selalu dengan ikon atau teks. |
 | Grafik | `--chart-1..5` | Lavender, netral, lime. |

@@ -23,8 +23,10 @@ export function DashboardOperations({
     shiftOpenedOnEarlierDay(shift.opened_at),
   );
   const shiftAttention = oldShift || !shifts.length;
+  const tracksRecipes = has('inventory') && has('recipes');
+  const menuDrafts = tracksRecipes ? Number(menu?.drafts ?? 0) : 0;
   const menuAttention =
-    menu && (Number(menu.drafts) > 0 || Number(menu.active) === 0);
+    menu && (menuDrafts > 0 || Number(menu.active) === 0);
   const needsAttention =
     (has('shifts') && shiftAttention) ||
     (has('inventory') && lowStock.length > 0) ||
@@ -198,14 +200,14 @@ export function DashboardOperations({
             </div>
             <div className={styles.conditionTileFigure}>
               <strong>
-                {Number(menu.drafts)
-                  ? number(menu.drafts)
+                {menuDrafts
+                  ? number(menuDrafts)
                   : Number(menu.active) === 0
                     ? '0'
-                    : number(menu.ready)}
+                    : number(tracksRecipes ? menu.ready : menu.active)}
               </strong>
               <h3>
-                {Number(menu.drafts)
+                {menuDrafts
                   ? 'menu belum siap'
                   : Number(menu.active) === 0
                     ? 'menu aktif'
@@ -213,11 +215,15 @@ export function DashboardOperations({
               </h3>
             </div>
             <p className={styles.conditionBody}>
-              {Number(menu.drafts)
+              {menuDrafts
                 ? 'Lengkapi resep agar menu dapat dipesan di kasir.'
                 : Number(menu.active) === 0
-                  ? 'Tambahkan menu dan resep untuk mulai berjualan.'
-                  : 'Semua menu aktif sudah memiliki resep.'}
+                  ? tracksRecipes
+                    ? 'Tambahkan menu dan resep untuk mulai berjualan.'
+                    : 'Tambahkan menu aktif untuk mulai berjualan.'
+                  : tracksRecipes
+                    ? 'Semua menu aktif sudah memiliki resep.'
+                    : 'Semua menu aktif siap dipesan di kasir.'}
             </p>
           </section>
         )}

@@ -67,7 +67,6 @@ import {
 import {
   KpiSummaryCard,
   LocaleSwitcher,
-  RadioGroup,
   SegmentedTabs,
   ThemeSwitcher,
   Button,
@@ -76,6 +75,7 @@ import {
 const accentSwatches = accentPresets;
 import {
   posmivoBrand,
+  hasBasicSales,
   maxTableCount,
   printerStations,
   printTargetLabels,
@@ -147,6 +147,9 @@ const auditLabels: Record<string, string> = {
   'sale.void': 'Transaksi dibatalkan',
   'sale.refund': 'Pengembalian uang dicatat',
   'order.fulfillment': 'Status pesanan diubah',
+  'auth.self_registered': 'Pendaftaran pemilik usaha',
+  'self_order.confirmed': 'Pesanan mandiri dikonfirmasi',
+  'setup.progress': 'Persiapan outlet disimpan',
 };
 const entityLabels: Record<string, string> = {
   organization: 'Kedai',
@@ -169,7 +172,7 @@ const paymentSource = (row: Row) =>
 
 export function Reports() {
   const { me } = useApp();
-  const starter = me.user.subscription?.package === 'starter';
+  const starter = hasBasicSales(me.user.subscription?.package);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -1882,7 +1885,7 @@ function PrinterAgentStatus({ stations, starter }: { stations: boolean; starter:
                   <strong>{label}</strong>
                   <small>
                     {printer.configured
-                      ? `${printer.name} · ${String(printer.connection).toUpperCase()} · ${printer.paperWidth ?? '-'} mm`
+                      ? `${printer.name} · ${String(printer.connection).toUpperCase()} · ${printer.paperWidth === 'custom' ? 'kertas kustom' : `${printer.paperWidth ?? '-'} mm`}`
                       : 'Belum dikonfigurasi pada tablet'}
                   </small>
                 </span>
@@ -2949,6 +2952,33 @@ function ReceiptTemplateEditor({
   );
 }
 
+/** Tautan QR pesanan mandiri. Pro: satu tautan per meja (`?meja=N`) agar nomor meja otomatis. */
+function SelfOrderLinks({ outletId, tableCount }: { outletId: string; tableCount: number }) {
+  const base = `${typeof window === 'undefined' ? '' : window.location.origin}/pesan/${outletId}`;
+  return (
+    <div className="grid gap-2 text-sm">
+      <p className="muted">
+        {tableCount ? 'QR umum (bawa pulang): ' : 'Tautan QR outlet: '}
+        <a href={base} target="_blank" rel="noreferrer">{base}</a>
+      </p>
+      {tableCount > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">Tautan QR per meja ({tableCount} meja)</summary>
+          <p className="muted">Buat QR dari tiap tautan lalu tempel di meja yang sesuai. Nomor meja terisi otomatis saat pelanggan scan.</p>
+          <ol className="mt-2 grid gap-1">
+            {Array.from({ length: tableCount }, (_, index) => (
+              <li key={index}>
+                Meja {index + 1}:{' '}
+                <a href={`${base}?meja=${index + 1}`} target="_blank" rel="noreferrer">{`${base}?meja=${index + 1}`}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function ReceiptAndPrintSettingsTab({
   settings,
   starter,
@@ -3016,15 +3046,7 @@ function ReceiptAndPrintSettingsTab({
   );
 }
 
-export type TabletNavigation = 'bottom' | 'side';
-
-export function Settings({
-  tabletNavigation,
-  onTabletNavigationChange,
-}: {
-  tabletNavigation?: TabletNavigation;
-  onTabletNavigationChange?: (value: TabletNavigation) => void;
-} = {}) {
+export function Settings() {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
@@ -3054,7 +3076,7 @@ export function Settings({
     can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
   );
   const [settingsTab, setSettingsTab] = useState<
-    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet'
+    'identitas' | 'struk' | 'pembayaran' | 'pesanan' | 'fitur' | 'outlet'
   >('identitas');
   const cashReviews = useData(settingsTab === 'outlet' && me.user.role === 'owner' ? '/offline/cash-reviews' : '', 30_000);
   const [message, setMessage] = useState(''),
@@ -3141,12 +3163,13 @@ export function Settings({
     notify('Pengaturan kedaimu berhasil disimpan.');
   }
   const settingsTabItems: readonly [
-    'identitas' | 'struk' | 'pembayaran' | 'fitur' | 'outlet',
+    'identitas' | 'struk' | 'pembayaran' | 'pesanan' | 'fitur' | 'outlet',
     string,
   ][] = [
     ['identitas', 'Profil & identitas'],
     ['struk', 'Template struk & printer'],
     ['pembayaran', 'Pembayaran, pajak & diskon'],
+    ['pesanan', 'Pesanan, meja & stok'],
     ['fitur', 'Fitur operasional'],
     ['outlet', 'Outlet & perangkat'],
   ];
@@ -3215,6 +3238,7 @@ export function Settings({
                 | 'identitas'
                 | 'struk'
                 | 'pembayaran'
+                | 'pesanan'
                 | undefined;
               if (nextTab && nextTab !== settingsTab) {
                 setSettingsTab(nextTab);
@@ -3240,8 +3264,8 @@ export function Settings({
                 )
                   throw new Error(
                     failedQrisUrl === qrisImageUrl
-                      ? 'Gambar QRIS belum bisa dimuat nih. Cek berkas sebelum disimpan ya.'
-                      : 'Tunggu sebentar sampai pratinjau gambar QRIS selesai dimuat ya.',
+                      ? 'Gambar QRIS belum dapat dimuat. Periksa berkas sebelum menyimpan.'
+                      : 'Tunggu hingga pratinjau gambar QRIS selesai dimuat.',
                   );
                 await api('/settings', 'PUT', {
                   ...d,
@@ -3277,6 +3301,7 @@ export function Settings({
                     String(d.kitchenCategoryIds || '[]'),
                   ),
                   allowNegativeStock: d.allowNegativeStock === 'true',
+                  selfOrderEnabled: d.selfOrderEnabled !== 'false',
                   tableCount: Number(d.tableCount),
                   discountPresets: JSON.parse(
                     String(d.discountPresets || '[]'),
@@ -3336,30 +3361,6 @@ export function Settings({
                           </small>
                         </div>
                         <ThemeSwitcher />
-                      </div>
-                    )}
-                    {tabletNavigation && onTabletNavigationChange && (
-                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                        <div>
-                          <strong className="block text-sm font-semibold text-[var(--color-text-primary)]">
-                            {tx('shell.settingsTabletNavigation', 'Navigasi tablet')}
-                          </strong>
-                          <small className="text-xs text-[var(--color-text-secondary)]">
-                            {tx('shell.settingsTabletNavigationHint', 'Berlaku pada lebar 768–1199 piksel dan tersimpan di perangkat ini.')}
-                          </small>
-                        </div>
-                        <RadioGroup
-                          name="tabletNavigation"
-                          ariaLabel={tx('shell.settingsTabletNavigation', 'Navigasi tablet')}
-                          orientation="horizontal"
-                          className="gap-x-4"
-                          value={tabletNavigation}
-                          onChange={onTabletNavigationChange}
-                          options={[
-                            { value: 'bottom', label: tx('shell.tabletNavigationBottom', 'Menu bawah') },
-                            { value: 'side', label: tx('shell.tabletNavigationSide', 'Menu samping') },
-                          ]}
-                        />
                       </div>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3620,7 +3621,7 @@ export function Settings({
                     data.settings.kitchenCategoryIds,
                   ])}
                   settings={data.settings}
-                  starter={me.user.subscription?.package === 'starter'}
+                  starter={hasBasicSales(me.user.subscription?.package)}
                   storeName={nameDraft ?? data.settings.name}
                   logoUrl={logoDraft ?? data.settings.logoUrl}
                   categories={catalog.data?.categories ?? []}
@@ -3823,11 +3824,52 @@ export function Settings({
 
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
-                    <h3>Meja, stok & preset diskon</h3>
+                    <h3>Preset diskon</h3>
+                    <p>Diskon siap pakai yang bisa dipilih kasir.</p>
+                  </div>
+                  <DiscountPresetEditor
+                    key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
+                    value={data.settings.discountPresets}
+                    categories={catalog.data?.categories ?? []}
+                  />
+                </div>
+              </div>
+
+              {/* TAB: PESANAN, MEJA & STOK */}
+              <div
+                className="settingsTabPane settingsTwoColGrid"
+                data-settings-tab="pesanan"
+                hidden={settingsTab !== 'pesanan'}
+              >
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Pesanan mandiri (QR)</h3>
                     <p>
-                      Kapasitas meja makan di sini, batas saldo stok, dan aturan
-                      diskon.
+                      Pelanggan scan QR, memilih menu, lalu kasir mendatangi
+                      pelanggan untuk konfirmasi sebelum pesanan diproses.
                     </p>
+                  </div>
+                  <div className="formGrid">
+                    <Field
+                      label="Terima pesanan mandiri"
+                      name="selfOrderEnabled"
+                      value={String(data.settings.selfOrderEnabled ?? true)}
+                      options={[
+                        { value: 'true', label: 'Aktif' },
+                        { value: 'false', label: 'Nonaktif' },
+                      ]}
+                    />
+                  </div>
+                  <SelfOrderLinks
+                    outletId={me.user.outletId}
+                    tableCount={hasBasicSales(me.user.subscription?.package) ? 0 : Number(data.settings.tableCount ?? 0)}
+                  />
+                </div>
+
+                <div className="settingsGroupCard">
+                  <div className="settingsGroupHeader">
+                    <h3>Meja & stok</h3>
+                    <p>Kapasitas meja makan di sini dan batas saldo stok.</p>
                   </div>
                   <div className="formGrid">
                     <Field
@@ -3852,11 +3894,6 @@ export function Settings({
                       ]}
                     />
                   </div>
-                  <DiscountPresetEditor
-                    key={`discount-presets-${JSON.stringify(data.settings.discountPresets)}`}
-                    value={data.settings.discountPresets}
-                    categories={catalog.data?.categories ?? []}
-                  />
                 </div>
               </div>
             </Form>
@@ -3897,11 +3934,16 @@ export function Settings({
                     data.flags.find(
                       (f: Row) => f.key === key && f.outlet_id === scope,
                     ) ?? global;
+                  const starterPlan = hasBasicSales(me.user.subscription?.package);
+                  const planGated =
+                    starterPlan && (key === 'inventory' || key === 'recipes');
                   const unavailable =
+                    planGated ||
                     key === 'payments.qris_dynamic' ||
                     (key === 'offline_sales' &&
                       !data.capabilities?.offlineOperations);
                   const recipeBlocked =
+                    !planGated &&
                     key === 'recipes' &&
                     ['catalog', 'inventory'].some((dependency) => {
                       const dependencyFlag =
@@ -3914,13 +3956,17 @@ export function Settings({
                         );
                       return !dependencyFlag?.enabled;
                     });
-                  const qrisImageUnavailable =
+                  const qrisMissingImage =
                     key === 'payments.qris_static' &&
-                    (!data.settings.qrisImageUrl ||
-                      failedQrisUrl === data.settings.qrisImageUrl) &&
+                    !data.settings.qrisImageUrl &&
                     !(data.settings.paymentAccounts ?? []).some(
                       (a: Row) => a.method === 'qris_static' && a.imageUrl,
                     );
+                  const qrisLoadFailed =
+                    key === 'payments.qris_static' &&
+                    Boolean(data.settings.qrisImageUrl) &&
+                    failedQrisUrl === data.settings.qrisImageUrl;
+                  const qrisImageUnavailable = qrisMissingImage || qrisLoadFailed;
                   const qrisConfigurationBlocked =
                     qrisImageUnavailable && !flag?.enabled;
                   const enabled =
@@ -3930,23 +3976,27 @@ export function Settings({
                       <span>
                         {featureLabels[key]}
                         <small>
-                          {unavailable
-                            ? key === 'offline_sales'
-                               ? 'Pembayaran offline belum diaktifkan di server.'
-                              : 'Belum tersedia'
-                            : qrisImageUnavailable && flag?.enabled
-                              ? 'Gambar QRIS belum bisa dimuat nih. Nonaktifkan fitur atau unggah ulang berkasnya ya.'
-                              : qrisConfigurationBlocked
-                                ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
-                                : recipeBlocked
-                                  ? 'Aktifkan katalog dan persediaan untuk memakai resep'
-                                  : key === 'offline_sales'
-                                     ? 'Tunai, QRIS statis, dan EDC dapat dicatat offline. Siapkan data tablet saat terhubung; di web, offline tersedia untuk pembayaran penuh pesanan bawa pulang baru.'
-                                    : scope && flag === global
-                                      ? 'Mengikuti pengaturan dasar kedai'
-                                      : scope
-                                        ? 'Pengaturan khusus outlet'
-                                        : 'Pengaturan dasar semua outlet'}
+                          {planGated
+                            ? 'Tersedia mulai dari Paket Pro.'
+                            : unavailable
+                              ? key === 'offline_sales'
+                                ? 'Pembayaran offline belum diaktifkan di server.'
+                                : 'Belum tersedia'
+                              : qrisLoadFailed && flag?.enabled
+                                ? 'Gambar QRIS belum dapat dimuat. Nonaktifkan fitur atau unggah ulang berkas.'
+                                : qrisMissingImage && flag?.enabled
+                                  ? 'Unggah gambar QRIS outlet di Pembayaran, pajak & diskon agar metode QRIS tampil di Kasir.'
+                                  : qrisConfigurationBlocked
+                                    ? 'Simpan gambar QRIS resmi untuk mengaktifkan fitur ini'
+                                    : recipeBlocked
+                                      ? 'Aktifkan katalog dan persediaan untuk memakai resep'
+                                      : key === 'offline_sales'
+                                        ? 'Tunai, QRIS statis, dan EDC dapat dicatat offline. Siapkan data tablet saat terhubung; di web, offline tersedia untuk pembayaran penuh pesanan bawa pulang baru.'
+                                        : scope && flag === global
+                                          ? 'Mengikuti pengaturan dasar kedai'
+                                          : scope
+                                            ? 'Pengaturan khusus outlet'
+                                            : 'Pengaturan dasar semua outlet'}
                         </small>
                       </span>
                       <span className="toggleState">

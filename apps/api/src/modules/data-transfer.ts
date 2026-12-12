@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import ExcelJS from 'exceljs';
+import { hasBasicSales } from '@pos/contracts';
 import { z } from 'zod';
 import { audit, fail, feature, mutate, permission } from '../core.js';
 import { ingredientStock } from '../inventory-stock.js';
@@ -181,7 +182,7 @@ export const dataTransferRoutes: FastifyPluginAsync = async (app) => {
           w,
           'Resep',
           recipeColumns,
-          exporting && req.user.subscription?.package !== 'starter'
+          exporting && !hasBasicSales(req.user.subscription?.package)
             ? s.items
                 .filter((i: any) =>
                   s.recipes.some((r: any) => r.id === i.recipe_id && r.active),

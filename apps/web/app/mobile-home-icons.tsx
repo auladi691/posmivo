@@ -1,493 +1,202 @@
-'use client';
-
-import { useId } from 'react';
+import type { ReactNode } from 'react';
 
 export type MobileServiceIconVariant = 'service' | 'quick';
 
-const MOBILE_SERVICE_ICON_IDS = new Set([
-  'dashboard',
-  'cashier',
-  'orders',
-  'shifts',
-  'export_csv',
-  'catalog',
-  'inventory',
-  'reports',
-  'team',
-  'settings',
-  'audit',
-  'outlet',
-  'device',
-  'all_menus',
-  'alert_stock',
-  'ok_stock',
-]);
+const blue = 'var(--blue-ribbon)';
+const teal = 'var(--service-teal)';
+const mint = 'var(--service-mint)';
+const coral = 'var(--service-coral)';
+const ochre = 'var(--service-ochre)';
+const paper = 'var(--service-paper)';
+const ink = 'var(--service-ink)';
 
-export function hasMobileServiceIcon(id: string): boolean {
-  return MOBILE_SERVICE_ICON_IDS.has(id);
+const stockBox = (
+  <>
+    <path d="m9 25 17-8 17 6-17 9z" fill={ochre} />
+    <path d="m9 25 17 7v16L10 40z" fill={coral} />
+    <path d="m26 32 17-9-1 17-16 8z" fill={teal} />
+    <path d="m16 22 17 7 5-3-17-6z" fill={paper} />
+  </>
+);
+
+const artwork = {
+  dashboard: (
+    <>
+      <path d="M11 44V24l14-12 16 12v20z" fill={ochre} />
+      <path d="m7 25 18-16 20 15-4 4-16-12-14 13z" fill={teal} />
+      <path d="M19 45V30h9v15z" fill={blue} />
+      <rect x="32" y="29" width="6" height="7" rx="1" fill={paper} />
+      <path d="M40 45q-3-12 7-16 3 11-7 16Z" fill={mint} />
+    </>
+  ),
+  cashier: (
+    <g transform="rotate(-7 28 28)">
+      <path d="M13 12h29l-3 23H10z" fill={teal} />
+      <path d="M17 16h20l-2 13H15z" fill={mint} />
+      <path d="M23 20h10l-1 3H22z" fill={paper} />
+      <path d="m12 34 25-1 10 8-2 5H9l-1-6z" fill={blue} />
+      <path d="M29 33h9l6 5H33z" fill={ochre} />
+      <path d="M14 40h11" stroke={paper} strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+  ),
+  orders: (
+    <>
+      <path d="m13 19 25-6 5 29-24 5z" fill={coral} />
+      <g transform="rotate(8 26 28)">
+        <path d="M13 10h26v33l-4-2-4 2-4-2-4 2-4-2-6 2z" fill={paper} />
+        <path d="M18 17h15v4H18z" fill={teal} />
+        <path d="M19 27h12m-12 5h8" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+  shifts: (
+    <>
+      <path d="M9 26h34l4 15-3 4H11l-4-5z" fill={teal} />
+      <path d="m9 26 8-9h23l3 9z" fill={mint} />
+      <rect x="15" y="31" width="15" height="4" rx="2" fill={paper} />
+      <circle cx="38" cy="18" r="10" fill={ochre} />
+      <path d="M38 12v7l4 2" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  export_csv: (
+    <>
+      <path d="m12 16 18-5 8 5 4 26-24 5z" fill={teal} />
+      <path d="m14 13 17-4 7 6 4 23-23 5z" fill={paper} />
+      <path d="m30 9 2 8 6-2z" fill={mint} />
+      <path d="m19 22 12-3m-11 9 9-2" stroke={teal} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M29 32h9v-6l11 9-11 9v-6h-9z" fill={blue} />
+    </>
+  ),
+  catalog: (
+    <>
+      <path d="m10 15 14-3 7 2 12-1 4 29-15 2-6-1-13 3z" fill={teal} />
+      <path d="m9 12 12-2q4-1 8 3l3 28q-4-3-8-2l-12 3z" fill={ochre} />
+      <path d="m29 13 13-3 4 28-14 3z" fill={paper} />
+      <path d="m13 22 11-2 1 5q-1 6-6 5-4 0-6-8" fill={teal} />
+      <path d="m33 21 6-1m-5 6 6-1" stroke={coral} strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  inventory: (
+    <>
+      {stockBox}
+      <path d="M23 22q-3-10-12-11 0 10 12 11" fill={mint} />
+      <path d="M23 22q1-13 10-14 1 10-10 14" fill={teal} />
+    </>
+  ),
+  reports: (
+    <g transform="rotate(-6 27 28)">
+      <rect x="10" y="12" width="31" height="35" rx="3" fill={teal} />
+      <rect x="13" y="9" width="31" height="35" rx="3" fill={paper} />
+      <path d="M19 37v-8h5v8z" fill={mint} />
+      <path d="M26 37V25h5v12z" fill={ochre} />
+      <path d="M33 37V20h5v17z" fill={blue} />
+      <path d="M18 17h10" stroke={teal} strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
+  team: (
+    <>
+      <path d="M28 42q1-14 13-15 9 0 11 14l-11 4z" fill={mint} />
+      <circle cx="40" cy="21" r="7" fill={ochre} />
+      <path d="M33 20q0-10 9-8 6 2 5 8-4-1-6-4-3 3-8 4" fill={teal} />
+      <path d="M6 43q1-16 15-16t17 17q-15 6-32-1" fill={blue} />
+      <circle cx="21" cy="21" r="8" fill={coral} />
+      <path d="M13 22q-4-11 6-13 10-2 11 9-6 0-10-4-2 5-7 8" fill={ink} />
+      <path d="m17 30 5 5 4-5" fill={paper} />
+    </>
+  ),
+  settings: (
+    <>
+      <g transform="rotate(8 28 28)">
+        <rect x="11" y="13" width="34" height="31" rx="6" fill={teal} />
+        <path d="M17 23h22m-22 11h22" stroke={mint} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="22" cy="23" r="5" fill={ochre} />
+        <circle cx="33" cy="34" r="5" fill={paper} />
+      </g>
+    </>
+  ),
+  audit: (
+    <>
+      <g transform="rotate(-8 25 27)">
+        <rect x="11" y="12" width="27" height="34" rx="3" fill={coral} />
+        <path d="M15 16h19v25H15z" fill={paper} />
+        <rect x="18" y="9" width="13" height="7" rx="3" fill={teal} />
+        <path d="M19 23h10m-10 6h8" stroke={teal} strokeWidth="2.4" strokeLinecap="round" />
+      </g>
+      <path d="m39 36 7 8" stroke={ink} strokeWidth="4" strokeLinecap="round" />
+      <circle cx="36" cy="32" r="7" fill={mint} stroke={teal} strokeWidth="3" />
+    </>
+  ),
+  device: (
+    <g transform="rotate(-6 28 29)">
+      <path d="M17 21V8h21v14z" fill={paper} />
+      <path d="M21 13h12" stroke={teal} strokeWidth="2" strokeLinecap="round" />
+      <rect x="8" y="20" width="39" height="22" rx="6" fill={teal} />
+      <path d="M8 33h39v4q0 5-6 5H14q-6 0-6-5z" fill={blue} />
+      <path d="M17 31h22l-2 17-5-2-4 2-4-2-5 2z" fill={paper} />
+      <path d="M22 37h10" stroke={coral} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="40" cy="25" r="2" fill={ochre} />
+    </g>
+  ),
+  outlet: (
+    <>
+      <path d="M12 23h32v21H12z" fill={ochre} />
+      <path d="M17 28h10v10H17z" fill={paper} />
+      <path d="M31 29h8v15h-8z" fill={teal} />
+      <path d="m10 19 4-9h27l5 9v3q-1 6-7 3-4 4-9 0-5 4-9 0-6 4-11-1z" fill={coral} />
+      <path d="m19 10-2 11q0 5 5 5l4-2 1-14zm14 0 1 13q3 5 8 1l-4-14z" fill={paper} />
+    </>
+  ),
+  support: (
+    <>
+      <path d="M11 33v-6a17 17 0 0 1 34 0v8" fill="none" stroke={teal} strokeWidth="5" />
+      <rect x="8" y="26" width="10" height="14" rx="4" fill={blue} />
+      <rect x="39" y="26" width="10" height="14" rx="4" fill={blue} />
+      <path d="M43 38q0 7-12 7" fill="none" stroke={teal} strokeWidth="3" />
+      <rect x="24" y="42" width="10" height="5" rx="2.5" fill={coral} />
+      <path d="M21 20h15v10H26l-5 5z" fill={ochre} />
+    </>
+  ),
+  alert_stock: (
+    <>
+      {stockBox}
+      <path d="m37 7 13 21H25z" fill={ochre} />
+      <path d="M37 15v5m0 4v.2" stroke={ink} strokeWidth="2.6" strokeLinecap="round" />
+    </>
+  ),
+  ok_stock: (
+    <>
+      {stockBox}
+      <circle cx="39" cy="17" r="10" fill={teal} />
+      <path d="m34 17 4 4 7-8" fill="none" stroke={paper} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  all_menus: (
+    <g transform="rotate(-7 28 28)">
+      <rect x="11" y="11" width="15" height="15" rx="4" fill={blue} />
+      <circle cx="37" cy="18" r="8" fill={ochre} />
+      <path d="m18 29 10 15H9z" fill={coral} />
+      <path d="M30 30h14v7a8 8 0 0 1-8 8h-6z" fill={teal} />
+    </g>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export function hasMobileServiceIcon(id: string): id is keyof typeof artwork {
+  return Object.prototype.hasOwnProperty.call(artwork, id);
 }
 
-/**
- * Crisp Zenith flat-editorial 2.5D vector service icons (direct colored icons,
- * zero circular background). Unified tilted silhouettes, crisp dark-edge bevel
- * extrusions, vibrant Zenith accents, and soft elliptical floor shadows.
- */
 export function MobileServiceIcon({
   id,
   size = 46,
-  variant: _variant = 'service',
 }: {
   id: string;
   size?: number;
   variant?: MobileServiceIconVariant;
 }) {
-  const uid = useId().replace(/:/g, '');
-  const dims = { width: size, height: size };
-
-  switch (id) {
-    case 'cashier':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-a`} x1="12" y1="8" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-b`} x1="30" y1="24" x2="48" y2="42" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ffd34e" />
-              <stop offset="100%" stopColor="#f59e0b" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="16" ry="3.2" fill="#0064d2" opacity="0.13" />
-          {/* Tilted POS terminal with crisp 2.5D deep-blue edge extrusion */}
-          <g transform="rotate(-8 25 27)">
-            <rect x="11" y="10" width="26" height="36" rx="6.5" fill="#003f91" />
-            <rect x="13.5" y="8" width="26" height="36" rx="6.5" fill={`url(#${uid}-a)`} />
-            <rect x="17" y="12" width="19" height="12.5" rx="3" fill="#eaf5ff" />
-            <path d="M20 16.5h7M20 20.5h12" stroke="#007cff" strokeWidth="2.1" strokeLinecap="round" />
-            <circle cx="19.5" cy="29.5" r="1.9" fill="#d7ecff" />
-            <circle cx="26.5" cy="29.5" r="1.9" fill="#d7ecff" />
-            <circle cx="33.5" cy="29.5" r="1.9" fill="#d7ecff" />
-            <circle cx="19.5" cy="35.5" r="1.9" fill="#d7ecff" />
-            <circle cx="26.5" cy="35.5" r="1.9" fill="#d7ecff" />
-            <rect x="31.3" y="33.5" width="4.4" height="4.4" rx="1.4" fill="#34d399" />
-          </g>
-          {/* Floating Zenith gold payment card/coin */}
-          <g transform="rotate(8 40 34)">
-            <rect x="30" y="25" width="18" height="13" rx="3.5" fill="#d97706" />
-            <rect x="31.5" y="23.5" width="18" height="13" rx="3.5" fill={`url(#${uid}-b)`} />
-            <path d="M36 29.5c2.2-1.8 5.2-1.8 7.4 0M37.5 32.5c1.3-1 3.1-1 4.4 0" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" />
-          </g>
-        </svg>
-      );
-
-    case 'orders':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-p`} x1="14" y1="8" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#e5f0ff" />
-            </linearGradient>
-            <linearGradient id={`${uid}-g`} x1="30" y1="26" x2="48" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="16" ry="3.2" fill="#0064d2" opacity="0.13" />
-          {/* Tilted Zenith scroll/receipt sheet with deep coral-blue base */}
-          <g transform="rotate(-6 26 27)">
-            <path d="M12 11a4.5 4.5 0 0 1 4.5-4.5h20a4.5 4.5 0 0 1 4.5 4.5v32.5l-4.8-3-4.8 3-4.9-3-4.8 3-4.9-3-4.8 3V11Z" fill="#004aa8" />
-            <path d="M14.5 9.5A4.5 4.5 0 0 1 19 5h20a4.5 4.5 0 0 1 4.5 4.5V42l-4.8-3-4.8 3-4.9-3-4.8 3-4.9-3-4.8 3V9.5Z" fill={`url(#${uid}-p)`} stroke="#bdd9ff" strokeWidth="1.2" />
-            <path d="M14.5 9.5A4.5 4.5 0 0 1 19 5h20a4.5 4.5 0 0 1 4.5 4.5v3.5h-29V9.5Z" fill="#007cff" />
-            <rect x="20" y="18" width="16" height="3" rx="1.5" fill="#007cff" />
-            <rect x="20" y="24.5" width="12" height="2.8" rx="1.4" fill="#93c5fd" />
-            <rect x="20" y="30.5" width="14" height="2.8" rx="1.4" fill="#93c5fd" />
-          </g>
-          {/* Floating emerald check badge */}
-          <circle cx="39.5" cy="36.5" r="9.5" fill="#047857" />
-          <circle cx="40.5" cy="35.3" r="9.5" fill={`url(#${uid}-g)`} />
-          <path d="m36.2 35.4 3 3 5.6-5.8" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'shifts':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-w`} x1="10" y1="18" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ff9b54" />
-              <stop offset="100%" stopColor="#ea580c" />
-            </linearGradient>
-            <linearGradient id={`${uid}-c`} x1="31" y1="10" x2="47" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="16.5" ry="3.2" fill="#ea580c" opacity="0.14" />
-          {/* Tilted Zenith wallet/cashbox */}
-          <g transform="rotate(-5 26 30)">
-            <rect x="9" y="20" width="33" height="24" rx="6" fill="#b45309" />
-            <rect x="11" y="18" width="33" height="24" rx="6" fill={`url(#${uid}-w)`} />
-            <path d="M16 18v-2.2a3.8 3.8 0 0 1 3.8-3.8h14.4a3.8 3.8 0 0 1 3.8 3.8V18" fill="#fde047" />
-            <rect x="30" y="26" width="14" height="8.5" rx="4.25" fill="#fff7ed" />
-            <circle cx="34.5" cy="30.25" r="2.2" fill="#ea580c" />
-          </g>
-          {/* Floating blue clock badge */}
-          <circle cx="39.5" cy="18.5" r="9" fill="#0047a0" />
-          <circle cx="40.5" cy="17.3" r="9" fill={`url(#${uid}-c)`} />
-          <path d="M40.5 13v4.4l3 1.8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'export_csv':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-s`} x1="12" y1="10" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-d`} x1="30" y1="26" x2="48" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="16" ry="3.2" fill="#0064d2" opacity="0.13" />
-          <g transform="rotate(-6 26 27)">
-            <rect x="11" y="10" width="28" height="34" rx="5.5" fill="#003f91" />
-            <rect x="13.5" y="8" width="28" height="34" rx="5.5" fill={`url(#${uid}-s)`} />
-            <rect x="17.5" y="14" width="20" height="22" rx="3" fill="#eff6ff" />
-            <path d="M17.5 21h20M17.5 28h20M25 14v22" stroke="#93c5fd" strokeWidth="1.8" />
-          </g>
-          <circle cx="39.5" cy="36.5" r="9.5" fill="#047857" />
-          <circle cx="40.5" cy="35.3" r="9.5" fill={`url(#${uid}-d)`} />
-          <path d="M40.5 30.8v8.2M36.8 35.8l3.7 3.7 3.7-3.7" stroke="#ffffff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'catalog':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-cup`} x1="15" y1="16" x2="39" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fb7185" />
-              <stop offset="100%" stopColor="#e11d48" />
-            </linearGradient>
-            <linearGradient id={`${uid}-coin`} x1="33" y1="28" x2="47" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fde047" />
-              <stop offset="100%" stopColor="#f59e0b" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="15" ry="3.2" fill="#e11d48" opacity="0.14" />
-          {/* Zenith flat-editorial iced drink cup + straw + gold coin */}
-          <g transform="rotate(-7 26 28)">
-            <path d="M29 7.5 26 17" stroke="#f59e0b" strokeWidth="3.4" strokeLinecap="round" />
-            <path d="M14 20h21l-2.6 21.5a4 4 0 0 1-4 3.5h-7.8a4 4 0 0 1-4-3.5L14 20Z" fill="#9f1239" />
-            <path d="M16.2 18.5h21l-2.6 21.5a4 4 0 0 1-4 3.5h-7.8a4 4 0 0 1-4-3.5l-2.6-21.5Z" fill={`url(#${uid}-cup)`} />
-            <rect x="13.5" y="14.5" width="26.5" height="5.5" rx="2.75" fill="#fecdd3" />
-            <rect x="19" y="25.5" width="15.5" height="8" rx="2.5" fill="#fff1f2" opacity="0.9" />
-          </g>
-          <circle cx="40" cy="36.5" r="8" fill="#d97706" />
-          <circle cx="41" cy="35.3" r="8" fill={`url(#${uid}-coin)`} />
-          <circle cx="41" cy="35.3" r="4.6" stroke="#fffbeb" strokeWidth="1.6" />
-        </svg>
-      );
-
-    case 'inventory':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-top`} x1="12" y1="10" x2="40" y2="24" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#6ee7b7" />
-              <stop offset="100%" stopColor="#10b981" />
-            </linearGradient>
-            <linearGradient id={`${uid}-front`} x1="12" y1="20" x2="36" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-            <linearGradient id={`${uid}-mini`} x1="30" y1="24" x2="48" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fcd34d" />
-              <stop offset="100%" stopColor="#f59e0b" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="16.5" ry="3.2" fill="#059669" opacity="0.14" />
-          {/* Isometric Zenith stock crate */}
-          <path d="M11 20 26 12l15 8v19l-15 8-15-8V20Z" fill="#047857" />
-          <path d="M11 20 26 28v19l-15-8V20Z" fill={`url(#${uid}-front)`} />
-          <path d="M11 20 26 12l15 8-15 8-15-8Z" fill={`url(#${uid}-top)`} />
-          <path d="M18.5 16 33.5 24" stroke="#ecfdf5" strokeWidth="2.6" strokeLinecap="round" />
-          {/* Secondary amber parcel */}
-          <rect x="31" y="28" width="16" height="15" rx="3.5" fill="#b45309" />
-          <rect x="33" y="26.5" width="16" height="15" rx="3.5" fill={`url(#${uid}-mini)`} />
-          <rect x="38.5" y="26.5" width="5" height="6" rx="1" fill="#fffbeb" />
-        </svg>
-      );
-
-    case 'reports':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-b1`} x1="12" y1="28" x2="20" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#7dd3fc" />
-              <stop offset="100%" stopColor="#0ea5e9" />
-            </linearGradient>
-            <linearGradient id={`${uid}-b2`} x1="23" y1="22" x2="31" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-b3`} x1="34" y1="14" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#818cf8" />
-              <stop offset="100%" stopColor="#4f46e5" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="16.5" ry="3.2" fill="#4f46e5" opacity="0.14" />
-          {/* Bar 1 */}
-          <rect x="10" y="30" width="9" height="14" rx="3" fill="#0369a1" />
-          <rect x="11.5" y="28.5" width="9" height="14" rx="3" fill={`url(#${uid}-b1)`} />
-          {/* Bar 2 */}
-          <rect x="22" y="23" width="9" height="21" rx="3" fill="#003f91" />
-          <rect x="23.5" y="21.5" width="9" height="21" rx="3" fill={`url(#${uid}-b2)`} />
-          {/* Bar 3 */}
-          <rect x="34" y="15" width="9.5" height="29" rx="3" fill="#3730a3" />
-          <rect x="35.5" y="13.5" width="9.5" height="29" rx="3" fill={`url(#${uid}-b3)`} />
-          {/* Crisp Zenith upward arrow */}
-          <path d="M12 22.5 24 14l7 3 11-8.5" stroke="#f59e0b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M35.5 8.5H42v6.5" stroke="#f59e0b" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'team':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-u1`} x1="10" y1="14" x2="34" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-u2`} x1="28" y1="16" x2="48" y2="42" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#a78bfa" />
-              <stop offset="100%" stopColor="#6366f1" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="17" ry="3.2" fill="#0064d2" opacity="0.13" />
-          {/* Secondary member */}
-          <circle cx="37.5" cy="21" r="6" fill="#4338ca" />
-          <circle cx="38.5" cy="20" r="6" fill={`url(#${uid}-u2)`} />
-          <path d="M29 40c0-5.4 4.2-9.5 9.5-9.5S48 34.6 48 40v2.5a3 3 0 0 1-3 3H32a3 3 0 0 1-3-3V40Z" fill="#4338ca" />
-          <path d="M30.5 39c0-5 3.8-8.8 8.5-8.8s8.5 3.8 8.5 8.8v2.2a2.8 2.8 0 0 1-2.8 2.8H33.3a2.8 2.8 0 0 1-2.8-2.8V39Z" fill={`url(#${uid}-u2)`} />
-          {/* Primary member */}
-          <circle cx="20.5" cy="19.5" r="7.5" fill="#00449e" />
-          <circle cx="21.8" cy="18.3" r="7.5" fill={`url(#${uid}-u1)`} />
-          <path d="M8.5 41.5c0-6.8 5.5-12 12.5-12s12.5 5.2 12.5 12v2a3.2 3.2 0 0 1-3.2 3.2H11.7a3.2 3.2 0 0 1-3.2-3.2v-2Z" fill="#00449e" />
-          <path d="M10.2 40.3c0-6.3 5-11.2 11.6-11.2s11.6 4.9 11.6 11.2v1.8a3 3 0 0 1-3 3H13.2a3 3 0 0 1-3-3v-1.8Z" fill={`url(#${uid}-u1)`} />
-          {/* Zenith amber sparkle star */}
-          <path d="M31 10.5l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3 1.3-3.2Z" fill="#fbbf24" />
-        </svg>
-      );
-
-    case 'device':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-pr`} x1="10" y1="18" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-ok`} x1="33" y1="10" x2="48" y2="25" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="17" ry="3.2" fill="#0064d2" opacity="0.13" />
-          {/* Receipt paper */}
-          <rect x="18" y="9" width="19" height="14" rx="2.5" fill="#ffffff" stroke="#bfd9ff" strokeWidth="1.5" />
-          <path d="M22 14h11M22 18h8" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" />
-          {/* Printer body with 2.5D bevel */}
-          <rect x="9" y="21" width="36" height="21" rx="6" fill="#00449e" />
-          <rect x="11" y="19.5" width="36" height="21" rx="6" fill={`url(#${uid}-pr)`} />
-          <rect x="17" y="31" width="24" height="12.5" rx="2.5" fill="#eff6ff" />
-          <path d="M21 35.5h15M21 39.5h10" stroke="#007cff" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="40.5" cy="25" r="2.2" fill="#fde047" />
-          {/* Green ready dot */}
-          <circle cx="42" cy="16" r="7.5" fill="#047857" />
-          <circle cx="43" cy="15" r="7.5" fill={`url(#${uid}-ok)`} />
-          <path d="m39.8 15 2.2 2.2 4.3-4.3" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'settings':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-g`} x1="12" y1="10" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#64748b" />
-              <stop offset="100%" stopColor="#334155" />
-            </linearGradient>
-            <linearGradient id={`${uid}-c`} x1="21" y1="20" x2="35" y2="34" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="15" ry="3.2" fill="#334155" opacity="0.14" />
-          {/* 2.5D bevel shadow layer */}
-          <path
-            d="M23.5 11.5h6l1.3 4.1a12.5 12.5 0 0 1 3 1.2l3.7-2 4.2 4.2-2 3.7c.5.9 1 1.9 1.2 3l4.1 1.3v6l-4.1 1.3a12.5 12.5 0 0 1-1.2 3l2 3.7-4.2 4.2-3.7-2a12.5 12.5 0 0 1-3 1.2l-1.3 4.1h-6l-1.3-4.1a12.5 12.5 0 0 1-3-1.2l-3.7 2-4.2-4.2 2-3.7a12.5 12.5 0 0 1-1.2-3l-4.1-1.3v-6l4.1-1.3a12.5 12.5 0 0 1 1.2-3l-2-3.7 4.2-4.2 3.7 2a12.5 12.5 0 0 1 3-1.2l1.3-4.1Z"
-            fill="#1e293b"
-          />
-          <path
-            d="M25.5 9.5h6l1.3 4.1a12.5 12.5 0 0 1 3 1.2l3.7-2 4.2 4.2-2 3.7c.5.9 1 1.9 1.2 3l4.1 1.3v6l-4.1 1.3a12.5 12.5 0 0 1-1.2 3l2 3.7-4.2 4.2-3.7-2a12.5 12.5 0 0 1-3 1.2l-1.3 4.1h-6l-1.3-4.1a12.5 12.5 0 0 1-3-1.2l-3.7 2-4.2-4.2 2-3.7a12.5 12.5 0 0 1-1.2-3l-4.1-1.3v-6l4.1-1.3a12.5 12.5 0 0 1 1.2-3l-2-3.7 4.2-4.2 3.7 2a12.5 12.5 0 0 1 3-1.2l1.3-4.1Z"
-            fill={`url(#${uid}-g)`}
-          />
-          <circle cx="28.5" cy="28" r="8.2" fill="#f1f5f9" />
-          <circle cx="28.5" cy="28" r="5" fill={`url(#${uid}-c)`} />
-        </svg>
-      );
-
-    case 'audit':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-pad`} x1="12" y1="10" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#a78bfa" />
-              <stop offset="100%" stopColor="#6366f1" />
-            </linearGradient>
-            <linearGradient id={`${uid}-clip`} x1="20" y1="6" x2="34" y2="16" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fde047" />
-              <stop offset="100%" stopColor="#f59e0b" />
-            </linearGradient>
-            <linearGradient id={`${uid}-plus`} x1="32" y1="26" x2="48" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="27" cy="49" rx="16" ry="3.2" fill="#6366f1" opacity="0.14" />
-          <g transform="rotate(-5 26 28)">
-            <rect x="11" y="13" width="27" height="32" rx="6" fill="#4338ca" />
-            <rect x="13.5" y="11" width="27" height="32" rx="6" fill={`url(#${uid}-pad)`} />
-            <rect x="17" y="15.5" width="20" height="23.5" rx="3.2" fill="#f5f3ff" />
-            <rect x="20.5" y="7.5" width="13" height="6.5" rx="3" fill={`url(#${uid}-clip)`} />
-            <path d="M21 22h12M21 27.5h9M21 33h11" stroke="#7c3aed" strokeWidth="2.3" strokeLinecap="round" />
-          </g>
-          <circle cx="40" cy="36.5" r="8.8" fill="#00449e" />
-          <circle cx="41" cy="35.3" r="8.8" fill={`url(#${uid}-plus)`} />
-          <path d="M37.5 35.3h7M41 31.8v7" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
-      );
-
-    case 'dashboard':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-r`} x1="12" y1="10" x2="44" y2="28" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-w`} x1="15" y1="24" x2="41" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#dbeafe" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="16" ry="3.2" fill="#0064d2" opacity="0.13" />
-          <rect x="13.5" y="25" width="27" height="19" rx="4.5" fill="#00449e" />
-          <rect x="15.5" y="23.5" width="27" height="19" rx="4.5" fill={`url(#${uid}-w)`} />
-          <path d="M28 9.5 10.5 23.5a2.4 2.4 0 0 0 1.5 4.2h32a2.4 2.4 0 0 0 1.5-4.2L28 9.5Z" fill="#00449e" />
-          <path d="M29.2 8.2 11.7 22.2a2.4 2.4 0 0 0 1.5 4.2h32a2.4 2.4 0 0 0 1.5-4.2L29.2 8.2Z" fill={`url(#${uid}-r)`} />
-          <rect x="24.5" y="30" width="9" height="12.5" rx="3" fill="#007cff" />
-        </svg>
-      );
-
-    case 'outlet':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-sh`} x1="14" y1="22" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#2dd4bf" />
-              <stop offset="100%" stopColor="#0d9488" />
-            </linearGradient>
-            <linearGradient id={`${uid}-aw`} x1="10" y1="10" x2="46" y2="25" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="16.5" ry="3.2" fill="#0d9488" opacity="0.14" />
-          <rect x="13" y="24" width="28" height="20" rx="4.5" fill="#0f766e" />
-          <rect x="15" y="22.5" width="28" height="20" rx="4.5" fill={`url(#${uid}-sh)`} />
-          <path d="M10.5 22.5 14 12h28l3.5 10.5a4.6 4.6 0 0 1-8.7 2 4.6 4.6 0 0 1-8.8 0 4.6 4.6 0 0 1-8.8 0 4.6 4.6 0 0 1-8.7-2Z" fill={`url(#${uid}-aw)`} />
-          <rect x="24.5" y="30.5" width="9" height="12" rx="2.6" fill="#f0fdfa" />
-        </svg>
-      );
-
-    case 'alert_stock':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-hx`} x1="10" y1="8" x2="44" y2="46" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fde047" />
-              <stop offset="55%" stopColor="#f59e0b" />
-              <stop offset="100%" stopColor="#ea580c" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="50" rx="14" ry="2.8" fill="#ea580c" opacity="0.16" />
-          <path d="M24.8 8.2a6 6 0 0 1 6 0l12 7a6 6 0 0 1 3 5.2v14a6 6 0 0 1-3 5.2l-12 7a6 6 0 0 1-6 0l-12-7a6 6 0 0 1-3-5.2v-14a6 6 0 0 1 3-5.2l12-7Z" fill="#c2410c" />
-          <path d="M26 6.8a6 6 0 0 1 6 0l12 7a6 6 0 0 1 3 5.2v14a6 6 0 0 1-3 5.2l-12 7a6 6 0 0 1-6 0l-12-7a6 6 0 0 1-3-5.2V19a6 6 0 0 1 3-5.2l12-7Z" fill={`url(#${uid}-hx)`} />
-          <path d="M29 17.5v10.5" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="29" cy="34.5" r="2.5" fill="#ffffff" />
-        </svg>
-      );
-
-    case 'ok_stock':
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-ok`} x1="12" y1="8" x2="44" y2="46" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#34d399" />
-              <stop offset="100%" stopColor="#059669" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="50" rx="14" ry="2.8" fill="#059669" opacity="0.16" />
-          <path d="M24.8 8.2a6 6 0 0 1 6 0l12 7a6 6 0 0 1 3 5.2v14a6 6 0 0 1-3 5.2l-12 7a6 6 0 0 1-6 0l-12-7a6 6 0 0 1-3-5.2v-14a6 6 0 0 1 3-5.2l12-7Z" fill="#047857" />
-          <path d="M26 6.8a6 6 0 0 1 6 0l12 7a6 6 0 0 1 3 5.2v14a6 6 0 0 1-3 5.2l-12 7a6 6 0 0 1-6 0l-12-7a6 6 0 0 1-3-5.2V19a6 6 0 0 1 3-5.2l12-7Z" fill={`url(#${uid}-ok)`} />
-          <path d="m21.5 26.5 5 5 10-10" stroke="#ffffff" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-
-    case 'all_menus':
-    default:
-      return (
-        <svg {...dims} viewBox="0 0 56 56" fill="none" aria-hidden="true" className="mobileZenithSvgIcon">
-          <defs>
-            <linearGradient id={`${uid}-m1`} x1="10" y1="10" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38a0ff" />
-              <stop offset="100%" stopColor="#0064d2" />
-            </linearGradient>
-            <linearGradient id={`${uid}-m2`} x1="30" y1="10" x2="46" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#818cf8" />
-              <stop offset="100%" stopColor="#4f46e5" />
-            </linearGradient>
-            <linearGradient id={`${uid}-m3`} x1="10" y1="30" x2="26" y2="46" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="100%" stopColor="#2563eb" />
-            </linearGradient>
-            <linearGradient id={`${uid}-m4`} x1="30" y1="30" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fb7185" />
-              <stop offset="100%" stopColor="#e11d48" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="28" cy="49" rx="15" ry="3.2" fill="#0064d2" opacity="0.13" />
-          {/* Zenith 4-petal "More" motif (exact geometry from Zenith reference!) */}
-          <path d="M12.5 19.5c0-4.7 3.8-8.5 8.5-8.5h5v13.5c0 1.4-1.1 2.5-2.5 2.5H12.5v-7.5Z" fill="#00449e" />
-          <path d="M14 18c0-4.7 3.8-8.5 8.5-8.5h4.5v13c0 1.4-1.1 2.5-2.5 2.5H14V18Z" fill={`url(#${uid}-m1)`} />
-
-          <path d="M29.5 11h5c4.7 0 8.5 3.8 8.5 8.5V27h-11a2.5 2.5 0 0 1-2.5-2.5V11Z" fill="#3730a3" />
-          <path d="M31 9.5h4.5c4.7 0 8.5 3.8 8.5 8.5v7H33.5A2.5 2.5 0 0 1 31 22.5v-13Z" fill={`url(#${uid}-m2)`} />
-
-          <path d="M12.5 29.5h11a2.5 2.5 0 0 1 2.5 2.5v13h-5c-4.7 0-8.5-3.8-8.5-8.5v-7Z" fill="#1d4ed8" />
-          <path d="M14 28h10.5a2.5 2.5 0 0 1 2.5 2.5v13h-4.5c-4.7 0-8.5-3.8-8.5-8.5v-7Z" fill={`url(#${uid}-m3)`} />
-
-          <path d="M29.5 32a2.5 2.5 0 0 1 2.5-2.5h11v7c0 4.7-3.8 8.5-8.5 8.5h-5V32Z" fill="#9f1239" />
-          <path d="M31 30.5a2.5 2.5 0 0 1 2.5-2.5H44v7c0 4.7-3.8 8.5-8.5 8.5H31V30.5Z" fill={`url(#${uid}-m4)`} />
-        </svg>
-      );
-  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" aria-hidden="true"
+      focusable="false" className="mobileZenithSvgIcon">
+      <path d="M3 34C2 21 13 9 28 8c14-1 23 7 24 19 2 13-9 23-24 23C15 51 4 46 3 34Z" fill="var(--service-backdrop)" />
+      {artwork[hasMobileServiceIcon(id) ? id : 'all_menus']}
+    </svg>
+  );
 }

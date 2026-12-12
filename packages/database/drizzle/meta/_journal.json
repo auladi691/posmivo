@@ -281,6 +281,20 @@
       "when": 1796544000000,
       "tag": "0039_pro_qris_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796630400000,
+      "tag": "0040_cashier_reversal",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796716800000,
+      "tag": "0041_self_order_pay_later",
+      "breakpoints": true
     }
   ]
 }

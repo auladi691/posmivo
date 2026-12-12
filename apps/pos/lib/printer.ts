@@ -11,18 +11,22 @@ import {
   isDirectPrinterAvailable,
   printBluetooth,
   printLan,
+  printUsb,
   type BondedPrinter,
 } from 'expo-pos-printer';
-export { buildEscPosDocument } from './escpos';
+import { paperSpec, type PaperWidth } from './escpos';
+export { buildEscPosDocument, paperSpec, type PaperWidth } from './escpos';
 
 export type PrinterTarget = PrintTarget;
-export type PrinterConnection = 'bluetooth' | 'lan' | 'system';
+export type PrinterConnection = 'bluetooth' | 'lan' | 'usb' | 'system';
 export type PrinterProfile = {
   enabled: boolean;
   name: string;
   connection: PrinterConnection;
-  paperWidth: 58 | 80;
+  paperWidth: PaperWidth;
   bluetoothAddress: string;
+  /** `vendorId:productId` of a USB OTG printer. */
+  usbDeviceId?: string;
   host: string;
   port: number;
   copies: number;
@@ -33,7 +37,7 @@ export type PrinterProfile = {
 export type PrinterSettings = Record<PrinterTarget, PrinterProfile>;
 
 export function validatePrinterSettings(settings: PrinterSettings) {
-  const paperWidths = new Map<string, number>();
+  const paperWidths = new Map<string, PaperWidth>();
   for (const target of printerStations) {
     const profile = settings[target];
     if (!profile.enabled) continue;
@@ -41,9 +45,19 @@ export function validatePrinterSettings(settings: PrinterSettings) {
     if (
       (profile.connection === 'bluetooth' &&
         !profile.bluetoothAddress.trim()) ||
-      (profile.connection === 'lan' && !profile.host.trim())
+      (profile.connection === 'lan' && !profile.host.trim()) ||
+      (profile.connection === 'usb' && !profile.usbDeviceId?.trim())
     )
       continue;
+    const max = paperSpec(profile.paperWidth).max;
+    const chars = profile.charactersPerLine;
+    if (
+      chars !== undefined &&
+      (!Number.isInteger(chars) || chars < 24 || chars > max)
+    )
+      throw new Error(
+        `Karakter per baris printer ${label} harus 24 sampai ${max}.`,
+      );
     if (
       profile.connection === 'lan' &&
       (!Number.isInteger(profile.port) ||
@@ -117,23 +131,24 @@ function validProfile(
   fallback: PrinterProfile,
 ): PrinterProfile {
   const profile = (value ?? {}) as Partial<PrinterProfile>;
-  const paperWidth =
-    profile.paperWidth === 80
-      ? 80
-      : profile.paperWidth === 58
-        ? 58
-        : fallback.paperWidth;
+  const paperWidth = ([58, 76, 80, 'custom'] as const).includes(
+    profile.paperWidth as PaperWidth,
+  )
+    ? (profile.paperWidth as PaperWidth)
+    : fallback.paperWidth;
+  const spec = paperSpec(paperWidth);
   return {
     enabled:
       typeof profile.enabled === 'boolean' ? profile.enabled : fallback.enabled,
     name: String(profile.name || fallback.name).slice(0, 100),
-    connection: ['bluetooth', 'lan', 'system'].includes(
+    connection: ['bluetooth', 'lan', 'usb', 'system'].includes(
       String(profile.connection),
     )
       ? (profile.connection as PrinterConnection)
       : fallback.connection,
     paperWidth,
     bluetoothAddress: String(profile.bluetoothAddress ?? ''),
+    usbDeviceId: String(profile.usbDeviceId ?? ''),
     host: String(profile.host ?? ''),
     port:
       Number.isInteger(Number(profile.port)) && Number(profile.port) > 0
@@ -143,18 +158,13 @@ function validProfile(
     charactersPerLine: Math.max(
       24,
       Math.min(
-        paperWidth === 80 ? 48 : 32,
-        Math.floor(
-          Number(profile.charactersPerLine) || (paperWidth === 80 ? 42 : 30),
-        ),
+        spec.max,
+        Math.floor(Number(profile.charactersPerLine) || spec.chars),
       ),
     ),
     feedLines: Math.max(
       3,
-      Math.min(
-        10,
-        Math.floor(Number(profile.feedLines) || (paperWidth === 80 ? 3 : 7)),
-      ),
+      Math.min(10, Math.floor(Number(profile.feedLines) || spec.feed)),
     ),
     categoryIds: Array.isArray(profile.categoryIds)
       ? profile.categoryIds.filter(
@@ -218,6 +228,8 @@ export async function savePrinterSettings(
   return normalized;
 }
 
+const reportedWidth = (profile: PrinterProfile) => String(profile.paperWidth) as '58' | '76' | '80' | 'custom';
+
 export function printerState(profile: PrinterProfile) {
   if (!profile.enabled)
     return {
@@ -225,18 +237,19 @@ export function printerState(profile: PrinterProfile) {
       name: profile.name,
       connection: 'none' as const,
       status: 'unconfigured' as const,
-      paperWidth: String(profile.paperWidth) as '58' | '80',
+      paperWidth: reportedWidth(profile),
     };
   const configured =
     profile.connection === 'system' ||
     (profile.connection === 'lan' && Boolean(profile.host.trim())) ||
-    (profile.connection === 'bluetooth' && Boolean(profile.bluetoothAddress));
+    (profile.connection === 'bluetooth' && Boolean(profile.bluetoothAddress)) ||
+    (profile.connection === 'usb' && Boolean(profile.usbDeviceId?.trim()));
   return {
     configured,
     name: profile.name,
     connection: configured ? profile.connection : ('none' as const),
     status: configured ? ('ready' as const) : ('unconfigured' as const),
-    paperWidth: String(profile.paperWidth) as '58' | '80',
+    paperWidth: reportedWidth(profile),
   };
 }
 
@@ -279,6 +292,15 @@ export async function printDirect(profile: PrinterProfile, bytes: number[]) {
     return sendSafely(() =>
       serializePrinterWrite(printerConnectionKey(profile), () =>
         printBluetooth(profile.bluetoothAddress.trim().toUpperCase(), bytes),
+      ),
+    );
+  }
+  if (profile.connection === 'usb') {
+    const id = profile.usbDeviceId?.trim();
+    if (!id) throw new Error('Pilih printer USB yang terpasang ke tablet.');
+    return sendSafely(() =>
+      serializePrinterWrite(printerConnectionKey(profile), () =>
+        printUsb(id, bytes),
       ),
     );
   }

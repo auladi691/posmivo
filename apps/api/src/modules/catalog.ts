@@ -5,6 +5,7 @@ import { hasBasicSales, isProductImageUrl } from '@pos/contracts';
 import { z } from 'zod';
 import { inventoryFilters, inventoryHistory } from '../inventory-history.js';
 import { ingredientStock } from '../inventory-stock.js';
+import { menuAvailability } from '../product-stock.js';
 import {
   audit,
   amount,
@@ -113,6 +114,12 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
       .parse(req.query);
     const sellable = query.sellable === 'true';
     const categoriesOnly = query.categoriesOnly === 'true';
+    // Kasir menampilkan menu habis dengan aturan yang sama seperti menu pesanan mandiri.
+    const withAvailability = async (products: Record<string, unknown>[], starter: boolean) => {
+      if (!sellable) return products;
+      const availability = await menuAvailability(app.sql, org, req.user.outletId, starter);
+      return products.map((p) => ({ ...p, sold_out: availability.get(String(p.id))?.soldOut ?? false, sold_out_temperatures: availability.get(String(p.id))?.soldOutTemperatures ?? [] }));
+    };
     if (categoriesOnly) {
       const categories =
         await app.sql`select * from categories where organization_id=${org} order by sort_order,name`;
@@ -127,7 +134,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
           from products p where p.organization_id=${org} and (${!sellable} or p.active) order by p.name`,
         app.sql`select * from categories where organization_id=${org} order by sort_order,name`,
       ]);
-      return { products, categories };
+      return { products: await withAvailability(products, true), categories };
     }
     const recipeSelect = sellable
       ? `'[]'::json as recipe`
@@ -147,7 +154,7 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
           ),
       app.sql`select * from categories where organization_id=${org} order by sort_order,name`,
     ]);
-    return { products, categories };
+    return { products: await withAvailability(products, false), categories };
   });
   app.post('/categories', async (req) => {
     permission(req, 'catalog.manage');

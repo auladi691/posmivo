@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import {
   ArrowRight,
@@ -26,6 +27,8 @@ import {
   Wallet,
   Wifi,
   WifiOff,
+  CircleHelp,
+  UserRound,
 } from 'lucide-react';
 
 const summaryIcons = {
@@ -38,13 +41,15 @@ const summaryIcon = (key: keyof typeof summaryIcons) => {
   const Icon = summaryIcons[key];
   return <Icon size={18} strokeWidth={1.75} />;
 };
-import { posmivoBrand } from '@pos/contracts';
+import { TopbarClock } from './workspace-header';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { Row, rupiah } from './lib';
 import styles from './dashboard.module.css';
 import { Illustration } from './ui-illustration';
 import { DashboardChart } from './dashboard-chart';
 import { ProductImage } from './product-image';
+import { MobileServiceIcon, hasMobileServiceIcon } from './mobile-home-icons';
+import { serviceIconId } from './all-features';
 import { DateRangePicker } from './date-range-picker';
 import { paymentSourceLabel } from './payment-options';
 import { ActivityDetail } from './dashboard-activity';
@@ -70,9 +75,7 @@ const percentLabel = (now: number, prior: number) =>
   prior > 0
     ? `${now > prior ? '↑ ' : now < prior ? '↓ ' : ''}${Math.abs(((now - prior) / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
     : null;
-// ponytail: placeholder art until home/hero-tablet.png & hero-phone.png are generated; swap the paths.
-const HERO_TABLET_ART = '/images/velodrome/hero-pos.webp';
-const HERO_PHONE_ART = '/images/velodrome/hero-pos.webp';
+const HERO_ART = '/images/brand/kafe/hero-kasir-lengkap.webp';
 const fullValue = (key: string, value: number) =>
   key === 'orders' ? number(value) : rupiah(value);
 const shortDate = (day?: string, withYear = false) =>
@@ -202,7 +205,6 @@ export function DashboardAnalytics({
   userName,
   online = true,
   offlineQueue = 0,
-  multiOutlet = false,
   openShiftsCount,
   lowStockCount,
   onOpenCashier,
@@ -260,6 +262,10 @@ export function DashboardAnalytics({
   starter?: boolean;
 }) {
   const isPhone = useIsPhoneViewport();
+  const [heroControlsHost, setHeroControlsHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setHeroControlsHost(isPhone ? null : document.getElementById('dashboard-hero-controls'));
+  }, [isPhone]);
   const [metric, setMetric] = useState('revenue');
   const [metricMenuOpen, setMetricMenuOpen] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
@@ -430,18 +436,15 @@ export function DashboardAnalytics({
         return <ReceiptText size={20} strokeWidth={1.85} aria-hidden="true" />;
       case 'shifts':
         return <Power size={20} strokeWidth={1.85} aria-hidden="true" />;
+      case 'support':
+        return <CircleHelp size={20} strokeWidth={1.85} aria-hidden="true" />;
+      case 'profile':
+        return <UserRound size={20} strokeWidth={1.85} aria-hidden="true" />;
       default:
         return <LayoutGrid size={20} strokeWidth={1.85} aria-hidden="true" />;
     }
   };
-  const mobileShortcutItems = quickActions
-    .filter((qa) => qa.id !== 'all_menus')
-    .sort((a, b) => (a.id === 'reports' ? 1 : b.id === 'reports' ? -1 : 0));
-  const mobilePeriodOptions = [
-    [1, 'Hari ini', 'Hari ini'],
-    [7, '7 hr', '7 hari terakhir'],
-    [30, '30 hr', '30 hari terakhir'],
-  ] as const;
+  const mobileShortcutItems = quickActions.filter((qa) => qa.id !== 'all_menus');
   const topThreeProducts = products.slice(0, 3);
   const topProductsRevenue = topThreeProducts.reduce(
     (sumRev, item) => sumRev + Number(item.revenue ?? 0),
@@ -460,58 +463,67 @@ export function DashboardAnalytics({
     if (!text) return '';
     return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
   };
-  const shiftIsOpen = typeof openShiftsCount === 'number' && openShiftsCount > 0;
   const shiftIsClosed = typeof openShiftsCount === 'number' && openShiftsCount === 0;
   const mobileComparisonRange = previous.length
     ? formatRange(previous, showYear)
     : 'periode lalu';
+  const cashierAction = (
+    shiftIsClosed && onOpenShiftAction ? (
+      <button type="button" className={styles.pillPrimary} onClick={onOpenShiftAction}>Buka shift</button>
+    ) : onOpenCashier && (
+          <button
+            type="button"
+            className={styles.pillPrimary}
+            onClick={onOpenCashier}
+          >
+            Buka kasir
+          </button>
+        )
+  );
+  const periodSummary = (
+    <section className={styles.periodSummary} aria-label="Ringkasan periode">
+      <DateRangePicker
+            singleTrigger
+            presets={presetOptions.map(([value, label]) => {
+              const presetRange = recentRangeForDays(value);
+              return {
+                label,
+                selected: customRange
+                  ? customRange.from === presetRange.from &&
+                    customRange.to === presetRange.to
+                  : days === value,
+                onSelect: () => onPeriodChange(value),
+              };
+            })}
+            from={activeRangeFrom}
+            to={activeRangeTo}
+            maxDate={today}
+            maxSpanDays={90}
+            label="Rentang tanggal"
+            onApply={(range) => onCustomRangeChange(range.from, range.to)}
+          />
+      <span>Penjualan <strong>{isPhone && hideBalance ? '••••' : compactRupiah(totalRevenue)}</strong></span>
+      <span>Transaksi <strong>{number(ordersNow)}</strong></span>
+    </section>
+  );
   return (
     <div className={styles.analytics}>
+      {!isPhone && (
+        <>
+          {heroControlsHost ? createPortal(<>{cashierAction}{periodSummary}</>, heroControlsHost) : periodSummary}
+        </>
+      )}
       {hasEditorialContext && isPhone && (
         <>
           <MobileTopBarPortal active>
             <MobileTopAppBar
               variant="home"
               sticky
-              leading={
-                <div className="mtaAppBrand" aria-label={posmivoBrand.name}>
-                  <span className="mtaBrandMarkWrap" aria-hidden="true">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/brand/posmivo-symbol-inverse.svg?v=h2"
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="mtaBrandMarkLight"
-                    />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/brand/posmivo-symbol.svg?v=h2"
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="mtaBrandMarkInk"
-                    />
-                  </span>
-                  <span className="mtaBrandName">{posmivoBrand.name}</span>
-                  {outletName && (
-                    <span className="mtaScrolledOutlet">{outletName}</span>
-                  )}
-                </div>
-              }
+              leading={<span className="mtaAppBrand"><span className="mtaBrandMarkWrap" aria-hidden="true"><img className="mtaBrandMarkLight" src="/images/brand/posmivo-symbol-inverse.svg?v=kafe1" alt="" width={24} height={24} /><img className="mtaBrandMarkInk" src="/images/brand/posmivo-symbol.svg?v=kafe1" alt="" width={24} height={24} /></span><span className="mtaBrandName">Posmivo</span></span>}
               trailing={
                 <>
                   {notificationTrigger}
-                  {onOpenShiftAction ? (
-                    <MobileTopAppBarAction
-                      icon={<Power size={18} strokeWidth={2} aria-hidden="true" />}
-                      label={shiftIsOpen ? 'Kelola shift aktif' : 'Buka shift kasir'}
-                      tone="glass"
-                      statusDot={shiftIsOpen ? 'online' : shiftIsClosed ? 'warning' : undefined}
-                      onClick={onOpenShiftAction}
-                    />
-                  ) : (
-                    onOpenConnectionInfo && (
+                  {onOpenConnectionInfo && (
                       <MobileTopAppBarAction
                         icon={
                           online ? (
@@ -532,11 +544,12 @@ export function DashboardAnalytics({
                         statusDot={online ? 'online' : 'offline'}
                         onClick={onOpenConnectionInfo}
                       />
-                    )
                   )}
+                  <span>{userName}</span>
                 </>
               }
             >
+              <TopbarClock plain />
               <h1 className="srOnly">Beranda: {outletName || 'Posmivo'}</h1>
             </MobileTopAppBar>
           </MobileTopBarPortal>
@@ -544,56 +557,30 @@ export function DashboardAnalytics({
             className="mobileZenithHero"
             aria-label="Sorotan operasional hari ini"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={HERO_PHONE_ART}
-              alt=""
-              width={1376}
-              height={768}
-              className="mobileZenithHeroArt"
-              aria-hidden="true"
-            />
-            <div className="mobileZenithHeroScrim" aria-hidden="true" />
+            <picture className="vdHeroScene" aria-hidden="true">
+              <source media="(orientation: landscape)" srcSet={HERO_ART} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/brand/kafe/ilustrasi-ponsel.webp"
+                alt=""
+                width={720}
+                height={1280}
+                className="mobileZenithHeroArt vdHeroMotion"
+              />
+            </picture>
             <div className="mobileZenithHeroBar">
               <div className="mobileZenithHeroCopy">
-                <button
-                  type="button"
-                  className="mobileHeroOutletChip"
-                  onClick={() => {
-                    if (multiOutlet && onOpenOutletPicker) {
-                      onOpenOutletPicker();
-                    } else if (shiftIsClosed && onOpenShifts) {
-                      onOpenShifts();
-                    } else if (onOpenConnectionInfo) {
-                      onOpenConnectionInfo();
-                    }
-                  }}
-                  aria-label={
-                    multiOutlet
-                      ? `Outlet aktif: ${outletName || 'Kedai'}. Ketuk untuk ganti outlet`
-                      : `${outletName || 'Kedai'}: ${!online ? 'offline' : shiftIsOpen ? 'aktif' : 'shift belum dibuka'}`
-                  }
-                >
-                  <span
-                    className={`mobileZenithFriendlyDot ${!online ? 'isOffline' : shiftIsOpen ? 'isActive' : 'isIdle'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="mobileHeroOutletText">
-                    {outletName || 'Kedai'}
-                    {!online ? ' · offline' : shiftIsClosed ? ' · shift tutup' : ''}
-                  </span>
-                  {multiOutlet && (
-                    <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
-                  )}
-                </button>
                 <span className="mobileZenithGreetingSub">
                   {greetingForTimezone(timezone)}
                 </span>
                 <h2>{userName || 'Tim Kedai'}</h2>
+                {cashierAction}
               </div>
+              {periodSummary}
             </div>
           </section>
           <section
+            data-tour="sales"
             className="mobileZenithWalletCard"
             aria-label="Ringkasan penjualan dan aksi utama"
           >
@@ -605,27 +592,6 @@ export function DashboardAnalytics({
                   </span>
                   <span className="mobileZenithBalanceLabel">Penjualan lunas</span>
                 </span>
-                <div
-                  className="mobileZenithPeriodPills"
-                  role="group"
-                  aria-label="Pilih periode ringkasan"
-                >
-                  {mobilePeriodOptions.map(([value, shortLabel, fullLabel]) => {
-                    const isSelected = !customRange && days === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        className={`mobileZenithPeriodBtn ${isSelected ? 'isActive' : ''}`}
-                        aria-label={fullLabel}
-                        aria-pressed={isSelected}
-                        onClick={() => onPeriodChange(value)}
-                      >
-                        {shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
               <div className="mobileZenithBalanceBody">
                 <div className="mobileZenithBalanceInfo">
@@ -689,41 +655,6 @@ export function DashboardAnalytics({
                 </div>}
               </dl>
             </div>
-            <div className="mobileWalletActions">
-              {onOpenCashier && (
-                <button
-                  type="button"
-                  className="mobilePrimaryCashierCta"
-                  onClick={onOpenCashier}
-                >
-                  <ShoppingBag size={17} strokeWidth={2} aria-hidden="true" />
-                  <span>Buka kasir</span>
-                  <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              )}
-              <div className="mobileWalletDateWrap">
-                <DateRangePicker
-                  singleTrigger
-                  presets={presetOptions.map(([value, label]) => {
-                    const presetRange = recentRangeForDays(value);
-                    return {
-                      label,
-                      selected: customRange
-                        ? customRange.from === presetRange.from &&
-                          customRange.to === presetRange.to
-                        : days === value,
-                      onSelect: () => onPeriodChange(value),
-                    };
-                  })}
-                  from={activeRangeFrom}
-                  to={activeRangeTo}
-                  maxDate={today}
-                  maxSpanDays={90}
-                  label="Rentang tanggal"
-                  onApply={(range) => onCustomRangeChange(range.from, range.to)}
-                />
-              </div>
-            </div>
           </section>
           {mobileShortcutItems.length > 0 && onNavigateTab && (
             <nav
@@ -732,16 +663,6 @@ export function DashboardAnalytics({
             >
               <div className="mobileHomeQuickHead">
                 <h3>Kelola kedai</h3>
-                {onOpenAllMenus && (
-                  <button
-                    type="button"
-                    className="mobileHomeSectionLink"
-                    onClick={onOpenAllMenus}
-                  >
-                    <span>Semua menu</span>
-                    <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
-                  </button>
-                )}
               </div>
               <div className="mobileHomeQuickRail">
                 {mobileShortcutItems.map((qa) => {
@@ -763,8 +684,8 @@ export function DashboardAnalytics({
                             : onNavigateTab(qa.id)
                       }
                     >
-                      <span className="mobileHomeQuickIcon">
-                        {mobileQuickIcon(qa.id)}
+                      <span className="mobileHomeQuickIcon" data-filled={hasMobileServiceIcon(serviceIconId(qa.id)) ? '' : undefined}>
+                        {hasMobileServiceIcon(serviceIconId(qa.id)) ? <MobileServiceIcon id={serviceIconId(qa.id)} size={44} /> : mobileQuickIcon(qa.id)}
                         {showStockCount && (
                           <span
                             className="mobileZenithIconBadge"
@@ -778,99 +699,28 @@ export function DashboardAnalytics({
                     </button>
                   );
                 })}
+                {onOpenAllMenus && (
+                  <button type="button" data-action="all_menus" className="mobileHomeQuickItem" onClick={onOpenAllMenus}>
+                    <span className="mobileHomeQuickIcon" data-filled="">
+                      <MobileServiceIcon id="all_menus" size={44} />
+                    </span>
+                    <span className="mobileHomeQuickLabel">Lihat semua</span>
+                  </button>
+                )}
               </div>
             </nav>
           )}
         </>
       )}
-      {!isPhone && (
-        <>
-          <div className={styles.heroBackdrop} aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={HERO_TABLET_ART}
-              alt=""
-              width={1376}
-              height={768}
-              className={styles.heroArt}
-            />
-          </div>
-          <section className={`${styles.hero} vdHomeControls`} aria-label="Sorotan hari ini">
-            <div className={styles.heroCopy}>
-              <h2>
-                {greetingForTimezone(timezone).replace(/,$/, '')}
-                {userName ? `, ${userName.split(' ')[0]}` : ''}.
-              </h2>
-              <p>
-                Begini performa {outletName || 'kedai'}{' '}
-                {customRange
-                  ? 'di rentang pilihanmu'
-                  : days === 1
-                    ? 'hari ini'
-                    : `${days} hari terakhir`}
-                .
-              </p>
-            </div>
-            <ul className={styles.heroPills} aria-label="Sorotan periode">
-              <li>
-                <TrendingUp size={14} strokeWidth={2} aria-hidden="true" />
-                Penjualan <strong>{compactRupiah(totalRevenue)}</strong>
-              </li>
-              <li>
-                <ReceiptText size={14} strokeWidth={2} aria-hidden="true" />
-                Transaksi <strong>{number(ordersNow)}</strong>
-              </li>
-              {peak && (
-                <li>
-                  <Flame size={14} strokeWidth={2} aria-hidden="true" />
-                  Jam ramai <strong>{hourLabel(peak.hour)}</strong>
-                </li>
-              )}
-            </ul>
-            <div className={styles.heroActions}>
-              <div className={styles.dateControls}>
-                <DateRangePicker
-                singleTrigger
-                presets={presetOptions.map(([value, label]) => {
-                  const presetRange = recentRangeForDays(value);
-                  return {
-                    label,
-                    selected: customRange
-                      ? customRange.from === presetRange.from &&
-                        customRange.to === presetRange.to
-                      : days === value,
-                    onSelect: () => onPeriodChange(value),
-                  };
-                })}
-                from={activeRangeFrom}
-                to={activeRangeTo}
-                maxDate={today}
-                maxSpanDays={90}
-                label="Rentang tanggal"
-                onApply={(range) => onCustomRangeChange(range.from, range.to)}
-              />
-              </div>
-              {onOpenCashier && (
-                <button
-                  type="button"
-                  className={styles.pillPrimary}
-                  onClick={onOpenCashier}
-                >
-                  Buka kasir
-                </button>
-              )}
-            </div>
-          </section>
-        </>
-      )}
-
       <div
         className={styles.contentGrid}
+        data-plan={starter ? 'basic' : 'full'}
         data-vd-reveal=""
         data-mobile-curated={isPhone ? 'true' : undefined}
       >
         {!isPhone && (
           <section
+            data-tour="sales"
             className={`${styles.pkCard} ${styles.pkSales}`}
             aria-label="Penjualan lunas"
           >

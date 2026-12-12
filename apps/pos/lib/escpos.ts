@@ -5,6 +5,22 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 export type EscPosTarget = PrintTarget;
+export type PaperWidth = 58 | 76 | 80 | 'custom';
+
+// 76 mm is the common dot-matrix/impact roll (e.g. TM-U220): 40 columns in
+// the default font. Custom lets the user enter any 24-64 columns for printers
+// that do not match a preset (font B, 112 mm, etc.); it sends no cut command.
+export const paperSpecs: Record<
+  PaperWidth,
+  { max: number; chars: number; feed: number; cut: boolean }
+> = {
+  58: { max: 32, chars: 30, feed: 7, cut: false },
+  76: { max: 42, chars: 40, feed: 5, cut: true },
+  80: { max: 48, chars: 42, feed: 3, cut: true },
+  custom: { max: 64, chars: 32, feed: 5, cut: false },
+};
+export const paperSpec = (paperWidth: unknown) =>
+  paperSpecs[paperWidth as PaperWidth] ?? paperSpecs[58];
 
 const clean = (value: unknown) =>
   String(value ?? '')
@@ -63,23 +79,19 @@ function textBytes(text: string) {
 
 export function buildEscPosDocument(options: {
   target: EscPosTarget;
-  paperWidth: 58 | 80;
+  paperWidth: PaperWidth;
   charactersPerLine?: number;
   feedLines?: number;
   job: EscPosRow;
   receipt?: EscPosRow;
 }) {
-  const maximum = options.paperWidth === 80 ? 48 : 32;
+  const spec = paperSpec(options.paperWidth);
   const width = Number.isInteger(options.charactersPerLine)
-    ? Math.max(24, Math.min(maximum, options.charactersPerLine!))
-    : options.paperWidth === 80
-      ? 42
-      : 30;
+    ? Math.max(24, Math.min(spec.max, options.charactersPerLine!))
+    : spec.chars;
   const feedLines = Number.isInteger(options.feedLines)
     ? Math.max(3, Math.min(10, options.feedLines!))
-    : options.paperWidth === 80
-      ? 3
-      : 7;
+    : spec.feed;
   const bytes: number[] = [27, 64, 27, 97, 0];
   const add = (text = '') => bytes.push(...textBytes(`${text}\n`));
   const align = (value: 0 | 1 | 2) => bytes.push(27, 97, value);
@@ -106,7 +118,16 @@ export function buildEscPosDocument(options: {
     bold(false);
     divider();
     add(payload.message ?? 'Tes printer berhasil');
+    align(0);
+    if (payload.outletName) wrap(payload.outletName, width).forEach(add);
+    if (payload.connection) add(`Koneksi: ${payload.connection}`);
+    add(
+      `Kertas: ${options.paperWidth === 'custom' ? 'kustom' : `${options.paperWidth} mm`}`,
+    );
+    add(`${width} karakter/baris`);
+    add('1234567890'.repeat(7).slice(0, width));
     add(new Date(payload.createdAt ?? Date.now()).toLocaleString('id-ID'));
+    align(1);
     add();
     add('Printer siap digunakan.');
   } else {
@@ -306,6 +327,6 @@ export function buildEscPosDocument(options: {
     }
   }
   bytes.push(...Array<number>(feedLines).fill(10));
-  if (options.paperWidth === 80) bytes.push(29, 86, 66, 0);
+  if (spec.cut) bytes.push(29, 86, 66, 0);
   return bytes;
 }

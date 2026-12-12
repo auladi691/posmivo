@@ -11,7 +11,7 @@ const jakartaDateTime = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 });
 
-const invoiceLabels: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'critical' }> = {
+export const invoiceLabels: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'critical' }> = {
   pending: { label: 'Menunggu pembayaran', tone: 'warning' },
   submitted: { label: 'Menunggu verifikasi admin', tone: 'info' },
   approved: { label: 'Disetujui & aktif', tone: 'success' },
@@ -180,7 +180,7 @@ export function UpgradePanel() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-3 rounded-2xl border border-[var(--color-border-subtle)] p-4">
+          <div className="grid gap-3 rounded-2xl bg-[var(--vd-subtle)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-sm font-semibold">
                 Tagihan Pro {activeInvoice.outletLimit} outlet · <span className="v8-tabular">{rupiah(activeInvoice.amount)}</span>

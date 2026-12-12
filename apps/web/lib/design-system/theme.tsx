@@ -104,10 +104,10 @@ export function syncDocumentTheme(mode: ThemeMode): ResolvedTheme {
       effectiveMode === 'system'
         ? media.includes('dark')
           ? '#111215'
-          : '#ececee'
+          : '#f3f7fc'
         : resolved === 'dark'
           ? '#111215'
-          : '#ececee';
+          : '#f3f7fc';
   }
 
   applyBrandTheme(getCachedBrandAccent(), resolved);

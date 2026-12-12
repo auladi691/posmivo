@@ -1567,69 +1567,6 @@ dialog.mobileSearchDialog {
     flex: none;
   }
 
-  .mobileZenithHero {
-    position: relative;
-    overflow: hidden;
-    margin: calc(-66px - env(safe-area-inset-top)) -14px 0;
-    padding: calc(68px + env(safe-area-inset-top)) 16px 54px;
-    min-height: calc(254px + env(safe-area-inset-top));
-    background: var(--vd-canvas-2);
-  }
-
-  .mobileZenithHero::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 46px;
-    background: linear-gradient(
-      180deg,
-      rgb(var(--vd-hero-fade-rgb) / 0%) 0%,
-      rgb(var(--vd-hero-fade-rgb) / 68%) 62%,
-      var(--vd-canvas) 100%
-    );
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .mobileZenithHeroArt {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: auto;
-    min-height: 206px;
-    object-fit: cover;
-    object-position: right bottom;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(
-      180deg,
-      transparent 0%,
-      rgb(0 0 0 / 100%) 14%,
-      rgb(0 0 0 / 100%) 100%
-    );
-    mask-image: linear-gradient(
-      180deg,
-      transparent 0%,
-      rgb(0 0 0 / 100%) 14%,
-      rgb(0 0 0 / 100%) 100%
-    );
-  }
-
-  .mobileZenithHeroScrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      rgb(219 235 255 / 92%) 0%,
-      rgb(219 235 255 / 72%) 42%,
-      rgb(219 235 255 / 0%) 66%
-    );
-    pointer-events: none;
-  }
-
   .mobileZenithHeroBar {
     position: relative;
     z-index: 2;
@@ -1643,7 +1580,6 @@ dialog.mobileSearchDialog {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    max-width: 58%;
     min-width: 0;
   }
 
@@ -2225,10 +2161,6 @@ dialog.mobileSearchDialog {
   }
 
   @media (max-width: 359px) {
-    .mobileZenithHeroCopy {
-      max-width: 60%;
-    }
-
     .mobileZenithBalanceAmount {
       font-size: 1.25rem;
     }

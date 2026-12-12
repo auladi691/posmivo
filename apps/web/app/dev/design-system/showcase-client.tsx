@@ -1,5 +1,7 @@
 'use client';
 
+import { StateIllustration, stateArt, type IllustrationState } from '../../ui-illustration';
+
 import { useState } from 'react';
 import { posmivoBrand } from '@pos/contracts';
 import {
@@ -175,6 +177,9 @@ const SERVICE_ICON_IDS = [
   'audit',
   'device',
   'outlet',
+  'support',
+  'alert_stock',
+  'ok_stock',
   'all_menus',
 ] as const;
 
@@ -487,7 +492,7 @@ export function ShowcaseClient() {
                   </div>
                 ))}
               </div>
-              <Divider label="Quick Access Variant (White Ring)" />
+              <Divider label="Pintasan beranda" />
               <div className="flex flex-wrap items-center gap-4">
                 {(['cashier', 'orders', 'shifts', 'export_csv'] as const).map((iconId) => (
                   <div key={iconId} className="flex w-16 flex-col items-center gap-1.5 text-center">
@@ -982,6 +987,17 @@ export function ShowcaseClient() {
           </SurfaceCard>
 
           {/* 8. Feedback & States */}
+          <SurfaceCard title="Ilustrasi status Posmivo">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {(Object.keys(stateArt) as IllustrationState[]).map((state) => (
+                <figure key={state} className="flex flex-col items-center text-center">
+                  <StateIllustration state={state} compact />
+                  <figcaption className="text-xs">{state}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </SurfaceCard>
+
           <SurfaceCard title="2G. Feedback: Banners, Progress, Spinner, Skeleton, Empty, Success, Error & Offline">
             <div className="flex flex-col gap-4">
               {showBanner && (

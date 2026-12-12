@@ -577,11 +577,11 @@ describe.skipIf(!adminUrl)('live PostgreSQL operations', () => {
         await call(
           'POST',
           `/sales/${sale}/reverse`,
-          { type: 'refund', reason: 'Test refund', restock: true },
+          { type: 'refund', reason: '  ', restock: true },
           cashier,
         )
       ).statusCode,
-    ).toBe(403);
+    ).toBe(400); // kasir boleh refund, tapi wajib alasan
     expect(
       (await call('DELETE', `/team/${staffMembership}`, undefined, cashier))
         .statusCode,

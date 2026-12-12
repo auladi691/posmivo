@@ -76,7 +76,7 @@ export function Spinner({
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <circle cx="12" cy="3" r="1.5" fill="var(--lime-500, #9dbf3a)" />
+        <circle cx="12" cy="3" r="1.5" fill="var(--lime-500, #1d65f3)" />
       </svg>
       <span className="sr-only">{label}</span>
     </span>

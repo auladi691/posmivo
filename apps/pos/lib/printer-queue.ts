@@ -3,7 +3,9 @@ import type { PrinterProfile } from './printer';
 export function printerConnectionKey(profile: PrinterProfile) {
   return profile.connection === 'bluetooth'
     ? `bluetooth:${profile.bluetoothAddress.trim().toUpperCase()}`
-    : `${profile.connection}:${profile.host.trim().toLowerCase()}:${profile.port}`;
+    : profile.connection === 'usb'
+      ? `usb:${profile.usbDeviceId?.trim()}`
+      : `${profile.connection}:${profile.host.trim().toLowerCase()}:${profile.port}`;
 }
 
 // The same device can serve several document types. Complete each document's

@@ -1,0 +1,372 @@
+.page,
+.profile {
+  display: grid;
+  gap: 20px;
+}
+
+.group {
+  display: grid;
+  gap: 10px;
+}
+
+.groupTitle,
+.settingsGroup h2 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* Mobile: 2 kolom kartu; tablet: 3-4 kolom. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  padding: 14px;
+  border: 0;
+  box-shadow: var(--panel-shadow);
+  border-radius: var(--radius-lg, 20px);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  cursor: pointer;
+}
+
+
+.tile:active {
+  transform: scale(0.98);
+}
+
+.tile:focus-visible,
+.settingsGroup li > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tileIcon {
+  position: relative;
+  display: inline-flex;
+}
+
+.lock {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--tier-pro-background);
+  color: var(--tier-pro-foreground);
+  border: 1px solid var(--tier-pro-border);
+}
+
+.tileText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tileText strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tileText small {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.proPill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: var(--tier-pro-background);
+  color: var(--tier-pro-foreground);
+  border: 1px solid var(--tier-pro-border);
+}
+
+.fallbackIcon {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--color-background-subtle);
+  color: var(--color-text-primary);
+}
+
+.benefits {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+}
+
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--vd-ink);
+}
+.tour[open] { display: grid; place-items: center; }
+.tour::backdrop { background: var(--color-overlay); }
+.tour[data-guiding='true']::backdrop { background: transparent; }
+.spotlight {
+  position: absolute;
+  border-radius: var(--radius-lg);
+  outline: 3px solid var(--primary);
+  box-shadow: 0 0 0 100vmax var(--color-overlay);
+}
+.coach {
+  position: relative;
+  width: min(410px, 100% - 24px);
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--vd-surface);
+  border-radius: var(--radius-xl);
+  padding: 12px 20px 20px;
+  box-shadow: var(--shadow-float);
+}
+.tour[data-guiding='true'] .coach { position: absolute; width: min(350px, 100% - 24px); }
+.coachHeader, .coachActions, .progress { display: flex; gap: 8px; align-items: center; }
+.coachHeader { justify-content: space-between; margin-right: -12px; font-size: var(--text-caption); font-weight: 600; color: var(--primary-deep); }
+.slide { text-align: center; }
+.slide h2 { margin: 8px 0; font-size: var(--text-title); line-height: 1.25; font-weight: 700; }
+.slide p { margin: 0; color: var(--vd-ink-2); font-size: var(--text-small); line-height: 1.5; }
+.slide img { object-fit: contain; width: 100%; height: 100%; }
+.slide > span { max-width: 30vh; max-height: 30vh; }
+.tour[data-guiding='true'] .slide { text-align: start; }
+.progress { justify-content: center; margin: 18px 0; gap: 5px; }
+.progress span { width: 7px; height: 7px; background: var(--vd-track); border-radius: var(--radius-pill); }
+.progress [data-current='true'] { width: 22px; background: var(--primary); }
+.coachActions { flex-wrap: wrap; }
+.coachActions button { flex: 1; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .tile { transition: transform 120ms ease, background 120ms ease; }
+  .slide { animation: slide-in 340ms cubic-bezier(.22,1,.36,1) both; }
+  .slide img { animation: lift-in 480ms cubic-bezier(.22,1,.36,1) both; }
+  .progress span { transition: width 220ms ease, background 220ms ease; }
+}
+@keyframes slide-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes lift-in { from { opacity: 0; transform: translateY(12px) scale(.94); } }
+
+/* Profil toko */
+.profileHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 16px;
+  border-radius: 24px;
+  background: var(--gradient-brand);
+  color: var(--primary-foreground);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--primary-foreground);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profileName {
+  display: grid;
+  min-width: 0;
+}
+
+.profileName strong {
+  font-size: 1.125rem;
+}
+
+.profileName small {
+  opacity: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tierCard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  /* Fill alone separates the plan card; a frame would repeat the cue. */
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--tier-free-background);
+  color: var(--tier-free-foreground);
+}
+.tierCard[data-tier='pro'] {
+  background: var(--tier-pro-background);
+  color: var(--tier-pro-foreground);
+}
+.tierCard strong { font-size: var(--text-small); font-weight: 500; color: inherit; }
+.tierCard > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tierLabel { font-size: var(--v8-type-section-title-size); font-weight: 700; }
+.benefitStrip {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.benefitStrip li { display: flex; align-items: center; gap: 4px; font-size: var(--text-caption); }
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 0;
+  box-shadow: var(--panel-shadow);
+  background: var(--color-background-surface);
+}
+
+.summary small {
+  color: var(--color-text-secondary);
+}
+
+.summary strong {
+  font-size: 1.125rem;
+}
+
+.profileGroups {
+  display: grid;
+  gap: 16px;
+}
+
+.settingsGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.settingsGroup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 18px;
+  border: 0;
+  box-shadow: var(--panel-shadow);
+  background: var(--color-background-surface);
+  overflow: hidden;
+}
+
+.settingsGroup li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.settingsGroup li > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settingsGroup li > button > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+
+.settingsGroup li > button small {
+  color: var(--color-text-secondary);
+}
+
+.identity { display: grid; min-width: 0; gap: 12px; }
+.profileName strong, .summary strong { overflow-wrap: anywhere; }
+.settingsGroup li > button:hover, .tile:hover { background: var(--primary-soft); }
+/* Tablet: profil dua kolom (identitas kiri, pengaturan kanan). */
+@media (min-width: 900px) {
+  .profile {
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .profile > :not(.profileGroups) {
+    grid-column: 1;
+  }
+
+  .profileGroups {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entering[open] { animation: orderEntrance 180ms ease-out both; }
+  .leaving[open] { animation: orderEntrance 150ms ease-in reverse both; }
+  @keyframes orderEntrance { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+}

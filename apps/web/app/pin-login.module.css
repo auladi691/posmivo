@@ -564,13 +564,13 @@
 
 .card :global(.passwordToggle) {
   position: absolute;
-  right: 4px;
+  right: 2px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 999px;
   background: transparent;

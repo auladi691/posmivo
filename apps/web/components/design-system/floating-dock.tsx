@@ -54,6 +54,7 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
     const root = document.documentElement;
     root.removeAttribute('data-nav-compact');
     root.removeAttribute('data-nav-scrolling');
+    root.style.removeProperty('--vd-hero-scroll-offset');
     if (disabled) {
       root.removeAttribute('data-hero-scrolled');
       root.removeAttribute('data-page-scrolled');
@@ -62,9 +63,16 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
 
     let rafId = 0;
 
+    const homeWorkspace = () => resetKey === 'dashboard'
+      ? document.querySelector<HTMLElement>('.vdHome > .workspace')
+      : null;
+
     const syncScroll = () => {
       rafId = 0;
-      const y = Math.max(0, window.scrollY);
+      const y = Math.max(0, window.scrollY, homeWorkspace()?.scrollTop ?? 0);
+      if (resetKey === 'dashboard') {
+        root.style.setProperty('--vd-hero-scroll-offset', `${Math.min(40, y * 0.2)}px`);
+      }
       const wasPageScrolled = root.hasAttribute('data-page-scrolled');
       root.toggleAttribute('data-page-scrolled', wasPageScrolled ? y > 6 : y > 18);
 
@@ -82,16 +90,23 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
       }
     };
 
+    const syncWorkspace = (event: Event) => {
+      if (event.target === homeWorkspace()) scheduleSync();
+    };
+
     syncScroll();
+    document.addEventListener('scroll', syncWorkspace, { capture: true, passive: true });
     window.addEventListener('scroll', scheduleSync, { passive: true });
     window.addEventListener('resize', scheduleSync, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      document.removeEventListener('scroll', syncWorkspace, true);
       window.removeEventListener('scroll', scheduleSync);
       window.removeEventListener('resize', scheduleSync);
       root.removeAttribute('data-nav-compact');
       root.removeAttribute('data-nav-scrolling');
+      root.style.removeProperty('--vd-hero-scroll-offset');
       root.removeAttribute('data-hero-scrolled');
       root.removeAttribute('data-page-scrolled');
     };
@@ -115,12 +130,12 @@ export function FloatingLiquidDock({
   onExpand,
 }: {
   items: FloatingDockItem[];
-  moreAction: FloatingDockMoreAction;
+  moreAction?: FloatingDockMoreAction;
   compact: boolean;
   onExpand: () => void;
 }) {
   const reducedMotion = useReducedMotion();
-  const springTransition = reducedMotion ? { duration: 0.01 } : DOCK_SPRING;
+  const lensLayout = reducedMotion ? undefined : 'vd-dock-active-pill';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -134,10 +149,12 @@ export function FloatingLiquidDock({
             {items.map((item) => (
               <button
                 key={item.id}
+                data-nav-id={item.id}
                 type="button"
                 className={`bottomNavItem ${item.isPhoneOnly ? 'bottomNavPhoneOnly ' : ''}${item.isTabletOnly ? 'bottomNavTabletOnly ' : ''}${item.isCenterCta ? 'bottomNavCenterCta ' : ''}${item.active ? 'active' : ''}`}
                 aria-current={item.active ? 'page' : undefined}
-                onPointerDown={() => item.onPrefetch?.()}
+                onPointerDown={item.onPrefetch}
+                onFocus={item.onPrefetch}
                 onClick={() => {
                   onExpand();
                   item.onSelect();
@@ -145,9 +162,9 @@ export function FloatingLiquidDock({
               >
                 {item.active && (
                   <motion.span
-                    layoutId="vd-dock-active-pill"
-                    layout={!reducedMotion ? 'position' : false}
-                    transition={springTransition}
+                    layoutId={lensLayout}
+                    layout={reducedMotion ? false : 'position'}
+                    transition={DOCK_SPRING}
                     style={{ borderRadius: 9999 }}
                     className="vdDockActiveBg vdAppleGlassLens"
                     aria-hidden="true"
@@ -159,7 +176,7 @@ export function FloatingLiquidDock({
             ))}
           </nav>
 
-          <button
+          {moreAction && <button
             ref={moreAction.triggerRef}
             type="button"
             style={{ borderRadius: 9999 }}
@@ -180,7 +197,7 @@ export function FloatingLiquidDock({
             {moreAction.active && (
               <span className="vdAppleOrbDot" aria-hidden="true" />
             )}
-          </button>
+          </button>}
         </div>
       </div>
     </MotionConfig>

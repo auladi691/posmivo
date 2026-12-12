@@ -7,10 +7,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import type { BondedPrinter, LanPrinter } from 'expo-pos-printer';
+import type { BondedPrinter, LanPrinter, UsbPrinter } from 'expo-pos-printer';
 import { printerStations } from '@pos/contracts';
-import { Button, Input, s } from './ui';
+import { Button, controlColors, Input, s } from './ui';
 import {
+  paperSpec,
   printerState,
   type PrinterConnection,
   type PrinterProfile,
@@ -41,24 +42,28 @@ export function PrinterSettingsPanel({
   value,
   paired,
   lanPrinters,
+  usbPrinters,
   busy,
   busyAction,
   dirty,
   onChange,
   onFindBluetooth,
   onFindLan,
+  onFindUsb,
   onSave,
   onTest,
 }: {
   value: PrinterSettings;
   paired: BondedPrinter[];
   lanPrinters: LanPrinter[];
+  usbPrinters: UsbPrinter[];
   busy: boolean;
   busyAction: string;
   dirty: boolean;
   onChange: (value: PrinterSettings) => void;
   onFindBluetooth: () => void;
   onFindLan: () => void;
+  onFindUsb: () => void;
   onSave: () => void;
   onTest: (target: PrinterTarget) => void;
 }) {
@@ -76,6 +81,16 @@ export function PrinterSettingsPanel({
     (item) =>
       item.address.toUpperCase() === profile.bluetoothAddress.toUpperCase(),
   )?.name;
+  const spec = paperSpec(profile.paperWidth);
+  const charsInput = (
+    <Input
+      label={`Karakter per baris (24–${spec.max})`}
+      keyboardType="number-pad"
+      maxLength={2}
+      value={String(profile.charactersPerLine ?? spec.chars)}
+      onChangeText={(text) => update({ charactersPerLine: Number(text) })}
+    />
+  );
   return (
     <View style={s.printerPanel}>
       <View style={s.printerTabs} accessibilityRole="tablist">
@@ -127,8 +142,8 @@ export function PrinterSettingsPanel({
               value={profile.enabled}
               disabled={busy}
               onValueChange={(enabled) => update({ enabled })}
-              trackColor={{ false: '#d9ddd7', true: '#8aa796' }}
-              thumbColor={profile.enabled ? '#294b38' : '#ffffff'}
+              trackColor={{ false: controlColors.boundary, true: controlColors.primary }}
+              thumbColor={controlColors.surface}
             />
           </View>
         </View>
@@ -150,6 +165,7 @@ export function PrinterSettingsPanel({
                 [
                   ['bluetooth', 'Bluetooth'],
                   ['lan', 'LAN / Wi-Fi'],
+                  ['usb', 'USB'],
                 ] as [PrinterConnection, string][]
               ).map(([connection, label]) => (
                 <Pressable
@@ -247,6 +263,62 @@ export function PrinterSettingsPanel({
                       struk dicetak bergantian.
                     </Text>
                   ) : null}
+                </>
+              ) : profile.connection === 'usb' ? (
+                <>
+                  <Text style={s.fieldHelp}>
+                    Sambungkan printer ke tablet dengan kabel USB OTG, lalu
+                    pilih perangkat di sini. Saat tes cetak pertama, izinkan
+                    akses USB.
+                  </Text>
+                  <Button
+                    title={
+                      busyAction === 'usb'
+                        ? 'Mencari printer…'
+                        : 'Cari printer USB'
+                    }
+                    disabled={busy}
+                    onPress={onFindUsb}
+                  />
+                  {profile.usbDeviceId ? (
+                    <View style={s.printerSelectedDevice}>
+                      <Text style={s.printerChoiceTitle}>
+                        {usbPrinters.find(
+                          (device) => device.id === profile.usbDeviceId,
+                        )?.name || 'Printer USB dipilih'}
+                      </Text>
+                      <Text style={s.fieldHelp}>{profile.usbDeviceId}</Text>
+                    </View>
+                  ) : null}
+                  {usbPrinters.map((device) => {
+                    const checked = profile.usbDeviceId === device.id;
+                    return (
+                      <Pressable
+                        key={device.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked }}
+                        disabled={busy}
+                        onPress={() => update({ usbDeviceId: device.id })}
+                        style={({ pressed }) => [
+                          s.printerChoice,
+                          checked && s.printerChoiceActive,
+                          pressed && s.pressed,
+                        ]}
+                      >
+                        <View
+                          style={[s.radioMark, checked && s.radioMarkActive]}
+                        >
+                          {checked ? <View style={s.radioMarkInner} /> : null}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.printerChoiceTitle}>
+                            {device.name}
+                          </Text>
+                          <Text style={s.fieldHelp}>{device.id}</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
                 </>
               ) : (
                 <>
@@ -359,19 +431,23 @@ export function PrinterSettingsPanel({
             <View style={s.printerFieldGroup}>
               <Text style={s.label}>Lebar kertas</Text>
               <View style={s.compactOptions}>
-                {([58, 80] as const).map((paperWidth) => (
+                {([58, 76, 80, 'custom'] as const).map((paperWidth) => (
                   <Pressable
                     key={paperWidth}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Kertas ${paperWidth} mm`}
+                    accessibilityLabel={
+                      paperWidth === 'custom'
+                        ? 'Kertas kustom'
+                        : `Kertas ${paperWidth} mm`
+                    }
                     accessibilityState={{
                       checked: profile.paperWidth === paperWidth,
                     }}
                     onPress={() =>
                       update({
                         paperWidth,
-                        charactersPerLine: paperWidth === 80 ? 42 : 30,
-                        feedLines: paperWidth === 80 ? 3 : 7,
+                        charactersPerLine: paperSpec(paperWidth).chars,
+                        feedLines: paperSpec(paperWidth).feed,
                       })
                     }
                     style={({ pressed }) => [
@@ -388,12 +464,16 @@ export function PrinterSettingsPanel({
                           s.compactOptionTextActive,
                       ]}
                     >
-                      {paperWidth} mm
+                      {paperWidth === 'custom' ? 'Kustom' : `${paperWidth} mm`}
                     </Text>
                   </Pressable>
                 ))}
               </View>
-              <Text style={s.fieldHelp}>Default 58 mm untuk semua tujuan.</Text>
+              <Text style={s.fieldHelp}>
+                Default 58 mm. Pilih 76 mm untuk printer dot matrix, atau
+                kustom bila ukuran printer kamu tidak ada di daftar.
+              </Text>
+              {profile.paperWidth === 'custom' ? charsInput : null}
               <Text style={s.label}>Jumlah salinan</Text>
               <View style={[s.copyControl, { maxWidth: 176 }]}>
                 <Pressable
@@ -451,25 +531,12 @@ export function PrinterSettingsPanel({
                     Hanya untuk mengenali printer di Posmivo. Tidak mengubah nama
                     perangkat atau hasil pencarian.
                   </Text>
-                  <Input
-                    label={`Karakter per baris (24–${profile.paperWidth === 80 ? 48 : 32})`}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    value={String(
-                      profile.charactersPerLine ??
-                        (profile.paperWidth === 80 ? 42 : 30),
-                    )}
-                    onChangeText={(text) =>
-                      update({ charactersPerLine: Number(text) })
-                    }
-                  />
+                  {profile.paperWidth === 'custom' ? null : charsInput}
                   <Input
                     label="Jarak akhir (3–10 baris)"
                     keyboardType="number-pad"
                     maxLength={2}
-                    value={String(
-                      profile.feedLines ?? (profile.paperWidth === 80 ? 3 : 7),
-                    )}
+                    value={String(profile.feedLines ?? spec.feed)}
                     onChangeText={(text) => update({ feedLines: Number(text) })}
                   />
                 </View>
@@ -497,6 +564,11 @@ export function PrinterSettingsPanel({
             <Text style={s.fieldHelp}>
               LAN: cari pada Wi-Fi yang sama. Jika tidak ditemukan, isi alamat
               IP dan port dari printer. Pencarian tidak mencetak apa pun.
+            </Text>
+            <Text style={s.fieldHelp}>
+              USB: pakai kabel OTG, cari printer, lalu tes cetak dan izinkan
+              akses USB. Printer harus mendukung ESC/POS. Untuk printer A4 atau
+              inkjet, gunakan dialog cetak sistem.
             </Text>
             <Text style={s.fieldHelp}>
               Kategori Bar/Dapur mengikuti Pengaturan kedai. Setelah tes,

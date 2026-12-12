@@ -8,9 +8,9 @@ const MAX_IMAGE_ENTRIES = 160;
 const PRECACHE_SHELL_URLS = [
   '/offline',
   '/manifest.webmanifest',
-  '/images/brand/posmivo-pwa-192.png?v=h2',
-  '/images/brand/posmivo-pwa-512.png?v=h2',
-  '/images/brand/posmivo-apple-touch-180.png?v=h2',
+  '/images/brand/posmivo-pwa-192.png?v=kafe1',
+  '/images/brand/posmivo-pwa-512.png?v=kafe1',
+  '/images/brand/posmivo-apple-touch-180.png?v=kafe1',
   '/images/brand/posmivo-favicon.svg',
 ];
 

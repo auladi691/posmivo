@@ -5,6 +5,7 @@ import {
   useId,
   useRef,
   useState,
+  type AriaAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -14,6 +15,16 @@ import { cn } from '@/lib/utils';
 import { useIsPhoneViewport } from '@/app/mobile-primitives';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { resolveTransition, dsTransitions, dsVariants } from '@/lib/design-system/motion';
+
+/** Props injected by FormField so the visible trigger keeps label and validation semantics. */
+type FieldBinding = Pick<AriaAttributes, 'aria-describedby' | 'aria-errormessage' | 'aria-invalid'> & {
+  id?: string;
+  required?: boolean;
+  validationState?: 'default' | 'error' | 'warning' | 'success';
+};
+
+const triggerClass =
+  'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-transparent bg-[var(--vd-field)] text-left text-sm text-[var(--color-text-primary)] transition-[background-color,box-shadow] hover:bg-[var(--color-background-hover)] focus-visible:bg-[var(--vd-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] disabled:border-transparent aria-invalid:border-[var(--color-critical-foreground)]';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -33,7 +44,13 @@ export function Select<T extends string = string>({
   disabled = false,
   invalid = false,
   className,
-}: {
+  id,
+  required,
+  validationState,
+  'aria-describedby': describedBy,
+  'aria-errormessage': errorMessage,
+  'aria-invalid': ariaInvalid,
+}: FieldBinding & {
   options: SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -139,9 +156,9 @@ export function Select<T extends string = string>({
   const listMarkup = (
     <div onKeyDown={handleListKeyDown} className="flex flex-col gap-1">
       {searchable && (
-        <div className="mb-1 flex items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] px-3 py-1.5">
+        <div className="mb-1 flex min-h-11 items-center gap-2 rounded-full bg-[var(--vd-subtle)] px-3 py-1.5 focus-within:shadow-[inset_0_0_0_2px_var(--primary)]">
           <Search
-            className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]"
+            className="size-4 shrink-0 text-[var(--vd-ink-3)]"
             aria-hidden="true"
           />
           <input
@@ -155,15 +172,16 @@ export function Select<T extends string = string>({
                 setQuery('');
               }
             }}
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none"
+            className="v8-raw-input w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               aria-label="Hapus pencarian"
               onClick={() => setQuery('')}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-ink,#111111)] hover:text-white"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track)] text-[var(--vd-ink)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
@@ -194,7 +212,7 @@ export function Select<T extends string = string>({
                 className={cn(
                   'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tds-radius-md)] px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45',
                   active
-                    ? 'bg-[var(--tds-b100)] font-semibold text-[var(--primary)]'
+                    ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)]'
                     : 'text-[var(--color-text-primary)] hover:bg-[var(--color-background-hover)]',
                 )}
               >
@@ -233,16 +251,17 @@ export function Select<T extends string = string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        id={id}
         aria-label={ariaLabel}
-        aria-invalid={invalid || undefined}
+        aria-required={required || undefined}
+        aria-describedby={describedBy}
+        aria-errormessage={errorMessage}
+        aria-invalid={
+          invalid || validationState === 'error' || ariaInvalid || undefined
+        }
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className={cn(
-          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--tds-radius-md)] border bg-[var(--color-background-surface)] px-3.5 py-2 text-left text-sm font-medium text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--tds-b100)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
-          invalid
-            ? 'border-[var(--tds-r400)]'
-            : 'border-[var(--color-border-control)] hover:bg-[var(--color-background-hover)]',
-        )}
+        className={cn(triggerClass, 'px-4 py-2 font-medium')}
       >
         <span
           className={cn(
@@ -273,7 +292,7 @@ export function Select<T extends string = string>({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -304,7 +323,7 @@ export function Select<T extends string = string>({
               width: coords.width,
               maxHeight: coords.maxHeight,
             }}
-            className="fixed z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
+            className="fixed z-[var(--z-popover)] overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
           >
             {listMarkup}
           </motion.div>
@@ -324,7 +343,13 @@ export function MultiSelect<T extends string = string>({
   disabled = false,
   invalid = false,
   className,
-}: {
+  id,
+  required,
+  validationState,
+  'aria-describedby': describedBy,
+  'aria-errormessage': errorMessage,
+  'aria-invalid': ariaInvalid,
+}: FieldBinding & {
   options: SelectOption<T>[];
   values: T[];
   onChange: (values: T[]) => void;
@@ -385,8 +410,8 @@ export function MultiSelect<T extends string = string>({
   const listMarkup = (
     <div className="flex flex-col gap-1">
       {searchable && (
-        <div className="mb-1 flex items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] px-3 py-1.5">
-          <Search className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]" aria-hidden="true" />
+        <div className="mb-1 flex min-h-11 items-center gap-2 rounded-full bg-[var(--vd-subtle)] px-3 py-1.5 focus-within:shadow-[inset_0_0_0_2px_var(--primary)]">
+          <Search className="size-4 shrink-0 text-[var(--vd-ink-3)]" aria-hidden="true" />
           <input
             type="search"
             value={query}
@@ -398,15 +423,16 @@ export function MultiSelect<T extends string = string>({
                 setQuery('');
               }
             }}
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
-            className="w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none"
+            className="v8-raw-input w-full min-w-0 border-0 bg-transparent text-sm text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               aria-label="Hapus pencarian"
               onClick={() => setQuery('')}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] hover:bg-[var(--vd-ink,#111111)] hover:text-white"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--vd-track)] text-[var(--vd-ink)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
@@ -431,7 +457,7 @@ export function MultiSelect<T extends string = string>({
               onClick={() => toggle(opt.value)}
               className={cn(
                 'v8-ghost-control flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tds-radius-md)] px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-background-hover)] disabled:cursor-not-allowed disabled:opacity-45',
-                active && 'bg-[var(--tds-b100)]/60 font-semibold text-[var(--primary)]',
+                active && 'bg-[var(--primary-soft)] font-semibold text-[var(--primary-deep)]',
               )}
             >
               <span className="min-w-0 flex-1 truncate">{opt.label}</span>
@@ -461,26 +487,27 @@ export function MultiSelect<T extends string = string>({
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
+        id={id}
         aria-label={ariaLabel}
-        aria-invalid={invalid || undefined}
+        aria-required={required || undefined}
+        aria-describedby={describedBy}
+        aria-errormessage={errorMessage}
+        aria-invalid={
+          invalid || validationState === 'error' || ariaInvalid || undefined
+        }
         disabled={disabled}
         onClick={() => {
           setQuery('');
           setOpen((prev) => !prev);
         }}
-        className={cn(
-          'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--tds-radius-md)] border bg-[var(--color-background-surface)] px-3 py-1.5 text-left text-sm transition-[border-color,box-shadow] focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--tds-b100)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)]',
-          invalid
-            ? 'border-[var(--tds-r400)]'
-            : 'border-[var(--color-border-control)]',
-        )}
+        className={cn(triggerClass, 'px-3 py-1.5')}
       >
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {selectedOptions.length > 0 ? (
             selectedOptions.map((opt) => (
               <span
                 key={opt.value}
-                className="inline-flex items-center gap-1 rounded-[var(--tds-radius-xs)] border border-[var(--tds-b200)] bg-[var(--tds-b100)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]"
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--primary-deep)]"
               >
                 <span>{opt.label}</span>
                 <span
@@ -529,7 +556,7 @@ export function MultiSelect<T extends string = string>({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
+              className="w-full max-h-[80dvh] overflow-y-auto overscroll-contain rounded-t-[var(--tds-radius-sheet)] bg-[var(--color-background-elevated)] p-4 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -540,7 +567,7 @@ export function MultiSelect<T extends string = string>({
                   type="button"
                   aria-label="Selesai memilih"
                   onClick={() => setOpen(false)}
-                  className="inline-flex min-h-9 cursor-pointer items-center rounded-[var(--tds-radius-sm)] bg-[var(--primary)] px-3 text-xs font-bold text-[var(--tds-n0)]"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--tds-radius-sm)] bg-[var(--primary)] px-3 text-xs font-bold text-[var(--tds-n0)]"
                 >
                   Selesai
                 </button>
@@ -554,7 +581,7 @@ export function MultiSelect<T extends string = string>({
             initial="initial"
             animate="animate"
             transition={resolveTransition(dsTransitions.popover, reducedMotion)}
-            className="absolute top-[calc(100%+6px)] right-0 left-0 z-[var(--z-popover)] max-h-72 overflow-y-auto overscroll-contain rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
+            className="absolute top-[calc(100%+6px)] right-0 left-0 z-[var(--z-popover)] max-h-72 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]"
           >
             {listMarkup}
           </motion.div>
@@ -665,7 +692,7 @@ export function DropdownActionMenu({
               animate="animate"
               transition={resolveTransition(dsTransitions.sheet, reducedMotion)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[var(--tds-radius-sheet)] border-t border-[var(--color-border-subtle)] bg-[var(--color-background-elevated)] p-3 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
+              className="w-full rounded-t-[var(--tds-radius-sheet)] bg-[var(--color-background-elevated)] p-3 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[var(--shadow-float)]"
             >
               <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-[var(--tds-n300)]" aria-hidden="true" />
               <div className="flex flex-col gap-1">{menuItems}</div>
@@ -680,7 +707,7 @@ export function DropdownActionMenu({
             animate="animate"
             transition={resolveTransition(dsTransitions.popover, reducedMotion)}
             className={cn(
-              'absolute top-[calc(100%+6px)] z-[var(--z-popover)] min-w-52 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]',
+              'absolute top-[calc(100%+6px)] z-[var(--z-popover)] min-w-52 rounded-[var(--radius-lg)] bg-[var(--color-background-popover)] p-1.5 shadow-[var(--tds-elevation-02)]',
               align === 'end' ? 'right-0' : 'left-0',
             )}
           >

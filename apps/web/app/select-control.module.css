@@ -13,12 +13,12 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 9px 14px 9px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--vd-subtle, #f5f5f7);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--vd-field);
   background-image: none;
   box-shadow: none;
-  color: var(--vd-ink, #111111);
+  color: var(--vd-ink);
   text-align: left;
   font-size: var(--text-small);
   font-weight: 500;
@@ -28,7 +28,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover:not(:disabled) {
-    background: var(--vd-track, #e6e7ea);
+    background: var(--vd-track);
   }
 }
 .trigger > span {
@@ -40,11 +40,20 @@
 .trigger > svg {
   width: 18px;
   height: 18px;
-  color: var(--vd-ink-3, #6b6e75);
+  color: var(--vd-ink-3);
   flex: none;
 }
 .trigger[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--color-critical-foreground);
+  border-color: var(--color-critical-foreground);
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.trigger:disabled {
+  border-color: transparent;
+  background: var(--vd-track);
+  color: var(--vd-ink-3);
 }
 .native {
   position: absolute !important;
@@ -66,7 +75,7 @@
   padding: 6px;
   border: 0;
   border-radius: 20px;
-  background: var(--vd-elevated, #ffffff);
+  background: var(--vd-elevated);
   box-shadow: var(--shadow-float);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -88,7 +97,7 @@
   min-height: 44px;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--vd-ink, #111111);
+  color: var(--vd-ink);
   background: transparent;
   box-shadow: none;
   text-align: left;
@@ -96,18 +105,18 @@
   transition: background-color 140ms ease;
 }
 .options button[aria-selected='true'] {
-  background: var(--primary, #111111);
-  color: var(--primary-foreground, #ffffff);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
   font-weight: 600;
 }
 @media (hover: hover) and (pointer: fine) {
   .options button:hover:not(:disabled):not([aria-selected='true']) {
-    background: var(--vd-subtle, #f5f5f7);
+    background: var(--vd-subtle);
   }
 }
 .options button:focus-visible {
-  outline: 2px solid var(--violet-500, #7a5cd6);
-  outline-offset: -2px;
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
 }
 .options button:active:not(:disabled),
 .trigger:active:not(:disabled) {
@@ -133,7 +142,7 @@
   gap: 8px;
   padding: 2px 2px 12px;
   margin-bottom: 6px;
-  border-bottom: 1px solid var(--vd-subtle, #f5f5f7);
+  border-bottom: 1px solid var(--vd-subtle);
 }
 .sheetHandle {
   display: block;
@@ -141,7 +150,7 @@
   height: 4px;
   margin: 0 auto;
   border-radius: 999px;
-  background: var(--vd-track, #e6e7ea);
+  background: var(--vd-track);
   opacity: 1;
 }
 .sheetHeadRow {
@@ -154,7 +163,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--vd-ink, #111111);
+  color: var(--vd-ink);
 }
 .sheetClose {
   flex: none;
@@ -163,8 +172,8 @@
   padding: 6px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-subtle, #f5f5f7);
-  color: var(--vd-ink, #111111);
+  background: var(--vd-subtle);
+  color: var(--vd-ink);
   font-size: 0.8125rem;
   font-weight: 600;
 }

@@ -87,6 +87,20 @@ const glyphs = {
       <rect width="7" height="7" x="3" y="14" rx="1" />
     </>
   ),
+  features: (
+    <>
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </>
+  ),
+  profile: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
 } as const;
 
 export function NavIcon({ name }: { name: keyof typeof glyphs }) {

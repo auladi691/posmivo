@@ -36,10 +36,12 @@ import { Button } from '@/components/design-system/button';
 const clockZone = 'Asia/Jakarta';
 
 export function TopbarClock({
+  plain = false,
   showTime = true,
   withSeparator = false,
   iconPosition = 'right',
 }: {
+  plain?: boolean;
   showTime?: boolean;
   withSeparator?: boolean;
   iconPosition?: 'left' | 'right';
@@ -68,6 +70,7 @@ export function TopbarClock({
     minute: '2-digit',
     timeZone: clockZone,
   });
+  if (plain) return <time dateTime={now.toISOString()}>{day}</time>;
   const iconLeft = iconPosition === 'left';
   return (
     <>
@@ -247,6 +250,10 @@ export function AccountControl({
     .join('')
     .toUpperCase();
   const firstName = name.trim().split(/\s+/)[0] || name;
+  const triggerName =
+    firstName.toLowerCase() === role.trim().toLowerCase()
+      ? name.trim()
+      : firstName;
   return (
     <>
       <button
@@ -265,7 +272,7 @@ export function AccountControl({
           )}
         </span>
         <span className="accountIdentity">
-          <strong>{firstName}</strong>{' '}
+          <strong>{triggerName}</strong>{' '}
           <small>{role}</small>
         </span>
         <span className="sr-only">Akun aktif: {name}</span>

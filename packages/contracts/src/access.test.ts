@@ -6,15 +6,14 @@ describe('default access policy', () => {
     expect(roleHasPermission('owner', 'roles.manage')).toBe(true);
   });
 
-  it('prevents cashier from issuing a refund by default', () => {
-    expect(roleHasPermission('cashier', 'sales.refund')).toBe(false);
+  it('lets cashier void and refund (API requires a reason and writes an audit entry)', () => {
+    expect(roleHasPermission('cashier', 'sales.void')).toBe(true);
+    expect(roleHasPermission('cashier', 'sales.refund')).toBe(true);
   });
 
-  it('allows cashier discounts without granting reversal or management access', () => {
+  it('allows cashier discounts without granting management access', () => {
     expect(roleHasPermission('cashier', 'sales.create')).toBe(true);
     expect(roleHasPermission('cashier', 'sales.discount')).toBe(true);
-    expect(roleHasPermission('cashier', 'sales.void')).toBe(false);
-    expect(roleHasPermission('cashier', 'sales.refund')).toBe(false);
     expect(roleHasPermission('cashier', 'catalog.manage')).toBe(false);
     expect(roleHasPermission('cashier', 'inventory.manage')).toBe(false);
     expect(roleHasPermission('cashier', 'settings.manage')).toBe(false);

@@ -76,92 +76,19 @@ async function click(el: Element | null) {
 }
 
 describe('V8 Theme Architecture', () => {
-  it('defaults to light, persists light/dark/system, and tracks OS changes in System mode', async () => {
-    let systemDark = true;
-    const listeners = new Set<() => void>();
-    vi.stubGlobal('matchMedia', () => ({
-      get matches() {
-        return systemDark;
-      },
-      addEventListener: (_event: string, cb: () => void) => listeners.add(cb),
-      removeEventListener: (_event: string, cb: () => void) =>
-        listeners.delete(cb),
-    }));
-
+  it.each(['dark', 'system'] as const)('keeps light appearance with a saved %s preference', async (saved) => {
+    localStorage.setItem('pos:theme', saved);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     function Harness() {
       const { mode, resolvedTheme, setMode } = useTheme();
-      return (
-        <div>
-          <span data-testid="state">
-            {mode}:{resolvedTheme}
-          </span>
-          <button type="button" onClick={() => setMode('light')}>
-            to-light
-          </button>
-          <button type="button" onClick={() => setMode('dark')}>
-            to-dark
-          </button>
-          <button type="button" onClick={() => setMode('system')}>
-            to-system
-          </button>
-        </div>
-      );
+      return <button onClick={() => setMode('dark')}>{mode}:{resolvedTheme}</button>;
     }
-
-    await act(async () => {
-      root.render(
-        <ThemeProvider>
-          <Harness />
-        </ThemeProvider>,
-      );
-    });
-
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="color-scheme"]',
-    )!;
-    const state = container.querySelector('[data-testid="state"]')!;
-    expect(state.textContent).toBe('light:light');
-    expect(document.documentElement.dataset.themeMode).toBe('light');
+    await act(async () => root.render(<ThemeProvider initialMode={saved}><Harness /></ThemeProvider>));
+    await click(container.querySelector('button'));
+    expect(container.textContent).toBe('light:light');
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(meta.content).toBe('light');
-
-    const buttons = Array.from(container.querySelectorAll('button'));
-    await click(buttons.find((b) => b.textContent === 'to-system') ?? null);
-    expect(state.textContent).toBe('system:dark');
-    expect(meta.content).toBe('light dark');
-
-    await act(async () => {
-      systemDark = false;
-      for (const cb of listeners) cb();
-    });
-    expect(state.textContent).toBe('system:light');
-    expect(document.documentElement.dataset.themeMode).toBe('system');
-    expect(document.documentElement.classList.contains('light')).toBe(true);
-
-    // Manual Dark persists & locks resolvedTheme to dark
-    await click(buttons.find((b) => b.textContent === 'to-dark') ?? null);
-    expect(state.textContent).toBe('dark:dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(meta.content).toBe('dark');
-    expect(localStorage.getItem('pos:theme')).toBe('dark');
-
-    // Manual Light persists & locks resolvedTheme to light
-    await click(buttons.find((b) => b.textContent === 'to-light') ?? null);
-    expect(state.textContent).toBe('light:light');
-    expect(document.documentElement.classList.contains('light')).toBe(true);
-    expect(meta.content).toBe('light');
-    expect(localStorage.getItem('pos:theme')).toBe('light');
-
-    // Return to System preserves 'system' preference and reacts to OS dark again
-    await click(buttons.find((b) => b.textContent === 'to-system') ?? null);
-    expect(state.textContent).toBe('system:light');
-    expect(localStorage.getItem('pos:theme')).toBe('system');
-    await act(async () => {
-      systemDark = true;
-      for (const cb of listeners) cb();
-    });
-    expect(state.textContent).toBe('system:dark');
-    expect(localStorage.getItem('pos:theme')).toBe('system');
+    expect(document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content).toBe('light');
+    expect(localStorage.getItem('pos:theme')).toBe(saved);
   });
 
   it('maintains WCAG AA contrast for custom accents in dark mode', () => {

@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './lib';
-import { UpgradePanel } from './upgrade-panel';
+import { UpgradePanel, invoiceLabels } from './upgrade-panel';
 
 vi.mock('./lib', () => ({
   api: vi.fn(),
@@ -129,5 +129,14 @@ describe('UpgradePanel QRIS dan screenshot bukti bayar', () => {
       transferNote: 'Bayar via BCA',
     });
     expect(container.textContent).toContain('Bukti bayar QRIS sudah dikirim.');
+  });
+});
+
+describe('invoiceLabels', () => {
+  it('memberi label Indonesia untuk setiap status tagihan upgrade (dipakai juga di detail klien /platform)', () => {
+    for (const status of ['pending', 'submitted', 'approved', 'rejected', 'cancelled', 'expired']) {
+      expect(invoiceLabels[status]?.label).toBeTruthy();
+      expect(invoiceLabels[status]?.label).not.toBe(status);
+    }
   });
 });

@@ -148,9 +148,9 @@ export async function enqueueAutomaticPrintJobs(
 const printerState = z.object({
   configured: z.boolean(),
   name: z.string().trim().max(100).default(''),
-  connection: z.enum(['lan', 'bluetooth', 'system', 'none']),
+  connection: z.enum(['lan', 'bluetooth', 'usb', 'system', 'none']),
   status: z.enum(['ready', 'offline', 'error', 'unconfigured']),
-  paperWidth: z.enum(['58', '80']).optional(),
+  paperWidth: z.enum(['58', '76', '80', 'custom']).optional(),
 });
 
 const agentSchema = z.object({
@@ -256,7 +256,7 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
         where a.organization_id=${req.user.organizationId} and a.outlet_id=${req.user.outletId}
         and d.revoked_at is null and a.last_seen_at > now()-interval '45 seconds'
         and coalesce((a.printer_summary->${data.target}->>'configured')::boolean,false)
-        and a.printer_summary->${data.target}->>'connection' in ('bluetooth','lan')`;
+        and a.printer_summary->${data.target}->>'connection' in ('bluetooth','lan','usb')`;
       const agent = agents.find(
         (agent) =>
           !data.paymentId ||
@@ -380,11 +380,12 @@ export const printingRoutes: FastifyPluginAsync = async (app) => {
     const acceptsCustomer = data.targets.includes('customer');
     const organization =
       await outletSettingsRow(app.sql, req.user.organizationId, req.user.outletId);
+    const starter = hasBasicSales(req.user.subscription?.package);
     const acceptsStaff =
-      req.user.subscription?.package !== 'starter' && data.targets.includes('staff') &&
+      !starter && data.targets.includes('staff') &&
       organization?.settings?.productionPrintMode !== 'stations';
-    const acceptsBar = req.user.subscription?.package !== 'starter' && data.targets.includes('bar');
-    const acceptsKitchen = req.user.subscription?.package !== 'starter' && data.targets.includes('kitchen');
+    const acceptsBar = !starter && data.targets.includes('bar');
+    const acceptsKitchen = !starter && data.targets.includes('kitchen');
     return app.sql.begin(async (transaction) => {
       const tx = transaction as unknown as Sql;
       const [device] = await tx`

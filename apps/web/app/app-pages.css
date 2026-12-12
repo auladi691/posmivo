@@ -557,7 +557,7 @@ a.button.primary:focus-visible {
   .primary:hover:not(:disabled),
   button.primary:hover:not(:disabled),
   a.button.primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--primary) 88%, var(--primary-foreground));
+    background: var(--primary-deep);
     border-color: var(--primary);
     color: var(--primary-foreground);
     filter: none;
@@ -567,7 +567,7 @@ a.button.primary:focus-visible {
 .primary:active:not(:disabled),
 button.primary:active:not(:disabled),
 a.button.primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 80%, var(--primary-foreground));
+  background: var(--primary-deep);
   border-color: var(--primary);
   color: var(--primary-foreground);
   filter: none;
@@ -583,26 +583,20 @@ button.primary:disabled {
   cursor: not-allowed;
 }
 
-/* tiket.com soft-filled inputs & search fields (#F4F7FE borderless -> crisp white + B400 on focus) */
-:where(
-    input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
-    select,
-    textarea
-  ) {
-  border-radius: var(--tds-radius-md);
-  border-color: transparent;
-  background-color: var(--tds-n100, #f4f7fe);
+/* Native fields keep a visible boundary. Composite controls own their outer shell. */
+:where(input:not([type='checkbox'], [type='radio'], [type='color'], [type='range'], [type='file'], .v8-raw-input), select, textarea) {
+  border-radius: var(--radius-sm);
+  background-color: var(--vd-field);
   color: var(--color-text-primary);
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
 }
 
-:where(
-    input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
-    select,
-    textarea
-  ):focus {
-  background-color: var(--tds-n0, #ffffff);
-  border-color: var(--tds-b400);
+:where(input:not(.v8-raw-input), select, textarea):focus-visible {
+  background-color: var(--vd-surface);
+}
+
+:where(input:not(.v8-raw-input), select, textarea)[aria-invalid='true'] {
+  border-color: var(--color-critical-foreground);
 }
 
 .topbarDownloadButton,

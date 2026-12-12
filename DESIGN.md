@@ -4,11 +4,11 @@ name: Posmivo-Velodrome-design-system
 description: Sistem desain operasional Velodrome untuk Posmivo (Web, Mobile WebView, dan APK Android). Mengikuti struktur dan disiplin ruang DESIGN-apple.md dengan warna, tema Light/Dark/System, tipografi Geist, dan aturan bisnis milik Posmivo. Permukaan datar dan tenang membuat angka keuangan, tombol kasir, dan foto produk tampil jernih tanpa dekorasi berlebih.
 
 colors:
-  primary: "#111111"
+  primary: "#1D65F3"
   primary-focus: "#7a5cd6"
-  primary-on-dark: "#f3f4f6"
+  primary-on-dark: "#1D65F3"
   on-primary: "#ffffff"
-  on-primary-dark: "#111111"
+  on-primary-dark: "#ffffff"
   accent-positive: "#9dbf3a"
   accent-positive-vivid: "#c5d94a"
   accent-positive-dark: "#b2d444"
@@ -208,6 +208,8 @@ components:
 
 # DESIGN.md: Sistem Desain Velodrome Posmivo
 
+> **Override POS dan admin toko, 11 Des 2026:** mode Terang saja, Public Sans lokal, Blue Ribbon `#1D65F3`, Orange `#F05C06`, Calypso `#287192`, Lavender `#C78BFF`, tombol sekunder dan text field tanpa border saat diam, kartu tanpa bingkai dekoratif, gutter ponsel `12px`, dan splash awal minimal 5 detik hingga animasi selesai. Ketentuan tiga tema, Geist, lime, hero hijau, dan splash singkat di bawah tidak berlaku untuk POS. Status kerja: [checkpoint POS](docs/SESSION_POS_LIGHT_2026-12-11.md).
+>
 > Status: Acuan visual resmi dan aktif untuk seluruh aplikasi Posmivo (Web, Mobile WebView, dan shell Android). Implementasi token executable ada di [apps/web/app/tokens.css](apps/web/app/tokens.css), kontrak lengkap di [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/layout.md](design-system/layout.md), [design-system/themes.md](design-system/themes.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [checkpoint Velodrome](docs/references/velodrome/README.md).
 
 ## Overview
@@ -220,7 +222,7 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 
 **Karakteristik utama:**
 - Permukaan tenang berbasis warna Posmivo: kanvas `#ececee` + kartu `#ffffff` (Terang), atau arang bertingkat `#111215` → `#191b20` → `#22252c` (Gelap), tanpa inversi otomatis.
-- Satu hierarki aksi yang tegas: aksi primer monokrom kontras tinggi (`#111111` di Terang, `#f3f4f6` di Gelap), aksen positif **Lime** (`#9dbf3a` / `#c5d94a`) selalu dengan teks gelap `#111111`, dan aksen fokus/grafik **Lavender** (`#7a5cd6` / `#a78bfa`).
+- Satu hierarki aksi yang tegas: aksi primer Blue Ribbon (`#1D65F3` dengan teks putih pada kedua tema), aksen positif **Lime** (`#9dbf3a` / `#c5d94a`) selalu dengan teks gelap `#111111`, dan aksen fokus/grafik **Lavender** (`#7a5cd6` / `#a78bfa`).
 - Tipografi tunggal **Geist** dengan tracking negatif pada judul/nominal besar dan `tabular-nums` wajib untuk setiap angka uang dan tabel.
 - Elevasi minimal: kartu utilitas datar (`box-shadow: none` pada Beranda; hairline `1px` di Dark mode), `backdrop-filter` hanya untuk dock mengambang dan overlay fungsional.
 - Micro-interaction konsisten: `transform: scale(0.95)` saat tekan, durasi singkat `120–260ms`, dan turun ke `0ms` saat `prefers-reduced-motion: reduce`.
@@ -231,7 +233,7 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 > **Cakupan:** Seluruh mode tampilan — **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)** — dikendalikan oleh satu penyedia tema (`apps/web/lib/design-system/theme.tsx`) dan satu sumber token (`apps/web/app/tokens.css`). Seluruh pasangan teks/latar diverifikasi memenuhi WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3:1` teks besar & batas kontrol).
 
 ### Brand & Accent
-- **Aksi Primer Monokrom** (`--primary` — Light `#111111` teks `#ffffff`; Dark `#f3f4f6` teks `#111111`): Tombol utama, pill navigasi aktif, dan tombol bayar. Kontras tinggi tanpa silau sepanjang shift.
+- **Aksi primer Blue Ribbon** (`--primary` bernilai `#1D65F3` dengan teks putih pada kedua tema): Tombol utama, pill navigasi aktif, dan tombol bayar. Kontras tinggi tanpa silau sepanjang shift.
 - **Lime Positif** (`--lime-500` Light `#9dbf3a` / Dark `#b2d444`, `--lime-300` `#c5d94a`, teks `--vd-accent-ink` `#111111`): Progress penjualan, indikator aktif, dan sorotan positif. Teks di atas lime **wajib gelap `#111111`**, dilarang putih.
 - **Lavender Fokus & Grafik** (`--violet-500` Light `#7a5cd6` / Dark `#a78bfa`): Focus ring keyboard (`:focus-visible`), garis grafik tren utama, dan tautan interaktif.
 
@@ -352,7 +354,7 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 - **Topbar operasional** — Topbar polos `.vdTopbar` di luar Beranda; layar masuk mempertahankan desain existing dengan identitas Posmivo di atas hero tanpa pill informasi toko di sebelahnya.
 
 ### Buttons
-- **`button-primary`** — Latar `--primary` (`#111111` Light / `#f3f4f6` Dark), teks `--primary-foreground`, radius `999px`, `min-height: 44px`, padding `0 20px`. Active: `transform: scale(0.95)`. Focus: `outline: 2px solid var(--violet-500); outline-offset: 2px`.
+- **`button-primary`** — Latar `--primary` (`#1D65F3` pada kedua tema), teks `--primary-foreground`, radius `999px`, `min-height: 44px`, padding `0 20px`. Active: `transform: scale(0.95)`. Focus: `outline: 2px solid var(--violet-500); outline-offset: 2px`.
 - **`button-secondary-pill`** — Latar `--vd-surface`, teks `--vd-ink`, radius `999px`, `min-height: 44px`, padding `0 18px`.
 - **`button-icon-circular`** — `44 × 44px`, radius `999px`, ikon `18px` stroke `1.75`.
 - **Status nonaktif (`:disabled`)** — Latar `--vd-track`, teks `--vd-ink-2`, `opacity: 1` (menjaga rasio kontras `>= 4.5:1`).
@@ -366,6 +368,13 @@ Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design
 - **`search-input`** — Latar `--vd-surface`, radius `999px`, `min-height: 44px`, padding `0 16px`, focus ring `--violet-500` pada wrapper (`:focus-within`).
 - **Input multi-kolom & textarea** — Radius `14px–16px`, `min-height: 44px`, label jelas di atas field, pesan error menyebut langkah perbaikan konkret ([design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md)).
 - **Cetak struk (`@media print` & `/receipt/[id]`)** — Wajib tetap tinta gelap di atas kertas putih terlepas dari mode Terang/Gelap/Sistem.
+
+### Tier langganan, Semua fitur, dan popup mobile (11 Des 2026)
+
+- Kartu paket: Pro memakai `--tier-pro-background/foreground/border` (emas), Free memakai `--tier-free-*` (netral). Jangan hardcode warna tier.
+- Header Profil toko memakai `--primary`/`--primary-foreground` (inverse). Referensi eksternal berheader biru tidak menimpa palet Velodrome.
+- Ikon pintasan mobile memakai ilustrasi objek datar dengan bidang pastel organik dari `mobile-home-icons.tsx` (aset dilindungi).
+- Mobile: tanpa modal/sheet/toast baru untuk alur operasional; pengecualian popup upgrade, coach mark, dialog OS. Tablet: dialog tengah. Detail: `docs/ux-flows.md`.
 
 ## Do's and Don'ts
 

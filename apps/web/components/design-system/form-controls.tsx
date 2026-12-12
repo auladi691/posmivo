@@ -32,16 +32,11 @@ export type ValidationState = 'default' | 'error' | 'warning' | 'success';
 
 function validationBorderClass(state: ValidationState, invalid?: boolean) {
   const effective: ValidationState = invalid ? 'error' : state;
-  if (effective === 'error') {
-    return 'border-[var(--tds-r400)] focus-within:border-[var(--tds-r500)] focus-within:ring-2 focus-within:ring-[var(--tds-r100)]';
-  }
-  if (effective === 'warning') {
-    return 'border-[var(--color-warning-border)] focus-within:border-[var(--color-warning-foreground)] focus-within:ring-2 focus-within:ring-[var(--color-warning-background)]';
-  }
-  if (effective === 'success') {
-    return 'border-[var(--tds-g500)] focus-within:border-[var(--tds-g600)] focus-within:ring-2 focus-within:ring-[var(--tds-g100)]';
-  }
-  return 'border-[var(--color-border-control)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--tds-b100)]';
+  if (effective === 'error') return 'border-[var(--color-critical-foreground)]';
+  if (effective === 'warning') return 'border-[var(--color-warning-foreground)]';
+  if (effective === 'success') return 'border-[var(--color-success-foreground)]';
+  // Borderless at rest: the filled surface marks the field; focus ring and status borders stay.
+  return 'border-transparent';
 }
 
 export function FormField({
@@ -178,13 +173,13 @@ export function TextInput({
   return (
     <div
       className={cn(
-        'flex min-h-11 w-full items-center gap-2 rounded-[var(--tds-radius-md)] border px-3 transition-[border-color,background-color,box-shadow] duration-150',
+        'flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-sm)] border px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--ring)] transition-[border-color,background-color,box-shadow] duration-150',
         readOnly
-          ? 'border-[var(--tds-n400)] bg-[var(--tds-n50)]'
-          : 'bg-[var(--color-background-surface)]',
+          ? 'border-transparent bg-[var(--vd-subtle)]'
+          : 'bg-[var(--vd-field)] focus-within:bg-[var(--vd-surface)]',
         !readOnly && validationBorderClass(validationState, invalid),
         disabled &&
-          'cursor-not-allowed border-[var(--tds-n200)] bg-[var(--tds-n100)] text-[var(--tds-n400)]',
+          'cursor-not-allowed border-transparent bg-[var(--tds-n100)] text-[var(--tds-n400)]',
         className,
       )}
     >
@@ -226,10 +221,10 @@ export function Textarea({
       disabled={disabled}
       aria-invalid={invalid || validationState === 'error' || undefined}
       className={cn(
-        'min-h-24 w-full rounded-[var(--tds-radius-md)] border px-3.5 py-2.5 text-base text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--tds-n500)] focus-visible:outline-none disabled:cursor-not-allowed disabled:border-[var(--tds-n200)] disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] md:text-sm',
+        'min-h-24 w-full rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-base text-[var(--color-text-primary)] transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--tds-n500)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)] md:text-sm',
         readOnly
-          ? 'border-[var(--tds-n400)] bg-[var(--tds-n50)]'
-          : 'bg-[var(--color-background-surface)]',
+          ? 'border-transparent bg-[var(--vd-subtle)]'
+          : 'bg-[var(--vd-field)] focus-within:bg-[var(--vd-surface)]',
         !readOnly && validationBorderClass(validationState, invalid),
         className,
       )}
@@ -359,7 +354,7 @@ export function PasswordInput({
           aria-label={visible ? hideLabel : showLabel}
           aria-pressed={visible}
           onClick={() => setVisible((prev) => !prev)}
-          className="v8-ghost-control -mr-1.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-[var(--tds-radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:pointer-events-none"
+          className="v8-ghost-control -mr-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--tds-radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:pointer-events-none"
         >
           {visible ? (
             <EyeOff className="size-4" aria-hidden="true" />
@@ -453,10 +448,10 @@ export function PinInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           className={cn(
-            'size-11 rounded-[var(--tds-radius-md)] border bg-[var(--color-background-surface)] text-center text-base font-bold text-[var(--color-text-primary)] v8-tabular transition-[border-color,box-shadow] focus:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
+            'size-11 rounded-[var(--radius-sm)] border bg-[var(--vd-field)] text-center text-base font-bold text-[var(--color-text-primary)] v8-tabular transition-[border-color,box-shadow] focus:outline-none disabled:cursor-not-allowed disabled:bg-[var(--tds-n100)] disabled:text-[var(--tds-n400)]',
             invalid
               ? 'border-[var(--tds-r400)] focus:border-[var(--tds-r500)] focus:ring-2 focus:ring-[var(--tds-r100)]'
-              : 'border-[var(--color-border-control)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--tds-b100)]',
+              : 'border-transparent focus:border-[var(--primary)] focus:bg-[var(--vd-surface)] focus:ring-2 focus:ring-[var(--tds-b100)]',
           )}
         />
       ))}
@@ -526,6 +521,8 @@ export function FileUpload({
         type="file"
         accept={accept}
         disabled={disabled || loading}
+        aria-hidden="true"
+        tabIndex={-1}
         className="sr-only"
         onChange={(e) => {
           const picked = e.target.files?.[0];
@@ -535,7 +532,7 @@ export function FileUpload({
       />
       <div
         className={cn(
-          'flex min-h-[72px] items-center justify-between gap-3 rounded-[var(--tds-radius-md)] border border-dashed bg-[var(--color-background-surface)] p-3 transition-colors',
+          'flex min-h-[72px] items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-dashed bg-[var(--color-background-surface)] p-3 transition-colors',
           error
             ? 'border-[var(--tds-r400)] bg-[var(--tds-r100)]/20'
             : 'border-[var(--color-border-control)] hover:border-[var(--tds-b400)]',
@@ -553,7 +550,7 @@ export function FileUpload({
               className="size-12 shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] object-cover"
             />
           ) : (
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--tds-radius-md)] bg-[var(--tds-b100)] text-[var(--primary)]">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--tds-b100)] text-[var(--primary)]">
               <FileUp className="size-5" aria-hidden="true" />
             </span>
           )}
@@ -619,13 +616,13 @@ export function SearchField({
   return (
     <div
       className={cn(
-        'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle,#f5f5f7)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--violet-500,#7a5cd6)]',
+        'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ring)]',
         disabled && 'opacity-60',
         className,
       )}
     >
       <Search
-        className="size-4 shrink-0 text-[var(--vd-ink-3,#6b6e75)]"
+        className="size-4 shrink-0 text-[var(--vd-ink-3)]"
         aria-hidden="true"
       />
       <input
@@ -642,7 +639,7 @@ export function SearchField({
             onClear?.();
           }
         }}
-        className="v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink,#111111)] placeholder:text-[var(--vd-ink-3,#6b6e75)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
       {value && !disabled && (
         <button
@@ -652,7 +649,7 @@ export function SearchField({
             onChange('');
             onClear?.();
           }}
-          className="v8-ghost-control inline-flex size-8 min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-full bg-[var(--vd-track,#e6e7ea)] text-[var(--vd-ink,#111111)] transition-colors hover:bg-[var(--vd-ink,#111111)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--violet-500,#7a5cd6)]"
+          className="v8-ghost-control inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--vd-ink)] transition-colors hover:bg-[var(--primary-soft)] hover:text-[var(--primary-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>
@@ -680,7 +677,7 @@ export function Switch({
   return (
     <div
       className={cn(
-        'flex min-h-11 items-center justify-between gap-4 rounded-[var(--tds-radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-background-surface)] px-3.5 py-2.5',
+        'flex min-h-11 items-center justify-between gap-4 rounded-[var(--radius-sm)] bg-[var(--vd-subtle)] px-3.5 py-2.5',
         disabled && 'bg-[var(--tds-n100)] opacity-60',
         className,
       )}
@@ -710,7 +707,7 @@ export function Switch({
         <span
           className={cn(
             'relative inline-flex h-[26px] w-[46px] shrink-0 items-center rounded-full p-0.5 transition-colors',
-            checked ? 'bg-[var(--tds-b400)]' : 'bg-[var(--tds-n300)]',
+            checked ? 'bg-[var(--primary)]' : 'bg-[var(--color-border-control)]',
           )}
         >
           <span
@@ -865,7 +862,7 @@ export function RadioGroup<T extends string = string>({
               'inline-flex min-h-11 cursor-pointer items-center gap-3 select-none transition-colors',
               variant === 'card' &&
                 cn(
-                  'rounded-[var(--tds-radius-md)] border px-3.5 py-2.5',
+                  'rounded-[var(--radius-sm)] border px-3.5 py-2.5',
                   selected
                     ? 'border-[var(--tds-b400)] bg-[var(--tds-b100)]/45'
                     : invalid

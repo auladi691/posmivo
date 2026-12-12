@@ -1,97 +1,104 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion, MotionConfig } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { SplashMotion } from './splash-motion';
 import styles from './splash.module.css';
 
-type SplashMode = 'none' | 'cold' | 'reload';
 type SplashStage = 'show' | 'fade' | 'done';
 
 const COLD_LAUNCH_KEY = 'posmivo:app-launched';
+const MIN_VISIBLE_MS = 5000;
+// ponytail: stalled or missing media must never trap the cashier behind the splash.
+const SAFETY_CAP_MS = 12000;
+const APP_ROOT_ID = 'posmivo-app';
 
-
-
-function detectNavigationType(): string {
-  try {
-    const entries = window.performance?.getEntriesByType?.('navigation');
-    const first = entries?.[0] as PerformanceNavigationTiming | undefined;
-    return first?.type ?? 'navigate';
-  } catch {
-    return 'navigate';
-  }
+function entryMode(): 'cold' | 'reload' | 'none' {
+  const mode = document.documentElement.dataset.entry;
+  return mode === 'cold' || mode === 'reload' ? mode : 'none';
 }
 
-function getSplashPreviewMode(): 'none' | 'play' | 'hold' {
-  try {
-    const value = new URLSearchParams(window.location.search).get('splash');
-    if (value === '1') return 'play';
-    if (value === 'hold' && process.env.NODE_ENV !== 'production') return 'hold';
-    return 'none';
-  } catch {
-    return 'none';
-  }
+function setAppInert(inert: boolean) {
+  const app = document.getElementById(APP_ROOT_ID);
+  if (!app) return;
+  if (inert) app.setAttribute('inert', '');
+  else app.removeAttribute('inert');
 }
 
 /**
- * Posmivo Launch & Reload Transition:
- * - Brand splash (logo, wordmark, loading bar) runs once on cold app open
- *   (or when `?splash=1` is requested).
- * - Standard page reloads use a slim top lime progress bar so returning workflows stay fast.
+ * Posmivo launch & reload transition.
+ * - Cold open (decided pre-paint in layout `ENTRY_SCRIPT`): brand splash stays until the
+ *   animation has been visible for 5 s and has finished; the app behind it is inert.
+ * - Reload/back-forward: slim progress bar, never blocks input.
  */
 export function BrandSplash() {
-  const [mode, setMode] = useState<SplashMode>('none');
-  const [stage, setStage] = useState<SplashStage>('done');
+  // Server and first client render agree on 'show'; CSS hides the cold poster unless
+  // the pre-paint script marked this navigation as cold.
+  const [stage, setStage] = useState<SplashStage>('show');
+  const [mode, setMode] = useState<'cold' | 'reload' | 'none'>('cold');
   const [reduceMotion, setReduceMotion] = useState(false);
+  const visibleSince = useRef<number | null>(null);
+  const mediaDone = useRef(false);
+  const finish = useRef<() => void>(() => {});
 
   useEffect(() => {
-    // Android renders its own native launch screen while the WebView initializes.
-    if (navigator.userAgent.includes('PosmivoNativeSplash')) return;
-
-    const navType = detectNavigationType();
-    const previewMode = getSplashPreviewMode();
-    const forcePreview = previewMode !== 'none';
-    let alreadyLaunched = false;
-    try {
-      alreadyLaunched = window.sessionStorage.getItem(COLD_LAUNCH_KEY) === '1';
-    } catch {
-      alreadyLaunched = false;
+    const current = entryMode();
+    setMode(current);
+    if (current === 'none') {
+      setStage('done');
+      return;
     }
-
-    const isColdOpen =
-      forcePreview ||
-      (!alreadyLaunched && navType !== 'reload' && navType !== 'back_forward');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setReduceMotion(reduce);
 
-    if (isColdOpen) {
-      setMode('cold');
-      setStage('show');
-      if (previewMode === 'hold') return;
-      const showMs = reduce ? 240 : 1050;
-      const fadeMs = reduce ? 140 : 260;
-      const t1 = window.setTimeout(() => {
-        if (!forcePreview) {
-          try {
-            window.sessionStorage.setItem(COLD_LAUNCH_KEY, '1');
-          } catch {}
-        }
-        setStage('fade');
-      }, showMs);
-      const t2 = window.setTimeout(() => setStage('done'), showMs + fadeMs);
+    if (current === 'reload') {
+      const barMs = reduce ? 120 : 280;
+      const t1 = window.setTimeout(() => setStage('fade'), barMs);
+      const t2 = window.setTimeout(() => setStage('done'), barMs + 160);
       return () => {
         window.clearTimeout(t1);
         window.clearTimeout(t2);
       };
     }
 
-    setMode('reload');
-    setStage('show');
-    const barMs = reduce ? 120 : 280;
-    const t1 = window.setTimeout(() => setStage('fade'), barMs);
-    const t2 = window.setTimeout(() => setStage('done'), barMs + 160);
+    const hold = new URLSearchParams(window.location.search).get('splash') === 'hold';
+    const preview = new URLSearchParams(window.location.search).get('splash') === '1';
+    setAppInert(true);
+    const timers: number[] = [];
+    let closed = false;
+    const close = () => {
+      if (closed || hold) return;
+      closed = true;
+      if (!preview) {
+        try {
+          window.sessionStorage.setItem(COLD_LAUNCH_KEY, '1');
+        } catch {}
+      }
+      setStage('fade');
+      timers.push(
+        window.setTimeout(() => {
+          setStage('done');
+          setAppInert(false);
+          document.documentElement.dataset.entry = 'done';
+        }, reduce ? 140 : 260),
+      );
+    };
+    const tryClose = () => {
+      if (visibleSince.current === null || !mediaDone.current) return;
+      const remaining = MIN_VISIBLE_MS - (performance.now() - visibleSince.current);
+      if (remaining <= 0) close();
+      else timers.push(window.setTimeout(close, remaining));
+    };
+    finish.current = tryClose;
+    // Reduced motion shows the still poster: it counts as visible immediately and is "done".
+    if (reduce) {
+      visibleSince.current = performance.now();
+      mediaDone.current = true;
+      tryClose();
+    }
+    timers.push(window.setTimeout(close, SAFETY_CAP_MS));
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      timers.forEach((t) => window.clearTimeout(t));
+      setAppInert(false);
     };
   }, []);
 
@@ -105,50 +112,26 @@ export function BrandSplash() {
     );
   }
 
-  // One fade-in for the lockup and a progress bar that reports loading (antislop audit 001, #5).
-  const enter = reduceMotion
-    ? false
-    : { opacity: 0, y: 6 };
+  const markVisible = () => {
+    if (visibleSince.current === null) visibleSince.current = performance.now();
+    finish.current();
+  };
+  const markDone = () => {
+    if (visibleSince.current === null) visibleSince.current = performance.now();
+    mediaDone.current = true;
+    finish.current();
+  };
+
+  const art = '/images/brand/kafe/splash-';
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        className={styles.splash}
-        data-stage={stage}
-        role="status"
-        aria-label="Memuat Posmivo"
-      >
-        <div className={styles.flutedVeil} aria-hidden="true" />
-
-        <div className={styles.stage} aria-hidden="true">
-          <motion.div
-            className={styles.lockup}
-            initial={enter}
-            animate={{ opacity: 1, y: 0 }}
-            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className={styles.emblemTile}>
-              <span className={styles.emblemMark} />
-            </div>
-            <div className={styles.wordmarkGroup}>
-              <span className={styles.wordmarkRow}>Posmivo</span>
-              <span className={styles.tagline}>Kasir untuk setiap bisnis</span>
-            </div>
-          </motion.div>
-
-          <div className={styles.signalTrack}>
-            <motion.span
-              className={styles.signalFill}
-              initial={reduceMotion ? false : { scaleX: 0.06 }}
-              animate={{ scaleX: 1 }}
-              transition={
-                reduceMotion
-                  ? { duration: 0.01 }
-                  : { delay: 0.12, duration: 0.82, ease: [0.22, 1, 0.36, 1] }
-              }
-            />
-          </div>
-        </div>
-      </div>
-    </MotionConfig>
+    <div className={styles.splash} data-stage={stage} role="status" aria-label="Memuat Posmivo">
+      <picture aria-hidden="true">
+        <source media="(orientation: portrait)" srcSet={art + 'ponsel.jpg'} />
+        <img src={art + 'tablet.jpg'} alt="" />
+      </picture>
+      {!reduceMotion && (
+        <SplashMotion className={styles.motion} onStart={markVisible} onFinish={markDone} />
+      )}
+    </div>
   );
 }

@@ -618,6 +618,7 @@ export function PaymentForm({
               label: paymentLabels[value]!,
             }))}
             onChange={(value) => {
+              if (value === method) return;
               setMethod(value);
               setAccountId('');
               setMixed(false);
@@ -625,6 +626,11 @@ export function PaymentForm({
               resetConfirmation();
             }}
           />
+          {hasQris && qris.length === 0 && (
+            <p className="footnote">
+              QRIS statis belum muncul karena gambar QRIS outlet belum diunggah di Pengaturan.
+            </p>
+          )}
           {method !== 'cash' && (
             <>
               <Field
@@ -740,7 +746,7 @@ export function PaymentForm({
                 <small>
                   {method === 'edc'
                     ? 'Proses pembayaran di mesin EDC. Kasir mencatat hasil yang kamu konfirmasi.'
-                    : 'QRIS statis tidak mengisi nominal otomatis. Pastikan dana sudah masuk, ya.'}
+                    : 'QRIS statis tidak mengisi nominal otomatis. Pastikan dana dengan nominal yang sesuai sudah masuk.'}
                 </small>
               </div>
               <details className="paymentReference" open={offline && method === 'edc' ? true : undefined}>

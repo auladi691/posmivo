@@ -385,8 +385,40 @@ async function syncDeviceNotifications(sql: Sql, req: FastifyRequest) {
   await resolveInactiveState(sql, req, 'print_agent_offline', agentKeys);
 }
 
+async function syncSelfOrderNotifications(sql: Sql, req: FastifyRequest) {
+  if (!['owner', 'manager', 'cashier', 'waiter'].includes(req.user.role)) return;
+  const rows = await sql`
+    select id,order_code,customer_name,table_number,order_type,grand_total,created_at
+    from self_orders
+    where organization_id=${req.user.organizationId}
+      and outlet_id=${req.user.outletId}
+      and status='pending_confirmation'
+    order by created_at desc limit 50
+  `;
+  const active = new Set<string>();
+  for (const row of rows) {
+    const dedupeKey = `self_order:${row.id}`;
+    active.add(dedupeKey);
+    const place = row.order_type === 'dine_in'
+      ? row.table_number ? `meja ${row.table_number}` : 'makan di sini'
+      : 'bawa pulang';
+    await upsertNotification(sql, req, {
+      category: 'orders',
+      kind: 'self_order_new',
+      title: 'Pesanan mandiri masuk',
+      message: `${row.order_code} · ${row.customer_name} · ${place} · ${rupiah(row.grand_total)}. Datangi pelanggan untuk konfirmasi pesanan.`,
+      route: 'orders',
+      priority: 'high',
+      dedupeKey,
+      createdAt: row.created_at,
+    });
+  }
+  await resolveInactiveState(sql, req, 'self_order_new', active);
+}
+
 async function syncNotifications(sql: Sql, req: FastifyRequest) {
   await syncAuditNotifications(sql, req);
+  await syncSelfOrderNotifications(sql, req);
   await syncInventoryNotifications(sql, req);
   await syncDeviceNotifications(sql, req);
 }

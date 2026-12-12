@@ -73,7 +73,7 @@ button[type='submit']:disabled {
   width: 18px;
   height: 18px;
   border-radius: 6px;
-  accent-color: var(--vd-ink, #111111);
+  accent-color: var(--primary);
   cursor: pointer;
 }
 
@@ -90,7 +90,7 @@ button[type='submit']:disabled {
     .deviceCard,
     .paymentAccountCard
   ) {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -407,12 +407,12 @@ button[type='submit']:disabled {
 }
 
 .categoryFavBtn svg {
-  color: var(--lime-600, #7c9a27);
+  color: var(--primary-deep);
   flex: none;
 }
 
 .categoryFavBtn.selected svg {
-  color: var(--lime-300, #c5d94a);
+  color: currentColor;
   fill: currentColor;
 }
 
@@ -466,7 +466,7 @@ button[type='submit']:disabled {
     height: calc(100dvh - 24px);
     max-height: calc(100dvh - 24px);
     margin: 12px 0;
-    border: 1px solid var(--color-border-subtle);
+    border: 0;
     border-radius: 28px;
     background: var(--vd-surface, #ffffff);
     box-shadow: none;
@@ -579,15 +579,15 @@ button[type='submit']:disabled {
 }
 
 .orderDetailsTrigger.promoPill.active {
-  background: var(--lime-50, #f3f7e3);
+  background: var(--primary-soft);
   border: 0;
-  box-shadow: inset 0 0 0 1.5px var(--lime-500, #9dbf3a);
-  color: var(--lime-ink, #3f5216);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary-deep);
 }
 
 .orderDetailsTrigger.promoPill.active .promoPillIcon {
-  background: var(--lime-500, #9dbf3a);
-  color: var(--vd-accent-ink, #111111);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .cartEmptyState {
@@ -761,12 +761,8 @@ button[type='submit']:disabled {
       opacity 220ms ease;
   }
 
-  /* Velodrome Dark Obsidian Floating Cart Bar: crisp figure-ground contrast above white glass dock.
-     Remaps --primary inside this dark capsule so V8Button renders vibrant Velodrome Lime CTA + black ink. */
+  /* Cart keeps its dark surface; its actions inherit the shared primary palette. */
   .cashierShell .mobileCartBar {
-    --primary: var(--lime-300, #c5d94a);
-    --primary-deep: var(--lime-500, #9dbf3a);
-    --primary-foreground: var(--vd-accent-ink);
     border: 1px solid rgb(255 255 255 / 10%);
     border-radius: 999px;
     background: var(--vd-black, #0e0e0e);
@@ -782,8 +778,8 @@ button[type='submit']:disabled {
     min-width: 38px;
     height: 38px;
     border-radius: 999px;
-    background: var(--lime-300, #c5d94a);
-    color: var(--vd-accent-ink, #111111);
+    background: var(--primary);
+    color: var(--primary-foreground);
     font-weight: 700;
   }
 
@@ -799,8 +795,8 @@ button[type='submit']:disabled {
   }
 
   .cashierShell .mobileCartBar > button {
-    background: var(--lime-300, #c5d94a);
-    color: var(--vd-accent-ink, #111111);
+    background: var(--primary);
+    color: var(--primary-foreground);
     border: 0;
     border-radius: 999px;
     font-weight: 600;
@@ -808,7 +804,7 @@ button[type='submit']:disabled {
   }
 
   .cashierShell .mobileCartBar > button:hover:not(:disabled) {
-    background: var(--lime-500, #9dbf3a);
+    background: var(--primary-deep);
   }
 
   .cashierShell .cartSheetCloseBtn {
@@ -821,21 +817,12 @@ button[type='submit']:disabled {
   .cashierShell .cart {
     border-radius: 28px 0 0 28px;
   }
-
-  .cashierShell .mobileCartBar {
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    width: min(460px, calc(100vw - 40px));
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html[data-nav-compact] .cashierShell:not(.vdTabletSidebarShell) .mobileCartBar {
-    transform: translate3d(-50%, 10px, 0);
-  }
 }
 
 @media (max-width: 767px) {
+  /* Align the catalog with the shared phone gutter (pane keeps 4px inner inset for focus rings). */
   .cashierShell .posLayout > div:first-child {
-    padding: 8px 16px 0;
+    padding: 8px calc(var(--v8-page-pad-x) - 4px) 0;
   }
 
   /* Frosted Apple HIG sticky header on mobile Kasir */
@@ -1038,13 +1025,17 @@ button[type='submit']:disabled {
   color: var(--vd-ink-2, #55585f);
 }
 
-.modalDialog .field :is(input:not([type='checkbox'], [type='radio']), textarea),
+.modalDialog .field > :is(input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'], .v8-raw-input), textarea) {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius-sm);
+  background-color: var(--vd-field);
+  color: var(--color-text-primary);
+}
+
 .modalDialog .currencyInput,
 .modalDialog .percentInputWrapper {
-  border: 0;
-  background: var(--vd-subtle, #f5f5f7);
-  color: var(--vd-ink, #111111);
-  box-shadow: none;
+  background: var(--vd-subtle);
 }
 
 .modalDialog .field textarea {
@@ -1052,8 +1043,8 @@ button[type='submit']:disabled {
   padding: 12px 14px;
 }
 
-.modalDialog .field input:not([type='checkbox'], [type='radio']) {
-  border-radius: 999px;
+.modalDialog .field > input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']) {
+  border-radius: var(--radius-sm);
   padding-inline: 16px;
 }
 
@@ -1075,7 +1066,7 @@ button[type='submit']:disabled {
 }
 
 .modalDialog .checkRow input[type='checkbox'] {
-  accent-color: var(--vd-ink, #111111);
+  accent-color: var(--primary);
 }
 
 .modalDialog .formFooter,
@@ -1205,7 +1196,7 @@ button[type='submit']:disabled {
 }
 
 .modalDialog .namedDiscountPresets button[aria-pressed='true'] small {
-  color: var(--lime-300, #c5d94a);
+  color: var(--primary-foreground);
 }
 
 .discountTypeSelector {
@@ -1366,7 +1357,7 @@ button[type='submit']:disabled {
 }
 
 .detailMenuFavBtn.isFavorite svg {
-  color: var(--lime-300, #c5d94a);
+  color: currentColor;
   fill: currentColor;
 }
 
@@ -1394,7 +1385,7 @@ button[type='submit']:disabled {
 }
 
 .temperatureChoice input[type='radio'] {
-  accent-color: var(--vd-ink, #111111);
+  accent-color: var(--primary);
 }
 
 /* ActionMenu Trigger, Floating Popover & Mobile Action Sheet */
@@ -2237,15 +2228,15 @@ dialog.mbsDialog::backdrop {
 .toolbarResetBtn {
   border: 0;
   border-radius: 999px;
-  background: var(--vd-subtle, #f5f5f7);
-  color: var(--vd-ink, #111111);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
   font-weight: 600;
   min-height: 44px;
   padding: 0 16px;
 }
 
 .toolbarResetBtn:hover:not(:disabled) {
-  background: var(--vd-track, #e6e7ea);
+  background: var(--tds-b200);
 }
 
 /* Persediaan banners, bulk selection bar & detail insets */
@@ -2276,8 +2267,8 @@ dialog.mbsDialog::backdrop {
 .inventorySelection button:not(.ghostAction) {
   border: 0;
   border-radius: 999px;
-  background: var(--lime-300, #c5d94a);
-  color: var(--vd-accent-ink, #111111);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -2369,7 +2360,7 @@ dialog.mbsDialog::backdrop {
 
 /* Laporan — Velodrome control card, reconciliation insets, violet chart & Ringkasan-matched Top Products */
 .reportControlPanel {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -2463,7 +2454,7 @@ dialog.mbsDialog::backdrop {
 
 /* Tim & akses + Pengaturan + Jejak aktivitas */
 .settingsFullCard {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -2474,11 +2465,12 @@ dialog.mbsDialog::backdrop {
   padding: var(--v8-card-pad, 24px);
 }
 
-.settingsGroupCard .field :is(input:not([type='checkbox'], [type='radio'], [type='color'], [type='file']), textarea) {
-  border: 0;
-  background: var(--vd-subtle, #f5f5f7);
-  color: var(--vd-ink, #111111);
-  box-shadow: none;
+.settingsGroupCard .field > :is(input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'], .v8-raw-input), textarea) {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius-sm);
+  background-color: var(--vd-field);
+  color: var(--color-text-primary);
 }
 
 .settingsGroupCard .field textarea {
@@ -2486,8 +2478,8 @@ dialog.mbsDialog::backdrop {
   padding: 12px 14px;
 }
 
-.settingsGroupCard .field input:not([type='checkbox'], [type='radio'], [type='color'], [type='file']) {
-  border-radius: 999px;
+.settingsGroupCard .field > input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range']) {
+  border-radius: var(--radius-sm);
   padding-inline: 16px;
 }
 
@@ -2570,7 +2562,7 @@ dialog.mbsDialog::backdrop {
 /* Mobile Shared Operational Surface Standardization (Pesanan, Shift, Menu, Persediaan, Laporan, Tim, Pengaturan, Jejak) */
 @media (max-width: 767px) {
   .mobileConsumerCards {
-    border: 1px solid var(--color-border-subtle);
+    border: 0;
     border-radius: 24px;
     background: var(--vd-surface, #ffffff);
     box-shadow: none;
@@ -2769,36 +2761,18 @@ dialog.mbsDialog::backdrop {
 
 @media (min-width: 768px) and (max-width: 1199px) {
   .vdShell.vdHome .pageContent {
-    margin-top: -164px;
     padding: 0 24px calc(112px + env(safe-area-inset-bottom));
   }
 
   .vdShell .vdHero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) minmax(min-content, 0.75fr) minmax(min-content, 0.6fr);
     grid-template-areas:
       'outlet meta account'
-      'id id id';
-    align-content: start;
-    align-items: center;
-    gap: 28px 10px;
-    min-height: 416px;
-    padding: 20px 24px 180px;
-    border: 0;
-    box-shadow: none;
-  }
-
-  /* Cover subpixel fractional-height anti-aliasing seam on 2x displays */
-  .vdShell .vdHero::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 6px;
-    background: var(--vd-canvas, #ececee);
-    pointer-events: none;
-    z-index: 0;
+      'id id .';
+    aspect-ratio: auto;
+    gap: var(--space-4) var(--space-3);
+    padding: var(--space-5);
   }
 
   .vdHero .vdHeroTop {
@@ -2832,8 +2806,7 @@ dialog.mbsDialog::backdrop {
 
   .vdHero .topbarStart {
     grid-area: id;
-    margin-top: 0;
-    align-self: start;
+    align-self: center;
   }
 
   /* Restore hero date on tablet portrait (overriding legacy <1024px hide rule) */
@@ -2870,7 +2843,7 @@ dialog.mbsDialog::backdrop {
     padding: 4px 14px 4px 5px;
     gap: 10px;
     border-radius: 999px;
-    background: rgb(20 28 16 / 34%);
+    background: var(--vd-ink);
     -webkit-backdrop-filter: blur(26px) saturate(170%) brightness(0.92);
     backdrop-filter: blur(26px) saturate(170%) brightness(0.92);
     border: 1px solid rgb(255 255 255 / 24%);
@@ -2881,7 +2854,7 @@ dialog.mbsDialog::backdrop {
 
   .vdHero .outletPicker.isWithLogo .outletTrigger:hover:not(:disabled),
   .vdHero .outletTrigger:hover:not(:disabled) {
-    background: rgb(20 28 16 / 48%);
+    background: var(--vd-ink-2);
   }
 
   .vdHero .outletPicker.isWithLogo .outletTrigger:active:not(:disabled),
@@ -2933,7 +2906,7 @@ dialog.mbsDialog::backdrop {
     min-height: 46px;
     height: 46px;
     padding: 4px 14px 4px 5px;
-    background: rgb(20 28 16 / 34%);
+    background: var(--vd-ink);
   }
 
   .vdHero .shiftStatusPill {
@@ -2944,7 +2917,7 @@ dialog.mbsDialog::backdrop {
   }
 
   .vdHero :is(.topbarIconOnlyBtn, .notificationTrigger, .connection, .shiftStatusPill) {
-    background: rgb(20 28 16 / 34%);
+    background: var(--vd-ink);
     transition: background-color 140ms ease, transform 100ms ease;
   }
 
@@ -2955,14 +2928,11 @@ dialog.mbsDialog::backdrop {
 
 @media (min-width: 1024px) and (max-width: 1199px) {
   .vdShell.vdHome .pageContent {
-    margin-top: -132px;
     padding: 0 28px calc(112px + env(safe-area-inset-bottom));
   }
 
   .vdShell .vdHero {
-    gap: 28px 12px;
-    min-height: 368px;
-    padding: 24px 28px 148px;
+    padding-inline: 28px;
   }
 }
 
@@ -2980,9 +2950,14 @@ dialog.mbsDialog::backdrop {
 /* Ringkasan mobile (< 768px): hero, scroll-responsive header, summary card, quick rail, and dock */
 
 @media (max-width: 767px) {
+  .vdShell {
+    --phone-left: max(var(--v8-page-pad-x), env(safe-area-inset-left));
+    --phone-right: max(var(--v8-page-pad-x), env(safe-area-inset-right));
+  }
+
   .vdShell.vdHome .pageContent {
     margin-top: 0;
-    padding: 0 16px calc(108px + env(safe-area-inset-bottom));
+    padding: 0 var(--phone-right) calc(108px + env(safe-area-inset-bottom)) var(--phone-left);
   }
 
   /* Sticky Home Top App Bar: transparent over hero -> frosted liquid glass on scroll */
@@ -2993,27 +2968,21 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaHost.is-home .mtaSurface {
-    background: transparent;
-    border-bottom: 1px solid transparent;
-    padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
-    transition:
-      background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 240ms ease,
-      box-shadow 240ms ease,
-      padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--phone-right) var(--space-2) var(--phone-left);
+    background: var(--vd-canvas);
+    border: 0;
   }
 
   .mtaHost.is-home .mtaAppBrand {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 0;
-    color: #ffffff;
+    color: var(--vd-ink);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
     font-weight: 600;
     letter-spacing: -0.03em;
-    transition: color 220ms ease;
   }
 
   .mtaBrandMarkWrap {
@@ -3037,11 +3006,11 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaBrandMarkLight {
-    opacity: 1;
+    opacity: 0;
   }
 
   .mtaBrandMarkInk {
-    opacity: 0;
+    opacity: 1;
   }
 
   .mtaBrandName {
@@ -3070,17 +3039,10 @@ dialog.mbsDialog::backdrop {
   }
 
   .mtaHost.is-home .mtaActionBtn.is-glass {
-    background: rgb(20 28 16 / 36%);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    backdrop-filter: blur(22px) saturate(170%);
-    border: 1px solid rgb(255 255 255 / 22%);
-    color: #ffffff;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%);
-    transition:
-      background-color 220ms ease,
-      border-color 220ms ease,
-      color 220ms ease,
-      transform 100ms ease;
+    background: var(--vd-surface);
+    color: var(--vd-ink);
+    border: 0;
+    box-shadow: none;
   }
 
   .mtaHost.is-home .mtaActionBtn.is-glass:active {
@@ -3166,78 +3128,54 @@ dialog.mbsDialog::backdrop {
     box-shadow: 0 0 0 2px #ffffff;
   }
 
-  /* Full-bleed edge-to-edge fluted-glass hero (zero edge seams) */
   .mobileZenithHero {
     position: relative;
-    overflow: hidden;
-    margin: calc(-64px - env(safe-area-inset-top)) -16px 0;
-    padding: calc(76px + env(safe-area-inset-top)) 16px 58px;
-    min-height: calc(274px + env(safe-area-inset-top));
-    background: var(--vd-canvas, #ececee);
-    border: 0;
-    box-shadow: none;
+    min-height: clamp(360px, 116vw, 520px);
+    margin: 0 calc(-1 * var(--phone-right)) 0 calc(-1 * var(--phone-left));
+    padding: var(--space-4) var(--phone-right) var(--space-5) var(--phone-left);
+    background: var(--vd-canvas);
+  }
+
+  .mobileZenithHero .vdHeroScene::after {
+    background: linear-gradient(180deg, var(--vd-canvas) 0%, rgb(var(--vd-hero-fade-rgb) / 88%) 15%, transparent 41%);
   }
 
   .mobileZenithHeroArt {
-    position: absolute;
-    inset: -16px 0 -24px 0;
-    width: 100%;
     height: calc(100% + 40px);
-    min-height: 0;
     object-fit: cover;
-    object-position: 70% center;
-    will-change: transform;
-  }
-
-  .mobileZenithHeroScrim {
-    background:
-      linear-gradient(180deg, rgb(0 0 0 / 34%) 0%, rgb(0 0 0 / 6%) 38%, rgb(0 0 0 / 52%) 100%),
-      linear-gradient(90deg, rgb(6 14 4 / 68%) 0%, rgb(6 14 4 / 10%) 76%);
-  }
-
-  .mobileZenithHero::after {
-    bottom: -2px;
-    height: 70px;
-    background: linear-gradient(
-      180deg,
-      rgb(236 236 238 / 0%) 0%,
-      rgb(236 236 238 / 56%) 54%,
-      var(--vd-canvas, #ececee) 94%,
-      var(--vd-canvas, #ececee) 100%
-    );
+    object-position: center 82%;
   }
 
   .mobileZenithHeroBar {
-    padding-top: 2px;
+    min-width: 0;
+    padding: 0;
   }
 
   .mobileZenithHeroCopy {
-    max-width: 100%;
-    gap: 4px;
+    gap: var(--space-1);
+  }
+
+  @media (orientation: landscape) {
+    .mobileZenithHero { min-height: 318px; }
+    .mobileZenithHeroArt { object-position: center 84%; }
+    .mobileZenithHero .vdHeroScene::after {
+      background: linear-gradient(90deg, var(--vd-canvas) 0%, rgb(var(--vd-hero-fade-rgb) / 92%) 15%, transparent 53%);
+    }
   }
 
   .mobileHeroOutletChip {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 32px;
+    min-height: var(--touch-target);
     max-width: 100%;
-    margin-bottom: 8px;
-    padding: 5px 12px 5px 10px;
-    border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 22%);
-    background: rgb(16 24 12 / 42%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    color: rgb(255 255 255 / 92%);
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.2;
-    transition: background-color 140ms ease, transform 100ms ease;
-  }
-
-  .mobileHeroOutletChip:active {
-    transform: scale(0.97);
+    margin-bottom: var(--space-2);
+    padding: 4px var(--space-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    color: var(--vd-ink);
+    background: var(--vd-surface);
+    font-size: var(--text-small);
   }
 
   .mobileHeroOutletText {
@@ -3247,22 +3185,16 @@ dialog.mbsDialog::backdrop {
   }
 
   .mobileZenithGreetingSub {
-    font-family: var(--font-sans);
-    font-size: 1.5rem;
-    font-weight: 300;
-    letter-spacing: -0.035em;
-    line-height: 1.08;
-    color: rgb(255 255 255 / 92%);
+    color: var(--vd-ink-2);
+    font-size: var(--text-body);
+    font-weight: 400;
   }
 
   .mobileZenithHeroCopy h2 {
-    font-family: var(--font-sans);
-    font-size: 1.875rem;
-    font-style: italic;
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1.06;
-    color: #ffffff;
+    color: var(--vd-ink);
+    font-size: clamp(1.5rem, 7vw, 2.125rem);
+    font-style: normal;
+    line-height: 1.1;
   }
 
   .mobileHeroPills {
@@ -3300,7 +3232,7 @@ dialog.mbsDialog::backdrop {
   .mobileZenithWalletCard {
     position: relative;
     z-index: 3;
-    margin: -38px 0 14px;
+    margin: calc(-1 * var(--space-5)) 0 var(--space-4);
     padding: 18px 16px 16px;
     border: 0;
     border-radius: 26px;
@@ -3354,18 +3286,16 @@ dialog.mbsDialog::backdrop {
 
   .mobileZenithPeriodBtn {
     position: relative;
-    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0 11px;
     border-radius: 999px;
     color: var(--vd-ink-2, #55585f);
     font-size: 0.75rem;
     font-weight: 500;
-  }
-
-  .mobileZenithPeriodBtn::after {
-    content: '';
-    position: absolute;
-    inset: -4px 0;
   }
 
   .mobileZenithPeriodBtn.isActive {
@@ -3546,14 +3476,13 @@ dialog.mbsDialog::backdrop {
     padding: 0 4px 0 10px;
   }
 
+  /* 7 pintasan + "Lihat semua" = grid 4x2, tanpa scroll horizontal. */
   .mobileHomeQuickRail {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    padding: 2px 16px 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 10px;
+    column-gap: 4px;
+    padding: 2px 12px 0;
   }
 
   .mobileHomeQuickRail::-webkit-scrollbar {
@@ -3561,8 +3490,7 @@ dialog.mbsDialog::backdrop {
   }
 
   .mobileHomeQuickItem {
-    flex: 0 0 68px;
-    scroll-snap-align: start;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3591,6 +3519,10 @@ dialog.mbsDialog::backdrop {
     background: var(--vd-subtle, #f2f3f5);
     color: var(--vd-ink, #111111);
     transition: background-color 140ms ease;
+  }
+
+  .mobileHomeQuickIcon[data-filled] {
+    background: transparent;
   }
 
   .mobileHomeQuickItem:active .mobileHomeQuickIcon {
@@ -3715,8 +3647,6 @@ dialog.mbsDialog::backdrop {
     backdrop-filter: none;
   }
 
-  .mtaHost.is-home .mtaActionBtn.is-glass,
-  .mobileHeroOutletChip,
   .mobileHeroPills li {
     background: rgb(14 14 14 / 86%);
     -webkit-backdrop-filter: none;
@@ -3813,8 +3743,7 @@ html[data-keyboard-open='true'] .vdDockAnchor {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: var(--vd-ink, #111111);
-  box-shadow: 0 6px 16px -8px rgb(17 17 17 / 54%);
+  background: var(--mobile-nav-active-bg);
   pointer-events: none;
 }
 
@@ -3982,26 +3911,6 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   }
 }
 
-@keyframes vd-mobile-hero-art {
-  from {
-    transform: translateY(0) scale(1);
-  }
-  to {
-    transform: translateY(44px) scale(1.06);
-  }
-}
-
-@keyframes vd-mobile-hero-copy {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-22px) scale(0.97);
-  }
-}
-
 @keyframes vd-card-enter {
   from {
     opacity: 0;
@@ -4055,30 +3964,12 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
     /* Tablet hero parallax & copy fade tuned to tighter tablet hero geometry */
     @media (min-width: 768px) and (max-width: 1199px) {
-      .vdShell .vdHero {
-        animation-range: 0 360px;
-      }
-
-      .vdHero .topbarStart {
+      .vdHero .topbarIdentity {
         animation-range: 0 230px;
       }
     }
 
-    /* Mobile hero smooth scroll parallax + copy lift/fade */
-    @media (max-width: 767px) {
-      .mobileZenithHeroArt {
-        animation: vd-mobile-hero-art linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 260px;
-      }
 
-      .mobileZenithHeroBar {
-        animation: vd-mobile-hero-copy linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 190px;
-        transform-origin: left top;
-      }
-    }
   }
 }
 
@@ -4289,7 +4180,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 }
 
 .offlineFallbackCard {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -4487,7 +4378,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
     0 12px 28px -10px rgb(17 17 17 / 22%);
 }
 
-/* Active Dock Selection Pill (Obsidian #111111 fill, pure white icon & label) */
+/* Shared selection lens; foreground and fill follow the same theme token pair. */
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
 .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
   color: var(--vd-ink-2, #55585f);
@@ -4515,18 +4406,11 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
 .vdDockActiveBg.vdAppleGlassLens {
   inset: 2px;
-  background: var(--vd-ink, #111111);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 6px 16px -6px rgb(17 17 17 / 42%);
 }
 
-.vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill.isCompact .vdDockActiveBg.vdAppleGlassLens {
-  inset: 2px;
-  background: var(--vd-ink, #111111);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 4px 12px -4px rgb(17 17 17 / 38%);
+.vdShell .vdAppleGlassPill .bottomNavItem:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 /* Detached Circular Apple Liquid Glass "Lainnya" Orb */
@@ -4624,13 +4508,16 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill {
     padding: 5px;
     gap: 2px;
-    max-width: calc(100vw - 78px);
+    max-width: 100%;
+    min-width: 0;
   }
 
   .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
   .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
-    width: min(74px, calc((100vw - 108px) / 4));
-    min-width: 56px;
+    /* Shrink only when an actual sibling (the More orb) needs room. */
+    flex: 1 1 80px;
+    width: 80px;
+    min-width: var(--touch-target);
     height: 50px;
     min-height: 50px;
     padding: 0 4px;
@@ -4674,13 +4561,10 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
 
   .vdShell .mobileBottomNav.v8-glass-nav.vdMotionDock.vdAppleGlassPill {
     padding: 4px;
-    max-width: calc(100vw - 68px);
   }
 
   .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem,
   .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem.bottomNavCenterCta {
-    width: calc((100vw - 90px) / 4);
-    min-width: 50px;
     height: 48px;
     min-height: 48px;
   }
@@ -4697,6 +4581,19 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
     height: 44px;
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+/* Opacity-only page entry: no transform, so fixed sheets/cart bars keep their viewport anchor. */
+@keyframes vd-page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vdShell .pageContent:not([hidden]) {
+    animation: vd-page-enter var(--motion-control) var(--ease-out);
   }
 }
 
@@ -4804,10 +4701,10 @@ dialog.v8MoreMenuDialog::backdrop {
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaActionBtn,
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTrailing .actionMenuTrigger.mtaActionBtn {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: 999px;
     background: var(--vd-subtle, #f2f2f7);
     color: var(--vd-ink, #111111);
@@ -4819,8 +4716,8 @@ dialog.v8MoreMenuDialog::backdrop {
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaPillBtn {
-    min-height: 40px;
-    height: 40px;
+    min-height: 44px;
+    height: 44px;
     padding: 0 14px;
     font-size: 0.8125rem;
     gap: 5px;
@@ -5040,7 +4937,7 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .vdIosSheet .mfsRadioRow input[type='radio'] {
-  accent-color: var(--vd-ink, #111111);
+  accent-color: var(--primary);
   width: 18px;
   height: 18px;
 }
@@ -5143,7 +5040,7 @@ dialog.vdIosSheetDialog::backdrop {
 /* 7. Unified Scrollable Velodrome Tables Across ALL 7 Pages & ALL Viewports (Point #11) */
 .vdHome .pageContent [data-vd-reveal] > section {
   padding: var(--space-5);
-  align-self: start;
+  align-self: stretch;
   height: auto;
   min-height: 0;
   box-shadow: none;
@@ -5151,7 +5048,7 @@ dialog.vdIosSheetDialog::backdrop {
 
 .vdHome .vdHomeControls {
   align-items: center;
-  margin-bottom: var(--space-5);
+  margin-bottom: 0;
 }
 .vdHome .vdHomeControls > ul { align-self: center; }
 
@@ -5218,7 +5115,7 @@ dialog.vdIosSheetDialog::backdrop {
 
 .vdTable,
 .vdTableCard {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -5229,7 +5126,7 @@ dialog.vdIosSheetDialog::backdrop {
 :is(.reportSection, .shiftDetailSection, .settingsGroupCard, .panel) .vdTable,
 :is(.reportSection, .shiftDetailSection, .settingsGroupCard, .panel) .vdTableCard {
   border-radius: 18px;
-  border: 1px solid rgb(17 17 17 / 6%);
+  border: 0;
   box-shadow: none;
 }
 
@@ -5413,7 +5310,7 @@ dialog.vdIosSheetDialog::backdrop {
 /* Unified White Velodrome Control Bar (Pesanan, Menu, Persediaan, Tim, Jejak) */
 .catalogControlBar,
 .inventoryToolbar {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -5472,23 +5369,17 @@ dialog.vdIosSheetDialog::backdrop {
   color: var(--vd-ink, #111111);
 }
 
-/* Settings iOS-clean grouped rhythm */
+/* Settings iOS-clean grouped rhythm (static footer avoids overlapping form controls on scroll) */
 .settingsFormContainer .formFooter {
-  position: sticky;
-  bottom: 16px;
-  z-index: 12;
+  position: static;
   display: flex;
   justify-content: flex-end;
-  padding: 12px 16px;
+  padding: 14px 18px;
   margin-top: 16px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--v8-glass-floating-fill);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow:
-    0 14px 36px -14px rgb(17 17 17 / 20%),
-    0 0 0 0.5px rgb(17 17 17 / 7%);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 20px;
+  background: var(--vd-surface, #ffffff);
+  box-shadow: var(--shadow-card);
 }
 
 @media (max-width: 1199px) {
@@ -5500,10 +5391,6 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 @media (max-width: 767px) {
-  .vdShell:not(.vdHome) .pageContent {
-    padding: 8px 16px calc(108px + env(safe-area-inset-bottom));
-  }
-
   .shiftSpotlightHero {
     border-radius: 24px;
     padding: 18px;
@@ -5571,38 +5458,6 @@ dialog.vdIosSheetDialog::backdrop {
 
 .vdShell .vdTopbar .topbarMeta > time.topbarPill .topbarPillIcon {
   color: var(--vd-ink-3, #6b6e75);
-}
-
-@media (768px <= width < 1200px) {
-  .vdShell.vdTabletSidebarShell {
-    --vd-sidebar-w: 88px;
-    display: grid;
-    grid-template-columns: var(--vd-sidebar-w) minmax(0, 1fr);
-  }
-
-  .vdTabletSidebarShell .vdSidebar.collapsed .navItem {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    width: 100%;
-  }
-
-  .vdTabletSidebarShell .vdSidebar.collapsed .navTextCompact {
-    display: block;
-    max-width: 100%;
-    font-size: 0.75rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-    text-align: center;
-  }
-
-  .vdTabletSidebarShell .vdSidebar.collapsed .navGroup {
-    justify-items: stretch;
-  }
-
-  .vdTabletSidebarShell .navigationToggle {
-    display: none;
-  }
 }
 
 /* 5. Clean Tablet Topbar (768px..1199px): zero duplicate outlet, zero fake date CTA, aligned controls */
@@ -6009,13 +5864,6 @@ dialog.vdIosSheetDialog::backdrop {
   }
 }
 
-/* 10. Unified Settings Form Input Radius & Clean Textarea (justified override: beats Tailwind rounded-* utilities on shared inputs) */
-.settingsFormContainer :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea),
-.settingsGroupCard :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
-  border-radius: 14px !important;
-  padding-inline: 14px;
-}
-
 .settingsFormContainer textarea,
 .settingsGroupCard textarea,
 .modalDialog textarea {
@@ -6181,14 +6029,14 @@ dialog.vdIosSheetDialog::backdrop {
 
 @media (max-width: 767px) {
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) > .mtaSurface {
-    padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
+    padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--phone-right) var(--space-2) var(--phone-left);
     background: var(--v8-glass-floating-fill);
     border-bottom: 1px solid rgb(17 17 17 / 5%);
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaBarRow {
-    min-height: 46px;
-    gap: 12px;
+    min-height: var(--touch-target);
+    gap: var(--space-2);
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTitle {
@@ -6198,26 +6046,41 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTrailing {
-    gap: 8px;
+    min-width: 0;
+    max-width: 65%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaActionBtn,
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaTrailing .actionMenuTrigger.mtaActionBtn {
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
-    min-height: 42px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .vdShell:not(.vdHome) .mtaHost:not(.is-home) .mtaPillBtn {
-    min-height: 42px;
-    height: 42px;
-    padding: 0 16px;
+    min-height: 44px;
+    height: 44px;
+    max-width: 100%;
+    padding: 0 var(--space-3);
     font-size: 0.8438rem;
   }
 
+  .mtaTrailing .mtaPillBtn > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vdShell .workspacePwaBanners {
+    padding-inline: var(--phone-left) var(--phone-right);
+  }
+
   .mtaBelowBar {
-    padding: 10px 20px 6px;
+    padding: 10px var(--phone-right) 6px var(--phone-left);
     gap: 10px;
   }
 
@@ -6312,15 +6175,15 @@ dialog.vdIosSheetDialog::backdrop {
 
   /* scroll-padding keeps snap-start from scrolling the bleed padding away (first pill hit the edge). */
   .mtaBelowBar .statusFilter.mtaSubTabs {
-    margin-inline: -20px;
-    padding: 2px 20px;
-    scroll-padding-inline: 20px;
-    width: calc(100% + 40px);
+    margin-inline: calc(-1 * var(--phone-left)) calc(-1 * var(--phone-right));
+    padding: 2px var(--phone-right) 2px var(--phone-left);
+    scroll-padding-inline: var(--phone-left) var(--phone-right);
+    width: calc(100% + var(--phone-left) + var(--phone-right));
     gap: 8px;
   }
 
   .vdShell:not(.vdHome):not(.cashierShell) .pageContent {
-    padding: 8px 20px calc(118px + env(safe-area-inset-bottom));
+    padding: 8px var(--phone-right) calc(118px + env(safe-area-inset-bottom)) var(--phone-left);
   }
 
   /* Fix active filter chip strip vertical clipping (Kasir / Pesanan / Persediaan) */
@@ -6348,41 +6211,6 @@ dialog.vdIosSheetDialog::backdrop {
     flex: none;
   }
 
-  /* Point 6: Breathable, Editorial Mobile Hero (zero cramped pills) */
-  .vdShell .mobileZenithHero {
-    padding: calc(78px + env(safe-area-inset-top)) 20px 68px;
-    min-height: calc(246px + env(safe-area-inset-top));
-  }
-
-  .mobileHeroOutletChip {
-    min-height: 30px;
-    margin-bottom: 12px;
-    padding: 4px 12px 4px 10px;
-    font-size: 0.75rem;
-  }
-
-  .mobileZenithHeroCopy {
-    gap: 2px;
-  }
-
-  .mobileZenithGreetingSub {
-    font-size: 1.125rem;
-    font-weight: 300;
-    color: rgb(255 255 255 / 84%);
-  }
-
-  .mobileZenithHeroCopy h2 {
-    font-size: 2.125rem;
-    line-height: 1.05;
-  }
-
-  .mobileZenithWalletCard {
-    margin: -42px 0 16px;
-  }
-
-  .mtaHost.is-home .mtaSurface {
-    padding: calc(12px + env(safe-area-inset-top)) 20px 8px;
-  }
 }
 
 /* Utility action button inside bottom sheets (e.g., Pesanan CSV export) */
@@ -6497,7 +6325,7 @@ dialog.vdIosSheetDialog::backdrop {
   border: 0;
   border-radius: 999px;
   background: var(--vd-subtle, #f2f2f7);
-  color: var(--vd-ink, #111111);
+  color: var(--primary-deep);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -6508,7 +6336,7 @@ dialog.vdIosSheetDialog::backdrop {
 
 .ordersControlBar .toolbarResetBtn:hover:not(:disabled),
 .catalogControlBar .toolbarResetBtn:hover:not(:disabled) {
-  background: var(--vd-track, #e6e7ea);
+  background: var(--tds-b200);
 }
 
 .ordersControlBar [class*='triggerPill'] {
@@ -6536,18 +6364,17 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 /* 3. Unified Flat Velodrome Row Action Pills (Desktop, Tablet & Mobile identical hierarchy) */
-.vdShell .tableWrap .vdRowActions :is(button, .button, a.button),
-.vdShell .tableWrap .rowActions .actionBtn {
+.vdShell .tableWrap .vdRowActions :is(button, .button, a.button):not([data-button-variant]),
+.vdShell .tableWrap .rowActions .actionBtn:not([data-button-variant]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  height: 36px;
+  min-height: var(--touch-target);
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--vd-subtle, #f2f3f5);
-  color: var(--vd-ink, #111111);
+  background: var(--primary-soft);
+  color: var(--primary-deep);
   font-size: 0.8125rem;
   font-weight: 600;
   box-shadow: none;
@@ -6557,9 +6384,9 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 /* Justified override: overrides Tailwind utility fills on shared Button row actions */
-.vdShell .tableWrap .vdRowActions :is(button, .button, a.button):hover:not(:disabled),
-.vdShell .tableWrap .rowActions .actionBtn:hover:not(:disabled) {
-  background: var(--vd-track, #e6e7ea) !important;
+.vdShell .tableWrap .vdRowActions :is(button, .button, a.button):not([data-button-variant]):hover:not(:disabled),
+.vdShell .tableWrap .rowActions .actionBtn:not([data-button-variant]):hover:not(:disabled) {
+  background: var(--tds-b200);
 }
 
 .vdShell .tableWrap .vdRowActions .isPrimaryAction,
@@ -6799,7 +6626,7 @@ dialog.vdIosSheetDialog::backdrop {
   flex-direction: column;
   gap: 10px;
   padding: var(--v8-card-pad, 24px);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -7052,7 +6879,7 @@ dialog.vdIosSheetDialog::backdrop {
   }
 
   .mobileOrdersEmptyWrap {
-    border: 1px solid var(--color-border-subtle);
+    border: 0;
     border-radius: 24px;
     background: var(--vd-surface, #ffffff);
     box-shadow: none;
@@ -7255,24 +7082,25 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 @media (768px <= width < 1200px) {
-  .vdShell.vdTabletSidebarShell:not(.cashierShell) .pageContent {
+  .vdShell:not(.cashierShell) .pageContent {
     padding-bottom: calc(32px + env(safe-area-inset-bottom));
   }
 
-  .vdTabletSidebarShell.cashierShell :is(.catalogPane, .billsPane) {
+  .vdShell.cashierShell :is(.catalogPane, .billsPane) {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
 
 @media (768px <= width < 960px) {
-  .vdTabletSidebarShell.cashierShell .mobileCartBar {
+  .vdShell.cashierShell .mobileCartBar {
+    width: min(460px, calc(100% - var(--vd-sidebar-w) - 24px));
     left: calc(50% + var(--vd-sidebar-w) / 2);
     bottom: calc(12px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
   }
 
-  .vdTabletSidebarShell.cashierShell:has(.mobileCartBar) :is(.catalogPane, .billsPane) {
+  .vdShell.cashierShell:has(.mobileCartBar) :is(.catalogPane, .billsPane) {
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
@@ -7344,7 +7172,7 @@ dialog.vdIosSheetDialog::backdrop {
 }
 
 .vdShell .shiftDetailSection.shiftCardRevamp {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -7592,7 +7420,7 @@ dialog.vdIosSheetDialog::backdrop {
 
 .shiftLoadingCard,
 .shiftEmptyCard {
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: 24px;
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -7834,7 +7662,7 @@ dialog.vdIosSheetDialog::backdrop {
   gap: 12px;
   padding: 12px 14px;
   margin-bottom: 16px;
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card, 24px);
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
@@ -7851,8 +7679,8 @@ dialog.vdIosSheetDialog::backdrop {
 
 .reportSlimBar .reportMethodField {
   margin: 0;
-  flex: 0 1 172px;
-  min-width: 146px;
+  flex: 0 1 auto;
+  min-width: 196px;
 }
 
 /* Justified override: beats Tailwind min-w on Radix select-trigger */
@@ -7974,7 +7802,7 @@ dialog.vdIosSheetDialog::backdrop {
   padding: 0;
   border-radius: var(--radius-card, 24px);
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   background: var(--vd-surface, #ffffff);
   box-shadow: none;
 }
@@ -8058,11 +7886,6 @@ html.dark .vdShell .mobileBottomNav.vdMotionDock.vdAppleGlassPill .bottomNavItem
   color: var(--mobile-nav-active-fg);
 }
 
-html[data-theme='dark'] .vdShell .mobileBottomNav.vdMotionDock .vdDockActivePill,
-html.dark .vdShell .mobileBottomNav.vdMotionDock .vdDockActivePill {
-  background: var(--mobile-nav-active-bg);
-}
-
 /* Dark mode subtle borders & card edges on forms/modals/tables */
 html[data-theme='dark'] .modalDialog[open],
 html.dark .modalDialog[open] {
@@ -8126,15 +7949,13 @@ html.dark .brandLogo {
 @media (min-width: 1200px) {
   .vdShell.vdHome .workspace:has(.workspacePwaBanners) .pageContent {
     margin-top: 8px;
-    padding-top: 56px;
+    padding-top: var(--space-3);
   }
 }
 
 @media (max-width: 767px) {
   .vdHome .workspace:has(.workspacePwaBanners) .mobileZenithHero {
-    margin-top: -12px;
-    padding-top: 24px;
-    min-height: 210px;
+    margin-top: 0;
   }
 
   .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaSurface {
@@ -8291,4 +8112,46 @@ html.dark .brandLogo {
   }
   .cashierShell .productGrid .product > button:first-child > span:last-child { padding: .25rem .75rem .5rem; }
   .cashierShell .productGrid .product > button:first-child > .sr-only + span { padding: .65rem 3rem 0 .75rem; }
+}
+
+@media (min-width: 768px) {
+  .vdShell.vdHome .workspace .vdHero,
+  .vdShell.vdHome .workspace:has(.workspacePwaBanners) .vdHero {
+    min-height: 0;
+    padding-bottom: calc(16px + clamp(24px, 2.5vw, 36px));
+    height: auto;
+    aspect-ratio: auto;
+  }
+  .vdHero .topbarMeta > .topbarDate { display: inline-flex; }
+}
+.vdHome .vdHeroScene {
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent 100%);
+}
+@media (max-width: 767px) {
+  .vdHome .mobileZenithHero { min-height: 0; }
+}
+@media (max-width: 767px) {
+  .vdHome .mobileZenithWalletCard { margin-top: -24px; position: relative; }
+  .vdHome .mobileZenithHeroBar { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+  .vdHome .mobileZenithHero { padding-bottom: 52px; }
+}
+@media (min-width: 768px) {
+  .vdShell.vdHome .workspace .vdHero .topbarStart { grid-column: 1 / -1; }
+  #dashboard-hero-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+  .vdShell.vdHome .workspace:is(:has(.workspacePwaBanners), :not(:has(.workspacePwaBanners))) .pageContent { margin-top: -16px; padding-top: 0; }
+  .vdHeroSceneDesktop .vdHeroMotion { background-position: center 22%; }
+}
+@media (min-width: 768px) {
+  .vdHome .vdHeroAccount { display: flex; align-items: center; gap: var(--space-2); }
+  .vdShell.vdHome .workspace .vdHero .topbarStart { display: flex; align-items: stretch; flex-direction: column; gap: var(--space-3); padding-bottom: 0; }
+}
+.vdShell.vdHome :is(.vdHeroAccount, .mtaHost.is-home) :is(.connection, .notificationTrigger, .accountControl, .mtaActionBtn.is-glass) {
+  background: var(--primary-foreground);
+  color: var(--primary-deep);
+  border: 0;
+  box-shadow: none;
+}
+.vdShell.vdHome :is(.vdHeroAccount, .mtaHost.is-home) button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }

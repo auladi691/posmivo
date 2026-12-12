@@ -511,4 +511,47 @@ describe('dokumen ESC/POS', () => {
     const text = String.fromCharCode(...bytes);
     expect(text).toContain('MEJA 07 / 4 TAMU');
   });
+  it('membungkus baris sesuai lebar 76 mm dan karakter kustom', () => {
+    const longest = (paperWidth: 76 | 'custom', charactersPerLine?: number) =>
+      Math.max(
+        ...String.fromCharCode(
+          ...buildEscPosDocument({
+            target: 'customer',
+            paperWidth,
+            charactersPerLine,
+            job: { kind: 'test', payload: {} },
+          }),
+        )
+          .replace(/[\x00-\x09\x0b-\x1f]/g, '')
+          .split('\n')
+          .map((line) => line.replace(/^[@a!EV]+/, '').length),
+      );
+    expect(longest(76)).toBe(40);
+    expect(longest('custom', 56)).toBe(56);
+    expect(longest('custom', 100)).toBe(64);
+  });
+
+  it('mencetak halaman tes berisi outlet, koneksi, kertas, penggaris, dan tanggal', () => {
+    const text = String.fromCharCode(
+      ...buildEscPosDocument({
+        target: 'kitchen',
+        paperWidth: 'custom',
+        charactersPerLine: 36,
+        job: {
+          kind: 'test',
+          payload: {
+            outletName: 'Kedai Uji',
+            connection: 'USB',
+            createdAt: '2026-12-11T03:00:00.000Z',
+          },
+        },
+      }),
+    );
+    expect(text).toContain('Kedai Uji');
+    expect(text).toContain('Koneksi: USB');
+    expect(text).toContain('Kertas: kustom');
+    expect(text).toContain('36 karakter/baris');
+    expect(text).toContain('1234567890'.repeat(4).slice(0, 36) + '\n');
+    expect(text).toContain('2026');
+  });
 });

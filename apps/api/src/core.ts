@@ -227,6 +227,8 @@ export const settingsSchema = z.object({
     )
     .default(''),
   allowNegativeStock: z.boolean().default(true),
+  selfOrderEnabled: z.boolean().default(true),
+  // Nomor WhatsApp outlet untuk tautan wa.me (tanpa WhatsApp API).
   paymentAccounts: z
     .array(
       z

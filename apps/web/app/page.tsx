@@ -27,7 +27,7 @@ import {
 } from './server-connection';
 import type { FormEvent, ReactNode } from 'react';
 import { DataTable, SurfaceCard } from '@/components/design-system';
-import { posmivoBrand } from '@pos/contracts';
+import { hasBasicSales, posmivoBrand } from '@pos/contracts';
 import { applyOperationalReset } from './operational-reset';
 import {
   api,
@@ -47,6 +47,7 @@ import {
 } from './offline-queue';
 import { PinLogin } from './pin-login';
 import { UpgradePanel } from './upgrade-panel';
+import { AllFeatures, FirstLaunch, HomeCoachMarks, StoreProfile, UpgradePrompt, type FeatureGroup, type FeatureItem } from './all-features';
 import {
   APPEARANCE_CUSTOMIZATION_ENABLED,
   brandTheme,
@@ -72,7 +73,6 @@ import { useOptionalI18n } from '../lib/design-system/i18n';
 import {
   FloatingLiquidDock,
   MobileMoreMenuSheet,
-  TabletMorePopover,
   ThemeSwitcher,
   Button,
   useDockScrollState,
@@ -125,7 +125,7 @@ import { DashboardActivity } from './dashboard-activity';
 import { Cashier, Orders, Shifts } from './sales';
 import { Catalog } from './stock';
 import { Inventory } from './inventory';
-import { Audit, Reports, Settings, Team, type TabletNavigation } from './settings';
+import { Audit, Reports, Settings, Team } from './settings';
 import {
   dashboardPeriodKey,
   dashboardPeriodStorage,
@@ -142,6 +142,7 @@ import {
   Modal,
 } from './components';
 import { EmptyBlock as Empty } from '../components/design-system/data-table';
+import { SelfOrderAlert } from './self-order-alert';
 
 const dataCache = new Map<string, { data: Row; updatedAt: number }>();
 const pendingRequests = new Map<string, Promise<Row>>();
@@ -266,7 +267,9 @@ function prewarmProductImages(products: unknown) {
 function warmPageData(tab: string, me: Row) {
   const paths: Record<string, string[]> = {
     dashboard: ['/dashboard?days=7'],
-    cashier: ['/catalog?sellable=true', '/table-orders'],
+    cashier: hasBasicSales(me.user.subscription?.package)
+      ? ['/catalog?sellable=true']
+      : ['/catalog?sellable=true', '/table-orders'],
     orders: ['/sales'],
     shifts: ['/shifts'],
     catalog: ['/catalog'],
@@ -328,8 +331,9 @@ type Context = {
   notificationsControl?: ReactNode;
   notificationsHomeControl?: ReactNode;
   themeControl?: ReactNode;
+  openUpgrade?: () => void;
+  signOut?: () => void;
 };
-const tabletNavigationKey = 'posmivo:tablet-navigation';
 
 export const AppContext = createContext<Context>(null!);
 export const useApp = () => useContext(AppContext);
@@ -505,6 +509,8 @@ const nav = [
   ['settings', 'Pengaturan', '09', 'settings.manage', ''],
   ['audit', 'Jejak aktivitas', '10', 'audit.read', ''],
   ['support', 'Bantuan', '11', '', ''],
+  ['features', 'Semua fitur', '12', '', ''],
+  ['profile', 'Profil toko', '13', '', ''],
 ] as const;
 function heroGreeting() {
   const hour = new Date().getHours();
@@ -530,7 +536,9 @@ type NavIconName =
   | 'team'
   | 'settings'
   | 'audit'
-  | 'support';
+  | 'support'
+  | 'features'
+  | 'profile';
 const navCompactLabels: Record<NavIconName, string> = {
   dashboard: 'Beranda',
   cashier: 'Kasir',
@@ -543,6 +551,8 @@ const navCompactLabels: Record<NavIconName, string> = {
   settings: 'Aturan',
   audit: 'Jejak',
   support: 'Bantuan',
+  features: 'Fitur',
+  profile: 'Profil',
 };
 const navGroups: ReadonlyArray<{
   label: string;
@@ -551,7 +561,7 @@ const navGroups: ReadonlyArray<{
   { label: 'Utama', ids: ['dashboard', 'cashier', 'orders'] },
   { label: 'Operasional', ids: ['shifts', 'catalog', 'inventory'] },
   { label: 'Laporan & Tim', ids: ['reports', 'team'] },
-  { label: 'Sistem', ids: ['settings', 'audit', 'support'] },
+  { label: 'Sistem', ids: ['settings', 'audit', 'profile', 'support'] },
 ];
 function mobilePrimaryNav(
   items: ReadonlyArray<(typeof nav)[number]>,
@@ -571,6 +581,7 @@ function mobilePrimaryNav(
   const maxItems = role === 'cashier' || role === 'waiter' || role === 'staff' ? 3 : 4;
   for (const item of items) {
     if (picked.length >= maxItems) break;
+    if (item[0] === 'features' || item[0] === 'profile') continue;
     if (!picked.some((existing) => existing[0] === item[0])) picked.push(item);
   }
   return picked.slice(0, maxItems);
@@ -652,7 +663,7 @@ function notificationDayLabel(value: string) {
   return 'Sebelumnya';
 }
 
-function playNotificationTone(kind: 'order' | 'alert' = 'order') {
+export function playNotificationTone(kind: 'order' | 'alert' = 'order') {
   const AudioContextClass =
     window.AudioContext ??
     (window as typeof window & { webkitAudioContext?: typeof AudioContext })
@@ -739,26 +750,29 @@ function NotificationCenter({
       );
       for (const id of ids) announcedNotificationIds.add(id);
       const latest = newItems[0];
-      const hasNewHighPriority = newItems.some(
+      // Pesanan mandiri sudah punya popup + bunyi sendiri (SelfOrderAlert); hindari dialog ganda.
+      const inApp = newItems.filter((item) => item.kind !== 'self_order_new');
+      const hasNewHighPriority = inApp.some(
         (item) => item.priority === 'high',
       );
       if (soundEnabled && hasNewHighPriority) {
-        const highPriorityItem = newItems.find(
+        const highPriorityItem = inApp.find(
           (item) => item.priority === 'high',
         );
         playNotificationTone(
           highPriorityItem?.category === 'orders' ? 'order' : 'alert',
         );
       }
-      if (latest) {
+      if (inApp[0])
         notify(
-          String(latest.title),
-          latest.kind === 'order_ready'
+          String(inApp[0].title),
+          inApp[0].kind === 'order_ready'
             ? 'success'
-            : latest.priority === 'high' && latest.category !== 'orders'
+            : inApp[0].priority === 'high' && inApp[0].category !== 'orders'
               ? 'error'
               : 'info',
         );
+      if (latest) {
         if (
           devicePermission === 'granted' &&
           typeof Notification !== 'undefined' &&
@@ -1220,9 +1234,6 @@ export default function Home() {
     [outletSwitchError, setOutletSwitchError] = useState(''),
     [shiftModalRequest, setShiftModalRequest] = useState<ShiftModalMode | 'auto'>(''),
     [sidebarCollapsed, setSidebarCollapsed] = useState(false),
-    [tabletNavigation, setTabletNavigation] = useState<TabletNavigation>('bottom'),
-    [isDesktopWide, setIsDesktopWide] = useState(true),
-    [isPhoneViewport, setIsPhoneViewport] = useState(false),
     [visitedCashier, setVisitedCashier] = useState(false),
     [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const pwaState = usePwaState();
@@ -1236,22 +1247,10 @@ export default function Home() {
   useEffect(() => {
     try {
       setSidebarCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
-      setTabletNavigation(
-        localStorage.getItem(tabletNavigationKey) === 'side' ? 'side' : 'bottom',
-      );
     } catch {}
   }, []);
-  const isTabletViewport = !isDesktopWide && !isPhoneViewport;
-  const tabletSidebar = isTabletViewport && tabletNavigation === 'side';
-  const showSidebar = isDesktopWide || tabletSidebar;
-  const compactSidebar = sidebarCollapsed || tabletSidebar;
-  function changeTabletNavigation(value: TabletNavigation) {
-    setTabletNavigation(value);
-    setMobileMenu(false);
-    try {
-      localStorage.setItem(tabletNavigationKey, value);
-    } catch {}
-  }
+  const isPhoneViewport = useIsPhoneViewport();
+  const showSidebar = !isPhoneViewport;
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => {
     if (!i18n) return fallback;
@@ -1324,23 +1323,8 @@ export default function Home() {
   }, []);
   useOverlayBack(!showSidebar && mobileMenu, () => setMobileMenu(false));
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const desktopMedia = window.matchMedia('(min-width: 1200px)');
-    const phoneMedia = window.matchMedia('(max-width: 767px)');
-    const syncViewport = () => {
-      setIsDesktopWide(desktopMedia.matches);
-      setIsPhoneViewport(phoneMedia.matches);
-    };
-    syncViewport();
-    desktopMedia.addEventListener('change', syncViewport);
-    phoneMedia.addEventListener('change', syncViewport);
-    return () => {
-      desktopMedia.removeEventListener('change', syncViewport);
-      phoneMedia.removeEventListener('change', syncViewport);
-    };
-  }, []);
+    if (showSidebar) setMobileMenu(false);
+  }, [showSidebar]);
   const { compact: dockCompact, expandNow: expandDock } = useDockScrollState(
     mobileMenu,
     tab,
@@ -1705,7 +1689,7 @@ export default function Home() {
     (n) =>
       (!n[3] || can(n[3])) &&
       (!n[4] || has(n[4])) &&
-      (me?.user.subscription?.package !== 'starter' || me.user.role !== 'waiter' || n[0] !== 'cashier') &&
+      (!hasBasicSales(me?.user.subscription?.package) || me.user.role !== 'waiter' || n[0] !== 'cashier') &&
       (!nativeOffline.ready ||
         nativeOffline.online ||
         ['cashier', 'orders', 'shifts', 'support'].includes(n[0])) &&
@@ -1806,7 +1790,7 @@ export default function Home() {
   }, [Boolean(me), me?.user.sub, me?.user.outletId, accessibleTabsKey]);
   if (!me)
     return (
-      <PinLogin
+      <FirstLaunch><PinLogin
         brand={brand}
         initialized={initialized}
         error={error}
@@ -1840,7 +1824,7 @@ export default function Home() {
             `Masuk sebagai ${context.user.displayName} · ${roleLabels[context.user.role] ?? context.user.role}.`,
           );
         }}
-      />
+      /></FirstLaunch>
     );
   if (proSignup && me.user.role === 'owner' && me.user.subscription?.package === 'free')
     return <main className="mx-auto grid max-w-xl gap-4 p-4 sm:p-6">
@@ -1927,8 +1911,8 @@ export default function Home() {
     offlineQueue,
     refreshOfflineQueue,
     syncOfflineQueue,
-    openNavigation: tabletSidebar ? undefined : () => setMobileMenu(true),
-    navigationExpanded: !tabletSidebar && mobileMenu,
+    openNavigation: showSidebar ? undefined : () => setMobileMenu(true),
+    navigationExpanded: isPhoneViewport && mobileMenu,
     openConnectionInfo: () => setConnectionInfoOpen(true),
     openOutletPicker: () => {
       setOutletSwitchError('');
@@ -1944,6 +1928,8 @@ export default function Home() {
     notificationsControl: <NotificationCenter variant="mobile" />,
     notificationsHomeControl: <NotificationCenter variant="home" />,
     themeControl: <ThemeSwitcher compact />,
+    openUpgrade: me.user.role === 'owner' && me.user.subscription?.package === 'free' ? () => setProSignup(true) : undefined,
+    signOut: requestSignOut,
   };
   const currentOutletName =
     me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
@@ -1969,6 +1955,8 @@ export default function Home() {
       settings: 'shell.navSettings',
       audit: 'shell.navAudit',
       support: 'shell.navSupport',
+      features: 'shell.navFeatures',
+      profile: 'shell.navProfile',
     };
     return tx(keyMap[n[0]], n[1]);
   };
@@ -1988,6 +1976,8 @@ export default function Home() {
       settings: 'shell.compactSettings',
       audit: 'shell.compactAudit',
       support: 'shell.compactSupport',
+      features: 'shell.compactFeatures',
+      profile: 'shell.compactProfile',
     };
     return tx(keyMap[id], fallback);
   };
@@ -2004,7 +1994,6 @@ export default function Home() {
   const renderNavButton = (
     n: (typeof nav)[number],
     compact: boolean,
-    closeDrawerOnClick = false,
   ) => {
     const fullLabel = navLabelFor(n);
     const isCurrent = active?.[0] === n[0];
@@ -2012,6 +2001,7 @@ export default function Home() {
       <button
         key={n[0]}
         type="button"
+        data-nav-id={n[0]}
         className={`navItem ${isCurrent ? 'active' : ''}`}
         aria-current={isCurrent ? 'page' : undefined}
         aria-label={compact ? fullLabel : undefined}
@@ -2027,10 +2017,7 @@ export default function Home() {
           preloadTab(n[0]);
           warmPageData(n[0], me);
         }}
-        onClick={() => {
-          navigateTo(n[0]);
-          if (closeDrawerOnClick) setMobileMenu(false);
-        }}
+        onClick={() => navigateTo(n[0])}
       >
         <span className="navIcon">
           <NavIcon name={n[0]} />
@@ -2067,9 +2054,7 @@ export default function Home() {
           <div key={group.label} className="navGroup">
             <p className="navGroupLabel">{groupLabelFor(group.label)}</p>
             {items.map((item) =>
-              tabletSidebar ? (
-                renderNavButton(item, true)
-              ) : sidebarCollapsed ? (
+              sidebarCollapsed ? (
                 <Tooltip key={item[0]}>
                   <TooltipTrigger asChild>{renderNavButton(item, true)}</TooltipTrigger>
                   <TooltipContent side="right" sideOffset={10}>
@@ -2087,7 +2072,7 @@ export default function Home() {
   const menuModalGroups = [
     { label: 'Operasional', ids: ['dashboard', 'cashier', 'orders', 'shifts'] },
     { label: 'Kelola & Laporan', ids: ['catalog', 'inventory', 'reports', 'team'] },
-    { label: 'Sistem', ids: ['settings', 'audit', 'support'] },
+    { label: 'Sistem', ids: ['settings', 'audit', 'profile', 'features', 'support'] },
   ];
   const appMenuGroups: AppMenuGroup[] = menuModalGroups
     .map((group) => {
@@ -2118,17 +2103,19 @@ export default function Home() {
       };
     })
     .filter((group) => group.items.length > 0);
-  const mobilePrimary = mobilePrimaryNav(accessible, me.user.role);
-  const hasDashboardTab = accessible.some((item) => item[0] === 'dashboard');
-  const visibleDockPrimary = mobilePrimary.slice(0, 4);
+  const visibleDockPrimary = mobilePrimaryNav(accessible, me.user.role);
+  // On phones, Beranda already provides Lihat semua. Otherwise keep the menu reachable.
+  const dashboardInDock = visibleDockPrimary.some(([id]) => id === 'dashboard');
   const mobileMoreActive =
     !!active && !visibleDockPrimary.some((item) => item[0] === active[0]);
   return (
     <AppContext.Provider value={context}>
+      <SelfOrderAlert />
+      <HomeCoachMarks key={me.user.sub} userId={me.user.sub} role={me.user.role} />
       <TooltipProvider delayDuration={180}>
         <main
         data-home-dock={active?.[0] === 'dashboard' && !showSidebar ? '' : undefined}
-        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${showSidebar && compactSidebar ? 'vdSidebarCollapsed' : ''} ${tabletSidebar ? 'vdTabletSidebarShell' : ''}`}
+        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${showSidebar && sidebarCollapsed ? 'vdSidebarCollapsed' : ''}`}
         style={
           APPEARANCE_CUSTOMIZATION_ENABLED
             ? (brandTheme(
@@ -2140,43 +2127,42 @@ export default function Home() {
       >
         {showSidebar && (
           <aside
-            className={`vdSidebar ${compactSidebar ? 'collapsed' : ''}`}
+            className={`vdSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
             aria-label="Navigasi samping"
           >
             <div className="vdSidebarBrand">
               <img
                 src={
                   resolvedTheme === 'dark'
-                    ? '/images/brand/posmivo-symbol-inverse.svg?v=h2'
-                    : '/images/brand/posmivo-symbol.svg?v=h2'
+                    ? '/images/brand/posmivo-symbol-inverse.svg?v=kafe1'
+                    : '/images/brand/posmivo-symbol.svg?v=kafe1'
                 }
                 alt=""
-                width={32}
-                height={32}
+                width={40}
+                height={40}
                 aria-hidden="true"
               />
               <strong>{posmivoBrand.name}</strong>
-              {!tabletSidebar && (
-                <button
-                  type="button"
-                  className="vdSidebarToggle"
-                  aria-label={
-                    sidebarCollapsed
-                      ? tx('shell.expandSidebar', 'Perluas menu samping')
-                      : tx('shell.collapseSidebar', 'Ciutkan menu samping')
-                  }
-                  aria-expanded={!sidebarCollapsed}
-                  onClick={toggleSidebarCollapsed}
-                >
-                  {sidebarCollapsed ? (
-                    <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
-                  ) : (
-                    <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
-                  )}
-                </button>
-              )}
+              <button
+                type="button"
+                className="vdSidebarToggle"
+                aria-label={
+                  sidebarCollapsed
+                    ? tx('shell.expandSidebar', 'Perluas menu samping')
+                    : tx('shell.collapseSidebar', 'Ciutkan menu samping')
+                }
+                aria-controls="main-navigation"
+                aria-expanded={!sidebarCollapsed}
+                onClick={toggleSidebarCollapsed}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
+                )}
+              </button>
             </div>
-            {!compactSidebar && (
+            {!sidebarCollapsed && (
               <div className="vdSidebarOutlet">
                 <OutletPicker
                   outlets={me.outlets}
@@ -2203,7 +2189,7 @@ export default function Home() {
             </div>
           </aside>
         )}
-        {isPhoneViewport ? (
+        {isPhoneViewport && (
           <MobileMoreMenuSheet
             open={mobileMenu}
             onClose={() => setMobileMenu(false)}
@@ -2221,22 +2207,6 @@ export default function Home() {
             onSignOut={requestSignOut}
             anchorEl={moreTriggerRef.current}
           />
-        ) : (
-          !showSidebar && (
-            <TabletMorePopover
-              open={mobileMenu}
-              onClose={() => setMobileMenu(false)}
-              anchorEl={moreTriggerRef.current}
-              groups={appMenuGroups}
-              outlets={me.outlets}
-              activeOutletId={me.user.outletId}
-              activeOutletName={currentOutletName}
-              onSwitchOutlet={switchOutlet}
-              userName={me.user.displayName}
-              userRole={roleLabels[me.user.role] ?? me.user.role}
-              onSignOut={requestSignOut}
-            />
-          )
         )}
         <section className="workspace">
           {active?.[0] !== 'cashier' && (
@@ -2244,9 +2214,14 @@ export default function Home() {
               className={`topbar desktopTabletTopbar ${active?.[0] === 'dashboard' ? 'vdHero' : 'vdTopbar'}`}
               data-section={active?.[0] ?? ''}
             >
+              {active?.[0] === 'dashboard' && (
+                <span className="vdHeroScene vdHeroSceneDesktop" aria-hidden="true">
+                  <span className="vdHeroMotion" />
+                </span>
+              )}
               <div className="vdHeroTop">
                 <div className="vdHeroOutlet">
-                  <OutletPicker
+                  {active?.[0] === 'dashboard' ? <TopbarClock plain /> : (<OutletPicker
                     outlets={me.outlets}
                     value={me.user.outletId}
                     onChange={switchOutlet}
@@ -2257,9 +2232,18 @@ export default function Home() {
                         color={me.organization.settings?.accentColor}
                       />
                     }
-                  />
+                  />)}
                 </div>
                 <div className="vdHeroAccount">
+                  {active?.[0] === 'dashboard' && <>
+                <ConnectionStatus
+                  online={online}
+                  queue={offlineQueue}
+                  externalOpen={!isPhoneViewport && connectionInfoOpen}
+                  onExternalOpenChange={setConnectionInfoOpen}
+                />
+                <NotificationCenter />
+                  </>}
                   <AccountControl
                     name={me.user.displayName}
                     role={roleLabels[me.user.role] ?? me.user.role}
@@ -2273,22 +2257,19 @@ export default function Home() {
                 </div>
               </div>
               <div className="topbarStart">
-                <button
-                  type="button"
-                  className="navigationToggle"
-                  aria-label="Buka menu"
-                  aria-controls="drawer-navigation"
-                  aria-expanded={mobileMenu}
-                  onClick={() => setMobileMenu(true)}
-                >
-                  <Menu aria-hidden="true" />
-                </button>
+                {isPhoneViewport && (
+                  <button
+                    type="button"
+                    className="navigationToggle"
+                    aria-label="Buka menu"
+                    aria-controls="drawer-navigation"
+                    aria-expanded={mobileMenu}
+                    onClick={() => setMobileMenu(true)}
+                  >
+                    <Menu aria-hidden="true" />
+                  </button>
+                )}
                 <span className="topbarIdentity">
-                  {active?.[0] === 'dashboard' && (
-                    <span className="vdHeroDate">
-                      <TopbarClock showTime={false} />
-                    </span>
-                  )}
                   <small className="topbarOutlet">
                     {active?.[0] === 'dashboard'
                       ? `${heroGreeting()},`
@@ -2302,9 +2283,11 @@ export default function Home() {
                         : ''}
                   </h1>
                 </span>
+                {active?.[0] === 'dashboard' && <div id="dashboard-hero-controls" />}
               </div>
               <div className="topbarMeta">
                 <div id="topbar-actions" className="topbarActions" />
+                {active?.[0] !== 'dashboard' && <>
                 <TopbarClock showTime={false} />
                 <ConnectionStatus
                   online={online}
@@ -2313,7 +2296,7 @@ export default function Home() {
                   onExternalOpenChange={setConnectionInfoOpen}
                 />
                 <NotificationCenter />
-                <ShiftHeaderControl />
+                <ShiftHeaderControl /></>}
               </div>
             </header>
           )}
@@ -2511,14 +2494,15 @@ export default function Home() {
               ) : active?.[0] === 'team' ? (
                 <Team />
               ) : active?.[0] === 'settings' ? (
-                <Settings
-                  tabletNavigation={tabletNavigation}
-                  onTabletNavigationChange={changeTabletNavigation}
-                />
+                <Settings />
               ) : active?.[0] === 'audit' ? (
                 <Audit />
               ) : active?.[0] === 'support' ? (
                 <SupportTickets online={supportOnline} outbox={supportOutbox} />
+              ) : active?.[0] === 'features' ? (
+                <FeaturesPage />
+              ) : active?.[0] === 'profile' ? (
+                <ProfilePage />
               ) : (
                 <Empty title="Belum ada menu yang bisa diakses" illustration="empty-data">
                   Hubungi pemilik kedai untuk mengatur aksesmu.
@@ -2533,7 +2517,7 @@ export default function Home() {
             onExpand={expandDock}
             items={visibleDockPrimary.map((n) => {
               const isCurrent = active?.[0] === n[0];
-              const isCenterCashier = hasDashboardTab && n[0] === 'cashier';
+              const isCenterCashier = dashboardInDock && n[0] === 'cashier';
               const label = compactLabelFor(
                 n[0],
                 navCompactLabels[n[0]] ?? n[1],
@@ -2554,10 +2538,9 @@ export default function Home() {
                 },
               };
             })}
-            moreAction={{
+            moreAction={dashboardInDock ? undefined : {
               active: mobileMoreActive,
               menuOpen: mobileMenu,
-              isTabletOnly: false,
               label: tx('shell.navMore', 'Lainnya'),
               icon: <NavIcon name="more" />,
               triggerRef: moreTriggerRef,
@@ -2757,6 +2740,7 @@ export function Heading({
   );
 }
 function Dashboard() {
+  const isPhoneViewport = useIsPhoneViewport();
   const {
     me,
     can,
@@ -2766,7 +2750,6 @@ function Dashboard() {
     offlineQueue,
     openOutletPicker,
     openConnectionInfo,
-    openNavigation,
     openShiftModal,
     notificationsHomeControl,
   } = useApp();
@@ -2803,23 +2786,21 @@ function Dashboard() {
       .map(([id, label]) => ({ id, label })),
     ...(allowed('reports.read', 'reports') ? [{ id: 'reports', label: 'Laporan' }] : []),
   ].slice(0, 4);
-  const quickActionItems = [
-    ...(
-      [
-        ['catalog', 'Menu', 'catalog.read', 'catalog'],
-        ['inventory', 'Stok', 'inventory.read', 'inventory'],
-        ['reports', 'Laporan', 'reports.read', 'reports'],
-        ['team', 'Tim', 'users.manage', ''],
-        ['settings', 'Aturan', 'settings.manage', ''],
-        ['audit', 'Aktivitas', 'audit.read', ''],
-      ] as const
-    )
-      .filter(([, , perm, feat]) => allowed(perm, feat))
-      .slice(0, 6)
-      .map(([id, label]) => ({ id, label })),
-    { id: 'device', label: 'Perangkat' },
-    { id: 'all_menus', label: 'Semua' },
-  ];
+  // DashboardAnalytics renders Lihat semua separately from these role-filtered shortcuts.
+  const quickActionItems = ([
+    ['catalog', 'Menu', 'catalog.read', 'catalog'],
+    ['inventory', 'Stok', 'inventory.read', 'inventory'],
+    ['reports', 'Laporan', 'reports.read', 'reports'],
+    ['team', 'Tim', 'users.manage', ''],
+    ['settings', 'Aturan', 'settings.manage', ''],
+    ['audit', 'Aktivitas', 'audit.read', ''],
+    ['device', 'Perangkat', '', ''],
+    ['profile', 'Profil', '', ''],
+    ['support', 'Bantuan', '', ''],
+  ] as const)
+    .filter(([, , perm, feat]) => (!perm || can(perm)) && (!feat || has(feat)))
+    .slice(0, 7)
+    .map(([id, label]) => ({ id, label }));
   return (
     <>
       <ErrorLine error={error} />
@@ -2832,7 +2813,7 @@ function Dashboard() {
         <>
           <DashboardAnalytics
             trend={data.trend}
-            starter={me.user.subscription?.package === 'starter'}
+            starter={hasBasicSales(me.user.subscription?.package)}
             products={data.topProducts}
             hourly={data.hourly}
             paymentMix={data.paymentMix}
@@ -2853,7 +2834,7 @@ function Dashboard() {
             walletActions={walletQuickItems}
             quickActions={quickActionItems}
             onNavigateTab={goTo}
-            onOpenAllMenus={openNavigation}
+            onOpenAllMenus={isPhoneViewport ? () => goTo('features') : undefined}
             onOpenOutletPicker={openOutletPicker}
             onOpenConnectionInfo={openConnectionInfo}
             notificationTrigger={notificationsHomeControl}
@@ -2930,5 +2911,91 @@ function Dashboard() {
         )
       )}
     </>
+  );
+}
+
+const featureDescriptions: Record<string, string> = {
+  dashboard: 'Ringkasan penjualan dan operasional',
+  cashier: 'Buat pesanan dan terima pembayaran',
+  orders: 'Tagihan aktif, riwayat, dan pesanan mandiri',
+  shifts: 'Buka, tutup, dan rekap kas shift',
+  catalog: 'Menu, kategori, harga, dan resep',
+  inventory: 'Stok bahan, stok masuk, dan opname',
+  reports: 'Penjualan, laba, dan ekspor laporan',
+  team: 'Akun staf, peran, dan PIN',
+  settings: 'Outlet, pembayaran, printer, dan struk',
+  audit: 'Jejak perubahan dan void',
+  support: 'Tiket bantuan ke tim Posmivo',
+  device: 'Koneksi, antrean offline, dan printer',
+  profile: 'Paket langganan dan identitas toko',
+};
+const featureGroupIds = [
+  { label: 'Operasional', ids: ['dashboard', 'cashier', 'orders', 'shifts'] },
+  { label: 'Kelola & laporan', ids: ['catalog', 'inventory', 'reports', 'team'] },
+  { label: 'Sistem', ids: ['settings', 'audit', 'device', 'profile', 'support'] },
+];
+
+/** Daftar fitur sesuai izin peran; fitur yang hanya terkunci paket tetap tampil dengan gembok. */
+function useFeatureGroups(): FeatureGroup[] {
+  const { me, can, has } = useApp();
+  const starter = hasBasicSales(me.user.subscription?.package);
+  const waiter = me.user.role === 'waiter';
+  return featureGroupIds
+    .map((group) => ({
+      label: group.label,
+      items: group.ids.flatMap((id): FeatureItem[] => {
+        const description = featureDescriptions[id] ?? '';
+        if (id === 'device') return waiter ? [] : [{ id, label: 'Perangkat', description }];
+        const entry = nav.find((n) => n[0] === id);
+        if (!entry || (entry[3] && !can(entry[3]))) return [];
+        if (waiter && !['cashier', 'orders', 'support', 'profile'].includes(id)) return [];
+        if (entry[4] && !has(entry[4])) return starter ? [{ id, label: entry[1], description, locked: true }] : [];
+        return [{ id, label: entry[1], description }];
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+function FeaturesPage() {
+  const { me, goTo, openConnectionInfo, openUpgrade } = useApp();
+  const groups = useFeatureGroups();
+  const [locked, setLocked] = useState<FeatureItem | null>(null);
+  return (
+    <>
+      <AllFeatures
+        groups={groups}
+        onOpen={(item) => (item.locked ? setLocked(item) : item.id === 'device' ? openConnectionInfo?.() : goTo(item.id))}
+      />
+      {locked && (
+        <UpgradePrompt
+          feature={locked}
+          isOwner={me.user.role === 'owner'}
+          onClose={() => setLocked(null)}
+          onUpgrade={() => { setLocked(null); openUpgrade?.(); }}
+        />
+      )}
+    </>
+  );
+}
+
+function ProfilePage() {
+  const { me, goTo, openConnectionInfo, openUpgrade, signOut } = useApp();
+  const groups = useFeatureGroups();
+  const allowed = new Set(groups.flatMap((g) => g.items.filter((i) => !i.locked).map((i) => i.id)));
+  const link = (id: string, label: string, hint?: string) =>
+    allowed.has(id) ? [{ id, label, hint, onSelect: () => (id === 'device' ? openConnectionInfo?.() : goTo(id)) }] : [];
+  const outletName = me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ?? me.organization.name;
+  return (
+    <StoreProfile
+      me={me}
+      outletName={outletName}
+      roleLabel={roleLabels[me.user.role] ?? me.user.role}
+      onUpgrade={openUpgrade}
+      onSignOut={() => signOut?.()}
+      groups={[
+        { label: 'Toko', items: [...link('settings', 'Pengaturan outlet', 'Pembayaran, printer, struk'), ...link('team', 'Tim & akses')] },
+        { label: 'Perangkat & bantuan', items: [...link('device', 'Perangkat'), ...link('support', 'Bantuan')] },
+      ]}
+    />
   );
 }

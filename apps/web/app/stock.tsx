@@ -29,6 +29,7 @@ import {
   useIsPhoneViewport,
 } from './mobile-primitives';
 import { api, categoryTagBucket, Row, rupiah } from './lib';
+import { hasBasicSales } from '@pos/contracts';
 import {
   CurrencyField,
   ExpandableSearch,
@@ -187,7 +188,7 @@ export function Catalog() {
   const { data, error } = useData('/catalog');
   const { can, has, changed, me } = useApp();
   const plan = me?.user.subscription?.package;
-  const starter = plan === 'starter';
+  const starter = hasBasicSales(plan);
   const productStock = starter || plan === 'bisnis';
   const isPhone = useIsPhoneViewport();
   const [modal, setModal] = useState(''),
@@ -361,7 +362,7 @@ export function Catalog() {
               aria-pressed={statusFilter === 'all'}
               onClick={() => setStatusFilter('all')}
             >
-              <span>Total</span>
+              <span>Semua</span>
               <strong>{allProducts.length.toLocaleString('id-ID')}</strong>
             </button>
             <button
@@ -394,7 +395,7 @@ export function Catalog() {
                 setStatusFilter(statusFilter === 'archived' ? 'all' : 'archived')
               }
             >
-              <span>Arsip</span>
+              <span>Diarsipkan</span>
               <strong>{archivedCount.toLocaleString('id-ID')}</strong>
             </button>
           </div>

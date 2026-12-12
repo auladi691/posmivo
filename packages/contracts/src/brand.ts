@@ -2,7 +2,7 @@
 export const posmivoBrand = {
   name: 'Posmivo',
   outletName: 'Outlet Utama',
-  accentColor: '#9dbf3a',
+  accentColor: '#1d65f3',
   logoUrl: '/images/posmivo-logo.png',
   loginImage: '/images/login-coffee.webp?v=52zdoe8-kF0',
   address: '',

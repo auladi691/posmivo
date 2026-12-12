@@ -1,5 +1,15 @@
 import { useState, type ComponentProps } from 'react';
+import { posmivoBrand } from '@pos/contracts';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+export const controlColors = {
+  primary: posmivoBrand.accentColor,
+  primaryInk: '#154fc4',
+  primarySoft: '#e8f1ff',
+  boundary: '#7989a2',
+  field: '#f7faff',
+  surface: '#ffffff',
+} as const;
+
 export function Input({
   label,
   ...props
@@ -51,7 +61,7 @@ export function Button({
         disabled && s.disabled,
       ]}
     >
-      <Text style={[s.buttonText, primary && { color: '#fff' }]}>{title}</Text>
+      <Text style={[s.buttonText, primary && { color: controlColors.surface }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -99,7 +109,7 @@ export const s = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#7b7564',
   },
-  pinDotActive: { backgroundColor: '#28583f', borderColor: '#28583f' },
+  pinDotActive: { backgroundColor: controlColors.primary, borderColor: controlColors.primary },
   pinPad: {
     alignSelf: 'center',
     width: 228,
@@ -116,7 +126,7 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  pinKeyPressed: { backgroundColor: '#dde9de' },
+  pinKeyPressed: { backgroundColor: controlColors.primarySoft },
   pinKeyDisabled: { opacity: 0.45 },
   pinKeySpacer: { width: 72, height: 44 },
   pinKeyText: { color: '#27261e', fontSize: 20, fontWeight: '600' },
@@ -209,24 +219,22 @@ export const s = StyleSheet.create({
     gap: 9,
   },
   button: {
-    backgroundColor: '#fffefa',
-    borderWidth: 1,
-    borderColor: '#cfd4ce',
+    backgroundColor: controlColors.primarySoft,
     borderRadius: 12,
     paddingHorizontal: 18,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  primary: { backgroundColor: '#294b38', borderColor: '#294b38' },
-  buttonText: { fontSize: 14, fontWeight: '600', color: '#273029' },
+  primary: { backgroundColor: controlColors.primary },
+  buttonText: { fontSize: 14, fontWeight: '600', color: controlColors.primaryInk },
   pressed: { opacity: 0.72 },
   disabled: { opacity: 0.42 },
   inputGroup: { marginTop: 16 },
   input: {
     borderWidth: 1,
-    borderColor: '#cfd4ce',
-    backgroundColor: '#fffefa',
+    borderColor: controlColors.boundary,
+    backgroundColor: controlColors.field,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 12,
@@ -234,7 +242,7 @@ export const s = StyleSheet.create({
     minHeight: 48,
     color: '#27261e',
   },
-  inputFocused: { borderColor: '#294b38', borderWidth: 2 },
+  inputFocused: { borderColor: controlColors.primary, borderWidth: 2 },
   label: {
     fontSize: 13,
     fontWeight: '600',
@@ -346,14 +354,14 @@ export const s = StyleSheet.create({
     gap: 12,
   },
   printerDisclosureText: {
-    color: '#294b38',
+    color: controlColors.primaryInk,
     fontSize: 14,
     fontWeight: '600',
     flexShrink: 1,
   },
   printerSelectedDevice: {
     borderLeftWidth: 3,
-    borderLeftColor: '#294b38',
+    borderLeftColor: controlColors.primary,
     paddingLeft: 12,
     paddingVertical: 6,
     gap: 3,
@@ -366,7 +374,7 @@ export const s = StyleSheet.create({
   },
   printerHelp: { gap: 10, paddingBottom: 8 },
   printerFooterActions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  printerInfo: { color: '#435c4c', backgroundColor: '#eef3ef', padding: 12 },
+  printerInfo: { color: '#435c4c', backgroundColor: controlColors.primarySoft, padding: 12 },
   printerPanel: { flex: 1, minHeight: 0 },
   printerTabs: {
     flexDirection: 'row',
@@ -387,7 +395,7 @@ export const s = StyleSheet.create({
     borderRadius: 14,
     justifyContent: 'center',
   },
-  printerTabActive: { borderColor: '#294b38', backgroundColor: '#eef3ef' },
+  printerTabActive: { borderColor: controlColors.primary, backgroundColor: controlColors.primarySoft },
   printerTabTopline: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -395,7 +403,7 @@ export const s = StyleSheet.create({
     gap: 8,
   },
   printerTabTitle: { color: '#3f4740', fontSize: 15, fontWeight: '600' },
-  printerTabTitleActive: { color: '#294b38' },
+  printerTabTitleActive: { color: controlColors.primaryInk },
   printerTabMeta: { color: '#646c65', fontSize: 12, marginTop: 5 },
   statusDot: {
     width: 8,
@@ -480,7 +488,7 @@ export const s = StyleSheet.create({
     borderColor: '#ccd3cc',
   },
   segmentText: { color: '#646c65', fontSize: 14, fontWeight: '600' },
-  segmentTextActive: { color: '#294b38' },
+  segmentTextActive: { color: controlColors.primaryInk },
   printerFieldGroup: { marginTop: 18 },
   printerFieldHeading: {
     flexDirection: 'row',
@@ -516,8 +524,8 @@ export const s = StyleSheet.create({
     gap: 12,
   },
   printerChoiceActive: {
-    borderColor: '#294b38',
-    backgroundColor: '#eef3ef',
+    borderColor: controlColors.primary,
+    backgroundColor: controlColors.primarySoft,
   },
   printerChoiceTitle: {
     color: '#303731',
@@ -533,12 +541,12 @@ export const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioMarkActive: { borderColor: '#294b38' },
+  radioMarkActive: { borderColor: controlColors.primary },
   radioMarkInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#294b38',
+    backgroundColor: controlColors.primary,
   },
   printerLanRow: {
     flexDirection: 'row',
@@ -563,15 +571,15 @@ export const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   compactOptionActive: {
-    borderColor: '#294b38',
-    backgroundColor: '#eef3ef',
+    borderColor: controlColors.primary,
+    backgroundColor: controlColors.primarySoft,
   },
   compactOptionText: {
     color: '#5c645d',
     fontSize: 14,
     fontWeight: '600',
   },
-  compactOptionTextActive: { color: '#294b38' },
+  compactOptionTextActive: { color: controlColors.primaryInk },
   copyControlWrap: { width: 180 },
   copyControl: {
     minHeight: 44,
@@ -588,7 +596,7 @@ export const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  copyButtonText: { color: '#294b38', fontSize: 21, fontWeight: '600' },
+  copyButtonText: { color: controlColors.primaryInk, fontSize: 21, fontWeight: '600' },
   copyValue: { color: '#202521', fontSize: 16, fontWeight: '700' },
   categoryOptions: {
     flexDirection: 'row',
@@ -605,15 +613,15 @@ export const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   categoryOptionActive: {
-    borderColor: '#294b38',
-    backgroundColor: '#eef3ef',
+    borderColor: controlColors.primary,
+    backgroundColor: controlColors.primarySoft,
   },
   categoryOptionText: {
     color: '#5c645d',
     fontSize: 13,
     fontWeight: '600',
   },
-  categoryOptionTextActive: { color: '#294b38' },
+  categoryOptionTextActive: { color: controlColors.primaryInk },
   connectionGuide: {
     backgroundColor: '#f0f3ef',
     borderRadius: 16,
@@ -625,11 +633,11 @@ export const s = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#dce7df',
+    backgroundColor: controlColors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  guideNumberText: { color: '#294b38', fontSize: 12, fontWeight: '700' },
+  guideNumberText: { color: controlColors.primaryInk, fontSize: 12, fontWeight: '700' },
   guideText: { flex: 1, color: '#515952', fontSize: 13, lineHeight: 19 },
   testRow: {
     backgroundColor: '#fffefa',

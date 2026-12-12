@@ -26,11 +26,15 @@ export function TemperatureChoices({
   product,
   value,
   onChange,
+  allowSoldOut = false,
 }: {
   product: Row;
   value: Temperature | '';
   onChange: (value: Temperature) => void;
+  /** Stok negatif diizinkan: suhu yang habis tetap bisa dipilih, hanya diberi label. */
+  allowSoldOut?: boolean;
 }) {
+  const soldOut = (key: Temperature) => (product.sold_out_temperatures ?? []).includes(key);
   return (
     <fieldset className="temperatureChoices">
       <legend>
@@ -48,11 +52,12 @@ export function TemperatureChoices({
               value={key}
               required
               checked={value === key}
+              disabled={soldOut(key) && !allowSoldOut}
               onChange={() => onChange(key)}
             />
             <span>
               <strong>{temperatureLabel(key)}</strong>
-              <small>{key === 'hot' ? 'Panas' : 'Dingin'}</small>
+              <small>{soldOut(key) ? 'Habis' : key === 'hot' ? 'Panas' : 'Dingin'}</small>
             </span>
             <strong>{rupiah(product.temperature_variants[key].price)}</strong>
           </label>

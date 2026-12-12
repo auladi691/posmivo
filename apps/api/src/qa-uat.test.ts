@@ -201,10 +201,11 @@ describe.skipIf(!adminUrl)('QA: calculations, roles, shift and cross-module cons
     await ok('POST', `/table-orders/${bill.id}/pay`, { deviceId: device, method: 'cash', tendered: c.grand - half, expectedTotal: c.grand, splitMode: 'full' }, tok.cashier);
     expect(await stock()).toBeCloseTo(before - 2 * (18 + 9) - 20 - 40, 6);
 
-    // Refund A with restock: cashier denied, manager allowed exactly once.
+    // Refund A with restock: waiter denied, cashier needs a reason, then allowed exactly once.
     const reverse = { type: 'refund', reason: 'Salah pesanan QA', restock: true };
-    expect((await call('POST', `/sales/${saleA}/reverse`, reverse, tok.cashier)).statusCode).toBe(403);
-    await ok('POST', `/sales/${saleA}/reverse`, reverse, tok.manager);
+    expect((await call('POST', `/sales/${saleA}/reverse`, reverse, tok.waiter)).statusCode).toBe(403);
+    expect((await call('POST', `/sales/${saleA}/reverse`, { ...reverse, reason: ' ' }, tok.cashier)).statusCode).toBe(400);
+    await ok('POST', `/sales/${saleA}/reverse`, reverse, tok.cashier);
     expect((await call('POST', `/sales/${saleA}/reverse`, reverse, tok.manager)).statusCode).toBe(409);
     expect(await stock()).toBeCloseTo(before - 20 - 40, 6);
 
@@ -333,5 +334,23 @@ describe.skipIf(!adminUrl)('QA: calculations, roles, shift and cross-module cons
     const crossDevice = await call('POST', '/sales', { items: [{ productId: latte, quantity: 1 }], transactionId: randomUUID(), deviceId: device,
       createdAt: new Date().toISOString(), method: 'cash', tendered: 27500, expectedTotal: 27500 }, owner2);
     expect(crossDevice.statusCode).toBe(403);
+  });
+
+  it('QA-SELF-ORDER-WAITER: waiter confirms a table self-order into the open bill but cannot take payment', async () => {
+    if (!(await ok('GET', '/shifts', undefined, tok.cashier)).shifts.some((row: { closed_at: string | null }) => !row.closed_at))
+      await ok('POST', '/shifts', { openingCash: 0 }, tok.cashier);
+    const submit = await call('POST', `/public/outlets/${outlet}/self-orders`, { customerName: 'Tamu Meja 6', orderType: 'dine_in', tableNumber: 6, items: [{ productId: latte, quantity: 1 }] }, '');
+    expect(submit.statusCode, submit.body).toBe(200);
+    const id = submit.json().id;
+    const queue = await ok('GET', '/self-orders', undefined, tok.waiter);
+    expect(queue.selfOrders.some((row: { id: string }) => row.id === id)).toBe(true);
+    expect((await call('GET', '/self-orders', undefined, tok.staff)).statusCode).toBe(403);
+    const notes = await ok('GET', '/notifications', undefined, tok.waiter);
+    expect(notes.notifications.some((n: { kind: string }) => n.kind === 'self_order_new')).toBe(true);
+    expect((await call('POST', `/self-orders/${id}/confirm`, { deviceId: device, method: 'cash', paidAmount: 50000 }, tok.waiter)).statusCode).toBe(403);
+    const later = await ok('POST', `/self-orders/${id}/confirm`, { deviceId: device, mode: 'pay_later' }, tok.waiter);
+    const bills = (await ok('GET', '/table-orders', undefined, tok.waiter)).orders;
+    expect(bills.find((bill: { id: string }) => bill.id === later.orderId)).toMatchObject({ table_number: '6', status: 'open' });
+    await ok('POST', `/table-orders/${later.orderId}/cancel`, {}, tok.cashier);
   });
 });

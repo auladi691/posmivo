@@ -12,6 +12,7 @@ import {
   TabletMorePopover,
   type AppMenuGroup,
 } from '@/components/design-system/app-menus';
+import { FloatingLiquidDock } from '@/components/design-system/floating-dock';
 import { LocaleSwitcher, ThemeSwitcher } from '@/components/design-system/navigation';
 import { I18nProvider } from '@/lib/design-system/i18n';
 import { ThemeProvider } from '@/lib/design-system/theme';
@@ -59,6 +60,25 @@ async function click(el: Element | null) {
 }
 
 describe('Navigation, Overlays & Brand Theme Adaptation', () => {
+  it('keeps dock destinations keyboard-ready without requiring a More trigger', async () => {
+    const prefetch = vi.fn();
+    const select = vi.fn();
+    await act(async () => {
+      root.render(<FloatingLiquidDock compact={false} onExpand={() => {}} items={[
+        { id: 'dashboard', label: 'Beranda', icon: null, active: true, onSelect: vi.fn() },
+        { id: 'orders', label: 'Pesanan', icon: null, active: false, onSelect: select, onPrefetch: prefetch },
+      ]} />);
+    });
+    const buttons = container.querySelectorAll('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons.item(0).getAttribute('aria-current')).toBe('page');
+    buttons.item(1).focus();
+    expect(prefetch).toHaveBeenCalledOnce();
+    expect(select).not.toHaveBeenCalled();
+    await click(buttons.item(1));
+    expect(select).toHaveBeenCalledOnce();
+  });
+
   it('renders ThemeSwitcher as null safely outside ThemeProvider and toggles locales via LocaleSwitcher', async () => {
     await act(async () => {
       root.render(<ThemeSwitcher compact />);
@@ -85,10 +105,10 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
   });
 
   it('delegates brandTheme(..., "dark") to dark-mode tokens and resolves the shell to Velodrome lime', () => {
-    expect(resolveShellBrandAccent('#294b38')).toBe('#9dbf3a');
-    expect(resolveShellBrandAccent('#191919')).toBe('#9dbf3a');
-    expect(resolveShellBrandAccent(undefined)).toBe('#9dbf3a');
-    expect(resolveShellBrandAccent('#0f766e')).toBe('#9dbf3a');
+    expect(resolveShellBrandAccent('#294b38')).toBe('#1d65f3');
+    expect(resolveShellBrandAccent('#191919')).toBe('#1d65f3');
+    expect(resolveShellBrandAccent(undefined)).toBe('#1d65f3');
+    expect(resolveShellBrandAccent('#0f766e')).toBe('#1d65f3');
 
     expect(brandTheme('#0072ff', 'dark')).toEqual(
       brandThemeForMode('#0072ff', 'dark'),
@@ -281,10 +301,8 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
 
     expect(container.textContent).toContain('All menus');
     expect(container.textContent).toContain('Active outlet');
-    expect(container.textContent).toContain('Appearance');
-    expect(container.textContent).toContain('Light');
-    expect(container.textContent).toContain('Dark');
-    expect(container.textContent).toContain('System');
+    expect(container.textContent).not.toContain('Appearance');
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
     expect(container.textContent).toContain('Sign out');
   });
 });

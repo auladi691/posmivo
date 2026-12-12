@@ -27,7 +27,7 @@ body {
   color: var(--vd-ink-3);
 }
 
-/* ---------- Shell: sidebar on desktop, dock on tablet, pill on phone ---------- */
+/* ---------- Shell: shared sidebar on tablet and desktop, dock on phone ---------- */
 .vdShell .appSidebar {
   display: none;
 }
@@ -40,15 +40,13 @@ body {
   --vd-sidebar-w: 80px;
 }
 
-@media (min-width: 768px) {
-  .vdShell,
-  .vdShell:not(.cashierShell) {
-    display: block;
-    grid-template-columns: none;
+@media (768px <= width < 1200px) {
+  .vdShell:not(.vdSidebarCollapsed) {
+    --vd-sidebar-w: 216px;
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   .vdShell,
   .vdShell:not(.cashierShell) {
     display: grid;
@@ -97,6 +95,8 @@ body {
 }
 
 .vdSidebarBrand img {
+  width: 40px;
+  height: 40px;
   flex: none;
   border-radius: 50%;
 }
@@ -112,9 +112,9 @@ body {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -349,7 +349,7 @@ body {
 
 .vdSidebarBrand {
   min-height: 48px;
-  padding: 0 0 0 8px;
+  padding: 0 0 0 4px;
 }
 
 .vdSidebar .outletTrigger,
@@ -396,11 +396,6 @@ body {
   gap: 8px;
   min-height: 0;
   padding: 0;
-}
-
-.vdSidebar.collapsed .vdSidebarToggle {
-  width: 40px;
-  height: 40px;
 }
 
 .vdSidebar.collapsed nav {
@@ -501,46 +496,69 @@ body {
   content: none;
 }
 
-/* ---------- Beranda hero: full-bleed photo that melts into the canvas ---------- */
+/* Full-width café header. Only the illustration is clipped or moved. */
 .vdShell .vdHero {
   position: relative;
   top: auto;
-  z-index: 0;
-  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'top top'
-    'id meta';
-  align-content: space-between;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'meta meta' 'id .';
   align-items: start;
-  gap: 24px 16px;
+  gap: var(--space-3) var(--space-5);
   margin: 0;
-  padding: 28px clamp(20px, 3vw, 40px) 176px;
-  min-height: 440px;
+  padding: var(--space-5) clamp(20px, 2.4vw, 32px);
+  width: 100%;
+  min-width: 0;
+  min-height: 352px;
+  aspect-ratio: 2.13;
+  border: 0;
   border-radius: 0;
-  color: #ffffff;
-  background:
-    linear-gradient(
-      180deg,
-      rgb(var(--vd-hero-fade-rgb) / 0%) 44%,
-      rgb(var(--vd-hero-fade-rgb) / 38%) 62%,
-      rgb(var(--vd-hero-fade-rgb) / 84%) 82%,
-      var(--vd-canvas) 100%
-    ),
-    linear-gradient(90deg, rgb(6 14 4 / 62%) 0%, rgb(6 14 4 / 0%) 55%),
-    linear-gradient(180deg, rgb(0 0 0 / 22%) 0%, rgb(0 0 0 / 0%) 30%),
-    var(--vd-hero-image) 70% calc(50% + var(--vd-hero-shift, 0px)) / cover no-repeat,
-    #13240c;
+  color: var(--vd-ink);
+  background: var(--vd-canvas);
   box-shadow: none;
 }
 
-/* Content rides up onto the faded base of the hero */
+.vdHero > :not(.vdHeroScene) { position: relative; }
+
+.vdHeroScene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vdHeroScene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--vd-canvas) 0%, rgb(var(--vd-hero-fade-rgb) / 92%) 14%, transparent 52%);
+}
+
+.vdHeroMotion {
+  position: absolute;
+  inset: -40px 0 0;
+  width: 100%;
+}
+
+.vdHeroSceneDesktop .vdHeroMotion {
+  background: var(--vd-hero-image) center 48% / cover no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vdHeroMotion { transform: translateY(var(--vd-hero-scroll-offset, 0px)); }
+}
+
 .vdHome .pageContent {
   position: relative;
   z-index: 1;
-  margin-top: -200px;
   padding-top: 0;
+}
+
+@media (min-width: 768px) {
+  .vdHome .workspace:not(:has(.workspacePwaBanners)) .pageContent {
+    margin-top: calc(-1 * var(--space-4));
+  }
 }
 
 .vdHeroTop {
@@ -553,7 +571,10 @@ body {
 
 .vdHero .topbarStart {
   grid-area: id;
-  align-self: start;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  align-self: center;
 }
 
 .vdHero .topbarIdentity {
@@ -573,7 +594,7 @@ body {
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  color: rgb(255 255 255 / 78%);
+  color: var(--vd-ink-2);
   font-size: 0.8125rem;
   font-weight: 400;
 }
@@ -586,7 +607,7 @@ body {
   overflow: visible;
   white-space: normal;
   max-width: none;
-  color: #ffffff;
+  color: var(--vd-ink);
   font-size: clamp(2.25rem, 3.8vw, 3.5rem);
   font-weight: 300;
   line-height: 1.04;
@@ -598,9 +619,11 @@ body {
 }
 
 .vdHero .topbarTitle {
-  color: #ffffff;
+  color: var(--vd-ink);
   font-size: clamp(2.25rem, 3.8vw, 3.5rem);
-  font-style: italic;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-style: normal;
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.04em;
@@ -630,7 +653,7 @@ body {
     .navigationToggle,
     .topbarDownloadButton
   ) {
-  background: rgb(20 28 16 / 22%);
+  background: var(--vd-ink);
   -webkit-backdrop-filter: blur(28px) saturate(170%) brightness(0.92);
   backdrop-filter: blur(28px) saturate(170%) brightness(0.92);
   border: 1px solid rgb(255 255 255 / 24%);
@@ -708,34 +731,13 @@ body {
   }
 }
 
-/* Desktop: hero runs under the floating sidebar, edge to edge */
 @media (min-width: 1200px) {
-  .vdHeroTop {
-    display: none;
-  }
-
-  .vdShell .vdHero {
-    grid-template-areas: 'id meta';
-    margin-left: calc(-1 * var(--vd-sidebar-w));
-    padding-left: calc(var(--vd-sidebar-w) + clamp(20px, 2.4vw, 32px));
-    padding-right: clamp(20px, 2.4vw, 32px);
-    padding-top: 32px;
-  }
+  .vdTopbar .vdHeroTop { display: none; }
+  .vdHome .vdHero .vdHeroTop { grid-area: 1 / 1 / 2 / -1; }
+  .vdHome .vdHero .topbarStart { grid-row: 2; }
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {
-  .vdShell .vdHero {
-    min-height: 420px;
-    padding-bottom: 176px;
-    grid-template-areas:
-      'top top'
-      'id meta';
-  }
-
-  .vdHero .topbarMeta {
-    align-self: start;
-  }
-
   .vdHero .shiftLabel {
     display: none;
   }
@@ -821,7 +823,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
     .v8-surface-table
   ) {
   background: var(--vd-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card);
   box-shadow: none;
 }
@@ -839,18 +841,18 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
 
 .vd-cta,
 .primary.positive {
-  background: var(--lime-500);
-  border-color: var(--lime-500);
-  color: var(--vd-accent-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* ---------- Inputs ---------- */
-:is(input, select):not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [class*='rounded-']) {
-  border-radius: 999px;
+:is(input, select):not(.v8-raw-input, [type='checkbox'], [type='radio'], [type='range'], [type='color'], [class*='rounded-']) {
+  border-radius: var(--radius-sm);
 }
 
-:is(input, select, textarea):focus-visible {
-  outline: 2px solid var(--violet-500);
+:is(input:not(.v8-raw-input), select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 
@@ -859,7 +861,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
   display: grid;
   gap: 16px;
   padding: var(--v8-card-pad, 24px);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card);
   background: var(--vd-surface);
   box-shadow: none;
@@ -901,7 +903,7 @@ html[data-nav-compact] .vdShell .mobileBottomNav .bottomNavItem {
 .tableWrap,
 .inventoryTableFrame {
   background: var(--vd-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 0;
   border-radius: var(--radius-card);
   box-shadow: none;
   padding: 12px;
@@ -992,7 +994,7 @@ th[aria-sort='descending'] .thSort {
   background: var(--vd-subtle);
 }
 
-/* Selected row: lime dot before the first cell */
+/* Selected row: accent dot before the first cell */
 .tableWrap tbody tr[aria-selected='true'] td:first-child::before {
   content: '';
   position: absolute;
@@ -1002,7 +1004,7 @@ th[aria-sort='descending'] .thSort {
   height: 6px;
   margin-top: -3px;
   border-radius: 50%;
-  background: var(--lime-500);
+  background: var(--primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1351,71 +1353,15 @@ th[aria-sort='descending'] .thSort {
   box-shadow: none;
 }
 
-/* ---------- Phone home hero: fluted photo, white type ---------- */
 @media (max-width: 767px) {
-  .mobileZenithHero {
-    margin-inline: -12px;
-    background: #1d2a10;
-  }
-
   .mobileZenithHeroArt {
-    inset: 0;
-    height: 100%;
-    min-height: 0;
-    object-position: 70% center;
     -webkit-mask-image: none;
     mask-image: none;
   }
 
-  .mobileZenithHeroScrim {
-    background:
-      linear-gradient(180deg, rgb(0 0 0 / 30%) 0%, rgb(0 0 0 / 0%) 40%, rgb(0 0 0 / 55%) 100%),
-      linear-gradient(90deg, rgb(8 14 4 / 60%) 0%, rgb(8 14 4 / 0%) 70%);
-  }
-
-  .mobileZenithHero::after {
-    background: linear-gradient(180deg, transparent 0%, var(--vd-canvas) 100%);
-  }
-
-  .mobileZenithHeroCopy {
-    max-width: 80%;
-  }
-
-  .mobileZenithGreetingSub,
-  .mobileZenithFriendlyNote {
-    color: rgb(255 255 255 / 86%);
-  }
-
-  .mobileZenithGreetingSub {
-    font-size: 1.5rem;
-    font-weight: 300;
-    letter-spacing: -0.03em;
-  }
-
-  .mobileZenithHeroCopy h2 {
-    color: #ffffff;
-    font-style: italic;
-    font-weight: 600;
-    font-size: 1.75rem;
-  }
-
   .mobileZenithFriendlyDot.isActive {
-    background: var(--lime-300);
-    box-shadow: 0 0 0 3px rgb(197 217 74 / 30%);
-  }
-
-  .mtaHost.is-home .mtaSurface,
-  .mtaHost.is-home .mtaAppBrand {
-    color: #ffffff;
-  }
-
-  .mtaHost.is-home .mtaActionBtn.is-glass {
-    background: var(--vd-glass-dark);
-    -webkit-backdrop-filter: var(--vd-glass-blur);
-    backdrop-filter: var(--vd-glass-blur);
-    border-color: rgb(255 255 255 / 18%);
-    color: #ffffff;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+    background: var(--color-success-foreground);
+    box-shadow: none;
   }
 }
 
@@ -1426,18 +1372,6 @@ th[aria-sort='descending'] .thSort {
 
 
 /* ---------- Scroll motion (native scroll-driven animations) ---------- */
-@property --vd-hero-shift {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes vd-hero-parallax {
-  to {
-    --vd-hero-shift: 140px;
-  }
-}
-
 @keyframes vd-hero-copy {
   to {
     opacity: 0;
@@ -1454,13 +1388,7 @@ th[aria-sort='descending'] .thSort {
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .vdShell .vdHero {
-      animation: vd-hero-parallax linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 440px;
-    }
-
-    .vdHero .topbarStart {
+    .vdHero .topbarIdentity {
       animation: vd-hero-copy linear both;
       animation-timeline: scroll(root);
       animation-range: 0 300px;
@@ -1473,11 +1401,6 @@ th[aria-sort='descending'] .thSort {
       animation-range: entry 0% entry 45%;
     }
   }
-}
-
-/* Greeting sits a little lower, closer to the filter row */
-.vdHero .topbarStart {
-  margin-top: 28px;
 }
 
 /* ---------- Sidebar account: left aligned, chevron at the end ---------- */
@@ -1584,11 +1507,11 @@ th[aria-sort='descending'] .thSort {
 }
 
 .vdShell .printerLiveDot.online {
-  background: #7bc043;
+  background: var(--color-success-foreground);
 }
 
 .vdShell .printerLiveDot.offline {
-  background: #ff5a4f;
+  background: var(--color-critical-action);
 }
 
 .vdShell .topbarPopover .connectionModalActions {
@@ -1691,7 +1614,7 @@ th[aria-sort='descending'] .thSort {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--violet-700, #5b3fb8);
+  color: var(--primary-deep);
   font-size: 0.75rem;
   font-weight: 500;
 }
@@ -1779,8 +1702,8 @@ th[aria-sort='descending'] .thSort {
 }
 
 .vdShell .notificationTabs button[aria-pressed='true'] .notificationTabCount {
-  background: var(--lime-300, #c5d94a);
-  color: #111;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .notificationToolIcons {
@@ -1880,7 +1803,7 @@ th[aria-sort='descending'] .thSort {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--violet-500, #7a5cd6);
+  background: var(--ring);
 }
 
 /* ---------- Tes jaringan (inside Koneksi perangkat) ---------- */
@@ -1906,8 +1829,8 @@ th[aria-sort='descending'] .thSort {
 }
 
 .networkTestGauge.done {
-  background: var(--lime-300, #c5d94a);
-  color: var(--vd-accent-ink, #111111);
+  background: var(--color-success-background);
+  color: var(--color-success-foreground);
 }
 
 .networkTestGauge.failed {
@@ -1961,17 +1884,6 @@ th[aria-sort='descending'] .thSort {
 }
 
 .networkTestBtn:focus-visible {
-  outline: 2px solid var(--violet-500, #7a5cd6);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-/* Beranda hero: more breathing room above the cards */
-@media (min-width: 768px) {
-  .vdShell .vdHero {
-    min-height: 520px;
-    padding-bottom: 220px;
-  }
-  .vdHome .pageContent {
-    margin-top: -228px;
-  }
 }

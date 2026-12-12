@@ -13,6 +13,8 @@ import {
   CurrencyInput,
   FileUpload,
   ActionLink,
+  FormField,
+  Select,
   MultiSelect,
   Pagination,
   PasswordInput,
@@ -90,6 +92,21 @@ describe('Posmivo Velodrome design system components', () => {
       link?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('associates the visible select trigger with its field label and error', async () => {
+    await act(async () => {
+      root.render(
+        <FormField label="Jenis" error="Pilih jenis" required>
+          <Select value="" options={[]} onChange={() => {}} />
+        </FormField>,
+      );
+    });
+    const trigger = container.querySelector('[role="combobox"]');
+    expect(trigger?.id).toBe(container.querySelector('label')?.htmlFor);
+    expect(trigger?.getAttribute('aria-invalid')).toBe('true');
+    expect(trigger?.getAttribute('aria-required')).toBe('true');
+    expect(trigger?.getAttribute('aria-describedby')).toBe(container.querySelector('[role="alert"]')?.id);
   });
 
   it('supports Velodrome form controls: Currency, Password toggle, PIN, Checkbox indeterminate, RadioGroup, FileUpload, MultiSelect', async () => {

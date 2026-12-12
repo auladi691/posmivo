@@ -1,10 +1,10 @@
 type Rgb = [number, number, number];
 
-export const THEME_MODE_ENABLED = true;
+export const THEME_MODE_ENABLED = false;
 export const APPEARANCE_CUSTOMIZATION_ENABLED = false;
 
 export const accentPresets: Array<{ hex: string; name: string }> = [
-  { hex: '#9dbf3a', name: 'Lime Posmivo' },
+  { hex: '#1d65f3', name: 'Blue Ribbon' },
   { hex: '#333f48', name: 'Dark Azure' },
   { hex: '#0b0c0d', name: 'Onyx' },
   { hex: '#5a3a22', name: 'Espresso' },
@@ -13,7 +13,7 @@ export const accentPresets: Array<{ hex: string; name: string }> = [
   { hex: '#a32b2b', name: 'Merah' },
 ];
 
-const DEFAULT_ACCENT = '#9dbf3a';
+const DEFAULT_ACCENT = '#1d65f3';
 const LEGACY_PASSPORT_ACCENT = '#007cff'; // audit:legacy-map
 const LEGACY_ORANGE_ACCENT = '#fa5f05';
 const LEGACY_STORE_ACCENT = '#294b38'; // audit:legacy-map
@@ -86,36 +86,36 @@ export interface BrandThemeVars {
 }
 
 const VELODROME_LIGHT_THEME: BrandThemeVars = {
-  '--brand-accent': '#9dbf3a',
-  '--brand-vivid': '#c5d94a',
-  '--primary': '#111111',
-  '--primary-deep': '#2a2a2a',
+  '--brand-accent': '#1d65f3',
+  '--brand-vivid': '#154fc4',
+  '--primary': '#1d65f3',
+  '--primary-deep': '#154fc4',
   '--primary-foreground': '#ffffff',
-  '--primary-soft': '#f5f5f7',
-  '--primary-border': '#e6e7ea',
-  '--accent': '#f5f5f7',
-  '--accent-foreground': '#111111',
-  '--surface-tint': '#f3f7e3',
-  '--surface-tint-foreground': '#3f5216',
-  '--color-accent-muted': '#f5f5f7',
+  '--primary-soft': '#e8f1ff',
+  '--primary-border': '#dfe8f5',
+  '--accent': '#e8f1ff',
+  '--accent-foreground': '#112444',
+  '--surface-tint': '#e5f5fa',
+  '--surface-tint-foreground': '#174e68',
+  '--color-accent-muted': '#e8f1ff',
   '--color-on-accent': '#ffffff',
-  '--tinted-label': '#7a5cd6',
-  '--ring': '#7a5cd6',
-  '--sidebar-primary': '#111111',
+  '--tinted-label': '#1d65f3',
+  '--ring': '#1d65f3',
+  '--sidebar-primary': '#1d65f3',
   '--sidebar-primary-foreground': '#ffffff',
-  '--sidebar-accent': '#f5f5f7',
-  '--sidebar-accent-foreground': '#111111',
-  '--brand-line': '#e6e7ea',
-  '--brand-wash': '#f5f5f7',
-  '--brand-track': '#e6e7ea',
+  '--sidebar-accent': '#e8f1ff',
+  '--sidebar-accent-foreground': '#112444',
+  '--brand-line': '#dfe8f5',
+  '--brand-wash': '#e8f1ff',
+  '--brand-track': '#dfe8f5',
 };
 
 const VELODROME_DARK_THEME: BrandThemeVars = {
   '--brand-accent': '#b2d444',
   '--brand-vivid': '#c5d94a',
-  '--primary': '#f3f4f6',
-  '--primary-deep': '#dce0e6',
-  '--primary-foreground': '#111111',
+  '--primary': '#1d65f3',
+  '--primary-deep': '#154fc4',
+  '--primary-foreground': '#ffffff',
   '--primary-soft': '#22252c',
   '--primary-border': '#2d313b',
   '--accent': '#22252c',
@@ -123,11 +123,11 @@ const VELODROME_DARK_THEME: BrandThemeVars = {
   '--surface-tint': '#1f2b14',
   '--surface-tint-foreground': '#c9e66b',
   '--color-accent-muted': '#22252c',
-  '--color-on-accent': '#111111',
+  '--color-on-accent': '#ffffff',
   '--tinted-label': '#a78bfa',
   '--ring': '#a78bfa',
-  '--sidebar-primary': '#f3f4f6',
-  '--sidebar-primary-foreground': '#111111',
+  '--sidebar-primary': '#1d65f3',
+  '--sidebar-primary-foreground': '#ffffff',
   '--sidebar-accent': '#22252c',
   '--sidebar-accent-foreground': '#f3f4f6',
   '--brand-line': '#2d313b',
@@ -409,7 +409,7 @@ export function applyBrandTheme(
     ? normalizeBrandAccent(accent) ?? getCachedBrandAccent()
     : DEFAULT_ACCENT;
   const root = document.documentElement;
-  const resolvedMode =
+  const resolvedMode = !THEME_MODE_ENABLED ? 'light' :
     mode ??
     (root.dataset.theme === 'dark' || root.classList.contains('dark')
       ? 'dark'

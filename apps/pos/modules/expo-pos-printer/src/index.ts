@@ -28,7 +28,12 @@ type NativePrinterModule = {
   getBondedDevices(): Promise<BondedPrinter[]>;
   printLan(host: string, port: number, bytes: number[]): Promise<boolean>;
   printBluetooth(address: string, bytes: number[]): Promise<boolean>;
+  getUsbPrinters?(): Promise<UsbPrinter[]>;
+  printUsb?(id: string, bytes: number[]): Promise<boolean>;
 };
+
+/** `id` is `vendorId:productId`, stable across replugging. */
+export type UsbPrinter = { id: string; name: string };
 
 export type LanPrinter = {
   name: string;
@@ -65,6 +70,18 @@ export async function printBluetooth(address: string, bytes: number[]) {
   if (!native)
     throw new Error('Driver printer Bluetooth tidak tersedia pada build ini.');
   return native.printBluetooth(address, bytes);
+}
+
+export async function getUsbPrinters() {
+  if (!native?.getUsbPrinters)
+    throw new Error('Pasang APK Posmivo terbaru untuk memakai printer USB.');
+  return native.getUsbPrinters();
+}
+
+export async function printUsb(id: string, bytes: number[]) {
+  if (!native?.printUsb)
+    throw new Error('Driver printer USB tidak tersedia pada build ini.');
+  return native.printUsb(id, bytes);
 }
 
 export type OfflineDocument = { revision: number; value: string };

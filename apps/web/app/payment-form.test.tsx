@@ -263,4 +263,63 @@ describe('PaymentForm', () => {
       }),
     );
   });
+
+  it('mempertahankan nominal tunai diterima ketika metode Tunai dipilih ulang dan memberi info QRIS kosong', async () => {
+    const pay = vi.fn().mockResolvedValue(undefined);
+    await act(async () =>
+      root.render(
+        <PaymentForm
+          total={67000}
+          qrisLabel="QRIS utama"
+          qrisUrl=""
+          hasCash
+          hasQris
+          pay={pay}
+          busy={false}
+        />,
+      ),
+    );
+
+    expect(container.textContent).toContain(
+      'QRIS statis belum muncul karena gambar QRIS outlet belum diunggah di Pengaturan.',
+    );
+
+    const cashInput = container.querySelector<HTMLInputElement>(
+      '.paymentFields input[type="text"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(cashInput, '100000');
+      cashInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('Rp\u00a033.000');
+
+    const methodTrigger = container.querySelector<HTMLButtonElement>(
+      '[data-slot="select-trigger"]',
+    );
+    if (methodTrigger) {
+      await act(async () => methodTrigger.click());
+      const cashOption = [...document.querySelectorAll('[role="option"]')].find(
+        (opt) => opt.textContent?.trim() === 'Tunai',
+      ) as HTMLElement | undefined;
+      if (cashOption) await act(async () => cashOption.click());
+    }
+
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        );
+    });
+
+    expect(pay).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'cash',
+        tendered: 100000,
+      }),
+    );
+  });
 });
