@@ -2111,10 +2111,6 @@ dialog.mobileSearchDialog {
     padding: 10px 12px;
   }
 
-  .cashierShell .cashierTopSearch {
-    display: none;
-  }
-
   body:has(.mobileCartBar) .pageContent.cashierContent {
     padding-bottom: calc(184px + env(safe-area-inset-bottom));
   }

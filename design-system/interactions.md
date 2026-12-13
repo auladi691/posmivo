@@ -5,8 +5,9 @@ Token durasi dan kurva gerak dikelola terpusat di [apps/web/lib/design-system/mo
 ## 1. Prinsip Gerak
 
 - **Cepat dan fungsional**: Animasi mendukung umpan balik sentuh dan orientasi lapisan (sheet, popover, toast, item keranjang), tanpa menunda input berulang di meja kasir.
-- **Tanpa animasi dekoratif pada perpindahan tab data**: Pembukaan halaman operasional dan kartu KPI tampil langsung tanpa efek slide/bounce yang memperlambat kasir.
-- **Compositor-only**: Animasikan hanya `transform` dan `opacity` untuk mencegah layout shift dan jank di tablet Android.
+- **Navigasi langsung**: Perpindahan tab dan aksi kembali tidak memicu gerak sidebar. Dialog, sheet, dan kontrol tetap memberi umpan balik.
+- **Tanpa reflow per frame**: Utamakan `transform` dan `opacity` agar responsif di tablet Android. Jangan menganimasikan lebar, tinggi, atau kolom grid.
+- **Buka/tutup sidebar**: Terapkan lebar grid akhir sekaligus. Saat tombol ditekan, `clip-path` mengungkap atau menyembunyikan panel, label memakai `opacity`, dan area kerja bergeser dengan `translate`. Panel keranjang yang tetap di layar tidak ikut bergeser. Pemulihan preferensi dan `prefers-reduced-motion` memakai tata letak akhir tanpa animasi.
 - **Scroll interaksi normal**: Dock navigasi ponsel/tablet tidak mengubah tinggi secara agresif saat scroll agar bebas patah-patah.
 
 ## 2. Token Durasi & Kurva

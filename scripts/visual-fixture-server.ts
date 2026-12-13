@@ -2,6 +2,7 @@
 // it creates a throwaway database, seeds it through the public API, serves it on 4102 and starts an
 // isolated Next dev server on 3002 that proxies to it. Ctrl+C drops the database.
 //   pnpm visual:fixture        then, in another shell:   pnpm test:visual:auth
+//   pnpm visual:fixture --demo  for the expanded demo catalog and menu-book photos
 // The database clock is frozen: public.now() shadows pg_catalog.now() via search_path and reads one
 // row in visual_clock, so every column default and SQL now() sees the same instant. The runner pins
 // the browser clock, timezone and locale to the same instant (see FIXTURE_NOW in visual-regression.mjs).
@@ -10,7 +11,7 @@
 // notification timestamps are pinned after the first sync).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { writeFileSync, rmSync } from 'node:fs';
+import { existsSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '../packages/database/src/index.ts';
@@ -21,6 +22,7 @@ const { migrate } = createRequire(
 )('drizzle-orm/postgres-js/migrator');
 
 export const FIXTURE_NOW = '2026-11-28T10:30:00+07:00';
+const demo = process.argv.includes('--demo');
 const API_PORT = Number(process.env.VISUAL_FIXTURE_API_PORT ?? 4102);
 const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? 3002);
 const CREDENTIALS_FILE = process.env.VISUAL_FIXTURE_CREDENTIALS_FILE ?? '/tmp/posmivo-visual-fixture.json';
@@ -165,7 +167,7 @@ try {
 
   // Images are the frozen cashier assets, referenced by their existing public URLs.
   const products: Record<string, { id: string; price: number }> = {};
-  for (const [n, price, cat, image, recipe] of [
+  const baselineMenu = [
     ['Americano', 22000, 'Kopi', 'americano', [['Biji kopi', 18]]],
     ['Caramel macchiato', 32000, 'Kopi', 'caramel-machiato', [['Biji kopi', 18], ['Susu segar', 150]]],
     ['Es kopi susu aren', 25000, 'Kopi', 'ice-coffee-halmit', [['Biji kopi', 18], ['Susu segar', 120], ['Gula aren', 20]]],
@@ -178,14 +180,42 @@ try {
     ['French fries', 20000, 'Camilan', 'french-fries', [['Kentang', 150]]],
     ['Cheese roll', 18000, 'Camilan', 'cheese-roll', [['Kentang', 40]]],
     ['Pisang bakar keju', 22000, 'Camilan', 'pisang-bakar-keju-coklat', [['Gula aren', 10]]],
-  ] as const) {
+  ] as const;
+  const demoMenu = [
+    ['Butterscotch sea salt', 34000, 'Kopi', 'butterscoth-sea-salt', [['Biji kopi', 18], ['Susu segar', 150]]],
+    ['Mint latte vanilla', 32000, 'Kopi', 'mint-latte-vanilla', [['Biji kopi', 18], ['Susu segar', 150]]],
+    ['Cokelat susu', 28000, 'Non-kopi', 'chocolate', [['Susu segar', 180]]],
+    ['Susu stroberi', 27000, 'Non-kopi', 'strawberry-milk', [['Susu segar', 180]]],
+    ['Nasi ayam sambal matah', 36000, 'Makanan', 'nasi-ayam-sambal-matah', [['Beras', 150], ['Ayam', 120]]],
+    ['Kwetiau goreng ayam', 33000, 'Makanan', 'kwetiaw-goreng-ayam', [['Ayam', 90]]],
+    ['Dimsum', 24000, 'Camilan', 'dimsum-goreng-kukus', [['Ayam', 80]]],
+    ['Kentang keju', 26000, 'Camilan', 'french-fries-malted-cheese', [['Kentang', 150], ['Susu segar', 30]]],
+  ] as const;
+  // White-background photos from docs/menu-photo-import-2026-11-02.json; use only in demo mode.
+  const demoBookPhotos: Record<string, string> = {
+    'butterscoth-sea-salt': 'dc9b248c7e4780091c2f', americano: 'cf29a3a16a7743cbf398', 'caramel-machiato': '8011b44b555a60af3847',
+    'ice-coffee-halmit': '6a092386c775b7119c2a', matcha: '1af3e7751e4b3baeac3e',
+    'lychee-tea': 'c01b228ac9342abe6f1b', 'taro-milk': 'f9637e38b0234d372f95',
+    'nasi-ayam-geprek': 'd56e93b8a2fb664a8540', 'nasi-goreng-special': '7b22da14b3105028a447',
+    'french-fries': 'ab2d47cd4ca703354590', 'cheese-roll': 'a680cbce24ab9790fbaa',
+    'pisang-bakar-keju-coklat': 'f34ed9316015433d4a82', chocolate: '355a00f49547924c609d',
+    'strawberry-milk': '6c7d357a7c05b360b019', 'nasi-ayam-sambal-matah': '166a911adef852a06bda',
+    'kwetiaw-goreng-ayam': 'a00b0587d056a690e301', 'dimsum-goreng-kukus': '4ab34c6036d30843acf6',
+    'french-fries-malted-cheese': 'dc83221bac94f1a6a2e0',
+  };
+  for (const [n, price, cat, image, recipe] of [...baselineMenu, ...(demo ? demoMenu : [])]) {
     const p = await call(owner, 'POST', '/products', {
       name: n,
       sku: `MNU-${String(Object.keys(products).length + 1).padStart(3, '0')}`,
       price,
       categoryId: categories[cat],
     });
-    await sql`update products set image_url=${`/images/products/${image}.webp`} where id=${p.id}`;
+    const bookPhoto = demo && demoBookPhotos[image];
+    const imageUrl = bookPhoto ? `/images/menu-book/halmit-${bookPhoto}.webp` : `/images/products/${image}.webp`;
+    if (!existsSync(new URL(`../apps/web/public${imageUrl}`, import.meta.url))) {
+      throw Error(`Missing frozen asset ${imageUrl}`);
+    }
+    await sql`update products set image_url=${imageUrl} where id=${p.id}`;
     await call(owner, 'PUT', `/products/${p.id}/recipe`, {
       items: recipe.map(([ing, q]) => ({ ingredientId: ingredients[ing], quantity: q })),
     });

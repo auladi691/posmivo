@@ -6,10 +6,9 @@ import {
   temperatureProduct,
   type Temperature,
 } from './product-temperature';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Activity, useEffect, useId, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  ChevronLeft,
   Download,
   List,
   Menu,
@@ -21,7 +20,6 @@ import {
   Receipt,
   ReceiptText,
   Rows3,
-  Search,
   ShoppingBag,
   SlidersHorizontal,
   Star,
@@ -36,6 +34,7 @@ import {
   FormField,
   TextInput,
   Button,
+  SearchField,
   SurfaceCard,
 } from '../components/design-system';
 import {
@@ -44,7 +43,6 @@ import {
   MobileBottomSheet,
   MobileDateFilterGroup,
   MobileRadioFilterGroup,
-  MobileSearchSheet,
   MobileTopAppBar,
   MobileTopAppBarAction,
   MobileTopAppBarPill,
@@ -97,8 +95,7 @@ import { ShiftActionModal, type ShiftModalMode } from './shift-control';
 import { Notice, useFeedback } from './feedback';
 import { DineInPicker } from './dine-in-picker';
 import { OrderTypePicker } from './order-type-picker';
-import { OpenBills, useOpenBillClock } from './open-bills';
-import { openBillDuration } from './open-bill-duration';
+import { OpenBills } from './open-bills';
 import billStyles from './open-bills.module.css';
 import listStyles from './operational-list.module.css';
 import selfOrderStyles from './self-order-queue.module.css';
@@ -300,81 +297,6 @@ function TableDiscount({
   );
 }
 
-function CashierActiveBills({
-  orders,
-  onOpen,
-  onViewAll,
-}: {
-  orders: Row[];
-  onOpen: (order: Row) => void;
-  onViewAll: () => void;
-}) {
-  const titleId = useId();
-  const now = useOpenBillClock(orders.length > 0);
-  if (!orders.length) return null;
-
-  const featured = [...orders]
-    .sort((a, b) => Number(b.grand_total ?? 0) - Number(a.grand_total ?? 0))
-    .slice(0, 5);
-
-  return (
-    <section className="cashierOrderCarousel" aria-labelledby={titleId}>
-      <div className="trackOrderHeader">
-        <h2 id={titleId}>Tagihan aktif</h2>
-        <span className="trackOrderCount">{orders.length}</span>
-        <button
-          type="button"
-          className="trackOrderViewAll"
-          aria-label="Lihat semua tagihan aktif"
-          onClick={onViewAll}
-        >
-          Lihat semua
-        </button>
-      </div>
-      <ul
-        className={billStyles.workList}
-        aria-label="Tagihan dengan total terbesar"
-      >
-        {featured.map((order) => (
-          <li key={order.id}>
-            <button
-              type="button"
-              className={billStyles.workRow}
-              aria-haspopup="dialog"
-              onClick={() => onOpen(order)}
-            >
-              <span className="trackOrderMiniHead">
-                <strong>
-                  {order.customer_name ||
-                    (order.table_number
-                      ? `Meja ${order.table_number}`
-                      : order.order_number)}
-                </strong>
-                <span className="badge trackOrderMiniTotal">
-                  <span className="srOnly">Total tagihan: </span>
-                  {rupiah(order.grand_total)}
-                </span>
-              </span>
-              <span className="trackOrderMiniMeta">
-                <span>
-                  {order.customer_name
-                    ? order.table_number
-                      ? `Meja ${order.table_number}`
-                      : orderTypeLabel(order.order_type)
-                    : `${order.order_type === 'dine_in' && order.guest_count ? `${order.guest_count} tamu · ` : ''}${number(order.item_count ?? (Array.isArray(order.items) ? order.items.length : 0))} item`}
-                </span>
-                <span className="trackOrderMiniDuration">
-                  {openBillDuration(order.created_at, now)}
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 const FAVORITES_CATEGORY = '__favorites__';
 
 type CashierIntent = { area: 'menu' | 'bills'; payOrderId?: string };
@@ -471,7 +393,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     refreshOfflineQueue,
     syncOfflineQueue,
     openNavigation,
-    openOutletPicker,
     navigationExpanded,
     shiftControl,
     openShiftModal,
@@ -480,9 +401,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   } = useApp();
   const starter = hasBasicSales(me.user.subscription?.package);
   const { data: tableData, error: tableError, reload: reloadTables } = useData(starter ? '' : '/table-orders', isActive ? 10000 : 0);
-  const currentOutletName =
-    me.outlets.find((o: Row) => o.id === me.user.outletId)?.name ??
-    me.organization.name;
   const isWaiter = me.user.role === 'waiter';
   const { data: shiftData } = useData(isActive && has('shifts') && can('sales.create') ? '/shifts' : '');
   const webOffline = !online || serverSnapshot().state === 'unavailable';
@@ -524,17 +442,16 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
     [busy, setBusy] = useState(false);
   const [draftError, setDraftError] = useState('');
   const [browseArea, setBrowseArea] = useState<'menu' | 'bills'>('menu');
+  const cashierTabsId = useId();
   const [isWideCashier, setIsWideCashier] = useState(true);
   const [cartSheetOpen, setCartSheetOpen] = useState(false);
   const isPhone = useIsPhoneViewport();
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileCategorySheetOpen, setMobileCategorySheetOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
   const [draftCategory, setDraftCategory] = useState('');
   const [draftSortOrder, setDraftSortOrder] = useState<'default' | 'price_asc' | 'price_desc'>('default');
   const favoritesStorage = `posmivo:favorites:v1:${me.user.outletId}`;
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const cashierSearchRef = useRef<HTMLInputElement>(null);
   const paying = useRef(false);
   const savingOrder = useRef(false);
   const prevCartLen = useRef(0);
@@ -542,8 +459,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const cartPanel = useRef<HTMLElement>(null);
   const catalogPanel = useRef<HTMLElement>(null);
   const cartCheckoutRef = useRef<HTMLDivElement>(null);
-  const menuTab = useRef<HTMLButtonElement>(null);
-  const [trackDetailOrder, setTrackDetailOrder] = useState<Row | null>(null);
+  const focusMenuTab = () => document.getElementById(`${cashierTabsId}-tab-menu`)?.focus();
   useOverlayBack(!isWideCashier && cartSheetOpen, () =>
     setCartSheetOpen(false),
   );
@@ -910,6 +826,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       product.name.toLowerCase().includes(search.toLowerCase())
     );
   });
+  const cashierFilterCount = Number(Boolean(category)) + Number(sortOrder !== 'default');
   const visibleProducts =
     sortOrder === 'default'
       ? filteredProducts
@@ -927,6 +844,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
   const tagFor = (categoryId: unknown) => {
     const index = categoryIndexById.get(String(categoryId ?? ''));
     return `tag-${((index ?? 0) % 5) + 1}`;
+  };
+  const menuTint = (name: string) => {
+    if (/\b(matcha|green tea|teh hijau)\b/i.test(name)) return 'sage';
+    if (/\b(pastry|croissant|danish|roti|cake|brownies?|donat|muffin|cookies?|waffle|pain au chocolat)\b/i.test(name)) return 'butter';
+    if (/\bnon[ -]?(kopi|coffee)\b/i.test(name)) return 'category';
+    if (/\b(kopi|coffee|latte|espresso|americano|cappuccino|mocha|macchiato|flat white|cold brew)\b/i.test(name)) return 'cream';
   };
 
   function add(product: Row, options: Row[] = [], temperature?: Temperature) {
@@ -1087,6 +1010,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setBusy(false);
     }
   }
+  const selectedBillId = orderType === 'dine_in' && tableNumber
+    ? tableData?.orders.find((order: Row) => order.order_type === 'dine_in' && String(order.table_number) === tableNumber)?.id
+    : appendBill?.id;
   function startAddingTo(order: Row) {
     const label =
       order.order_type === 'dine_in'
@@ -1572,6 +1498,21 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setBusy(false);
     }
   }
+  const cashierTabs = !starter && (
+    <SegmentedTabs
+      variant="outline"
+      className={listStyles.orderMainTabs}
+      ariaLabel="Tampilan kasir"
+      idPrefix={cashierTabsId}
+      panelId={`${cashierTabsId}-panel`}
+      value={browseArea}
+      onChange={setBrowseArea}
+      options={[
+        { value: 'menu', label: 'Kasir' },
+        { value: 'bills', label: 'Tagihan aktif', badge: tableData ? number(tableData.orders.length) : '…' },
+      ]}
+    />
+  );
   return (
     <>
       {!isPhone && (
@@ -1689,12 +1630,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               <span className="mobileCashierTitle cashierTopbarTitle">
                 {isWaiter ? 'Pesanan baru' : 'Kasir'}
               </span>
-              {me.outlets.length > 1 && (
-                <Button variant="secondary" leadingIcon={<ArrowLeftRight size={16} />} onClick={openOutletPicker}
-                  aria-label={`${tx('shell.switchOutlet', 'Ganti outlet')}: ${currentOutletName}`}>
-                  {currentOutletName}
-                </Button>
-              )}
               <div className="cashierClockGroup">
                 <TopbarClock showTime withSeparator iconPosition="left" />
               </div>
@@ -1708,19 +1643,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               {shiftControl}
             </div>
           </header>
-          {browseArea === 'bills' && (
-            <div className="cashierControlBar">
-              <button
-                type="button"
-                ref={!isPhone ? menuTab : undefined}
-                className="cashierBackToMenuBtn"
-                onClick={() => setBrowseArea('menu')}
-              >
-                <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Kembali ke daftar menu</span>
-              </button>
-            </div>
-          )}
           {isPhone && isActive && (
             <MobileTopBarPortal active>
               <MobileTopAppBar
@@ -1730,60 +1652,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     ? tx('shell.navWaiterOrder', 'Pesanan baru')
                     : tx('shell.navCashier', 'Kasir')
                 }
-                subtitle={
-                  browseArea === 'menu' ? (
-                    <>
-                      {visibleProducts.length} menu
-                      <span className="mtaSubtitleOutlet">
-                        {' '}
-                        · {currentOutletName}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      {tableData
-                        ? `${tableData.orders.length} tagihan aktif`
-                        : 'Memuat tagihan'}
-                      <span className="mtaSubtitleOutlet">
-                        {' '}
-                        · {currentOutletName}
-                      </span>
-                    </>
-                  )
-                }
+                subtitle={browseArea === 'menu' ? `${visibleProducts.length} menu` : tableData ? `${tableData.orders.length} tagihan aktif` : 'Memuat tagihan'}
                 trailing={
-                  browseArea === 'menu' ? (
-                    <>
-                      {me.outlets.length > 1 && (
-                        <MobileTopAppBarAction icon={<ArrowLeftRight size={18} />} label={`${tx('shell.switchOutlet', 'Ganti outlet')}: ${currentOutletName}`} onClick={() => openOutletPicker?.()} />
-                      )}
-                      <MobileTopAppBarAction
-                        icon={
-                          <Search size={18} strokeWidth={2.1} aria-hidden="true" />
-                        }
-                        label="Cari produk kasir"
-                        active={Boolean(search.trim())}
-                        onClick={() => setMobileSearchOpen(true)}
-                      />
-                      <MobileTopAppBarAction
-                        icon={
-                          <SlidersHorizontal
-                            size={18}
-                            strokeWidth={2.1}
-                            aria-hidden="true"
-                          />
-                        }
-                        label="Urutkan & filter produk"
-                        badgeCount={sortOrder !== 'default' ? 1 : 0}
-                        active={sortOrder !== 'default'}
-                        onClick={() => {
-                          setDraftCategory(category);
-                          setDraftSortOrder(sortOrder);
-                          setMobileCategorySheetOpen(true);
-                        }}
-                      />
-                    </>
-                  ) : (
+                  browseArea === 'bills' && (
                     <>
                       {notificationsControl}
                       {has('shifts') && can('sales.create') && (
@@ -1796,58 +1667,60 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     </>
                   )
                 }
-                secondaryContent={!starter && (
-                  <div
-                    className={`mtaSegmentedBar ${billStyles.switcher}`}
-                    role="group"
-                    aria-label="Tampilan kasir"
-                  >
-                    <button
-                      type="button"
-                      ref={isPhone ? menuTab : undefined}
-                      aria-pressed={browseArea === 'menu'}
-                      onClick={() => setBrowseArea('menu')}
-                    >
-                      Daftar menu
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={browseArea === 'bills'}
-                      onClick={() => setBrowseArea('bills')}
-                    >
-                      Tagihan aktif{' '}
-                      <span className={billStyles.count}>
-                        {tableData ? tableData.orders.length : '…'}
-                      </span>
-                    </button>
-                  </div>
-                )}
+                secondaryContent={cashierTabs}
               />
             </MobileTopBarPortal>
           )}
+          {!isPhone && cashierTabs}
+          <div
+            className={billStyles.tabPanel}
+            id={!starter ? `${cashierTabsId}-panel` : undefined}
+            role={!starter ? 'tabpanel' : undefined}
+            aria-labelledby={!starter ? `${cashierTabsId}-tab-${browseArea}` : undefined}
+          >
           {isPhone && browseArea === 'menu' && (
-            <MobileActiveFilterStrip
-              searchValue={search}
-              onClearSearch={() => setSearch('')}
-              summaries={[
-                ...(sortOrder !== 'default'
-                  ? [
-                      {
-                        id: 'sort',
-                        label:
-                          sortOrder === 'price_asc'
-                            ? 'Termurah dulu'
-                            : 'Termahal dulu',
-                        onRemove: () => setSortOrder('default'),
-                      },
-                    ]
-                  : []),
-              ]}
-              onResetAll={() => {
-                setSearch('');
-                setSortOrder('default');
-              }}
-            />
+            <div className={listStyles.orderControls}>
+              <div className={listStyles.mobileFilterActions}>
+                <SearchField
+                  appearance="catalog"
+                  className={listStyles.mobileSearchField}
+                  ariaLabel="Cari produk kasir"
+                  placeholder="Cari produk"
+                  value={search}
+                  onChange={setSearch}
+                />
+                <Button
+                  variant="secondary"
+                  leadingIcon={<SlidersHorizontal size={18} aria-hidden="true" />}
+                  aria-label="Urutkan & filter produk"
+                  onClick={() => {
+                    setDraftCategory(category);
+                    setDraftSortOrder(sortOrder);
+                    setMobileCategorySheetOpen(true);
+                  }}
+                >
+                  Filter{cashierFilterCount > 0 && ` (${number(cashierFilterCount)})`}
+                </Button>
+              </div>
+              <MobileActiveFilterStrip
+                summaries={[
+                  ...(category ? [{
+                    id: 'category',
+                    label: category === FAVORITES_CATEGORY ? 'Favorit' : String(data?.categories?.find((c: Row) => String(c.id) === category)?.name ?? 'Kategori'),
+                    onRemove: () => setCategory(''),
+                  }] : []),
+                  ...(sortOrder !== 'default' ? [{
+                    id: 'sort',
+                    label: sortOrder === 'price_asc' ? 'Termurah dulu' : 'Termahal dulu',
+                    onRemove: () => setSortOrder('default'),
+                  }] : []),
+                ]}
+                onResetAll={() => {
+                  setCategory('');
+                  setSortOrder('default');
+                }}
+              />
+            </div>
           )}
           <section
             ref={catalogPanel}
@@ -1856,54 +1729,15 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
             aria-label="Katalog kasir"
             hidden={browseArea !== 'menu'}
           >
-            {!starter && !isPhone && browseArea === 'menu' && (
-              <CashierActiveBills
-                orders={tableData?.orders ?? []}
-                onOpen={setTrackDetailOrder}
-                onViewAll={() => setBrowseArea('bills')}
+            {!isPhone && <div className="cashierControlBar cashierSearchRow">
+              <SearchField
+                appearance="catalog"
+                ariaLabel="Cari produk kasir"
+                placeholder="Cari menu yang ingin dipesan…"
+                value={search}
+                onChange={setSearch}
               />
-            )}
-            <div className="cashierControlBar cashierSearchRow">
-              <div className="catalogSearch cashierTopSearch">
-                <Search
-                  className="catalogSearchIcon"
-                  size={18}
-                  strokeWidth={1.85}
-                  aria-hidden="true"
-                />
-                <input
-                  ref={cashierSearchRef}
-                  type="search"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                  aria-label="Cari produk kasir"
-                  placeholder="Cari menu yang ingin dipesan…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape' && search) {
-                      e.preventDefault();
-                      setSearch('');
-                    }
-                  }}
-                />
-                {search && (
-                  <button
-                    type="button"
-                    className="catalogSearchClear"
-                    aria-label="Hapus pencarian"
-                    onClick={() => {
-                      setSearch('');
-                      cashierSearchRef.current?.focus();
-                    }}
-                  >
-                    <X size={16} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
+            </div>}
             <div className="categoryNavigation">
               <div
                 ref={categoryList}
@@ -1988,10 +1822,12 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 const isFav = favoriteSet.has(String(p.id));
                 // Habis: tetap bisa dijual bila pemilik mengizinkan stok negatif (server memakai aturan yang sama).
                 const soldOut = Boolean(p.sold_out);
+                const productCategory = data?.categories.find((c: Row) => c.id === p.category_id)?.name ?? 'Menu';
                 return (
                   <article
                     className={`product ${productCardStyles.card}`}
                     data-card-tone={tagFor(p.category_id)}
+                    data-menu-tint={menuTint(p.name) ?? menuTint(productCategory) ?? 'category'}
                     data-sold-out={soldOut ? 'true' : undefined}
                     data-in-cart={inCartQty > 0 ? 'true' : undefined}
                     data-favorite={isFav ? 'true' : undefined}
@@ -2010,8 +1846,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                       <span className="sr-only">Tambah </span>
                       <span className={productCardStyles.cardTopRow}>
                         <span className={productCardStyles.category}>
-                          {data?.categories.find((c: Row) => c.id === p.category_id)
-                            ?.name ?? 'Menu'}
+                          {productCategory}
                         </span>
                         {soldOut && <span className={productCardStyles.soldOutPill}>Habis</span>}
                         {inCartQty > 0 && (
@@ -2031,12 +1866,14 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                           eager={index < 24}
                         />
                       </span>
-                      <strong className={productCardStyles.name}>{p.name}</strong>
-                      <span className={productCardStyles.footer}>
-                        <span className={productCardStyles.price}>
-                          {p.temperature_variants
-                            ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
-                            : rupiah(p.price)}
+                      <span className={productCardStyles.caption}>
+                        <span>
+                          <strong className={productCardStyles.name}>{p.name}</strong>
+                          <span className={productCardStyles.price}>
+                            {p.temperature_variants
+                              ? `Mulai ${rupiah(Math.min(Number(p.temperature_variants.hot.price), Number(p.temperature_variants.ice.price)))}`
+                              : rupiah(p.price)}
+                          </span>
                         </span>
                         <span className={productCardStyles.add} aria-hidden="true">
                           <Plus size={18} strokeWidth={2.2} />
@@ -2093,8 +1930,9 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               </Empty>
             )}
           </section>
-          {browseArea === 'bills' && (
+          {!starter && <Activity mode={browseArea === 'bills' ? 'visible' : 'hidden'}>
             <OpenBills
+              selectedId={selectedBillId}
               orders={tableData?.orders ?? []}
               loading={!tableData && !tableError}
               error={tableError}
@@ -2118,21 +1956,20 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
               } : undefined}
               onBrowse={() => {
                 setBrowseArea('menu');
-                menuTab.current?.focus();
+                focusMenuTab();
               }}
               renderActions={(order, onOpenDetail) => {
                 return (
                   <>
-                    <button
-                      type="button"
-                      className={billStyles.detailAction}
+                    <Button
+                      variant="secondary"
+                      aria-haspopup="dialog"
                       onClick={onOpenDetail}
                     >
                       Detail
-                    </button>
+                    </Button>
                     {can('sales.create') && (
                       <Button
-                        className={billStyles.payAction}
                         type="button"
                         disabled={busy || !!pending}
                         onClick={() => payTable(order)}
@@ -2227,24 +2064,21 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                     )}
                     <div className={billStyles.primaryActionGroup}>
                       {(order.order_type === 'dine_in' || order.order_type === 'takeaway') && (
-                        <button
-                          type="button"
-                          className={billStyles.addAction}
+                        <Button
+                          variant="secondary"
                           disabled={busy || !!pending}
                           onClick={() => {
                             onClose();
                             setBrowseArea('menu');
-                            menuTab.current?.focus();
+                            focusMenuTab();
                             startAddingTo(order);
                           }}
                         >
                           Tambah menu
-                        </button>
+                        </Button>
                       )}
                       {can('sales.create') && (
                         <Button
-                          className={billStyles.payAction}
-                          type="button"
                           disabled={busy || !!pending}
                           onClick={() => {
                             onClose();
@@ -2259,7 +2093,8 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                 );
               }}
             />
-          )}
+          </Activity>}
+          </div>
         </div>
         {!isWideCashier && cartSheetOpen && (
           <div
@@ -2728,130 +2563,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
           </div>
         )}
       </div>
-      {trackDetailOrder && (() => {
-        const order = trackDetailOrder;
-        const items = (Array.isArray(order.items) ? order.items : []) as Row[];
-        const paidAmt = Number(order.paid_total ?? 0);
-        const remainingAmt = Math.max(0, Number(order.grand_total ?? 0) - paidAmt);
-        const title = order.table_number
-          ? `Meja ${order.table_number}${order.customer_name ? ` · ${order.customer_name}` : ''}`
-          : order.customer_name || order.order_number || 'Detail tagihan';
-        return (
-          <Modal
-            title={title}
-            onClose={() => setTrackDetailOrder(null)}
-          >
-            <div className="trackDetailMeta">
-              <div className="trackDetailMetaRow">
-                <span>Nomor pesanan</span>
-                <strong>#{order.order_number}</strong>
-              </div>
-              <div className="trackDetailMetaRow">
-                <span>Tipe pesanan</span>
-                <strong>
-                  {order.table_number
-                    ? `${orderTypeLabel(order.order_type)} · Meja ${order.table_number}${order.guest_count ? ` (${order.guest_count} tamu)` : ''}`
-                    : orderTypeLabel(order.order_type)}
-                </strong>
-              </div>
-              <div className="trackDetailMetaRow">
-                <span>Status</span>
-                <span>{badge(order.fulfillment || order.status)}</span>
-              </div>
-              <div className="trackDetailMetaRow">
-                <span>Waktu</span>
-                <span>{date(order.created_at)}</span>
-              </div>
-            </div>
-            <div className="trackDetailItems" role="list" aria-label="Daftar item tagihan">
-              {items.length > 0 ? (
-                items.map((item, idx) => (
-                  <div key={item.id ?? idx} className="trackDetailItemRow" role="listitem">
-                    <span className="trackDetailItemQty">{Number(item.quantity)}×</span>
-                    <div className="trackDetailItemBody">
-                      <strong>{item.product_name_snapshot ?? item.name}</strong>
-                      {item.note && <small>{item.note}</small>}
-                    </div>
-                    <span className="trackDetailItemPrice">
-                      {rupiah(
-                        Number(
-                          item.line_total ??
-                            Number(item.unit_price ?? 0) * Number(item.quantity ?? 1),
-                        ),
-                      )}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="muted">Tidak ada rincian item.</p>
-              )}
-            </div>
-            <dl className="detailTotals">
-              {Number(order.discount_total ?? 0) > 0 && (
-                <div>
-                  <dt>Diskon</dt>
-                  <dd>− {rupiah(order.discount_total)}</dd>
-                </div>
-              )}
-              <div>
-                <dt>Total tagihan</dt>
-                <dd><strong>{rupiah(order.grand_total)}</strong></dd>
-              </div>
-              {paidAmt > 0 && (
-                <div>
-                  <dt>Sudah dibayar</dt>
-                  <dd>{rupiah(paidAmt)}</dd>
-                </div>
-              )}
-              {paidAmt > 0 && (
-                <div>
-                  <dt>Sisa tagihan</dt>
-                  <dd><strong>{rupiah(remainingAmt)}</strong></dd>
-                </div>
-              )}
-            </dl>
-            <div className="formFooter">
-              {order.status === 'open' &&
-                ((order.order_type === 'dine_in' && order.table_number) ||
-                  order.order_type === 'takeaway') && (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() => {
-                    startAddingTo(order);
-                    setTrackDetailOrder(null);
-                    setBrowseArea('menu');
-                  }}
-                >
-                  Tambah menu
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => {
-                  setTrackDetailOrder(null);
-                  setBrowseArea('bills');
-                }}
-              >
-                Semua tagihan
-              </Button>
-              {can('sales.create') && (
-                <Button
-                  type="button"
-                  disabled={busy || !!pending}
-                  onClick={() => {
-                    setTrackDetailOrder(null);
-                    payTable(order);
-                  }}
-                >
-                  Bayar
-                </Button>
-              )}
-            </div>
-          </Modal>
-        );
-      })()}
       {optionProduct && (
         <Modal
           title="Detail menu"
@@ -3274,58 +2985,6 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       )}
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={mobileSearchOpen}
-            onClose={() => setMobileSearchOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="cashier"
-            label="Cari produk kasir"
-            placeholder="Ketik nama menu…"
-            suggestions={(data?.categories ?? [])
-              .slice(0, 6)
-              .map((c: Row) => String(c.name))}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && visibleProducts.length === 0
-                ? 'Menu belum ditemukan. Coba kata kunci lain.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${visibleProducts.length} menu cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          >
-            <div className="mobileSearchPreviewGrid">
-              {visibleProducts.slice(0, 8).map((p: Row) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="mobileSearchPreviewCard"
-                  disabled={!!pending}
-                  onClick={() => {
-                    setMobileSearchOpen(false);
-                    if (p.options.length || p.temperature_variants) {
-                      setOptionTemperature('');
-                      setOptionProduct(p);
-                    } else {
-                      add(p);
-                    }
-                  }}
-                >
-                  <ProductImage
-                    className="mobileSearchPreviewThumb"
-                    name={p.name}
-                    imageUrl={resolveProductImage(p.name, p.image_url)}
-                  />
-                  <strong>{p.name}</strong>
-                  <span>{rupiah(effectiveProductPrice(p))}</span>
-                </button>
-              ))}
-            </div>
-          </MobileSearchSheet>
           <MobileBottomSheet
             open={mobileCategorySheetOpen}
             onClose={() => setMobileCategorySheetOpen(false)}
@@ -3489,6 +3148,7 @@ export function Orders() {
   const [selfOrderChecked, setSelfOrderChecked] = useState(false);
   const [selfOrderError, setSelfOrderError] = useState('');
   const [selfOrdersExpanded, setSelfOrdersExpanded] = useState(false);
+  const [selfOrderSearch, setSelfOrderSearch] = useState('');
   const selfOrderDetail = pendingSelfOrders.find((row) => String(row.id) === selfOrderDetailId) ?? null;
   const canPayLater = !hasBasicSales(me.user.subscription?.package);
   const openSelfOrderDetail = (id: string) => {
@@ -3509,6 +3169,14 @@ export function Orders() {
   }, []);
   const operational = ['staff', 'waiter'].includes(me.user.role);
   const isPhone = useIsPhoneViewport();
+  const selfOrderQuery = isPhone ? selfOrderSearch.trim().toLowerCase() : '';
+  const visibleSelfOrders = pendingSelfOrders.filter((order) => !selfOrderQuery || [
+    order.orderCode,
+    order.customerName,
+    order.tableNumber ? `Meja ${order.tableNumber}` : '',
+    orderTypeLabel(order.orderType),
+    ...(Array.isArray(order.items) ? order.items.map((item: Row) => item.name) : []),
+  ].filter(Boolean).join(' ').toLowerCase().includes(selfOrderQuery));
   const [selected, setSelected] = useState<Row | null>(null),
     [detail, setDetail] = useState<Row | null>(null),
     [detailData, setDetailData] = useState<Row | null>(null),
@@ -3528,7 +3196,6 @@ export function Orders() {
       'newest',
     ),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
-    [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [viewMode, setViewMode] = useState<'cards' | 'table'>('table'),
     [draftStageFilter, setDraftStageFilter] =
       useState<ActiveStageFilter>('all'),
@@ -4143,15 +3810,26 @@ export function Orders() {
                   {selfOrdersExpanded ? 'Ringkas' : `Lihat semua (${number(pendingSelfOrders.length)})`}
                 </Button>
               </div>
-              {selfOrdersExpanded ? (
+              {isPhone && (
+                <SearchField
+                  appearance="catalog"
+                  ariaLabel="Cari pesanan mandiri"
+                  placeholder="Cari pesanan mandiri"
+                  value={selfOrderSearch}
+                  onChange={setSelfOrderSearch}
+                />
+              )}
+              {visibleSelfOrders.length === 0 ? (
+                <p className={selfOrderStyles.meta} role="status">Pesanan mandiri tidak ditemukan.</p>
+              ) : selfOrdersExpanded ? (
                 <ul className={selfOrderStyles.grid} aria-label="Semua pesanan mandiri menunggu">
-                  {pendingSelfOrders.map((order) => <li key={order.id}>{renderSelfOrder(order)}</li>)}
+                  {visibleSelfOrders.map((order) => <li key={order.id}>{renderSelfOrder(order)}</li>)}
                 </ul>
               ) : (
                 <SummaryCarousel
                   label="Pesanan mandiri menunggu"
                   context={`orders-self-orders:${me.user.sub}:${me.user.outletId}`}
-                  items={pendingSelfOrders.map((order) => ({ ...order, id: String(order.id) }))}
+                  items={visibleSelfOrders.map((order) => ({ ...order, id: String(order.id) }))}
                   render={renderSelfOrder}
                 />
               )}
@@ -4279,12 +3957,6 @@ export function Orders() {
               trailing={
                 <>
                   <MobileTopAppBarAction
-                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
-                    label="Cari pesanan"
-                    active={Boolean(search.trim())}
-                    onClick={() => setSearchSheetOpen(true)}
-                  />
-                  <MobileTopAppBarAction
                     icon={
                       <SlidersHorizontal
                         size={18}
@@ -4302,6 +3974,14 @@ export function Orders() {
               secondaryContent={statusTabs}
             />
           </MobileTopBarPortal>
+
+          <SearchField
+            appearance="catalog"
+            ariaLabel="Cari pesanan"
+            placeholder="Cari pesanan"
+            value={search}
+            onChange={setSearch}
+          />
 
           {ordersTab === 'active' && activeQueueOrders.length > 0 && (
             <div
@@ -4332,8 +4012,6 @@ export function Orders() {
           )}
 
           <MobileActiveFilterStrip
-            searchValue={search}
-            onClearSearch={() => setSearch('')}
             summaries={mobileActiveSummaries}
             onResetAll={resetCurrentFilters}
           />
@@ -4515,10 +4193,11 @@ export function Orders() {
             </div>
 
             <div className="catalogToolbarActions">
-              <ExpandableSearch
+              <SearchField
+                appearance="catalog"
                 value={search}
                 onChange={setSearch}
-                label="Cari pesanan"
+                ariaLabel="Cari pesanan"
                 placeholder="Cari nama, meja, atau menu…"
               />
               {isFiltered && (
@@ -5024,37 +4703,6 @@ export function Orders() {
 
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="orders"
-            label="Cari pesanan"
-            placeholder="Nama pelanggan, meja, nomor, atau menu…"
-            suggestions={Array.from(
-              new Set(
-                allOrders
-                  .flatMap((o) => [
-                    o.table_number ? `Meja ${o.table_number}` : '',
-                    String(o.customer_name ?? '').trim(),
-                  ])
-                  .filter(Boolean),
-              ),
-            ).slice(0, 6)}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && visibleOrders.length === 0
-                ? 'Pesanan belum ditemukan untuk kata kunci ini.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${visibleOrders.length} pesanan cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          />
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}

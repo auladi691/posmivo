@@ -99,6 +99,45 @@
   white-space: normal;
 }
 
+.orderMainTabs[role='tablist'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-1);
+  gap: var(--space-2);
+  overscroll-behavior-inline: contain;
+}
+
+.orderMainTabs[role='tablist'] > button[role='tab'] {
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+
+.orderMainTabs[role='tablist'] > button > span {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.orderControls {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mobileFilterActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mobileFilterActions > .mobileSearchField {
+  flex: 1 1 min(10rem, 100%);
+  min-inline-size: 0;
+}
+
 .orderStages:global(.mobileOrdersSubStrip) {
   min-inline-size: 0;
   margin-inline: 0;

@@ -606,14 +606,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 200ms;
-    animation-timing-function: var(--ease-out);
-  }
-}
-
 @media (prefers-contrast: more) {
   :root {
     --color-border-control: var(--color-border-emphasis);

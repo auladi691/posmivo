@@ -1,9 +1,12 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Clock3, Tag, Trash2 } from 'lucide-react';
-import { IconButton } from '@/components/design-system/button';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Button, IconButton } from '@/components/design-system/button';
+import { SearchField } from '@/components/design-system/form-controls';
 import { date, number, rupiah, type Row } from './lib';
-import { Illustration } from './ui-illustration';
+import { FilterChip, StatusBadge } from '@/components/design-system/badge-chip';
+import { SurfaceCard } from '@/components/design-system/card-kpi';
+import { EmptyState } from '@/components/design-system/states-feedback';
 import { openBillDuration } from './open-bill-duration';
 import { Modal } from './components';
 import styles from './open-bills.module.css';
@@ -27,7 +30,29 @@ export function useOpenBillClock(enabled = true) {
   return now;
 }
 
+function billTitle(order: Row) {
+  const table = order.order_type === 'dine_in' && order.table_number ? `Meja ${order.table_number}` : '';
+  return [table, order.customer_name?.trim()].filter(Boolean).join(' · ') || order.order_number || `#${String(order.id).slice(0, 8)}`;
+}
+
+export function BillIdentity({ order, now }: { order: Row; now: number }) {
+  const dineIn = order.order_type === 'dine_in';
+  const count = order.item_count ?? order.items?.length;
+  return (
+    <div className={styles.identity}>
+      <h3>{billTitle(order)}</h3>
+      <p className={styles.metadata}>{[
+        dineIn ? 'Makan di sini' : 'Take away',
+        dineIn && order.guest_count ? `${number(order.guest_count)} tamu` : '',
+        count != null ? `${number(count)} item` : '',
+        order.created_at && openBillDuration(order.created_at, now),
+      ].filter(Boolean).join(' · ')}</p>
+    </div>
+  );
+}
+
 export function OpenBills({
+  selectedId,
   orders,
   loading,
   error,
@@ -37,6 +62,7 @@ export function OpenBills({
   editingDisabled,
   onBrowse,
 }: {
+  selectedId?: string;
   orders: Row[];
   loading: boolean;
   error?: string;
@@ -46,70 +72,50 @@ export function OpenBills({
   editingDisabled?: boolean;
   onBrowse: () => void;
 }) {
-  const now = useOpenBillClock();
+  const now = useOpenBillClock(orders.length > 0);
   const [detailOrder, setDetailOrder] = useState<Row | null>(null);
   const [typeFilter, setTypeFilter] = useState<'all' | 'dine_in' | 'takeaway'>('all');
-  const dineInCount = orders.filter((o) => o.order_type === 'dine_in').length;
-  const takeawayCount = orders.length - dineInCount;
-  const visibleOrders =
-    typeFilter === 'all'
-      ? orders
-      : orders.filter((o) =>
-          typeFilter === 'dine_in' ? o.order_type === 'dine_in' : o.order_type !== 'dine_in',
-        );
-  const heading = useRef<HTMLHeadingElement>(null);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const matchingOrders = orders.filter((order) => !query || [
+    order.order_number,
+    order.customer_name,
+    order.table_number ? `Meja ${order.table_number}` : '',
+    ...(Array.isArray(order.items) ? order.items.map((item: Row) => item.product_name_snapshot ?? item.name) : []),
+  ].filter(Boolean).join(' ').toLowerCase().includes(query));
+  const visibleOrders = matchingOrders.filter((order) =>
+    typeFilter === 'all' || (typeFilter === 'dine_in') === (order.order_type === 'dine_in'),
+  );
 
   const activeDetailOrder = detailOrder
     ? orders.find((o) => o.id === detailOrder.id)
     : null;
 
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  const totalRemaining = orders.reduce(
-    (sum, o) => sum + Math.max(0, Number(o.grand_total ?? 0) - Number(o.paid_total ?? 0)),
-    0,
-  );
-
   return (
     <section className={styles.billsPane} aria-label="Tagihan aktif">
       <header className={styles.heading}>
-        <div className={styles.headingTitleRow}>
-          <h2 ref={heading} tabIndex={-1}>
-            Tagihan aktif
-          </h2>
-          {orders.length > 0 && (
-            <span className={styles.headingCount}>
-              {number(orders.length)} tagihan
-            </span>
-          )}
-        </div>
-        {orders.length > 0 && (
-          <p className={styles.headingSummary}>
-            Sisa belum dibayar <strong>{rupiah(totalRemaining)}</strong>
-          </p>
+        {orders.length > 0 && !loading && !error && (
+          <SearchField
+            appearance="catalog"
+            className={styles.search}
+            ariaLabel="Cari tagihan aktif"
+            placeholder="Cari pelanggan, meja, atau nomor"
+            value={search}
+            onChange={setSearch}
+          />
         )}
         {orders.length > 0 && (
           <div className={styles.typeFilter} role="group" aria-label="Filter jenis tagihan">
             {(
               [
-                ['all', 'Semua', orders.length],
-                ['dine_in', 'Makan di sini', dineInCount],
-                ['takeaway', 'Bawa pulang', takeawayCount],
+                ['all', 'Semua'],
+                ['dine_in', 'Makan di sini'],
+                ['takeaway', 'Take away'],
               ] as const
-            ).map(([value, label, count]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={typeFilter === value}
-                data-type={value}
-                onClick={() => setTypeFilter(value)}
-              >
-                {value !== 'all' && <span className={styles.typeDot} aria-hidden="true" />}
+            ).map(([value, label]) => (
+              <FilterChip key={value} selected={typeFilter === value} onClick={() => setTypeFilter(value)}>
                 {label}
-                <span className={styles.typeCount}>{number(count)}</span>
-              </button>
+              </FilterChip>
             ))}
           </div>
         )}
@@ -121,123 +127,52 @@ export function OpenBills({
       ) : loading ? (
         <p role="status">Memuat tagihan aktif…</p>
       ) : !orders.length ? (
-        <div className={styles.empty}>
-          <Illustration kind="orders" compact />
-          <strong>Belum ada tagihan aktif</strong>
-          <p>Pesanan yang belum lunas akan tampil di sini.</p>
-          <button type="button" onClick={onBrowse}>
-            Kembali ke daftar menu
-          </button>
-        </div>
+        <EmptyState title="Belum ada tagihan aktif" description="Pesanan yang belum lunas akan tampil di sini."
+          illustration="no-orders" action={<Button variant="secondary" onClick={onBrowse}>Kembali ke daftar menu</Button>} />
       ) : (
         <div className={styles.billGrid}>
           {!visibleOrders.length && (
             <p className={styles.filterEmpty} role="status">
-              Tidak ada tagihan {typeFilter === 'dine_in' ? 'makan di sini' : 'bawa pulang'} saat ini.
+              {query
+                ? 'Tidak ada tagihan yang cocok dengan pencarian.'
+                : `Tidak ada tagihan ${typeFilter === 'dine_in' ? 'makan di sini' : 'take away'} saat ini.`}
             </p>
           )}
           {visibleOrders.map((order) => {
+            const items: Row[] = Array.isArray(order.items) ? order.items : [];
             const paid = Number(order.paid_total ?? 0);
             const remaining = Math.max(0, Number(order.grand_total) - paid);
-            const items = (Array.isArray(order.items)
-              ? order.items
-              : []) as Row[];
             return (
               <article
                 key={order.id}
                 className={styles.billCard}
                 data-type={order.order_type === 'dine_in' ? 'dine_in' : 'takeaway'}
-                aria-label={
-                  order.order_type === 'dine_in'
-                    ? `Tagihan Meja ${order.table_number}`
-                    : 'Tagihan bawa pulang'
-                }
+                aria-label={`Tagihan ${billTitle(order)}`}
               >
-                <span className={styles.typeTag}>
-                  {order.order_type === 'dine_in' ? 'Makan di sini' : 'Bawa pulang'}
-                </span>
-                <div className={styles.billHeading}>
-                  <h3>
-                    {order.order_type === 'dine_in' && order.table_number
-                      ? `Meja ${order.table_number}`
-                      : 'Bawa pulang'}
-                  </h3>
-                  <span
-                    className={styles.duration}
-                    title={`Dibuka ${date(order.created_at)}`}
-                  >
-                    <Clock3 size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      <span className="srOnly">Lama tagihan terbuka: </span>
-                      {openBillDuration(order.created_at, now)}
-                    </span>
-                  </span>
-                </div>
-                <p className={styles.customer}>
-                  {order.customer_name || 'Tanpa nama'}
-                </p>
-                <p className={styles.metadata}>
-                  {order.order_type === 'dine_in'
-                    ? `${order.guest_count} tamu · `
-                    : ''}
-                  {number(order.item_count)} item
-                </p>
-
-                {/* List menu ringkas yang dipesan */}
-                <button
-                  type="button"
-                  className={styles.itemList}
-                  aria-label={`Lihat detail pesanan ${
-                    order.table_number
-                      ? `Meja ${order.table_number}`
-                      : 'tagihan'
-                  }`}
-                  onClick={() => setDetailOrder(order)}
-                >
-                  {items.slice(0, 3).map((item, idx) => (
-                    <span key={item.id ?? idx} className={styles.itemRow}>
-                      <span className={styles.itemQty}>
-                        {Number(item.quantity)}×
-                      </span>
-                      <span
-                        className={styles.itemName}
-                        title={item.product_name_snapshot ?? item.name}
-                      >
-                        {item.product_name_snapshot ?? item.name}
-                      </span>
-                    </span>
-                  ))}
-                  {items.length > 3 && (
-                    <span className={styles.moreItems}>
-                      +{items.length - 3} menu lainnya
-                    </span>
+                <SurfaceCard material="transaction" className={styles.billSurface}
+                  footer={<div className={styles.actions}>{renderActions(order, () => setDetailOrder(order))}</div>}>
+                  <BillIdentity order={order} now={now} />
+                  {selectedId && order.id === selectedId && <StatusBadge>Sedang dipilih</StatusBadge>}
+                  {items.length > 0 && (
+                    <ul className={styles.preview} aria-label="Menu yang dipesan">
+                      {items.slice(0, 2).map((item, index) => {
+                        const options = item.modifiers?.map((option: Row) => option.name).join(', ');
+                        const label = [item.product_name_snapshot ?? item.name, options].filter(Boolean).join(' · ');
+                        return (
+                          <li key={item.id ?? index}>
+                            <span title={label}>{number(item.quantity)}× {label}</span>
+                            {index === 1 && items.length > 2 && <small>+{items.length - 2} lainnya</small>}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                  {items.length === 0 && (
-                    <span className={styles.emptyItems}>Belum ada menu</span>
-                  )}
-                </button>
-
-                <div className={styles.amount}>
-                  <span>{paid > 0 ? 'Sisa tagihan' : 'Total tagihan'}</span>
-                  <strong>{rupiah(remaining)}</strong>
-                </div>
-                {Number(order.discount_total) > 0 && (
-                  <div className={styles.discountBadge}>
-                    <Tag size={13} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      Diskon {rupiah(order.discount_total)}
-                      {order.discount_label ? ` · ${order.discount_label}` : ''}
-                    </span>
+                  <div className={styles.balance}>
+                    <span>Sisa tagihan</span>
+                    <strong>{rupiah(remaining)}</strong>
+                    {paid > 0 && <span>Sudah dibayar {rupiah(paid)}</span>}
                   </div>
-                )}
-                <p className={styles.paymentState}>
-                  {paid > 0
-                    ? `Sudah dibayar ${rupiah(paid)} dari ${rupiah(order.grand_total)}`
-                    : 'Belum dibayar'}
-                </p>
-                <div className={styles.actions}>
-                  {renderActions(order, () => setDetailOrder(order))}
-                </div>
+                </SurfaceCard>
               </article>
             );
           })}

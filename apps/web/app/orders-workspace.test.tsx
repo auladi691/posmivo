@@ -165,6 +165,17 @@ function findTab(labelPrefix: string): HTMLButtonElement {
   return el;
 }
 
+async function enterSearch(label: string, value: string) {
+  const input = container.querySelector<HTMLInputElement>(`input[type="search"][aria-label="${label}"]`);
+  if (!input) throw new Error(`Search "${label}" not found`);
+  expect(input.closest('.catalogSearch.cashierTopSearch')).toBeTruthy();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  return input;
+}
+
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   phoneState.isPhone = false;
@@ -338,7 +349,7 @@ describe('Orders redesigned workspace', () => {
     expect(container.querySelector('[aria-label="Tahap pengerjaan pesanan"]')?.textContent).toContain('Tahap');
   });
 
-  it('keeps the same 3 task tabs and contextual strips on mobile viewports', async () => {
+  it('filters orders inline and keeps the task tabs and contextual strips on mobile', async () => {
     phoneState.isPhone = true;
     await renderOrders();
 
@@ -350,6 +361,15 @@ describe('Orders redesigned workspace', () => {
     expect(container.querySelector('.mobileOrdersSubStrip')).toBeTruthy();
     expect(container.querySelectorAll('.mobileOrderCard').length).toBe(2);
 
+    const search = await enterSearch('Cari pesanan', 'croissant');
+    expect(search.closest('[data-testid="mobile-top-portal"]')).toBeNull();
+    expect(container.querySelectorAll('.mobileOrderCard')).toHaveLength(1);
+    expect(container.querySelector('.mobileOrderCard')?.textContent).toContain('Sari');
+    const clear = search.parentElement?.querySelector<HTMLButtonElement>('[aria-label="Hapus pencarian"]');
+    await act(async () => clear?.click());
+    expect(search.value).toBe('');
+    expect(container.querySelectorAll('.mobileOrderCard')).toHaveLength(2);
+
     // Switching to Belum bayar shows unpaid banner and Bayar CTA on cards
     await act(async () => {
       findTab('Belum bayar').click();
@@ -357,5 +377,42 @@ describe('Orders redesigned workspace', () => {
     expect(container.querySelector('.mobileUnpaidBanner')).toBeTruthy();
     expect(container.textContent).toContain('200.000');
     expect(container.textContent).toContain('Bayar');
+  });
+
+  it('keeps mobile self-order search independent and retains status search on desktop', async () => {
+    phoneState.isPhone = true;
+    read.mockImplementation((path: string) => ({
+      data: path === '/self-orders' ? {
+        selfOrders: ['A1', 'A2'].map((orderCode) => ({
+          id: orderCode,
+          status: 'pending_confirmation',
+          orderCode,
+          customerName: 'Tamu QR',
+          orderType: 'takeaway',
+          grandTotal: 20000,
+          createdAt: '2026-11-27T14:30:00.000Z',
+          items: [],
+        })),
+      } : { orders: sampleOrders },
+      error: '',
+      reload: vi.fn(),
+    }));
+    await renderOrders();
+    const statusSearch = await enterSearch('Cari pesanan', 'croissant');
+    await enterSearch('Cari pesanan mandiri', ' a2 ');
+    expect(container.querySelector('[aria-label="Lihat detail A1"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Lihat detail A2"]')).toBeTruthy();
+    expect(statusSearch.value).toBe('croissant');
+    expect(container.querySelectorAll('.mobileOrderCard')).toHaveLength(1);
+
+    await enterSearch('Cari pesanan mandiri', 'tidak cocok');
+    expect(container.textContent).toContain('Pesanan mandiri tidak ditemukan.');
+
+    phoneState.isPhone = false;
+    await renderOrders();
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Cari pesanan"]')?.value).toBe('croissant');
+    expect(container.querySelector('[aria-label="Cari pesanan mandiri"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Lihat detail A1"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="Lihat detail A2"]')).toBeTruthy();
   });
 });

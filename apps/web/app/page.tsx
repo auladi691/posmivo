@@ -25,7 +25,7 @@ import {
   serverSnapshot,
   subscribeServer,
 } from './server-connection';
-import type { FormEvent, ReactNode } from 'react';
+import type { Dispatch, FormEvent, ReactNode, SetStateAction } from 'react';
 import { DashboardOutlets } from './dashboard-outlets';
 import { DashboardQueue } from './dashboard-queue';
 import { hasBasicSales, posmivoBrand } from '@pos/contracts';
@@ -1299,7 +1299,6 @@ export default function Home() {
     [outletSwitchBusy, setOutletSwitchBusy] = useState(false),
     [outletSwitchError, setOutletSwitchError] = useState(''),
     [shiftModalRequest, setShiftModalRequest] = useState<ShiftModalMode | 'auto'>(''),
-    [sidebarCollapsed, setSidebarCollapsed] = useState(false),
     [visitedCashier, setVisitedCashier] = useState(false),
     [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const pwaState = usePwaState();
@@ -1309,11 +1308,6 @@ export default function Home() {
     serverSnapshot,
     initialServerSnapshot,
   );
-  useEffect(() => {
-    try {
-      setSidebarCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
-    } catch {}
-  }, []);
   const isPhoneViewport = useIsPhoneViewport();
   const showSidebar = !isPhoneViewport;
   const i18n = useOptionalI18n();
@@ -2063,10 +2057,7 @@ export default function Home() {
     const key = keyMap[label];
     return key ? tx(key, label) : label;
   };
-  const renderNavButton = (
-    n: (typeof nav)[number],
-    compact: boolean,
-  ) => {
+  const renderNavButton = (n: (typeof nav)[number], collapsed: boolean) => {
     const fullLabel = navLabelFor(n);
     const isCurrent = active?.[0] === n[0];
     const buttonEl = (
@@ -2076,7 +2067,7 @@ export default function Home() {
         data-nav-id={n[0]}
         className={`navItem ${isCurrent ? 'active' : ''}`}
         aria-current={isCurrent ? 'page' : undefined}
-        aria-label={compact ? fullLabel : undefined}
+        aria-label={collapsed ? fullLabel : undefined}
         onPointerEnter={() => {
           preloadTab(n[0]);
           warmPageData(n[0], me);
@@ -2094,28 +2085,12 @@ export default function Home() {
         <span className="navIcon">
           <NavIcon name={n[0]} />
         </span>
-        {compact ? (
-          <>
-            <span className="navTextFull">{fullLabel}</span>
-            <span className="navTextCompact">
-              {compactLabelFor(n[0], navCompactLabels[n[0]] ?? fullLabel)}
-            </span>
-          </>
-        ) : (
-          <span>{fullLabel}</span>
-        )}
+        <span className="vdNavLabel">{fullLabel}</span>
       </button>
     );
     return buttonEl;
   };
-  const toggleSidebarCollapsed = () =>
-    setSidebarCollapsed((prev) => {
-      try {
-        localStorage.setItem('posmivo:sidebar-collapsed', prev ? '0' : '1');
-      } catch {}
-      return !prev;
-    });
-  const renderGroupedNav = () =>
+  const renderGroupedNav = (collapsed: boolean, tooltip: string | null, setTooltip: Dispatch<SetStateAction<string | null>>) =>
     navGroups
       .map((group) => {
         const items = group.ids
@@ -2125,18 +2100,22 @@ export default function Home() {
         return (
           <div key={group.label} className="navGroup">
             <p className="navGroupLabel">{groupLabelFor(group.label)}</p>
-            {items.map((item) =>
-              sidebarCollapsed ? (
-                <Tooltip key={item[0]}>
-                  <TooltipTrigger asChild>{renderNavButton(item, true)}</TooltipTrigger>
+            {items.map((item) => (
+              <Tooltip
+                key={item[0]}
+                open={collapsed && tooltip === item[0]}
+                onOpenChange={(open) => {
+                  if (collapsed) setTooltip((current) => open ? item[0] : current === item[0] ? null : current);
+                }}
+              >
+                <TooltipTrigger asChild>{renderNavButton(item, collapsed)}</TooltipTrigger>
+                {collapsed && (
                   <TooltipContent side="right" sideOffset={10}>
                     {navLabelFor(item)}
                   </TooltipContent>
-                </Tooltip>
-              ) : (
-                renderNavButton(item, false)
-              ),
-            )}
+                )}
+              </Tooltip>
+            ))}
           </div>
         );
       })
@@ -2187,7 +2166,7 @@ export default function Home() {
       <TooltipProvider delayDuration={180}>
         <main
         data-home-dock={active?.[0] === 'dashboard' && !showSidebar ? '' : undefined}
-        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''} ${showSidebar && sidebarCollapsed ? 'vdSidebarCollapsed' : ''}`}
+        className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''}`}
         style={
           APPEARANCE_CUSTOMIZATION_ENABLED
             ? (brandTheme(
@@ -2197,52 +2176,20 @@ export default function Home() {
         }
       >
         {showSidebar && (
-          <aside
-            className={`vdSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
-            aria-label="Navigasi samping"
-          >
-            <div className="vdSidebarBrand">
-              <img
-                src="/images/brand/posmivo-symbol.svg?v=kafe1"
-                alt=""
-                width={40}
-                height={40}
-                aria-hidden="true"
+          <WorkspaceSidebar
+            tab={tab}
+            expandLabel={tx('shell.expandSidebar', 'Perluas menu samping')}
+            collapseLabel={tx('shell.collapseSidebar', 'Ciutkan menu samping')}
+            renderNavigation={renderGroupedNav}
+            outlet={
+              <OutletPicker
+                outlets={me.outlets}
+                value={me.user.outletId}
+                onChange={switchOutlet}
+                leading={<Store size={18} strokeWidth={1.9} />}
               />
-              <strong>{posmivoBrand.name}</strong>
-              <button
-                type="button"
-                className="vdSidebarToggle"
-                aria-label={
-                  sidebarCollapsed
-                    ? tx('shell.expandSidebar', 'Perluas menu samping')
-                    : tx('shell.collapseSidebar', 'Ciutkan menu samping')
-                }
-                aria-controls="main-navigation"
-                aria-expanded={!sidebarCollapsed}
-                onClick={toggleSidebarCollapsed}
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
-                ) : (
-                  <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {!sidebarCollapsed && (
-              <div className="vdSidebarOutlet">
-                <OutletPicker
-                  outlets={me.outlets}
-                  value={me.user.outletId}
-                  onChange={switchOutlet}
-                  leading={<Store size={18} strokeWidth={1.9} />}
-                />
-              </div>
-            )}
-            <nav id="main-navigation" aria-label="Menu utama">
-              {renderGroupedNav()}
-            </nav>
-            <div className="vdSidebarFooter">
+            }
+            account={
               <AccountControl
                 name={me.user.displayName}
                 role={roleLabels[me.user.role] ?? me.user.role}
@@ -2253,8 +2200,8 @@ export default function Home() {
                 onSignOut={requestSignOut}
                 onProfileSaved={refresh}
               />
-            </div>
-          </aside>
+            }
+          />
         )}
         {isPhoneViewport && (
           <MobileMoreMenuSheet
@@ -2704,6 +2651,73 @@ export default function Home() {
     </AppContext.Provider>
   );
 }
+function WorkspaceSidebar({ tab, expandLabel, collapseLabel, renderNavigation, outlet, account }: {
+  tab: string;
+  expandLabel: string;
+  collapseLabel: string;
+  renderNavigation: (collapsed: boolean, tooltip: string | null, setTooltip: Dispatch<SetStateAction<string | null>>) => ReactNode;
+  outlet: ReactNode;
+  account: ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [motionTab, setMotionTab] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<string | null>(null);
+  if (motionTab !== null && motionTab !== tab) setMotionTab(null);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem('posmivo:sidebar-collapsed') === '1');
+    } catch {}
+  }, []);
+
+  const toggle = () => {
+    const next = !collapsed;
+    setTooltip(null);
+    setMotionTab(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? null : tab);
+    setCollapsed(next);
+    try {
+      localStorage.setItem('posmivo:sidebar-collapsed', next ? '1' : '0');
+    } catch {}
+  };
+
+  return (
+    <aside
+      className={`vdSidebar ${collapsed ? 'collapsed' : ''}`}
+      data-motion={motionTab === tab ? '' : undefined}
+      aria-label="Navigasi samping"
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && event.propertyName === 'clip-path') {
+          setMotionTab(null);
+        }
+      }}
+    >
+      <div className="vdSidebarBrand">
+        <img src="/images/brand/posmivo-symbol.svg?v=kafe1" alt="" width={40} height={40} aria-hidden="true" />
+        <strong>{posmivoBrand.name}</strong>
+        <button
+          type="button"
+          className="vdSidebarToggle"
+          aria-label={collapsed ? expandLabel : collapseLabel}
+          aria-controls="main-navigation"
+          aria-expanded={!collapsed}
+          onClick={toggle}
+        >
+          {collapsed ? (
+            <PanelLeftOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={18} strokeWidth={1.9} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      {!collapsed && <div className="vdSidebarOutlet">{outlet}</div>}
+      <nav id="main-navigation" aria-label="Menu utama">
+        {renderNavigation(collapsed, tooltip, setTooltip)}
+      </nav>
+      <div className="vdSidebarFooter">{account}</div>
+    </aside>
+  );
+}
+
 function ShiftModalHost({
   request,
   onClose,

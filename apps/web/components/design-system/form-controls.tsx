@@ -660,6 +660,7 @@ export function SearchField({
   onClear,
   placeholder = 'Cari data...',
   clearLabel = 'Hapus pencarian',
+  appearance = 'default',
   disabled = false,
   ariaLabel,
   className,
@@ -669,23 +670,33 @@ export function SearchField({
   onClear?: () => void;
   placeholder?: string;
   clearLabel?: string;
+  appearance?: 'default' | 'catalog';
   disabled?: boolean;
   ariaLabel?: string;
   className?: string;
 }) {
+  const catalog = appearance === 'catalog';
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div
       className={cn(
-        'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ring)]',
+        catalog ? 'catalogSearch cashierTopSearch' : 'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ring)]',
         disabled && 'opacity-60',
         className,
       )}
     >
       <Search
-        className="size-4 shrink-0 text-[var(--vd-ink-3)]"
+        className={catalog ? "catalogSearchIcon" : "size-4 shrink-0 text-[var(--vd-ink-3)]"}
+        size={catalog ? 18 : undefined}
+        strokeWidth={catalog ? 1.85 : undefined}
         aria-hidden="true"
       />
       <input
+        ref={input}
+        autoCorrect={catalog ? 'off' : undefined}
+        autoCapitalize={catalog ? 'none' : undefined}
+        spellCheck={catalog ? false : undefined}
+        enterKeyHint={catalog ? 'search' : undefined}
         type="search"
         value={value}
         disabled={disabled}
@@ -699,7 +710,7 @@ export function SearchField({
             onClear?.();
           }
         }}
-        className="v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className={catalog ? undefined : "v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"}
       />
       {value && !disabled && (
         <button
@@ -708,10 +719,11 @@ export function SearchField({
           onClick={() => {
             onChange('');
             onClear?.();
+            input.current?.focus();
           }}
-          className="v8-ghost-control inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--vd-ink)] transition-colors hover:bg-[var(--primary-soft)] hover:text-[var(--primary-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+          className={catalog ? "catalogSearchClear" : "v8-ghost-control inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--vd-ink)] transition-colors hover:bg-[var(--primary-soft)] hover:text-[var(--primary-deep)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"}
         >
-          <X className="size-3.5" aria-hidden="true" />
+          <X size={catalog ? 16 : 14} aria-hidden="true" />
         </button>
       )}
     </div>

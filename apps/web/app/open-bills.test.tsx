@@ -128,7 +128,7 @@ describe('tampilan tagihan aktif', () => {
     );
     expect(browse).toHaveBeenCalledOnce();
   });
-  it('menampilkan preview menu yang dipesan pada kartu dan membuka popup detail', async () => {
+  it('meringkas sisa tagihan pada kartu dan membuka rincian menu', async () => {
     const orderWithItems = {
       ...order,
       subtotal: 50_000,
@@ -151,6 +151,7 @@ describe('tampilan tagihan aktif', () => {
           product_name_snapshot: 'Croissant Cokelat',
           line_total: 14_000,
         },
+        { id: 'i3', quantity: 1, product_name_snapshot: 'Air mineral', line_total: 0 },
       ],
     };
     const cancelFn = vi.fn();
@@ -180,10 +181,14 @@ describe('tampilan tagihan aktif', () => {
       ),
     );
 
-    // Menu preview ada di kartu
-    expect(container.textContent).toContain('2×');
-    expect(container.textContent).toContain('Kopi Susu Gula Aren');
-    expect(container.textContent).toContain('Croissant Cokelat');
+    expect([...container.querySelectorAll('article section footer button')].map((button) => button.textContent)).toEqual(['Detail', 'Bayar']);
+    expect(container.querySelector('article h3')?.textContent).toBe('Meja 4 · Rina');
+    expect(container.querySelector('article strong')?.textContent).toContain('20.000');
+    const preview = container.querySelector('article ul');
+    expect(preview?.textContent).toContain('2× Kopi Susu Gula Aren · Less Ice');
+    expect(preview?.textContent).toContain('1× Croissant Cokelat');
+    expect(preview?.textContent).toContain('+1 lainnya');
+    expect(preview?.textContent).not.toContain('Air mineral');
 
     // Dialog belum terbuka
     expect(container.querySelector('dialog')).toBeNull();
@@ -216,16 +221,18 @@ describe('tampilan tagihan aktif', () => {
 });
 
 describe('filter jenis tagihan aktif', () => {
-  it('memisahkan makan di sini dan bawa pulang dengan jumlah dan penanda yang benar', async () => {
+  it('memisahkan makan di sini dan bawa pulang dengan penanda yang benar', async () => {
     const takeaway = { ...order, id: 'b', order_type: 'takeaway', table_number: '', customer_name: 'Budi' };
-    const takeaway2 = { ...takeaway, id: 'c', customer_name: 'Sari' };
+    const takeaway2 = { ...takeaway, id: 'c', customer_name: '', order_number: 'TA-03' };
     await act(async () =>
       root.render(
         <OpenBills orders={[order, takeaway, takeaway2]} loading={false} renderActions={() => null} onBrowse={() => {}} />,
       ),
     );
+    expect([...container.querySelectorAll('article h3')].map((h) => h.textContent)).toEqual(['Meja 4 · Rina', 'Budi', 'TA-03']);
+    expect(container.textContent).not.toContain('Tanpa nama');
     const buttons = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Filter jenis tagihan"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(['Semua3', 'Makan di sini1', 'Bawa pulang2']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['Semua', 'Makan di sini', 'Take away']);
     const cards = () => [...container.querySelectorAll('article')].map((a) => a.getAttribute('data-type'));
     expect(cards()).toEqual(['dine_in', 'takeaway', 'takeaway']);
     await act(async () => buttons[2]!.click());

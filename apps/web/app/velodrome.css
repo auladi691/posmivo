@@ -34,14 +34,13 @@ body {
 
 .vdShell {
   --vd-sidebar-w: 264px;
-}
-
-.vdShell.vdSidebarCollapsed {
-  --vd-sidebar-w: 80px;
+  --vd-rail-w: 80px;
+  --vd-sidebar-travel: calc(var(--vd-sidebar-w) - var(--vd-rail-w));
+  --vd-sidebar-motion: var(--motion-panel) var(--ease-out);
 }
 
 @media (768px <= width < 1200px) {
-  .vdShell:not(.vdSidebarCollapsed) {
+  .vdShell {
     --vd-sidebar-w: 216px;
   }
 }
@@ -53,7 +52,11 @@ body {
     grid-template-columns: var(--vd-sidebar-w) minmax(0, 1fr);
     min-height: 100vh;
     min-height: 100dvh;
-    transition: grid-template-columns 240ms cubic-bezier(0.2, 0, 0, 1);
+    overflow-x: clip;
+  }
+
+  .vdShell:has(> .vdSidebar.collapsed) {
+    grid-template-columns: var(--vd-rail-w) minmax(0, 1fr);
   }
 }
 
@@ -72,6 +75,7 @@ body {
   height: calc(100vh - 24px);
   height: calc(100dvh - 24px);
   margin: 12px 0 12px 12px;
+  width: calc(var(--vd-sidebar-w) - 12px);
   padding: 16px 12px 12px;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
@@ -79,7 +83,8 @@ body {
   scrollbar-width: none;
   scroll-padding-block: 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 28px;
+  border-radius: var(--v8-radius-sheet);
+  clip-path: inset(0 round var(--v8-radius-sheet));
   background: var(--vd-surface);
   box-shadow: none;
 }
@@ -101,7 +106,9 @@ body {
 }
 
 .vdSidebarBrand strong {
-  flex: 1 0 auto;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -193,7 +200,8 @@ body {
 }
 
 .vdSidebarOutlet .outletOptions {
-  min-width: 232px;
+  min-width: 100%;
+  max-width: 100%;
 }
 
 .vdSidebar::-webkit-scrollbar, .vdSidebar nav::-webkit-scrollbar { display: none; }
@@ -387,9 +395,13 @@ body {
 
 /* Collapsed: 68px icon rail, every control a 48px circle on one axis */
 .vdSidebar.collapsed {
-  align-items: center;
+  clip-path: inset(0 var(--vd-sidebar-travel) 0 0 round var(--v8-radius-sheet));
   gap: 14px;
   padding: 14px 10px 10px;
+}
+
+.vdSidebar.collapsed > :is(.vdSidebarBrand, nav, .vdSidebarFooter) {
+  width: 48px;
 }
 
 .vdSidebar.collapsed .vdSidebarBrand {
@@ -402,19 +414,14 @@ body {
 
 .vdSidebar.collapsed nav {
   gap: 8px;
-  width: auto;
-  align-self: stretch;
-  margin-inline: -10px;
-  padding: 2px 10px;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
-.vdSidebar.collapsed :is(
-    .vdSidebarBrand strong,
-    .navTextFull,
-    .navTextCompact,
-    .accountIdentity
-  ) {
-  display: none;
+.vdSidebar.collapsed :is(.vdSidebarBrand strong, .vdNavLabel, .accountIdentity) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .vdSidebar.collapsed .navGroup {
@@ -459,17 +466,48 @@ body {
 }
 
 .vdSidebar.collapsed .vdSidebarFooter {
-  width: 100%;
   margin: 0;
   padding: 10px 0 0;
   display: grid;
   justify-items: center;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .vdShell,
-  .vdShell:not(.cashierShell) {
-    transition: none;
+/* Set the final grid track once. Slide visible surfaces from their previous edge. */
+@keyframes vd-workspace-expand {
+  from { translate: calc(-1 * var(--vd-sidebar-travel)) 0; }
+}
+
+@keyframes vd-workspace-collapse {
+  from { translate: var(--vd-sidebar-travel) 0; }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .vdSidebar[data-motion] {
+    transition: clip-path var(--vd-sidebar-motion);
+  }
+
+  .vdSidebar[data-motion] :is(.vdSidebarBrand strong, .vdNavLabel, .accountIdentity) {
+    transition: opacity var(--motion-control) var(--ease-out);
+  }
+
+  .vdSidebar[data-motion] + .workspace {
+    --vd-workspace-animation: vd-workspace-expand;
+  }
+
+  .vdSidebar[data-motion].collapsed + .workspace {
+    --vd-workspace-animation: vd-workspace-collapse;
+  }
+
+  /* Keep the fixed tablet cart and its backdrop outside translated surfaces. */
+  .vdSidebar[data-motion] + .workspace > :is(.topbar, .pageContent:not(.cashierContent)),
+  .vdSidebar[data-motion] + .workspace .posLayout > div:first-child {
+    animation: var(--vd-workspace-animation) var(--vd-sidebar-motion);
+  }
+
+  @media (min-width: 960px) {
+    .vdSidebar[data-motion] + .workspace .posLayout > aside {
+      animation: var(--vd-workspace-animation) var(--vd-sidebar-motion);
+    }
   }
 }
 

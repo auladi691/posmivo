@@ -117,23 +117,7 @@
   background: var(--vd-field);
   border-radius: var(--radius-sm);
 }
-.panel form,
-.panel [data-login-mode] {
-  animation: arrive var(--motion-fast) ease-out;
-}
-@keyframes arrive {
-  from {
-    opacity: 0.75;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .panel form,
-  .panel [data-login-mode],
   .digits span,
   .keypad button {
     animation: none;
