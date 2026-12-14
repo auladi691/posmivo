@@ -7,6 +7,8 @@ import {
   X,
 } from 'lucide-react';
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -64,7 +66,7 @@ export function MobileTopAppBarAction({
   href?: string;
   tone?: 'surface' | 'glass' | 'blue';
   badgeCount?: number;
-  statusDot?: 'online' | 'offline' | 'warning' | 'blue';
+  statusDot?: 'online' | 'offline' | 'warning' | 'blue' | 'neutral';
   active?: boolean;
   disabled?: boolean;
   className?: string;
@@ -149,6 +151,8 @@ export function MobileTopAppBarPill({
   );
 }
 
+export const MobileTopAppBarActionsContext = createContext<ReactNode>(null);
+
 /**
  * Reusable consumer-grade Smartphone Top App Bar system supporting all 6 Posmivo
  * mobile header variants: `home`, `main`, `detail`, `search`, `transaction`, `focused`.
@@ -177,6 +181,7 @@ export function MobileTopAppBar({
   className?: string;
   children?: ReactNode;
 }) {
+  const workspaceActions = useContext(MobileTopAppBarActionsContext);
   const Heading = headingTag;
   const showSubtitle =
     Boolean(subtitle) && (variant === 'detail' || variant === 'transaction' || variant === 'focused');
@@ -196,7 +201,7 @@ export function MobileTopAppBar({
               </div>
             )}
           </div>
-          {trailing && <div className="mtaTrailing">{trailing}</div>}
+          {(trailing || workspaceActions) && <div className="mtaTrailing">{trailing}{workspaceActions}</div>}
         </div>
         {children}
       </div>

@@ -118,6 +118,7 @@ import {
   MobileRadioFilterGroup,
   MobileTopAppBar,
   MobileTopAppBarAction,
+  MobileTopAppBarActionsContext,
   useIsPhoneViewport,
 } from './mobile-primitives';
 import { NavIcon } from './navigation-icon';
@@ -730,8 +731,10 @@ let notificationBaselineLoaded = false;
 
 function NotificationCenter({
   variant = 'default',
+  currentPage = false,
 }: {
   variant?: 'default' | 'mobile' | 'home' | 'page';
+  currentPage?: boolean;
 } = {}) {
   const { goTo } = useApp();
   const { notify } = useFeedback();
@@ -888,9 +891,14 @@ function NotificationCenter({
           unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : 'Notifikasi'
         }
         aria-expanded={opensPage ? undefined : open}
+        aria-current={currentPage ? 'page' : undefined}
         data-unread={unreadCount > 0 ? '' : undefined}
         title="Notifikasi"
-        onClick={() => opensPage ? goTo('notifications') : setOpen(true)}
+        onClick={() => {
+          if (currentPage) return;
+          if (opensPage) goTo('notifications');
+          else setOpen(true);
+        }}
       >
         {variant === 'default' ? (
           <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -2102,6 +2110,12 @@ export default function Home() {
       <SelfOrderAlert />
       <HomeCoachMarks key={me.user.sub} userId={me.user.sub} role={me.user.role} />
       <TooltipProvider delayDuration={180}>
+        <MobileTopAppBarActionsContext.Provider value={isPhoneViewport && cashierDockMenu ? (
+          <>
+            <NotificationCenter variant="mobile" currentPage={inNotifications} />
+            <ShiftHeaderControl placement="mobile-icon" />
+          </>
+        ) : null}>
         <main
         data-mobile-subpage={mobileSubpage ? '' : undefined}
         className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''}`}
@@ -2232,36 +2246,40 @@ export default function Home() {
                         onClick={context.openAllMenus}
                       />
                     ) : null}
-                    {!inNotifications && <NotificationCenter
-                      variant={active?.[0] === 'dashboard' ? 'home' : 'mobile'}
-                    />}
-                    {inNotifications ? null : active?.[0] !== 'dashboard' && has('shifts') && can('sales.create') ? (
-                      <MobileTopAppBarAction
-                        icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
-                        label="Kelola shift kasir"
-                        tone="surface"
-                        onClick={() => setShiftModalRequest('auto')}
-                      />
-                    ) : (
-                      <MobileTopAppBarAction
-                        icon={
-                          connectionOnline ? (
-                            <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
-                          ) : (
-                            <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
-                          )
-                        }
-                        label={
-                          connectionOnline
-                            ? offlineQueue.total > 0
-                              ? `Koneksi online, ${offlineQueue.total} antrean offline`
-                              : 'Koneksi dan info perangkat'
-                            : 'Sedang offline'
-                        }
-                        tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
-                        className={connectionOnline ? '' : 'connectionIconError'}
-                        onClick={() => setConnectionInfoOpen(true)}
-                      />
+                    {!cashierDockMenu && (
+                      <>
+                        {!inNotifications && <NotificationCenter
+                          variant={active?.[0] === 'dashboard' ? 'home' : 'mobile'}
+                        />}
+                        {inNotifications ? null : active?.[0] !== 'dashboard' && has('shifts') && can('sales.create') ? (
+                          <MobileTopAppBarAction
+                            icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
+                            label="Kelola shift kasir"
+                            tone="surface"
+                            onClick={() => setShiftModalRequest('auto')}
+                          />
+                        ) : (
+                          <MobileTopAppBarAction
+                            icon={
+                              connectionOnline ? (
+                                <Wifi size={18} strokeWidth={2.1} aria-hidden="true" />
+                              ) : (
+                                <WifiOff size={18} strokeWidth={2.1} aria-hidden="true" />
+                              )
+                            }
+                            label={
+                              connectionOnline
+                                ? offlineQueue.total > 0
+                                  ? `Koneksi online, ${offlineQueue.total} antrean offline`
+                                  : 'Koneksi dan info perangkat'
+                                : 'Sedang offline'
+                            }
+                            tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
+                            className={connectionOnline ? '' : 'connectionIconError'}
+                            onClick={() => setConnectionInfoOpen(true)}
+                          />
+                        )}
+                      </>
                     )}
                   </>
                 }
@@ -2442,6 +2460,7 @@ export default function Home() {
           />
         )}
       </main>
+        </MobileTopAppBarActionsContext.Provider>
       <MobileBottomSheet
         open={isPhoneViewport && allMenusOpen}
         title="Semua menu"
@@ -2645,7 +2664,7 @@ function ShiftModalHost({
 export function ShiftHeaderControl({
   placement = 'header',
 }: {
-  placement?: 'header' | 'dashboard-hero' | 'dashboard-sales';
+  placement?: 'header' | 'dashboard-hero' | 'dashboard-sales' | 'mobile-icon';
 }) {
   const { can, has, openShiftModal } = useApp();
   const canManage = has('shifts') && can('sales.create');
@@ -2653,6 +2672,23 @@ export function ShiftHeaderControl({
   if (!canManage) return null;
   const { mode, activeShift } = shiftStatus(data, error);
   const onAction = () => mode === 'error' ? void reload() : openShiftModal?.('auto');
+  if (placement === 'mobile-icon') {
+    const label = {
+      loading: 'Memeriksa status shift',
+      error: 'Status shift tidak tersedia. Coba lagi',
+      open: 'Shift belum dibuka, buka shift',
+      close: 'Shift aktif, tutup shift',
+    }[mode];
+    return (
+      <MobileTopAppBarAction
+        icon={<Power size={18} strokeWidth={2.1} />}
+        label={label}
+        statusDot={mode === 'close' ? 'online' : mode === 'open' ? 'neutral' : undefined}
+        disabled={mode === 'loading'}
+        onClick={onAction}
+      />
+    );
+  }
   if (placement !== 'header') {
     const status = {
       loading: 'Memeriksa shift…',

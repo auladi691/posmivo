@@ -1657,7 +1657,7 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
                   <MobileTopAppBarAction icon={<WifiOff size={18} />} label="Data perangkat ini" badgeCount={offlineQueue.total} onClick={openConnectionInfo} />
                 ) : undefined}
                 trailing={
-                  browseArea === 'bills' && (
+                  browseArea === 'bills' && me.user.role !== 'cashier' && (
                     <>
                       {notificationsControl}
                       {has('shifts') && can('sales.create') && (
@@ -5411,7 +5411,7 @@ export function Shifts() {
           title={tx('shell.navShifts', 'Shift & kas')}
           leading={openWorkMenus && <MobileTopAppBarAction icon={<NavIcon name="features" />} label="Semua menu" onClick={openWorkMenus} />}
           trailing={
-            !active && has('shifts') ? (
+            !active && has('shifts') && me.user.role !== 'cashier' ? (
               <MobileTopAppBarPill
                 label="Buka shift"
                 onClick={() => setModal('open')}
