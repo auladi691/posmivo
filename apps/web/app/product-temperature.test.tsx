@@ -78,7 +78,7 @@ it('preserves and toggles takeawayOnly on temperature recipe items', async () =>
     },
   );
   const { TemperatureEditor } = await import('./temperature-editor');
-  const { AppContext } = await import('./page');
+  const { AppContext } = await import('./store-workspace');
   const { FeedbackProvider } = await import('./feedback');
   const lib = await import('./lib');
   const apiSpy = vi.spyOn(lib, 'api').mockImplementation(async (path: string) => {

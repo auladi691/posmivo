@@ -5,7 +5,7 @@ import { Button } from '@/components/design-system';
 import { badge } from './components';
 import { date, type Row } from './lib';
 import { needsFulfillment } from './order-queue';
-import { useData } from './page';
+import { useData } from './store-workspace';
 
 export function DashboardQueue({ onViewOrders }: { onViewOrders: () => void }) {
   const { data, error, reload } = useData('/sales', 30_000);

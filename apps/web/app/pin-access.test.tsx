@@ -7,7 +7,7 @@ const api = vi.fn(async () => ({ ok: true }));
 const notify = vi.fn();
 vi.mock('./lib', () => ({ api }));
 vi.mock('./feedback', () => ({ useFeedback: () => ({ notify }) }));
-vi.mock('./page', () => ({ ErrorLine: () => null }));
+vi.mock('./store-workspace', () => ({ ErrorLine: () => null }));
 vi.mock('./components', () => ({
   Modal: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

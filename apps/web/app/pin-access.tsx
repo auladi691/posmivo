@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { api, type Row } from './lib';
 import { Modal } from './components';
-import { ErrorLine } from './page';
+import { ErrorLine } from './store-workspace';
 import { useFeedback } from './feedback';
 import { PinPad } from './pin-pad';
 import { Button } from '@/components/design-system/button';

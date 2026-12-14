@@ -21,8 +21,8 @@ vi.mock('./lib', async () => ({
   ...(await vi.importActual<typeof import('./lib')>('./lib')),
   api: calls.api,
 }));
-vi.mock('./page', async () => ({
-  ...(await vi.importActual<typeof import('./page')>('./page')),
+vi.mock('./store-workspace', async () => ({
+  ...(await vi.importActual<typeof import('./store-workspace')>('./store-workspace')),
   useData: calls.read,
   useApp: () => ({
     me: {

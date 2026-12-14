@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CurrencyField, Modal } from './components';
-import { ErrorLine, Form, useData } from './page';
+import { ErrorLine, Form, useData } from './store-workspace';
 import { api, type Row } from './lib';
 import { SelectControl } from './select-control';
 import { Checkbox, SegmentedTabs, TextInput } from '../components/design-system';

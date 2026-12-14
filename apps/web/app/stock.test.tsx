@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { Catalog } from './stock';
 import { FeedbackProvider } from './feedback';
 
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   useApp: () => ({ can: () => true, has: () => true }),
   useData: () => ({
     data: {

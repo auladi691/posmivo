@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Row } from './lib';
 import { applyBrandTheme, resolveShellBrandAccent } from './brand-theme';
 import { Field, PasswordField } from './components';
-import { Form } from './page';
+import { Form } from './store-workspace';
 import { PinPad } from './pin-pad';
 import { Button } from '@/components/design-system';
 import { AuthFrame } from './auth-frame';

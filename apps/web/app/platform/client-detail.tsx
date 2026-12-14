@@ -3,7 +3,7 @@ import { subscriptionPlanNames } from '@pos/contracts';
 import { Button, Dialog, FormField, PasswordInput, StatusBadge, Textarea, TextInput } from '@/components/design-system';
 import { api, rupiah, type Row } from '../lib';
 import { SupportTickets } from '../support';
-import { Form } from '../page';
+import { Form } from '../store-workspace';
 import { buildUpgradeWhatsappUrl } from './upgrade-wa';
 import { invoiceLabels } from '../upgrade-panel';
 

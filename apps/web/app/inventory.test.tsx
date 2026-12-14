@@ -13,7 +13,7 @@ vi.mock('./lib', async () => ({
   ...(await vi.importActual<typeof import('./lib')>('./lib')),
   api: request,
 }));
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   useApp: () => ({
     can: () => true,
     changed,

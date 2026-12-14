@@ -7,7 +7,7 @@ import { DashboardChart } from './dashboard-chart';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
 import { api, type Row } from './lib';
-import Home, { AppContext, ShiftHeaderControl } from './page';
+import Home, { AppContext, ShiftHeaderControl } from './store-workspace';
 import { FeedbackProvider } from './feedback';
 import { defaultRolePermissions } from '@pos/contracts/access';
 vi.mock('./sales', () => ({ Cashier: () => null, Orders: () => null, Shifts: () => null }));

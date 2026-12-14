@@ -84,7 +84,7 @@ import {
   type PrintTarget,
 } from '@pos/contracts';
 import { orderTypeLabel, permissionLabels, roleLabels } from './ui-copy';
-import { ErrorLine, Form, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './store-workspace';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
 import { PaymentAccountEditor } from './payment-account-editor';

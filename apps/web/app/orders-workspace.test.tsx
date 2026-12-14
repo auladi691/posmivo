@@ -33,7 +33,7 @@ vi.mock('./mobile-primitives', async () => {
   };
 });
 
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   useApp: () => ({
     can: () => true,
     has: () => true,

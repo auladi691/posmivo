@@ -11,7 +11,7 @@ const calls = vi.hoisted(() => ({
   scope: vi.fn(),
 }));
 vi.mock('./lib', () => ({ api: calls.api, date: () => '29 Okt, 02.00' }));
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   useData: calls.useData,
   ErrorLine: ({ error }: { error: string }) =>
     error ? <p role="alert">{error}</p> : null,

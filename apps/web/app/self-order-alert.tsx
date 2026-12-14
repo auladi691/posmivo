@@ -5,7 +5,7 @@ import { orderTypeLabel } from './ui-copy';
 import { Button } from '../components/design-system';
 import { Modal } from './components';
 import { rupiah, type Row } from './lib';
-import { playNotificationTone, useApp, useData } from './page';
+import { playNotificationTone, useApp, useData } from './store-workspace';
 
 import styles from './all-features.module.css';
 

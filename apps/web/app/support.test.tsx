@@ -7,7 +7,7 @@ import { api } from './lib';
 import { SupportTickets } from './support';
 
 vi.mock('./lib', () => ({ api: vi.fn() }));
-vi.mock('./page', () => ({ Form: () => null }));
+vi.mock('./store-workspace', () => ({ Form: () => null }));
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it('menyediakan kontak bantuan saat offline tanpa menyertakan isi laporan', async () => {

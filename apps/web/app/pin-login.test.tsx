@@ -45,7 +45,7 @@ vi.mock('./components', () => ({
     </label>
   ),
 }));
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   Form: ({
     children,
     label,

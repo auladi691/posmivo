@@ -42,7 +42,7 @@ import { useFeedback } from './feedback';
 import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
 import { compressImageFile, formatFileSize } from './image-upload';
-import { ErrorLine, Form, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './store-workspace';
 import { useListPage } from '../components/design-system/use-list-page';
 import { Pagination } from '../components/design-system/navigation-extras';
 

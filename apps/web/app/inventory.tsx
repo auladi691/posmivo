@@ -40,7 +40,7 @@ import {
   Modal,
 } from './components';
 import { EmptyBlock as Empty } from '../components/design-system/data-table';
-import { ErrorLine, Form, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './store-workspace';
 import listStyles from './operational-list.module.css';
 import inventoryStyles from './inventory.module.css';
 

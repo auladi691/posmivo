@@ -3,7 +3,7 @@ import { posmivoSupportWhatsapp } from '@pos/contracts';
 import { ChevronRight } from 'lucide-react';
 import { Banner, Button, buttonClassName, Dialog, FileUpload, FormField, StatusBadge, SurfaceCard, Textarea, TextInput } from '@/components/design-system';
 import { api } from './lib';
-import { Form } from './page';
+import { Form } from './store-workspace';
 import { useFeedback } from './feedback';
 import { SelectControl } from './select-control';
 import { updateSupportOutbox } from './support-outbox-storage';

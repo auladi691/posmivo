@@ -19,7 +19,7 @@ vi.mock('./mobile-primitives', async (importOriginal) => ({
   ),
 }));
 
-vi.mock('./page', () => ({
+vi.mock('./store-workspace', () => ({
   useApp: () => ({
     can: () => true,
     has: () => false,

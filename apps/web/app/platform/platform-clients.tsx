@@ -8,7 +8,7 @@ import { monthlyOutletPrices, salesAccessEnded, subscriptionPlanNames as package
 import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput, buttonClassName } from '@/components/design-system';
 import { Field, PasswordField } from '../components';
 import { api, rupiah, type Row } from '../lib';
-import { ErrorLine, Form } from '../page';
+import { ErrorLine, Form } from '../store-workspace';
 import { SelectControl } from '../select-control';
 import { SupportTickets } from '../support';
 import { ClientDetail } from './client-detail';

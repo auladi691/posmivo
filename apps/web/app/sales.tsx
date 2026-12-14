@@ -86,7 +86,7 @@ import {
   Modal,
 } from './components';
 import { EmptyBlock as Empty, DataTable as Table } from '../components/design-system/data-table';
-import { ErrorLine, Form, useApp, useData } from './page';
+import { ErrorLine, Form, useApp, useData } from './store-workspace';
 import {
   ConnectionStatus,
   TopbarClock,

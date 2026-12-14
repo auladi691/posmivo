@@ -8,7 +8,7 @@ import {
 import { Modal } from './components';
 import { StatusIcon } from './feedback';
 import { StateIllustration } from './ui-illustration';
-import { ErrorLine, useData } from './page';
+import { ErrorLine, useData } from './store-workspace';
 import { api, date, type Row } from './lib';
 import { Button } from '@/components/design-system/button';
 

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button, SurfaceCard } from '@/components/design-system';
 import { Field, PasswordField } from '../components';
 import { api } from '../lib';
-import { Form } from '../page';
+import { Form } from '../store-workspace';
 
 export function OwnerInvitation() {
   const [token, setToken] = useState<string>();

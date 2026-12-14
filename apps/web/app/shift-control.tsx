@@ -4,7 +4,7 @@ import { Power, RefreshCw } from 'lucide-react';
 import { CurrencyField, Field, Modal } from './components';
 import { Notice } from './feedback';
 import { rupiah, type Row } from './lib';
-import { Form, useApp } from './page';
+import { Form, useApp } from './store-workspace';
 import { submitShiftAttempt } from './shift-attempt';
 
 export type ShiftModalMode = '' | 'open' | 'close' | 'cash';
