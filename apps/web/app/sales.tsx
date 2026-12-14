@@ -1507,17 +1507,18 @@ export function Cashier({ isActive = true }: { isActive?: boolean } = {}) {
       setBusy(false);
     }
   }
+  const mobileWaiter = isPhone && isWaiter;
   const cashierTabs = !starter && (
     <SegmentedTabs
       variant="outline"
       className={listStyles.orderMainTabs}
-      ariaLabel="Tampilan kasir"
+      ariaLabel={mobileWaiter ? "Tampilan pesanan baru" : "Tampilan kasir"}
       idPrefix={cashierTabsId}
       panelId={`${cashierTabsId}-panel`}
       value={browseArea}
       onChange={setBrowseArea}
       options={[
-        { value: 'menu', label: 'Kasir' },
+        { value: 'menu', label: mobileWaiter ? tx('shell.navWaiterOrder', 'Pesanan baru') : 'Kasir' },
         { value: 'bills', label: 'Tagihan aktif', badge: tableData ? number(tableData.orders.length) : '…' },
       ]}
     />

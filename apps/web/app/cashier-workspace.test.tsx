@@ -5,8 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FeedbackProvider } from './feedback';
 import { Cashier } from './sales';
 
-const { viewport, openOutletPicker, reload } = vi.hoisted(() => ({
+const { viewport, account, openOutletPicker, reload } = vi.hoisted(() => ({
   viewport: { phone: false },
+  account: { role: 'owner' },
   openOutletPicker: vi.fn(),
   reload: vi.fn(),
 }));
@@ -27,7 +28,7 @@ vi.mock('./store-workspace', () => ({
     offlineQueue: { total: 0 },
     openOutletPicker,
     me: {
-      user: { sub: 'cashier', role: 'owner', outletId: 'main' },
+      user: { sub: 'cashier', role: account.role, outletId: 'main' },
       outlets: [{ id: 'main', name: 'Utama' }, { id: 'branch', name: 'Cabang' }],
       organization: { settings: {} },
     },
@@ -47,6 +48,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  account.role = 'owner';
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   localStorage.clear();
@@ -114,4 +116,17 @@ it('keeps menu filters and bill search tied to cashier tabs across layouts', asy
   await act(async () => tab('Tagihan aktif').click());
   expect(search.value).toBe('Cold Brew');
   expect(panel.querySelectorAll('article')).toHaveLength(1);
+});
+
+it('uses Pesanan baru for the mobile waiter tab while keeping the desktop tab label', async () => {
+  account.role = 'waiter';
+  viewport.phone = true;
+  await renderCashier();
+
+  expect(tab('Pesanan baru').textContent).toBe('Pesanan baru');
+  expect(container.querySelector('[role="tablist"][aria-label="Tampilan pesanan baru"]')).not.toBeNull();
+
+  viewport.phone = false;
+  await renderCashier();
+  expect(tab('Kasir').textContent).toBe('Kasir');
 });
