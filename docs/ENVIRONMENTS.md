@@ -18,4 +18,4 @@ Klien baru mendapat organisasi dan outlet di instalasi SaaS yang sama, tanpa VPS
 
 Super Admin masuk di `/platform` dengan akun pribadi, kata sandi, dan kode autentikator, terpisah dari akun Pemilik. Akun dibuat dan dipulihkan lewat [terminal privat di server](development.md#5-akun-super-admin). Variabel kredensial lama saja tidak lagi memberi akses. Logout, pemulihan, dan penonaktifan mencabut sesi dari server.
 
-Nomor WhatsApp bantuan resmi: `+62 851-7435-5322`. Atur `SUPPORT_WHATSAPP_NUMBER=6285174355322` pada lingkungan API. Tautan membuka chat tanpa menyertakan isi laporan.
+Nomor WhatsApp bantuan resmi: `0895364463252` (`+62895364463252`). Bantuan dan konsultasi paket Custom memakai nomor ini jika `SUPPORT_WHATSAPP_NUMBER` tidak diatur. Jika lingkungan API sudah mengatur nomor lama, perbarui nilainya ke `62895364463252` saat rilis. Tautan Bantuan membuka chat tanpa menyertakan isi laporan.

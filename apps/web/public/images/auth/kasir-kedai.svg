@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.3  0 0 0 0 0.18  0 0 0 0.11 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="fiber" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.18" numOctaves="2" seed="3" result="f"/>
+      <feColorMatrix in="f" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.18  0 0 0 0 0.08  0 0 0 0.14 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <radialGradient id="sun" cx="0.22" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#FFE2B0" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#F6D7A8" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#F6D7A8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD38A" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFD38A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF1D6" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFF1D6" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="900"/></clipPath>
+    <pattern id="cane" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#AA794D"/>
+      <path d="M-8 8 8-8M0 16 16 0M16 32 32 16M24 40 40 24" stroke="#DBAE76" stroke-width="5"/>
+      <path d="M-8 24 8 40M0 16 16 32M16 0 32 16M24-8 40 8" stroke="#C39462" stroke-width="5"/>
+      <path d="m8 16 8-8 8 8-8 8z" fill="#91603B"/>
+    </pattern>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <!-- dinding kedai -->
+    <rect width="1200" height="900" fill="#EFDFC6"/>
+    <rect width="1200" height="900" fill="url(#sun)"/>
+
+    <!-- jendela dengan cahaya sore -->
+    <rect x="70" y="70" width="290" height="320" rx="10" fill="#F9ECD4" stroke="#B98B5C" stroke-width="10"/>
+    <path d="M215 70v320M70 230h290" stroke="#B98B5C" stroke-width="8"/>
+    <path d="M90 100c40 30 70 20 100 50M240 110c30 10 60 40 100 30" stroke="#E3C08E" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <polygon points="70,390 360,390 640,900 210,900" fill="url(#beam)" opacity="0.55"/>
+
+    <!-- lampu gantung -->
+    <circle cx="560" cy="170" r="150" fill="url(#lampGlow)"/>
+    <path d="M560 0v118" stroke="#3B2E24" stroke-width="4"/>
+    <path d="M512 160c0-30 21-44 48-44s48 14 48 44z" fill="#C8734A"/>
+    <ellipse cx="560" cy="162" rx="22" ry="8" fill="#FFE8B8"/>
+
+    <!-- rak dinding -->
+    <rect x="680" y="250" width="460" height="14" rx="3" fill="#9A6B42"/>
+    <rect x="700" y="196" width="40" height="54" rx="8" fill="#C8734A"/>
+    <rect x="752" y="180" width="46" height="70" rx="10" fill="#F7EEDF" stroke="#B98B5C" stroke-width="4"/>
+    <rect x="760" y="210" width="30" height="30" rx="4" fill="#6B4A2E"/>
+    <rect x="812" y="206" width="34" height="44" rx="6" fill="#1D65F3"/>
+    <path d="M880 250c0-50 20-70 30-70s30 20 30 70z" fill="#7C8A5A"/>
+    <rect x="960" y="190" width="54" height="60" rx="6" fill="#E3C08E"/>
+    <rect x="1030" y="200" width="42" height="50" rx="20" fill="#F7EEDF" stroke="#B98B5C" stroke-width="4"/>
+    <rect x="680" y="390" width="460" height="14" rx="3" fill="#9A6B42"/>
+    <g fill="#F7EEDF" stroke="#B98B5C" stroke-width="4">
+      <path d="M710 352h50v30a8 8 0 0 1-8 8h-34a8 8 0 0 1-8-8z"/>
+      <path d="M776 352h50v30a8 8 0 0 1-8 8h-34a8 8 0 0 1-8-8z"/>
+      <path d="M842 352h50v30a8 8 0 0 1-8 8h-34a8 8 0 0 1-8-8z"/>
+    </g>
+    <rect x="930" y="330" width="120" height="60" rx="6" fill="#C8734A"/>
+    <rect x="944" y="344" width="92" height="32" rx="4" fill="#F0D2AE"/>
+
+    <!-- kasir -->
+    <g>
+      <path d="M268 580c0-120 50-190 122-190s122 70 122 190z" fill="#F4E9D8"/>
+      <path d="M318 430c20-24 46-34 72-34s52 10 72 34l20 150H298z" fill="#1D65F3"/>
+      <path d="M352 404c10 22 66 22 76 0" stroke="#F4E9D8" stroke-width="10" fill="none"/>
+      <circle cx="390" cy="306" r="56" fill="#B37A52"/>
+      <path d="M330 310c-4-62 30-92 60-92s66 30 62 92c-4 40-10 62-18 82-18 18-70 18-88 0-8-20-14-42-16-82z" fill="#8C3F2B"/>
+      <ellipse cx="392" cy="316" rx="40" ry="46" fill="#B37A52"/>
+      <path d="M352 290c10-28 26-40 40-40s32 12 40 40c-26-12-54-12-80 0z" fill="#8C3F2B"/>
+      <circle cx="376" cy="318" r="4" fill="#2A1E18"/>
+      <circle cx="408" cy="318" r="4" fill="#2A1E18"/>
+      <path d="M380 340c8 8 18 8 26 0" stroke="#2A1E18" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M470 470c40 20 70 50 104 74" stroke="#F4E9D8" stroke-width="34" fill="none" stroke-linecap="round"/>
+      <circle cx="584" cy="550" r="17" fill="#B37A52"/>
+    </g>
+
+    <!-- meja konter -->
+    <rect x="0" y="560" width="1200" height="26" fill="#B07A4C"/>
+    <rect x="0" y="560" width="1200" height="26" filter="url(#fiber)"/>
+    <rect x="0" y="586" width="1200" height="314" fill="#8C5D38"/>
+    <rect x="0" y="586" width="1200" height="314" filter="url(#fiber)"/>
+    <path d="M86 648h676v150H86z" fill="url(#cane)" stroke="#734827" stroke-width="12"/>
+    <path d="M92 654h664v138H92z" fill="none" stroke="#B07A4C" stroke-width="3"/>
+    <rect x="0" y="586" width="1200" height="12" fill="#6E4628" opacity="0.6"/>
+
+    <!-- tanaman -->
+    <path d="M90 560l-12-70h84l-12 70z" fill="#C8734A"/>
+    <path d="M120 490c-30-40-50-60-60-110 30 20 50 50 60 110zM120 490c10-50 30-80 60-100-4 50-24 80-60 100zM120 490c0-50 0-80 10-120 14 40 10 80-10 120z" fill="#7C8A5A"/>
+
+    <!-- gelas kopi -->
+    <path d="M218 500h70l-8 60h-54z" fill="#F7EEDF" stroke="#B98B5C" stroke-width="4"/>
+    <rect x="222" y="520" width="62" height="16" fill="#1D65F3"/>
+    <path d="M238 486c4-10-4-14 0-24M262 486c4-10-4-14 0-24" stroke="#FFF5E6" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+
+    <!-- tablet POS di dudukan -->
+    <path d="M600 560l20-60h40l20 60z" fill="#3B3F4A"/>
+    <g transform="rotate(-8 640 430)">
+      <rect x="532" y="350" width="236" height="164" rx="16" fill="#1E2330"/>
+      <rect x="544" y="362" width="212" height="140" rx="8" fill="#F4F7FE"/>
+      <rect x="544" y="362" width="212" height="22" rx="8" fill="#DCE6FB"/>
+      <g fill="#C9D8F8">
+        <rect x="554" y="394" width="40" height="32" rx="5"/>
+        <rect x="600" y="394" width="40" height="32" rx="5"/>
+        <rect x="646" y="394" width="40" height="32" rx="5"/>
+        <rect x="554" y="432" width="40" height="32" rx="5"/>
+        <rect x="600" y="432" width="40" height="32" rx="5"/>
+        <rect x="646" y="432" width="40" height="32" rx="5"/>
+      </g>
+      <rect x="600" y="394" width="40" height="32" rx="5" fill="#1D65F3"/>
+      <rect x="694" y="394" width="54" height="70" rx="5" fill="#FFFFFF" stroke="#DCE6FB" stroke-width="2"/>
+      <g stroke="#B7C3D8" stroke-width="4" stroke-linecap="round">
+        <path d="M702 408h36M702 420h26M702 432h32"/>
+      </g>
+      <rect x="554" y="472" width="194" height="22" rx="6" fill="#1D65F3"/>
+    </g>
+
+    <!-- printer struk -->
+    <g>
+      <path d="M794 420c-4-36 6-60 18-74 16 10 30 4 46 14 14 8 26 2 38 8-6 20-8 40-4 66z" fill="#FFFFFF" stroke="#D8CDBE" stroke-width="3"/>
+      <g stroke="#B9AE9F" stroke-width="5" stroke-linecap="round">
+        <path d="M814 372h40M812 388h64M812 404h30M850 404h24"/>
+      </g>
+      <rect x="770" y="420" width="140" height="140" rx="22" fill="#E9E5DE"/>
+      <rect x="770" y="420" width="140" height="140" rx="22" filter="url(#paper)"/>
+      <rect x="786" y="414" width="108" height="16" rx="8" fill="#2A2F3A"/>
+      <rect x="770" y="520" width="140" height="40" rx="0" fill="#D9D3C8"/>
+      <path d="M770 520h140v18a22 22 0 0 1-22 22h-96a22 22 0 0 1-22-22z" fill="#D9D3C8"/>
+      <circle cx="886" cy="470" r="9" fill="#1D65F3"/>
+      <rect x="790" y="462" width="54" height="14" rx="7" fill="#CFC8BC"/>
+    </g>
+
+    <!-- pelanggan di depan konter -->
+    <g>
+      <path d="M840 900c0-220 50-420 150-420s150 200 150 420z" fill="#26324A"/>
+      <path d="M940 492l50 56 50-56" stroke="#3A4865" stroke-width="10" fill="none" stroke-linejoin="round"/>
+      <path d="M967 395h47v77q0 14 13 22l-37 35-34-35q11-8 11-22z" fill="#C99266"/>
+      <circle cx="990" cy="350" r="62" fill="#C99266"/>
+      <path d="M928 348c-6-60 30-86 66-86 40 0 70 30 62 84-10-24-30-36-58-40-24 10-50 20-70 42z" fill="#2A1E18"/>
+      <ellipse cx="1050" cy="360" rx="10" ry="16" fill="#B37A52"/>
+      <circle cx="958" cy="360" r="4" fill="#2A1E18"/>
+      <path d="M950 392c10 8 22 8 32 2" stroke="#2A1E18" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M890 620c-20-50-30-100-20-130 40-10 70 40 80 80" fill="#26324A"/>
+      <path d="M900 580c-60-10-110-20-140-40" stroke="#26324A" stroke-width="44" fill="none" stroke-linecap="round"/>
+      <g transform="rotate(-14 748 520)">
+        <rect x="726" y="470" width="48" height="88" rx="9" fill="#1E2330"/>
+        <rect x="732" y="478" width="36" height="72" rx="5" fill="#1D65F3"/>
+        <rect x="740" y="498" width="20" height="20" rx="2" fill="#F4F7FE"/>
+      </g>
+      <circle cx="770" cy="540" r="18" fill="#C99266"/>
+    </g>
+
+    <!-- tekstur kertas di atas semua -->
+    <rect width="1200" height="900" fill="#FFFFFF" filter="url(#paper)"/>
+  </g>
+</svg>

@@ -34,31 +34,14 @@ const DOCK_SPRING = {
   mass: 0.78,
 };
 
-/**
- * Lightweight passive scroll-state hook for topbar glass transitions only.
- * The floating Apple Liquid Glass dock stays steady in its normal expanded
- * layout (no scroll-collapse morphing) for zero stutter across Tablet & Mobile.
- */
-export function useDockScrollState(disabled: boolean, resetKey: string) {
+export function useTopbarScrollState() {
   useEffect(() => {
     const root = document.documentElement;
-    root.removeAttribute('data-nav-compact');
-    root.removeAttribute('data-nav-scrolling');
-    if (disabled) {
-      root.removeAttribute('data-hero-scrolled');
-      root.removeAttribute('data-page-scrolled');
-      return;
-    }
-
     let rafId = 0;
-
-    const homeWorkspace = () => resetKey === 'dashboard'
-      ? document.querySelector<HTMLElement>('.vdHome > .workspace')
-      : null;
 
     const syncScroll = () => {
       rafId = 0;
-      const y = Math.max(0, window.scrollY, homeWorkspace()?.scrollTop ?? 0);
+      const y = Math.max(0, window.scrollY);
       const wasPageScrolled = root.hasAttribute('data-page-scrolled');
       root.toggleAttribute('data-page-scrolled', wasPageScrolled ? y > 6 : y > 18);
 
@@ -76,47 +59,25 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
       }
     };
 
-    const syncWorkspace = (event: Event) => {
-      if (event.target === homeWorkspace()) scheduleSync();
-    };
-
     syncScroll();
-    document.addEventListener('scroll', syncWorkspace, { capture: true, passive: true });
     window.addEventListener('scroll', scheduleSync, { passive: true });
     window.addEventListener('resize', scheduleSync, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      document.removeEventListener('scroll', syncWorkspace, true);
       window.removeEventListener('scroll', scheduleSync);
       window.removeEventListener('resize', scheduleSync);
-      root.removeAttribute('data-nav-compact');
-      root.removeAttribute('data-nav-scrolling');
       root.removeAttribute('data-hero-scrolled');
       root.removeAttribute('data-page-scrolled');
     };
-  }, [disabled, resetKey]);
-
-  return {
-    compact: false,
-    expandNow: () => {
-      document.documentElement.removeAttribute('data-nav-compact');
-    },
-  };
+  }, []);
 }
 
 /**
  * Apple Liquid Glass Floating Navigation Dock (Mobile & Tablet):
  * Steady normal state with smooth active glass lens glide and zero scroll jank.
  */
-export function FloatingLiquidDock({
-  items,
-  onExpand,
-}: {
-  items: FloatingDockItem[];
-  compact: boolean;
-  onExpand: () => void;
-}) {
+export function FloatingLiquidDock({ items }: { items: FloatingDockItem[] }) {
   const reducedMotion = useReducedMotion();
   const lensLayout = reducedMotion ? undefined : 'vd-dock-active-pill';
 
@@ -137,12 +98,10 @@ export function FloatingLiquidDock({
                 className={`bottomNavItem ${item.isPhoneOnly ? 'bottomNavPhoneOnly ' : ''}${item.isTabletOnly ? 'bottomNavTabletOnly ' : ''}${item.isCenterCta ? 'bottomNavCenterCta ' : ''}${item.active ? 'active' : ''}`}
                 aria-current={item.active ? 'page' : undefined}
                 aria-haspopup={item.opensDialog ? 'dialog' : undefined}
-                onPointerDown={item.onPrefetch}
-                onFocus={item.onPrefetch}
-                onClick={() => {
-                  onExpand();
-                  item.onSelect();
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible')) item.onPrefetch?.();
                 }}
+                onClick={item.onSelect}
               >
                 {item.active && (
                   <motion.span

@@ -18,7 +18,7 @@
 ### Loop Verifikasi & Perbaikan Berkelanjutan
 1. **Implement**: Terapkan perubahan paling koheren pada token/komponen/layout.
 2. **Render**: Muat ulang atau buka ulang halaman di BrowserOS Neo dan pastikan kode terbaru terpasang.
-3. **Inspect & Interact**: Uji navigasi, filter, dialog, sheet, switcher tema, fokus keyboard, dan perubahan orientasi/viewport.
+3. **Inspect & Interact**: Uji navigasi, filter, dialog, sheet, fokus keyboard, dan perubahan orientasi/viewport.
 4. **Critique**: Tinjau screenshot aktual terhadap [DESIGN.md](../DESIGN.md), [device-matrix.md](device-matrix.md), dan [theme-verification.md](theme-verification.md).
 5. **Correct**: Perbaiki akar masalah pada token/komponen bersama.
 6. **Reverify & Regression**: Verifikasi ulang halaman terkait beserta seluruh konsumen komponen bersama hingga tidak ada cacat in-scope yang tersisa.
@@ -45,7 +45,7 @@ artifacts/ui-verification/
 └── verification-report.md
 ```
 
-Contoh penamaan berkas: `cashier-mobile-390x844-portrait-dark.jpg`, `settings-desktop-1440x900-system-dark.jpg`.
+Contoh penamaan berkas: `cashier-mobile-390x844-portrait-light.jpg`, `settings-desktop-1440x900-light-os-dark.jpg`.
 
 ## 4. Penanganan Blocker
 

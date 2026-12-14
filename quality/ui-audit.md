@@ -20,7 +20,7 @@ Saat menilai atau memperbaiki UI, terapkan urutan otoritas berikut:
 
 Setiap temuan audit harus ditelusuri ke akar masalahnya:
 
-- Warna bocor di Dark mode -> perbaiki pada token semantik (`tokens.css`) atau ganti hex hardcoded di stylesheet modul/global dengan variabel CSS.
+- Warna berubah saat OS gelap -> perbaiki pada token semantik (`tokens.css`) atau ganti hex hardcoded di stylesheet modul/global dengan variabel CSS.
 - Ukuran tombol/input/badge berbeda antar halaman -> normalkan pada komponen kanonik di `apps/web/components/design-system/` atau skin global `velodrome.css`.
 - Layout pecah pada rentang tablet atau mobile landscape -> perbaiki pola grid/container responsif secara sistemik, bukan dengan media query tambalan satu elemen.
 
@@ -29,8 +29,8 @@ Setiap temuan audit harus ditelusuri ke akar masalahnya:
 Periksa setiap rute yang terpengaruh terhadap enam sumbu:
 
 1. **Tata letak & ritme**: alignment, padding, gap, tidak ada overlap, `0px` horizontal overflow, tidak ada konten tertutup dock/topbar.
-2. **Tipografi**: Geist di semua lapisan, hierarki jelas, `tabular-nums` pada nominal, teks membungkus rapi tanpa terpotong.
+2. **Tipografi**: Public Sans lokal di semua lapisan, hierarki jelas, `tabular-nums` pada nominal, teks membungkus rapi tanpa terpotong.
 3. **Komponen**: tinggi tombol/input seragam, radius sesuai peran, border tipis konsisten, state hover/pressed/focus/disabled jelas.
-4. **Tema Light, Dark, dan System**: tidak ada permukaan putih tersisa di Dark mode, tidak ada teks gelap di latar gelap, grafik terbaca di kedua tema.
+4. **Terang saja**: halaman dan grafik tetap Terang saat OS gelap dan setelah muat ulang.
 5. **Ergonomi POS**: katalog cepat dipindai, keranjang dan CTA bayar selalu terjangkau, status printer dan koneksi jelas.
 6. **Aksesibilitas**: kontras terukur `>= 4.5:1` (teks) dan `>= 3:1` (non-teks), target sentuh `>= 44px`, navigasi keyboard dan Escape berfungsi.

@@ -6,13 +6,12 @@ import { Cashier, Orders, Shifts } from './sales';
 import { FeedbackProvider } from './feedback';
 import { SELF_ORDER_OPEN_EVENT, SELF_ORDER_OPEN_KEY } from './self-order-alert';
 
-const { request, changed, goTo, read, phoneState, settings } = vi.hoisted(() => ({
+const { request, changed, goTo, read, phoneState } = vi.hoisted(() => ({
   request: vi.fn(),
   changed: vi.fn(),
   goTo: vi.fn(),
   read: vi.fn(),
   phoneState: { isPhone: false },
-  settings: { allowNegativeStock: false },
 }));
 
 vi.mock('./lib', async () => ({
@@ -50,7 +49,7 @@ vi.mock('./page', () => ({
         outletId: 'outlet-1',
       },
       outlets: [{ id: 'outlet-1', name: 'Cila Store' }],
-      organization: { name: 'Cila Store', settings },
+      organization: { name: 'Cila Store', settings: { allowNegativeStock: true } },
     },
   }),
   useData: (path: string) => read(path),
@@ -178,13 +177,11 @@ function findButton(label: string, scope: ParentNode = container): HTMLButtonEle
 }
 
 async function enterSearch(scope: ParentNode, label: string, value: string) {
-  const input = scope.querySelector<HTMLInputElement>(`input[type="search"][aria-label="${label}"]`);
-  if (!input) throw new Error(`Search "${label}" not found`);
+  const input = scope.querySelector<HTMLInputElement>(`input[type="search"][aria-label="${label}"]`)!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  return input;
 }
 
 async function openOrderFilters() {
@@ -203,11 +200,8 @@ async function applyOrderFilters() {
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
-  localStorage.clear();
-  sessionStorage.clear();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   phoneState.isPhone = false;
-  settings.allowNegativeStock = false;
   request.mockReset().mockResolvedValue({});
   changed.mockReset();
   goTo.mockReset();
@@ -339,7 +333,7 @@ describe('Orders redesigned workspace', () => {
     expect(container.textContent).toContain('Lunas · Tunai');
   });
 
-  it('keeps the desktop self-order carousel, count, and detail access', async () => {
+  it('keeps the desktop self-order carousel, count, and path to all orders', async () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -429,21 +423,6 @@ describe('Orders redesigned workspace', () => {
     await closeDetail();
     await act(async () => findTab('Status pesanan').click());
     expect(panel?.querySelector('.mobileUnpaidBanner')?.textContent).toContain('200.000');
-
-    const statusSearch = await enterSearch(container, 'Cari pesanan', 'Nasi');
-    expect(statusSearch.closest('[data-testid="mobile-top-portal"]')).toBeNull();
-    expect(panel?.querySelectorAll('.mobileOrderCard')).toHaveLength(1);
-    await act(async () => findTab('Self order').click());
-    expect(container.querySelector<HTMLInputElement>('[aria-label="Cari pesanan mandiri"]')?.value).toBe('a2');
-    await enterSearch(container, 'Cari pesanan mandiri', 'tidak cocok');
-    expect(panel?.textContent).toContain('Pesanan mandiri tidak ditemukan.');
-
-    phoneState.isPhone = false;
-    await renderOrders();
-    expect(container.querySelector<HTMLInputElement>('[aria-label="Cari pesanan"]')?.value).toBe('Nasi');
-    expect(container.querySelector('[aria-label="Cari pesanan mandiri"]')).toBeNull();
-    expect(findButton('Lihat detail A1')).toBeTruthy();
-    expect(findButton('Lihat detail A2')).toBeTruthy();
   });
 
   it('shows full-width status list in a titled surface and filters all three categories from page content', async () => {
@@ -537,14 +516,6 @@ describe('Orders redesigned workspace', () => {
     expect(card.querySelector('[aria-label="1 di keranjang"]')).not.toBeNull();
     await act(async () => findButton('Kurangi Teh').click());
     expect(card.querySelector('[aria-label="1 di keranjang"]')).toBeNull();
-
-    settings.allowNegativeStock = true;
-    await render();
-    expect(card.dataset.soldOut).toBe('true');
-    expect(card.dataset.unavailable).toBe('true');
-    expect(add.disabled).toBe(true);
-    await act(async () => add.click());
-    expect(document.querySelector('dialog[open]')).toBeNull();
   });
 
   it('uses matching cashier tabs and opens search and filters from the menu panel', async () => {

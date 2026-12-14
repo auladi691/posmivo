@@ -2,14 +2,15 @@
 // it creates a throwaway database, seeds it through the public API, serves it on 4102 and starts an
 // isolated Next dev server on 3002 that proxies to it. Ctrl+C drops the database.
 //   pnpm visual:fixture        then, in another shell:   pnpm test:visual:auth
-//   pnpm visual:fixture --demo  for expanded catalog, transaction states, and outlet switching
+//   pnpm visual:fixture --demo         http://posmivo-demo.localhost:3003 with recent data
+//   pnpm visual:fixture --demo --check verify seed and drop its database without serving
+import assert from 'node:assert/strict';
 // The database clock is frozen: public.now() shadows pg_catalog.now() via search_path and reads one
 // row in visual_clock, so every column default and SQL now() sees the same instant. The runner pins
 // the browser clock, timezone and locale to the same instant (see FIXTURE_NOW in visual-regression.mjs).
 // ponytail: current_date (SQL keyword) and JS new Date() inside the API still follow the real clock;
 // the seed avoids the code paths that read them (no expiry batches, no discount date windows, and
 // notification timestamps are pinned after the first sync).
-import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, writeFileSync, rmSync } from 'node:fs';
@@ -24,50 +25,66 @@ const { migrate } = createRequire(
 
 export const FIXTURE_NOW = '2026-11-28T10:30:00+07:00';
 const demo = process.argv.includes('--demo');
-const historyDays = demo ? 14 : 7;
-const fixtureDate = FIXTURE_NOW.slice(0, 10);
-const dateAt = (daysAgo: number) => new Date(Date.parse(`${fixtureDate}T00:00:00Z`) - daysAgo * 86_400_000).toISOString().slice(0, 10);
-const API_PORT = Number(process.env.VISUAL_FIXTURE_API_PORT ?? 4102);
-const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? 3002);
-const CREDENTIALS_FILE = process.env.VISUAL_FIXTURE_CREDENTIALS_FILE ?? '/tmp/posmivo-visual-fixture.json';
+const check = process.argv.includes('--check');
+const API_PORT = Number(process.env.VISUAL_FIXTURE_API_PORT ?? (demo ? 4103 : 4102));
+const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? (demo ? 3003 : 3002));
+// Cookies are scoped by hostname, not port. Keep demo logins separate from the normal local app.
+const webOrigin = `http://${demo ? 'posmivo-demo.localhost' : 'localhost'}:${WEB_PORT}`;
+const CREDENTIALS_FILE = process.env.VISUAL_FIXTURE_CREDENTIALS_FILE ?? (demo ? '/tmp/posmivo-demo.json' : '/tmp/posmivo-visual-fixture.json');
+const dayOnly = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' });
+const today = demo ? dayOnly.format(new Date()) : FIXTURE_NOW.slice(0, 10);
+const dateAt = (daysAgo: number) => new Date(Date.parse(`${today}T00:00:00Z`) - daysAgo * 86_400_000).toISOString().slice(0, 10);
+const todayAt = (time: string) => `${today}T${time}:00+07:00`;
+const fixtureNow = todayAt('10:30');
 
-process.loadEnvFile(new URL('../.env', import.meta.url));
-const base = new URL(process.env.DATABASE_URL!);
-if (!['localhost', '127.0.0.1'].includes(base.hostname))
-  throw Error('Visual fixture requires a local PostgreSQL admin connection');
+const envFile = new URL('../.env', import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+const base = new URL(process.env.VISUAL_FIXTURE_DATABASE_URL ?? process.env.DATABASE_URL ?? '');
+assert(['postgres:', 'postgresql:'].includes(base.protocol) && ['localhost', '127.0.0.1'].includes(base.hostname), 'Use a loopback PostgreSQL connection');
 base.pathname = '/postgres';
 const admin = createDatabase(base.toString());
-const name = `pos_visual_fixture_${randomUUID().replaceAll('-', '')}`;
-await admin.client`create database ${admin.client(name)}`;
-await admin.client.unsafe(
-  `alter database ${name} set search_path = public, pg_catalog`,
-);
+const name = `pos_${demo ? 'demo' : 'visual_fixture'}_${randomUUID().replaceAll('-', '')}`;
 base.pathname = `/${name}`;
 
 let web: ReturnType<typeof spawn> | undefined;
 let app: Awaited<ReturnType<typeof buildApp>> | undefined;
 let db: ReturnType<typeof createDatabase> | undefined;
+let databaseCreated = false;
+let credentialsWritten = false;
+let mailWritten = false;
+let stopping = false;
 async function shutdown(code = 0) {
+  if (stopping) return;
+  stopping = true;
   web?.kill('SIGTERM');
   await app?.close().catch(() => {});
   await db?.close().catch(() => {});
-  await admin.client`drop database if exists ${admin.client(name)} with (force)`;
-  await admin.close();
-  rmSync(CREDENTIALS_FILE, { force: true });
-  rmSync(`${CREDENTIALS_FILE}.mail`, { force: true });
+  try {
+    if (databaseCreated) await admin.client`drop database ${admin.client(name)} with (force)`;
+  } catch (err) {
+    console.error(`Could not remove fixture database ${name}`, err);
+    code = 1;
+  } finally {
+    await admin.close();
+    if (credentialsWritten) rmSync(CREDENTIALS_FILE, { force: true });
+    if (mailWritten) rmSync(`${CREDENTIALS_FILE}.mail`, { force: true });
+  }
   process.exit(code);
 }
 process.on('SIGINT', () => void shutdown());
 process.on('SIGTERM', () => void shutdown());
 
 try {
+  await admin.client`create database ${admin.client(name)} template template0`;
+  databaseCreated = true;
+  await admin.client`alter database ${admin.client(name)} set search_path = public, pg_catalog`;
   db = createDatabase(base.toString());
   const sql = db.client;
   // Must exist before migrations so table defaults bind to public.now().
-  await sql`create table visual_clock (at timestamptz not null)`;
-  await sql`insert into visual_clock values (${FIXTURE_NOW})`;
+  await sql`create table visual_clock (at timestamptz)`;
+  await sql`insert into visual_clock values (${fixtureNow})`;
   await sql.unsafe(
-    `create function public.now() returns timestamptz language sql stable as 'select at from public.visual_clock'`,
+    `create function public.now() returns timestamptz language sql stable as 'select coalesce(at, pg_catalog.now()) from public.visual_clock'`,
   );
   await migrate(db.db, {
     migrationsFolder: fileURLToPath(
@@ -82,12 +99,15 @@ try {
     API_PORT,
     DATABASE_URL: base.toString(),
     JWT_SECRET: randomUUID() + randomUUID(),
-    WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
-    PLATFORM_ADMIN_EMAIL: process.env.PLATFORM_ADMIN_EMAIL,
-    PLATFORM_ADMIN_PASSWORD_HASH: process.env.PLATFORM_ADMIN_PASSWORD_HASH,
-    SUPPORT_WHATSAPP_NUMBER: process.env.SUPPORT_WHATSAPP_NUMBER,
+    WEB_ORIGIN: webOrigin,
+    ...(!demo && {
+      PLATFORM_ADMIN_EMAIL: process.env.PLATFORM_ADMIN_EMAIL,
+      PLATFORM_ADMIN_PASSWORD_HASH: process.env.PLATFORM_ADMIN_PASSWORD_HASH,
+      SUPPORT_WHATSAPP_NUMBER: process.env.SUPPORT_WHATSAPP_NUMBER,
+    }),
   }, async (email, purpose, code) => {
-    writeFileSync(`${CREDENTIALS_FILE}.mail`, JSON.stringify({ email, purpose, code }), { mode: 0o600 });
+    writeFileSync(`${CREDENTIALS_FILE}.mail`, JSON.stringify({ email, purpose, code }), { mode: 0o600, flag: mailWritten ? 'w' : 'wx' });
+    mailWritten = true;
   });
 
   // Stable ids keep order numbers, device ids and links identical between runs.
@@ -117,13 +137,13 @@ try {
 
   const ownerEmail = 'owner@visual.posmivo.test';
   const ownerPassword = randomUUID();
-  const businessName = demo ? 'Kedai Demo Posmivo' : 'Kedai Contoh';
+  const historyDays = demo ? 14 : 7;
   await setClock(`${dateAt(historyDays)}T07:00:00+07:00`);
   const setup = await app.inject({
     method: 'POST',
     url: '/v1/auth/setup',
     payload: {
-      businessName,
+      businessName: demo ? 'Kedai Demo Posmivo' : 'Kedai Contoh',
       outletName: 'Outlet Utama',
       displayName: 'Rani Pemilik',
       email: ownerEmail,
@@ -136,17 +156,17 @@ try {
   const org = me.user.organizationId as string;
 
   const edcId = uuid();
-  const discountPresetId = demo ? randomUUID() : undefined;
+  const discountId = demo ? randomUUID() : undefined;
   const current = await call(owner, 'GET', '/settings');
   await call(owner, 'PUT', '/settings', {
     ...(current.settings ?? current),
-    name: businessName,
+    name: demo ? 'Kedai Demo Posmivo' : 'Kedai Contoh',
     address: 'Jl. Contoh No. 1, Bandung',
     paymentAccounts: [{ id: edcId, label: 'EDC Kasir 1', method: 'edc' }],
     tableCount: 12,
     ...(demo && {
       selfOrderEnabled: true,
-      discountPresets: [{ id: discountPresetId, label: 'Potongan demo', type: 'fixed', value: 5000, active: true }],
+      discountPresets: [{ id: discountId, label: 'Potongan demo', type: 'fixed', value: 5000, active: true }],
       customerAutoPrint: false,
       staffAutoPrint: false,
       barAutoPrint: false,
@@ -205,7 +225,7 @@ try {
     ['Dimsum', 24000, 'Camilan', 'dimsum-goreng-kukus', [['Ayam', 80]]],
     ['Kentang keju', 26000, 'Camilan', 'french-fries-malted-cheese', [['Kentang', 150], ['Susu segar', 30]]],
   ] as const;
-  // White-background photos from docs/menu-photo-import-2026-11-02.json; use only in demo mode.
+  // White-background photos from docs/menu-photo-import-2026-11-02.json; use only for new demo rows.
   const demoBookPhotos: Record<string, string> = {
     'butterscoth-sea-salt': 'dc9b248c7e4780091c2f', americano: 'cf29a3a16a7743cbf398', 'caramel-machiato': '8011b44b555a60af3847',
     'ice-coffee-halmit': '6a092386c775b7119c2a', matcha: '1af3e7751e4b3baeac3e',
@@ -226,9 +246,7 @@ try {
     });
     const bookPhoto = demo && demoBookPhotos[image];
     const imageUrl = bookPhoto ? `/images/menu-book/halmit-${bookPhoto}.webp` : `/images/products/${image}.webp`;
-    if (!existsSync(new URL(`../apps/web/public${imageUrl}`, import.meta.url))) {
-      throw Error(`Missing frozen asset ${imageUrl}`);
-    }
+    assert(existsSync(new URL(`../apps/web/public${imageUrl}`, import.meta.url)), `Missing frozen asset ${imageUrl}`);
     await sql`update products set image_url=${imageUrl} where id=${p.id}`;
     await call(owner, 'PUT', `/products/${p.id}/recipe`, {
       items: recipe.map(([ing, q]) => ({ ingredientId: ingredients[ing], quantity: q })),
@@ -259,13 +277,12 @@ try {
   type Line = [string, number];
   const cart = (lines: Line[]) =>
     lines.map(([n, quantity]) => ({ productId: products[n]!.id, quantity }));
-  const total = (lines: Line[]) =>
-    lines.reduce((s, [n, q]) => s + products[n]!.price * q, 0);
   const orderLines = new Map<string, Line[]>();
   async function sale(at: string, lines: Line[], method: 'cash' | 'edc', orderType = 'takeaway', extra = {}) {
     await setClock(at);
     const basket = { items: cart(lines), orderType, ...(orderType === 'dine_in' ? { tableNumber: '3' } : {}), ...extra };
-    const t = demo ? (await call(cashier, 'POST', '/sales/quote', basket)).grandTotal as number : total(lines);
+    const t = demo ? (await call(cashier, 'POST', '/sales/quote', basket)).grandTotal as number
+      : lines.reduce((s, [n, q]) => s + products[n]!.price * q, 0);
     const transactionId = uuid();
     await call(cashier, 'POST', '/sales', {
       ...basket,
@@ -281,11 +298,10 @@ try {
     return transactionId;
   }
 
-  // One closed shift per past day, with a varied but fixed basket mix.
   const menu = Object.keys(products);
   for (let daysAgo = historyDays; daysAgo > 0; daysAgo--) {
     const date = dateAt(daysAgo);
-    const day = Number(date.slice(-2));
+    const day = 28 - daysAgo;
     await setClock(`${date}T07:30:00+07:00`);
     const shift = await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
     const count = 4 + ((day * 7) % 5);
@@ -307,26 +323,26 @@ try {
   }
 
   // Today: an open shift, a few paid sales and three open bills.
-  await setClock('2026-11-28T07:45:00+07:00');
+  await setClock(todayAt('07:45'));
   const shift = await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
-  const served = await sale('2026-11-28T08:12:00+07:00', [['Americano', 1], ['Cheese roll', 1]], 'cash');
-  const ready = await sale('2026-11-28T08:40:00+07:00', [['Es kopi susu aren', 2]], 'edc');
-  const preparing = await sale('2026-11-28T09:05:00+07:00', [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
-  await sale('2026-11-28T09:50:00+07:00', [['Matcha latte', 1], ['French fries', 1]], 'cash', 'takeaway', { discountPresetId });
+  const served = await sale(todayAt('08:12'), [['Americano', 1], ['Cheese roll', 1]], 'cash');
+  const ready = await sale(todayAt('08:40'), [['Es kopi susu aren', 2]], 'edc');
+  const preparing = await sale(todayAt('09:05'), [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
+  await sale(todayAt('09:50'), [['Matcha latte', 1], ['French fries', 1]], 'cash', 'takeaway', { discountPresetId: discountId });
   if (demo) {
     for (const [id, states] of [[served, ['preparing', 'ready', 'served']], [ready, ['preparing', 'ready']], [preparing, ['preparing']]] as const) {
       for (const status of states) await call(owner, 'POST', `/sales/${id}/fulfillment`, { status });
     }
     await call(cashier, 'POST', `/shifts/${shift.id}/cash`, { amount: -25000, reason: 'Pembelian es batu (demo)' });
-    const voided = await sale('2026-11-28T09:52:00+07:00', [['Dimsum', 1]], 'cash');
+    const voided = await sale(todayAt('09:52'), [['Dimsum', 1]], 'cash');
     await call(owner, 'POST', `/sales/${voided}/reverse`, { type: 'void', reason: 'Pesanan ganda (demo)', restock: true });
-    const refunded = await sale('2026-11-28T09:55:00+07:00', [['Susu stroberi', 1]], 'edc');
+    const refunded = await sale(todayAt('09:55'), [['Susu stroberi', 1]], 'edc');
     await call(owner, 'POST', `/sales/${refunded}/reverse`, { type: 'refund', reason: 'Pesanan dikembalikan (demo)', restock: false });
   }
   const openBills: [string, Line[], Record<string, unknown>][] = [
-    ['2026-11-28T09:58:00+07:00', [['Taro milk', 2], ['Nasi ayam teriyaki', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
-    ['2026-11-28T10:10:00+07:00', [['Caramel macchiato', 1], ['Pisang bakar keju', 1]], { orderType: 'dine_in', tableNumber: '8', guestCount: 1 }],
-    ['2026-11-28T10:22:00+07:00', [['Nasi goreng spesial', 1], ['Americano', 1]], { orderType: 'takeaway', customerName: 'Budi' }],
+    [todayAt('09:58'), [['Taro milk', 2], ['Nasi ayam teriyaki', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
+    [todayAt('10:10'), [['Caramel macchiato', 1], ['Pisang bakar keju', 1]], { orderType: 'dine_in', tableNumber: '8', guestCount: 1 }],
+    [todayAt('10:22'), [['Nasi goreng spesial', 1], ['Americano', 1]], { orderType: 'takeaway', customerName: 'Budi' }],
   ];
   for (const [at, lines, extra] of openBills) {
     await setClock(at);
@@ -364,54 +380,76 @@ try {
 
   if (demo) {
     const outletId = me.user.outletId as string;
-    const publicOrdersPath = `/public/outlets/${outletId}/self-orders`;
-    await setClock('2026-11-28T10:24:00+07:00');
-    const rejected = await call('', 'POST', publicOrdersPath, {
+    await setClock(todayAt('10:24'));
+    const rejected = await call('', 'POST', `/public/outlets/${outletId}/self-orders`, {
       customerName: 'Tamu Demo A', orderType: 'takeaway', items: cart([['Americano', 1]]),
     });
     await call(cashier, 'POST', `/self-orders/${rejected.id}/reject`, { reason: 'Tamu membatalkan (demo)' });
-    await setClock('2026-11-28T10:27:00+07:00');
-    await call('', 'POST', publicOrdersPath, {
+    await setClock(todayAt('10:27'));
+    await call('', 'POST', `/public/outlets/${outletId}/self-orders`, {
       customerName: 'Tamu Demo B', tableNumber: 10, note: 'Sajikan bersama makanan',
       items: cart([['Lychee tea', 2], ['Dimsum', 1]]),
     });
-
-    const { rows } = await call(owner, 'GET', `/reports?from=${dateAt(historyDays)}&to=${fixtureDate}`);
-    const { selfOrders } = await call(cashier, 'GET', '/self-orders');
-    const statuses = (entries: { status: string }[]) => new Set(entries.map(({ status }) => status));
-    assert.deepEqual(statuses(rows), new Set(['paid', 'refunded', 'voided']));
-    assert.deepEqual(statuses(selfOrders), new Set(['pending_confirmation', 'rejected']));
+    const menu = await call('', 'GET', `/public/outlets/${outletId}/menu`);
+    const reports = await call(owner, 'GET', `/reports?from=${dateAt(historyDays)}&to=${today}`);
+    const queue = await call(cashier, 'GET', '/self-orders');
+    const dashboard = await call(owner, 'GET', '/dashboard');
+    assert.equal(menu.products.length, 20);
+    assert.deepEqual(menu.products.map((p: { imageUrl: string }) => p.imageUrl).sort(),
+      [...Object.values(demoBookPhotos).map(hash => `/images/menu-book/halmit-${hash}.webp`),
+        '/images/products/mint-latte-vanilla.webp', '/images/products/nasi-ayam-teriyaki.webp'].sort());
+    const status = (rows: { status: string }[]) => [...new Set(rows.map((row) => row.status))].sort();
+    assert.deepEqual(status(reports.rows), ['paid', 'refunded', 'voided']);
+    assert.deepEqual(status(queue.selfOrders), ['pending_confirmation', 'rejected']);
+    assert.equal(open.length, 3);
+    assert(dashboard.sales.revenue > 0 && dashboard.lowStock.length > 0);
+    assert((await sql`select 1 from orders where discount_total=5000`).length > 0);
+    console.log(`Demo seed verified: ${menu.products.length} photos, ${reports.rows.length} transactions, ${open.length} open bills, ${queue.selfOrders.length} QR orders.`);
   }
 
-  await setClock(FIXTURE_NOW);
+  await setClock(fixtureNow);
   await call(owner, 'GET', '/notifications');
-  // Inventory notifications are stamped with the API's real clock; pin them.
-  await sql`update notifications set created_at=${'2026-11-28T09:00:00+07:00'},updated_at=now() where category='inventory'`;
+  // Inventory notifications are stamped with the API's real clock; pin them for screenshots only.
+  if (!demo) await sql`update notifications set created_at=${todayAt('09:00')},updated_at=now() where category='inventory'`;
   await sql`update outlets set settings=settings || ${sql.json({ customerAutoPrint: false, staffAutoPrint: false, barAutoPrint: false, kitchenAutoPrint: false })} where organization_id=${org}`;
-  await sql`update print_jobs set status='printed',delivery_state='sent'`.catch(() => {});
-
+  await sql`update print_jobs set status='printed',delivery_state='sent'`;
   if (demo) {
     const branchName = 'Kedai Demo Posmivo Cabang Taman Kota dan Pusat Kuliner Bandung';
     const branch = await call(owner, 'POST', '/outlets', { name: branchName, code: 'DEMO-TAMAN-KOTA' });
+    const { outlets } = await call(owner, 'GET', '/auth/me');
+    assert.deepEqual(new Set(outlets.map((outlet: { id: string }) => outlet.id)), new Set([me.user.outletId, branch.id]));
     const { accessToken } = await call(owner, 'POST', '/auth/switch', { outletId: branch.id });
     const branchSettings = await call(accessToken, 'GET', '/settings');
     await call(accessToken, 'PUT', '/settings', { ...(branchSettings.settings ?? branchSettings), name: branchName });
-    // Menus are shared; stock at the second outlet makes pictured recipes sellable there.
+    // Menus are shared across outlets. Receiving stock here makes pictured recipes sellable at this outlet.
     for (const [ingredient, quantity] of [['Biji kopi', 2000], ['Susu segar', 16000], ['Kentang', 3500]] as const) {
       await call(accessToken, 'POST', '/inventory/movements', {
         ingredientId: ingredients[ingredient], type: 'receiving', quantity, reason: 'Stok awal cabang demo',
       });
     }
-    const { products: branchMenu } = await call(accessToken, 'GET', '/catalog?sellable=true');
-    assert(branchMenu.some((product: { image_url?: string; sold_out: boolean }) => product.image_url && !product.sold_out));
+    const branchMe = await call(accessToken, 'GET', '/auth/me');
+    const branchMenu = await call(accessToken, 'GET', '/catalog?sellable=true');
+    assert.equal(branchMe.user.outletId, branch.id);
+    assert(branchMenu.products.some((p: { image_url?: string; sold_out: boolean }) => p.image_url?.startsWith('/images/products/') && !p.sold_out));
+    const { accessToken: originalToken } = await call(accessToken, 'POST', '/auth/switch', { outletId: me.user.outletId });
+    assert.equal((await call(originalToken, 'GET', '/auth/me')).user.outletId, me.user.outletId);
+    console.log('Demo outlet switch verified in both directions, with in-stock pictured menu at second outlet.');
   }
+  // Seed sessions used the frozen clock; normal demo logins should expire normally.
+  if (demo) await sql.begin(async (tx) => {
+    await tx`delete from sessions`;
+    await tx`update visual_clock set at=null`;
+  });
+  if (check) await shutdown();
 
+  await app.listen({ host: '127.0.0.1', port: API_PORT });
   writeFileSync(
     CREDENTIALS_FILE,
-    JSON.stringify({ database: name, baseUrl: `http://localhost:${WEB_PORT}`, now: FIXTURE_NOW, email: ownerEmail, password: ownerPassword }),
-    { mode: 0o600 },
+    JSON.stringify({ database: name, baseUrl: webOrigin, now: fixtureNow, email: ownerEmail, password: ownerPassword,
+      ...(demo && { outletId: me.user.outletId, cashierEmail: 'kasir@visual.posmivo.test', cashierPassword }) }),
+    { mode: 0o600, flag: 'wx' },
   );
-  await app.listen({ host: '127.0.0.1', port: API_PORT });
+  credentialsWritten = true;
   web = spawn(
     'pnpm',
     ['--filter', '@pos/web', 'exec', 'next', 'dev', '-H', '127.0.0.1', '-p', String(WEB_PORT)],
@@ -420,15 +458,15 @@ try {
       env: {
         ...process.env,
         API_URL: `http://127.0.0.1:${API_PORT}`,
-        WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
-        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? '.next-visual-fixture',
+        WEB_ORIGIN: webOrigin,
+        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? (demo ? '.next-demo' : '.next-visual-fixture'),
       },
       stdio: 'inherit',
     },
   );
   web.on('exit', (code) => void shutdown(code ?? 1));
   console.log(
-    `Visual fixture ready: API 127.0.0.1:${API_PORT}, web http://localhost:${WEB_PORT}, clock ${FIXTURE_NOW}. Credentials: ${CREDENTIALS_FILE} (0600). Operational databases were not touched.`,
+    `${demo ? 'Synthetic demo' : 'Visual fixture'} ready: API 127.0.0.1:${API_PORT}, web ${webOrigin}.${demo ? '' : ` Clock ${fixtureNow}.`} Credentials: ${CREDENTIALS_FILE} (0600).`,
   );
 } catch (err) {
   console.error(err);

@@ -59,7 +59,7 @@ describe('Navigation, Overlays & Brand Theme Adaptation', () => {
     const prefetch = vi.fn();
     const select = vi.fn();
     await act(async () => {
-      root.render(<FloatingLiquidDock compact={false} onExpand={() => {}} items={[
+      root.render(<FloatingLiquidDock items={[
         { id: 'dashboard', label: 'Beranda', icon: null, active: true, onSelect: vi.fn() },
         { id: 'orders', label: 'Pesanan', icon: null, active: false, onSelect: select, onPrefetch: prefetch },
       ]} />);

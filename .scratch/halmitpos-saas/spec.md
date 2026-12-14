@@ -1,3 +1,5 @@
+Revisi aktif untuk `/platform`: [Super Admin Posmivo, audit dan urutan 28–42](spec-super-admin-posmivo.md). Spesifikasi rilis awal di bawah tetap menjadi arsip, bukan acuan harga atau navigasi baru.
+
 # Spesifikasi rilis awal SaaS HalmitPOS
 
 Status: ready-for-agent

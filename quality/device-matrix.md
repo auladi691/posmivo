@@ -17,10 +17,10 @@ Seluruh ukuran di bawah dinyatakan dalam **CSS viewport pixels**. Emulasi viewpo
 
 Uji langsung batas transisi layout HalmitPOS:
 
-- **Mobile ke Tablet**: `767px`, `768px`, `769px`
+- **Dock ponsel ke sidebar tablet**: `767px`, `768px`, `769px`
 - **Tabel ke Kartu**: `899px`, `900px`, `901px`
 - **Kasir Split View**: `959px`, `960px`, `961px`
-- **Tablet ke Desktop Sidebar**: `1199px`, `1200px`, `1201px`
+- **Grid tablet ke desktop**: `1199px`, `1200px`, `1201px`
 
 ## 3. Pemeriksaan Adaptif Wajib
 

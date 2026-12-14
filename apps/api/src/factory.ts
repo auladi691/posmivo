@@ -99,7 +99,7 @@ export async function configureApp(app: FastifyInstance, config: AppConfig, deli
       ? error.publicCode
       : undefined;
     return reply.code(statusCode).send({
-      code: (statusCode === 409 && publicCode === 'PRINT_RESULT_UNCERTAIN') ||
+      code: (statusCode === 409 && (publicCode === 'PRINT_RESULT_UNCERTAIN' || publicCode === 'FREE_PILOT_FULL')) ||
         (statusCode === 403 && ['SALES_ACCESS_ENDED', 'ORGANIZATION_SUSPENDED', 'ORGANIZATION_CLOSED'].includes(String(publicCode)))
         ? publicCode
         : statusCode < 500 ? 'REQUEST_FAILED' : 'INTERNAL_ERROR',

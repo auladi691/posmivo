@@ -138,6 +138,25 @@ export const ownerInvitations = pgTable('owner_invitations', {
   freePlan: boolean('free_plan').notNull().default(false),
 }).enableRLS();
 
+// Overlapping terms are rejected by the GiST exclusion constraint in migration 0042.
+export const subscriptionContractTerms = pgTable('subscription_contract_terms', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id),
+  reference: text('reference').notNull(),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on').notNull(),
+  billingIntervalMonths: integer('billing_interval_months').notNull(),
+  recurringAmount: bigint('recurring_amount', { mode: 'bigint' }).notNull(),
+  oneTimeAmount: bigint('one_time_amount', { mode: 'bigint' }).notNull().default(0n),
+}, (table) => [
+  unique('subscription_contract_terms_organization_id_reference_key').on(table.organizationId, table.reference),
+  check('subscription_contract_terms_reference_check', sql`length(trim(${table.reference})) between 1 and 120`),
+  check('subscription_contract_terms_check', sql`${table.endsOn} > ${table.startsOn}`),
+  check('subscription_contract_terms_billing_interval_months_check', sql`${table.billingIntervalMonths} in (1, 12)`),
+  check('subscription_contract_terms_recurring_amount_check', sql`${table.recurringAmount} >= 0`),
+  check('subscription_contract_terms_one_time_amount_check', sql`${table.oneTimeAmount} >= 0`),
+]).enableRLS();
+
 export const subscriptionPayments = pgTable('subscription_payments', {
   sequence: bigint('sequence', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
   organizationId: uuid('organization_id').notNull().references(() => ownerInvitations.organizationId),

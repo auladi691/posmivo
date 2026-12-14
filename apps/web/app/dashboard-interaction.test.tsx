@@ -7,7 +7,10 @@ import { DashboardChart } from './dashboard-chart';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
 import { api, type Row } from './lib';
-import { AppContext, ShiftHeaderControl } from './page';
+import Home, { AppContext, ShiftHeaderControl } from './page';
+import { FeedbackProvider } from './feedback';
+import { defaultRolePermissions } from '@pos/contracts/access';
+vi.mock('./sales', () => ({ Cashier: () => null, Orders: () => null, Shifts: () => null }));
 vi.mock('./lib', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./lib')>()),
   api: vi.fn(),
@@ -112,14 +115,11 @@ describe('Ringkasan sesuai referensi', () => {
       vi.mocked(window.matchMedia).mockRestore();
     }
   }, 15_000);
-  it.each([true, false])('menempatkan satu kontrol shift di Penjualan lunas (ponsel: %s)', async (phone) => {
+  it('menyediakan status dan aksi shift saat offline, memuat, dan mencoba lagi di Penjualan lunas', async () => {
     const matchMedia = window.matchMedia.bind(window);
     const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      matchMedia(query === '(max-width: 767px)' ? (phone ? 'all' : 'not all') : query),
+      matchMedia(query === '(max-width: 767px)' ? 'all' : query),
     );
-    const heroControls = document.createElement('div');
-    heroControls.id = 'dashboard-hero-controls';
-    document.body.append(heroControls);
     const request = vi.mocked(api);
     const openShiftModal = vi.fn();
     let resolveStatus!: (value: Row) => void;
@@ -127,7 +127,7 @@ describe('Ringkasan sesuai referensi', () => {
     request.mockImplementationOnce(() => new Promise((resolve) => { resolveStatus = resolve; }));
     const render = (permitted = true, entitled = true, outlet = 'active') => (
       <AppContext.Provider value={{
-        me: { user: { sub: 'dashboard-shifts', outletId: `${outlet}-${phone}` } },
+        me: { user: { sub: 'dashboard-shifts', outletId: outlet } },
         refresh: async () => {}, version: 0, changed: vi.fn(), goTo: vi.fn(),
         can: (key) => permitted && key === 'sales.create',
         has: (key) => entitled && key === 'shifts',
@@ -135,7 +135,7 @@ describe('Ringkasan sesuai referensi', () => {
         refreshOfflineQueue: vi.fn(), syncOfflineQueue: async () => {}, openShiftModal,
       }}>
         <DashboardAnalytics days={1} trend={rows} outletName="Kedai" online={false} onPeriodChange={vi.fn()}
-          shiftControl={permitted && entitled ? <ShiftHeaderControl /> : undefined} />
+          mobileShiftControl={permitted && entitled ? <ShiftHeaderControl placement="dashboard-sales" /> : undefined} />
       </AppContext.Provider>
     );
     const footer = () => container.querySelector('section[aria-label="Penjualan lunas"] footer');
@@ -149,23 +149,70 @@ describe('Ringkasan sesuai referensi', () => {
       expect(footer()?.textContent).toContain('Memeriksa shift');
       expect(footer()?.querySelector('button')).toBeNull();
       await act(async () => {});
-      expect(footer()?.textContent).toContain('Coba lagi');
+      expect(footer()?.querySelector('[role="status"]')?.textContent).toBe('Status shift tidak tersedia');
+      expect(footer()?.querySelector('button')?.textContent).toBe('Coba lagi');
       await act(async () => footer()?.querySelector('button')?.click());
       expect(openShiftModal).not.toHaveBeenCalled();
       await act(async () => resolveStatus({ shifts: [{ id: 'aktif', closed_at: null }] }));
       expect(request.mock.calls).toEqual([['/shifts'], ['/shifts']]);
-      expect(footer()?.textContent).toContain('Tutup shift');
+      expect(footer()?.querySelector('[role="status"]')?.textContent).toBe('Shift aktif');
+      expect(footer()?.querySelector('button[data-button-variant="danger-solid"]')?.textContent).toBe('Tutup shift');
       expect(footer()?.querySelectorAll('button')).toHaveLength(1);
-      expect(heroControls.textContent).not.toMatch(/Buka kasir|Buka shift|Tutup shift/);
       await act(async () => footer()?.querySelector('button')?.click());
       expect(openShiftModal).toHaveBeenCalledExactlyOnceWith('auto');
 
       request.mockResolvedValueOnce({ shifts: [] });
       await act(async () => root.render(render(true, true, 'closed')));
-      expect(footer()?.textContent).toContain('Buka shift');
-      expect(container.textContent).not.toContain('Buka kasir');
+      expect(footer()?.querySelector('[role="status"]')?.textContent).toBe('Belum ada shift aktif');
+      expect(footer()?.querySelector('button[data-button-variant="primary"]')?.textContent).toBe('Buka shift');
     } finally {
-      heroControls.remove();
+      media.mockRestore();
+    }
+  });
+  it.each([
+    { shifts: [], label: 'Buka shift', variant: 'primary' },
+    { shifts: [{ id: 'aktif', closed_at: null }], label: 'Tutup shift', variant: 'danger-solid' },
+  ])('menempatkan $label tepat sekali di ponsel, tablet, dan desktop; membuka dialog bersama', async ({ shifts, label, variant }) => {
+    const matchMedia = window.matchMedia.bind(window);
+    const breakpoint = matchMedia('(max-width: 767px)');
+    let width = 768;
+    Object.defineProperty(breakpoint, 'matches', { get: () => width < 768 });
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      query === breakpoint.media ? breakpoint : matchMedia(query),
+    );
+    const sub = `responsive-shift-${variant}`;
+    const coachKey = `posmivo:coach:home:v1:${sub}`;
+    localStorage.setItem(coachKey, '1');
+    vi.mocked(api).mockImplementation(async (path) => path === '/auth/me' ? {
+      organization: { name: 'Kedai' }, outlets: [{ id: 'o1', name: 'Kedai' }],
+      user: { sub, displayName: 'Dwi', outletId: 'o1', role: 'owner', permissions: defaultRolePermissions.owner, features: ['catalog', 'reports', 'shifts'], subscription: { package: 'pro' } },
+    } : path === '/shifts' ? { shifts } : path.startsWith('/dashboard?') ? { activity: [], openShifts: shifts } : path === '/catalog?sellable=true' ? { categories: [], products: [] } : {});
+    const action = () => {
+      const buttons = [...container.querySelectorAll('button')].filter((button) => /^(Buka|Tutup) shift$/.test(button.textContent ?? ''));
+      expect(buttons).toHaveLength(1);
+      const [button] = buttons;
+      expect(button?.textContent).toBe(label);
+      expect(button?.dataset.buttonVariant).toBe(variant);
+      return button!;
+    };
+    const resize = (next: number) => act(() => { width = next; breakpoint.dispatchEvent(new Event('change')); });
+    try {
+      await act(async () => root.render(<FeedbackProvider><Home /></FeedbackProvider>));
+      expect(action().parentElement?.previousElementSibling?.querySelector('h1')?.textContent).toBe('Dwi');
+      expect(action().closest('.vdHero')).not.toBeNull();
+      resize(767);
+      expect(action().closest('section[aria-label="Penjualan lunas"]')).not.toBeNull();
+      await act(async () => action().click());
+      const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+      expect(dialog.querySelector(`#${dialog.getAttribute('aria-labelledby')}`)?.textContent).toBe(label);
+      resize(769);
+      expect(dialog.open).toBe(true);
+      await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+      resize(1200);
+      expect(action().closest('.vdHero')).not.toBeNull();
+      expect(container.querySelector('section[aria-label="Penjualan lunas"] footer')).toBeNull();
+    } finally {
+      localStorage.removeItem(coachKey);
       media.mockRestore();
     }
   });

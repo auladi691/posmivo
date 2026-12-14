@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,7 +26,7 @@ import {
   serverSnapshot,
   subscribeServer,
 } from './server-connection';
-import type { Dispatch, FormEvent, ReactNode, SetStateAction } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { DashboardOutlets } from './dashboard-outlets';
 import { DashboardQueue } from './dashboard-queue';
 import { hasBasicSales } from '@pos/contracts';
@@ -59,6 +60,7 @@ import {
 import { roleLabels } from './ui-copy';
 import { cashierDraftKey, readCashierDraft } from './cashier-draft';
 import { DashboardAnalytics } from './dashboard-analytics';
+import dashboardStyles from './dashboard.module.css';
 import {
   AccountControl,
   ConnectionInfoSheet,
@@ -76,7 +78,7 @@ import {
   FloatingLiquidDock,
   Button,
   FormErrorsProvider,
-  useDockScrollState,
+  useTopbarScrollState,
 } from '../components/design-system';
 import {
   Tooltip,
@@ -223,10 +225,6 @@ function prepareOperationalContext(context: Row) {
         .catch(() => {});
   }
   return context;
-}
-
-function preloadTab(_tab: string) {
-  // All primary operational routes are bundled statically for zero-stall tab switches.
 }
 
 const prewarmedCatalogUrls = new Set<string>();
@@ -1303,36 +1301,24 @@ export default function Home() {
   const tabHistory = useRef<string[]>([]);
   const currentTab = useRef(tab);
   currentTab.current = tab;
-  const navigateTo = useCallback(
-    (nextTab: string) => {
-      preloadTab(nextTab);
-      if (me) warmPageData(nextTab, me);
-      if (currentTab.current !== nextTab) {
-        tabHistory.current = [...tabHistory.current, currentTab.current].slice(
-          -20,
-        );
-      }
-      const applyTab = () => {
-        if (typeof document !== 'undefined') {
-          document.documentElement.removeAttribute('data-nav-compact');
-          document.documentElement.removeAttribute('data-hero-scrolled');
-          document.documentElement.removeAttribute('data-page-scrolled');
-        }
-        if (
-          typeof window !== 'undefined' &&
-          nextTab !== 'cashier' &&
-          currentTab.current !== nextTab
-        ) {
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }
-        currentTab.current = nextTab;
-        setTab(nextTab);
-        setError('');
-      };
-      applyTab();
-    },
-    [me],
-  );
+  const navigateTo = useCallback((nextTab: string) => {
+    if (currentTab.current !== nextTab) {
+      tabHistory.current = [...tabHistory.current, currentTab.current].slice(-20);
+      currentTab.current = nextTab;
+      setTab(nextTab);
+    }
+    setError('');
+  }, []);
+  const committedTab = useRef(tab);
+  useLayoutEffect(() => {
+    if (committedTab.current === tab) return;
+    committedTab.current = tab;
+    if (tab === 'cashier') return;
+    // Reset after the new page commits, not while the outgoing page is still mounted.
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
+    document.documentElement.removeAttribute('data-hero-scrolled');
+    document.documentElement.removeAttribute('data-page-scrolled');
+  }, [tab]);
   useEffect(() => {
     tabHistory.current = [];
   }, [me?.user.sub, me?.user.outletId]);
@@ -1349,7 +1335,7 @@ export default function Home() {
     window.addEventListener('posmivo:back', back);
     return () => window.removeEventListener('posmivo:back', back);
   }, [goBack]);
-  const { compact: dockCompact, expandNow: expandDock } = useDockScrollState(false, tab);
+  useTopbarScrollState();
   useEffect(() => {
     const root = document.documentElement;
     const editableFocused = () => {
@@ -2060,17 +2046,11 @@ export default function Home() {
         className={`navItem ${isCurrent ? 'active' : ''}`}
         aria-current={isCurrent ? 'page' : undefined}
         aria-label={fullLabel}
-        onPointerEnter={() => {
-          preloadTab(n[0]);
-          warmPageData(n[0], me);
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') warmPageData(n[0], me);
         }}
-        onPointerDown={() => {
-          preloadTab(n[0]);
-          warmPageData(n[0], me);
-        }}
-        onFocus={() => {
-          preloadTab(n[0]);
-          warmPageData(n[0], me);
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) warmPageData(n[0], me);
         }}
         onClick={() => navigateTo(n[0])}
       >
@@ -2082,11 +2062,7 @@ export default function Home() {
     );
     return buttonEl;
   };
-  const renderGroupedNav = (
-    collapsed: boolean,
-    tooltip: string | null,
-    setTooltip: Dispatch<SetStateAction<string | null>>,
-  ) =>
+  const renderGroupedNav = () =>
     navGroups
       .map((group) => {
         const items = group.ids
@@ -2097,15 +2073,9 @@ export default function Home() {
           <div key={group.label} className="navGroup">
             <p className="navGroupLabel">{groupLabelFor(group.label)}</p>
             {items.map((item) => (
-              <Tooltip
-                key={item[0]}
-                open={collapsed && tooltip === item[0]}
-                onOpenChange={(open) => {
-                  if (collapsed) setTooltip((current) => open ? item[0] : current === item[0] ? null : current);
-                }}
-              >
+              <Tooltip key={item[0]}>
                 <TooltipTrigger asChild>{renderNavButton(item)}</TooltipTrigger>
-                {collapsed && <TooltipContent side="right" sideOffset={10}>{navLabelFor(item)}</TooltipContent>}
+                <TooltipContent side="right" sideOffset={10}>{navLabelFor(item)}</TooltipContent>
               </Tooltip>
             ))}
           </div>
@@ -2133,7 +2103,6 @@ export default function Home() {
       <HomeCoachMarks key={me.user.sub} userId={me.user.sub} role={me.user.role} />
       <TooltipProvider delayDuration={180}>
         <main
-        data-home-dock={active?.[0] === 'dashboard' && !showSidebar ? '' : undefined}
         data-mobile-subpage={mobileSubpage ? '' : undefined}
         className={`shell vdShell ${active?.[0] === 'cashier' ? 'cashierShell' : ''} ${active?.[0] === 'dashboard' ? 'vdHome' : ''}`}
         style={
@@ -2145,7 +2114,7 @@ export default function Home() {
         }
       >
         {showSidebar && (
-          <WorkspaceSidebar tab={tab} tx={tx} renderNavigation={renderGroupedNav} footer={account(true)} outlet={
+          <WorkspaceSidebar tab={tab} tx={tx} navContent={renderGroupedNav()} footer={account(true)} outlet={
             <OutletPicker
               outlets={me.outlets}
               value={me.user.outletId}
@@ -2198,7 +2167,16 @@ export default function Home() {
                         : ''}
                   </h1>
                 </span>
-                {active?.[0] === 'dashboard' && <div id="dashboard-hero-controls" />}
+                {active?.[0] === 'dashboard' && (
+                  <>
+                    {!isPhoneViewport && has('shifts') && can('sales.create') && (
+                      <div className={dashboardStyles.heroShift}>
+                        <ShiftHeaderControl placement="dashboard-hero" />
+                      </div>
+                    )}
+                    <div id="dashboard-hero-controls" />
+                  </>
+                )}
               </div>
               <div className="topbarMeta">
                 <div id="topbar-actions" className="topbarActions" />
@@ -2257,11 +2235,11 @@ export default function Home() {
                     {!inNotifications && <NotificationCenter
                       variant={active?.[0] === 'dashboard' ? 'home' : 'mobile'}
                     />}
-                    {inNotifications ? null : has('shifts') && can('sales.create') ? (
+                    {inNotifications ? null : active?.[0] !== 'dashboard' && has('shifts') && can('sales.create') ? (
                       <MobileTopAppBarAction
                         icon={<Power size={18} strokeWidth={2.1} aria-hidden="true" />}
                         label="Kelola shift kasir"
-                        tone={active?.[0] === 'dashboard' ? 'glass' : 'surface'}
+                        tone="surface"
                         onClick={() => setShiftModalRequest('auto')}
                       />
                     ) : (
@@ -2438,8 +2416,6 @@ export default function Home() {
         </section>
         {!showSidebar && !mobileSubpage && (
           <FloatingLiquidDock
-            compact={dockCompact}
-            onExpand={expandDock}
             items={[...visibleDockPrimary.map((n) => {
               const isCurrent = active?.[0] === n[0];
               const isCenterCashier = dashboardInDock && n[0] === 'cashier';
@@ -2453,10 +2429,7 @@ export default function Home() {
                 icon: <NavIcon name={n[0] === 'account' ? 'profile' : n[0] === 'notifications' ? 'features' : n[0]} />,
                 active: isCurrent,
                 isCenterCta: isCenterCashier,
-                onPrefetch: () => {
-                  preloadTab(n[0]);
-                  warmPageData(n[0], me);
-                },
+                onPrefetch: () => warmPageData(n[0], me),
                 onSelect: () => navigateTo(n[0]),
               };
             }), ...(cashierDockMenu ? [{
@@ -2569,16 +2542,15 @@ export default function Home() {
     </AppContext.Provider>
   );
 }
-function WorkspaceSidebar({ tab, tx, renderNavigation, outlet, footer }: {
+function WorkspaceSidebar({ tab, tx, navContent, outlet, footer }: {
   tab: string;
   tx: (key: string, fallback: string) => string;
-  renderNavigation: (collapsed: boolean, tooltip: string | null, setTooltip: Dispatch<SetStateAction<string | null>>) => ReactNode;
+  navContent: ReactNode;
   outlet: ReactNode;
   footer: ReactNode;
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [motionTab, setMotionTab] = useState<string | null>(null);
-  const [tooltip, setTooltip] = useState<string | null>(null);
   if (motionTab !== null && motionTab !== tab) setMotionTab(null);
   useEffect(() => {
     try {
@@ -2587,8 +2559,7 @@ function WorkspaceSidebar({ tab, tx, renderNavigation, outlet, footer }: {
   }, []);
   const toggleSidebarCollapsed = () => {
     const next = !sidebarCollapsed;
-    setTooltip(null);
-    setMotionTab(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? null : tab);
+    setMotionTab(tab);
     setSidebarCollapsed(next);
     try { localStorage.setItem('posmivo:sidebar-collapsed', next ? '1' : '0'); } catch {}
   };
@@ -2597,11 +2568,6 @@ function WorkspaceSidebar({ tab, tx, renderNavigation, outlet, footer }: {
       className={`vdSidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
       data-motion={motionTab === tab ? '' : undefined}
       aria-label="Navigasi samping"
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget && event.propertyName === 'clip-path') {
-          setMotionTab(null);
-        }
-      }}
     >
       <div className="vdSidebarBrand">
         <div className="vdSidebarLogo">
@@ -2635,7 +2601,7 @@ function WorkspaceSidebar({ tab, tx, renderNavigation, outlet, footer }: {
       </div>
       {!sidebarCollapsed && <div className="vdSidebarOutlet">{outlet}</div>}
       <nav id="main-navigation" aria-label="Menu utama">
-        {renderNavigation(sidebarCollapsed, tooltip, setTooltip)}
+        {navContent}
       </nav>
       <div className="vdSidebarFooter">
         {footer}
@@ -2676,14 +2642,44 @@ function ShiftModalHost({
   );
 }
 
-export function ShiftHeaderControl() {
+export function ShiftHeaderControl({
+  placement = 'header',
+}: {
+  placement?: 'header' | 'dashboard-hero' | 'dashboard-sales';
+}) {
   const { can, has, openShiftModal } = useApp();
   const canManage = has('shifts') && can('sales.create');
   const { data, error, reload } = useData(canManage ? '/shifts' : '', 15000);
   if (!canManage) return null;
   const { mode, activeShift } = shiftStatus(data, error);
+  const onAction = () => mode === 'error' ? void reload() : openShiftModal?.('auto');
+  if (placement !== 'header') {
+    const status = {
+      loading: 'Memeriksa shift…',
+      error: 'Status shift tidak tersedia',
+      open: 'Belum ada shift aktif',
+      close: 'Shift aktif',
+    }[mode];
+    return (
+      <>
+        {(placement === 'dashboard-sales' || mode === 'loading' || mode === 'error') && (
+          <span role="status">{status}</span>
+        )}
+        {mode !== 'loading' && (
+          <Button
+            size="sm"
+            variant={mode === 'close' ? 'danger-solid' : mode === 'open' ? 'primary' : 'secondary'}
+            onClick={onAction}
+            aria-label={mode === 'error' ? 'Coba lagi periksa status shift' : undefined}
+          >
+            {mode === 'close' ? 'Tutup shift' : mode === 'open' ? 'Buka shift' : 'Coba lagi'}
+          </Button>
+        )}
+      </>
+    );
+  }
   return <ShiftStatusPill activeShift={activeShift} loading={mode === 'loading'} failed={mode === 'error'} canManage
-    onAction={() => mode === 'error' ? void reload() : openShiftModal?.('auto')} />;
+    onAction={onAction} />;
 }
 
 export function Heading({
@@ -2712,7 +2708,6 @@ export function Heading({
   );
 }
 function Dashboard() {
-  const isPhoneViewport = useIsPhoneViewport();
   const {
     me,
     can,
@@ -2723,7 +2718,6 @@ function Dashboard() {
     connectionOnline,
     openOutletPicker,
     openConnectionInfo,
-    shiftControl,
     openAllMenus,
     notificationsHomeControl,
   } = useApp();
@@ -2804,7 +2798,7 @@ function Dashboard() {
             onOpenOutletPicker={me.outlets.length ? openOutletPicker : undefined}
             onOpenConnectionInfo={openConnectionInfo}
             notificationTrigger={notificationsHomeControl}
-            shiftControl={allowed('sales.create', 'shifts') ? shiftControl : undefined}
+            mobileShiftControl={allowed('sales.create', 'shifts') ? <ShiftHeaderControl placement="dashboard-sales" /> : undefined}
             onPeriodChange={(nextDays) => {
               updatePeriod({
                 days: [1, 7, 30].includes(nextDays)

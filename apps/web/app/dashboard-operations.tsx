@@ -70,10 +70,10 @@ export function DashboardOperations({
               {can('sales.create') && (
                 <Button
                   size="sm"
-                  variant={shiftAttention ? 'primary' : 'secondary'}
+                  variant="secondary"
                   onClick={() => goTo('shifts')}
                 >
-                  {shifts.length ? 'Lihat shift' : 'Buka shift'}
+                  Lihat shift
                 </Button>
               )}
             </div>

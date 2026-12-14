@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { AlertTriangle, Building2, Clock, Mail, Wallet } from 'lucide-react';
 import { monthlyOutletPrices, salesAccessEnded, subscriptionPlanNames as packageLabels } from '@pos/contracts';
-import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
+import { Button, DataTable, Dialog, FilterBar, SearchResultsBar, Select, SortControl, StatusBadge, SurfaceCard, TextInput, buttonClassName } from '@/components/design-system';
 import { Field, PasswordField } from '../components';
 import { api, rupiah, type Row } from '../lib';
 import { ErrorLine, Form } from '../page';
@@ -393,6 +394,7 @@ export function PlatformClients() {
             : 'Masuk dengan kata sandi dan autentikator untuk mengelola Posmivo.'}</p>
         </div>
         {clients && <div className="flex flex-wrap gap-2">
+          <Link className={buttonClassName('secondary')} href="/platform/analytics">Analitik</Link>
           <Button variant="secondary" onClick={() => setSupportOpen(true)}>Tiket bantuan</Button>
           <Button onClick={() => setRegistering(true)}>Tambah klien</Button>
         </div>}

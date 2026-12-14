@@ -1,3 +1,4 @@
+import { posmivoSupportWhatsapp } from '@pos/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { fail, id } from '../core.js';
@@ -79,7 +80,7 @@ export function registerSupportRoutes(app: FastifyInstance, requireAdmin: (reque
       group by g.id,s.category having count(*) >= 3
       order by max(s.detected_at) desc,g.id,s.category limit 25` : undefined;
     return { tickets: rows.slice(0, 25), hasMore: rows.length > 25, incidents, telemetryIncidents,
-      whatsappNumber: admin ? undefined : app.config.SUPPORT_WHATSAPP_NUMBER };
+      whatsappNumber: admin ? undefined : (app.config.SUPPORT_WHATSAPP_NUMBER ?? posmivoSupportWhatsapp.international) };
   }
 
   async function detail(request: FastifyRequest, admin: boolean) {

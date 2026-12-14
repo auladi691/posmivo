@@ -35,7 +35,7 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     return String((mac.readUInt32BE(mac[19]! & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
   }
 
-  async function registerFreeOwner(email: string, displayName: string, remoteAddress = '127.0.0.10') {
+  async function registerFreeOwner(email: string, displayName: string, remoteAddress = '127.0.0.10', phone?: string) {
     const req = await app.inject({
       method: 'POST',
       url: '/v1/auth/email-code',
@@ -49,7 +49,7 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
       method: 'POST',
       url: '/v1/auth/email-code/confirm',
       remoteAddress,
-      payload: { email, purpose: 'register', code, displayName, password },
+      payload: { email, purpose: 'register', code, displayName, password, phone },
     });
     return confirm;
   }
@@ -227,15 +227,30 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     expect(reopened.status).toBe('open');
     expect(reopened.reopened).toBe(true);
 
-    // Ticket 26: Super Admin approves upgrade idempotently
-    const approve1 = await app.inject({
+    // Two concurrent reviews must commit one payment, period, and audit event.
+    const approval = () => app.inject({
       method: 'POST',
       url: `/v1/platform/upgrade-invoices/${inv2.json().id}/review`,
       headers: { authorization: `Bearer ${platformToken}` },
       payload: { action: 'approve', reviewNote: 'Mutasi BCA cocok' },
     });
+    const [approve1, concurrent] = await Promise.all([approval(), approval()]);
     expect(approve1.statusCode, approve1.body).toBe(200);
+    expect(concurrent.statusCode, concurrent.body).toBe(200);
     const seq = approve1.json().payment.sequence as number;
+    expect(concurrent.json().payment).toEqual(approve1.json().payment);
+    const [payments] = await db.client`select count(*)::int as count from subscription_payments where organization_id=${orgId}`;
+    const [audit] = await db.client`select count(*)::int as count from audit_logs where organization_id=${orgId} and entity_id=${inv2.json().id} and action='platform.upgrade_approved'`;
+    expect(payments?.count).toBe(1);
+    expect(audit?.count).toBe(1);
+
+    const renewalPreview = await app.inject({
+      method: 'POST', url: '/v1/platform/promotions/preview',
+      headers: { authorization: `Bearer ${platformToken}` },
+      payload: { organizationId: orgId, outletLimit: 2, benefit: { type: 'days', value: 7 } },
+    });
+    expect(renewalPreview.statusCode, renewalPreview.body).toBe(200);
+    expect(renewalPreview.json()).toMatchObject({ usage: 'renewal', extensionDays: 7, simulation: true });
 
     const approve2 = await app.inject({
       method: 'POST',
@@ -245,6 +260,26 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     });
     expect(approve2.statusCode, approve2.body).toBe(200);
     expect(approve2.json().payment.sequence).toBe(seq);
+    const opposingDecision = await app.inject({
+      method: 'POST',
+      url: `/v1/platform/upgrade-invoices/${inv2.json().id}/review`,
+      headers: { authorization: `Bearer ${platformToken}` },
+      payload: { action: 'reject', reviewNote: 'Keputusan lama dari tab kedua' },
+    });
+    expect(opposingDecision.statusCode).toBe(409);
+    const day = 86_400_000;
+    const from = new Date(Date.now() - day).toISOString().slice(0, 10);
+    const until = new Date(Date.now() + 2 * day).toISOString().slice(0, 10);
+    const cohort = await app.inject({
+      url: `/v1/platform/analytics/activation?from=${from}&until=${until}`,
+      headers: { authorization: `Bearer ${platformToken}` },
+    });
+    expect(cohort.statusCode, cohort.body).toBe(200);
+    expect(cohort.json()).toMatchObject({ timezone: 'Asia/Jakarta', registered: 1, outlet: 1, product: 1, upgradedPro: 1 });
+    const [period] = await db.client`select active_until =
+      ((paid_at at time zone 'Asia/Jakarta') + interval '1 month') at time zone 'Asia/Jakarta' as valid
+      from subscription_payments where sequence=${seq}`;
+    expect(period?.valid).toBe(true);
 
     // Linked audited payment correction (requires reduceConfirmed if shortening active_until)
     const shorterUntil = new Date(Date.now() + 86_400_000).toISOString();
@@ -274,13 +309,53 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
         code: nextCode(),
         package: 'pro',
         outletLimit: 2,
-        amount: 98000,
+        amount: 97000,
         activeUntil: new Date(Date.now() + 35 * 86_400_000).toISOString(),
         reduceConfirmed: false,
       },
     });
     expect(corrOk.statusCode, corrOk.body).toBe(200);
     expect(corrOk.json().correctionOfSequence).toBe(seq);
+
+    const revenueUrl = `/v1/platform/analytics/revenue?from=${from}&until=${until}`;
+    expect((await app.inject({ url: revenueUrl })).statusCode).toBe(403);
+    const revenue = await app.inject({ url: revenueUrl, headers: { authorization: `Bearer ${platformToken}` } });
+    expect(revenue.statusCode, revenue.body).toBe(200);
+    expect(revenue.json()).toMatchObject({ timezone: 'Asia/Jakarta', receipts: {
+      count: 1, originalAmount: '98000', correctedAmount: '97000', correctedCount: 1,
+    } });
+    const secondCorrection = await app.inject({
+      method: 'POST',
+      url: `/v1/platform/clients/${orgId}/payments/${corrOk.json().sequence}/correct`,
+      headers: { authorization: `Bearer ${platformToken}`, 'idempotency-key': randomUUID() },
+      payload: {
+        confirmed: true, reason: 'Rekonsiliasi akhir nilai pembayaran', code: nextCode(),
+        package: 'pro', outletLimit: 2, amount: 96000, activeUntil: corrOk.json().activeUntil,
+      },
+    });
+    expect(secondCorrection.statusCode, secondCorrection.body).toBe(200);
+    const afterCorrections = await app.inject({ url: revenueUrl, headers: { authorization: `Bearer ${platformToken}` } });
+    expect(afterCorrections.json().receipts).toEqual({ count: 1, originalAmount: '98000', correctedAmount: '96000', correctedCount: 1 });
+    const trace = await app.inject({ url: `${revenueUrl}&includeSources=true`, headers: { authorization: `Bearer ${platformToken}` } });
+    expect(trace.statusCode, trace.body).toBe(200);
+    expect(trace.json().sources).toEqual([{
+      organizationId: orgId, paymentSequence: String(seq), originalAmount: '98000',
+      effectiveSequence: String(secondCorrection.json().sequence), correctedAmount: '96000',
+    }]);
+    expect(trace.json().recurring).toMatchObject({ mrr: null, arr: null, missingContracts: 1 });
+    const contractsUrl = `/v1/platform/clients/${orgId}/subscription-contracts`;
+    const terms = {
+      reference: 'UJI-017', startsOn: from, endsOn: until, billingIntervalMonths: 12,
+      recurringAmount: 588_001, oneTimeAmount: 200_000, code: nextCode(), reason: 'Rekam kontrak sintetis',
+    };
+    const recorded = await app.inject({ method: 'POST', url: contractsUrl, headers: { authorization: `Bearer ${platformToken}` }, payload: terms });
+    expect(recorded.statusCode, recorded.body).toBe(201);
+    const overlap = await app.inject({ method: 'POST', url: contractsUrl, headers: { authorization: `Bearer ${platformToken}` }, payload: { ...terms, reference: 'UJI-018', code: nextCode() } });
+    expect(overlap.statusCode, overlap.body).toBe(409);
+    const contractual = await app.inject({ url: revenueUrl, headers: { authorization: `Bearer ${platformToken}` } });
+    expect(contractual.json().recurring).toMatchObject({ contractCount: 1, missingContracts: 0, mrr: '49000.08', arr: '588001.00' });
+    expect((await app.inject({ url: revenueUrl, headers: { authorization: `Bearer ${ownerToken}` } })).statusCode).toBe(403);
+    expect((await app.inject({ url: `/v1/platform/analytics/revenue?from=${until}&until=${from}`, headers: { authorization: `Bearer ${platformToken}` } })).statusCode).toBe(400);
 
     await db.client`update feature_flags set enabled=true where organization_id=${orgId} and key in ('offline_sales','payments.qris_static')`;
     // Re-login after Pro activation so JWT carries Pro features, then open shift & create open table bill
@@ -684,6 +759,42 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     expect([imp1.statusCode, imp2.statusCode].sort()).toEqual([200, 409]);
     const ledger = await db.client`select count(*)::int as c from products where organization_id=${orgId} and sku='ES-TEH-01'`;
     expect(ledger[0]!.c).toBe(1);
+  }, 20_000);
+
+  it('simulates a Pro voucher without creating invoices or payments', async () => {
+    const url = '/v1/platform/promotions/preview';
+    const payload = { outletLimit: 2, benefit: { type: 'percent', value: 10 } };
+    const headers = { authorization: `Bearer ${platformToken}` };
+    expect((await app.inject({ method: 'POST', url, payload })).statusCode).toBe(403);
+    const result = await app.inject({ method: 'POST', url, payload, headers });
+    expect(result.statusCode, result.body).toBe(200);
+    expect(result.json()).toMatchObject({ subtotal: 98_000, discount: 9_800, payable: 88_200, extensionDays: 0, simulation: true });
+    const [before] = await db.client`select (select count(*)::int from upgrade_invoices) as invoices, (select count(*)::int from subscription_payments) as payments`;
+    const [amount, days] = await Promise.all([
+      app.inject({ method: 'POST', url, headers, payload: { ...payload, benefit: { type: 'amount', value: 100_000 } } }),
+      app.inject({ method: 'POST', url, headers, payload: { ...payload, benefit: { type: 'days', value: 7 } } }),
+    ]);
+    expect(amount.json()).toMatchObject({ discount: 98_000, payable: 0 });
+    expect(days.json()).toMatchObject({ discount: 0, payable: 98_000, extensionDays: 7 });
+    const [after] = await db.client`select (select count(*)::int from upgrade_invoices) as invoices, (select count(*)::int from subscription_payments) as payments`;
+    expect(after).toEqual(before);
+    const invalid = await app.inject({ method: 'POST', url, headers, payload: { ...payload, benefit: { type: 'percent', value: 101 } } });
+    expect(invalid.statusCode).toBe(400);
+    const missing = await app.inject({ method: 'POST', url, headers, payload: { ...payload, organizationId: randomUUID() } });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it('reports live monitoring without claiming that backups or recovery were verified', async () => {
+    const url = '/v1/platform/monitoring';
+    expect((await app.inject({ url })).statusCode).toBe(403);
+    const result = await app.inject({ url, headers: { authorization: `Bearer ${platformToken}` } });
+    expect(result.statusCode, result.body).toBe(200);
+    expect(result.json()).toMatchObject({
+      database: { status: 'available', latencyMs: expect.any(Number) },
+      process: { uptimeSeconds: expect.any(Number), residentMemoryBytes: expect.any(Number) },
+      backup: { status: 'not_connected' },
+      restore: { status: 'not_connected' },
+    });
   });
 
   it('QRIS Pro billing settings, screenshot proof upload, and WhatsApp owner metadata on review', async () => {
@@ -757,8 +868,24 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
       transferNote: 'Sudah bayar via BCA QRIS',
     });
 
+    await db.client`insert into upgrade_invoices (organization_id, request_id, package, outlet_limit, amount, status, expires_at, created_at)
+      select organization_id, gen_random_uuid(), package, outlet_limit, amount, 'expired', expires_at, created_at
+      from upgrade_invoices cross join generate_series(1, 105) where id=${invoiceId}`;
+    const [invoice] = await db.client`select organization_id from upgrade_invoices where id=${invoiceId}`;
+    const headers = { authorization: `Bearer ${platformToken}` };
+    const pages = await Promise.all([1, 2].map(page => app.inject({ headers,
+      url: `/v1/platform/upgrade-invoices?status=expired&organizationId=${invoice!.organization_id}&page=${page}&pageSize=100`,
+    })));
+    expect(pages.map(p => p.json().total)).toEqual([105, 105]);
+    expect(pages.map(p => p.json().invoices.length)).toEqual([100, 5]);
+    expect(new Set(pages.flatMap(p => p.json().invoices.map((i: { id: string }) => i.id))).size).toBe(105);
+    const countOnly = await app.inject({ headers,
+      url: `/v1/platform/upgrade-invoices?status=expired&organizationId=${invoice!.organization_id}&pageSize=0`,
+    });
+    expect(countOnly.statusCode, countOnly.body).toBe(200);
+    expect(countOnly.json()).toMatchObject({ total: 105, invoices: [], syncedAt: expect.any(String) });
     const queueRes = await app.inject({
-      url: '/v1/platform/upgrade-invoices',
+      url: '/v1/platform/upgrade-invoices?status=submitted',
       headers: { authorization: `Bearer ${platformToken}` },
     });
     expect(queueRes.statusCode, queueRes.body).toBe(200);
@@ -810,6 +937,10 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     expect(w2.json().waitlisted).toBe(true);
     expect(w2.json().position).toBe(2);
 
+    const repeated = await registerFreeOwner('wait1@pilot.test', 'Antre Satu', '127.0.0.21', '081234567891');
+    expect(repeated.json()).toEqual({ waitlisted: true, position: 1 });
+    expect(await db.client`select id from users where email='wait1@pilot.test'`).toHaveLength(0);
+
     // Close one Free org by owner -> releases 1 slot & automatically promotes wait1 (FIFO)
     const [victim] = await db.client`select organization_id from owner_invitations where email='free0@pilot.test'`;
     const closeRes = await app.inject({
@@ -842,7 +973,8 @@ describe.skipIf(!databaseUrl)('SaaS pilot operations (Tickets 24-26, self-order,
     expect(resend.json().resent).toBe(true);
 
     // wait1 claims within 24h -> succeeds and creates organization
-    const claimRes = await registerFreeOwner('wait1@pilot.test', 'Antre Satu', '127.0.0.23');
+    const claimRes = await registerFreeOwner('wait1@pilot.test', 'Antre Satu', '127.0.0.23', '081234567891');
+    expect(await db.client`select phone from users where email='wait1@pilot.test'`).toEqual([{ phone: '6281234567891' }]);
     expect(claimRes.statusCode, claimRes.body).toBe(200);
     expect(claimRes.json().accessToken).toBeTruthy();
     expect(claimRes.json().waitlisted).toBeUndefined();

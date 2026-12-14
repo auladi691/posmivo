@@ -422,6 +422,7 @@ describe.skipIf(!databaseUrl)('pendaftaran dan login nomor HP serta profil email
       },
     });
     expect(full.statusCode).toBe(409);
+    expect(full.json().code).toBe('FREE_PILOT_FULL');
     const [notCreated] = await db.client`select id from users where phone='6282112345678'`;
     expect(notCreated).toBeUndefined();
   });

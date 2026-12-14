@@ -7,6 +7,7 @@ import { audit, fail, mutate, name } from '../../core.js';
 import { FREE_PILOT_LIMIT, freeSlotUsage } from '../platform.js';
 import { registerOwnerAccount } from './owner-registration.js';
 import { credentials } from './credentials.js';
+import { phone } from './phone.js';
 import { issueSession } from './session.js';
 
 export type DeliverEmailCode = (email: string, purpose: 'register' | 'recover', code: string) => Promise<void>;
@@ -48,7 +49,7 @@ export function registerEmailCodes(app: FastifyInstance, deliver?: DeliverEmailC
   });
 
   app.post('/v1/auth/email-code/confirm', { config: { rateLimit: { max: 30, timeWindow: '10 minutes' } } }, async (req) => {
-    const { email, purpose, password, code, displayName } = target.extend({ password: credentials.shape.password,
+    const { email, purpose, password, code, displayName, phone: registrationPhone } = target.extend({ password: credentials.shape.password, phone: phone.optional(),
       code: z.string().regex(/^\d{6}$/), displayName: name.optional() }).parse(req.body);
     if (purpose === 'register' && !displayName) fail(400, 'Isi nama pemilik.');
     const result = await app.sql.begin(async (transaction) => {
@@ -61,7 +62,8 @@ export function registerEmailCodes(app: FastifyInstance, deliver?: DeliverEmailC
         return null;
       }
       await tx`delete from email_codes where email=${email} and purpose=${purpose}`;
-      const [existing] = await tx`select id from users where lower(email)=${email} for update`;
+      if (purpose === 'register') await tx`select pg_advisory_xact_lock(827401)`;
+      const [existing] = await tx`select id from users where lower(email)=${email} or phone=${purpose === 'register' ? registrationPhone ?? null : null} for update`;
       if (purpose === 'recover') {
         const [verified] = existing ? await tx`select i.organization_id from owner_invitations i join memberships m on m.organization_id=i.organization_id join roles r on r.id=m.role_id where i.email=${email} and i.self_registered and m.user_id=${existing.id} and m.active and r.key='owner' limit 1` : [];
         if (existing && verified) {
@@ -88,6 +90,7 @@ export function registerEmailCodes(app: FastifyInstance, deliver?: DeliverEmailC
       }
       const account = await registerOwnerAccount(tx, {
         displayName: displayName!,
+        phone: registrationPhone,
         password,
         email,
       });

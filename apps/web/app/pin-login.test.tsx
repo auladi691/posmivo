@@ -215,6 +215,35 @@ describe('Login access and phone signup', () => {
     expect(onSignedIn).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['free', 'pro'])('verifies email before queueing %s without signing in', async (plan) => {
+    window.history.replaceState({}, '', `/?daftar=${plan}`);
+    vi.mocked(api)
+      .mockResolvedValueOnce({ terminal: null })
+      .mockRejectedValueOnce(Object.assign(new Error('Penuh'), { code: 'FREE_PILOT_FULL' }))
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ waitlisted: true, position: 2 });
+    await renderLogin();
+    const input = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    const submit = () => act(async () => {
+      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    const owner = { displayName: 'Dewi', phone: '081234567891', password: 'abcdefgh' };
+    for (const [key, value] of Object.entries(owner)) input(key).value = value;
+    await submit();
+    expect(input('email').required).toBe(true);
+    expect(api).toHaveBeenLastCalledWith('/auth/register', 'POST', owner);
+    const target = { email: 'wait1@pilot.test', purpose: 'register' };
+    input('email').value = target.email;
+    await submit();
+    expect(api).toHaveBeenLastCalledWith('/auth/email-code', 'POST', target);
+    input('code').value = '012345';
+    await submit();
+    expect(api).toHaveBeenLastCalledWith('/auth/email-code/confirm', 'POST', { ...owner, ...target, code: '012345' });
+    expect(container.textContent).toContain('daftar tunggu: 2');
+    expect(container.querySelector('form')).toBeNull();
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
   it('opens inline registration without OTP and submits to /auth/register', async () => {
     vi.mocked(api)
       .mockResolvedValueOnce({ terminal: null })

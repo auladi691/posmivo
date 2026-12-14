@@ -3782,13 +3782,35 @@
   border-color: transparent;
 }
 
+.heroShift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+.heroShift > [role='status'] {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--vd-surface);
+  color: var(--vd-ink);
+}
+.heroShift > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--vd-surface);
+}
 .salesAction {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--color-border-subtle);
+  color: var(--vd-ink-3);
+  font-size: var(--text-small);
 }
-.pkStats + .salesAction { margin-block-start: var(--space-3); }
+.salesAction > button { margin-inline-start: auto; }
 .periodSummary > span,
 .periodSummary button[aria-haspopup='dialog'] {
   background: var(--vd-surface);

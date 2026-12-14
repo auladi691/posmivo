@@ -1,5 +1,262 @@
 # SESSION — catatan pekerjaan Posmivo
 
+## Checkpoint (14 Desember 2026): Beranda dan rilis demo
+
+- Rilis publik terkonfirmasi terakhir: `32a91f3`, [demo InstaBox](https://3314-agrgfauwa6wennm43aua3ilcu4.instabox.tech/). Database dummy terisolasi dan hanya-baca; pertahankan akun, sesi, data, dan rollback. Kata sandi tidak dicatat di repo.
+- Cakupan checkpoint berikutnya: Buka shift biru/Tutup shift merah di hero untuk tablet dan desktop, di Penjualan lunas dengan status di kiri untuk ponsel. Tes shift/Beranda 18/18 lulus sebelum integrasi dock terakhir. Commit, push, dan deploy checkpoint belum terkonfirmasi pada saat catatan ini dibuat.
+- Pekerjaan tersisa: verifikasi dock Beranda dan kelancaran navigasi di tiga ukuran. Status Paket Beli putus tampil sama di lokal dan demo; belum ada bukti selisih pada paket atau layar lain. Jangan ubah status paket untuk menyesuaikan tampilan.
+- Bukti rilis sebelumnya: [perbandingan lokal dan InstaBox](artifacts/ui-verification/audit-2026-12-14/instabox-parity/README.md). Lanjutkan dari SHA publik terverifikasi, jangan timpa perubahan lokal lain atau deploy ke produksi/Prized.
+
+## Serah terima (13 Desember 2026): audit HIG, feedback, dan responsivitas POS
+
+**Status rilis dev:** atas permintaan pemilik, perubahan POS dan tiga dokumen audit masuk commit `7065b55`, sudah di GitHub `main` dan VM development InstaBox `posmivo`. Fast-forward dari `ebf6e0d`; Web `/`, `/offline`, `/api/auth/setup`, `/api/auth/terminal`, serta API `/v1/ready` terverifikasi HTTP 200 dari VM. Tidak ada migrasi, restart API, perubahan produksi, atau deploy ke Prized. Catatan sesi dan artefak lokal tidak ikut commit. Jangan reset, clean, atau menimpa perubahan yang sudah ada.
+
+**Cakupan:** POS dan Admin Toko. Super Admin SaaS, website pemasaran, dan benchmark ditunda. Apple HIG satu-satunya acuan UX eksternal; pertahankan Velodrome Terang, Public Sans, Blue Ribbon, foto Kasir, hero dan grafik Beranda, aset splash aktif, serta kontrak bisnis.
+
+| Putaran | Perubahan dan bukti |
+| :--- | :--- |
+| [Audit HIG](quality/hig-pos-audit.md) | Panduan awal pindah ke `AuthFrame` tanpa popup; coach mark sesudah masuk tetap ada. Subtitle dialog tampil dan dibaca oleh teknologi bantu. Aksi kosong Pesanan dan Shift minimum 44 px. |
+| [Feedback dan ilustrasi](quality/hig-feedback-audit.md) | Pembayaran belum terkonfirmasi tampil hanya saat Kasir aktif; request berjalan dibedakan dari hasil tak pasti. Simulasi 503 membuktikan satu retry memakai kunci semula. Cetak antrean dibedakan dari kertas keluar; ilustrasi gangguan printer, respons inline, dan pemulihan koneksi diuji. |
+| [Responsivitas](quality/hig-responsive-audit.md) | Header ponsel boleh membungkus, input 16 px, label dan pesan 14 px. Filter, chip, dan riwayat tagihan minimum 44 px. BrowserOS Neo membuka 11 tujuan di 7 viewport (77 kombinasi, nol overflow halaman). Keranjang dan total bertahan saat rotasi; review pembayaran dibuka tanpa mencatat transaksi. |
+
+**Gerbang terakhir:** typecheck, lint, audit design system, build monorepo, dan 282/282 tes Web PASS. Dua tes sempat timeout, lalu lulus pada pengulangan. Bukti lokal di `artifacts/ui-verification/hig-pos/`, `hig-feedback/`, dan `hig-responsive/`. Preview `http://127.0.0.1:3237/` (API sintetis port `4197`) HTTP 200 saat checkpoint ditulis. `apps/web/next-env.d.ts` mengarah ke tipe hasil Next dev untuk preview itu; jangan ikutkan sebagai perubahan sumber aplikasi.
+
+**Lanjutan:** Persediaan Pro, peran terbatas, zoom browser 200% aktual, dan rute pendukung belum diverifikasi penuh. Pemilik menunda uji MuMu, keyboard Android, scanner, transaksi sintetis sampai tercatat, dan replay offline sampai APK terbaru siap. Printer fisik dan rekaman gerak belum diuji. Tidak ada tindakan pada produksi.
+
+**Lingkungan terpisah:** InstaBox `posmivo` untuk development dan GitHub `auladi691/posmivo` sebagai remote. Prized `boysenberry` kini menjalankan Web build `7065b55` di port 3000 atas izin pemilik. Build lama `ebf6e0d` dipertahankan untuk rollback. [URL pratinjau workspace](https://boysenberry-3000-53t3g0.p.prized.dev/) terverifikasi membuka layar masuk, endpoint terminal HTTP 200. API dan database tidak diubah. Fixture `posmivo_bench_15` berisi 5 klien Pro, 15 outlet, dan 17.160 pesanan; login dan transaksi belum diuji. Benchmark menunggu website selesai; tidak dijalankan. Skrip `scripts/seed-small-vps.ts` belum dilacak Git. SumoPod bukan target.
+
+## Checkpoint sebelumnya (12 Desember 2026): koreksi grid Beranda
+
+**Status:** pekerjaan dijeda atas permintaan pemilik. Checkout utama `/Users/definiteuxd/Documents/posmivo.`, branch `main`, HEAD `0d6f424`. Perubahan masih lokal, termasuk berkas baru yang belum dilacak. Belum di-stage, di-commit, di-push, atau di-deploy. Jangan reset/clean atau menyalin versi worktree lama ke checkout utama.
+
+**Keputusan terakhir pemilik:** di desktop (≥1200 px), baris KPI teratas harus **Penjualan lunas | Tren penjualan | Tingkat lunas**, termasuk pada paket Free. Sebelumnya grid `basic` menaruh Tingkat lunas di baris kedua. `Ringkasan outlet` tidak boleh mendahului ketiga KPI. Kartu `Pesanan aktif` harus tepat sebelum footer “Penjualan lunas termasuk pajak dan layanan · Laba kotor belum dikurangi biaya operasional”. Tablet dan ponsel mempertahankan susunan responsifnya. Sumber: `apps/web/app/dashboard.module.css`, `dashboard-analytics.tsx`, dan `page.tsx`.
+
+| Area | Yang diteruskan |
+| :--- | :--- |
+| Beranda dan Kasir | Carousel hanya untuk eksplorasi outlet berizin; antrean pesanan dan tagihan tetap vertikal. Alasan layout per section: [audit Beranda](quality/layout-beranda.md). |
+| Pesanan, shift, persediaan, laporan, profil | Pesanan QR memakai carousel dengan **Lihat semua**; tab status terpisah dari filter tahap. Beranda dan Shift & kas memakai pola `shiftSummary` yang sama. Tabel stok mempertahankan seleksi massal. Banner laporan kosong dihapus. Profil membedakan paket; hover baris fitur tidak membulat. Sidebar tetap bisa digulir tanpa indikator panjang. |
+| Komponen bersama | Form dan validasi inline, dropdown, chip, divider, daftar, tabel responsif, dan peran warna mengikuti Velodrome terang. Lihat [audit form](quality/form-audit-2026-12-12.md) dan [audit warna](quality/color-audit-2026-12-12.md); catatan bertanggal lebih lama menggambarkan kondisi saat audit itu, bukan status akhir. |
+| Autentikasi dan splash | Akun, PIN, Daftar Free, dan pemulihan berganti inline. Ponsel memakai header ilustrasi kafe di atas form; desktop memakai panel di atas ilustrasi. Splash web memakai MP4 lokal 30 fps; Android memakai WebP sekitar 20 fps dengan `contain`, poster untuk reduced motion/gagal muat. Emulator fixture teruji; kelancaran pada perangkat fisik belum terverifikasi. |
+
+**Bukti dan batas pengujian:** enam halaman operasional diuji pada 46 viewport emulasi sebelum koreksi KPI terakhir ([hasil matriks](artifacts/ui-verification/operasional-final/matrix.json)). Setelah koreksi, BrowserOS Neo mengonfirmasi ketiga KPI sejajar pada 1200, 1280, dan 1440 px; tidak ada overflow halaman dan `Pesanan aktif` tepat sebelum footer pada keenam lebar uji (390, 820, 1024, 1200, 1280, 1440). Gerbang terakhir: typecheck, lint, **282/282 tes web**, audit design system, dan build web **PASS**. Tidak ada perubahan kode aplikasi setelah pemeriksaan itu pada saat checkpoint ini ditulis.
+
+**Mulai sesi berikutnya:** baca `AGENTS.md` dan `apps/web/AGENTS.md`, lalu cek `git status --short --branch` dari checkout utama. Pratinjau fixture terakhir: `http://127.0.0.1:3197/` (API sintetis 4197); cek apakah masih aktif sebelum menyalakan server baru. Jangan hentikan proses milik pengguna. Belum ada tugas baru yang disetujui: tunggu arahan pemilik, jangan otomatis commit atau deploy.
+
+## Handoff untuk agen berikutnya (11 Des 2026, master prompt mobile/tablet)
+
+- **Status kerja:** semua perubahan masih lokal, belum ada `git add`/commit/push. Jangan reset, stash, atau menghapus perubahan maupun file untracked milik pengguna.
+- **Fixture lokal** (DB sementara, data sintetis; DB dihapus saat proses menerima SIGTERM):
+  - API: `cd apps/api && pnpm exec tsx /tmp/posmivo-admin-fixture/fixture.mts` (port 4197).
+  - Web: dari `apps/web` jalankan `API_URL=http://127.0.0.1:4197 WEB_ORIGIN=http://127.0.0.1:3197 NEXT_DIST_DIR=.next-admin-fixture pnpm exec next dev -H 127.0.0.1 -p 3197`.
+  - Buka `http://127.0.0.1:3197/`. Password semua akun: `audit-admin-password-2026`.
+  - Akun: Rina `081234567801` (Pro), Dimas `081234567804` (Free), pelayan `pelayan@audit.test`.
+  - Server sedang menyala agar pengguna bisa mengecek.
+- **Bersihkan setelah selesai:**
+  - Hentikan proses: `pkill -f "next dev -H 127.0.0.1 -p 3197"` dan `pkill -TERM -f fixture.mts`.
+  - Hapus artefak: `rm -rf apps/web/.next-admin-fixture`.
+  - Pulihkan file: `git checkout -- apps/web/next-env.d.ts`.
+- **BrowserOS Neo:** klien `/tmp/posmivo-admin-fixture/bo.py` (`runfile <script>.js KEY=VAL`, `screenshot`). Skrip yang tersedia: `loginp.js` (`PAGE`, `W`, `H`, `PHONE`), `click.js` (`PAGE`, `B`), `vp.js` (`PAGE`, `W`, `H`, `THEME`), `open.js`.
+- **File utama sesi ini:**
+  - `apps/web/app/all-features.tsx`, `all-features.module.css`, `all-features.test.tsx`.
+  - `page.tsx`: tab `features`/`profile`, `useFeatureGroups`, `FeaturesPage`, `ProfilePage`, context `openUpgrade`/`signOut`.
+  - `dashboard-analytics.tsx` (7 pintasan + "Lihat semua"), `velodrome-hig.css` (grid 4×2), `navigation-icon.tsx`, `tokens.css` (`--tier-*`).
+- **Sisa master prompt (urut prioritas):**
+  1. Migrasi `Modal` yang tampil sebagai bottom sheet di ponsel pada alur operasional (Hot/Ice, detail pesanan mandiri, shift, pilih outlet, menu Lainnya) ke halaman penuh; tablet memakai dialog tengah.
+  2. Daftar mobile berupa kartu, daftar tablet berupa tabel: audit per layar (`DataTable` `mobileLayout="cards"` sudah ada).
+  3. Splash adaptif APK (`apps/pos/app.json`, `app/index.tsx` `launchSymbol`) dan splash web `splash.tsx`; perlu build APK (BLOCKED).
+  4. Matriks layar lengkap dan laporan akhir 9 bagian.
+- **Butuh keputusan atau aksi pengguna:**
+  - Distribusi lewat Play Store (wajib Play Billing) atau APK di luar Play (QRIS manual sudah cukup).
+  - Gambar referensi `image(7).webp` dan `image(8).webp` belum ada di mesin.
+  - Pengguna perlu menjalankan `! pnpm --filter @pos/web add uqr` untuk gambar QR per meja.
+  - Keputusan keep/revert perubahan Tahap 2.
+  - Blocker pilot: APK MuMu, QRIS asli, Resend, Ticket 27.
+- **Gerbang terakhir:** typecheck/lint 6/6, web 254/254, API 147/147 (dari sesi sebelumnya), audit PASS, build PASS.
+
+## Checkpoint lokal: 11 Desember 2026: Semua fitur, Profil toko, coach mark, popup upgrade
+
+- **Beranda mobile:** 7 pintasan + `Lihat semua` (grid 4×2, ikon 2.5D terisi). `Lihat semua` membuka halaman `Semua fitur` (tab `features`), bukan sheet.
+- **Semua fitur:** daftar sesuai izin peran. Fitur yang terkunci paket (Persediaan di Free) tampil dengan gembok + label Pro, lalu membuka popup upgrade. Pemilik diarahkan ke `Langganan Pro` (tagihan QRIS asli + verifikasi Super Admin).
+- **Profil toko** (tab `profile`): header inverse, kartu paket Pro emas / Free netral (token `--tier-*`), strip manfaat, 2 kartu ringkasan, grup pengaturan, Tampilan, Keluar. Tablet dua kolom.
+- **Coach mark:** Beranda 3 langkah, kunci `posmivo:coach:home:v1:<userId>`.
+- **Menu Lainnya:** tambah `Profil toko` dan `Semua fitur`.
+- **Docs:** baru `docs/ux-flows.md`, `docs/frontend.md`, `docs/ui-quality.md`; tambah bagian di `DESIGN.md` dan baris tabel di `AGENTS.md`.
+- **Gerbang:** typecheck/lint 6/6 PASS, `@pos/web` 254/254 (tambahan `all-features.test.tsx`), audit PASS, build PASS.
+- **BrowserOS Neo (fixture sintetis):** PASS. Free 390×844 Gelap/Terang, Pro 1024×768 Gelap, Pro 768×1024 Terang; `overflowX=0`; ganti tema langsung tanpa kehilangan state.
+  - Dua cacat ditemukan lalu diperbaiki: deskripsi kartu tidak membungkus, dan label `Gelap` pada ThemeSwitcher tidak terlihat karena selector CSS terlalu luas.
+  - Bukti: `artifacts/ui-verification/semua-fitur-profil/`.
+- **Belum:**
+  - Migrasi `Modal` sheet di ponsel ke halaman penuh: NOT TESTED / belum dikerjakan.
+  - Splash APK adaptif dan Google Play Billing: BLOCKED (butuh build APK / keputusan distribusi).
+  - Gambar referensi `image(7).webp` dan `image(8).webp` tidak ada di mesin: perbandingan visual BLOCKED.
+
+## Checkpoint lokal: 11 Desember 2026: pelayan konfirmasi di meja, menu pesanan mandiri seperti Kasir, menu Habis
+
+- **Keputusan pemilik:**
+  - Pelayan boleh mengonfirmasi pesanan mandiri.
+  - Menu pelanggan harus tampil sama seperti Kasir.
+  - Menu habis harus terbaca.
+- **Pelayan:**
+  - Melihat antrean, popup, notifikasi, dan detail pesanan mandiri.
+  - Setelah `Sudah dicek ke pelanggan`, aksinya hanya `Konfirmasi, bayar di kasir` (masuk tagihan meja, `pay_later`). Pesanan bawa pulang atau tanpa meja diarahkan ke kasir.
+  - API: `GET /self-orders`, tolak, dan `pay_later` memakai `sales.create` atau `orders.create`; `pay_now` tetap `sales.create` (403 untuk pelayan). Notifikasi `self_order_new` ikut dikirim ke pelayan.
+  - Cek shift untuk bayar nanti dilakukan server, karena pelayan tidak punya akses daftar shift.
+- **Menu Habis:**
+  - `menuAvailability` (`apps/api/src/product-stock.ts`) memakai aturan yang sama dengan transaksi: stok barang jadi, bahan resep aktif, dan resep varian Hot/Ice (bahan khusus bawa pulang diabaikan).
+  - Dipakai oleh `GET /catalog?sellable=true` (`sold_out`, `sold_out_temperatures`) dan menu publik (`soldOut`, `soldOutTemperatures`).
+  - Pesanan mandiri berisi menu habis ditolak (400).
+  - Kasir menampilkan label `Habis` dan foto diredupkan. Menu tetap bisa diketuk bila pemilik mengizinkan stok negatif. Pilihan suhu yang habis diberi label.
+  - Pelanggan tidak bisa memesan menu habis.
+- **Tampilan menu pelanggan `/pesan`:**
+  - Memakai kartu Kasir (`cashier-product-card.module.css`, `ProductImage`, ubin kategori, warna kategori) dan dialog pilih Hot/Ice.
+  - Daftar `Pesanan kamu` dengan tombol −/+.
+  - API menu publik menambah `categories`, `categoryId`, dan `imageUrl`.
+- **Gerbang:**
+  - typecheck/lint 6/6 PASS.
+  - `@pos/api` 147/147 (tes baru: pelayan bayar nanti/403 bayar sekarang/staf 403, menu habis di Kasir dan publik).
+  - `@pos/web` 252/252, audit design system PASS.
+  - Build PASS. Percobaan pertama gagal karena unduhan font Google; percobaan ulang lulus.
+- **BrowserOS Neo (fixture Pro sintetis):** PASS.
+  - Grid pelanggan 390/1024 Terang/Gelap, `overflowX=0`, tanpa target `<44px`.
+  - Matcha `Habis`, Teh Tarik Ice `Habis`.
+  - Pesanan Meja 3 → pelayan (ponsel) konfirmasi → tagihan Dewi Meja 3 Rp 33.000 di Kasir; Kasir menampilkan `Habis` yang sama.
+- **BLOCKED:** gambar QR per meja. Pemasangan `uqr` ditolak izin sesi dua kali; pemilik perlu menjalankan `pnpm --filter @pos/web add uqr`.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026: alur pesanan mandiri QR meja, bayar sekarang atau nanti (menggantikan alur WhatsApp di bawah)
+
+- **Keputusan pemilik:**
+  - Pesanan mandiri tanpa WhatsApp.
+  - Nomor meja otomatis dari QR per meja.
+  - Alur: pelanggan scan QR → pilih menu → kirim → kasir mendapat notifikasi dan popup → detail pesanan → kasir mendatangi pelanggan untuk konfirmasi → pelanggan memilih bayar sekarang atau bayar nanti (masuk tagihan aktif / open bill).
+- **API:**
+  - `self-order.ts`:
+    - `channel` hanya `qr`.
+    - Nomor meja dibatasi `tableCount` outlet.
+    - Konfirmasi menerima `mode: pay_now | pay_later`.
+    - `pay_later` memakai `openTableOrder` (diekstrak dari `POST /table-orders` di `sales.ts`). Tiket dapur/bar tercetak dan stok dipotong saat tagihan dibayar, sama seperti tagihan meja manual.
+    - Pesanan berikutnya dari meja yang sama ditambahkan ke tagihan aktif dengan nama pemesan pertama dipertahankan.
+    - `pay_later` ditolak (403) di paket Free dan ditolak (400) untuk pesanan tanpa nomor meja.
+  - Migrasi `0041_self_order_pay_later.sql` menghapus `UNIQUE` pada `self_orders.confirmed_order_id`, karena beberapa pesanan mandiri bisa menunjuk satu tagihan. Konfirmasi ganda tetap dicegah oleh status `pending_confirmation` + `FOR UPDATE`.
+  - `selfOrderWhatsapp` dihapus dari `settingsSchema`. Nilai lama yang tersimpan diabaikan oleh zod.
+- **Keterkaitan menu yang ikut diperbaiki:**
+  - **Menu publik:** sekarang mengikuti aturan katalog Kasir. Di Pro, hanya menu dengan resep aktif, varian Hot/Ice, atau stok barang jadi yang tampil. Sebelumnya pelanggan bisa memesan menu yang lalu gagal dikonfirmasi kasir.
+  - **Varian Hot/Ice:** bisa dipilih pelanggan dengan harga varian. Resep varian tidak dikirim ke publik.
+- **Web:**
+  - `/pesan/[outletId]?meja=N`:
+    - Tanpa WhatsApp dan tanpa input nomor meja manual.
+    - Pro tanpa `meja` (atau `meja` tidak valid): hanya bawa pulang, disertai petunjuk. Free: makan di sini tanpa nomor meja.
+  - **Popup kasir:** tombol `Lihat detail` per pesanan.
+  - **Pesanan:** modal detail dua langkah, `Sudah dicek ke pelanggan` lalu `Bayar sekarang` / `Bayar nanti`. Galat tampil di dalam modal (tidak lagi toast basi setelah modal ditutup).
+  - **Pengaturan:** `Pesanan, meja & stok` menampilkan tautan QR umum dan tautan QR per meja. Kolom WhatsApp dihapus.
+  - **WhatsApp struk dan rekap shift:** tetap ada, tanpa nomor tujuan.
+- **Gerbang:**
+  - `pnpm typecheck` & `pnpm lint` 6/6 PASS.
+  - `@pos/api` 146/146 (tes baru: bayar nanti, gabung tagihan meja, batas nomor meja, tolak `whatsapp`, menu tanpa resep tersembunyi, Hot/Ice).
+  - `@pos/web` 252/252, audit design system PASS, build PASS.
+- **BrowserOS Neo (fixture Pro sintetis):** PASS.
+  - Popup → detail → bayar nanti (masuk Tagihan aktif Meja 3) → pesanan kedua Meja 3 ditambahkan ke tagihan yang sama.
+  - Bawa pulang hanya bayar sekarang; bayar tunai berhasil.
+  - Status pelanggan `Diterima kasir`; QR umum dan QR meja tidak valid.
+  - Pengaturan tautan QR; 1440/390 Terang/Gelap; `overflowX=0`.
+- **BLOCKED:** gambar QR siap cetak per meja. Butuh dependensi `uqr`; pemasangan ditolak izin sesi, menunggu persetujuan pemilik.
+- **NOT TESTED:** migrasi `0040`/`0041` di DB selain DB uji, printer fisik, APK.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026: printer semua jenis, pesanan mandiri ke kasir, WhatsApp gratis, pengaturan toko
+
+- **Printer (APK `apps/pos`):** printer bisa terhubung lewat LAN, Bluetooth, atau USB OTG (baru: `getUsbPrinters`/`printUsb` di `expo-pos-printer`, `uses-feature usb.host`). Lebar kertas 58/76/80 mm atau kustom (`paperSpecs` di `lib/escpos.ts`). API `printing.ts` menerima `connection: usb` dan `paperWidth: 76|custom`.
+  - Batasan: hanya printer ESC/POS. Bila ada dua printer USB identik, yang dipakai adalah yang pertama. Izin USB diminta ulang setelah kabel dicabut. Belum diuji di printer fisik.
+- **Pesanan mandiri masuk ke kasir:**
+  - **Notifikasi:** `self_order_new` prioritas tinggi untuk Pemilik, Manajer, dan Kasir. Notifikasi otomatis selesai saat pesanan diproses.
+  - **Popup global:** `apps/web/app/self-order-alert.tsx` memunculkan popup berisi daftar pesanan, bunyi yang bisa dimatikan, serta tombol `Nanti` dan `Buka pesanan masuk`. Pesanan yang sama tidak muncul ulang dalam tab yang sama setelah ditutup.
+  - **Badge jumlah:** tampil pada menu Pesanan, baik sidebar maupun dock.
+  - **Kartu `Pesanan mandiri masuk (n)` di Pesanan:**
+    - `Terima & bayar` membuka `PaymentForm`; bila perangkat belum terhubung, dialog `Hubungkan perangkat` langsung dibuka.
+    - `Tolak` wajib diisi alasan.
+  - Toast notifikasi bawaan dilewati untuk `self_order_new` agar tidak muncul dialog ganda. Notifikasi sistem OS tetap dikirim saat tab tidak aktif.
+- **Halaman pelanggan `/pesan/[outletId]`:**
+  - Status pesanan diperbarui otomatis setiap 10 detik dan tetap terlacak setelah halaman dimuat ulang (`sessionStorage`). Status yang tampil: Menunggu, Ditolak (beserta alasannya), Diterima, Disiapkan, Siap, dan Disajikan.
+  - Tombol WhatsApp `wa.me` tampil hanya selama pesanan menunggu konfirmasi.
+  - Bila pesanan mandiri dinonaktifkan, halaman menampilkan kartu "tidak tersedia".
+- **WhatsApp tanpa API (gratis, tautan `wa.me`):** pesanan pelanggan, struk (`Kirim via WhatsApp`, varian outline lewat helper kanonik baru `buttonClassName`), dan rekap shift. Helper: `apps/web/app/whatsapp-share.ts` (+ tes).
+- **Pengaturan toko:** tab baru `Pesanan, meja & stok` berisi pesanan mandiri aktif/nonaktif, nomor WhatsApp outlet (opsional, divalidasi), tautan menu, jumlah meja, dan kebijakan stok. Field API: `selfOrderEnabled`, `selfOrderWhatsapp`.
+- **Gerbang:**
+  - `@pos/web`: typecheck/lint PASS, tes 252/252, audit design system PASS, build PASS.
+  - `@pos/api`: 146/146.
+  - `@pos/mobile`: 103/103.
+- **BrowserOS Neo (fixture sintetis 3197/4197):** PASS.
+  - Alur yang diuji: popup, badge, tolak dengan alasan, hubungkan perangkat, terima & bayar tunai (kembalian benar), status pelanggan ditolak/diterima, persistensi reload, WhatsApp struk/shift/pesanan, dan tab pengaturan.
+  - Matriks: 1440/1024/768/390/844×390 dengan `overflowX=0`; Terang/Gelap/Sistem; reload.
+  - Bukti: `artifacts/ui-verification/self-order-whatsapp/`.
+- **NOT TESTED:** printer fisik (LAN/BT/USB), APK di perangkat, migrasi `0040` di DB selain DB uji.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026 — keputusan paket, printer, void/refund kasir
+
+- **Keputusan pemilik:** Free 1 printer (struk pelanggan), Pro 3 printer (pelanggan, Bar, Dapur). Ini sudah sesuai kode (`hasBasicSales` membatasi Free ke target `customer`); hanya dokumen yang diperjelas di [docs/PAKET_POSMIVO.md](docs/PAKET_POSMIVO.md) (tabel **Perbandingan paket** baru).
+- **Kasir boleh void/refund dengan alasan:** `sales.void` & `sales.refund` ditambahkan ke peran Kasir di [packages/contracts/src/access.ts](packages/contracts/src/access.ts) dan migrasi [packages/database/drizzle/0040_cashier_reversal.sql](packages/database/drizzle/0040_cashier_reversal.sql) untuk peran Kasir sistem yang sudah ada. API sudah mewajibkan alasan (min. 3 karakter) dan mencatat audit; dialog web sudah mewajibkan kolom alasan. Dokumen: [docs/ROLE_ACCESS_AND_NOTIFICATIONS.md](docs/ROLE_ACCESS_AND_NOTIFICATIONS.md), [docs/BUKU_PANDUAN_POSMIVO.md](docs/BUKU_PANDUAN_POSMIVO.md).
+- **Koreksi dokumen:** self-order ternyata aktif di semua paket (Free tanpa nomor meja, Pro dengan nomor meja). Tabel perbandingan sudah dibetulkan.
+- **Gerbang:** `pnpm typecheck` & `pnpm lint` 6/6 PASS; `@pos/contracts` PASS; `@pos/api` 146/146 PASS di `coffee_pos_test` (tes peran di `operations.test.ts` & `qa-uat.test.ts` disesuaikan: kasir tanpa alasan 400, kasir dengan alasan 200, pelayan 403); `@pos/web` 249/249; `@pos/mobile` 96/96; audit design system PASS. Migrasi `0040` belum dijalankan ke DB selain DB uji sementara.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026 — Tahap 2 (Admin `/platform`, audit & perapihan UI)
+
+Status pilot: **NO-GO**. Perubahan Tahap 1 + Tahap 2 masih **lokal saja** (belum di-commit, di-push, atau di-deploy). Gambar QRIS asli pemilik belum diterima, jadi kartu QRIS diuji dengan gambar sintetis.
+
+- **Perbaikan `/platform`** ([apps/web/app/platform/platform-clients.tsx](apps/web/app/platform/platform-clients.tsx)):
+  - Kartu `Ringkasan prioritas` tidak lagi tampil sebagai pill bergaris di dalam kartu (sebelumnya `Button` `secondary` dibungkus `SurfaceCard`). Kini satu tombol berpermukaan `v8-surface-solid`, radius `--radius-card`, rata kiri, `2` kolom di ponsel (ikon di atas label) dan `4` kolom di desktop.
+  - Klik kartu KPI kini menggulir ke bagian terkait: `Masalah terbuka` ke `Antrean masalah`, `Upgrade perlu cek` ke `Verifikasi upgrade Pro`, sisanya ke `Daftar klien` dengan filter aktif (gulir halus dimatikan saat `prefers-reduced-motion`). Sebelumnya dua kartu pertama tidak melakukan apa pun.
+  - Kartu `Antrean masalah` tidak lagi meregang setinggi kolom kanan (`items-start`). `aria-labelledby="platform-issue-queue"` yang menunjuk id tak ada diganti `aria-label`.
+  - Nama klien di tabel kini sejajar dengan subjudul outlet/nomor (padding tombol tersier dihapus).
+- **Detail klien** ([apps/web/app/platform/client-detail.tsx](apps/web/app/platform/client-detail.tsx)): badge tagihan tidak lagi menampilkan status mentah `submitted`/`approved`. Label & tone diambil dari `invoiceLabels` yang sekarang diekspor dari [apps/web/app/upgrade-panel.tsx](apps/web/app/upgrade-panel.tsx) (misal `Menunggu verifikasi admin`). Regresi: [apps/web/app/upgrade-panel.test.tsx](apps/web/app/upgrade-panel.test.tsx).
+- **Komponen kanonik** ([apps/web/components/design-system/filter-search.tsx](apps/web/components/design-system/filter-search.tsx)): tombol `Reset filter` di `SearchResultsBar` naik dari `32px` ke `min-h-11` (`44px`). Konsumen hanya `/platform` dan `/dev/design-system`.
+- **Gerbang kualitas setelah edit akhir Tahap 2:**
+  - `pnpm typecheck` & `pnpm lint` (`6/6` paket): **PASS**. `@pos/web` typecheck & lint langsung: **PASS**.
+  - `node scripts/audit-design-system.mjs`: **PASS** (`28` pasangan kontras Light+Dark, `0` variabel CSS tak terdefinisi, `77/77` `!important`).
+  - `@pos/web` test: **249/249 PASS**. Paket lain tidak diubah pada Tahap 2, jadi tidak dijalankan ulang (hasil Tahap 1: `551/551`).
+  - Build: `NEXT_DIST_DIR=.next-verify-admin-build pnpm --filter @pos/web build` **PASS** (artefak dihapus, `apps/web/next-env.d.ts` dipulihkan).
+  - **BrowserOS Neo** (MCP `127.0.0.1:9010`, tab agen sendiri) pada fixture sementara (`http://127.0.0.1:3197` + API `127.0.0.1:4197`, DB `pos_admin_audit_*` sudah dihapus, data sintetis: 1 klien beli putus + 4 pemilik WhatsApp, 1 bukti bayar QRIS menunggu): **PASS** untuk login Super Admin + TOTP; `1440×900`, `768×1024`, `390×844`, `720×450` (setara zoom 200%) dengan `overflowX = 0` dan tanpa target sentuh `< 44px`; Terang, Gelap, Sistem mengikuti OS terang/gelap, dan persistensi setelah reload; focus ring keyboard lavender `2px`; dialog `Lihat bukti bayar`, detail klien (muat di `390px`), `Tambah klien`, `Tiket bantuan`; filter KPI & `Reset filter`. Tidak menekan `Cocok & aktifkan`, `Tolak`, penangguhan, atau `Cabut sesi`. Bukti: `artifacts/ui-verification/admin-audit/`.
+- **Catatan untuk pemilik (tidak diubah):** dialog `Tambah klien` masih meminta `Email pemilik` untuk undangan, sedangkan pendaftaran mandiri sudah memakai nomor WhatsApp. Mengubahnya menyentuh kontrak API undangan, jadi menunggu keputusan.
+- **Langkah selanjutnya:** pasang QRIS asli begitu diterima, lalu **Tahap 3 (Website `apps/marketing`)**. Gerbang pilot APK MuMu (`127.0.0.1:26688`), Resend, dan Ticket 27 tetap **NO-GO**.
+
+---
+
+## Checkpoint lokal: 11 Desember 2026 — Tahap 1 (Aplikasi Web `apps/web` & sinkronisasi paket Free)
+
+Status pilot: **NO-GO**. Perubahan Tahap 1 masih **lokal saja** (belum di-commit, di-push, atau di-deploy), siap masuk ke **Tahap 2: Admin (`/platform`)** lalu **Tahap 3: Website (`apps/marketing`)**.
+
+- **Penyelarasan gating paket Free (`hasBasicSales`) & bebas `403`:**
+  - Mengganti pemeriksaan `=== 'starter'` yang tertinggal menjadi `hasBasicSales(...)` di [apps/web/app/page.tsx](apps/web/app/page.tsx), [apps/web/app/settings.tsx](apps/web/app/settings.tsx), dan [apps/web/app/stock.tsx](apps/web/app/stock.tsx), serta 3 titik di API ([apps/api/src/modules/printing.ts](apps/api/src/modules/printing.ts), [apps/api/src/modules/data-transfer.ts](apps/api/src/modules/data-transfer.ts), [apps/api/src/modules/sales.ts](apps/api/src/modules/sales.ts)).
+  - Menghilangkan polling/prefetch `/table-orders` yang memicu `403` pada paket Free di [apps/web/app/page.tsx](apps/web/app/page.tsx) dan [apps/web/app/sales.tsx](apps/web/app/sales.tsx).
+  - Menyesuaikan [apps/web/app/dashboard-operations.tsx](apps/web/app/dashboard-operations.tsx) (`Kondisi kedai` tidak lagi memperingatkan `"menu belum siap — Lengkapi resep"` saat `inventory`/`recipes` tidak aktif), [apps/web/app/settings.tsx](apps/web/app/settings.tsx) (`Laporan` tidak lagi menampilkan `Laba kotor: Rp 0`; `Fitur operasional` mengunci sakelar `Persediaan` & `Resep & pemakaian bahan` dengan label `Tersedia mulai dari Paket Pro.`), dan `Beranda` (menyembunyikan kartu `Pesanan per tipe: 0 pesanan`).
+- **Perbaikan alur Kasir, Onboarding SKU & Profil:**
+  - [apps/web/app/payment-form.tsx](apps/web/app/payment-form.tsx): mencegah pemilihan ulang metode pembayaran yang sama mereset nominal `Uang tunai diterima (Rp)` (mengatasi kembalian tercatat `Rp 0`), serta menambah keterangan saat `QRIS statis` aktif tetapi gambar QRIS outlet belum diunggah.
+  - [apps/api/src/modules/auth/email-code.ts](apps/api/src/modules/auth/email-code.ts): `POST /v1/auth/setup-outlet` langkah produk kini membuat SKU slug yang terbaca (mis. `KOPI-SUSU-AUDIT-XXXXXX`), bukan UUID mentah.
+  - [apps/web/app/workspace-header.tsx](apps/web/app/workspace-header.tsx): menampilkan nama lengkap akun jika kata pertama identik dengan peran (menghindari tampilan duplikat `Pemilik / Pemilik`).
+- **Perbaikan Visual, Tata Letak, A11y & Bahasa UI:**
+  - [apps/web/app/cashier-product-card.module.css](apps/web/app/cashier-product-card.module.css): membatasi tinggi ikon placeholder menu kosong (`62%`) agar tidak menimpa nama menu dua baris di Kasir, sambil mempertahankan foto produk penuh `object-fit: cover` + scrim.
+  - [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css): mengubah `.settingsFormContainer .formFooter` menjadi blok statis bersih di bawah kartu Pengaturan (tidak lagi melayang menutupi `Navigasi tablet` & `Bahasa antarmuka`), melebarkan `.reportMethodField` (`min-width: 196px`) agar `"Semua pembayaran"` utuh, serta menaikkan target sentuh tombol periode ponsel dan aksi header seluler menjadi `>= 44×44 px`.
+  - [apps/web/app/styles.css](apps/web/app/styles.css), [apps/web/components/design-system/button.tsx](apps/web/components/design-system/button.tsx), [apps/web/app/pin-login.module.css](apps/web/app/pin-login.module.css), [apps/web/app/dashboard.module.css](apps/web/app/dashboard.module.css), [apps/web/app/splash.tsx](apps/web/app/splash.tsx), [apps/web/components/design-system/form-controls.tsx](apps/web/components/design-system/form-controls.tsx): menstabilkan opacity masuk dialog agar teks/badge belakang tidak tembus pandang, memberi batas kontrol terlihat pada `Button` `secondary`, menaikkan `.passwordToggle` menjadi `44×44 px`, menambah elipsis sel `Aktivitas terbaru`, menyembunyikan splash memudar dari AT, menyembunyikan input file native `"Choose File"`, serta menambah label Indonesia untuk `auth.self_registered`, `self_order.confirmed`, dan `setup.progress` di `Jejak aktivitas`.
+- **Terkendala lokal (`BLOCKED`):** [apps/web/app/pesan/\[outletId\]/page.tsx](apps/web/app/pesan/%5BoutletId%5D/page.tsx) berizin `root:staff` sehingga penyesuaian minor (`"Makan di tempat"` -> `"Makan di sini"` & tinggi kontrol `44px`) dibiarkan tidak tersentuh sampai kepemilikan berkas diubah.
+- **Gerbang kualitas setelah edit akhir Tahap 1:**
+  - `pnpm typecheck` (`6/6` paket) dan `pnpm lint` (`6/6` paket): **PASS**.
+  - `node scripts/audit-design-system.mjs`: **PASS** (`34` berkas acuan, `228` tautan markdown, `28` pasangan kontras Light+Dark, `36` berkas CSS tanpa variabel tak terdefinisi, `77/77` `!important`).
+  - Suite tes per workspace: `@pos/contracts` `61/61`, `@pos/database` `0` tes (exit `0`), `@pos/mobile` `96/96`, `@pos/web` `248/248` (termasuk tes baru di `payment-form.test.tsx`, `dashboard-analytics.test.tsx`, `settings.test.tsx`), `@pos/api` `146/146` pada `coffee_pos_test` (termasuk cek SKU `setup-outlet` di `phone-auth.test.ts`) — total **551/551 PASS**.
+  - Build: `NEXT_DIST_DIR=.next-verify-app-build pnpm --filter @pos/web build` **PASS** (artefak sementara dibersihkan & `apps/web/next-env.d.ts` dikembalikan bersih).
+  - **BrowserOS Neo** pada fixture terisolasi (`http://127.0.0.1:3196` + API `127.0.0.1:4196`, DB sementara `pos_app_audit_verify` sudah dihapus): audit awal (Bagian A & B) dan verifikasi ulang penuh **PASS** pada Desktop `1440×900`, Tablet `768×1024`, Phone `390×844`, Zoom `200%` (`720×450`), dan tema Terang/Gelap/Sistem dengan `0` error konsol, `0` error `/api/table-orders` `403`, dan `0 px` overflow horizontal. Bukti: `artifacts/ui-verification/app-audit/`.
+- **Langkah selanjutnya:** selesaikan **Tahap 2 (Admin `/platform`)** dan **Tahap 3 (Website `apps/marketing`)** secara berurutan; gerbang pilot APK MuMu (`127.0.0.1:26688`), gambar QRIS asli pemilik, Resend, dan Ticket 27 tetap **NO-GO**.
+- **Handoff untuk sesi berikutnya:**
+  - `HEAD` berada di `a215a34` (`origin/main`), dengan `25` berkas terlacak hasil Tahap 1 masih **lokal (belum di-commit)** dan berkas tak terlacak milik pengguna dibiarkan utuh. Tidak ada server atau DB sementara yang masih berjalan.
+  - Urutan kerja berikutnya sesuai arahan pemilik: lanjut ke **Tahap 2: Admin (`/platform`)** (pasang gambar QRIS asli bila sudah diserahkan pemilik, audit & rapikan tampilan/UX Admin di BrowserOS Neo, lalu uji seluruh gerbang), kemudian **Tahap 3: Website (`apps/marketing`)**.
+  - Catatan teknis opsional: `apps/web/app/pesan/[outletId]/page.tsx` masih berizin `root:staff` (perlu `sudo chown -R definiteuxd:staff apps/web/app/pesan` bila ingin menerapkan penyesuaian `"Makan di tempat"` -> `"Makan di sini"` & `min-h-11`); uji APK Android di MuMu dilakukan ketika emulator sudah dinyalakan.
+
+---
+
 ## Checkpoint lokal: 11 Desember 2026 (daftar WhatsApp, QRIS Pro + screenshot bukti bayar, & notif WA)
 
 Status pilot: **NO-GO**. Perubahan lanjutan setelah `bc0501b` sudah dirapikan untuk commit & push ke `origin/main` (tanpa deploy).

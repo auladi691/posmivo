@@ -295,6 +295,13 @@
       "when": 1796716800000,
       "tag": "0041_self_order_pay_later",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796803200000,
+      "tag": "0042_subscription_contract_terms",
+      "breakpoints": true
     }
   ]
 }

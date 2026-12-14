@@ -19,7 +19,7 @@ Paket ekspor lengkap terdokumentasi di [apps/web/public/images/brand/README.md](
 ## 2. Hero & Latar Velodrome
 
 - **Ilustrasi autentikasi**: gunakan `apps/web/public/images/brand/kafe/ilustrasi-tablet.webp` dan varian `ilustrasi-ponsel.webp` untuk panel tinggi. Keduanya merupakan master gouache yang dirujuk [prompt ilustrasi](PROMPT_ILUSTRASI.md); judul dan deskripsi tetap HTML.
-- **Hero Beranda**: `apps/web/public/images/brand/kafe/hero-serah-pesanan.webp` menampilkan ilustrasi serah terima pesanan di kafe. Token `--vd-hero-image` memakai aset ini pada ponsel dan desktop, dengan lapisan gradasi agar teks tetap terbaca.
+- **Hero Beranda**: `apps/web/public/images/velodrome/hero-pos.webp` — foto fluted-glass hijau orisinal dengan objek 3D POS. Dilindungi scrim kontras agar teks putih di atasnya selalu memenuhi WCAG AA di mode Terang.
 - **Splash Web**: `apps/web/app/splash.tsx` dan `apps/web/app/splash.module.css` menampilkan adegan transaksi kafe dengan logo Posmivo, versi portrait/landscape, video dan poster reduced motion. Splash selalu Terang dan menghormati `prefers-reduced-motion`.
 
 ## 3. Ikon & Ilustrasi Operasional

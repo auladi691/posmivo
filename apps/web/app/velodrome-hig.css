@@ -3565,77 +3565,9 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   }
 }
 
-/* Keep card text at full opacity throughout the scroll transition. */
-@keyframes vd-hig-reveal {
-  from {
-    transform: translateY(10px) scale(0.995);
-  }
-  to {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .vdHome .pageContent [data-vd-reveal] > * {
-      animation: vd-hig-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 18%;
-    }
-
-    /* Premium scroll-driven section & card reveals across all operational pages */
-    .vdShell:not(.vdHome) .pageContent :is(
-      .vdTableCard,
-      .panel,
-      .settingsGroupCard,
-      .shiftDetailSection,
-      .reportReconciliation,
-      .reportSection,
-      .reportChartSection,
-      .reportTopProductsCard,
-      .activityQueueCard,
-      .activityTrackCard,
-      .mobileConsumerCards,
-      .shiftSpotlightHero,
-      .kpiGrid > *,
-      .reportKpiGrid > *
-    ) {
-      animation: vd-hig-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 14%;
-    }
-
-    /* Tablet hero parallax & copy fade tuned to tighter tablet hero geometry */
-    @media (min-width: 768px) and (max-width: 1199px) {
-      .vdHero .topbarIdentity {
-        animation-range: 0 230px;
-      }
-    }
-
-
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vdShell .vdHero,
   .vdHero .topbarStart,
-  .vdHome .pageContent [data-vd-reveal] > *,
-  .vdShell:not(.vdHome) .pageContent :is(
-    .vdTableCard,
-    .panel,
-    .settingsGroupCard,
-    .shiftDetailSection,
-    .reportReconciliation,
-    .reportSection,
-    .reportChartSection,
-    .reportTopProductsCard,
-    .activityQueueCard,
-    .activityTrackCard,
-    .mobileConsumerCards,
-    .shiftSpotlightHero,
-    .kpiGrid > *,
-    .reportKpiGrid > *
-  ),
   .mobileZenithHeroArt,
   .mobileZenithWalletCard,
   .mobileHomeQuickCard {
@@ -4679,39 +4611,10 @@ dialog.vdIosSheetDialog::backdrop {
   .vdHome .pageContent [data-vd-reveal] > section { padding: var(--space-4); }
 }
 
-/* Two rows reserve the actual dock height even while a chart scrolls past. */
-@media screen {
-  .vdShell.vdHome[data-home-dock] {
-    display: grid;
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    height: 100vh;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .vdShell.vdHome[data-home-dock] > .workspace {
-    min-height: 0;
-    height: auto;
-    overflow: auto;
-  }
-  .vdShell.vdHome[data-home-dock] > .vdDockAnchor {
-    position: static;
-    padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
-    background: var(--vd-canvas);
-  }
-}
-
-@supports (height: 100dvh) {
-  @media screen {
-    .vdShell.vdHome[data-home-dock] {
-      height: 100dvh;
-    }
-  }
-}
-
-/* Remove brittle 100dvh overflow:hidden trap on non-cashier pages */
+/* Normal pages share document scrolling; the cashier keeps its scroll panes. */
 @media (min-width: 768px) {
-  .vdShell:not(.cashierShell):not([data-home-dock]),
-  .vdShell:not(.cashierShell):not([data-home-dock]) .workspace {
+  .vdShell:not(.cashierShell),
+  .vdShell:not(.cashierShell) .workspace {
     height: auto;
     min-height: 100vh;
     overflow: visible;

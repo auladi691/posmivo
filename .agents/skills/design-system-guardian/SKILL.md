@@ -2,7 +2,7 @@
 name: design-system-guardian
 description: >-
   Project-specific Design System Guardian for Posmivo. Enforces the Velodrome
-  design system, centralized design tokens, canonical shared components, Light/Dark/System
+  design system, centralized design tokens, canonical shared components, light-only
   theme compliance, responsive standards, Anti-Slop + Apple HIG quality filtering,
   mandatory BrowserOS Neo visual verification, and evidence-based completion before
   any UI change is declared done.
@@ -15,7 +15,7 @@ Activate and follow this skill for every UI, styling, layout, component, theme, 
 ## Mandatory Pre-Work Protocol
 
 1. Read [AGENTS.md](../../../AGENTS.md) to confirm protected functionality, local-only Git boundaries, and quality gates.
-2. Read [DESIGN.md](../../../DESIGN.md) to align with the approved **Velodrome** visual identity (Light, Dark, and System).
+2. Read [DESIGN.md](../../../DESIGN.md) to align with the approved **Velodrome** visual identity (Light only, local Public Sans).
 3. Read the applicable guides under `design-system/`:
    - [foundations.md](../../../design-system/foundations.md) & [design-tokens.md](../../../design-system/design-tokens.md)
    - [components.md](../../../design-system/components.md)
@@ -31,9 +31,9 @@ Activate and follow this skill for every UI, styling, layout, component, theme, 
 7. **Prevent unauthorized token values**: Never hardcode hex/rgb surface, text, border, or chart colors in pages or components. Never reintroduce deprecated Passport/TDS blue (`#007CFF`, `#0064D2`), legacy forest green (`#294B38`), or Plus Jakarta Sans/Inter.
 8. **Prevent inconsistent component overrides**: Fix root causes in shared tokens or shared components rather than piling page-specific overrides onto `styles.css`, `app-pages.css`, or module CSS.
 9. **Protect functional & asset boundaries**: Preserve all rules in [docs/business-rules.md](../../../docs/business-rules.md), frozen product images, approved brand assets, Android bridge hooks, and ink-on-white receipt printing.
-10. **Enforce Light, Dark, and System themes**: Every touched surface, control, overlay, chart, and state must pass in Light, Dark, and System modes with zero FOUC, zero reload, and zero state loss.
-11. **Enforce responsive & shell standards**: Verify Mobile portrait/landscape, Tablet portrait/landscape, Desktop, breakpoint boundary widths (`±1px`), safe areas, `0px` horizontal overflow, and orientation state preservation.
-12. **Enforce accessibility (WCAG 2.2 AA)**: Verify measured contrast (`>= 4.5:1` text, `>= 3:1` large text & UI boundaries), visible `:focus-visible` rings in Light and Dark, keyboard operation, `>= 44px` touch targets, `200%` zoom reflow, and `prefers-reduced-motion`.
+10. **Enforce Light only**: Verify surfaces stay Light on first paint and reload, including with a dark OS preference or stale theme storage.
+11. **Enforce responsive & shell standards**: Verify Mobile portrait/landscape, Tablet portrait/landscape, Desktop, mobile dock at 767px and sidebar from 768px, safe areas, `0px` horizontal overflow, and orientation state preservation.
+12. **Enforce accessibility (WCAG 2.2 AA)**: Verify measured contrast (`>= 4.5:1` text, `>= 3:1` large text & UI boundaries), visible `:focus-visible` rings in Light, keyboard operation, `>= 44px` touch targets, `200%` zoom reflow, and `prefers-reduced-motion`.
 13. **Apply Anti-Slop & Apple HIG lenses**: Use Anti-Slop During Mode while building and After Mode while auditing. Reject decorative gradients, unnecessary shadows, neon/glowing dark surfaces, buzzword copy, and fake data without overriding `DESIGN.md`.
 
 ## Mandatory BrowserOS Neo Verification Loop
@@ -43,7 +43,7 @@ Activate and follow this skill for every UI, styling, layout, component, theme, 
 16. Follow the matrices in [quality/device-matrix.md](../../../quality/device-matrix.md), [quality/theme-verification.md](../../../quality/theme-verification.md), and [quality/browser-verification.md](../../../quality/browser-verification.md).
 17. Review actual rendered screenshots critically as a Principal Product Designer.
 18. When defects are found, fix their underlying shared token, layout, or component root cause.
-19. Repeat BrowserOS Neo verification across all affected routes, consumers, themes, and viewports until clean.
+19. Repeat BrowserOS Neo verification across all affected routes, consumers and viewports until clean.
 
 ## Technical Regression & Completion Gate
 

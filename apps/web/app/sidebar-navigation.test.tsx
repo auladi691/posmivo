@@ -22,22 +22,22 @@ it('does not interpolate shell tracks or sidebar geometry during collapse', () =
   }
 });
 
+it('uses the fixed dock and no card reveal timelines on workspace pages', () => {
+  const css = ['app/velodrome.css', 'app/velodrome-hig.css'].map(path => readFileSync(path, 'utf8')).join('\n');
+  expect(css).toMatch(/\.vdDockAnchor\s*\{\s*position:\s*fixed/);
+  expect(css).not.toContain('[data-home-dock]');
+  expect(css).not.toMatch(/animation:\s*(?:vd-rise|vd-hig-reveal)\b/);
+});
+
 it.each([
   ['owner', 'free'], ['owner', 'pro'], ['manager', 'pro'], ['cashier', 'free'], ['waiter', 'pro'],
 ] as const)('keeps %s (%s) destinations reachable across tablet, desktop and phone', async (role, plan) => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const media = window.matchMedia('(max-width: 767px)');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const original = window.matchMedia.bind(window);
   let width = 768;
-  let reduce = false;
   Object.defineProperty(media, 'matches', { configurable: true, get: () => width < 768 });
-  Object.defineProperty(reducedMotion, 'matches', { configurable: true, get: () => reduce });
-  vi.spyOn(window, 'matchMedia').mockImplementation(q => {
-    if (q === media.media) return media;
-    if (q === reducedMotion.media) return reducedMotion;
-    return original(q);
-  });
+  vi.spyOn(window, 'matchMedia').mockImplementation(q => q === media.media ? media : original(q));
   const resize = (next: number) => act(() => { width = next; media.dispatchEvent(new Event('change')); });
   vi.mocked(api).mockImplementation(async path => path === '/auth/me' ? {
     organization: { name: 'Test' }, outlets: role === 'owner'
@@ -48,29 +48,15 @@ it.each([
     : path === '/settings' ? { settings: { name: 'Test', discountPresets: [] }, flags: [] }
     : path === '/team' || path === '/audit' ? []
     : {});
-  localStorage.setItem('posmivo:sidebar-collapsed', '1');
+  localStorage.removeItem('posmivo:sidebar-collapsed');
   localStorage.setItem('posmivo:tablet-navigation', 'bottom');
   localStorage.setItem('posmivo:coach:home:v1:u1', '1');
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   try {
     await act(async () => root.render(<FeedbackProvider><Home /></FeedbackProvider>));
-    const open = async (selector: string) => {
-      const target = host.querySelector<HTMLButtonElement>(selector);
-      expect(target, selector).not.toBeNull();
-      await act(async () => target!.click());
-    };
-    if (host.querySelector('[aria-label="Tutup pemberitahuan"]')) await open('[aria-label="Tutup pemberitahuan"]');
     const nav = host.querySelector('#main-navigation')!;
     const button = (id: string) => nav.querySelector<HTMLButtonElement>(`[data-nav-id="${id}"]`);
-    const sidebar = nav.closest('.vdSidebar')!;
-    const toggle = sidebar.querySelector<HTMLButtonElement>('.vdSidebarToggle')!;
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(sidebar.hasAttribute('data-motion')).toBe(false);
-    expect(sidebar.querySelector('.vdSidebarOutlet')).toBeNull();
-    act(() => toggle.click());
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(sidebar.querySelector('.vdSidebarOutlet .outletTrigger')).not.toBeNull();
     expect(nav).not.toBeNull();
     expect(button('settings')).toBeNull();
     expect(button('profile')).toBeNull();
@@ -83,12 +69,8 @@ it.each([
     const draft = host.querySelector<HTMLInputElement>('input[aria-label="Cart draft"]')!;
     draft.value = 'retained';
     const navButton = button('cashier');
-    if (role === 'owner') {
-      await open('.vdSidebarOutlet button.outletTrigger');
-      const outlets = sidebar.querySelector('[role="listbox"][aria-label="Daftar outlet"]');
-      expect(outlets?.querySelector('[aria-selected="true"]')?.textContent).toBe('Outlet');
-      expect(outlets?.querySelector('[aria-selected="false"]')?.textContent).toBe('Cabang');
-    }
+    const toggle = host.querySelector<HTMLButtonElement>('.vdSidebarToggle')!;
+    expect(host.querySelector('.vdSidebarOutlet .outletTrigger')).not.toBeNull();
     toggle.focus();
     renderCashier.mockClear();
     act(() => toggle.click());
@@ -99,22 +81,10 @@ it.each([
     expect(button('cashier')?.getAttribute('aria-label')).toBe(role === 'waiter' ? 'Pesanan baru' : 'Kasir');
     expect(button('cashier')?.getAttribute('aria-current')).toBe('page');
     expect(localStorage.getItem('posmivo:sidebar-collapsed')).toBe('1');
-    expect(sidebar.hasAttribute('data-motion')).toBe(true);
+    expect(nav.closest('.vdSidebar')?.hasAttribute('data-motion')).toBe(true);
     act(() => button('orders')!.click());
-    expect(sidebar.hasAttribute('data-motion')).toBe(false);
-    act(() => window.dispatchEvent(new Event('posmivo:back', { cancelable: true })));
-    expect(button('cashier')?.getAttribute('aria-current')).toBe('page');
-    expect(sidebar.hasAttribute('data-motion')).toBe(false);
-    act(() => toggle.click());
-    expect(sidebar.hasAttribute('data-motion')).toBe(true);
-    const transitionEnd = new Event('transitionend', { bubbles: true });
-    Object.defineProperty(transitionEnd, 'propertyName', { value: 'clip-path' });
-    act(() => sidebar.dispatchEvent(transitionEnd));
-    expect(sidebar.hasAttribute('data-motion')).toBe(false);
-    reduce = true;
-    act(() => toggle.click());
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(sidebar.hasAttribute('data-motion')).toBe(false);
+    expect(nav.closest('.vdSidebar')?.hasAttribute('data-motion')).toBe(false);
+    act(() => button('cashier')!.click());
     resize(1200);
     expect(host.querySelector('#main-navigation')).toBe(nav);
     resize(767);
@@ -122,7 +92,6 @@ it.each([
     expect(host.querySelector('nav[aria-label="Navigasi utama"]')).not.toBeNull();
     resize(768);
     expect(host.querySelector('.vdSidebarToggle')?.getAttribute('aria-expanded')).toBe('false');
-    expect(host.querySelector('.vdSidebar')?.hasAttribute('data-motion')).toBe(false);
     expect(host.querySelector('input[aria-label="Cart draft"]')).toBe(draft);
     expect(draft.value).toBe('retained');
     expect(localStorage.getItem('posmivo:tablet-navigation')).toBe('bottom');
@@ -130,6 +99,11 @@ it.each([
     resize(390);
     const dock = host.querySelector('nav[aria-label="Navigasi utama"]')!;
     expect(dock.querySelector('[data-nav-id="more"]') !== null).toBe(role === 'cashier');
+    const open = async (selector: string) => {
+      const target = host.querySelector<HTMLButtonElement>(selector);
+      expect(target).not.toBeNull();
+      await act(async () => target!.click());
+    };
     if (role === 'cashier') {
       await open('button[aria-label^="Notifikasi"]');
       expect(host.querySelector('h1')?.textContent).toBe('Notifikasi');

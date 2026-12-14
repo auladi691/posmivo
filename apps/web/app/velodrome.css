@@ -85,7 +85,7 @@ body {
   scrollbar-width: none;
   scroll-padding-block: 12px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--v8-radius-sheet);
+  border-radius: 28px;
   background: var(--vd-surface);
   box-shadow: none;
 }
@@ -393,11 +393,11 @@ body {
 .vdSidebar {
   width: calc(var(--vd-sidebar-w) - 12px);
   padding-inline: 9px;
-  clip-path: inset(0 round var(--v8-radius-sheet));
+  clip-path: inset(0 round 28px);
 }
 
 .vdSidebar.collapsed {
-  clip-path: inset(0 var(--sidebar-travel) 0 0 round var(--v8-radius-sheet));
+  clip-path: inset(0 var(--sidebar-travel) 0 0 round 28px);
 }
 
 .vdSidebarBrand {
@@ -437,8 +437,23 @@ body {
   overflow: hidden;
 }
 
-.vdSidebar.collapsed :is(.vdNavLabel, .accountIdentity, .navGroupLabel, .vdSidebarLockup > svg:last-child) {
+.vdSidebar.collapsed :is(.vdNavLabel, .accountIdentity, .outletTriggerCopy, .navGroupLabel, .vdSidebarLockup > svg:last-child) {
   opacity: 0;
+}
+
+.vdSidebar.collapsed .vdSidebarOutlet {
+  width: 48px;
+}
+
+.vdSidebar.collapsed .outletTrigger.isStatic {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  background: transparent;
+}
+
+.vdSidebar.collapsed .outletTriggerCopy {
+  display: none;
 }
 
 .vdSidebar.collapsed :is(.navItem, .accountControl) {
@@ -492,14 +507,8 @@ body {
   }
 
   .vdSidebar[data-motion] + .workspace > :is(.topbar, .pageContent:not(.cashierContent)),
-  .vdSidebar[data-motion] + .workspace .posLayout > div:first-child {
+  .vdSidebar[data-motion] + .workspace .posLayout > :is(div:first-child, aside) {
     animation: var(--workspace-motion) var(--sidebar-motion);
-  }
-
-  @media (min-width: 960px) {
-    .vdSidebar[data-motion] + .workspace .posLayout > aside {
-      animation: var(--workspace-motion) var(--sidebar-motion);
-    }
   }
 }
 
@@ -1408,13 +1417,6 @@ th[aria-sort='descending'] .thSort {
   }
 }
 
-@keyframes vd-rise {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.985);
-  }
-}
-
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .vdHero .topbarIdentity {
@@ -1423,11 +1425,11 @@ th[aria-sort='descending'] .thSort {
       animation-range: 0 300px;
       transform-origin: left top;
     }
+  }
 
-    .vdHome .pageContent [data-vd-reveal] > * {
-      animation: vd-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
+  @media (768px <= width < 1200px) and (prefers-reduced-motion: no-preference) {
+    .vdHero .topbarIdentity {
+      animation-range: 0 230px;
     }
   }
 }

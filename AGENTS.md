@@ -8,10 +8,10 @@ Dokumen ini adalah titik masuk wajib untuk setiap sesi agen AI. Baca dokumen ini
 
 | Otoritas | Lokasi | Peran |
 | :--- | :--- | :--- |
-| Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Terang saja), tipografi, warna, anti-pattern |
+| Identitas visual & prinsip | [DESIGN.md](DESIGN.md) | Standar visual Velodrome (Terang saja), Public Sans lokal, warna, anti-pattern |
 | Identitas brand & logo | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) | Logo bulat, wordmark, splash, batas penamaan Posmivo |
 | Fondasi & token executable | [apps/web/app/tokens.css](apps/web/app/tokens.css) | Nilai token primer, semantik Light, radius, spacing, elevasi, motion, chart |
-| Skin & layout global | [apps/web/app/velodrome.css](apps/web/app/velodrome.css), [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css) | Shell responsif, sidebar, floating liquid glass dock, kontrol global |
+| Skin & layout global | [apps/web/app/velodrome.css](apps/web/app/velodrome.css), [apps/web/app/velodrome-hig.css](apps/web/app/velodrome-hig.css) | Shell responsif: sidebar mulai 768px, dock khusus ponsel di bawah 768px |
 | Komponen UI kanonik | [apps/web/components/design-system/index.ts](apps/web/components/design-system/index.ts) | Implementasi komponen bersama (pratinjau interaktif di `/dev/design-system`) |
 | Kontrak design system | [design-system/](design-system/foundations.md) | Foundations, token, komponen, layout, navigasi, responsif, interaksi, tema, a11y, copy |
 | Aturan bisnis terproteksi | [docs/business-rules.md](docs/business-rules.md) | Alur transaksi, stok, pembayaran, printer, offline, dan aset yang dilindungi |

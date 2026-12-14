@@ -7,7 +7,7 @@ export {
 } from './app-menus';
 export {
   FloatingLiquidDock,
-  useDockScrollState,
+  useTopbarScrollState,
   type FloatingDockItem,
 } from './floating-dock';
 export {

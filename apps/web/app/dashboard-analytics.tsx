@@ -211,7 +211,7 @@ export function DashboardAnalytics({
   lowStockCount,
   onOpenOutletPicker,
   onOpenConnectionInfo,
-  shiftControl,
+  mobileShiftControl,
   walletActions: _walletActions,
   quickActions = [],
   onExportCsv: _onExportCsv,
@@ -245,7 +245,7 @@ export function DashboardAnalytics({
   lowStockCount?: number;
   onOpenOutletPicker?: () => void;
   onOpenConnectionInfo?: () => void;
-  shiftControl?: ReactNode;
+  mobileShiftControl?: ReactNode;
   walletActions?: { id: string; label: string }[];
   quickActions?: { id: string; label: string }[];
   onExportCsv?: () => void;
@@ -409,7 +409,7 @@ export function DashboardAnalytics({
   ] as const;
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
-  const hasEditorialContext = Boolean(outletName || userName || shiftControl);
+  const hasEditorialContext = Boolean(outletName || userName || mobileShiftControl);
   const mobileQuickIcon = (id: string) => {
     switch (id) {
       case 'catalog':
@@ -464,7 +464,6 @@ export function DashboardAnalytics({
   const mobileComparisonRange = previous.length
     ? formatRange(previous, showYear)
     : 'periode lalu';
-  const salesAction = shiftControl && <footer className={styles.salesAction}>{shiftControl}</footer>;
   const periodPicker = (
     <DateRangePicker
       singleTrigger
@@ -649,7 +648,7 @@ export function DashboardAnalytics({
                 </div>}
               </dl>
             </div>
-            {salesAction}
+            {mobileShiftControl && <footer className={styles.salesAction}>{mobileShiftControl}</footer>}
           </section>
           {((mobileShortcutItems.length > 0 && onNavigateTab) || onOpenAllMenus) && (
             <nav
@@ -785,7 +784,6 @@ export function DashboardAnalytics({
                 </dd>
               </div>}
             </dl>
-            {salesAction}
           </section>
         )}
         {!isPhone && (

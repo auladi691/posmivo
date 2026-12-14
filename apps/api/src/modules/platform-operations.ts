@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Sql } from '@pos/database';
 import { z } from 'zod';
-import { isHttpsImageUrl, isImageDataUrl, monthlyOutletPrices, salesAccessEnded } from '@pos/contracts';
+import { isHttpsImageUrl, isImageDataUrl, monthlyOutletPrices, posmivoSupportWhatsapp, salesAccessEnded } from '@pos/contracts';
 import { fail, id } from '../core.js';
 import { enforceProAccountLimit } from './admin.js';
 import { authenticatorCode } from './platform-auth.js';
@@ -95,11 +95,169 @@ export type PlatformIssueItem = {
   updatedAt: string | null;
 };
 
+const analyticsDates = z.object({ from: z.iso.date(), until: z.iso.date() }).strict();
+
+function analyticsPeriod({ from, until }: z.infer<typeof analyticsDates>) {
+  const days = (Date.parse(until) - Date.parse(from)) / 86_400_000;
+  if (days <= 0 || days > 366) fail(400, 'Pilih periode 1 sampai 366 hari. Tanggal akhir tidak termasuk.');
+  return { from, until };
+}
+
 export function registerPlatformOperations(
   app: FastifyInstance,
   requireAdmin: (request: FastifyRequest) => Promise<void>,
   verifyAction: (request: FastifyRequest, code: string) => Promise<void>,
 ) {
+  app.post('/platform/promotions/preview', { preHandler: requireAdmin }, async (request) => {
+    const { organizationId, outletLimit, benefit } = z.object({
+      organizationId: id.optional(),
+      outletLimit: createUpgradeInvoiceBody.shape.outletLimit,
+      benefit: z.discriminatedUnion('type', [
+        z.object({ type: z.literal('percent'), value: z.number().int().min(1).max(100) }).strict(),
+        z.object({ type: z.literal('amount'), value: z.number().int().positive().max(2_147_483_647) }).strict(),
+        z.object({ type: z.literal('days'), value: z.number().int().min(1).max(366) }).strict(),
+      ]),
+    }).strict().parse(request.body);
+    let usage: 'new' | 'renewal' | null = null;
+    if (organizationId) {
+      const [target] = await app.sql`select p.package,
+        p.active_until > statement_timestamp() as "paidActive",
+        (select count(*)::int from outlets o where o.organization_id=g.id and o.active) as "activeOutlets"
+        from organizations g join owner_invitations i on i.organization_id=g.id
+        left join lateral (select package, active_until from subscription_payments where organization_id=g.id order by sequence desc limit 1) p on true
+        where g.id=${organizationId} and g.closed_at is null`;
+      if (!target) fail(404, 'Organisasi langganan tidak ditemukan.');
+      if (target.package === 'custom') fail(409, 'Simulasi ini hanya untuk paket Pro.');
+      if (target.paidActive && ['starter', 'bisnis'].includes(target.package)) fail(409, 'Paket historis masih aktif.');
+      if (target.activeOutlets > outletLimit) fail(409, 'Jumlah outlet aktif melebihi kuota Pro yang dipilih.');
+      usage = target.package === 'pro' ? 'renewal' : 'new';
+    }
+    const subtotal = monthlyOutletPrices.pro * outletLimit;
+    const discount = benefit.type === 'percent' ? subtotal * benefit.value / 100
+      : benefit.type === 'amount' ? Math.min(subtotal, benefit.value) : 0;
+    return { subtotal, discount, payable: subtotal - discount, extensionDays: benefit.type === 'days' ? benefit.value : 0, usage, simulation: true };
+  });
+
+  app.post('/platform/clients/:organizationId/subscription-contracts', { preHandler: requireAdmin }, async (request, reply) => {
+    const { organizationId } = z.object({ organizationId: id }).parse(request.params);
+    const terms = confirmedAction.omit({ confirmed: true }).extend({
+      reference: z.string().trim().min(1).max(120),
+      startsOn: z.iso.date(), endsOn: z.iso.date(),
+      billingIntervalMonths: z.union([z.literal(1), z.literal(12)]),
+      recurringAmount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+      oneTimeAmount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).default(0),
+    }).strict().parse(request.body);
+    if (terms.endsOn <= terms.startsOn) fail(400, 'Tanggal akhir harus setelah tanggal mulai.');
+    await verifyAction(request, terms.code);
+    return app.sql.begin(async tx => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${organizationId}, 0))`;
+      const [target] = await tx`select 1 from organizations g join owner_invitations i on i.organization_id=g.id where g.id=${organizationId} and g.closed_at is null`;
+      if (!target) fail(404, 'Organisasi langganan tidak ditemukan.');
+      const [overlap] = await tx`select 1 from subscription_contract_terms where organization_id=${organizationId}
+        and (reference=${terms.reference} or daterange(starts_on, ends_on, '[)') && daterange(${terms.startsOn}::date, ${terms.endsOn}::date, '[)'))`;
+      if (overlap) fail(409, 'Referensi sudah dipakai atau periode bertumpang tindih.');
+      const [contract] = await tx`insert into subscription_contract_terms
+        (organization_id, reference, starts_on, ends_on, billing_interval_months, recurring_amount, one_time_amount)
+        values (${organizationId}, ${terms.reference}, ${terms.startsOn}, ${terms.endsOn}, ${terms.billingIntervalMonths}, ${terms.recurringAmount}, ${terms.oneTimeAmount}) returning id`;
+      await tx`insert into audit_logs (organization_id, action, entity_type, entity_id, metadata)
+        values (${organizationId}, 'platform.subscription_contract_recorded', 'subscription_contract', ${contract!.id},
+          ${tx.json({ actor: request.platformAdmin!.email, reason: terms.reason, reference: terms.reference, startsOn: terms.startsOn, endsOn: terms.endsOn,
+            billingIntervalMonths: terms.billingIntervalMonths, recurringAmount: terms.recurringAmount, oneTimeAmount: terms.oneTimeAmount })})`;
+      reply.code(201);
+      return contract;
+    });
+  });
+
+  app.get('/platform/analytics/revenue', { preHandler: requireAdmin }, async (request, reply) => {
+    const query = analyticsDates.extend({ includeSources: z.enum(['true']).optional() }).parse(request.query);
+    const { from, until } = analyticsPeriod(query);
+    reply.header('Cache-Control', 'no-store');
+    const [receipts] = await app.sql`with recursive originals as (
+      select p.sequence, p.organization_id, p.amount
+      from subscription_payments p join owner_invitations i on i.organization_id=p.organization_id
+      where p.correction_of_sequence is null
+        and p.paid_at >= (${from}::date::timestamp at time zone 'Asia/Jakarta')
+        and p.paid_at < (${until}::date::timestamp at time zone 'Asia/Jakarta')
+        and (${app.config.NODE_ENV === 'test'} or coalesce(lower(i.email), '') !~ '@[^@]+[.](test|invalid|example|localhost)$')
+    ), history as (
+      select sequence as original, sequence, organization_id, amount from originals
+      union all
+      select h.original, p.sequence, p.organization_id, p.amount
+      from history h join subscription_payments p
+        on p.organization_id=h.organization_id and p.correction_of_sequence=h.sequence and p.sequence>h.sequence
+    ), latest as (
+      select distinct on (original) original, sequence, amount from history order by original, sequence desc
+    ), contract_snapshot as (
+      select count(t.id)::int as "contractCount",
+        count(*) filter (where t.id is null)::int as "missingContracts",
+        coalesce(sum(t.recurring_amount::numeric * (12 / t.billing_interval_months)), 0) as annual
+      from organizations g join owner_invitations i on i.organization_id=g.id
+      left join lateral (select active_until from subscription_payments where organization_id=g.id order by sequence desc limit 1) p on true
+      left join subscription_contract_terms t on t.organization_id=g.id
+        and daterange(t.starts_on, t.ends_on, '[)') @> (statement_timestamp() at time zone 'Asia/Jakarta')::date
+      where g.closed_at is null and (t.id is not null or p.active_until > statement_timestamp())
+        and (${app.config.NODE_ENV === 'test'} or coalesce(lower(i.email), '') !~ '@[^@]+[.](test|invalid|example|localhost)$')
+    ), recurring as (
+      select "contractCount", "missingContracts", (statement_timestamp() at time zone 'Asia/Jakarta')::date as "asOf",
+        case when "missingContracts"=0 then round(annual / 12, 2)::text end as mrr,
+        case when "missingContracts"=0 then round(annual, 2)::text end as arr
+      from contract_snapshot
+    ), sources as (
+      select o.organization_id as "organizationId", o.sequence::text as "paymentSequence", o.amount::text as "originalAmount",
+        l.sequence::text as "effectiveSequence", l.amount::text as "correctedAmount"
+      from originals o join latest l on l.original=o.sequence
+      where ${Boolean(query.includeSources)} order by o.sequence desc limit 25
+    )
+    select count(*)::int as count,
+      coalesce(sum(o.amount), 0)::text as "originalAmount",
+      coalesce(sum(l.amount), 0)::text as "correctedAmount",
+      count(*) filter (where l.sequence<>o.sequence)::int as "correctedCount",
+      statement_timestamp() as "observedAt",
+      (select to_jsonb(r) from recurring r) as recurring,
+      (select coalesce(jsonb_agg(s order by s."paymentSequence"::bigint desc), '[]') from sources s) as sources
+    from originals o join latest l on l.original=o.sequence`;
+    const { observedAt, recurring, sources, ...amounts } = receipts!;
+    return { from, until, timezone: 'Asia/Jakarta', currency: 'IDR', observedAt, recurring, receipts: amounts,
+      ...(query.includeSources ? { sources, sourceLimit: 25 } : {}) };
+  });
+
+  app.get('/platform/analytics/activation', { preHandler: requireAdmin }, async (request, reply) => {
+    const { from, until } = analyticsPeriod(analyticsDates.parse(request.query));
+    reply.header('Cache-Control', 'no-store');
+    const now = new Date();
+    const [counts] = await app.sql`with cohort as (
+      select i.organization_id, i.setup_step
+      from owner_invitations i join organizations g on g.id=i.organization_id
+      where i.self_registered and i.email is not null
+        and g.created_at >= (${from}::date::timestamp at time zone 'Asia/Jakarta')
+        and g.created_at < (${until}::date::timestamp at time zone 'Asia/Jakarta')
+        and (${app.config.NODE_ENV === 'test'} or lower(i.email) !~ '@[^@]+[.](test|invalid|example|localhost)$')
+    ) select count(*)::int as registered,
+      count(*) filter (where setup_step >= 1)::int as outlet,
+      count(*) filter (where setup_step >= 2)::int as product,
+      count(*) filter (where exists (select 1 from orders o where o.organization_id=c.organization_id and o.status in ('paid', 'refunded')))::int as "firstSale",
+      count(*) filter (where exists (select 1 from subscription_payments p where p.organization_id=c.organization_id and p.package='pro' and p.correction_of_sequence is null))::int as "upgradedPro",
+      count(*) filter (where (select count(*) from subscription_payments p where p.organization_id=c.organization_id and p.package='pro' and p.correction_of_sequence is null) >= 2)::int as "renewedPro"
+    from cohort c`;
+    return { ...counts, from, until, timezone: 'Asia/Jakarta', observedAt: now.toISOString(), cohort: 'self_registered_email' };
+  });
+
+  app.get('/platform/monitoring', { preHandler: requireAdmin }, async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const started = performance.now();
+    const database = await app.sql`select 1`.then(
+      () => ({ status: 'available', latencyMs: Math.round(performance.now() - started) }),
+      () => ({ status: 'unavailable', latencyMs: null }),
+    );
+    return {
+      observedAt: new Date().toISOString(),
+      database,
+      process: { uptimeSeconds: Math.floor(process.uptime()), residentMemoryBytes: process.memoryUsage.rss() },
+      backup: { status: 'not_connected' },
+      restore: { status: 'not_connected' },
+    };
+  });
+
   // Ticket 24: Unified grouped issue queue with status persistence & auto-reopen
   app.get('/platform/issues', { preHandler: requireAdmin }, async () => {
     const [setupRows, signalRows, ticketRows, upgradeRows, billingRows, deviceRows, states] = await Promise.all([
@@ -438,7 +596,7 @@ export function registerPlatformOperations(
       subscription: request.user.subscription,
       proMonthlyPricePerOutlet: monthlyOutletPrices.pro,
       maxProOutlets: 3,
-      customWhatsapp: app.config.SUPPORT_WHATSAPP_NUMBER ?? null,
+      customWhatsapp: app.config.SUPPORT_WHATSAPP_NUMBER ?? posmivoSupportWhatsapp.international,
       proQrisImageUrl: qris.qrisImageUrl,
       proQrisLabel: qris.qrisLabel,
       invoices,
@@ -552,11 +710,20 @@ export function registerPlatformOperations(
   });
 
   // Ticket 26: Super Admin upgrade invoice verification queue & idempotent approval
-  app.get('/platform/upgrade-invoices', { preHandler: requireAdmin }, async () => {
-    await app.sql`update upgrade_invoices set status='expired' where status='pending' and expires_at <= clock_timestamp()`;
-    const invoices = await app.sql`select u.id, u.organization_id as "organizationId", g.name as "businessName",
+  app.get('/platform/upgrade-invoices', { preHandler: requireAdmin }, async (request) => {
+    const { status, organizationId, page, pageSize } = z.object({
+      status: z.enum(['pending', 'submitted', 'approved', 'rejected', 'expired', 'cancelled']).optional(),
+      organizationId: id.optional(), page: z.coerce.number().int().min(1).max(2147483647).default(1),
+      pageSize: z.coerce.number().int().min(0).max(100).default(100),
+    }).strict().parse(request.query);
+    return app.sql.begin('isolation level repeatable read read only', async transaction => {
+      const sql = transaction as unknown as Sql;
+      const invoiceStatus = sql`(case when u.status='pending' and u.expires_at <= transaction_timestamp() then 'expired' else u.status end)`;
+      const filter = sql`where (${status ?? null}::text is null or ${invoiceStatus}=${status ?? null}) and (${organizationId ?? null}::uuid is null or u.organization_id=${organizationId ?? null})`;
+      const [summary] = await sql`select count(*)::int as total, transaction_timestamp() as "syncedAt" from upgrade_invoices u ${filter}`;
+      const invoices = pageSize === 0 ? [] : await sql`select u.id, u.organization_id as "organizationId", g.name as "businessName",
         u.request_id as "requestId", u.package, u.outlet_limit as "outletLimit", u.amount::int as amount,
-        u.status, u.transfer_reference as "transferReference", u.proof_image_url as "proofImageUrl", u.transfer_note as "transferNote",
+        ${invoiceStatus} as status, u.transfer_reference as "transferReference", u.proof_image_url as "proofImageUrl", u.transfer_note as "transferNote",
         u.submitted_at as "submittedAt", u.expires_at as "expiresAt",
         (u.submitted_at is not null and u.submitted_at > u.expires_at) as "lateTransfer",
         u.reviewed_by as "reviewedBy", u.reviewed_at as "reviewedAt", u.review_note as "reviewNote",
@@ -571,8 +738,11 @@ export function registerPlatformOperations(
         where m.organization_id=u.organization_id and m.active and usr.active and r.key='owner'
         order by m.created_at asc limit 1
       ) owner_user on true
-      order by case when u.status='submitted' then 0 when u.status='pending' then 1 else 2 end, u.created_at desc limit 100`;
-    return { invoices };
+      ${filter}
+      order by case ${invoiceStatus} when 'submitted' then 0 when 'pending' then 1 else 2 end, u.created_at desc, u.id desc
+      limit ${pageSize} offset ${(page - 1) * pageSize}`;
+      return { invoices, total: Number(summary!.total), page, pageSize, syncedAt: summary!.syncedAt };
+    });
   });
 
   app.post('/platform/upgrade-invoices/:invoiceId/review', { preHandler: requireAdmin }, async (request) => {
@@ -580,9 +750,11 @@ export function registerPlatformOperations(
     const input = reviewUpgradeBody.parse(request.body);
     return app.sql.begin(async (transaction) => {
       const tx = transaction as unknown as Sql;
-      const [inv] = await tx`select * from upgrade_invoices where id=${invoiceId} for update`;
+      const [target] = await tx`select organization_id from upgrade_invoices where id=${invoiceId}`;
+      if (!target) fail(404, 'Tagihan upgrade tidak ditemukan.');
+      await tx`select pg_advisory_xact_lock(hashtextextended(${target.organization_id}, 0))`;
+      const [inv] = await tx`select * from upgrade_invoices where id=${invoiceId} and organization_id=${target.organization_id} for update`;
       if (!inv) fail(404, 'Tagihan upgrade tidak ditemukan.');
-      await tx`select pg_advisory_xact_lock(hashtextextended(${inv.organization_id}, 0))`;
       const [orgInfo] = await tx`select g.name as "businessName",
         (select usr.display_name from memberships m join roles r on r.id=m.role_id and r.organization_id=m.organization_id join users usr on usr.id=m.user_id
          where m.organization_id=g.id and m.active and usr.active and r.key='owner' order by m.created_at asc limit 1) as "ownerName",

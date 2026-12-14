@@ -7,8 +7,8 @@ Dokumen ini mendefinisikan mekanisme deteksi regresi otomatis dan visual untuk m
 Skrip audit dijalankan sebagai bagian dari verifikasi rutin (`pnpm audit:design-system` / `node scripts/audit-design-system.mjs`) dan memeriksa:
 
 - Validitas seluruh tautan relatif pada file Markdown proyek.
-- Otoritas tunggal `:root` pada `apps/web/app/tokens.css`, kelengkapan blok Light, Dark, dan pre-hydration System (tanpa `color-scheme: light` pada Dark).
-- Perhitungan matematis rasio kontras WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3.0:1` non-teks / teks besar) untuk 28 pasangan token Light dan Dark.
+- Otoritas tunggal `:root` pada `apps/web/app/tokens.css`, kelengkapan token Light dan larangan selector tema gelap.
+- Perhitungan matematis rasio kontras WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3.0:1` non-teks / teks besar) untuk pasangan token Light.
 - Nol variabel CSS tak terdefinisi (`var(--...)`) pada seluruh stylesheet dan komponen kanonik.
 - Nol file/impor legacy berversi (`v8-tokens.css`, `mobile-v4.css`, `cashier-pilot.css`, `components/v8`, `lib/v8`, `V8Button`).
 - Penolakan warna legacy terlarang (`#007cff`, `#0064d2`, `#294b38`) di seluruh sumber web (`apps/web/**/*.{ts,tsx,css}`, kecuali file test), larangan em-dash UI (Anti-Slop R-02), dan anggaran `!important` per file (hanya boleh turun).
@@ -31,8 +31,8 @@ Kondisi deterministik yang ditegakkan oleh runner:
 
 - Set `VISUAL_BASE_URL` untuk suite publik. Mode `--fixture` mengambil alamat web dari fixture. Default runner `http://localhost:3000` bentrok dengan OpenChamber di mesin ini.
 - Kunci dimensi CSS viewport yang sama persis (`deviceScaleFactor` konsisten).
-- Pastikan font `Geist` selesai dimuat (`document.fonts.ready`) dan aset gambar telah tampil.
-- Kunci tema eksplisit (`light`, `dark`, atau `system` + `Emulation.setEmulatedMedia`).
+- Pastikan font Public Sans lokal selesai dimuat (`document.fonts.ready`) dan aset gambar telah tampil.
+- Verifikasi tema tetap `light` saat preferensi OS terang maupun gelap.
 - Matikan/tunggu animasi selesai sebelum tangkapan layar.
 - Setiap tangkapan gagal bila ada overflow horizontal, badge hydration error, console error atau exception halaman, gambar rusak, target sentuh kecil, kontrol tanpa nama, atau tema salah.
 

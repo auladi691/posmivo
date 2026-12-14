@@ -6,21 +6,21 @@ Setiap perubahan UI, token, tema, atau komponen bersama wajib melewati rangkaian
 
 | Pemeriksaan | Perintah | Cakupan |
 | :--- | :--- | :--- |
-| TypeScript check | `pnpm --filter @pos/web typecheck` | Validasi tipe seluruh komponen, hook tema, halaman, dan tes |
+| TypeScript check | `pnpm --filter @pos/web typecheck` | Validasi tipe seluruh komponen, halaman, dan tes |
 | Lint check | `pnpm --filter @pos/web lint` | Pemeriksaan lint kode frontend |
-| Unit & component tests | `pnpm --filter @pos/web test` | Vitest (`happy-dom`) mencakup `ThemeProvider`, kontras token, `Settings`, `Orders`, `Inventory`, `Cashier`, `V8` komponen |
+| Unit & component tests | `pnpm --filter @pos/web test` | Vitest (`happy-dom`) mencakup kontras token, `Settings`, `Orders`, `Inventory`, `Cashier`, `V8` komponen |
 | Contracts tests | `pnpm --filter @pos/contracts test` | Validasi skema dan kontrak bersama bila disentuh |
-| Design system audit | `node scripts/audit-design-system.mjs` | Validasi tautan Markdown, kelengkapan token Light/Dark, rasio kontras WCAG AA |
+| Design system audit | `node scripts/audit-design-system.mjs` | Validasi tautan Markdown, kelengkapan token Light, rasio kontras WCAG AA |
 | Production build | `NEXT_DIST_DIR=.next-verify-build pnpm --filter @pos/web build && rm -rf apps/web/.next-verify-build` | Validasi kompilasi penuh Next.js 16 Turbopack tanpa error SSR/client boundary |
 
 ## 2. Kontrak Tes Tema & Komponen
 
 Suite `apps/web/lib/design-system/foundation.test.tsx` dan `apps/web/app/settings.test.tsx` memverifikasi:
 
-- Default tema `'system'` saat belum ada preferensi tersimpan.
-- Transisi `'light'`, `'dark'`, `'system'`, persistensi `localStorage` + cookie, serta reaksi otomatis terhadap event `matchMedia('(prefers-color-scheme: dark)')` tanpa menimpa preferensi `'system'`.
-- Kontras WCAG AA untuk token Velodrome Light dan Dark.
-- Pengaturan tampilan (`Terang | Gelap | Sistem` / `Light | Dark | System`) tampil di Pengaturan dan langsung aktif tanpa tombol Simpan, sementara `accentColor` kustom tetap terkunci (`[name="accentColor"]` tidak dirender).
+- Semua permukaan memakai token Terang dengan kontras WCAG AA.
+- Pengaturan tidak menampilkan pemilih tema atau `accentColor` kustom.
+
+Untuk OS gelap, preferensi lama dan muat ulang, ikuti [matriks verifikasi tema](theme-verification.md).
 
 ## 3. Batas Keamanan Pengujian
 

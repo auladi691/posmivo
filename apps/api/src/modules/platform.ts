@@ -48,7 +48,7 @@ export async function freeSlotUsage(tx: Sql, renewingOrganization?: string, clai
 
 export async function reserveFreeSlot(tx: Sql, renewingOrganization?: string, claimingEmail?: string) {
   const used = await freeSlotUsage(tx, renewingOrganization, claimingEmail);
-  if (used >= FREE_PILOT_LIMIT) fail(409, 'Seluruh 40 tempat pilot Free sudah terisi. Coba lagi saat tempat tersedia.');
+  if (used >= FREE_PILOT_LIMIT) throw Object.assign(new Error('Seluruh 40 tempat pilot Free sudah terisi. Coba lagi saat tempat tersedia.'), { statusCode: 409, publicCode: 'FREE_PILOT_FULL' });
 }
 
 export async function promoteFreeWaitlist(tx: Sql) {

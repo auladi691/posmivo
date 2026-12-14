@@ -37,6 +37,9 @@ export function PinLogin({
   const [terminal, setTerminal] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [destination, setDestination] = useState('');
+  const [pilotFull, setPilotFull] = useState(false);
+  const [queuePosition, setQueuePosition] = useState<number | null>(null);
+  const registered = useRef(false);
   const [message, setMessage] = useState('');
   const [organizations, setOrganizations] = useState<
     { id: string; name: string }[]
@@ -55,6 +58,8 @@ export function PinLogin({
   }, [onPlanIntentChange]);
   const change = useCallback((next: Route) => {
     setRoute(next);
+    setPilotFull(false);
+    setQueuePosition(null);
     setDestination('');
     setMessage('');
     setPinError('');
@@ -153,7 +158,9 @@ export function PinLogin({
     initialized === false
       ? 'Buat akun pemilik dan outlet pertamamu.'
       : register
-        ? route === 'pro'
+        ? queuePosition !== null ? `Posisi kamu di daftar tunggu: ${queuePosition}.`
+          : pilotFull ? destination ? `Masukkan kode yang dikirim ke ${destination}.` : 'Tempat pilot penuh. Verifikasi email untuk masuk daftar tunggu.'
+          : route === 'pro'
           ? 'Daftar dengan nomor WhatsApp untuk lanjut ke pembayaran Pro lewat QRIS.'
           : 'Daftar dengan nomor WhatsApp. Tanpa kode verifikasi.'
         : recover
@@ -204,25 +211,54 @@ export function PinLogin({
         </p>
       ) : register ? (
         <>
-          <Form
+          {queuePosition === null && <Form
             key="register"
             {...shared}
             label={
-              route === 'pro'
+              pilotFull ? destination ? 'Konfirmasi kode' : 'Kirim kode email' : route === 'pro'
                 ? 'Daftar & lanjut ke tagihan Pro'
                 : 'Buat akun Free'
             }
             busyLabel="Membuat akun…"
             submit={async (data) => {
               const email = String(data.email ?? '').trim();
-              await api('/auth/register', 'POST', {
+              registered.current = false;
+              const owner = {
                 displayName: String(data.displayName ?? '').trim(),
                 phone: String(data.phone ?? '').trim(),
                 password: data.password,
                 ...(email ? { email } : {}),
-              });
+              };
+              if (!pilotFull) {
+                try {
+                  await api('/auth/register', 'POST', owner);
+                } catch (error) {
+                  if ((error as { code?: string }).code !== 'FREE_PILOT_FULL') throw error;
+                  setPilotFull(true);
+                  return;
+                }
+              } else if (!destination) {
+                await api('/auth/email-code', 'POST', { email, purpose: 'register' });
+                setDestination(email);
+                return;
+              } else {
+                const result = await api('/auth/email-code/confirm', 'POST', {
+                  ...owner, email: destination, code: data.code, purpose: 'register',
+                });
+                if (result.waitlisted) {
+                  setQueuePosition(result.position);
+                  return;
+                }
+                if (result.signIn) {
+                  navigate('account', true);
+                  setMessage('Silakan masuk dengan akunmu.');
+                  return;
+                }
+              }
+              registered.current = true;
             }}
             onDone={async () => {
+              if (!registered.current) return;
               await onSignedIn();
               setRoute('account');
             }}
@@ -242,16 +278,20 @@ export function PinLogin({
               placeholder="Contoh: 0812 3456 7890"
             />
             <PasswordField setup />
-            <Field
-              label="Email (opsional)"
+            {!destination && <Field
+              label={pilotFull ? 'Email untuk daftar tunggu' : 'Email (opsional)'}
               name="email"
               type="email"
-              required={false}
+              required={pilotFull}
               autoComplete="email"
               placeholder="Contoh: dewi@kedai.id"
-            />
-          </Form>
-          <div className={styles.links}>{back}</div>
+            />}
+            {destination && <Field label="Kode email enam digit" name="code" pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="one-time-code" />}
+          </Form>}
+          <div className={styles.links}>
+            {destination && queuePosition === null && <Button variant="link" disabled={busy} onClick={() => setDestination('')}>Ubah email atau minta kode lagi</Button>}
+            {back}
+          </div>
         </>
       ) : recover ? (
         <>
