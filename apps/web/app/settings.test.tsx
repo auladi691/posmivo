@@ -121,7 +121,7 @@ it('submits only checked role permissions after granting and revoking access', a
 it('submits the edited combined ticket title through the complete settings form', async () => {
   expect(container.querySelector('[name="accentColor"]')).toBeNull();
   const tab = [...container.querySelectorAll('button')].find(
-    (button) => button.textContent === 'Template struk & printer',
+    (button) => button.textContent === 'Printer & struk',
   )!;
   await act(async () => tab.click());
   const production = [...container.querySelectorAll('button')].find(
@@ -190,9 +190,9 @@ it('opens migrated settings when devices and printer agents lack an activity tim
     const tab = [...container.querySelectorAll('button')].find((button) => button.textContent === label)!;
     await act(async () => tab.click());
   };
-  await openTab('Template struk & printer');
+  await openTab('Printer & struk');
   expect(container.textContent).toContain('Penghubung migrasi · Belum terhubung ke instalasi ini');
-  await openTab('Outlet & perangkat');
+  await openTab('Perangkat outlet');
   expect(container.textContent).toContain('Tablet migrasi');
   expect(container.textContent).toContain('–');
 });
@@ -216,7 +216,7 @@ it('shows Owner offline release and deletion with an explicit synchronization co
     );
   });
   const tab = [...container.querySelectorAll('button')].find(
-    (b) => b.textContent === 'Outlet & perangkat',
+    (b) => b.textContent === 'Perangkat outlet',
   )!;
   await act(async () => tab.click());
   expect(container.textContent).toContain('Terhubung');
@@ -262,7 +262,7 @@ it('removes an unbound device only after Owner confirms synchronization', async 
   );
   await act(async () =>
     [...container.querySelectorAll('button')]
-      .find((b) => b.textContent === 'Outlet & perangkat')!
+      .find((b) => b.textContent === 'Perangkat outlet')!
       .click(),
   );
   const remove = [...container.querySelectorAll('button')].find(
@@ -327,7 +327,7 @@ it('uses the safe existing native release when Owner is managing this same APK',
     );
     await act(async () =>
       [...container.querySelectorAll('button')]
-        .find((b) => b.textContent === 'Outlet & perangkat')!
+        .find((b) => b.textContent === 'Perangkat outlet')!
         .click(),
     );
     await act(async () =>
@@ -370,7 +370,7 @@ it('shows deleted devices and restores their registration only after Owner confi
   );
   await act(async () =>
     [...container.querySelectorAll('button')]
-      .find((b) => b.textContent === 'Outlet & perangkat')!
+      .find((b) => b.textContent === 'Perangkat outlet')!
       .click(),
   );
   expect(container.textContent).toContain('Belum ada perangkat aktif');

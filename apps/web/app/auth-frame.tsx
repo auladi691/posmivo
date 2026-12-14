@@ -7,10 +7,12 @@ import styles from './pin-login.module.css';
 export function AuthFrame({
   title,
   description,
+  brandOnBackdrop = false,
   children,
 }: {
   title: string;
   description?: string;
+  brandOnBackdrop?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -19,7 +21,16 @@ export function AuthFrame({
     heading.current?.focus({ preventScroll: true });
   }, [title]);
   return (
-    <main className={styles.scene}>
+    <main className={styles.scene} data-brand-on-backdrop={brandOnBackdrop || undefined}>
+      {brandOnBackdrop && (
+        <img
+          className={styles.backdropBrand}
+          src="/images/brand/kafe/logo-white.svg"
+          alt={posmivoBrand.name}
+          width={146}
+          height={32}
+        />
+      )}
       <picture className={styles.backdrop} aria-hidden="true">
         <source
           media="(min-width: 741px) and (orientation: portrait)"
@@ -38,15 +49,15 @@ export function AuthFrame({
         <p>Pesanan, pembayaran, dan penjualan hari ini tetap tercatat.</p>
       </div>
       <section className={styles.content} aria-labelledby={id}>
-        <div className={styles.brand}>
+        {!brandOnBackdrop && (
           <img
-            src="/images/brand/posmivo-symbol.svg?v=kafe1"
-            alt=""
-            width="36"
-            height="36"
+            className={styles.brand}
+            src="/images/brand/kafe/logo.svg"
+            alt={posmivoBrand.name}
+            width={146}
+            height={32}
           />
-          {posmivoBrand.name}
-        </div>
+        )}
         <div className={styles.panel}>
           <header className={styles.heading}>
             <h1 id={id} ref={heading} tabIndex={-1}>

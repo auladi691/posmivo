@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { orderTypeLabel } from '@pos/contracts';
+import { orderTypeLabel } from './ui-copy';
 import { Button } from '../components/design-system';
 import { Modal } from './components';
 import { rupiah, type Row } from './lib';
@@ -90,7 +90,7 @@ export function SelfOrderAlert() {
     }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
   };
   return (
-    <Modal className={`selfOrderAlert ${closing ? styles.leaving : styles.entering}`} title={open.length > 1 ? `${open.length} pesanan mandiri masuk` : 'Pesanan mandiri masuk'} subtitle="Buka detail, datangi pelanggan untuk konfirmasi, lalu pilih bayar sekarang atau nanti." onClose={close}>
+    <Modal className={`selfOrderAlert ${closing ? styles.leaving : styles.entering}`} title={open.length > 1 ? `${open.length} self order masuk` : 'Self order masuk'} subtitle="Buka detail, datangi pelanggan untuk konfirmasi, lalu pilih bayar sekarang atau nanti." onClose={close}>
       <ul className="grid gap-3">
         {open.map((row) => (
           <li key={row.id} className="grid gap-2 rounded-2xl border border-[var(--color-border-subtle)] p-3">

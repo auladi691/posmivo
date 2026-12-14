@@ -6,6 +6,7 @@ import {
   SegmentedTabs,
   Button,
   IconButton,
+  SearchField,
 } from '../components/design-system';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { ActionMenu } from './action-menu';
@@ -13,16 +14,15 @@ import { SelectControl } from './select-control';
 import { useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Plus,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
   MobileActiveFilterStrip,
   MobileBottomSheet,
   MobileRadioFilterGroup,
-  MobileSearchSheet,
   MobileTopAppBar,
   MobileTopAppBarAction,
   MobileTopAppBarPill,
@@ -43,7 +43,6 @@ import { TemperatureEditor } from './temperature-editor';
 import { ProductImage } from './product-image';
 import { compressImageFile, formatFileSize } from './image-upload';
 import { ErrorLine, Form, useApp, useData } from './page';
-import listStyles from './operational-list.module.css';
 import { useListPage } from '../components/design-system/use-list-page';
 import { Pagination } from '../components/design-system/navigation-extras';
 
@@ -149,7 +148,7 @@ export function Catalog() {
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { confirm } = useFeedback();
   const { data, error } = useData('/catalog');
-  const { can, has, changed, me } = useApp();
+  const { can, has, changed, me, backFromMobilePage } = useApp();
   const plan = me?.user.subscription?.package;
   const starter = hasBasicSales(plan);
   const productStock = starter || plan === 'bisnis';
@@ -164,7 +163,6 @@ export function Catalog() {
     [sortBy, setSortBy] = useState<
       'default' | 'name_asc' | 'price_asc' | 'price_desc'
     >('default'),
-    [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [draftCategory, setDraftCategory] = useState(''),
     [draftStatus, setDraftStatus] = useState<
@@ -256,69 +254,60 @@ export function Catalog() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navCatalog', 'Menu & resep')}
-              trailing={
-                <>
-                  <MobileTopAppBarAction
-                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
-                    label="Cari menu"
-                    active={Boolean(search.trim())}
-                    onClick={() => setSearchSheetOpen(true)}
-                  />
-                  {can('catalog.manage') && (
-                    <MobileTopAppBarPill
-                      icon={
-                        <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
-                      }
-                      label="Menu"
-                      onClick={() => {
-                        setSelected(null);
-                        setModal('product');
-                      }}
-                    />
-                  )}
-                </>
-              }
-              secondaryContent={
-                <div className="mtaSecondaryInlineBar">
-                  <button
-                    type="button"
-                    className={`mtaInlineFilterBtn ${catalogFilterCount > 0 ? 'isActive' : ''}`}
-                    onClick={() => {
-                      setDraftCategory(categoryFilter);
-                      setDraftStatus(statusFilter);
-                      setDraftSortBy(sortBy);
-                      setFilterSheetOpen(true);
-                    }}
-                  >
-                    <SlidersHorizontal size={15} strokeWidth={2.1} aria-hidden="true" />
-                    <span>
-                      {catalogFilterCount > 0
-                        ? `Filter (${catalogFilterCount})`
-                        : 'Filter & urutkan'}
-                    </span>
-                  </button>
-                  {can('catalog.manage') && (
-                    <DataTransfer
-                      kind="menu"
-                      canImport={can('catalog.manage')}
-                      onDone={changed}
-                      iconOnly
-                      triggerClassName="mtaActionBtn"
-                      leadingItems={
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => setModal('category')}
-                        >
-                          Kelola kategori ({categoriesList.length})
-                        </button>
-                      }
-                    />
-                  )}
-                </div>
-              }
+              leading={backFromMobilePage && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali" onClick={backFromMobilePage} />}
+              trailing={can('catalog.manage') && (
+                <MobileTopAppBarPill
+                  icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
+                  label="Menu"
+                  onClick={() => {
+                    setSelected(null);
+                    setModal('product');
+                  }}
+                />
+              )}
             />
           </MobileTopBarPortal>
+          <div className="mtaSecondaryToolRow">
+            <SearchField
+              className="min-w-0 flex-1"
+              ariaLabel="Cari menu"
+              placeholder="Cari nama atau SKU…"
+              value={search}
+              onChange={setSearch}
+            />
+            <div className="mtaInlineControls">
+              <MobileTopAppBarAction
+                icon={<SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />}
+                label="Filter & urutkan menu"
+                badgeCount={catalogFilterCount}
+                active={catalogFilterCount > 0}
+                onClick={() => {
+                  setDraftCategory(categoryFilter);
+                  setDraftStatus(statusFilter);
+                  setDraftSortBy(sortBy);
+                  setFilterSheetOpen(true);
+                }}
+              />
+              {can('catalog.manage') && (
+                <DataTransfer
+                  kind="menu"
+                  canImport={can('catalog.manage')}
+                  onDone={changed}
+                  iconOnly
+                  triggerClassName="mtaActionBtn"
+                  leadingItems={
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => setModal('category')}
+                    >
+                      Kelola kategori ({categoriesList.length})
+                    </button>
+                  }
+                />
+              )}
+            </div>
+          </div>
           <div className="mobileCompactStrip" role="group" aria-label="Ringkasan status menu">
             <button
               type="button"
@@ -518,7 +507,7 @@ export function Catalog() {
         </div>
       )}
       {isPhone && data && products.length > 0 ? (
-        <div className={`mobileConsumerCards ${listStyles.group}`} role="region" aria-label="Daftar menu">
+        <div className="mobileConsumerCards" role="region" aria-label="Daftar menu">
           {menuPage.rows.map((p: Row) => {
             const catIndex = categoriesList.findIndex(
               (c: Row) => c.id === p.category_id,
@@ -929,57 +918,6 @@ export function Catalog() {
       )}
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="catalog"
-            label="Cari menu"
-            placeholder="Ketik nama menu atau SKU…"
-            suggestions={categoriesList
-              .slice(0, 6)
-              .map((c: Row) => String(c.name))}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && products.length === 0
-                ? 'Menu tidak ditemukan untuk kata kunci ini.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${products.length} menu cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          >
-            {products.length > 0 && (
-              <div className="mobileSearchPreviewGrid">
-                {products.slice(0, 8).map((p: Row) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="mobileSearchPreviewCard"
-                    onClick={() => {
-                      setSearchSheetOpen(false);
-                      if (can('catalog.manage')) {
-                        setSelected(p);
-                        setModal('product');
-                      }
-                    }}
-                  >
-                    <ProductImage
-                      className="mobileSearchPreviewThumb"
-                      name={p.name}
-                      imageUrl={p.image_url}
-                    />
-                    <strong>{p.name}</strong>
-                    <span>{rupiah(catalogUnitPrice(p))}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </MobileSearchSheet>
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}

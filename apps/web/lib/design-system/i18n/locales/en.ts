@@ -20,6 +20,56 @@ export const enDictionary: I18nDictionary = {
     next: 'Next',
     previous: 'Previous',
   },
+  onboarding: {
+    progress: 'Step {step} of {total}',
+    skip: 'Skip guide',
+    done: 'Done',
+    signIn: 'Go to sign-in',
+    welcome: {
+      title: 'Welcome to Posmivo',
+      body: 'After signing in, check the outlet name before you start. You’ll see the menus you have access to.',
+    },
+    receipt: {
+      title: 'From order to receipt',
+      body: 'Enter the order in Cashier. Check the total before taking payment, then print the customer’s receipt.',
+    },
+    offline: {
+      title: 'When your connection drops',
+      body: 'Check the transaction queue under connection status. Wait for the queue to sync before switching devices.',
+    },
+    sales: {
+      title: 'Sales summary',
+      body: 'Choose a date range to see total sales and the number of transactions.',
+    },
+    features: {
+      title: 'All menus',
+      body: 'Find other menus available to your role here.',
+    },
+    cashier: {
+      title: 'Take orders and payments',
+      body: 'Use Cashier to enter orders and take payments.',
+    },
+    orders: {
+      title: 'Order list',
+      body: 'Open Orders to see incoming orders and check their status.',
+    },
+    waiter: {
+      title: 'New order',
+      body: 'Choose the table you’re serving, then enter the customer’s order.',
+    },
+    shifts: {
+      title: 'Cashier shifts',
+      body: 'Check that your shift is open before serving customers.',
+    },
+  },
+  ordering: {
+    type: 'Order type',
+    selectType: 'Choose order type',
+    dineIn: 'Dine in',
+    takeAway: 'Takeout',
+    selfOrder: 'Self-ordering',
+    selfOrderBenefit: 'Open table tabs and self-ordering by table QR code',
+  },
   locale: {
     label: 'Language',
     id: 'Indonesia',
@@ -100,7 +150,9 @@ export const enDictionary: I18nDictionary = {
     navInventory: 'Inventory',
     navReports: 'Reports',
     navTeam: 'Team & Access',
-    navSettings: 'Settings',
+    navSettings: 'Outlet settings',
+    navManage: 'Manage store',
+    navSubscription: 'Subscription',
     navAudit: 'Activity Log',
     navMore: 'More',
     compactDashboard: 'Home',

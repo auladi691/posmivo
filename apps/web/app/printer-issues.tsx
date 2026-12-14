@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
+import { orderTypeLabel } from './ui-copy';
 import {
-  orderTypeLabel,
   printTargetLabels,
   type PrintTarget,
 } from '@pos/contracts';

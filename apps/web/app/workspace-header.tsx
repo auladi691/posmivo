@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from 'react';
 import { OfflineStatusControl } from './offline-status';
 import { useNativeOffline } from './native-offline';
@@ -175,7 +176,11 @@ export function AccountControl({
   avatarUrl,
   onSignOut,
   onProfileSaved,
+  onHelp,
+  packageSummary,
+  inline = false,
 }: {
+  inline?: boolean;
   name: string;
   role: string;
   outlet: string;
@@ -184,6 +189,8 @@ export function AccountControl({
   avatarUrl?: string;
   onSignOut: () => void;
   onProfileSaved?: () => void | Promise<void>;
+  onHelp?: () => void;
+  packageSummary?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -254,8 +261,7 @@ export function AccountControl({
     firstName.toLowerCase() === role.trim().toLowerCase()
       ? name.trim()
       : firstName;
-  return (
-    <>
+  const trigger = (
       <button
         className="accountControl"
         type="button"
@@ -283,12 +289,9 @@ export function AccountControl({
           aria-hidden="true"
         />
       </button>
-      {open && (
-        <Modal
-          title="Akun aktif"
-          className="accountDialog"
-          onClose={() => setOpen(false)}
-        >
+  );
+  const profile = (
+    <>
           {editing ? (
             <form
               className="accountProfileForm"
@@ -422,7 +425,13 @@ export function AccountControl({
                   <dd>{outlet}</dd>
                 </div>
               </dl>
+              {packageSummary}
               <div className="accountActions">
+                {onHelp && (
+                  <Button variant="secondary" type="button" onClick={() => { setOpen(false); onHelp(); }}>
+                    Bantuan
+                  </Button>
+                )}
                 <Button
                   variant="secondary"
                   type="button"
@@ -448,6 +457,15 @@ export function AccountControl({
               </div>
             </>
           )}
+    </>
+  );
+  if (inline) return <section className="panel p-4" aria-label="Profil akun">{profile}</section>;
+  return (
+    <>
+      {trigger}
+      {open && (
+        <Modal title="Akun aktif" className="accountDialog" onClose={() => setOpen(false)}>
+          {profile}
         </Modal>
       )}
     </>
@@ -631,13 +649,12 @@ export function ConnectionStatus({
         ) : (
           <WifiOff size={18} strokeWidth={1.85} aria-hidden="true" />
         )}
-        <span className="topbarIconStatusDot" aria-hidden="true" />
         <span className="srOnly" aria-live="polite">{network.text}</span>
       </button>
       {open && (
-        <div className="topbarPopover" role="region" aria-label="Koneksi perangkat">
+        <div className="topbarPopover" role="region" aria-label="Data perangkat ini">
           <header className="topbarPopoverHeader">
-            <h2>Koneksi perangkat</h2>
+            <h2>Data perangkat ini</h2>
             <button
               type="button"
               className="topbarPopoverClose"
@@ -784,7 +801,7 @@ export function ConnectionInfoSheet({
   return (
     <MobileBottomSheet
       open={open}
-      title="Koneksi perangkat"
+      title="Data perangkat ini"
       subtitle={network.detail}
       onClose={onClose}
     >

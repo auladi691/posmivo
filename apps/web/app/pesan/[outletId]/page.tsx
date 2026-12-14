@@ -6,6 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Button, FormErrorsProvider, FormField, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
 import { api, resolveProductImage, rupiah, type Row } from '../../lib';
 import { Modal } from '../../components';
+import { translateKey, useOptionalI18n } from '@/lib/design-system/i18n';
 import { ProductImage } from '../../product-image';
 import productCardStyles from '../../cashier-product-card.module.css';
 
@@ -25,6 +26,7 @@ const menuEntries = (products: MenuProduct[]): MenuEntry[] =>
 
 export default function OutletSelfOrderPage({ params, searchParams }: { params: Promise<{ outletId: string }>; searchParams: Promise<{ meja?: string }> }) {
   const { outletId } = use(params);
+  const locale = useOptionalI18n()?.locale ?? 'id';
   // QR meja berisi `?meja=N`; nomor meja otomatis, pelanggan tidak mengetiknya.
   const { meja } = use(searchParams);
   const [menu, setMenu] = useState<{ outlet: Row; products: MenuProduct[]; categories: { id: string; name: string }[] } | null>(null);
@@ -128,10 +130,10 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
     <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} />
+          <Image src="/images/brand/kafe/logo.svg" alt="Posmivo" width={109} height={24} />
           <div>
-            <strong className="block text-base">{menu?.outlet.name ?? 'Pesan mandiri Posmivo'}</strong>
-            <span className="text-xs text-[var(--color-text-secondary)]">Pesan dari meja · dikonfirmasi kasir</span>
+            <strong className="block text-base">{menu?.outlet.name ?? translateKey(locale, 'ordering.selfOrder')}</strong>
+            <span className="text-xs text-[var(--color-text-secondary)]">{locale === 'id' ? 'Pesan dari meja. Kasir akan cek pesananmu.' : 'Order from your table. The cashier will confirm it.'}</span>
           </div>
         </div>
       </header>
@@ -159,7 +161,10 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
           </div>
         </SurfaceCard>
       ) : menu && menu.outlet.selfOrderEnabled === false ? (
-        <SurfaceCard title="Pesanan mandiri sedang tidak tersedia" subtitle="Silakan pesan langsung ke kasir.">
+        <SurfaceCard
+          title={locale === 'id' ? 'Self order sedang tidak tersedia' : 'Self-ordering is unavailable'}
+          subtitle={locale === 'id' ? 'Pesan langsung ke kasir.' : 'Order at the counter.'}
+        >
           <span />
         </SurfaceCard>
       ) : menu ? (
@@ -244,7 +249,7 @@ export default function OutletSelfOrderPage({ params, searchParams }: { params: 
               )}
               <div className="flex flex-wrap gap-2" role="group" aria-label="Jenis pesanan">
                 {dineInAllowed && <Button type="button" aria-pressed={type === 'dine_in'} variant={type === 'dine_in' ? 'primary' : 'secondary'} onClick={() => setOrderType('dine_in')}>{table ? `Makan di sini · Meja ${table}` : 'Makan di sini'}</Button>}
-                <Button type="button" aria-pressed={type === 'takeaway'} variant={type === 'takeaway' ? 'primary' : 'secondary'} onClick={() => setOrderType('takeaway')}>Bawa pulang</Button>
+                <Button type="button" aria-pressed={type === 'takeaway'} variant={type === 'takeaway' ? 'primary' : 'secondary'} onClick={() => setOrderType('takeaway')}>{translateKey(locale, 'ordering.takeAway')}</Button>
               </div>
               {usesTables && !table && (
                 <p className="text-sm text-[var(--color-text-secondary)]">

@@ -49,6 +49,15 @@
   overflow-wrap: anywhere;
 }
 
+.queue {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mobileList {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;

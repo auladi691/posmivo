@@ -201,23 +201,18 @@ export function OpenBills({
                   {openBillDuration(activeDetailOrder.created_at, now)}
                 </small>
               </div>
-              <div>
-                <span className={styles.metaLabel}>Pelanggan</span>
-                <strong>
-                  {activeDetailOrder.customer_name || 'Tanpa nama'}
-                </strong>
-                {activeDetailOrder.order_type === 'dine_in' && (
-                  <small className={styles.metaGuests}>
-                    {activeDetailOrder.guest_count} tamu
-                  </small>
-                )}
-              </div>
+              {activeDetailOrder.customer_name?.trim() && (
+                <div>
+                  <span className={styles.metaLabel}>Pelanggan</span>
+                  <strong>{activeDetailOrder.customer_name}</strong>
+                </div>
+              )}
               <div>
                 <span className={styles.metaLabel}>Tipe / No. Order</span>
                 <strong>
                   {activeDetailOrder.order_type === 'dine_in'
                     ? `Meja ${activeDetailOrder.table_number}`
-                    : 'Bawa pulang'}
+                    : 'Take away'}
                 </strong>
                 <small className={styles.metaOrderNum}>
                   {activeDetailOrder.order_number ||
@@ -306,7 +301,7 @@ export function OpenBills({
                 >
                   {Number(activeDetailOrder.discount_total) > 0
                     ? `− ${rupiah(activeDetailOrder.discount_total)}`
-                    : 'Rp 0'}
+                    : rupiah(0)}
                 </span>
               </div>
               {Number(activeDetailOrder.service_total) > 0 && (

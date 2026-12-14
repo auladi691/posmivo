@@ -4,19 +4,19 @@ import {
   SegmentedTabs,
   Button,
   Pagination,
+  SearchField,
 } from '../components/design-system';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { DateRangePicker } from './date-range-picker';
 import { SelectControl } from './select-control';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Plus, SlidersHorizontal } from 'lucide-react';
 import {
   buildDateRangePresets,
   MobileActiveFilterStrip,
   MobileBottomSheet,
   MobileDateFilterGroup,
   MobileRadioFilterGroup,
-  MobileSearchSheet,
   MobileTopAppBar,
   MobileTopAppBarAction,
   MobileTopAppBarPill,
@@ -42,6 +42,7 @@ import {
 import { EmptyBlock as Empty } from '../components/design-system/data-table';
 import { ErrorLine, Form, useApp, useData } from './page';
 import listStyles from './operational-list.module.css';
+import inventoryStyles from './inventory.module.css';
 
 const areas = preparationAreas.filter((a) => a.value !== 'unassigned');
 const types: Record<string, string> = {
@@ -106,7 +107,7 @@ export function Inventory() {
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const { data, error, reload } = useData('/inventory?view=stock', 30_000);
-  const { me, can, changed, notificationsControl } = useApp();
+  const { me, can, changed, notificationsControl, backFromMobilePage } = useApp();
   const isPhone = useIsPhoneViewport();
   const [view, setView] = useState('stock'),
     [area, setArea] = useState(''),
@@ -115,7 +116,6 @@ export function Inventory() {
     [sortBy, setSortBy] = useState<
       'default' | 'name_asc' | 'stock_asc' | 'stock_desc'
     >('default'),
-    [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [draftArea, setDraftArea] = useState(''),
     [draftCondition, setDraftCondition] = useState('all'),
@@ -223,81 +223,69 @@ export function Inventory() {
   return (
     <section className="inventoryPage">
       {isPhone && view === 'stock' && (
-        <MobileTopBarPortal active>
-          <MobileTopAppBar
-            variant="main"
-            title={tx('shell.navInventory', 'Persediaan')}
-            trailing={
-              <>
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navInventory', 'Persediaan')}
+              leading={backFromMobilePage && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali" onClick={backFromMobilePage} />}
+              trailing={manage && (
+                <MobileTopAppBarPill
+                  icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
+                  label="Stok"
+                  onClick={() => open('receiving')}
+                />
+              )}
+            />
+          </MobileTopBarPortal>
+          <div className="mtaSecondaryStack">
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Tampilan persediaan"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'stock', label: 'Stok bahan' },
+                { value: 'history', label: 'Riwayat' },
+              ]}
+            />
+            <div className="mtaSecondaryToolRow">
+              <SearchField
+                className="min-w-0 flex-1"
+                ariaLabel="Cari bahan"
+                placeholder="Cari bahan atau SKU…"
+                value={search}
+                onChange={setSearch}
+              />
+              <div className="mtaInlineControls">
                 <MobileTopAppBarAction
-                  icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
-                  label="Cari bahan"
-                  active={Boolean(search.trim())}
-                  onClick={() => setSearchSheetOpen(true)}
+                  icon={<SlidersHorizontal size={17} strokeWidth={2.1} aria-hidden="true" />}
+                  label="Filter area & kondisi stok"
+                  badgeCount={inventoryFilterCount}
+                  active={inventoryFilterCount > 0}
+                  onClick={() => {
+                    setDraftArea(area);
+                    setDraftCondition(condition);
+                    setDraftSortBy(sortBy);
+                    setFilterSheetOpen(true);
+                  }}
                 />
-                {manage && (
-                  <MobileTopAppBarPill
-                    icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
-                    label="Stok"
-                    onClick={() => open('receiving')}
-                  />
-                )}
-              </>
-            }
-            secondaryContent={
-              <div className="mtaSecondaryInlineBar">
-                <SegmentedTabs
-                  variant="outline"
-                  ariaLabel="Tampilan persediaan"
-                  value={view}
-                  onChange={setView}
-                  options={[
-                    { value: 'stock', label: 'Stok bahan' },
-                    { value: 'history', label: 'Riwayat' },
-                  ]}
+                <DataTransfer
+                  kind="inventory"
+                  canImport={manage}
+                  onDone={changed}
+                  iconOnly
+                  triggerClassName="mtaActionBtn"
+                  leadingItems={manage ? (
+                    <button type="button" role="menuitem" onClick={() => open('ingredient')}>
+                      Tambah bahan
+                    </button>
+                  ) : undefined}
                 />
-                <div className="mtaInlineControls">
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={17}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter area & kondisi stok"
-                    badgeCount={inventoryFilterCount}
-                    active={inventoryFilterCount > 0}
-                    onClick={() => {
-                      setDraftArea(area);
-                      setDraftCondition(condition);
-                      setDraftSortBy(sortBy);
-                      setFilterSheetOpen(true);
-                    }}
-                  />
-                  <DataTransfer
-                    kind="inventory"
-                    canImport={manage}
-                    onDone={changed}
-                    iconOnly
-                    triggerClassName="mtaActionBtn"
-                    leadingItems={
-                      manage ? (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => open('ingredient')}
-                        >
-                          Tambah bahan
-                        </button>
-                      ) : undefined
-                    }
-                  />
-                </div>
               </div>
-            }
-          />
-        </MobileTopBarPortal>
+            </div>
+          </div>
+        </>
       )}
       <div className="pageToolbarRow desktopTabletToolbarRow">
         <SegmentedTabs
@@ -770,6 +758,7 @@ export function Inventory() {
       {modal === 'detail' && ingredient && (
         <Modal
           title={ingredient.name}
+          className={inventoryStyles.detail}
           subtitle="Rincian stok, area pengelola, dan batch kedaluwarsa"
           headerVariant="detail"
           mobileMode="fullscreen"
@@ -829,7 +818,7 @@ export function Inventory() {
             <p>Status: {ingredient.active ? 'Aktif' : 'Diarsipkan'}</p>
           </details>
           {manage && (
-            <div className="inventoryDialogActions">
+            <div className={`inventoryDialogActions ${inventoryStyles.detailActions}`}>
               <Button
                 type="submit"
                 disabled={!ingredient.active}
@@ -1059,28 +1048,6 @@ export function Inventory() {
       )}
       {isPhone && view === 'stock' && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="inventory"
-            label="Cari bahan baku"
-            placeholder="Ketik nama bahan atau SKU…"
-            suggestions={ingredients.slice(0, 6).map((i) => String(i.name))}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && rows.length === 0
-                ? 'Bahan baku tidak ditemukan.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${rows.length} bahan cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          />
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
@@ -1317,6 +1284,7 @@ function InventoryHistory({
   onSwitchView?: (next: 'stock' | 'history') => void;
   notificationsControl?: ReactNode;
 }) {
+  const { backFromMobilePage } = useApp();
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
   const isPhone = useIsPhoneViewport();
@@ -1327,7 +1295,6 @@ function InventoryHistory({
     [to, setTo] = useState(today()),
     [page, setPage] = useState(1),
     [detail, setDetail] = useState<Row | null>(null),
-    [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [draftArea, setDraftArea] = useState(area),
     [draftType, setDraftType] = useState('all'),
@@ -1381,50 +1348,46 @@ function InventoryHistory({
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navInventory', 'Persediaan')}
-              trailing={
-                <>
-                  <MobileTopAppBarAction
-                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
-                    label="Cari riwayat bahan"
-                    active={Boolean(search.trim())}
-                    onClick={() => setSearchSheetOpen(true)}
-                  />
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={18}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter riwayat bahan baku"
-                    badgeCount={historyFilterCount}
-                    active={historyFilterCount > 0}
-                    onClick={() => {
-                      setDraftArea(area);
-                      setDraftType(type);
-                      setDraftRange({ from, to });
-                      setFilterSheetOpen(true);
-                    }}
-                  />
-                </>
-              }
-              secondaryContent={
-                <div className="mtaSecondaryStack">
-                  <SegmentedTabs
-                    variant="outline"
-                    ariaLabel="Tampilan persediaan"
-                    value={view}
-                    onChange={(next) => onSwitchView?.(next as 'stock' | 'history')}
-                    options={[
-                      { value: 'stock', label: 'Stok bahan' },
-                      { value: 'history', label: 'Riwayat bahan baku' },
-                    ]}
-                  />
-                </div>
-              }
+              leading={backFromMobilePage && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali" onClick={backFromMobilePage} />}
             />
           </MobileTopBarPortal>
+          <div className="mtaSecondaryStack">
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Tampilan persediaan"
+              value={view}
+              onChange={(next) => onSwitchView?.(next as 'stock' | 'history')}
+              options={[
+                { value: 'stock', label: 'Stok bahan' },
+                { value: 'history', label: 'Riwayat bahan baku' },
+              ]}
+            />
+            <div className="mtaSecondaryToolRow">
+              <SearchField
+                className="min-w-0 flex-1"
+                ariaLabel="Cari riwayat bahan"
+                placeholder="Cari bahan atau pesanan…"
+                value={search}
+                onChange={setSearch}
+                onClear={() => {
+                  setQuery('');
+                  setPage(1);
+                }}
+              />
+              <MobileTopAppBarAction
+                icon={<SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />}
+                label="Filter riwayat bahan baku"
+                badgeCount={historyFilterCount}
+                active={historyFilterCount > 0}
+                onClick={() => {
+                  setDraftArea(area);
+                  setDraftType(type);
+                  setDraftRange({ from, to });
+                  setFilterSheetOpen(true);
+                }}
+              />
+            </div>
+          </div>
           <MobileActiveFilterStrip
             searchValue={search}
             onClearSearch={() => {
@@ -1651,17 +1614,7 @@ function InventoryHistory({
             <tr key={r.id}>
               <td data-label="Waktu">
                 <time dateTime={r.occurred_at}>
-                  {new Date(r.occurred_at).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                  <small className="cellSub">
-                    {new Date(r.occurred_at).toLocaleTimeString('id-ID', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </small>
+                  {date(r.occurred_at)}
                 </time>
               </td>
               <td data-label="Bahan">
@@ -1788,56 +1741,6 @@ function InventoryHistory({
       )}
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={(next) => {
-              setSearch(next);
-              setPage(1);
-            }}
-            storageKey="inventory-history"
-            label="Cari riwayat bahan"
-            placeholder="Ketik nama bahan atau nomor pesanan…"
-            suggestions={['Stok masuk', 'Pemakaian pesanan', 'Stok opname', 'Bahan terbuang']}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && rows.length === 0
-                ? 'Riwayat bahan tidak ditemukan.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${rows.length} riwayat cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          >
-            <div className="mobileSearchResultList">
-              {rows.slice(0, 8).map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="mobileSearchResultItem"
-                  onClick={() => {
-                    setSearchSheetOpen(false);
-                    setDetail(r);
-                  }}
-                >
-                  <div>
-                    <strong>{r.name}</strong>
-                    <small>
-                      {types[r.type] ?? r.type} · {date(r.occurred_at)}
-                    </small>
-                  </div>
-                  <span className="mobileSearchResultAmount">
-                    {Number(r.quantity) > 0 ? '+' : ''}
-                    {number(r.quantity)} {r.base_unit}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </MobileSearchSheet>
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}

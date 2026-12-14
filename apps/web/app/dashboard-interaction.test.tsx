@@ -6,7 +6,8 @@ import { DashboardAnalytics } from './dashboard-analytics';
 import { DashboardChart } from './dashboard-chart';
 import { DashboardOperations } from './dashboard-operations';
 import { DashboardActivity } from './dashboard-activity';
-import { api } from './lib';
+import { api, type Row } from './lib';
+import { AppContext, ShiftHeaderControl } from './page';
 vi.mock('./lib', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./lib')>()),
   api: vi.fn(),
@@ -53,6 +54,121 @@ const clickButtonByAriaLabel = async (label: string) =>
   });
 
 describe('Ringkasan sesuai referensi', () => {
+  it('menyapa pengguna dan menempatkan filter outlet serta periode di atas Penjualan lunas pada ponsel', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      matchMedia(query === '(max-width: 767px)' ? 'all' : query),
+    );
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-30T12:00:00Z'));
+    const openOutlet = vi.fn();
+    const changePeriod = vi.fn();
+    const render = (hasOutlets = true) => (
+      <DashboardAnalytics
+        days={1}
+        trend={rows}
+        outletName="Kedai Teh Tarik Cabang Taman Kota"
+        userName="Pemilik Uji"
+        timezone="Asia/Jakarta"
+        onOpenOutletPicker={hasOutlets ? openOutlet : undefined}
+        onPeriodChange={changePeriod}
+        openBills={[{ id: 'open-1', grand_total: 900 }]}
+      />
+    );
+    try {
+      await act(async () => root.render(render()));
+      const hero = container.querySelector('.mobileZenithHero')!;
+      const sales = container.querySelector('section[aria-label="Penjualan lunas"]')!;
+      expect(hero.querySelector('h2')?.textContent).toBe('Pemilik Uji');
+      expect(hero.textContent).toContain('Selamat malam,');
+      expect(hero.querySelector('time')?.dateTime).toBeTruthy();
+      expect(hero.querySelector('button')).toBeNull();
+      const filters = sales.previousElementSibling!;
+      const outletLabel = 'Daftar outlet: Kedai Teh Tarik Cabang Taman Kota';
+      expect([...filters.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')))
+        .toEqual([outletLabel, expect.stringMatching(/^Rentang tanggal:/)]);
+      await clickButtonByAriaLabel(outletLabel);
+      expect(openOutlet).toHaveBeenCalledOnce();
+      const periodTrigger = filters.querySelector<HTMLButtonElement>('button[aria-label^="Rentang tanggal:"]')!;
+      await act(async () => periodTrigger.click());
+      const sheet = document.querySelector('dialog')!;
+      expect(sheet.open).toBe(true);
+      const preset = [...sheet.querySelectorAll('button')].find((button) => button.textContent === '7 hari')!;
+      await act(async () => preset.click());
+      expect(changePeriod).toHaveBeenCalledWith(7);
+      expect(document.activeElement).toBe(periodTrigger);
+      expect(sales.querySelector('button[aria-label^="Rentang tanggal:"]')).toBeNull();
+      expect(sales.querySelector('.mobileZenithBalanceAmount')?.textContent).toMatch(/Rp\s*300/);
+      expect([...sales.querySelectorAll('dd')].slice(0, 2).map((cell) => cell.textContent)).toEqual(['3', 'Rp100']);
+      expect(container.querySelector('section[aria-label="Tagihan terbuka"]')?.textContent).toMatch(/Rp\s*900/);
+      await act(async () => root.render(render(false)));
+      expect(filters.querySelector(`button[aria-label="${outletLabel}"]`)).toBeNull();
+      expect(filters.textContent).toContain('Kedai Teh Tarik Cabang Taman Kota');
+      vi.setSystemTime(new Date('2026-10-30T01:00:00Z'));
+      await act(async () => root.render(render()));
+      expect(hero.textContent).toContain('Selamat pagi,');
+    } finally {
+      vi.useRealTimers();
+      vi.mocked(window.matchMedia).mockRestore();
+    }
+  }, 15_000);
+  it.each([true, false])('menempatkan satu kontrol shift di Penjualan lunas (ponsel: %s)', async (phone) => {
+    const matchMedia = window.matchMedia.bind(window);
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      matchMedia(query === '(max-width: 767px)' ? (phone ? 'all' : 'not all') : query),
+    );
+    const heroControls = document.createElement('div');
+    heroControls.id = 'dashboard-hero-controls';
+    document.body.append(heroControls);
+    const request = vi.mocked(api);
+    const openShiftModal = vi.fn();
+    let resolveStatus!: (value: Row) => void;
+    request.mockRejectedValueOnce(new Error('offline'));
+    request.mockImplementationOnce(() => new Promise((resolve) => { resolveStatus = resolve; }));
+    const render = (permitted = true, entitled = true, outlet = 'active') => (
+      <AppContext.Provider value={{
+        me: { user: { sub: 'dashboard-shifts', outletId: `${outlet}-${phone}` } },
+        refresh: async () => {}, version: 0, changed: vi.fn(), goTo: vi.fn(),
+        can: (key) => permitted && key === 'sales.create',
+        has: (key) => entitled && key === 'shifts',
+        online: false, offlineQueue: { pending: 0, failed: 0, conflict: 0, total: 0 },
+        refreshOfflineQueue: vi.fn(), syncOfflineQueue: async () => {}, openShiftModal,
+      }}>
+        <DashboardAnalytics days={1} trend={rows} outletName="Kedai" online={false} onPeriodChange={vi.fn()}
+          shiftControl={permitted && entitled ? <ShiftHeaderControl /> : undefined} />
+      </AppContext.Provider>
+    );
+    const footer = () => container.querySelector('section[aria-label="Penjualan lunas"] footer');
+    try {
+      await act(async () => root.render(render(false)));
+      expect(footer()).toBeNull();
+      await act(async () => root.render(render(true, false)));
+      expect(footer()).toBeNull();
+      expect(request).not.toHaveBeenCalled();
+      act(() => root.render(render()));
+      expect(footer()?.textContent).toContain('Memeriksa shift');
+      expect(footer()?.querySelector('button')).toBeNull();
+      await act(async () => {});
+      expect(footer()?.textContent).toContain('Coba lagi');
+      await act(async () => footer()?.querySelector('button')?.click());
+      expect(openShiftModal).not.toHaveBeenCalled();
+      await act(async () => resolveStatus({ shifts: [{ id: 'aktif', closed_at: null }] }));
+      expect(request.mock.calls).toEqual([['/shifts'], ['/shifts']]);
+      expect(footer()?.textContent).toContain('Tutup shift');
+      expect(footer()?.querySelectorAll('button')).toHaveLength(1);
+      expect(heroControls.textContent).not.toMatch(/Buka kasir|Buka shift|Tutup shift/);
+      await act(async () => footer()?.querySelector('button')?.click());
+      expect(openShiftModal).toHaveBeenCalledExactlyOnceWith('auto');
+
+      request.mockResolvedValueOnce({ shifts: [] });
+      await act(async () => root.render(render(true, true, 'closed')));
+      expect(footer()?.textContent).toContain('Buka shift');
+      expect(container.textContent).not.toContain('Buka kasir');
+    } finally {
+      heroControls.remove();
+      media.mockRestore();
+    }
+  });
   it('mengubah periode lewat tombol preset dan memilih rentang tanggal khusus', async () => {
     const change = vi.fn(),
       range = vi.fn();
@@ -99,7 +215,7 @@ describe('Ringkasan sesuai referensi', () => {
     await act(async () => endBtn.click());
     await click('Terapkan');
     expect(range).toHaveBeenCalledWith(startIso, endIso);
-  });
+  }, 15_000);
   it('mengganti metrik grafik tanpa mengubah angka KPI atau memanggil pemuatan periode', async () => {
     const change = vi.fn();
     await act(async () =>

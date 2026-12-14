@@ -398,10 +398,6 @@ select[class*='select-control'],
   border-radius: var(--tds-radius-lg);
 }
 
-.trackOrderMiniCard {
-  border-radius: var(--tds-radius-lg);
-}
-
 .activitySubNavBtn {
   border-radius: var(--tds-radius-md);
 }

@@ -93,6 +93,15 @@ const artwork = {
       <path d="M18 17h10" stroke={teal} strokeWidth="3" strokeLinecap="round" />
     </g>
   ),
+  account: (
+    <g transform="rotate(-7 28 28)">
+      <rect x="10" y="15" width="36" height="29" rx="5" fill={teal} />
+      <rect x="22" y="10" width="12" height="9" rx="2" fill={ochre} />
+      <circle cx="21" cy="25" r="4" fill={paper} />
+      <path d="M14 37a7 7 0 0 1 14 0z" fill={mint} />
+      <path d="M32 26h8m-8 7h6" stroke={paper} strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+  ),
   team: (
     <>
       <path d="M28 42q1-14 13-15 9 0 11 14l-11 4z" fill={mint} />
@@ -126,7 +135,7 @@ const artwork = {
       <circle cx="36" cy="32" r="7" fill={mint} stroke={teal} strokeWidth="3" />
     </>
   ),
-  device: (
+  'settings:struk': (
     <g transform="rotate(-6 28 29)">
       <path d="M17 21V8h21v14z" fill={paper} />
       <path d="M21 13h12" stroke={teal} strokeWidth="2" strokeLinecap="round" />
@@ -136,6 +145,66 @@ const artwork = {
       <path d="M22 37h10" stroke={coral} strokeWidth="2.4" strokeLinecap="round" />
       <circle cx="40" cy="25" r="2" fill={ochre} />
     </g>
+  ),
+  manage: (
+    <>
+      <path d="M11 23h34v21H11z" fill={ochre} />
+      <path d="m8 20 6-9h27l7 9-4 6H12z" fill={teal} />
+      <path d="M16 29h11v10H16z" fill={paper} />
+      <path d="M31 30h16m-13 0v13m10-7H32" stroke={blue} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="34" cy="36" r="3" fill={coral} />
+      <circle cx="44" cy="30" r="3" fill={mint} />
+    </>
+  ),
+  'settings:pembayaran': (
+    <>
+      <path d="m9 18 33-7 5 24-33 7z" fill={teal} />
+      <path d="m11 22 33-7 1 5-33 7z" fill={mint} />
+      <circle cx="35" cy="35" r="12" fill={ochre} />
+      <path d="m31 39 8-8m-8 0h.1m7.9 8h.1" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  'settings:pesanan': (
+    <>
+      <path d="M10 13h19v25l-4-3-4 3-4-3-7 3z" fill={paper} />
+      <path d="M15 19h9m-9 6h7" stroke={teal} strokeWidth="2.5" strokeLinecap="round" />
+      <ellipse cx="34" cy="31" rx="15" ry="6" fill={coral} />
+      <path d="M29 34h10l2 13H27z" fill={ochre} />
+    </>
+  ),
+  'settings:fitur': (
+    <>
+      <rect x="9" y="14" width="38" height="13" rx="6.5" fill={teal} />
+      <circle cx="39" cy="20.5" r="5" fill={mint} />
+      <rect x="9" y="31" width="38" height="13" rx="6.5" fill={ochre} />
+      <circle cx="17" cy="37.5" r="5" fill={paper} />
+    </>
+  ),
+  'settings:outlet': (
+    <>
+      <rect x="8" y="12" width="32" height="23" rx="4" fill={teal} />
+      <path d="M12 16h24v14H12z" fill={mint} />
+      <path d="M24 35v7m-8 0h16" stroke={teal} strokeWidth="3" strokeLinecap="round" />
+      <rect x="32" y="23" width="15" height="23" rx="4" fill={blue} />
+      <path d="M36 28h7v11h-7z" fill={paper} />
+    </>
+  ),
+  device: (
+    <>
+      <rect x="16" y="9" width="24" height="38" rx="5" fill={blue} />
+      <path d="M20 17h16v21H20z" fill={paper} />
+      <path d="M23 26q5-5 10 0m-8 3q3-3 6 0m-3 3h.1" fill="none" stroke={teal} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M25 42h6" stroke={mint} strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+  subscription: (
+    <>
+      <path d="M13 10h29v36l-5-3-5 3-5-3-5 3-5-3-4 3z" fill={paper} />
+      <path d="M18 17h18v5H18z" fill={teal} />
+      <path d="M18 28h9m-9 6h6" stroke={blue} strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="38" cy="36" r="11" fill={ochre} />
+      <path d="m34 36 3 3 5-6" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
   ),
   outlet: (
     <>

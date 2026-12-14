@@ -238,54 +238,101 @@
 }
 
 .tierCard {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--tier-free-border);
+  min-width: 0;
+  container-type: inline-size;
+  overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--tier-free-background);
-  color: var(--tier-free-foreground);
+  background: var(--color-background-surface);
+  color: var(--vd-ink);
 }
 
-.tierCard[data-tier='starter'] {
-  background: var(--color-info-background);
-  color: var(--color-info-foreground);
-  border-color: var(--color-info-border);
+.tierCard[data-tier='free'] {
+  --plan-art: url('/images/brand/kafe/paket-free.webp');
 }
 
 .tierCard[data-tier='pro'] {
-  background: var(--tier-pro-background);
-  color: var(--tier-pro-foreground);
-  border-color: var(--tier-pro-border);
+  --plan-art: url('/images/brand/kafe/paket-pro.webp');
 }
-.tierCard[data-tier='bisnis'] { background: var(--color-success-background); color: var(--color-success-foreground); border-color: transparent; }
-.tierCard[data-tier='custom'] { background: var(--vd-ink); color: var(--vd-ink-inverse); border-color: transparent; }
 
-.tierCard[data-tier='lifetime'] { border-style: double; border-width: 3px; }
-.tierCard[data-tier='pending'] { border-style: dashed; }
-.tierCard > div { display: grid; justify-items: start; gap: var(--space-1); }
-.tierCard p { margin: 0; font-size: var(--text-small); }
-.tierLabel { margin: 0; font-size: var(--v8-type-section-title-size); font-weight: 700; }
-.tierCard:is([data-tier='pro'], [data-tier='bisnis'], [data-tier='custom']) .tierLabel {
-  padding: 0 var(--space-2);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-xs);
+.tierCard[data-tier='custom'] {
+  --plan-art: url('/images/brand/kafe/paket-custom.webp');
 }
-.tierCard[data-tier='bisnis'] .tierLabel { border-radius: var(--radius-pill); }
-.tierCard[data-tier='custom'] .tierLabel { border-radius: 0; }
+
+.tierHeader {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.tierCard[data-tier] .tierHeader {
+  min-height: clamp(120px, 33cqi, 200px);
+  padding-inline: clamp(var(--space-4), 5cqi, var(--space-6));
+  background: var(--vd-canvas);
+}
+
+.tierCard[data-tier] .tierHeader::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 660px);
+  z-index: -1;
+  background: var(--plan-art) right center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 42%);
+}
+
+.tierCopy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.tierCard[data-tier] .tierCopy { width: 53%; }
+
+.tierCopy h2 {
+  margin: 0;
+  font-size: clamp(var(--text-title), 6cqi, 2rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--vd-ink);
+}
+
+.tierCopy p {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--vd-ink);
+}
+
+@container (max-width: 420px) {
+  .tierCard[data-tier] .tierHeader::before {
+    background-position: 88% center;
+    mask-image: linear-gradient(90deg, transparent, rgb(var(--vd-hero-fade-rgb) / 24%) 49%, black 62%);
+  }
+}
+
 .benefitStrip {
   display: flex;
-  flex: 1 0 100%;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
-  padding: 0;
+  padding: var(--space-3) clamp(var(--space-4), 5cqi, var(--space-6));
   list-style: none;
 }
-.benefitStrip li { display: flex; align-items: center; gap: 4px; font-size: var(--text-caption); }
+
+.benefitStrip li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.benefitStrip svg { color: var(--vd-ink-2); }
+
 /* Ringkasan ikut kartu identitas, dipisah garis agar tidak jadi dua kartu mengambang. */
 .summary {
   display: grid;

@@ -182,7 +182,7 @@ export function PinLogin({
     </Button>
   );
   return (
-    <AuthFrame title={title} description={description}>
+    <AuthFrame title={title} description={description} brandOnBackdrop>
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -450,16 +450,17 @@ export function PinLogin({
                   Masuk dengan PIN
                 </Button>
               )}
-              <p>
-                Belum punya akun?{' '}
+              <div className={styles.signupPrompt}>
+                <p>Belum punya akun?</p>
                 <Button
+                  className={styles.signupAction}
                   variant="link"
                   disabled={busy}
                   onClick={() => navigate('free')}
                 >
                   Daftar Free
                 </Button>
-              </p>
+              </div>
               {terminalError && (
                 <Button
                   variant="secondary"

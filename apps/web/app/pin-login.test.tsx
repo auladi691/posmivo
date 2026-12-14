@@ -221,9 +221,13 @@ describe('Login access and phone signup', () => {
       .mockResolvedValueOnce({ ok: true });
     await renderLogin();
 
+    const brand = container.querySelector('main > img[alt="Posmivo"]');
+    expect(brand?.getAttribute('src')).toBe('/images/brand/kafe/logo-white.svg');
+
     const signupButton = [...container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Daftar Free',
     )!;
+    expect(signupButton.previousElementSibling?.textContent).toBe('Belum punya akun?');
     await act(async () => signupButton.click());
 
     expect(container.querySelector('dialog')).toBeNull();

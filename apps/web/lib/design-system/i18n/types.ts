@@ -22,6 +22,29 @@ export interface I18nDictionary {
     next: string;
     previous: string;
   };
+  onboarding: {
+    progress: string;
+    skip: string;
+    done: string;
+    signIn: string;
+    welcome: { title: string; body: string };
+    receipt: { title: string; body: string };
+    offline: { title: string; body: string };
+    sales: { title: string; body: string };
+    features: { title: string; body: string };
+    cashier: { title: string; body: string };
+    orders: { title: string; body: string };
+    waiter: { title: string; body: string };
+    shifts: { title: string; body: string };
+  };
+  ordering: {
+    type: string;
+    selectType: string;
+    dineIn: string;
+    takeAway: string;
+    selfOrder: string;
+    selfOrderBenefit: string;
+  };
   locale: {
     label: string;
     id: string;
@@ -102,6 +125,8 @@ export interface I18nDictionary {
     navReports: string;
     navTeam: string;
     navSettings: string;
+    navManage: string;
+    navSubscription: string;
     navAudit: string;
     navMore: string;
     compactDashboard: string;

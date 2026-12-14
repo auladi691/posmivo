@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Clock3, ShoppingBag, UtensilsCrossed } from 'lucide-react';
-import { orderTypeLabel } from '@pos/contracts';
+import { orderTypeLabel } from './ui-copy';
 import { api, date, number, rupiah, type Row } from './lib';
 import { Modal } from './components';
 import { paymentSourceLabel } from './payment-options';

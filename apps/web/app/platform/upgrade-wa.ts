@@ -40,7 +40,7 @@ export function buildUpgradeWhatsappUrl(params: {
     const reason = params.reviewNote?.trim()
       ? ` Catatan: ${params.reviewNote.trim()}.`
       : '';
-    text = `Halo pemilik ${business}, bukti bayar Posmivo Pro (${outlets} outlet${formattedAmount ? `, ${formattedAmount}` : ''}) belum dapat kami konfirmasi.${reason} Silakan periksa dan kirim ulang screenshot bukti bayar di menu Pengaturan > Paket & Upgrade Pro.`;
+    text = `Halo pemilik ${business}, bukti bayar Posmivo Pro (${outlets} outlet${formattedAmount ? `, ${formattedAmount}` : ''}) belum dapat kami konfirmasi.${reason} Silakan periksa dan kirim ulang screenshot bukti bayar di menu Kelola toko > Langganan.`;
   }
   return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
 }

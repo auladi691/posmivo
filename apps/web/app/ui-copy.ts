@@ -1,3 +1,10 @@
+import { orderTypeLabel as contractOrderTypeLabel } from '@pos/contracts';
+import { idDictionary } from '../lib/design-system/i18n/locales/id';
+
+export function orderTypeLabel(type: unknown) {
+  return type === 'takeaway' ? idDictionary.ordering.takeAway : contractOrderTypeLabel(type);
+}
+
 export const roleLabels: Record<string, string> = {
   owner: 'Pemilik',
   manager: 'Manajer',

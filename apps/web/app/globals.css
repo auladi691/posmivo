@@ -29,6 +29,16 @@
 @import './form-fields.css' layer(velodrome);
 @import './data-table.css' layer(velodrome);
 
+html,
+body * {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
 /* Light-only: pin third-party `dark:` variants (shadcn utilities) to a class Posmivo never sets,
    so Tailwind's default prefers-color-scheme media query cannot switch them on. */
 @custom-variant dark (&:is(.dark *));

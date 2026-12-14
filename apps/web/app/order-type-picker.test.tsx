@@ -39,7 +39,7 @@ describe('compact order type picker', () => {
     ].filter((button) => !button.disabled);
     expect(choices.map((button) => button.textContent)).toEqual([
       'Makan di sini',
-      'Bawa pulang',
+      'Take away',
       'GoFood',
       'GrabFood',
     ]);

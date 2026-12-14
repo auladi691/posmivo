@@ -86,7 +86,7 @@
 .options::backdrop {
   background: transparent;
 }
-.options button {
+.options button[role='option'] {
   display: flex;
   align-items: center;
   justify-content: space-between;

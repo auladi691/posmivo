@@ -83,7 +83,6 @@ export function OfflineStatusControl({
         ) : (
           <Wifi size={18} strokeWidth={1.75} aria-hidden="true" />
         )}
-        <span className="topbarIconStatusDot" aria-hidden="true" />
         <span className="srOnly" aria-live="polite">{connection.text}</span>
       </button>
       {open && (

@@ -2,7 +2,16 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShiftStatusPill } from './shift-control';
+import { shiftStatus, ShiftStatusPill } from './shift-control';
+
+it('only resolves shift mode from a successful list', () => {
+  expect(shiftStatus(null, '').mode).toBe('loading');
+  expect(shiftStatus(null, 'offline').mode).toBe('error');
+  expect(shiftStatus({}, '').mode).toBe('error');
+  expect(shiftStatus({ shifts: [] }, '').mode).toBe('open');
+  const active = { id: 'active', closed_at: null };
+  expect(shiftStatus({ shifts: [{ closed_at: 'yesterday' }, active] }, '')).toEqual({ mode: 'close', activeShift: active });
+});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -69,6 +78,14 @@ describe('ShiftStatusPill', () => {
     });
 
     expect(container.querySelector('button')).toBeNull();
-    expect(container.textContent).toContain('Buka shift');
+    expect(container.textContent).toBe('');
+  });
+
+  it('offers retry instead of opening shift after failure', () => {
+    const retry = vi.fn();
+    act(() => root.render(<ShiftStatusPill activeShift={null} canManage failed onAction={retry} />));
+    expect(container.textContent).toContain('Coba lagi');
+    act(() => container.querySelector('button')!.click());
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

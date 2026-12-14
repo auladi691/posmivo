@@ -42,10 +42,8 @@ export const dsTransitions = {
     damping: 32,
   } satisfies Transition,
   dialog: {
-    type: 'spring',
-    stiffness: 380,
-    damping: 32,
-    mass: 0.9,
+    duration: DS_DURATION.press,
+    ease: DS_EASE.out,
   } satisfies Transition,
   sheet: {
     duration: DS_DURATION.sheetSlide,
@@ -83,22 +81,20 @@ export function resolveTransition(
   return reducedMotion ? dsTransitions.instant : transition;
 }
 
+const overlayFade = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+} satisfies Variants;
+
 export const dsVariants = {
-  dialog: {
-    initial: { opacity: 0, scale: 0.97, y: 8 },
-    animate: { opacity: 1, scale: 1, y: 0 },
-    exit: { opacity: 0, scale: 0.97, y: 4 },
-  } satisfies Variants,
+  dialog: overlayFade,
   sheet: {
     initial: { opacity: 0, y: 24 },
     animate: { opacity: 1, y: 0 },
     exit: { opacity: 0, y: 24 },
   } satisfies Variants,
-  popover: {
-    initial: { opacity: 0, scale: 0.97, y: -4 },
-    animate: { opacity: 1, scale: 1, y: 0 },
-    exit: { opacity: 0, scale: 0.97, y: -4 },
-  } satisfies Variants,
+  popover: overlayFade,
   toolbar: {
     initial: { opacity: 0, y: -10 },
     animate: { opacity: 1, y: 0 },
@@ -109,11 +105,7 @@ export const dsVariants = {
     animate: { opacity: 1, y: 0, scale: 1 },
     exit: { opacity: 0, y: 8, scale: 0.98 },
   } satisfies Variants,
-  sideSheet: {
-    initial: { opacity: 0, x: 32 },
-    animate: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: 32 },
-  } satisfies Variants,
+  sideSheet: overlayFade,
   accordion: {
     initial: { opacity: 0, height: 0 },
     animate: { opacity: 1, height: 'auto' },

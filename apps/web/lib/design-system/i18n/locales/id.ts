@@ -20,6 +20,56 @@ export const idDictionary: I18nDictionary = {
     next: 'Lanjut',
     previous: 'Sebelumnya',
   },
+  onboarding: {
+    progress: 'Panduan {step} dari {total}',
+    skip: 'Lewati panduan',
+    done: 'Selesai',
+    signIn: 'Ke layar masuk',
+    welcome: {
+      title: 'Selamat datang di Posmivo',
+      body: 'Setelah masuk, cek nama outlet sebelum mulai bertugas. Menu yang tampil sesuai aksesmu.',
+    },
+    receipt: {
+      title: 'Dari pesanan sampai struk',
+      body: 'Catat pesanan di Kasir. Cek total sebelum menerima pembayaran, lalu cetak struk pelanggan.',
+    },
+    offline: {
+      title: 'Saat koneksi terputus',
+      body: 'Cek antrean transaksi di status koneksi. Tunggu sampai antrean tersinkron sebelum pindah perangkat.',
+    },
+    sales: {
+      title: 'Ringkasan penjualan',
+      body: 'Pilih periode untuk melihat total penjualan dan jumlah transaksi.',
+    },
+    features: {
+      title: 'Semua menu',
+      body: 'Cari menu lain yang tersedia untuk peranmu di sini.',
+    },
+    cashier: {
+      title: 'Mulai berjualan',
+      body: 'Dari Kasir, kamu bisa mencatat pesanan dan menerima pembayaran.',
+    },
+    orders: {
+      title: 'Daftar pesanan',
+      body: 'Buka Pesanan untuk melihat pesanan masuk dan mengecek statusnya.',
+    },
+    waiter: {
+      title: 'Pesanan baru',
+      body: 'Pilih meja yang kamu layani, lalu catat pesanan pelanggan.',
+    },
+    shifts: {
+      title: 'Shift kasir',
+      body: 'Cek apakah shift sudah dibuka sebelum melayani pelanggan.',
+    },
+  },
+  ordering: {
+    type: 'Jenis pesanan',
+    selectType: 'Pilih jenis pesanan',
+    dineIn: 'Makan di sini',
+    takeAway: 'Take away',
+    selfOrder: 'Self order',
+    selfOrderBenefit: 'Tagihan meja terbuka dan self order lewat QR meja',
+  },
   locale: {
     label: 'Bahasa',
     id: 'Indonesia',
@@ -100,7 +150,9 @@ export const idDictionary: I18nDictionary = {
     navInventory: 'Persediaan',
     navReports: 'Laporan',
     navTeam: 'Tim & akses',
-    navSettings: 'Pengaturan',
+    navSettings: 'Pengaturan outlet',
+    navManage: 'Kelola toko',
+    navSubscription: 'Langganan',
     navAudit: 'Jejak aktivitas',
     navMore: 'Lainnya',
     compactDashboard: 'Beranda',

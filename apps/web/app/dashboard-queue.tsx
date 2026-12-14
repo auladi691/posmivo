@@ -1,6 +1,6 @@
 'use client';
 
-import { orderTypeLabel } from '@pos/contracts';
+import { orderTypeLabel } from './ui-copy';
 import { Button } from '@/components/design-system';
 import { badge } from './components';
 import { date, type Row } from './lib';

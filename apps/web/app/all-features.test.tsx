@@ -2,15 +2,17 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AllFeatures, FirstLaunch, HomeCoachMarks, StoreProfile, coachKey } from './all-features';
+import { I18nProvider } from '@/lib/design-system/i18n';
+import { AllFeatures, FirstLaunch, HomeCoachMarks, PackageSummary, coachKey } from './all-features';
+import { canOpenWorkspacePage, mobileDockIds } from './workspace-navigation';
 import type { Row } from './lib';
 
-function renderProfile(subscription?: Row, role = 'owner') {
-  act(() => root.render(<StoreProfile me={{ user: { subscription, role, displayName: 'Dwi' }, organization: { name: 'Kedai' }, outlets: [{ id: 'o1' }] }} outletName="Pusat" roleLabel={role} groups={[]} onUpgrade={vi.fn()} onSignOut={vi.fn()} />));
+function renderProfile(subscription?: Row) {
+  act(() => root.render(<PackageSummary subscription={subscription} />));
   return container.querySelector('[aria-label="Paket langganan"]')!;
 }
 
-describe('StoreProfile', () => {
+describe('PackageSummary', () => {
   it.each([
     [undefined, 'Status paket belum tersedia'], [{ package: 'pro', activeUntil: 'invalid' }, 'Status paket belum tersedia'],
     [{ package: 'pending' }, 'Menunggu pembayaran'], [{ package: 'lifetime' }, 'Beli putus'],
@@ -20,23 +22,21 @@ describe('StoreProfile', () => {
     expect(card.textContent).not.toMatch(/Aktif|Gratis selamanya|Upgrade ke Pro/);
   });
 
-  it('memberi tiap paket nyata tampilan tersendiri', () => {
-    const tiers = ['free', 'starter', 'pro', 'bisnis', 'custom', 'lifetime', 'pending', undefined]
-      .map((pkg) => renderProfile(pkg ? { package: pkg } : undefined).getAttribute('data-tier'));
-    expect(tiers).toEqual(['free', 'starter', 'pro', 'bisnis', 'custom', 'lifetime', 'pending', 'unknown']);
+  it('hanya memberi banner pada Free, Pro dan Custom tanpa mengubah paket lama', () => {
+    for (const name of ['Free', 'Pro', 'Custom']) {
+      const card = renderProfile({ package: name.toLowerCase() });
+      expect(card.getAttribute('data-tier')).toBe(name.toLowerCase());
+      expect(card.querySelector('h2')?.textContent).toBe(`Paket ${name}`);
+    }
+    for (const pkg of ['starter', 'bisnis', 'lifetime', 'pending', 'unknown']) {
+      expect(renderProfile({ package: pkg }).hasAttribute('data-tier')).toBe(false);
+    }
     expect(renderProfile({ package: 'bisnis' }).textContent).toContain('Paket Bisnis');
   });
 
-  it('tetap menyediakan tombol Keluar', () => {
-    const onSignOut = vi.fn();
-    act(() => root.render(<StoreProfile me={{ user: { role: 'cashier' }, organization: { name: 'Kedai' }, outlets: [] }} outletName="Pusat" roleLabel="Kasir" groups={[]} onSignOut={onSignOut} />));
-    click('Keluar');
-    expect(onSignOut).toHaveBeenCalledOnce();
-  });
-
-  it('menawarkan upgrade hanya ke pemilik paket Free', () => {
-    expect(renderProfile({ package: 'free' }).textContent).toContain('Upgrade ke Pro');
-    expect(renderProfile({ package: 'free' }, 'cashier').textContent).not.toContain('Upgrade ke Pro');
+  it('menampilkan ringkasan Free tanpa aksi upgrade di akun', () => {
+    expect(renderProfile({ package: 'free' }).textContent).toContain('Paket Free');
+    expect(container.querySelector('button')).toBeNull();
   });
 
   it('membedakan Starter berbayar dari Free dan menampilkan batas tenggang sebenarnya', () => {
@@ -54,6 +54,15 @@ describe('StoreProfile', () => {
   });
 });
 
+
+it('menjaga akses operasional saat native offline', () => {
+  const access = { role: 'waiter', plan: 'pro', offline: true };
+  expect(mobileDockIds('cashier')).toEqual(['cashier', 'orders', 'shifts']);
+  expect(mobileDockIds('waiter')).toEqual(['orders', 'cashier']);
+  expect(canOpenWorkspacePage('cashier', access)).toBe(true);
+  expect(canOpenWorkspacePage('cashier', { ...access, plan: 'free' })).toBe(false);
+  expect(canOpenWorkspacePage('manage', { ...access, role: 'owner' })).toBe(false);
+});
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -102,6 +111,17 @@ describe('HomeCoachMarks', () => {
     act(() => root.render(<FirstLaunch>Login</FirstLaunch>));
     expect(container.textContent).toBe('Login');
   });
+  it('uses English guide text and keeps the sign-in action on the final step', () => {
+    act(() => root.render(<I18nProvider initialLocale="en"><FirstLaunch>Login</FirstLaunch></I18nProvider>));
+    expect(container.querySelector('main h1')?.textContent).toBe('Welcome to Posmivo');
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Step 1 of 3');
+    click('Next');
+    click('Next');
+    expect(container.textContent).toContain('When your connection drops');
+    click('Go to sign-in');
+    expect(container.textContent).toBe('Login');
+  });
+
   it('menyorot tombol yang ada, mengukur ulang pengganti, dan melewati target yang hilang', async () => {
     const shell = document.createElement('main');
     document.body.append(shell);

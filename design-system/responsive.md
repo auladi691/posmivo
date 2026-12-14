@@ -7,8 +7,8 @@ HalmitPOS dirancang untuk bekerja secara kontinu dari ponsel sempit `320px` hing
 | Breakpoint | Rentang CSS | Perubahan Struktur Utama |
 | :--- | :--- | :--- |
 | **Mobile** | `< 768px` | Satu kolom, hero mobile terpadu, bottom floating dock, `V8BottomSheet`, keranjang kasir sebagai bar ringkas + sheet |
-| **Tablet Portrait** | `768px–959px` | Grid 2 kolom, topbar & hero tablet, pilihan dock bawah atau sidebar ringkas, tabel otomatis kartu `< 900px` |
-| **Tablet Landscape / Split** | `960px–1199px` | Split-view Kasir aktif (katalog + keranjang persisten berdampingan), tabel penuh `>= 900px`, pilihan dock bawah atau sidebar ringkas |
+| **Tablet Portrait** | `768px–959px` | Grid 2 kolom, topbar & hero tablet, sidebar kiri tanpa dock, tabel otomatis kartu `< 900px` |
+| **Tablet Landscape / Split** | `960px–1199px` | Split-view Kasir aktif (katalog + keranjang persisten berdampingan), tabel penuh `>= 900px`, sidebar kiri tanpa dock |
 | **Desktop** | `>= 1200px` | Sidebar kiri `.vdSidebar` aktif, floating dock tersembunyi, grid analitik 3 kolom dan tabel penuh |
 
 Pengujian batas breakpoint wajib mencakup nilai `-1px`, tepat di breakpoint, dan `+1px` (`767/768/769`, `899/900/901`, `959/960/961`, `1199/1200/1201`).

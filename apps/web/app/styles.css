@@ -267,8 +267,18 @@ strong {
   pointer-events: auto;
   box-shadow: var(--shadow-float);
   border: 1px solid var(--line);
-  animation: panel-enter var(--motion-control) var(--ease-out);
+  animation: toast-enter var(--motion-control) var(--ease-out);
   align-items: center;
+}
+@keyframes toast-enter {
+  from {
+    opacity: 0.94;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .toast p {
   margin: 0;
@@ -1492,7 +1502,7 @@ dialog::backdrop {
 }
 /* Entry only: closing stays immediate so focus and actions are never delayed. */
 dialog[open] {
-  animation: panel-enter var(--motion-panel) var(--ease-out);
+  animation: panel-enter var(--motion-fast) var(--ease-out);
 }
 dialog[open]::backdrop {
   animation: backdrop-enter var(--motion-panel) ease;
@@ -1500,11 +1510,6 @@ dialog[open]::backdrop {
 @keyframes panel-enter {
   from {
     opacity: 0.94;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 @keyframes backdrop-enter {
@@ -1532,32 +1537,11 @@ dialog.pos-feedback {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
 }
-dialog.pos-feedback[open] {
-  animation: popup-smooth-enter var(--motion-panel) var(--ease-out) forwards;
-}
 dialog.pos-feedback[open]::backdrop {
   background: var(--color-overlay);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  animation: backdrop-smooth-enter var(--motion-control) ease-out forwards;
-}
-@keyframes popup-smooth-enter {
-  0% {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-@keyframes backdrop-smooth-enter {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
+  animation: backdrop-enter var(--motion-control) ease-out;
 }
 
 .pos-feedback .stateIllustrationWrapper {
@@ -6115,7 +6099,8 @@ svg.lucide {
 .topbar .topbarMeta .connection,
 .topbar .accountControl,
 .topbar .topbarPill,
-.topbar .shiftStatusPill {
+.topbar .shiftStatusPill,
+.shiftStatusPill {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -8123,7 +8108,6 @@ th,
     max-height: var(--visual-viewport-height, 100dvh);
     border-radius: 0;
     padding: 0;
-    animation: bottom-sheet-in var(--motion-fast) var(--ease-out);
   }
   .modalDialog[open][data-mobile-mode='fullscreen'] .modalHeader {
     flex-direction: column;
@@ -8231,10 +8215,6 @@ th,
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     border-top: 1px solid var(--color-border-strong);
     box-shadow: none;
-  }
-  dialog.pos-feedback.confirmationDialog[open],
-  dialog.pos-feedback.feedbackPopupDialog[open] {
-    animation: bottom-sheet-in var(--motion-fast) var(--ease-out) forwards;
   }
 }
 
@@ -9826,18 +9806,7 @@ td > button.tableActionLink {
 
 @media (prefers-reduced-motion: no-preference) {
   .topbarPopover {
-    animation: topbarPopoverIn var(--motion-control) var(--ease-out);
-  }
-}
-
-@keyframes topbarPopoverIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    animation: panel-enter var(--motion-fast) var(--ease-out);
   }
 }
 
@@ -9986,15 +9955,49 @@ td > button:not(.tableActionLink),
   border-radius: var(--radius-pill);
 }
 
-/* Outlet dropdown: container dokumen + opsi pill */
+.outletPicker,
+.outletPicker .outletTriggerCopy {
+  min-width: 0;
+  max-width: 100%;
+}
+.outletPicker .outletTriggerValue {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .outletOptions {
   border-radius: var(--radius-card);
   border-color: var(--color-border-subtle);
   padding: 8px;
 }
 
-.outletOptions button {
-  border-radius: var(--radius-pill);
+.outletPicker .outletOptions button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+.outletOptions button[aria-selected='false'] {
+  background: transparent;
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .outletOptions button[aria-selected='false']:hover {
+    background: var(--color-background-subtle);
+  }
+}
+.outletOptionCopy {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.outletOptions .outletOptionCopy small {
+  margin: 0;
+  color: var(--color-text-secondary);
 }
 
 .outletOptions button[aria-selected='true'] {

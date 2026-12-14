@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Lock } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Check, Lock } from 'lucide-react';
 import { salesAccessEnded, subscriptionPlanNames, type Role } from '@pos/contracts';
 import { Button, StatusBadge } from '@/components/design-system';
 import { buttonClassName } from '@/components/design-system/button';
+import { translateKey, useOptionalI18n } from '@/lib/design-system/i18n';
 import { StateIllustration } from './ui-illustration';
 import { AuthFrame } from './auth-frame';
 import { Modal } from './components';
@@ -16,14 +17,13 @@ import styles from './all-features.module.css';
 export type FeatureItem = {
   id: string;
   label: string;
-  description: string;
+  description?: string;
   /** Terkunci oleh paket (bukan oleh izin peran). Item tanpa izin tidak ditampilkan sama sekali. */
   locked?: boolean;
 };
 export type FeatureGroup = { label: string; items: FeatureItem[] };
 
-/** Profil toko memakai ikon toko 2.5D yang sudah disetujui. */
-export const serviceIconId = (id: string) => (id === 'profile' ? 'outlet' : id);
+export const serviceIconId = (id: string) => id === 'settings:identitas' ? 'settings' : id;
 
 export function FeatureIcon({ id, size = 44 }: { id: string; size?: number }) {
   if (hasMobileServiceIcon(serviceIconId(id))) return <MobileServiceIcon id={serviceIconId(id)} size={size} />;
@@ -34,10 +34,10 @@ export function FeatureIcon({ id, size = 44 }: { id: string; size?: number }) {
   );
 }
 
-/** Halaman penuh "Semua fitur": bukan sheet, agar sesuai aturan mobile tanpa popup operasional. */
-export function AllFeatures({ groups, onOpen }: { groups: FeatureGroup[]; onOpen: (item: FeatureItem) => void }) {
+export function AllFeatures({ groups, onOpen, children }: { groups: FeatureGroup[]; onOpen: (item: FeatureItem) => void; children?: ReactNode }) {
   return (
     <div className={styles.page}>
+      {children && <div>{children}</div>}
       {groups.map((group) => (
         <section key={group.label} className={styles.group} aria-labelledby={`fitur-${group.label}`}>
           <h2 id={`fitur-${group.label}`} className={styles.groupTitle}>{group.label}</h2>
@@ -52,7 +52,7 @@ export function AllFeatures({ groups, onOpen }: { groups: FeatureGroup[]; onOpen
                   </span>
                   <span className={styles.tileText}>
                     <strong>{item.label}</strong>
-                    <small>{item.description}</small>
+                    {item.description && <small>{item.description}</small>}
                   </span>
                   {item.locked && <span className={styles.proPill} aria-hidden="true">Pro</span>}
                 </button>
@@ -67,12 +67,13 @@ export function AllFeatures({ groups, onOpen }: { groups: FeatureGroup[]; onOpen
 
 /** Popup upgrade: satu-satunya popup yang diizinkan di mobile selain coach mark dan dialog OS. */
 export function UpgradePrompt({ feature, isOwner, onUpgrade, onClose }: { feature: FeatureItem; isOwner: boolean; onUpgrade: () => void; onClose: () => void }) {
+  const locale = useOptionalI18n()?.locale ?? 'id';
   return (
     <Modal title={`${feature.label} tersedia di Pro`} subtitle={feature.description} onClose={onClose}>
       <div className="grid gap-4">
         <ul className={styles.benefits}>
           <li>Resep, potong stok bahan otomatis, HPP, dan laba</li>
-          <li>Tagihan meja terbuka dan pesanan mandiri per meja</li>
+          <li>{translateKey(locale, 'ordering.selfOrderBenefit')}</li>
           <li>Peran Manajer, Pelayan, dan Staf Bar/Dapur</li>
         </ul>
         {isOwner ? (
@@ -90,26 +91,26 @@ export function UpgradePrompt({ feature, isOwner, onUpgrade, onClose }: { featur
 }
 
 const intro = [
-  { title: 'Selamat datang di Posmivo', art: 'onboarding', body: 'Periksa nama outlet sebelum mulai bertugas. Menu yang tampil mengikuti aksesmu di kedai.' },
-  { title: 'Dari pesanan sampai struk', art: 'print-receipt', body: 'Catat pesanan di Kasir. Periksa total sebelum menerima pembayaran, lalu cetak struk pelanggan.' },
-  { title: 'Saat koneksi terputus', art: 'offline-saved', body: 'Periksa antrean di status koneksi. Tunggu sampai sinkronisasi selesai sebelum berganti perangkat.' },
+  { key: 'welcome', art: 'onboarding' },
+  { key: 'receipt', art: 'print-receipt' },
+  { key: 'offline', art: 'offline-saved' },
 ] as const;
 
 const anchors = {
-  sales: { target: '[data-tour="sales"]', title: 'Ringkasan penjualan', body: 'Cek total penjualan dan jumlah transaksi untuk periode yang dipilih.' },
-  features: { target: '[data-action="all_menus"], [data-nav-id="features"]', title: 'Semua fitur', body: 'Buka daftar fitur yang tersedia untuk peranmu.' },
-  cashier: { target: '[data-nav-id="cashier"]', title: 'Mulai berjualan', body: 'Buka Kasir untuk mencatat pesanan dan menerima pembayaran.' },
-  orders: { target: '[data-nav-id="orders"]', title: 'Daftar pesanan', body: 'Periksa pesanan masuk dan statusnya di sini.' },
-  waiter: { target: '[data-nav-id="cashier"]', title: 'Pesanan baru', body: 'Catat pesanan pelanggan untuk meja yang kamu layani.' },
-  shifts: { target: '[data-nav-id="shifts"]', title: 'Shift kasir', body: 'Periksa shift sebelum mulai melayani pelanggan.' },
+  sales: '[data-tour="sales"]',
+  features: '[data-action="all_menus"], [data-nav-id="features"]',
+  cashier: '[data-nav-id="cashier"]',
+  orders: '[data-nav-id="orders"]',
+  waiter: '[data-nav-id="cashier"]',
+  shifts: '[data-nav-id="shifts"]',
 };
 const tours = {
-  owner: [anchors.sales, anchors.features, anchors.cashier],
-  manager: [anchors.sales, anchors.features, anchors.orders],
-  cashier: [anchors.cashier, anchors.orders, anchors.shifts],
-  waiter: [anchors.orders, anchors.waiter],
-  staff: [anchors.orders],
-} satisfies Record<Role, (typeof anchors)[keyof typeof anchors][]>;
+  owner: ['sales', 'features', 'cashier'],
+  manager: ['sales', 'features', 'orders'],
+  cashier: ['cashier', 'orders', 'shifts'],
+  waiter: ['orders', 'waiter'],
+  staff: ['orders'],
+} satisfies Record<Role, (keyof typeof anchors)[]>;
 export const coachKey = (userId: string) => `posmivo:coach:home:v1:${userId}`;
 
 function visibleTarget(selector: string) {
@@ -132,6 +133,7 @@ function visibleTarget(selector: string) {
 const introKey = 'posmivo:intro:v1';
 
 export function FirstLaunch({ children }: { children: React.ReactNode }) {
+  const locale = useOptionalI18n()?.locale ?? 'id';
   const [ready, setReady] = useState<boolean | null>(null);
   const [step, setStep] = useState(0);
   useEffect(() => {
@@ -146,35 +148,36 @@ export function FirstLaunch({ children }: { children: React.ReactNode }) {
     setReady(true);
   }
   return (
-    <AuthFrame title={current.title} description={current.body}>
+    <AuthFrame title={translateKey(locale, `onboarding.${current.key}.title`)} description={translateKey(locale, `onboarding.${current.key}.body`)}>
       <div className={styles.intro}>
-        <p role="status">Panduan {step + 1} dari {intro.length}</p>
+        <p role="status">{translateKey(locale, 'onboarding.progress', { step: step + 1, total: intro.length })}</p>
         <StateIllustration state={current.art} size={144} />
         <div className={styles.coachActions}>
-          {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Kembali</Button>}
-          <Button onClick={last ? done : () => setStep(step + 1)}>{last ? 'Ke layar masuk' : 'Lanjut'}</Button>
+          {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>{translateKey(locale, 'common.back')}</Button>}
+          <Button onClick={last ? done : () => setStep(step + 1)}>{translateKey(locale, last ? 'onboarding.signIn' : 'common.next')}</Button>
         </div>
-        {!last && <Button variant="tertiary" onClick={done}>Lewati</Button>}
+        {!last && <Button variant="tertiary" onClick={done}>{translateKey(locale, 'onboarding.skip')}</Button>}
       </div>
     </AuthFrame>
   );
 }
 
 export function HomeCoachMarks({ userId, role }: { userId: string; role: Role }) {
+  const locale = useOptionalI18n()?.locale ?? 'id';
   const [step, setStep] = useState(-1);
-  const [tour, setTour] = useState<(typeof anchors)[keyof typeof anchors][]>([]);
+  const [tour, setTour] = useState<(keyof typeof anchors)[]>([]);
   const [target, setTarget] = useState<DOMRect>();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const selector = tour[step]?.target;
+  const selector = anchors[tour[step]!];
   const open = step >= 0;
 
   useEffect(() => {
     try { if (localStorage.getItem(coachKey(userId))) return; } catch { return; }
     const start = () => {
       if (document.querySelector('[aria-label="Memuat Posmivo"], #posmivo-app[inert], [role="dialog"][aria-modal="true"], dialog[open]')) return;
-      const available = tours[role].filter(({ target }) => visibleTarget(target));
+      const available = tours[role].filter((key) => visibleTarget(anchors[key]));
       if (!available.length) return;
       setTour(available);
       observer.disconnect();
@@ -281,20 +284,20 @@ export function HomeCoachMarks({ userId, role }: { userId: string; role: Role })
       )}
       <div className={styles.coach} ref={panel}>
         <div className={styles.coachHeader}>
-          <span>Panduan {step + 1} dari {tour.length}</span>
-          <Button variant="tertiary" size="sm" onClick={done}>Lewati</Button>
+          <span>{translateKey(locale, 'onboarding.progress', { step: step + 1, total: tour.length })}</span>
+          <Button variant="tertiary" size="sm" onClick={done}>{translateKey(locale, 'onboarding.skip')}</Button>
         </div>
         <div key={step} className={styles.slide} aria-live="polite">
-          <h2 id="coach-title">{current.title}</h2>
-          <p id="coach-body">{current.body}</p>
+          <h2 id="coach-title">{translateKey(locale, `onboarding.${current}.title`)}</h2>
+          <p id="coach-body">{translateKey(locale, `onboarding.${current}.body`)}</p>
         </div>
         <div className={styles.progress} aria-hidden="true">
-          {tour.map(({ title }, i) => <span key={title} data-current={step === i} />)}
+          {tour.map((key, i) => <span key={key} data-current={step === i} />)}
         </div>
         <div className={styles.coachActions}>
-          {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Kembali</Button>}
+          {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>{translateKey(locale, 'common.back')}</Button>}
           <button ref={next} type="button" className={buttonClassName('primary')} onClick={advance}>
-            {last ? 'Selesai' : 'Lanjut'}
+            {translateKey(locale, last ? 'onboarding.done' : 'common.next')}
           </button>
         </div>
       </div>
@@ -304,7 +307,11 @@ export function HomeCoachMarks({ userId, role }: { userId: string; role: Role })
 
 const jakartaDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
 
-function packageStatus(pkg: string, activeUntil?: string) {
+const jakartaBillingDate = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta',
+});
+
+function packageStatus(pkg: string, activeUntil?: string, billing = false) {
   if (pkg === 'free') return { detail: 'Gratis selamanya, 1 outlet' };
   if (pkg === 'lifetime') return { detail: 'Tanpa langganan bulanan' };
   if (pkg === 'pending') return { detail: 'Menunggu pembayaran' };
@@ -313,74 +320,40 @@ function packageStatus(pkg: string, activeUntil?: string) {
     return { detail: 'Status paket belum tersedia' };
   }
   const now = Date.now();
-  const date = jakartaDate.format(until);
-  if (until > now) return { detail: `Aktif sampai ${date}`, badge: 'Aktif', tone: 'success' } as const;
+  const date = billing ? `${jakartaBillingDate.format(until)} WIB` : jakartaDate.format(until);
+  if (until > now) return { detail: `Aktif sampai ${date}` };
   const ended = salesAccessEnded(activeUntil, now);
   return { detail: `Periode berakhir ${date}`, badge: ended ? 'Penjualan baru dibatasi' : 'Masa tenggang', tone: ended ? 'critical' : 'warning' } as const;
 }
 
-type ProfileLink = { id: string; label: string; hint?: string; onSelect: () => void };
-export function StoreProfile({ me, outletName, roleLabel, groups, onUpgrade, onSignOut }: {
-  me: Row; outletName: string; roleLabel: string; groups: { label: string; items: ProfileLink[] }[]; onUpgrade?: () => void; onSignOut: () => void;
-}) {
-  const sub = (me.user.subscription ?? {}) as Row;
+export function PackageSummary({ subscription, billing = false, children }: { subscription?: Row; billing?: boolean; children?: ReactNode }) {
+  const sub = subscription ?? {};
   const pkg = String(sub.package ?? '');
   const premium = ['pro', 'bisnis', 'custom'].includes(pkg);
   const planName = Object.hasOwn(subscriptionPlanNames, pkg) ? subscriptionPlanNames[pkg as keyof typeof subscriptionPlanNames]
     : pkg === 'lifetime' ? 'Beli putus' : undefined;
-  const status = packageStatus(pkg, sub.activeUntil);
+  const tier = pkg === 'free' || pkg === 'pro' || pkg === 'custom' ? pkg : undefined;
+  const status = packageStatus(pkg, sub.activeUntil, billing);
   const benefits = premium ? ['Resep & HPP', 'Tagihan meja', 'Tiket Bar/Dapur']
     : pkg === 'free' || pkg === 'starter' ? ['Kasir', 'QRIS statis', 'Struk pelanggan'] : [];
-  const logo = me.organization.settings?.logoUrl as string | undefined;
-  const initials = String(me.organization.name ?? 'P').split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <div className={styles.profile}>
-      <div className={styles.identity}>
-        <header className={styles.profileHeader}>
-          <span className={styles.avatar}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo ? <img src={logo} alt="" /> : <span aria-hidden="true">{initials}</span>}
-          </span>
-          <div className={styles.profileName}>
-            <strong>{me.organization.name}</strong>
-            <small>{outletName} · {me.user.displayName}</small>
-          </div>
-          <dl className={styles.summary}>
-            <div><dt>Outlet</dt><dd className="v8-tabular">{me.outlets.length}{sub.outletLimit ? ` / ${sub.outletLimit}` : ''}</dd></div>
-            <div><dt>Peran kamu</dt><dd>{roleLabel}</dd></div>
-          </dl>
-        </header>
-        <section className={styles.tierCard} data-tier={planName || pkg === 'pending' ? pkg : 'unknown'} aria-label="Paket langganan">
-          <div>
-            <h2 className={styles.tierLabel}>{planName ? `Paket ${planName}` : 'Paket toko'}</h2>
+    <div className={styles.page}>
+      <section className={styles.tierCard} data-tier={tier} aria-label="Paket langganan">
+        <div className={styles.tierHeader}>
+          <div className={styles.tierCopy}>
+            <h2>{planName ? `Paket ${planName}` : 'Paket toko'}</h2>
             <p>{status.detail}</p>
+            {billing && premium && sub.outletLimit != null && <p>Kuota {sub.outletLimit} outlet</p>}
+            {status.badge && <StatusBadge tone={status.tone}>{status.badge}</StatusBadge>}
           </div>
-          {pkg === 'free' && me.user.role === 'owner' && onUpgrade && <Button size="sm" onClick={onUpgrade}>Upgrade ke Pro</Button>}
-          {status.badge && <StatusBadge tone={status.tone}>{status.badge}</StatusBadge>}
-          {benefits.length > 0 && <ul className={styles.benefitStrip} aria-label="Manfaat paket">
+        </div>
+        {benefits.length > 0 && (
+          <ul className={styles.benefitStrip} aria-label="Manfaat paket">
             {benefits.map((b) => <li key={b}><Check size={15} aria-hidden="true" />{b}</li>)}
-          </ul>}
-        </section>
-      </div>
-      <div className={styles.profileGroups}>
-        {groups.filter((g) => g.items.length).map((group) => (
-          <section key={group.label} className={styles.settingsGroup}>
-            <h2>{group.label}</h2>
-            <ul>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={item.onSelect}>
-                    <FeatureIcon id={item.id} size={32} />
-                    <span>{item.label}{item.hint && <small>{item.hint}</small>}</span>
-                    <ChevronRight size={18} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <Button variant="secondary" fullWidth onClick={onSignOut}>Keluar</Button>
-      </div>
+          </ul>
+        )}
+      </section>
+      {children}
     </div>
   );
 }

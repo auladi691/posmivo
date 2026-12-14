@@ -6,10 +6,6 @@
 /* Shared foundation: controls, disabled contrast, and touch targets */
 
 /* Multi-line card buttons keep crisp card radii (specificity >= (0,2,1) beats velodrome.css:829 (0,2,0)) */
-.vdShell .trackOrderStrip button.trackOrderMiniCard {
-  border-radius: 18px;
-}
-
 .vdShell .categoryTiles button.categoryCardBtn {
   border-radius: 14px;
 }
@@ -190,35 +186,6 @@ button[type='submit']:disabled {
   .cashierTopbar .shiftStatusPill .shiftLabel {
     display: inline;
   }
-
-  .cashierTopbar .cashierClockGroup {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .cashierTopbar .cashierClockGroup {
-    display: inline-flex;
-  }
-}
-
-/* Back-to-menu pill button in Tagihan aktif view */
-.cashierBackToMenuBtn {
-  border: 0;
-  border-radius: 999px;
-  background: var(--vd-surface);
-  color: var(--vd-ink);
-  box-shadow: var(--shadow-control, 0 2px 10px rgb(17 17 17 / 5%));
-  font-weight: 500;
-  transition: background-color 140ms ease, transform 100ms ease;
-}
-
-.cashierBackToMenuBtn:hover:not(:disabled) {
-  background: var(--vd-subtle);
-}
-
-.cashierBackToMenuBtn:active:not(:disabled) {
-  transform: scale(0.97);
 }
 
 /* Seamless Velodrome search pill (eliminates nested grey input inside white pill) */
@@ -254,107 +221,6 @@ button[type='submit']:disabled {
 .cashierTopSearch:focus-within {
   outline: 2px solid var(--violet-500);
   outline-offset: 2px;
-}
-
-/* Active bills carousel: crisp Velodrome mini-cards without stray badge dot */
-.cashierOrderCarousel {
-  margin-block-end: 10px;
-}
-
-.trackOrderHeader {
-  min-height: 36px;
-  margin-bottom: 4px;
-}
-
-.trackOrderHeader h2 {
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--vd-ink);
-}
-
-.trackOrderCount {
-  background: var(--vd-surface);
-  color: var(--vd-ink);
-  box-shadow: var(--shadow-control, 0 2px 10px rgb(17 17 17 / 5%));
-  font-weight: 600;
-}
-
-.trackOrderHeader .trackOrderViewAll {
-  min-height: 38px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--vd-surface);
-  color: var(--vd-ink);
-  box-shadow: var(--shadow-control, 0 2px 10px rgb(17 17 17 / 5%));
-  font-weight: 500;
-  padding: 6px 14px;
-}
-
-@media (max-width: 1199px), (pointer: coarse) {
-  .trackOrderHeader .trackOrderViewAll {
-    min-height: 44px;
-  }
-}
-
-.trackOrderHeader .trackOrderViewAll:hover:not(:disabled) {
-  background: var(--vd-subtle);
-}
-
-.trackOrderStrip {
-  padding: 2px 2px 6px;
-  scroll-padding-inline: 28px;
-  scrollbar-width: none;
-}
-
-.trackOrderStrip::-webkit-scrollbar {
-  display: none;
-}
-
-.vdShell .trackOrderStrip button.trackOrderMiniCard {
-  border: 0;
-  border-radius: 18px;
-  background: var(--vd-surface);
-  box-shadow: var(--shadow-control, 0 2px 10px rgb(17 17 17 / 5%));
-  padding: 11px 14px;
-  gap: 6px;
-  transition: transform 140ms ease, box-shadow 140ms ease;
-}
-
-.vdShell .trackOrderStrip button.trackOrderMiniCard:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .vdShell .trackOrderStrip button.trackOrderMiniCard:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 24px -12px rgb(17 17 17 / 14%);
-  }
-}
-
-.vdShell .trackOrderStrip button.trackOrderMiniCard:focus-visible {
-  outline: 2px solid var(--violet-500);
-  outline-offset: 2px;
-}
-
-.trackOrderMiniHead strong {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-/* Remove status dot from currency total pill inside active bill mini-cards */
-.trackOrderMiniHead .badge.trackOrderMiniTotal {
-  background: var(--vd-subtle);
-  color: var(--vd-ink);
-  font-weight: 600;
-  min-height: 24px;
-  padding: 0 9px;
-}
-
-.trackOrderMiniHead .badge.trackOrderMiniTotal::before {
-  content: none;
 }
 
 /* Category strip chips (crisp 14px card-chips, including Favorit star chip) */
@@ -420,7 +286,6 @@ button[type='submit']:disabled {
    (modern-web-guidance: scrollability-affordance-hints) */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .trackOrderStrip,
     .categoryTiles,
     .mobileCompactStrip,
     .statusFilter,
@@ -1039,30 +904,11 @@ button[type='submit']:disabled {
   gap: 8px;
 }
 
-/* Detail Tagihan (TrackDetailOrder) inset panels */
-.trackDetailMeta,
-.trackDetailItems,
 .detailTotals {
   border: 0;
   border-radius: 18px;
   background: var(--vd-subtle);
   padding: 14px 16px;
-}
-
-.trackDetailMetaRow,
-.trackDetailItemRow {
-  border-bottom-color: rgb(17 17 17 / 6%);
-}
-
-.trackDetailItemQty {
-  color: var(--vd-ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.trackDetailItemPrice {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
 
 /* Table & Guest Picker Modals */
@@ -2609,12 +2455,6 @@ dialog.mbsDialog::backdrop {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .trackOrderMiniCard {
-    transition: none;
-  }
-}
-
 /* Ringkasan tablet hero header and controls (768px..1199px; desktop stays locked) */
 
 @media (min-width: 768px) and (max-width: 1199px) {
@@ -2827,52 +2667,15 @@ dialog.mbsDialog::backdrop {
 
   .mtaHost.is-home .mtaSurface {
     padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--phone-right) var(--space-2) var(--phone-left);
-    background: var(--vd-canvas);
+    background: transparent;
     border: 0;
   }
 
   .mtaHost.is-home .mtaAppBrand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    color: var(--vd-ink);
-    font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-
-  .mtaBrandMarkWrap {
-    position: relative;
-    width: 24px;
-    height: 24px;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .mtaBrandMarkLight,
-  .mtaBrandMarkInk {
-    position: absolute;
-    inset: 0;
-    width: 24px;
-    height: 24px;
+    display: block;
+    max-inline-size: 100%;
     object-fit: contain;
-    transition: opacity 200ms ease;
-  }
-
-  .mtaBrandMarkLight {
-    opacity: 0;
-  }
-
-  .mtaBrandMarkInk {
-    opacity: 1;
-  }
-
-  .mtaBrandName {
-    flex: none;
+    object-position: left center;
   }
 
   .mtaScrolledOutlet {
@@ -2945,18 +2748,6 @@ dialog.mbsDialog::backdrop {
     padding-bottom: 8px;
   }
 
-  html[data-hero-scrolled] .mtaHost.is-home .mtaAppBrand {
-    color: var(--vd-ink);
-  }
-
-  html[data-hero-scrolled] .mtaBrandMarkLight {
-    opacity: 0;
-  }
-
-  html[data-hero-scrolled] .mtaBrandMarkInk {
-    opacity: 1;
-  }
-
   html[data-hero-scrolled] .mtaScrolledOutlet {
     max-width: 130px;
     opacity: 1;
@@ -2988,67 +2779,85 @@ dialog.mbsDialog::backdrop {
 
   .mobileZenithHero {
     position: relative;
-    min-height: clamp(360px, 116vw, 520px);
-    margin: 0 calc(-1 * var(--phone-right)) 0 calc(-1 * var(--phone-left));
-    padding: var(--space-4) var(--phone-right) var(--space-5) var(--phone-left);
-    background: var(--vd-canvas);
+    isolation: isolate;
+    display: grid;
+    min-height: clamp(200px, 54vw, 260px);
+    margin-inline: calc(-1 * var(--phone-left)) calc(-1 * var(--phone-right));
+    padding-block: var(--space-4) var(--space-7);
+  }
+
+  .mobileZenithHero .vdHeroScene {
+    /* Continue the illustration behind the sticky bar and its safe area. */
+    top: calc(-44px - 2 * var(--space-2) - env(safe-area-inset-top));
+    z-index: -1;
   }
 
   .mobileZenithHero .vdHeroScene::after {
-    background: linear-gradient(180deg, var(--vd-canvas) 0%, rgb(var(--vd-hero-fade-rgb) / 88%) 15%, transparent 41%);
+    background: linear-gradient(90deg, rgb(var(--vd-hero-fade-rgb) / 88%), rgb(var(--vd-hero-fade-rgb) / 74%) 34%, transparent 61%);
   }
 
   .mobileZenithHeroArt {
-    height: calc(100% + 40px);
-    object-fit: cover;
-    object-position: center 82%;
-  }
-
-  .mobileZenithHeroBar {
-    min-width: 0;
-    padding: 0;
+    inset: 0;
+    background: var(--vd-hero-image) center / cover no-repeat;
   }
 
   .mobileZenithHeroCopy {
+    color: var(--vd-ink);
+    padding-inline: var(--phone-left) var(--phone-right);
+    padding-bottom: var(--space-2);
     gap: var(--space-1);
   }
 
-  @media (orientation: landscape) {
-    .mobileZenithHero { min-height: 318px; }
-    .mobileZenithHeroArt { object-position: center 84%; }
-    .mobileZenithHero .vdHeroScene::after {
-      background: linear-gradient(90deg, var(--vd-canvas) 0%, rgb(var(--vd-hero-fade-rgb) / 92%) 15%, transparent 53%);
-    }
-  }
-
-  .mobileHeroOutletChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: var(--touch-target);
-    max-width: 100%;
-    margin-bottom: var(--space-2);
-    padding: 4px var(--space-3);
-    border: 0;
-    border-radius: var(--radius-full);
+  .mobileZenithHeroCopy time {
+    margin-block-end: var(--space-2);
     color: var(--vd-ink);
-    background: var(--vd-surface);
     font-size: var(--text-small);
   }
 
-  .mobileHeroOutletText {
+  .mobileHomeFilters {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-block: calc(-1 * var(--space-6)) var(--space-3);
+  }
+
+  .mobileHomeFilters > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-2) var(--space-1) var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--vd-surface);
+  }
+
+  .mobileHomeFilterLabel {
+    padding-inline: var(--space-2);
+    color: var(--vd-ink-3);
+    font-size: var(--text-caption);
+  }
+
+  .mobileHomeOutletValue {
+    align-content: center;
+    min-width: 0;
+    min-height: var(--touch-target);
+    padding-inline: var(--space-2);
+    color: var(--vd-ink);
+    font-size: var(--text-small);
+    font-weight: var(--weight-semibold);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .mobileZenithGreetingSub {
-    color: var(--vd-ink-2);
+    color: var(--vd-ink);
     font-size: var(--text-body);
     font-weight: 400;
   }
 
   .mobileZenithHeroCopy h2 {
+    max-width: 54%;
     color: var(--vd-ink);
     font-size: clamp(1.5rem, 7vw, 2.125rem);
     font-style: normal;
@@ -3090,7 +2899,7 @@ dialog.mbsDialog::backdrop {
   .mobileZenithWalletCard {
     position: relative;
     z-index: 3;
-    margin: calc(-1 * var(--space-5)) 0 var(--space-4);
+    margin: 0 0 var(--space-4);
     padding: 18px 16px 16px;
     border: 0;
     border-radius: 26px;
@@ -3218,9 +3027,6 @@ dialog.mbsDialog::backdrop {
     color: var(--vd-ink-3);
     font-size: 0.6875rem;
     font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .mobileWalletStats dd {
@@ -3831,7 +3637,6 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
     .reportKpiGrid > *
   ),
   .mobileZenithHeroArt,
-  .mobileZenithHeroBar,
   .mobileZenithWalletCard,
   .mobileHomeQuickCard {
     animation: none !important;
@@ -3840,25 +3645,19 @@ html[data-nav-compact] .vdShell .mobileBottomNav.vdMotionDock .bottomNavLabel {
   }
 
   .mtaHost .mtaSurface,
-  .mtaHost.is-home .mtaAppBrand,
-  .mtaBrandMarkLight,
-  .mtaBrandMarkInk,
   .mtaScrolledOutlet,
   .mtaHost.is-home .mtaActionBtn.is-glass,
   .vdShell .mobileBottomNav.v8-glass-nav,
   .vdShell .mobileBottomNav .bottomNavItem,
   .vdShell .mobileBottomNav .bottomNavLabel,
-  .mobileHeroOutletChip,
   .mobilePrimaryCashierCta,
   .mobileHomeQuickItem,
   .cashierShell .cart,
   .cashierShell .mobileCartBar,
-  .vdShell .trackOrderStrip button.trackOrderMiniCard,
   .vdShell .categoryTiles button.categoryCardBtn {
     transition: none !important;
   }
 
-  .trackOrderStrip,
   .categoryTiles,
   .mobileCompactStrip,
   .statusFilter,
@@ -5694,27 +5493,87 @@ dialog.vdIosSheetDialog::backdrop {
   resize: none;
 }
 
-/* 11. Mobile Connection & Notification Sheet Polish */
+/* 11. Mobile connection and notification surfaces */
 .vdConnectionSheetBody {
   display: grid;
   gap: 14px;
 }
 
-.notificationPanel.isSheet {
-  display: grid;
-  gap: 12px;
-}
-
-.notificationPanel.isSheet .notificationTools {
-  padding: 0;
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.notificationPanel.isSheet .notificationList {
-  max-height: none;
+.notificationPanel.isPage {
+  display: block;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  height: auto;
   overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.notificationPanel.isPage > .notificationPageSummary,
+.notificationPanel.isPage .notificationTools {
+  padding: 0 0 var(--space-3);
+  border: 0;
+}
+
+.notificationPageSummary p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+}
+
+.notificationPanel.isPage .notificationToolIcons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.notificationPanel.isPage .notificationList {
+  overflow: visible;
+  max-height: none;
   padding: 0;
+}
+
+.notificationPanel.isPage .notificationGroup + .notificationGroup {
+  border: 0;
+  margin-block-start: var(--space-3);
+}
+
+.notificationPanel.isPage .notificationGroup h2 {
+  padding: var(--space-2) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+}
+
+.notificationPanel.isPage .notificationItem {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+}
+
+.notificationPanel.isPage .notificationItem + .notificationItem {
+  margin-block-start: var(--space-2);
+}
+
+:is(.notificationTrigger, .mtaActionBtn)[data-unread] svg {
+  color: var(--color-info-foreground);
+}
+
+:is(.mtaActionBtn.connectionIconError, .connection.offline) svg {
+  color: var(--color-critical-action);
+}
+
+.mobileAccountStack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.notificationPanel.isPage .notificationItem:hover {
+  background: var(--color-background-subtle);
 }
 
 /* ============================================================================
@@ -6008,6 +5867,10 @@ dialog.vdIosSheetDialog::backdrop {
 
   .vdShell:not(.vdHome):not(.cashierShell) .pageContent {
     padding: 8px var(--phone-right) calc(118px + env(safe-area-inset-bottom)) var(--phone-left);
+  }
+
+  .vdShell:not(.vdHome):not(.cashierShell)[data-mobile-subpage] .pageContent {
+    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
   }
 
   /* Fix active filter chip strip vertical clipping (Kasir / Pesanan / Persediaan) */
@@ -6885,6 +6748,10 @@ dialog.vdIosSheetDialog::backdrop {
     transform: translateX(-50%);
   }
 
+  .vdShell.cashierShell:has(> .vdSidebar.collapsed) .mobileCartBar {
+    --vd-sidebar-w: var(--vd-rail-w);
+  }
+
   .vdShell.cashierShell:has(.mobileCartBar) :is(.catalogPane, .billsPane) {
     padding-bottom: calc(88px + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
@@ -7497,19 +7364,17 @@ dialog.vdIosSheetDialog::backdrop {
   }
 }
 
-/* Phone: Save lives at the bottom, in thumb reach, docked just above the floating
-   nav instead of in the top app bar. Fields keep clear of it when focused. */
 @media (max-width: 767px) {
   .settingsFormContainer .formFooter {
     position: sticky;
-    bottom: var(--tablet-nav-clearance);
+    bottom: 0;
     z-index: 5;
-    padding: 10px;
-    border-radius: var(--radius-xl);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 
   .settingsFormContainer :is(input, textarea, select, button, [role='switch']) {
-    scroll-margin-bottom: calc(var(--tablet-nav-clearance) + 88px);
+    scroll-margin-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
 
@@ -7672,18 +7537,6 @@ dialog.vdIosSheetDialog::backdrop {
     border-bottom-color: var(--color-border-subtle);
   }
 
-  .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaAppBrand {
-    color: var(--vd-ink);
-  }
-
-  .vdHome .workspace:has(.workspacePwaBanners) .mtaBrandMarkLight {
-    opacity: 0;
-  }
-
-  .vdHome .workspace:has(.workspacePwaBanners) .mtaBrandMarkInk {
-    opacity: 1;
-  }
-
   .vdHome .workspace:has(.workspacePwaBanners) .mtaHost.is-home .mtaActionBtn.is-glass {
     background: var(--vd-subtle);
     -webkit-backdrop-filter: none;
@@ -7834,19 +7687,11 @@ dialog.vdIosSheetDialog::backdrop {
 .vdHome .vdHeroScene {
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent 100%);
 }
-@media (max-width: 767px) {
-  .vdHome .mobileZenithHero { min-height: 0; }
-}
-@media (max-width: 767px) {
-  .vdHome .mobileZenithWalletCard { margin-top: -24px; position: relative; }
-  .vdHome .mobileZenithHeroBar { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
-  .vdHome .mobileZenithHero { padding-bottom: 52px; }
-}
 @media (min-width: 768px) {
   .vdShell.vdHome .workspace .vdHero .topbarStart { grid-column: 1 / -1; }
   #dashboard-hero-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
   .vdShell.vdHome .workspace:is(:has(.workspacePwaBanners), :not(:has(.workspacePwaBanners))) .pageContent { margin-top: -16px; padding-top: 0; }
-  .vdHeroSceneDesktop .vdHeroMotion { background-position: center 22%; }
+  .vdHeroSceneDesktop .vdHeroMotion { background-position: center 55%; }
 }
 @media (min-width: 768px) {
   .vdHome .vdHeroAccount { display: flex; align-items: center; gap: var(--space-2); }

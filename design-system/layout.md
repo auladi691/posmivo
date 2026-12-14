@@ -4,12 +4,12 @@ Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman 
 
 ## 1. Struktur Shell Utama
 
-- **Desktop (`>= 1200px`)**: CSS Grid dua kolom (`var(--vd-sidebar-w) minmax(0, 1fr)`), sidebar mengambang `264px` (atau `80px` saat diciutkan) di kiri, area kerja kanan bergulir vertikal normal.
-- **Tablet (`768px–1199px`) & Ponsel (`< 768px`)**: Secara bawaan, satu kolom penuh lebar dengan dock mengambang di bawah. Tablet juga dapat memakai sidebar ringkas. Dengan dock, halaman menyediakan ruang bawah termasuk `env(safe-area-inset-bottom)` agar item terakhir atau CTA tetap dapat dijangkau.
+- **Tablet dan desktop (`>= 768px`)**: CSS Grid dua kolom (`var(--vd-sidebar-w) minmax(0, 1fr)`), sidebar mengambang `264px` (atau `80px` saat diciutkan) di kiri, area kerja kanan bergulir vertikal normal.
+- **Ponsel (`< 768px`)**: Satu kolom penuh lebar dengan dock bawah pada tujuan utama. Dengan dock, halaman menyediakan ruang bawah termasuk `env(safe-area-inset-bottom)` agar item terakhir atau CTA tetap dapat dijangkau.
 
 ## 2. Header Halaman
 
-- **Beranda (`dashboard`)**: Hero foto fluted-glass full-bleed (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke `var(--vd-canvas)` di Light maupun Dark. Kartu ringkasan pertama naik sedikit di atas gradien transisi dasar hero.
+- **Beranda (`dashboard`)**: Hero foto fluted-glass full-bleed (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke `var(--vd-canvas)` di mode Terang. Kartu ringkasan pertama naik sedikit di atas gradien transisi dasar hero.
 - **Halaman operasional lain** (Kasir, Pesanan, Shift & kas, Menu & resep, Persediaan, Laporan, Tim & akses, Pengaturan, Jejak aktivitas): Topbar polos `.vdTopbar` dengan judul halaman jelas dan paling banyak dua grup kontrol kanan yang relevan (status koneksi/notifikasi/shift atau aksi primer halaman).
 
 ## 3. Grid Kartu & Tabel
@@ -22,6 +22,8 @@ Dokumen ini mendefinisikan struktur grid, kontainer, spacing, dan ritme halaman 
 ## 4. Safe Area & Viewport
 
 ### Kontrak Beranda
+
+- Di ponsel, hero menampilkan tanggal hari ini dan sapaan dengan nama pengguna. Dua kartu kontrol sejajar, **Outlet** di kiri dan **Periode** di kanan, menumpuk di tepi bawah ilustrasi dan berada tepat di atas **Penjualan lunas**.
 
 - Kartu utilitas: padding empat sisi `--space-5` (24 px), atau `--space-4` (16 px) di ponsel. Judul, angka, dan area plot memakai garis tepi dalam yang sama.
 - Jarak dari baris kontrol terakhir header ke grid: `--space-5`. Saat kontrol membungkus, ukur dari kontrol paling bawah.

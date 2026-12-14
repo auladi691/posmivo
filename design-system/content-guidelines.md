@@ -16,9 +16,7 @@ Panduan lengkap nada suara, daftar kata, dan contoh terapan berada di [TONE_OF_V
 ## 2. Dukungan Bahasa Inggris (`en`)
 
 - Sistem i18n terpusat berada di [apps/web/lib/design-system/i18n/locales/id.ts](../apps/web/lib/design-system/i18n/locales/id.ts) dan [apps/web/lib/design-system/i18n/locales/en.ts](../apps/web/lib/design-system/i18n/locales/en.ts).
-- Label pengaturan tampilan resmi:
-  - `id`: `Tampilan` (`Terang`, `Gelap`, `Sistem`)
-  - `en`: `Appearance` (`Light`, `Dark`, `System`)
+- POS hanya memakai tampilan Terang; tidak ada label pemilih tema di kedua bahasa.
 
 ## 3. Standar Anti-Slop Copywriting
 

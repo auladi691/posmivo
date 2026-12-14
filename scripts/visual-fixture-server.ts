@@ -2,13 +2,14 @@
 // it creates a throwaway database, seeds it through the public API, serves it on 4102 and starts an
 // isolated Next dev server on 3002 that proxies to it. Ctrl+C drops the database.
 //   pnpm visual:fixture        then, in another shell:   pnpm test:visual:auth
-//   pnpm visual:fixture --demo  for the expanded demo catalog and menu-book photos
+//   pnpm visual:fixture --demo  for expanded catalog, transaction states, and outlet switching
 // The database clock is frozen: public.now() shadows pg_catalog.now() via search_path and reads one
 // row in visual_clock, so every column default and SQL now() sees the same instant. The runner pins
 // the browser clock, timezone and locale to the same instant (see FIXTURE_NOW in visual-regression.mjs).
 // ponytail: current_date (SQL keyword) and JS new Date() inside the API still follow the real clock;
 // the seed avoids the code paths that read them (no expiry batches, no discount date windows, and
 // notification timestamps are pinned after the first sync).
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, writeFileSync, rmSync } from 'node:fs';
@@ -23,6 +24,9 @@ const { migrate } = createRequire(
 
 export const FIXTURE_NOW = '2026-11-28T10:30:00+07:00';
 const demo = process.argv.includes('--demo');
+const historyDays = demo ? 14 : 7;
+const fixtureDate = FIXTURE_NOW.slice(0, 10);
+const dateAt = (daysAgo: number) => new Date(Date.parse(`${fixtureDate}T00:00:00Z`) - daysAgo * 86_400_000).toISOString().slice(0, 10);
 const API_PORT = Number(process.env.VISUAL_FIXTURE_API_PORT ?? 4102);
 const WEB_PORT = Number(process.env.VISUAL_FIXTURE_WEB_PORT ?? 3002);
 const CREDENTIALS_FILE = process.env.VISUAL_FIXTURE_CREDENTIALS_FILE ?? '/tmp/posmivo-visual-fixture.json';
@@ -113,12 +117,13 @@ try {
 
   const ownerEmail = 'owner@visual.posmivo.test';
   const ownerPassword = randomUUID();
-  await setClock('2026-11-21T07:00:00+07:00');
+  const businessName = demo ? 'Kedai Demo Posmivo' : 'Kedai Contoh';
+  await setClock(`${dateAt(historyDays)}T07:00:00+07:00`);
   const setup = await app.inject({
     method: 'POST',
     url: '/v1/auth/setup',
     payload: {
-      businessName: 'Kedai Contoh',
+      businessName,
       outletName: 'Outlet Utama',
       displayName: 'Rani Pemilik',
       email: ownerEmail,
@@ -131,13 +136,22 @@ try {
   const org = me.user.organizationId as string;
 
   const edcId = uuid();
+  const discountPresetId = demo ? randomUUID() : undefined;
   const current = await call(owner, 'GET', '/settings');
   await call(owner, 'PUT', '/settings', {
     ...(current.settings ?? current),
-    name: 'Kedai Contoh',
+    name: businessName,
     address: 'Jl. Contoh No. 1, Bandung',
     paymentAccounts: [{ id: edcId, label: 'EDC Kasir 1', method: 'edc' }],
     tableCount: 12,
+    ...(demo && {
+      selfOrderEnabled: true,
+      discountPresets: [{ id: discountPresetId, label: 'Potongan demo', type: 'fixed', value: 5000, active: true }],
+      customerAutoPrint: false,
+      staffAutoPrint: false,
+      barAutoPrint: false,
+      kitchenAutoPrint: false,
+    }),
   });
 
   const categories: Record<string, string> = {};
@@ -250,10 +264,11 @@ try {
   const orderLines = new Map<string, Line[]>();
   async function sale(at: string, lines: Line[], method: 'cash' | 'edc', orderType = 'takeaway', extra = {}) {
     await setClock(at);
-    const t = total(lines);
+    const basket = { items: cart(lines), orderType, ...(orderType === 'dine_in' ? { tableNumber: '3' } : {}), ...extra };
+    const t = demo ? (await call(cashier, 'POST', '/sales/quote', basket)).grandTotal as number : total(lines);
     const transactionId = uuid();
     await call(cashier, 'POST', '/sales', {
-      items: cart(lines),
+      ...basket,
       transactionId,
       deviceId,
       createdAt: new Date(at).toISOString(),
@@ -261,17 +276,16 @@ try {
       method,
       tendered: method === 'cash' ? Math.ceil(t / 50000) * 50000 : t,
       ...(method === 'edc' ? { accountId: edcId, confirmed: true } : {}),
-      orderType,
-      ...(orderType === 'dine_in' ? { tableNumber: '3' } : {}),
-      ...extra,
     });
     orderLines.set(transactionId, lines);
+    return transactionId;
   }
 
-  // Seven days of history, one closed shift per past day, a varied but fixed basket mix.
+  // One closed shift per past day, with a varied but fixed basket mix.
   const menu = Object.keys(products);
-  for (let day = 21; day <= 27; day++) {
-    const date = `2026-11-${day}`;
+  for (let daysAgo = historyDays; daysAgo > 0; daysAgo--) {
+    const date = dateAt(daysAgo);
+    const day = Number(date.slice(-2));
     await setClock(`${date}T07:30:00+07:00`);
     const shift = await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
     const count = 4 + ((day * 7) % 5);
@@ -294,11 +308,21 @@ try {
 
   // Today: an open shift, a few paid sales and three open bills.
   await setClock('2026-11-28T07:45:00+07:00');
-  await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
-  await sale('2026-11-28T08:12:00+07:00', [['Americano', 1], ['Cheese roll', 1]], 'cash');
-  await sale('2026-11-28T08:40:00+07:00', [['Es kopi susu aren', 2]], 'edc');
-  await sale('2026-11-28T09:05:00+07:00', [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
-  await sale('2026-11-28T09:50:00+07:00', [['Matcha latte', 1], ['French fries', 1]], 'cash');
+  const shift = await call(cashier, 'POST', '/shifts', { openingCash: 300000 });
+  const served = await sale('2026-11-28T08:12:00+07:00', [['Americano', 1], ['Cheese roll', 1]], 'cash');
+  const ready = await sale('2026-11-28T08:40:00+07:00', [['Es kopi susu aren', 2]], 'edc');
+  const preparing = await sale('2026-11-28T09:05:00+07:00', [['Nasi ayam geprek', 1], ['Lychee tea', 1]], 'cash', 'dine_in');
+  await sale('2026-11-28T09:50:00+07:00', [['Matcha latte', 1], ['French fries', 1]], 'cash', 'takeaway', { discountPresetId });
+  if (demo) {
+    for (const [id, states] of [[served, ['preparing', 'ready', 'served']], [ready, ['preparing', 'ready']], [preparing, ['preparing']]] as const) {
+      for (const status of states) await call(owner, 'POST', `/sales/${id}/fulfillment`, { status });
+    }
+    await call(cashier, 'POST', `/shifts/${shift.id}/cash`, { amount: -25000, reason: 'Pembelian es batu (demo)' });
+    const voided = await sale('2026-11-28T09:52:00+07:00', [['Dimsum', 1]], 'cash');
+    await call(owner, 'POST', `/sales/${voided}/reverse`, { type: 'void', reason: 'Pesanan ganda (demo)', restock: true });
+    const refunded = await sale('2026-11-28T09:55:00+07:00', [['Susu stroberi', 1]], 'edc');
+    await call(owner, 'POST', `/sales/${refunded}/reverse`, { type: 'refund', reason: 'Pesanan dikembalikan (demo)', restock: false });
+  }
   const openBills: [string, Line[], Record<string, unknown>][] = [
     ['2026-11-28T09:58:00+07:00', [['Taro milk', 2], ['Nasi ayam teriyaki', 2]], { orderType: 'dine_in', tableNumber: '5', guestCount: 2, customerName: 'Sinta' }],
     ['2026-11-28T10:10:00+07:00', [['Caramel macchiato', 1], ['Pisang bakar keju', 1]], { orderType: 'dine_in', tableNumber: '8', guestCount: 1 }],
@@ -338,12 +362,49 @@ try {
     }
   });
 
+  if (demo) {
+    const outletId = me.user.outletId as string;
+    const publicOrdersPath = `/public/outlets/${outletId}/self-orders`;
+    await setClock('2026-11-28T10:24:00+07:00');
+    const rejected = await call('', 'POST', publicOrdersPath, {
+      customerName: 'Tamu Demo A', orderType: 'takeaway', items: cart([['Americano', 1]]),
+    });
+    await call(cashier, 'POST', `/self-orders/${rejected.id}/reject`, { reason: 'Tamu membatalkan (demo)' });
+    await setClock('2026-11-28T10:27:00+07:00');
+    await call('', 'POST', publicOrdersPath, {
+      customerName: 'Tamu Demo B', tableNumber: 10, note: 'Sajikan bersama makanan',
+      items: cart([['Lychee tea', 2], ['Dimsum', 1]]),
+    });
+
+    const { rows } = await call(owner, 'GET', `/reports?from=${dateAt(historyDays)}&to=${fixtureDate}`);
+    const { selfOrders } = await call(cashier, 'GET', '/self-orders');
+    const statuses = (entries: { status: string }[]) => new Set(entries.map(({ status }) => status));
+    assert.deepEqual(statuses(rows), new Set(['paid', 'refunded', 'voided']));
+    assert.deepEqual(statuses(selfOrders), new Set(['pending_confirmation', 'rejected']));
+  }
+
   await setClock(FIXTURE_NOW);
   await call(owner, 'GET', '/notifications');
   // Inventory notifications are stamped with the API's real clock; pin them.
   await sql`update notifications set created_at=${'2026-11-28T09:00:00+07:00'},updated_at=now() where category='inventory'`;
   await sql`update outlets set settings=settings || ${sql.json({ customerAutoPrint: false, staffAutoPrint: false, barAutoPrint: false, kitchenAutoPrint: false })} where organization_id=${org}`;
   await sql`update print_jobs set status='printed',delivery_state='sent'`.catch(() => {});
+
+  if (demo) {
+    const branchName = 'Kedai Demo Posmivo Cabang Taman Kota dan Pusat Kuliner Bandung';
+    const branch = await call(owner, 'POST', '/outlets', { name: branchName, code: 'DEMO-TAMAN-KOTA' });
+    const { accessToken } = await call(owner, 'POST', '/auth/switch', { outletId: branch.id });
+    const branchSettings = await call(accessToken, 'GET', '/settings');
+    await call(accessToken, 'PUT', '/settings', { ...(branchSettings.settings ?? branchSettings), name: branchName });
+    // Menus are shared; stock at the second outlet makes pictured recipes sellable there.
+    for (const [ingredient, quantity] of [['Biji kopi', 2000], ['Susu segar', 16000], ['Kentang', 3500]] as const) {
+      await call(accessToken, 'POST', '/inventory/movements', {
+        ingredientId: ingredients[ingredient], type: 'receiving', quantity, reason: 'Stok awal cabang demo',
+      });
+    }
+    const { products: branchMenu } = await call(accessToken, 'GET', '/catalog?sellable=true');
+    assert(branchMenu.some((product: { image_url?: string; sold_out: boolean }) => product.image_url && !product.sold_out));
+  }
 
   writeFileSync(
     CREDENTIALS_FILE,

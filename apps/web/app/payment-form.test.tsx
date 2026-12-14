@@ -75,7 +75,7 @@ describe('PaymentForm', () => {
       moneyInputs[0]!.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(moneyInputs[1]!.value).toBe('40.000');
-    expect(container.textContent).toContain('Rp\u00a060.000');
+    expect(container.textContent).toContain('Rp60.000');
 
     const confirmation = container.querySelector<HTMLInputElement>('input[type="checkbox"][required]')!;
     await act(async () => confirmation.click());
@@ -293,7 +293,7 @@ describe('PaymentForm', () => {
       )!.set!.call(cashInput, '100000');
       cashInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(container.textContent).toContain('Rp\u00a033.000');
+    expect(container.textContent).toContain('Rp33.000');
 
     const methodTrigger = container.querySelector<HTMLButtonElement>(
       '[data-slot="select-trigger"]',

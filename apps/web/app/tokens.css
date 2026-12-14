@@ -266,7 +266,7 @@
   --vd-gradient-lime: linear-gradient(180deg, #5aa4c3 0%, #287192 55%, #1a4e66 100%);
   --vd-gradient-violet: linear-gradient(160deg, #c78bff 0%, #5088ee 100%);
   --vd-hatch-pattern: repeating-linear-gradient(135deg, var(--vd-hatch) 0 2px, transparent 2px 7px);
-  --vd-hero-image: url('/images/brand/kafe/hero-kasir-lengkap.webp');
+  --vd-hero-image: url('/images/brand/kafe/hero-serah-pesanan.webp');
   --vd-glass-fill: rgb(255 255 255 / 72%);
   --vd-glass-dark: rgb(14 14 14 / 58%);
   --vd-glass-blur: blur(20px) saturate(180%);

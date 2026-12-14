@@ -1,27 +1,16 @@
-# Navigasi & Application Shell — HalmitPOS
+# Navigasi Posmivo
 
-Seluruh navigasi aplikasi dikelola terpusat oleh shell di [apps/web/app/page.tsx](../apps/web/app/page.tsx), [apps/web/components/design-system/floating-dock.tsx](../apps/web/components/design-system/floating-dock.tsx), [apps/web/components/design-system/app-menus.tsx](../apps/web/components/design-system/app-menus.tsx), dan [apps/web/app/velodrome.css](../apps/web/app/velodrome.css). Halaman individual tidak membuat navigasi terpisah.
+Shell di [`apps/web/app/page.tsx`](../apps/web/app/page.tsx) mengatur tujuan dan izin. Semua tampilan memakai Velodrome Terang.
 
-## 1. Pola Navigasi per Kelas Layar
+- **Tablet dan desktop (`≥768px`)**: sidebar kiri yang bisa diciutkan. Tidak ada dock tablet atau pemilih tata letak. Saat sidebar terbuka, tombol ciutkan berada di kanan logo Posmivo pada baris yang sama. Saat diciutkan, pemilih outlet hilang dari tampilan dan urutan Tab, termasuk untuk pengguna dengan beberapa outlet. Buka kembali sidebar untuk mengganti outlet. Pilihan terbuka atau diciutkan tersimpan di browser. Akun tetap tersedia; Bantuan dan Keluar ada di Akun.
+- **Ponsel (`<768px`)**: dock berisi tujuan operasional sesuai izin. Hanya peran Kasir mendapat `Lainnya` di dock. `Lainnya`, `Lihat semua menu` di Beranda, dan tombol `Semua menu` di header kerja (peran lain tanpa Beranda) membuka bottom sheet **Semua menu**, dengan aksi **Keluar** di footer. Saat ringkasan Beranda belum siap, tombol tetap tersedia di header. **Akun** membuka halaman profil; status paket tampil di atas kartu profil.
+- **Halaman turunan ponsel**: tujuan di luar dock, termasuk Notifikasi, Akun, dan fitur pengelolaan toko, tidak menampilkan dock. Header menyediakan tombol Kembali. Lainnya tetap menjadi pintasan pada halaman utama peran Kasir.
+- **Kembali**: semua bagian administrasi mengarah kembali ke `Kelola toko` pada ponsel, tablet, dan desktop.
+- **Pesanan**: jika outlet punya akses pesanan mandiri, ponsel memisahkan tab utama **Status pesanan** dan **Pesanan mandiri**. Antrean mandiri tampil vertikal; tahapan, tagihan, dan riwayat tetap di tab Status pesanan.
+- **Notifikasi**: lonceng ponsel membuka halaman dengan filter, riwayat aktivitas, dan tombol kembali. Tablet dan desktop tetap memakai popover. Aksi baca dan tujuan notifikasi sama di kedua tampilan.
+- **Akun**: ikon kartu identitas memakai keluarga ikon layanan. Badge paket membedakan tingkat langganan dengan nama, warna, dan bentuk; status aktif, masa tenggang, dan pembatasan penjualan tetap terpisah.
+- **Kelola toko**: satu pintu di sidebar dan `Semua menu`. Bagian pengaturan outlet, pembayaran, printer dan struk, pesanan, perangkat outlet, tim, langganan, dan jejak aktivitas tampil sesuai izin. Akun, Bantuan, dan Keluar tetap dapat diakses tanpa `Kelola toko`.
+- **Outlet dan perangkat**: `Ganti outlet` mengganti konteks kerja. `Data perangkat ini` menampilkan koneksi dan antrean offline perangkat lokal. `Perangkat outlet` mengelola perangkat yang terdaftar untuk outlet. Pemulihan cetak tetap tersedia dari kontrol operasional yang sudah ada.
+- **Izin dan paket**: tujuan tanpa izin tidak muncul. Fitur Pro yang boleh ditemukan oleh pengguna berizin bisa ditampilkan terkunci. API tetap menegakkan izin dan batas paket. Pemilihan tujuan tidak mereset draf Kasir ketika ukuran layar berubah.
 
-| Kelas Layar | Rentang Lebar | Navigasi Utama | Menu Sekunder & Outlet |
-| :--- | :--- | :--- | :--- |
-| **Desktop** | `>= 1200px` | Sidebar mengambang `.vdSidebar` (`264px`, dapat diciutkan `80px`) dengan grup Utama, Operasional, Laporan & Sistem | Pemilih outlet di bagian atas sidebar; akun di footer sidebar |
-| **Tablet** | `768px–1199px` | Dock bawah (`FloatingLiquidDock`) secara bawaan atau sidebar kiri ringkas dengan ikon dan label | Dock membuka `TabletMorePopover`. Sidebar menampilkan semua tujuan yang diizinkan. Pemilih outlet tetap tersedia di header tablet. |
-| **Ponsel** | `< 768px` | Floating liquid glass dock ringkas di bawah (perilaku scroll normal tanpa animasi mengecil yang patah-patah) | `MobileMoreMenuSheet` (bottom sheet native `<dialog>`) berisi outlet aktif, grid ikon menu tanpa kotak & tanpa indikator ceklis, `ThemeSwitcher`, dan keluar |
-
-## 2. Status Aktif & Konsistensi
-
-**Pengaturan → Profil & identitas → Navigasi tablet** tersedia pada semua ukuran layar dan menyimpan pilihan **Menu bawah** atau **Menu samping** di browser atau WebView perangkat. Perubahan tata letak berlaku langsung pada lebar tablet, termasuk setelah rotasi selama lebar masih dalam rentang tablet.
-
-Saat layar pendek, seluruh panel sidebar desktop dan tablet dapat digulir. Merek, daftar menu, dan akun berbagi satu area gulir agar gestur yang dimulai di bagian mana pun bekerja.
-
-- Item aktif pada desktop sidebar menggunakan lingkaran ikon berwarna `--primary` dengan ikon `--primary-foreground`.
-- Item aktif pada mobile/tablet dock menggunakan pil solid `--mobile-nav-active-bg` (`--primary`) dengan ikon dan label `--mobile-nav-active-fg` (`--primary-foreground`) agar kontras tinggi di Light dan Dark.
-- Item aktif di dalam `MobileMoreMenuSheet` dan `TabletMorePopover` memakai lingkaran ikon solid primer tanpa indikator ceklis tambahan.
-
-## 3. Navigasi Sekunder & Overlay
-
-- **Tab halaman**: `SegmentedTabs` berbentuk kapsul pill dengan indikator aktif jelas dan navigasi panah keyboard.
-- **Popover topbar**: Koneksi/printer membuka dialog terpusat pada `>= 768px` dan panel adaptif di ponsel; Notifikasi membuka popover mengambang dari ikon lonceng dengan tab Semua/Belum dibaca/Perangkat.
-- **Filter peran**: Seluruh tujuan navigasi disaring berdasarkan izin peran (`can()`), feature flag (`has()`), dan status offline.
+Item aktif memakai indikator primer dan `aria-current`. Pada layar pendek, sidebar dapat digulir. `SegmentedTabs` dipakai untuk pilihan di dalam halaman, bukan untuk menggandakan navigasi utama.

@@ -680,7 +680,7 @@ export function SearchField({
   return (
     <div
       className={cn(
-        catalog ? 'catalogSearch cashierTopSearch' : 'flex min-h-11 w-full items-center gap-2 rounded-full border-0 bg-[var(--vd-subtle)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ring)]',
+        catalog ? 'catalogSearch cashierTopSearch' : 'flex min-h-11 w-full items-center gap-2 rounded-full border border-[var(--color-border-control)] bg-[var(--vd-surface)] pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--ring)]',
         disabled && 'opacity-60',
         className,
       )}
@@ -710,7 +710,7 @@ export function SearchField({
             onClear?.();
           }
         }}
-        className={catalog ? undefined : "v8-raw-input w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"}
+        className={catalog ? undefined : "v8-raw-input min-h-11 w-full min-w-0 bg-transparent py-2 text-base text-[var(--vd-ink)] placeholder:text-[var(--vd-ink-3)] focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"}
       />
       {value && !disabled && (
         <button

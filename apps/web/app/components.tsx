@@ -1,6 +1,7 @@
 'use client';
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   Eye,
   EyeOff,
@@ -661,11 +662,11 @@ export function OutletPicker({
               disabled={busy}
               onClick={() => void choose(o.id)}
             >
-              <span>
-                {o.name}
-                <small>{o.code}</small>
+              <span className="outletOptionCopy">
+                <span>{o.name}</span>
+                {o.code && <small>{o.code}</small>}
               </span>
-              <span aria-hidden="true">{o.id === value ? '✓' : ''}</span>
+              {o.id === value && <Check size={16} aria-hidden="true" />}
             </button>
           ))}
         </div>

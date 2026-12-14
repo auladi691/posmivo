@@ -14,12 +14,9 @@
 
 ## 2. Arsitektur Visual: Velodrome
 
-Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan dukungan penuh **Terang (`light`, default)**, **Gelap (`dark`)**, dan **Sistem (`system`)**:
-- **Light**: kanvas abu `#ECECEE`, kartu putih `#FFFFFF` radius `24px`, teks `#111111`, aksi primer `#111111` (teks putih).
-- **Dark**: kanvas arang netral `#111215`, kartu `#191B20` + hairline `#2D313B`, teks `#F3F4F6`, aksi primer `#F3F4F6` (teks `#111111`).
-- Hero foto **fluted glass hijau + objek 3D POS (terminal EDC, struk, kopi)** orisinal (`/images/velodrome/hero-pos.webp`) yang melebur mulus ke kanvas Light maupun Dark.
-- Aksen **lime** `#9DBF3A` / `#B2D444` (positif, progress, CTA — teks di atasnya wajib gelap `#111111`) dan **lavender** `#7A5CD6` / `#A78BFA` (link, data sekunder, fokus).
-- Navigasi desktop: sidebar mengambang `.vdSidebar`; tablet & phone: dock floating liquid glass.
+Posmivo memakai **Velodrome** ([DESIGN.md](DESIGN.md)) dalam mode **Terang saja**, termasuk saat OS gelap. Gunakan [token semantik](design-system/design-tokens.md) untuk permukaan, teks, dan aksi primer Blue Ribbon.
+
+[Navigasi](design-system/navigation.md): sidebar kiri mulai `768px`, dock bawah khusus ponsel (`< 768px`).
 
 ---
 
@@ -35,7 +32,7 @@ Seluruh UI Posmivo memakai sistem **Velodrome** ([DESIGN.md](DESIGN.md)) dengan 
 
 ## 4. Tipografi Brand
 
-- **Geist** (300–700) untuk seluruh teks: sapaan hero (300 + italic 600), angka keuangan (500, `tabular-nums`), label dan navigasi.
+- **Public Sans** lokal untuk seluruh teks: sapaan hero (300 + italic 600), angka keuangan (500, `tabular-nums`), label dan navigasi.
 
 ---
 

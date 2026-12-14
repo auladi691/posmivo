@@ -16,10 +16,7 @@ export function OwnerInvitation() {
   return (
     <main className="mx-auto grid w-full max-w-lg gap-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} />
-          <span className="font-semibold">Posmivo</span>
-        </div>
+        <Image src="/images/brand/kafe/logo.svg" alt="Posmivo" width={146} height={32} />
       </header>
       <div className="grid gap-1">
         <h1 className="v8-type-page-title">Undangan pemilik</h1>

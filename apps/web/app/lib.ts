@@ -27,6 +27,7 @@ const formatterCache = new Map<
   PosLocale,
   {
     rupiah: Intl.NumberFormat;
+    compactRupiah: Intl.NumberFormat;
     number: Intl.NumberFormat;
     date: Intl.DateTimeFormat;
   }
@@ -41,6 +42,10 @@ function formattersFor(locale: PosLocale) {
         style: 'currency',
         currency: 'IDR',
         maximumFractionDigits: 0,
+      }),
+      compactRupiah: new Intl.NumberFormat(intl, {
+        style: 'currency', currency: 'IDR', notation: 'compact',
+        minimumFractionDigits: 0, maximumFractionDigits: 1,
       }),
       number: new Intl.NumberFormat(intl, {
         maximumFractionDigits: 4,
@@ -63,8 +68,12 @@ const todayFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-export const rupiah = (n: unknown) =>
-  formattersFor(currentLocale()).rupiah.format(Number(n ?? 0));
+export function rupiah(n: unknown, compact = false) {
+  const locale = currentLocale();
+  const formatter = formattersFor(locale)[compact ? 'compactRupiah' : 'rupiah'];
+  const formatted = formatter.format(Number(n ?? 0));
+  return locale === 'id' ? formatted.replace(/Rp\s+/, 'Rp') : formatted;
+}
 export const number = (n: unknown) =>
   formattersFor(currentLocale()).number.format(Number(n ?? 0));
 export function date(value: unknown) {

@@ -302,7 +302,7 @@ describe('top bar tablet', () => {
     await act(async () => trigger.click());
     expect(
       container.querySelector('.topbarPopover')?.textContent,
-    ).toContain('Koneksi perangkat');
+    ).toContain('Data perangkat ini');
     expect(
       container.querySelector('.topbarPopover')?.textContent,
     ).toContain('Pesanan menunggu');
@@ -347,7 +347,7 @@ describe('top bar tablet', () => {
     );
     const dialog = document.body.querySelector('dialog');
     expect(dialog?.open).toBe(true);
-    expect(dialog?.textContent).toContain('Koneksi perangkat');
+    expect(dialog?.textContent).toContain('Data perangkat ini');
     const testBtn = dialog?.querySelector<HTMLButtonElement>('.networkTestBtn');
     expect(testBtn?.textContent?.trim()).toBe('Tes');
     await act(async () => {
@@ -381,7 +381,7 @@ describe('top bar tablet', () => {
         <OutletPicker
           outlets={[
             { id: 'o1', name: 'Cila Store' },
-            { id: 'o2', name: 'Cabang Dua' },
+            { id: 'o2', name: 'Cabang Dua Kawasan Perdagangan Jakarta Barat', code: 'CABANGDUAJAKARTABARAT123456789' },
           ]}
           value="o1"
           onChange={onChange}
@@ -393,8 +393,20 @@ describe('top bar tablet', () => {
     );
     expect(trigger).not.toBeNull();
     await act(async () => trigger?.click());
-    expect(container.querySelector('[role="listbox"]')?.textContent).toContain(
-      'Cabang Dua',
-    );
+    const [active, inactive] = container.querySelectorAll<HTMLButtonElement>('[role="option"]');
+    expect(document.activeElement).toBe(active);
+    expect(active!.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(inactive!.getAttribute('aria-selected')).toBe('false');
+    expect(inactive!.querySelector('svg')).toBeNull();
+    expect(inactive!.querySelector('.outletOptionCopy span')?.textContent).toBe('Cabang Dua Kawasan Perdagangan Jakarta Barat');
+    expect(inactive!.querySelector('small')?.textContent).toBe('CABANGDUAJAKARTABARAT123456789');
+    act(() => {
+      active!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(inactive);
+    expect(onChange).not.toHaveBeenCalled();
+    await act(async () => inactive!.click());
+    expect(onChange).toHaveBeenCalledWith('o2');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
   });
 });

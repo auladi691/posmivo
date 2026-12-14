@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActionLink, Button, Dialog, FileUpload, FormField, StatusBadge, SurfaceCard, Textarea, TextInput } from '@/components/design-system';
+import { posmivoSupportWhatsapp } from '@pos/contracts';
+import { ChevronRight } from 'lucide-react';
+import { Banner, Button, buttonClassName, Dialog, FileUpload, FormField, StatusBadge, SurfaceCard, Textarea, TextInput } from '@/components/design-system';
 import { api } from './lib';
 import { Form } from './page';
 import { useFeedback } from './feedback';
@@ -170,18 +172,24 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
   const current = detail?.key === detailUrl ? detail?.value : undefined;
   const reload = () => refresh((value) => value + 1);
   const whatsappNumber = result?.whatsappNumber;
-  const whatsappUrl = whatsappNumber && /^\d{8,15}$/.test(whatsappNumber) ? `https://wa.me/${whatsappNumber}` : undefined;
+  const whatsappUrl = `https://wa.me/${whatsappNumber && /^[1-9]\d{7,14}$/.test(whatsappNumber) ? whatsappNumber : posmivoSupportWhatsapp.international}`;
   const attachmentUrl = detailUrl ? `${detailUrl}/image` : undefined;
   return (
-    <SurfaceCard className="grid min-w-0 gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="v8-type-card-title">{admin ? 'Antrean bantuan' : 'Laporan bantuan'}</h2>
-          {!admin && <p className="text-sm text-[var(--vd-ink-2)]">Laporkan kendala, pantau status, dan baca balasan tim Posmivo.</p>}
+    <SurfaceCard className="@container min-w-0 [&>div]:grid [&>div]:gap-4" footer={(
+      <div className="flex flex-wrap gap-2">
+        <Button variant="tertiary" disabled={!online} onClick={() => { reload(); outbox?.retry(); }}>Muat ulang tiket</Button>
+        {offset > 0 && <Button variant="secondary" onClick={() => setOffset(offset - 25)}>Sebelumnya</Button>}
+        {page?.hasMore && <Button variant="secondary" onClick={() => setOffset(offset + 25)}>Berikutnya</Button>}
+      </div>
+    )}>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4">
+        <div className="grid gap-1">
+          <h2 className="v8-type-section-title">{admin ? 'Antrean bantuan' : 'Laporan bantuan'}</h2>
+          {!admin && <p className="text-sm text-[var(--color-text-secondary)]">Laporkan kendala, pantau status, dan baca balasan tim Posmivo.</p>}
         </div>
-        {!admin && <div className="flex flex-wrap gap-2">
+        {!admin && <div className="grid w-full gap-2 @min-[340px]:flex @min-[340px]:w-auto @min-[340px]:flex-wrap">
           <Button onClick={() => { setFile(undefined); setFileError(''); setCreating(true); }}>Laporkan masalah</Button>
-          {whatsappUrl && <ActionLink tone="neutral" className="min-h-11 px-2" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Chat via WhatsApp</ActionLink>}
+          <a className={buttonClassName()} href={whatsappUrl} target="_blank" rel="noopener noreferrer">Chat via WhatsApp</a>
         </div>}
       </header>
       {admin && <p role="status" className="sr-only">{page?.telemetryIncidents?.length ? `${page.telemetryIncidents.length} insiden aktif dari pemantauan server.` : ''}</p>}
@@ -203,40 +211,45 @@ export function SupportTickets({ admin = false, organizationId, online = true, o
           }}>{code} · {reports} laporan aktif</Button>)}
         </div>
       </section>}
-      <label className="field w-full sm:max-w-64"><span>Status laporan</span><SelectControl value={status} onChange={(event) => {
+      <label className="field w-full max-w-64"><span>Status laporan</span><SelectControl aria-label="Status laporan" value={status} onChange={(event) => {
         setOffset(0);
         setStatus(event.target.value);
       }}><option value="">Semua status</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectControl></label>
       {incident && <p>Insiden {incident} <Button variant="secondary" onClick={() => { setIncident(''); setOffset(0); }}>Hapus filter insiden</Button></p>}
-      {!online && <p role="status">Kamu sedang offline. Laporan disimpan di perangkat ini dan dikirim setelah tersambung saat akun yang sama membuka Outlet ini.</p>}
-      {!!outbox?.pendingCount && <p role="status"><StatusBadge tone="warning">Belum terkirim</StatusBadge> {outbox.pendingCount} laporan menunggu koneksi.</p>}
-      {outbox?.issue && <p role="alert">{outbox.issue}</p>}
-      {(created || outbox?.sent) && <p role="status" className="break-all">Laporan terkirim. Nomor tiket: {outbox?.sent || created}</p>}
-      {error ? <p role="alert">{error}</p> : page ? (
+      {!online && <Banner tone="offline" title="Tidak ada koneksi" message="Laporan disimpan di perangkat ini dan dikirim setelah tersambung saat akun yang sama membuka outlet ini." />}
+      {!!outbox?.pendingCount && <Banner tone="warning" title="Belum terkirim" message={`${outbox.pendingCount} laporan menunggu koneksi.`} />}
+      {outbox?.issue && <Banner tone="error" message={outbox.issue} />}
+      {(created || outbox?.sent) && <Banner tone="success" title="Laporan terkirim" message={<span className="wrap-anywhere">Nomor tiket: {outbox?.sent || created}</span>} />}
+      {error ? <Banner tone="error" title="Laporan belum bisa dimuat" message={error} /> : page ? (
         page.tickets.length ? (
-          <ul className="grid gap-2">
-            {page.tickets.map((ticket) => <li key={ticket.id} className="min-w-0">
-              <Button variant="secondary" className="w-full flex-wrap justify-between gap-2 whitespace-normal text-start break-words" onClick={() => {
-                replyRequest.current = null;
-                setDetail(undefined);
-                setDetailError('');
-                setAttachment(undefined);
-                setSelected(ticket.id);
-              }}><span className="min-w-0">{ticket.title}</span><StatusBadge tone={statusTones[ticket.status]}>{statuses[ticket.status]}</StatusBadge></Button>
-              <p className="mt-1 break-words text-sm text-[var(--vd-ink-2)]">
-                {admin && `${ticket.businessName} · `}{ticket.outletName} · {categories[ticket.category]} · {time.format(new Date(ticket.updatedAt))} WIB
-                {ticket.priority && ` · Prioritas ${priorities[ticket.priority]}`}{ticket.assignee && ` · ${ticket.assignee}`}
-              </p>
-              {ticket.incident_code && <Button variant="secondary" onClick={() => { setOffset(0); setIncident(ticket.incident_code!); }}>Insiden {ticket.incident_code}</Button>}
-            </li>)}
+          <ul className="divide-y divide-[var(--color-border-subtle)] rounded-[var(--radius-md)] border border-[var(--color-border-subtle)]">
+            {page.tickets.map((ticket) => (
+              <li key={ticket.id} className="min-w-0">
+                <Button variant="tertiary" fullWidth className="justify-between rounded-[var(--radius-sm)] px-3 py-3 text-start [&>span]:min-w-0 [&>span]:whitespace-normal" trailingIcon={<ChevronRight size={16} aria-hidden="true" />} onClick={() => {
+                  replyRequest.current = null;
+                  setDetail(undefined);
+                  setDetailError('');
+                  setAttachment(undefined);
+                  setSelected(ticket.id);
+                }}>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 wrap-anywhere">{ticket.title}</span>
+                    <StatusBadge tone={statusTones[ticket.status]}>{statuses[ticket.status]}</StatusBadge>
+                  </span>
+                  <span className="mt-1 block wrap-anywhere text-xs font-normal text-[var(--color-text-secondary)]">
+                    {admin && `${ticket.businessName} · `}{ticket.outletName} · {categories[ticket.category]} · {time.format(new Date(ticket.updatedAt))} WIB
+                    {ticket.priority && ` · Prioritas ${priorities[ticket.priority]}`}{ticket.assignee && ` · ${ticket.assignee}`}
+                  </span>
+                </Button>
+                {ticket.incident_code && <Button variant="tertiary" className="mx-3 mb-2 max-w-[calc(100%-1.5rem)] whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere" onClick={() => { setOffset(0); setIncident(ticket.incident_code!); }}>Insiden {ticket.incident_code}</Button>}
+              </li>
+            ))}
           </ul>
-        ) : <p>{status ? 'Tidak ada tiket dengan status ini.' : 'Belum ada laporan bantuan.'}</p>
-      ) : online && <p role="status">Memuat tiket…</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" disabled={!online} onClick={() => { reload(); outbox?.retry(); }}>Muat ulang tiket</Button>
-        {offset > 0 && <Button variant="secondary" onClick={() => setOffset(offset - 25)}>Sebelumnya</Button>}
-        {page?.hasMore && <Button variant="secondary" onClick={() => setOffset(offset + 25)}>Berikutnya</Button>}
-      </div>
+        ) : <div className="grid gap-1 rounded-[var(--radius-md)] bg-[var(--color-background-well)] p-4">
+          <p className="font-semibold">{status ? 'Tidak ada tiket dengan status ini' : 'Belum ada laporan bantuan'}</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{status ? 'Pilih status lain untuk melihat laporan.' : admin ? 'Laporan baru akan muncul di sini.' : 'Laporan yang kamu kirim dan balasan tim Posmivo akan muncul di sini.'}</p>
+        </div>
+      ) : online && <p role="status" className="text-sm text-[var(--color-text-secondary)]">Memuat tiket…</p>}
       {!admin && <Dialog open={creating} onClose={() => setCreating(false)} title="Laporkan masalah">
         <Form label={online ? 'Kirim laporan' : 'Simpan untuk dikirim'} successMessage={null} submit={async (data) => {
           if (fileError) throw new Error(fileError);

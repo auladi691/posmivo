@@ -1,0 +1,17 @@
+@media (max-width: 767px) {
+  .detail[open][data-mobile-mode='fullscreen'] :global(.modalBody):has(> .detailActions) {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .detail[open][data-mobile-mode='fullscreen'] :global(.modalBody) > * {
+    flex-shrink: 0;
+  }
+
+  .detail[open][data-mobile-mode='fullscreen'] :global(.modalBody) > .detailActions {
+    bottom: 0;
+    margin: auto calc(-1 * var(--space-4)) 0;
+    padding-inline: var(--space-4);
+  }
+}

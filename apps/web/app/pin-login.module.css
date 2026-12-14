@@ -37,6 +37,28 @@
     transparent 48%
   );
 }
+.scene[data-brand-on-backdrop] {
+  --auth-brand-top: max(var(--space-5), env(safe-area-inset-top));
+  padding-block-start: calc(var(--auth-brand-top) + var(--space-6) + var(--space-4));
+}
+.backdropBrand {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--auth-brand-top);
+  inset-inline-start: max(var(--space-5), env(safe-area-inset-left));
+}
+.scene[data-brand-on-backdrop] .backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--vd-ink) 68%, transparent) 0,
+    color-mix(in srgb, var(--vd-ink) 52%, transparent) calc(var(--auth-brand-top) + 1rem),
+    color-mix(in srgb, var(--vd-ink) 12%, transparent) calc(var(--auth-brand-top) + 5rem),
+    transparent calc(var(--auth-brand-top) + 8rem)
+  );
+}
 .caption {
   align-self: end;
   padding-block: var(--space-5);
@@ -66,13 +88,8 @@
   padding: clamp(var(--space-5), 3vw, var(--space-7));
 }
 .brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  display: block;
+  margin-block-end: var(--space-5);
 }
 .heading p {
   margin: var(--space-2) 0 0;
@@ -135,10 +152,20 @@
   gap: var(--space-2);
   text-align: center;
 }
-.links p {
+.signupPrompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-1);
+}
+.signupPrompt p {
   margin: 0;
   font-size: var(--text-small);
   color: var(--vd-ink-2);
+}
+.signupPrompt .signupAction {
+  padding-inline: 0;
 }
 .notice,
 .error {
@@ -170,6 +197,9 @@
     gap: 0;
     padding: 0;
     background: var(--vd-surface);
+  }
+  .scene[data-brand-on-backdrop] {
+    padding-block-start: 0;
   }
   .backdrop {
     position: relative;
@@ -212,6 +242,14 @@
 @media (max-width: 740px) and (max-height: 540px) {
   .backdrop {
     display: none;
+  }
+  .scene[data-brand-on-backdrop] {
+    padding-block-start: calc(var(--auth-brand-top) + var(--space-6) + var(--space-4));
+    background: linear-gradient(
+      to bottom,
+      var(--vd-ink) calc(var(--auth-brand-top) + var(--space-6) + var(--space-4)),
+      var(--vd-surface) 0
+    );
   }
   .content {
     margin-top: 0;

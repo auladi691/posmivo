@@ -1560,31 +1560,6 @@ dialog.mobileSearchDialog {
   }
 
   /* Home / Dashboard Zenith Super-App Consumer POS Experience */
-  .mtaAppBrand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-heading);
-    font-size: 1.125rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: var(--color-obsidian);
-  }
-
-  .mtaAppBrand img {
-    width: 26px;
-    height: 26px;
-    flex: none;
-  }
-
-  .mobileZenithHeroBar {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: flex-start;
-    padding-top: 8px;
-  }
-
   .mobileZenithHeroCopy {
     display: flex;
     flex-direction: column;

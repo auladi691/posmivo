@@ -8,6 +8,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { orderTypeLabels } from '@pos/contracts';
+import { translateKey, useOptionalI18n } from '@/lib/design-system/i18n';
 import { SelectControl } from './select-control';
 import styles from './order-type-picker.module.css';
 
@@ -31,12 +32,13 @@ export function OrderTypePicker({
   disabled?: boolean;
   allowDelivery?: boolean;
 }) {
+  const locale = useOptionalI18n()?.locale ?? 'id';
   return (
     <div className={styles.root}>
       <SelectControl
         value={value}
         disabled={disabled}
-        aria-label="Jenis pesanan"
+        aria-label={translateKey(locale, 'ordering.type')}
         onChange={(event) => onChange(event.target.value)}
         renderChoice={(type, label) => (
           <span className={styles.choice}>
@@ -46,7 +48,7 @@ export function OrderTypePicker({
         )}
       >
         <option value="" disabled>
-          Pilih jenis pesanan
+          {translateKey(locale, 'ordering.selectType')}
         </option>
         {Object.entries(orderTypeLabels)
           .filter(
@@ -54,7 +56,7 @@ export function OrderTypePicker({
           )
           .map(([type, label]) => (
             <option key={type} value={type}>
-              {label}
+              {type === 'takeaway' ? translateKey(locale, 'ordering.takeAway') : type === 'dine_in' ? translateKey(locale, 'ordering.dineIn') : label}
             </option>
           ))}
       </SelectControl>

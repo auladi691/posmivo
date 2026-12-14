@@ -40,7 +40,8 @@ Varian utama adalah **rounded filled input**: latar `--vd-field`, radius `--radi
 
 | Pola POS | Modul Sumber | Catatan Kontrak |
 | :--- | :--- | :--- |
-| Katalog & kartu produk Kasir | `cashier-product-card.module.css`, `product-image.tsx`, `sales.tsx` | Foto produk dibekukan; tombol `+` & seluruh kartu nyaman disentuh (`>= 44px`); tag kategori memakai token `--tag-1..5` |
+| Katalog & kartu produk Kasir | `cashier-product-card.module.css`, `product-image.tsx`, `sales.tsx` | Foto produk asli dibekukan. Untuk demo, pilih foto produk berlatar putih bersih. Gradasi pastel hanya di bawah foto, mengikuti jenis menu, dengan nama dan harga gelap. Tombol `+` & seluruh kartu nyaman disentuh (`>= 44px`); tag kategori memakai token `--tag-1..5`. Menu habis abu-abu, tanpa badge Habis atau aksi tambah; status tetap terbaca oleh pembaca layar. |
+| Tagihan aktif di Kasir | `open-bills.tsx`, `open-bills.module.css` | Tab tersendiri; setiap tagihan berupa kartu persegi 1:1, bukan baris daftar. |
 | Keranjang, tagihan aktif & pembayaran | `open-bills.module.css`, `cashier.css`, `sales.tsx` | Split view `>= 960px`; CTA bayar selalu terlihat; state keranjang terjaga saat rotasi |
 | Pemilih rentang tanggal | `date-range-picker.tsx`, `date-range-picker.module.css` | Preset cepat + kalender kustom; dialog/popover memakai token Light |
 | Grafik analitik & laporan | `dashboard-area-chart.tsx`, `report-area-chart.tsx`, `dashboard-chart.tsx` | Konsumsi penuh token `--chart-*`, `--vd-track`, `--vd-ink-3`, `--vd-surface` |

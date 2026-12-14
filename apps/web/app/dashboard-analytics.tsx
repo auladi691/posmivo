@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import {
+  ArrowLeftRight,
   ArrowRight,
   Calculator,
   ChartLine,
@@ -41,6 +42,7 @@ const summaryIcon = (key: keyof typeof summaryIcons) => {
   const Icon = summaryIcons[key];
   return <Icon size={18} strokeWidth={1.75} />;
 };
+import { Button } from '../components/design-system';
 import { TopbarClock } from './workspace-header';
 import { useOptionalI18n } from '../lib/design-system/i18n';
 import { Row, rupiah } from './lib';
@@ -53,7 +55,7 @@ import { serviceIconId } from './all-features';
 import { DateRangePicker } from './date-range-picker';
 import { paymentSourceLabel } from './payment-options';
 import { ActivityDetail } from './dashboard-activity';
-import { orderTypeLabel } from '@pos/contracts';
+import { orderTypeLabel } from './ui-copy';
 import {
   MobileTopAppBar,
   MobileTopAppBarAction,
@@ -75,7 +77,6 @@ const percentLabel = (now: number, prior: number) =>
   prior > 0
     ? `${now > prior ? '↑ ' : now < prior ? '↓ ' : ''}${Math.abs(((now - prior) / prior) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
     : null;
-const HERO_ART = '/images/brand/kafe/hero-kasir-lengkap.webp';
 const fullValue = (key: string, value: number) =>
   key === 'orders' ? number(value) : rupiah(value);
 const shortDate = (day?: string, withYear = false) =>
@@ -104,7 +105,7 @@ const compact = (value: number) =>
     notation: 'compact',
     maximumFractionDigits: 1,
   }).format(value);
-const compactRupiah = (value: number) => `Rp ${compact(value)}`;
+const compactRupiah = (value: number) => rupiah(value, true);
 const niceCeil = (value: number) => {
   if (value <= 0) return 100_000;
   const step = 10 ** Math.floor(Math.log10(value));
@@ -207,13 +208,10 @@ export function DashboardAnalytics({
   userName,
   online = true,
   offlineQueue = 0,
-  openShiftsCount,
   lowStockCount,
-  onOpenCashier,
-  onOpenShifts,
   onOpenOutletPicker,
   onOpenConnectionInfo,
-  onOpenShiftAction,
+  shiftControl,
   walletActions: _walletActions,
   quickActions = [],
   onExportCsv: _onExportCsv,
@@ -244,14 +242,10 @@ export function DashboardAnalytics({
   userName?: string;
   online?: boolean;
   offlineQueue?: number;
-  multiOutlet?: boolean;
-  openShiftsCount?: number;
   lowStockCount?: number;
-  onOpenCashier?: () => void;
-  onOpenShifts?: () => void;
   onOpenOutletPicker?: () => void;
   onOpenConnectionInfo?: () => void;
-  onOpenShiftAction?: () => void;
+  shiftControl?: ReactNode;
   walletActions?: { id: string; label: string }[];
   quickActions?: { id: string; label: string }[];
   onExportCsv?: () => void;
@@ -415,7 +409,7 @@ export function DashboardAnalytics({
   ] as const;
   const activeMetricLabel =
     metricOptions.find(([k]) => k === metric)?.[1] ?? 'Penjualan';
-  const hasEditorialContext = Boolean(outletName || userName || onOpenCashier);
+  const hasEditorialContext = Boolean(outletName || userName || shiftControl);
   const mobileQuickIcon = (id: string) => {
     switch (id) {
       case 'catalog':
@@ -467,63 +461,51 @@ export function DashboardAnalytics({
     if (!text) return '';
     return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
   };
-  const shiftIsClosed = typeof openShiftsCount === 'number' && openShiftsCount === 0;
   const mobileComparisonRange = previous.length
     ? formatRange(previous, showYear)
     : 'periode lalu';
-  const cashierAction = (
-    shiftIsClosed && onOpenShiftAction ? (
-      <button type="button" className={styles.pillPrimary} onClick={onOpenShiftAction}>Buka shift</button>
-    ) : onOpenCashier && (
-          <button
-            type="button"
-            className={styles.pillPrimary}
-            onClick={onOpenCashier}
-          >
-            Buka kasir
-          </button>
-        )
+  const salesAction = shiftControl && <footer className={styles.salesAction}>{shiftControl}</footer>;
+  const periodPicker = (
+    <DateRangePicker
+      singleTrigger
+      presets={presetOptions.map(([value, label]) => {
+        const presetRange = recentRangeForDays(value);
+        return {
+          label,
+          selected: customRange
+            ? customRange.from === presetRange.from && customRange.to === presetRange.to
+            : days === value,
+          onSelect: () => onPeriodChange(value),
+        };
+      })}
+      from={activeRangeFrom}
+      to={activeRangeTo}
+      maxDate={today}
+      maxSpanDays={90}
+      label="Rentang tanggal"
+      onApply={(range) => onCustomRangeChange(range.from, range.to)}
+    />
   );
   const periodSummary = (
     <section className={styles.periodSummary} aria-label="Ringkasan periode">
-      <DateRangePicker
-            singleTrigger
-            presets={presetOptions.map(([value, label]) => {
-              const presetRange = recentRangeForDays(value);
-              return {
-                label,
-                selected: customRange
-                  ? customRange.from === presetRange.from &&
-                    customRange.to === presetRange.to
-                  : days === value,
-                onSelect: () => onPeriodChange(value),
-              };
-            })}
-            from={activeRangeFrom}
-            to={activeRangeTo}
-            maxDate={today}
-            maxSpanDays={90}
-            label="Rentang tanggal"
-            onApply={(range) => onCustomRangeChange(range.from, range.to)}
-          />
-      <span>Penjualan <strong>{isPhone && hideBalance ? '••••' : compactRupiah(totalRevenue)}</strong></span>
+      {periodPicker}
+      <span>Penjualan <strong>{compactRupiah(totalRevenue)}</strong></span>
       <span>Transaksi <strong>{number(ordersNow)}</strong></span>
     </section>
   );
   return (
     <div className={styles.analytics}>
-      {!isPhone && (
-        <>
-          {heroControlsHost ? createPortal(<>{cashierAction}{periodSummary}</>, heroControlsHost) : periodSummary}
-        </>
-      )}
+      {!isPhone && (heroControlsHost ? createPortal(periodSummary, heroControlsHost) : periodSummary)}
       {hasEditorialContext && isPhone && (
         <>
           <MobileTopBarPortal active>
             <MobileTopAppBar
               variant="home"
               sticky
-              leading={<span className="mtaAppBrand"><span className="mtaBrandMarkWrap" aria-hidden="true"><img className="mtaBrandMarkLight" src="/images/brand/posmivo-symbol-inverse.svg?v=kafe1" alt="" width={24} height={24} /><img className="mtaBrandMarkInk" src="/images/brand/posmivo-symbol.svg?v=kafe1" alt="" width={24} height={24} /></span><span className="mtaBrandName">Posmivo</span></span>}
+              leading={
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="mtaAppBrand" src="/images/brand/kafe/logo.svg" alt="Posmivo" width={109} height={24} />
+              }
               trailing={
                 <>
                   {notificationTrigger}
@@ -544,16 +526,13 @@ export function DashboardAnalytics({
                             : 'Sedang offline'
                         }
                         tone="glass"
-                        badgeCount={offlineQueue}
-                        statusDot={online ? 'online' : 'offline'}
+                        className={online ? '' : 'connectionIconError'}
                         onClick={onOpenConnectionInfo}
                       />
                   )}
-                  <span>{userName}</span>
                 </>
               }
             >
-              <TopbarClock plain />
               <h1 className="srOnly">Beranda: {outletName || 'Posmivo'}</h1>
             </MobileTopAppBar>
           </MobileTopBarPortal>
@@ -561,32 +540,43 @@ export function DashboardAnalytics({
             className="mobileZenithHero"
             aria-label="Sorotan operasional hari ini"
           >
-            <picture className="vdHeroScene" aria-hidden="true">
-              <source media="(orientation: landscape)" srcSet={HERO_ART} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/brand/kafe/ilustrasi-ponsel.webp"
-                alt=""
-                width={720}
-                height={1280}
-                className="mobileZenithHeroArt vdHeroMotion"
-              />
-            </picture>
-            <div className="mobileZenithHeroBar">
-              <div className="mobileZenithHeroCopy">
-                <span className="mobileZenithGreetingSub">
-                  {greetingForTimezone(timezone)}
-                </span>
-                <h2>{userName || 'Tim Kedai'}</h2>
-                {cashierAction}
-              </div>
-              {periodSummary}
+            <div className="mobileZenithHeroCopy">
+              <TopbarClock plain />
+              <span className="mobileZenithGreetingSub">{greetingForTimezone(timezone)}</span>
+              <h2>{userName?.trim() || 'Tim kedai'}</h2>
+            </div>
+            <div className="vdHeroScene" aria-hidden="true">
+              <span className="mobileZenithHeroArt vdHeroMotion" />
             </div>
           </section>
+          <div className="mobileHomeFilters" role="group" aria-label="Filter penjualan">
+            <div>
+              <span className="mobileHomeFilterLabel">Outlet</span>
+              {onOpenOutletPicker ? (
+                <Button
+                  variant="tertiary"
+                  className="w-full min-w-0 justify-between bg-[var(--vd-subtle)] px-2 py-1 text-left"
+                  aria-label={outletName ? `Daftar outlet: ${outletName}` : 'Daftar outlet'}
+                  aria-haspopup="dialog"
+                  title={outletName}
+                  trailingIcon={<ArrowLeftRight size={16} className="text-[var(--primary-deep)]" aria-hidden="true" />}
+                  onClick={onOpenOutletPicker}
+                >
+                  {outletName || 'Pilih outlet'}
+                </Button>
+              ) : (
+                <span className="mobileHomeOutletValue" title={outletName}>{outletName || 'Outlet aktif'}</span>
+              )}
+            </div>
+            <div className={styles.mobileHomePeriod}>
+              <span className="mobileHomeFilterLabel">Periode</span>
+              {periodPicker}
+            </div>
+          </div>
           <section
             data-tour="sales"
             className="mobileZenithWalletCard"
-            aria-label="Ringkasan penjualan dan aksi utama"
+            aria-label="Penjualan lunas"
           >
             <div className="mobileZenithBalanceBox">
               <div className="mobileZenithBalanceHead">
@@ -631,11 +621,11 @@ export function DashboardAnalytics({
               </div>
               <dl className="mobileWalletStats" aria-label="Metrik kunci periode">
                 <div>
-                  <dt>Tagihan</dt>
+                  <dt>Tagihan lunas</dt>
                   <dd>{number(ordersNow)}</dd>
                 </div>
                 <div>
-                  <dt>Rata-rata</dt>
+                  <dt>Rata-rata tagihan</dt>
                   <dd>{hideBalance ? '••••' : compactRupiah(Math.round(amount(current, 'average')))}</dd>
                 </div>
                 {!starter && <div>
@@ -659,8 +649,9 @@ export function DashboardAnalytics({
                 </div>}
               </dl>
             </div>
+            {salesAction}
           </section>
-          {mobileShortcutItems.length > 0 && onNavigateTab && (
+          {((mobileShortcutItems.length > 0 && onNavigateTab) || onOpenAllMenus) && (
             <nav
               className="mobileHomeQuickCard"
               aria-label="Pintasan kelola kedai"
@@ -685,7 +676,7 @@ export function DashboardAnalytics({
                           ? onOpenConnectionInfo?.()
                           : qa.id === 'outlet'
                             ? (onOpenOutletPicker ?? onOpenConnectionInfo)?.()
-                            : onNavigateTab(qa.id)
+                            : onNavigateTab?.(qa.id)
                       }
                     >
                       <span className="mobileHomeQuickIcon" data-filled={hasMobileServiceIcon(serviceIconId(qa.id)) ? '' : undefined}>
@@ -708,7 +699,7 @@ export function DashboardAnalytics({
                     <span className="mobileHomeQuickIcon" data-filled="">
                       <MobileServiceIcon id="all_menus" size={44} />
                     </span>
-                    <span className="mobileHomeQuickLabel">Lihat semua</span>
+                    <span className="mobileHomeQuickLabel">Lihat semua menu</span>
                   </button>
                 )}
               </div>
@@ -794,6 +785,7 @@ export function DashboardAnalytics({
                 </dd>
               </div>}
             </dl>
+            {salesAction}
           </section>
         )}
         {!isPhone && (

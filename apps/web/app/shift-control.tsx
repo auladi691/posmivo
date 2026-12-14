@@ -1,6 +1,6 @@
 'use client';
 
-import { Power } from 'lucide-react';
+import { Power, RefreshCw } from 'lucide-react';
 import { CurrencyField, Field, Modal } from './components';
 import { Notice } from './feedback';
 import { rupiah, type Row } from './lib';
@@ -9,30 +9,42 @@ import { submitShiftAttempt } from './shift-attempt';
 
 export type ShiftModalMode = '' | 'open' | 'close' | 'cash';
 
+export function shiftStatus(data: Row | null, error: string): {
+  mode: 'loading' | 'error' | 'open' | 'close'; activeShift: Row | null;
+} {
+  if (error || (data && !Array.isArray(data.shifts))) return { mode: 'error', activeShift: null };
+  if (!data) return { mode: 'loading', activeShift: null };
+  const activeShift = data.shifts.find((shift: Row) => !shift.closed_at) ?? null;
+  return { mode: activeShift ? 'close' : 'open', activeShift };
+}
+
 /** Status shift/kasir di top bar yang selaras dengan indikator Open/Close Order. */
 export function ShiftStatusPill({
   activeShift,
   loading = false,
+  failed = false,
   canManage = false,
   onAction,
 }: {
   activeShift: Row | null | undefined;
   loading?: boolean;
+  failed?: boolean;
   canManage?: boolean;
   onAction: () => void;
 }) {
+  if (!canManage) return null;
   const isOpen = Boolean(activeShift);
-  const label = loading
+  const label = failed ? 'Coba lagi' : loading
     ? 'Memeriksa shift'
     : isOpen
       ? 'Tutup shift'
       : 'Buka shift';
-  const toneClass = loading
+  const toneClass = failed || loading
     ? 'isLoading'
     : isOpen
       ? 'isOpen'
       : 'isClosed';
-  const ariaLabel = loading
+  const ariaLabel = failed ? 'Status shift tidak tersedia. Coba lagi' : loading
     ? 'Memeriksa status shift'
     : isOpen
       ? 'Shift aktif, tutup shift'
@@ -43,12 +55,12 @@ export function ShiftStatusPill({
       <span className="shiftDot" aria-hidden="true" />
       <span className="shiftLabel">{label}</span>
       <span className="shiftPowerIcon" aria-hidden="true">
-        <Power size={15} strokeWidth={2} />
+        {failed ? <RefreshCw size={15} /> : <Power size={15} strokeWidth={2} />}
       </span>
     </>
   );
 
-  if (!canManage || loading) {
+  if (loading) {
     return (
       <span className={`shiftStatusPill ${toneClass}`} aria-label={ariaLabel}>
         {content}
@@ -61,7 +73,7 @@ export function ShiftStatusPill({
       type="button"
       className={`shiftStatusPill interactive ${toneClass}`}
       aria-label={ariaLabel}
-      title={isOpen ? 'Tutup shift saat ini' : 'Buka shift untuk menerima pesanan'}
+      title={ariaLabel}
       onClick={onAction}
     >
       {content}

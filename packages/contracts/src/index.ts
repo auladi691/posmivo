@@ -22,6 +22,9 @@ export {
   isQrisImageUrl,
 } from './brand.js';
 
+const supportWhatsappLocal = '0895364463252';
+export const posmivoSupportWhatsapp = { local: supportWhatsappLocal, international: `62${supportWhatsappLocal.slice(1)}` } as const;
+
 export const defaultTableCount = 50;
 export const maxTableCount = 100;
 

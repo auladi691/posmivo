@@ -3771,9 +3771,24 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-@media (max-width: 767px) {
-  .periodSummary { flex: 0 1 13rem; }
+.mobileHomePeriod > div {
+  width: 100%;
 }
+
+.mobileHomePeriod button[aria-haspopup='dialog'] {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
+  border-color: transparent;
+}
+
+.salesAction {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+.pkStats + .salesAction { margin-block-start: var(--space-3); }
 .periodSummary > span,
 .periodSummary button[aria-haspopup='dialog'] {
   background: var(--vd-surface);

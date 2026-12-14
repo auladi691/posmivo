@@ -9,7 +9,6 @@ export {
   FloatingLiquidDock,
   useDockScrollState,
   type FloatingDockItem,
-  type FloatingDockMoreAction,
 } from './floating-dock';
 export {
   FilterChip,

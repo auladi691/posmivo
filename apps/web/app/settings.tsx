@@ -1,12 +1,12 @@
 'use client';
-import { UpgradePanel } from './upgrade-panel';
+import { managementSections, type SettingsSection } from './workspace-navigation';
 import {
+  ArrowLeft,
   Download,
   FileText,
   Plus,
   Printer,
   ReceiptText,
-  Search,
   SlidersHorizontal,
   TrendingUp,
   Wallet,
@@ -19,7 +19,6 @@ import {
   MobileBottomSheet,
   MobileDateFilterGroup,
   MobileRadioFilterGroup,
-  MobileSearchSheet,
   MobileTopAppBar,
   MobileTopAppBarAction,
   MobileTopAppBarPill,
@@ -72,6 +71,7 @@ import {
   LocaleSwitcher,
   SegmentedTabs,
   Button,
+  SearchField,
 } from '../components/design-system';
 
 const accentSwatches = accentPresets;
@@ -81,10 +81,9 @@ import {
   maxTableCount,
   printerStations,
   printTargetLabels,
-  orderTypeLabel,
   type PrintTarget,
 } from '@pos/contracts';
-import { permissionLabels, roleLabels } from './ui-copy';
+import { orderTypeLabel, permissionLabels, roleLabels } from './ui-copy';
 import { ErrorLine, Form, useApp, useData } from './page';
 import { useFeedback } from './feedback';
 import { PinEditor } from './pin-access';
@@ -173,7 +172,7 @@ const paymentSource = (row: Row) =>
   paymentSourceLabel(row.method, row.providerName || row.provider_name || '');
 
 export function Reports() {
-  const { me } = useApp();
+  const { me, backFromMobilePage } = useApp();
   const starter = hasBasicSales(me.user.subscription?.package);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
@@ -239,29 +238,13 @@ export function Reports() {
   return (
     <>
       {isPhone ? (
-        <MobileTopBarPortal active>
-          <MobileTopAppBar
-            variant="main"
-            title={tx('shell.navReports', 'Laporan')}
-            trailing={
-              <>
-                <MobileTopAppBarAction
-                  icon={
-                    <SlidersHorizontal
-                      size={18}
-                      strokeWidth={2.1}
-                      aria-hidden="true"
-                    />
-                  }
-                  label="Filter periode & metode pembayaran"
-                  badgeCount={applied.method ? 1 : 0}
-                  active={Boolean(applied.method)}
-                  onClick={() => {
-                    setDraftRange({ from: applied.from, to: applied.to });
-                    setDraftMethod(applied.method);
-                    setFilterSheetOpen(true);
-                  }}
-                />
+        <>
+          <MobileTopBarPortal active>
+            <MobileTopAppBar
+              variant="main"
+              title={tx('shell.navReports', 'Laporan')}
+              leading={backFromMobilePage && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali" onClick={backFromMobilePage} />}
+              trailing={
                 <ActionMenu
                   label="Ekspor & cetak"
                   iconOnly
@@ -288,30 +271,37 @@ export function Reports() {
                     Cetak / Simpan PDF
                   </button>
                 </ActionMenu>
-              </>
-            }
-            secondaryContent={
-              data ? (
-                <div className="mtaSecondaryStack">
-                  <div className="mtaReportPeriodRow">
-                    <span className="mtaPeriodPill">
-                      {applied.method
-                        ? `${formatPeriodLabel()} · ${reportMethodLabels[applied.method] ?? applied.method}`
-                        : formatPeriodLabel()}
-                    </span>
-                  </div>
-                  <SegmentedTabs
-                    variant="outline"
-                    ariaLabel="Bagian laporan"
-                    value={view}
-                    onChange={setView}
-                    options={reportTabOptions}
-                  />
-                </div>
-              ) : undefined
-            }
-          />
-        </MobileTopBarPortal>
+              }
+            />
+          </MobileTopBarPortal>
+          <div className="mtaSecondaryStack">
+            <div className="mtaSecondaryToolRow">
+              <MobileTopAppBarAction
+                icon={<SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />}
+                label="Filter periode & metode pembayaran"
+                badgeCount={applied.method ? 1 : 0}
+                active={Boolean(applied.method)}
+                onClick={() => {
+                  setDraftRange({ from: applied.from, to: applied.to });
+                  setDraftMethod(applied.method);
+                  setFilterSheetOpen(true);
+                }}
+              />
+              {data && <span className="mtaPeriodPill">
+                {applied.method
+                  ? `${formatPeriodLabel()} · ${reportMethodLabels[applied.method] ?? applied.method}`
+                  : formatPeriodLabel()}
+              </span>}
+            </div>
+            {data && <SegmentedTabs
+              variant="outline"
+              ariaLabel="Bagian laporan"
+              value={view}
+              onChange={setView}
+              options={reportTabOptions}
+            />}
+          </div>
+        </>
       ) : (
         <section
           className="reportControlPanel reportSlimBar"
@@ -887,7 +877,7 @@ export function Reports() {
     </>
   );
 }
-export function Team() {
+export function Team({ onBack }: { onBack?: () => void } = {}) {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/team');
   const { me, refresh, changed, can } = useApp();
@@ -900,7 +890,6 @@ export function Team() {
     [search, setSearch] = useState(''),
     [roleFilter, setRoleFilter] = useState('all'),
     [sortBy, setSortBy] = useState<'default' | 'name_asc' | 'role'>('default'),
-    [searchSheetOpen, setSearchSheetOpen] = useState(false),
     [filterSheetOpen, setFilterSheetOpen] = useState(false),
     [draftRole, setDraftRole] = useState('all'),
     [draftSortBy, setDraftSortBy] = useState<'default' | 'name_asc' | 'role'>(
@@ -982,57 +971,36 @@ export function Team() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navTeam', 'Tim & akses')}
-              trailing={
-                <>
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={18}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter peran & urutan tim"
-                    badgeCount={
-                      (roleFilter !== 'all' ? 1 : 0) +
-                      (sortBy !== 'default' ? 1 : 0)
-                    }
-                    active={roleFilter !== 'all' || sortBy !== 'default'}
-                    onClick={() => {
-                      setDraftRole(roleFilter);
-                      setDraftSortBy(sortBy);
-                      setFilterSheetOpen(true);
-                    }}
-                  />
-                  {can('users.manage') && (
-                    <MobileTopAppBarPill
-                      icon={
-                        <Plus size={15} strokeWidth={2.3} aria-hidden="true" />
-                      }
-                      label="Anggota"
-                      onClick={() => setModal('create')}
-                    />
-                  )}
-                </>
-              }
-              secondaryContent={
-                <div className="mtaSecondaryToolRow">
-                  <button
-                    type="button"
-                    className={`mtaSecondarySearchBtn ${search.trim() ? 'isActive' : ''}`}
-                    onClick={() => setSearchSheetOpen(true)}
-                  >
-                    <Search size={16} strokeWidth={2.1} aria-hidden="true" />
-                    <span>
-                      {search.trim()
-                        ? `Cari: ${search.trim()}`
-                        : 'Cari nama atau email tim…'}
-                    </span>
-                  </button>
-                </div>
-              }
+              leading={onBack && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali ke Kelola toko" onClick={onBack} />}
+              trailing={can('users.manage') && (
+                <MobileTopAppBarPill
+                  icon={<Plus size={15} strokeWidth={2.3} aria-hidden="true" />}
+                  label="Anggota"
+                  onClick={() => setModal('create')}
+                />
+              )}
             />
           </MobileTopBarPortal>
+          <div className="mtaSecondaryToolRow">
+            <SearchField
+              className="min-w-0 flex-1"
+              ariaLabel="Cari anggota tim"
+              placeholder="Cari nama atau email…"
+              value={search}
+              onChange={setSearch}
+            />
+            <MobileTopAppBarAction
+              icon={<SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />}
+              label="Filter peran & urutan tim"
+              badgeCount={(roleFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
+              active={roleFilter !== 'all' || sortBy !== 'default'}
+              onClick={() => {
+                setDraftRole(roleFilter);
+                setDraftSortBy(sortBy);
+                setFilterSheetOpen(true);
+              }}
+            />
+          </div>
           <div className="mobileCompactStrip" role="group" aria-label="Ringkasan anggota tim">
             <div className="mobileStatChip isActive">
               <span>Total</span>
@@ -1535,55 +1503,6 @@ export function Team() {
       )}
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="team"
-            label="Cari anggota tim"
-            placeholder="Ketik nama, peran, atau email…"
-            suggestions={['Owner', 'Manajer', 'Kasir', 'Staf dapur', 'Pelayan']}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && visibleUsers.length === 0
-                ? 'Anggota tim tidak ditemukan.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${visibleUsers.length} anggota cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          >
-            <div className="mobileSearchResultList">
-              {visibleUsers.slice(0, 8).map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  className="mobileSearchResultItem"
-                  onClick={() => {
-                    setSearchSheetOpen(false);
-                    if (can('users.manage') || u.user_id === me.user.sub) {
-                      setSelected(u);
-                      setModal('edit');
-                    }
-                  }}
-                >
-                  <div>
-                    <strong>{u.display_name}</strong>
-                    <small>
-                      {[roleLabels[u.role] ?? u.role, u.phone || u.email].filter(Boolean).join(' · ')}
-                    </small>
-                  </div>
-                  <span className="mobileSearchResultAmount">
-                    {u.active ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </MobileSearchSheet>
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}
@@ -2800,7 +2719,7 @@ function ReceiptTemplateEditor({
                     : receiptPaidTitle || 'STRUK PEMBAYARAN'}
           </h5>
           <p className="receiptMockMeta">
-            ORD-2026-0142 · 14:30 WIB
+            ORD-2026-0142 · 14.30 WIB
             {(isProductionPreview ? ticketShowCashier : receiptShowCashier) && (
               <>
                 <br />
@@ -2834,7 +2753,7 @@ function ReceiptTemplateEditor({
                     <small>Less Ice · Catatan: Gula pisah</small>
                   )}
                 </div>
-                {!isProductionPreview && <span>Rp 44.000</span>}
+                {!isProductionPreview && <span>Rp44.000</span>}
               </div>
             )}
             {previewKind !== 'bar' && (
@@ -2845,7 +2764,7 @@ function ReceiptTemplateEditor({
                     <small>Pedas Sedang</small>
                   )}
                 </div>
-                {!isProductionPreview && <span>Rp 35.000</span>}
+                {!isProductionPreview && <span>Rp35.000</span>}
               </div>
             )}
           </div>
@@ -2873,16 +2792,16 @@ function ReceiptTemplateEditor({
                   </p>
                   <div>
                     <span>Total tagihan saat bayar</span>
-                    <strong>Rp 86.900</strong>
+                    <strong>Rp86.900</strong>
                   </div>
                   <div className="receiptMockBold">
                     <span>PEMBAYARAN INI</span>
-                    <strong>Rp 44.000</strong>
+                    <strong>Rp44.000</strong>
                   </div>
                   {splitShowRemaining && (
                     <div>
                       <span>Sisa saat pembayaran</span>
-                      <strong>Rp 42.900</strong>
+                      <strong>Rp42.900</strong>
                     </div>
                   )}
                 </div>
@@ -2890,25 +2809,25 @@ function ReceiptTemplateEditor({
                 <div className="receiptMockTotals">
                   <div>
                     <span>Subtotal</span>
-                    <strong>Rp 79.000</strong>
+                    <strong>Rp79.000</strong>
                   </div>
                   <div>
                     <span>Pajak & layanan</span>
-                    <strong>Rp 7.900</strong>
+                    <strong>Rp7.900</strong>
                   </div>
                   <div className="receiptMockBold">
                     <span>TOTAL</span>
-                    <strong>Rp 86.900</strong>
+                    <strong>Rp86.900</strong>
                   </div>
                   {previewKind === 'paid' && receiptShowPaymentBreakdown && (
                     <>
                       <div>
                         <span>Tunai diterima</span>
-                        <span>Rp 100.000</span>
+                        <span>Rp100.000</span>
                       </div>
                       <div>
                         <span>Kembalian</span>
-                        <span>Rp 13.100</span>
+                        <span>Rp13.100</span>
                       </div>
                     </>
                   )}
@@ -2934,7 +2853,7 @@ function SelfOrderLinks({ outletId, tableCount }: { outletId: string; tableCount
   return (
     <div className="grid gap-2 text-sm">
       <p className="muted">
-        {tableCount ? 'QR umum (bawa pulang): ' : 'Tautan QR outlet: '}
+        {tableCount ? 'QR umum (take away): ' : 'Tautan QR outlet: '}
         <a href={base} target="_blank" rel="noreferrer">{base}</a>
       </p>
       {tableCount > 0 && (
@@ -3022,7 +2941,7 @@ function ReceiptAndPrintSettingsTab({
   );
 }
 
-export function Settings() {
+export function Settings({ initialSection = 'identitas', onBack }: { initialSection?: SettingsSection; onBack?: () => void } = {}) {
   const { confirm, notify } = useFeedback();
   const { data, error, reload } = useData('/settings');
   const devices = useData('/devices');
@@ -3049,9 +2968,7 @@ export function Settings() {
   const catalog = useData(
     can('catalog.read') ? '/catalog?categoriesOnly=true' : '',
   );
-  const [settingsTab, setSettingsTab] = useState<
-    'identitas' | 'struk' | 'pembayaran' | 'pesanan' | 'fitur' | 'outlet'
-  >('identitas');
+  const [settingsTab, setSettingsTab] = useState<SettingsSection>(initialSection);
   const cashReviews = useData(settingsTab === 'outlet' && me.user.role === 'owner' ? '/offline/cash-reviews' : '', 30_000);
   const [message, setMessage] = useState(''),
     [outletModal, setOutletModal] = useState(false),
@@ -3131,35 +3048,16 @@ export function Settings() {
     changed();
     notify('Pengaturan kedaimu berhasil disimpan.');
   }
-  const settingsTabItems: readonly [
-    'identitas' | 'struk' | 'pembayaran' | 'pesanan' | 'fitur' | 'outlet',
-    string,
-  ][] = [
-    ['identitas', 'Profil & identitas'],
-    ['struk', 'Template struk & printer'],
-    ['pembayaran', 'Pembayaran, pajak & diskon'],
-    ['pesanan', 'Pesanan, meja & stok'],
-    ['fitur', 'Fitur operasional'],
-    ['outlet', 'Outlet & perangkat'],
-  ];
+  const settingsTabs = managementSections.map(([value, label]) => ({ value, label }));
+  const sectionTitle = settingsTabs.find(({ value }) => value === settingsTab)?.label;
   return (
     <>
       {isPhone && (
         <MobileTopBarPortal active>
           <MobileTopAppBar
             variant="main"
-            title={tx('shell.navSettings', 'Pengaturan')}
-            secondaryContent={
-              data ? (
-                <SegmentedTabs
-                  variant="outline"
-                  ariaLabel="Kategori pengaturan kedai"
-                  value={settingsTab}
-                  onChange={setSettingsTab}
-                  options={settingsTabItems.map(([value, label]) => ({ value, label }))}
-                />
-              ) : undefined
-            }
+            title={sectionTitle}
+            leading={onBack && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali ke Kelola toko" onClick={onBack} />}
           />
         </MobileTopBarPortal>
       )}
@@ -3170,14 +3068,16 @@ export function Settings() {
       )}
       {data && (
         <>
-          <SegmentedTabs
-            variant="outline"
-            ariaLabel="Kategori pengaturan kedai"
-            className="desktopTabletSettingsTabs"
-            value={settingsTab}
-            onChange={setSettingsTab}
-            options={settingsTabItems.map(([value, label]) => ({ value, label }))}
-          />
+          {!onBack && (
+            <SegmentedTabs
+              variant="outline"
+              ariaLabel="Kategori pengaturan kedai"
+              className={isPhone ? undefined : 'desktopTabletSettingsTabs'}
+              value={settingsTab}
+              onChange={setSettingsTab}
+              options={settingsTabs}
+            />
+          )}
 
           {(me.outlets?.length ?? 0) > 1 && settingsTab !== 'fitur' && settingsTab !== 'outlet' && (
             <p className="muted settingsOutletScope" role="note">
@@ -3320,7 +3220,6 @@ export function Settings() {
                     </div>
                   </div>
                 </div>
-                {me.user.role === 'owner' && me.user.subscription?.package !== 'lifetime' && <UpgradePanel />}
 
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
@@ -3726,7 +3625,7 @@ export function Settings() {
               >
                 <div className="settingsGroupCard">
                   <div className="settingsGroupHeader">
-                    <h3>Pesanan mandiri (QR)</h3>
+                    <h3>Self order (QR)</h3>
                     <p>
                       Pelanggan scan QR, memilih menu, lalu kasir mendatangi
                       pelanggan untuk konfirmasi sebelum pesanan diproses.
@@ -3874,7 +3773,7 @@ export function Settings() {
                                     : recipeBlocked
                                       ? 'Aktifkan katalog dan persediaan untuk memakai resep'
                                       : key === 'offline_sales'
-                                        ? 'Tunai, QRIS statis, dan EDC dapat dicatat offline. Siapkan data tablet saat terhubung; di web, offline tersedia untuk pembayaran penuh pesanan bawa pulang baru.'
+                                        ? 'Tunai, QRIS statis, dan EDC dapat dicatat offline. Siapkan data tablet saat terhubung; di web, offline tersedia untuk pembayaran penuh pesanan take away baru.'
                                         : scope && flag === global
                                           ? 'Mengikuti pengaturan dasar kedai'
                                           : scope
@@ -4361,7 +4260,7 @@ export function Settings() {
     </>
   );
 }
-export function Audit() {
+export function Audit({ onBack }: { onBack?: () => void } = {}) {
   const { data, error } = useData('/audit', 30_000);
   const i18n = useOptionalI18n();
   const tx = (key: string, fallback: string) => (i18n ? i18n.t(key) : fallback);
@@ -4370,7 +4269,6 @@ export function Audit() {
   const [actionFilter, setActionFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [visibleCount, setVisibleCount] = useState(30);
-  const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [draftAction, setDraftAction] = useState('all');
   const [draftSortOrder, setDraftSortOrder] = useState<'newest' | 'oldest'>(
@@ -4420,38 +4318,29 @@ export function Audit() {
             <MobileTopAppBar
               variant="main"
               title={tx('shell.navAudit', 'Jejak aktivitas')}
-              trailing={
-                <>
-                  <MobileTopAppBarAction
-                    icon={<Search size={18} strokeWidth={2.1} aria-hidden="true" />}
-                    label="Cari jejak aktivitas"
-                    active={Boolean(search.trim())}
-                    onClick={() => setSearchSheetOpen(true)}
-                  />
-                  <MobileTopAppBarAction
-                    icon={
-                      <SlidersHorizontal
-                        size={18}
-                        strokeWidth={2.1}
-                        aria-hidden="true"
-                      />
-                    }
-                    label="Filter jenis & urutan aktivitas"
-                    badgeCount={
-                      (actionFilter !== 'all' ? 1 : 0) +
-                      (sortOrder !== 'newest' ? 1 : 0)
-                    }
-                    active={actionFilter !== 'all' || sortOrder !== 'newest'}
-                    onClick={() => {
-                      setDraftAction(actionFilter);
-                      setDraftSortOrder(sortOrder);
-                      setFilterSheetOpen(true);
-                    }}
-                  />
-                </>
-              }
+              leading={onBack && <MobileTopAppBarAction icon={<ArrowLeft size={18} />} label="Kembali ke Kelola toko" onClick={onBack} />}
             />
           </MobileTopBarPortal>
+          <div className="mtaSecondaryToolRow">
+            <SearchField
+              className="min-w-0 flex-1"
+              ariaLabel="Cari jejak aktivitas"
+              placeholder="Cari petugas atau objek…"
+              value={search}
+              onChange={setSearch}
+            />
+            <MobileTopAppBarAction
+              icon={<SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden="true" />}
+              label="Filter jenis & urutan aktivitas"
+              badgeCount={(actionFilter !== 'all' ? 1 : 0) + (sortOrder !== 'newest' ? 1 : 0)}
+              active={actionFilter !== 'all' || sortOrder !== 'newest'}
+              onClick={() => {
+                setDraftAction(actionFilter);
+                setDraftSortOrder(sortOrder);
+                setFilterSheetOpen(true);
+              }}
+            />
+          </div>
           <div className="mobileCompactStrip" role="group" aria-label="Ringkasan jejak aktivitas">
             <div className="mobileStatChip isActive">
               <span>Total</span>
@@ -4662,43 +4551,6 @@ export function Audit() {
       )}
       {isPhone && (
         <>
-          <MobileSearchSheet
-            open={searchSheetOpen}
-            onClose={() => setSearchSheetOpen(false)}
-            value={search}
-            onChange={setSearch}
-            storageKey="audit"
-            label="Cari jejak aktivitas"
-            placeholder="Ketik nama petugas, tindakan, atau detail…"
-            suggestions={availableActions
-              .slice(0, 6)
-              .map((a) => auditLabels[a] ?? a)}
-            loading={!data && !error}
-            error={error}
-            emptyText={
-              search.trim() && visibleEvents.length === 0
-                ? 'Aktivitas tidak ditemukan.'
-                : undefined
-            }
-            resultSummary={
-              search.trim()
-                ? `${visibleEvents.length} aktivitas cocok dengan "${search.trim()}"`
-                : undefined
-            }
-          >
-            <div className="mobileSearchResultList">
-              {visibleEvents.slice(0, 8).map((e, idx) => (
-                <div key={e.id ?? idx} className="mobileSearchResultItem isStatic">
-                  <div>
-                    <strong>{auditLabels[e.action] ?? e.action}</strong>
-                    <small>
-                      {e.display_name || 'Sistem'} · {date(e.created_at)}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </MobileSearchSheet>
           <MobileBottomSheet
             open={filterSheetOpen}
             onClose={() => setFilterSheetOpen(false)}

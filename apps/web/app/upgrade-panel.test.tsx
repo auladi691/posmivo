@@ -39,6 +39,63 @@ afterEach(() => {
 });
 
 describe('UpgradePanel QRIS dan screenshot bukti bayar', () => {
+  it.each(['free', 'pro', 'custom'])('memasang satu banner %s sesuai data tagihan', async (pkg) => {
+    vi.mocked(api).mockResolvedValueOnce({
+      subscription: { package: pkg, activeUntil: '2030-06-30T00:00:00Z', outletLimit: 3 },
+      invoices: [],
+    });
+    await act(async () => { root.render(<UpgradePanel />); });
+    const cards = container.querySelectorAll('[aria-label="Paket langganan"]');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.getAttribute('data-tier')).toBe(pkg);
+    expect(container.textContent).not.toMatch(/Paket saat ini|Free Rp0/);
+    if (pkg !== 'free') expect(container.textContent).toContain('Kuota 3 outlet');
+  });
+
+  it.each(['custom', 'starter', 'bisnis'])('tidak menawarkan tagihan Pro untuk paket aktif %s', async (pkg) => {
+    vi.mocked(api).mockResolvedValueOnce({ subscription: { package: pkg, activeUntil: '2099-01-01T00:00:00Z' }, invoices: [] });
+    await act(async () => root.render(<UpgradePanel />));
+    expect(container.textContent).not.toMatch(/Upgrade ke Pro|Jumlah outlet Pro|Buat tagihan Pro/);
+    expect(container.textContent).toContain(pkg === 'custom' ? 'Kelola paket Custom' : 'setelah masa aktif');
+    if (pkg === 'custom') expect(container.querySelector('a[href^="https://wa.me/"]')?.textContent).toContain('Konsultasi paket Custom');
+  });
+
+  it.each(['starter', 'bisnis'])('mengizinkan upgrade setelah %s kedaluwarsa', async (pkg) => {
+    vi.mocked(api).mockResolvedValueOnce({ subscription: { package: pkg, activeUntil: '2020-01-01T00:00:00Z' }, invoices: [] });
+    await act(async () => root.render(<UpgradePanel />));
+    expect(container.textContent).toContain('Buat tagihan Pro');
+  });
+
+  it('menampilkan perpanjangan Pro tanpa menyebut Free', async () => {
+    const data = { subscription: { package: 'pro', activeUntil: '2099-01-01T00:00:00Z' }, invoices: [] };
+    vi.mocked(api).mockResolvedValueOnce(data).mockResolvedValueOnce({}).mockResolvedValueOnce(data);
+    await act(async () => root.render(<UpgradePanel />));
+    expect(container.textContent).toContain('Perpanjang paket Pro');
+    await act(async () => [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Buat tagihan Pro'))!.click());
+    expect(container.textContent).toContain('Tagihan Pro berlaku 24 jam');
+    expect(container.textContent).not.toContain('Paket Free');
+  });
+
+  it('memuat ulang tagihan sebelum membuka aksi bayar dan memakai WhatsApp bantuan untuk Custom', async () => {
+    vi.mocked(api).mockRejectedValueOnce(new Error('Koneksi terputus.')).mockResolvedValueOnce({
+      subscription: { package: 'free' },
+      proMonthlyPricePerOutlet: 49000,
+      invoices: [],
+    });
+    const button = (name: string) => [...container.querySelectorAll('button')].find((el) => el.textContent === name);
+    await act(async () => { root.render(<UpgradePanel />); });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Koneksi terputus.');
+    expect(button('Buat tagihan Pro (24 jam)')).toBeUndefined();
+    await act(async () => button('Muat ulang tagihan')?.click());
+    await act(async () => button('2 outlet')?.click());
+    expect(button('2 outlet')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button('1 outlet')?.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Rp98.000');
+    const contact = new URL(container.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')!.href);
+    expect(contact.pathname).toBe('/62895364463252');
+    expect(contact.searchParams.get('text')).toBe('Halo Posmivo, saya ingin konsultasi paket Custom.');
+  });
+
   it('menampilkan gambar QRIS, menghilangkan input nomor referensi, dan mengirim screenshot + catatan opsional ke /proof', async () => {
     const sampleQris = 'data:image/png;base64,QRISDATA';
     const sampleProof = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -120,6 +177,13 @@ describe('UpgradePanel QRIS dan screenshot bukti bayar', () => {
       noteInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
+    const findButton = (name: string) => [...container.querySelectorAll('button')].find(b => b.textContent === name)!;
+    await act(async () => findButton('Batalkan tagihan').click());
+    expect(container.textContent).toContain('Batalkan tagihan Pro ini?');
+    await act(async () => findButton('Pertahankan tagihan').click());
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(noteInput.value).toBe('Bayar via BCA');
+    expect(container.querySelector<HTMLImageElement>('img[alt="Pratinjau screenshot bukti bayar"]')?.src).toBe(sampleProof);
     expect(submitBtn.disabled).toBe(false);
     await act(async () => {
       submitBtn.click();

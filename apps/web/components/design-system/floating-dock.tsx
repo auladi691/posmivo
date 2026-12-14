@@ -3,7 +3,6 @@
 import {
   useEffect,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import {
   MotionConfig,
@@ -16,21 +15,12 @@ export interface FloatingDockItem {
   label: string;
   icon: ReactNode;
   active: boolean;
+  opensDialog?: boolean;
   isPhoneOnly?: boolean;
   isTabletOnly?: boolean;
   isCenterCta?: boolean;
   onPrefetch?: () => void;
   onSelect: () => void;
-}
-
-export interface FloatingDockMoreAction {
-  active: boolean;
-  menuOpen: boolean;
-  isTabletOnly?: boolean;
-  label: string;
-  icon: ReactNode;
-  triggerRef: RefObject<HTMLButtonElement | null>;
-  onToggle: () => void;
 }
 
 /**
@@ -54,7 +44,6 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
     const root = document.documentElement;
     root.removeAttribute('data-nav-compact');
     root.removeAttribute('data-nav-scrolling');
-    root.style.removeProperty('--vd-hero-scroll-offset');
     if (disabled) {
       root.removeAttribute('data-hero-scrolled');
       root.removeAttribute('data-page-scrolled');
@@ -70,9 +59,6 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
     const syncScroll = () => {
       rafId = 0;
       const y = Math.max(0, window.scrollY, homeWorkspace()?.scrollTop ?? 0);
-      if (resetKey === 'dashboard') {
-        root.style.setProperty('--vd-hero-scroll-offset', `${Math.min(40, y * 0.2)}px`);
-      }
       const wasPageScrolled = root.hasAttribute('data-page-scrolled');
       root.toggleAttribute('data-page-scrolled', wasPageScrolled ? y > 6 : y > 18);
 
@@ -106,7 +92,6 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
       window.removeEventListener('resize', scheduleSync);
       root.removeAttribute('data-nav-compact');
       root.removeAttribute('data-nav-scrolling');
-      root.style.removeProperty('--vd-hero-scroll-offset');
       root.removeAttribute('data-hero-scrolled');
       root.removeAttribute('data-page-scrolled');
     };
@@ -126,11 +111,9 @@ export function useDockScrollState(disabled: boolean, resetKey: string) {
  */
 export function FloatingLiquidDock({
   items,
-  moreAction,
   onExpand,
 }: {
   items: FloatingDockItem[];
-  moreAction?: FloatingDockMoreAction;
   compact: boolean;
   onExpand: () => void;
 }) {
@@ -153,6 +136,7 @@ export function FloatingLiquidDock({
                 type="button"
                 className={`bottomNavItem ${item.isPhoneOnly ? 'bottomNavPhoneOnly ' : ''}${item.isTabletOnly ? 'bottomNavTabletOnly ' : ''}${item.isCenterCta ? 'bottomNavCenterCta ' : ''}${item.active ? 'active' : ''}`}
                 aria-current={item.active ? 'page' : undefined}
+                aria-haspopup={item.opensDialog ? 'dialog' : undefined}
                 onPointerDown={item.onPrefetch}
                 onFocus={item.onPrefetch}
                 onClick={() => {
@@ -176,28 +160,6 @@ export function FloatingLiquidDock({
             ))}
           </nav>
 
-          {moreAction && <button
-            ref={moreAction.triggerRef}
-            type="button"
-            style={{ borderRadius: 9999 }}
-            className={`vdAppleGlassOrb${moreAction.isTabletOnly ? ' bottomNavTabletOnly' : ''}${moreAction.active ? ' isActive' : ''}${moreAction.menuOpen ? ' isMenuOpen' : ''}`}
-            aria-label={moreAction.label}
-            title={moreAction.label}
-            aria-controls="drawer-navigation"
-            aria-haspopup="dialog"
-            aria-expanded={moreAction.menuOpen}
-            onClick={() => {
-              onExpand();
-              moreAction.onToggle();
-            }}
-          >
-            <span className="vdAppleOrbIcon" aria-hidden="true">
-              {moreAction.icon}
-            </span>
-            {moreAction.active && (
-              <span className="vdAppleOrbDot" aria-hidden="true" />
-            )}
-          </button>}
         </div>
       </div>
     </MotionConfig>

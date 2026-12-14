@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { monthlyOutletPrices, subscriptionPlanNames } from '@pos/contracts';
-import { Button, FileUpload, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
+import { monthlyOutletPrices, posmivoSupportWhatsapp } from '@pos/contracts';
+import { ActionLink, Banner, Button, ButtonGroup, FileUpload, FormField, StatusBadge, SurfaceCard, TextInput } from '@/components/design-system';
+import { PackageSummary } from './all-features';
 import { api, rupiah, type Row } from './lib';
 
 const jakartaDateTime = new Intl.DateTimeFormat('id-ID', {
@@ -20,7 +21,7 @@ export const invoiceLabels: Record<string, { label: string; tone: 'neutral' | 'i
   expired: { label: 'Kedaluwarsa (24 jam)', tone: 'neutral' },
 };
 
-export function UpgradePanel() {
+export function UpgradePanel({ initialSubscription }: { initialSubscription?: Row } = {}) {
   const [data, setData] = useState<Row | null>(null);
   const [outlets, setOutlets] = useState(1);
   const [proofImageUrl, setProofImageUrl] = useState('');
@@ -29,12 +30,13 @@ export function UpgradePanel() {
   const [pickingProof, setPickingProof] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [cancelId, setCancelId] = useState<string | null>(null);
   const createKey = useRef<{ outlets: number; key: string } | null>(null);
 
   const load = useCallback(async () => {
     setError('');
     try {
-      setData(await api('/billing/upgrade'));
+      setData({ ...await api('/billing/upgrade'), loadedAt: Date.now() });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -42,18 +44,27 @@ export function UpgradePanel() {
 
   useEffect(() => { void load(); }, [load]);
 
-  if (!data && !error) return null;
-  const sub = data?.subscription as Row | undefined;
-  if (sub?.package === 'lifetime') return null;
+  const sub = data?.subscription ?? initialSubscription;
+  if (sub?.package === 'lifetime') return <PackageSummary subscription={sub} billing />;
 
   const invoices = (data?.invoices as Row[] | undefined) ?? [];
   const activeInvoice = invoices.find((i) => i.status === 'pending' || i.status === 'submitted');
+  const history = invoices.filter((invoice) => invoice.id !== activeInvoice?.id);
   const pricePerOutlet = Number(data?.proMonthlyPricePerOutlet ?? monthlyOutletPrices.pro);
   const proQrisImageUrl = typeof data?.proQrisImageUrl === 'string' ? data.proQrisImageUrl : '';
   const proQrisLabel = typeof data?.proQrisLabel === 'string' && data.proQrisLabel ? data.proQrisLabel : 'QRIS Posmivo Pro';
-  const customWa = data?.customWhatsapp ? `https://wa.me/${String(data.customWhatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Halo Posmivo, saya ingin konsultasi paket Custom.')}` : null;
+  const configuredWhatsapp = data?.customWhatsapp;
+  const whatsapp = typeof configuredWhatsapp === 'string' && /^[1-9]\d{7,14}$/.test(configuredWhatsapp) ? configuredWhatsapp : posmivoSupportWhatsapp.international;
+  const customWa = `https://wa.me/${whatsapp}?text=${encodeURIComponent('Halo Posmivo, saya ingin konsultasi paket Custom.')}`;
+
+  const legacy = sub?.package === 'starter' || sub?.package === 'bisnis';
+  const canCreate = sub?.package === 'free' || sub?.package === 'pro' || sub?.package === 'pending'
+    || (legacy && Date.parse(sub?.activeUntil) <= data?.loadedAt);
+  const title = activeInvoice ? 'Tagihan Pro' : sub?.package === 'custom' ? 'Kelola paket Custom'
+    : sub?.package === 'pro' ? 'Perpanjang paket Pro' : canCreate ? 'Upgrade ke Pro' : 'Kelola langganan';
 
   async function createInvoice() {
+    if (!data || !canCreate || activeInvoice || busy) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -61,7 +72,7 @@ export function UpgradePanel() {
       if (createKey.current?.outlets !== outlets) createKey.current = { outlets, key: crypto.randomUUID() };
       await api('/billing/upgrade/invoices', 'POST', { outletLimit: outlets }, createKey.current.key);
       createKey.current = null;
-      setNotice('Tagihan Pro 24 jam dibuat. Scan QRIS lalu unggah screenshot bukti bayar. Paket Free tetap aktif sampai disetujui.');
+      setNotice('Tagihan Pro berlaku 24 jam. Pindai QRIS lalu unggah bukti bayar.' + (sub?.package === 'free' ? ' Paket Free tetap aktif sampai disetujui.' : ''));
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -107,11 +118,13 @@ export function UpgradePanel() {
   }
 
   async function cancelInvoice(invoiceId: string) {
+    if (cancelId !== invoiceId || busy || pickingProof) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await api(`/billing/upgrade/invoices/${invoiceId}/cancel`, 'POST', {});
+      setCancelId(null);
       setProofImageUrl('');
       setNote('');
       setNotice('Tagihan dibatalkan.');
@@ -123,102 +136,85 @@ export function UpgradePanel() {
     }
   }
 
-  return (
-    <SurfaceCard
-      title="Paket & Upgrade Pro"
-      subtitle="Upgrade 1–3 outlet dengan pembayaran QRIS dan verifikasi admin. Pemberitahuan hasil dikirim lewat WhatsApp."
-      className="mt-4"
-    >
-      {error && <p role="alert" className="text-sm text-[var(--color-critical-foreground)]">{error}</p>}
-      {notice && <p role="status" className="text-sm text-[var(--color-success-foreground)]">{notice}</p>}
-      <div className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-4">
-          <div>
-            <p className="text-xs text-[var(--color-text-secondary)]">Paket saat ini</p>
-            <strong className="text-base font-semibold text-[var(--color-text-primary)]">
-              {subscriptionPlanNames[sub?.package as keyof typeof subscriptionPlanNames] ?? 'Free'}
-            </strong>
-            {sub?.activeUntil && (
-              <p className="text-xs text-[var(--color-text-secondary)]">
-                Aktif sampai {jakartaDateTime.format(new Date(sub.activeUntil))} WIB · Kuota {sub.outletLimit ?? 1} outlet
-              </p>
-            )}
-          </div>
-          <StatusBadge tone={sub?.package === 'pro' ? 'success' : 'neutral'}>
-            {sub?.package === 'pro' ? 'Pro aktif' : 'Free Rp0'}
-          </StatusBadge>
-        </div>
-
-        {!activeInvoice ? (
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-[var(--color-text-primary)]">Jumlah outlet Pro:</span>
-              {[1, 2, 3].map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  variant={outlets === n ? 'primary' : 'secondary'}
-                  onClick={() => setOutlets(n)}
-                >
-                  {n} outlet
-                </Button>
-              ))}
+  const billingPanel = (
+    <SurfaceCard className="@container min-w-0">
+      <div className="grid min-w-0 gap-4">
+        <header className="grid gap-1">
+          <h2 className="v8-type-section-title">{title}</h2>
+          {data && !activeInvoice && canCreate && <p className="text-sm text-[var(--color-text-secondary)]">Bayar lewat QRIS untuk 1–3 outlet. Setelah diperiksa admin, hasilnya dikirim lewat WhatsApp.</p>}
+        </header>
+        {error && <Banner tone="error" message={error} />}
+        {notice && <Banner tone="success" message={notice} />}
+        {!data ? (
+          error ? <Button className="justify-self-start" variant="secondary" onClick={() => void load()}>Muat ulang tagihan</Button>
+            : <p role="status" className="text-sm text-[var(--color-text-secondary)]">Memuat tagihan…</p>
+        ) : !activeInvoice && !canCreate ? (
+          sub?.package === 'custom' ? (
+            <ActionLink className="min-h-11 justify-self-start" href={customWa} target="_blank" rel="noopener noreferrer">Konsultasi paket Custom</ActionLink>
+          ) : (
+            <>
+              <p className="text-sm">{legacy ? 'Kamu bisa pindah ke Pro setelah masa aktif paket saat ini berakhir.' : 'Status paket belum tersedia.'}</p>
+              <Button className="justify-self-start" variant="secondary" onClick={() => void load()}>Muat ulang tagihan</Button>
+            </>
+          )
+        ) : !activeInvoice ? (
+          <>
+            <div className="grid items-center gap-4 rounded-[var(--radius-md)] bg-[var(--color-background-well)] p-4 @min-[520px]:grid-cols-2">
+              <fieldset className="grid min-w-0 gap-2" disabled={busy}>
+                <legend className="mb-2 text-sm font-semibold">Jumlah outlet Pro</legend>
+                <ButtonGroup>
+                  {[1, 2, 3].map((n) => (
+                    <Button key={n} size="sm" variant={outlets === n ? 'primary' : 'invert'} aria-pressed={outlets === n} onClick={() => setOutlets(n)}>
+                      {n} outlet
+                    </Button>
+                  ))}
+                </ButtonGroup>
+              </fieldset>
+              <div className="grid gap-1" role="status">
+                <p className="text-sm font-medium">Total per bulan</p>
+                <p className="v8-type-amount v8-tabular wrap-anywhere">{rupiah(pricePerOutlet * outlets)}</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{rupiah(pricePerOutlet)} per outlet, berlaku 1 bulan kalender Jakarta.</p>
+              </div>
             </div>
-            <p className="v8-tabular text-sm text-[var(--color-text-secondary)]">
-              Total Pro: <strong className="text-[var(--color-text-primary)]">{rupiah(pricePerOutlet * outlets)}</strong> / bulan ({rupiah(pricePerOutlet)} per outlet, berlaku 1 bulan kalender Jakarta).
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={busy} onClick={() => void createInvoice()}>
-                Buat tagihan Pro (24 jam)
-              </Button>
-              {customWa && (
-                <a className="button secondary inline-flex min-h-11 items-center px-4 text-sm font-semibold" href={customWa} target="_blank" rel="noreferrer">
-                  Konsultasi paket Custom
-                </a>
-              )}
+            <div className="grid gap-2 @min-[480px]:flex @min-[480px]:flex-wrap">
+              <Button loading={busy} onClick={() => void createInvoice()}>Buat tagihan Pro (24 jam)</Button>
+              <ActionLink className="min-h-11 justify-center px-2" href={customWa} target="_blank" rel="noopener noreferrer">Konsultasi paket Custom</ActionLink>
             </div>
-          </div>
+          </>
         ) : (
-          <div className="grid gap-3 rounded-2xl bg-[var(--vd-subtle)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="text-sm font-semibold">
-                Tagihan Pro {activeInvoice.outletLimit} outlet · <span className="v8-tabular">{rupiah(activeInvoice.amount)}</span>
-              </strong>
-              <StatusBadge tone={invoiceLabels[activeInvoice.status]?.tone ?? 'neutral'}>
-                {invoiceLabels[activeInvoice.status]?.label ?? activeInvoice.status}
-              </StatusBadge>
+          <div className="grid min-w-0 gap-4">
+            <div className="grid gap-2 rounded-[var(--radius-md)] bg-[var(--color-background-well)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="v8-type-card-title">Tagihan Pro · {activeInvoice.outletLimit} outlet</h3>
+                <StatusBadge tone={invoiceLabels[activeInvoice.status]?.tone ?? 'neutral'}>
+                  {invoiceLabels[activeInvoice.status]?.label ?? activeInvoice.status}
+                </StatusBadge>
+              </div>
+              <p className="v8-type-amount v8-tabular wrap-anywhere">{rupiah(activeInvoice.amount)}</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                Batas bayar 24 jam: {jakartaDateTime.format(new Date(activeInvoice.expiresAt))} WIB
+              </p>
             </div>
-            <p className="text-xs text-[var(--color-text-secondary)]">
-              Batas bayar 24 jam: {jakartaDateTime.format(new Date(activeInvoice.expiresAt))} WIB
-            </p>
             {activeInvoice.status === 'pending' && (
-              <div className="grid gap-3">
-                <div className="grid gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[var(--color-text-primary)]">Scan QRIS untuk membayar</span>
-                    <span className="v8-tabular text-sm font-semibold text-[var(--color-text-primary)]">{rupiah(activeInvoice.amount)}</span>
-                  </div>
+              <div className="grid min-w-0 items-start gap-4 @min-[540px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <section className="grid min-w-0 gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] p-3">
+                  <h3 className="v8-type-card-title">Scan QRIS untuk membayar</h3>
                   {proQrisImageUrl ? (
-                    <div className="grid justify-items-start gap-2">
-                      <div className="inline-block rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={proQrisImageUrl}
-                          alt={proQrisLabel}
-                          className="h-auto w-56 max-w-full rounded-lg object-contain"
-                        />
-                      </div>
-                      <p className="text-xs text-[var(--color-text-secondary)]">{proQrisLabel}</p>
-                    </div>
+                    <figure className="grid min-w-0 justify-items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-background-surface)] p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={proQrisImageUrl} alt={proQrisLabel} className="aspect-square w-56 max-w-full object-contain" />
+                      <figcaption className="wrap-anywhere text-center text-xs text-[var(--color-text-secondary)]">{proQrisLabel}</figcaption>
+                    </figure>
                   ) : (
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      Gambar QRIS Pro sedang disiapkan admin Posmivo. Kamu tetap dapat menghubungi admin lewat WhatsApp jika membutuhkan QRIS sekarang.
-                    </p>
+                    <div className="grid gap-1 text-sm text-[var(--color-text-secondary)]">
+                      <p>Gambar QRIS belum tersedia. Hubungi tim Posmivo jika kamu butuh bantuan pembayaran.</p>
+                      <ActionLink className="min-h-11" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">Chat via WhatsApp</ActionLink>
+                    </div>
                   )}
-                </div>
+                </section>
 
-                <div className="grid gap-2 text-sm">
-                  <span className="font-medium text-[var(--color-text-primary)]">Screenshot bukti bayar QRIS</span>
+                <section className="grid min-w-0 gap-3">
+                  <h3 className="v8-type-card-title">Bukti bayar QRIS</h3>
                   <FileUpload
                     label={proofImageUrl ? 'Ganti screenshot bukti bayar' : 'Pilih screenshot bukti bayar'}
                     accept="image/png,image/jpeg,image/webp"
@@ -228,65 +224,54 @@ export function UpgradePanel() {
                     onSelectFile={pickProofFile}
                   />
                   {proofImageUrl && (
-                    <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-2">
+                    <div className="grid justify-items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--color-background-well)] p-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={proofImageUrl}
                         alt="Pratinjau screenshot bukti bayar"
-                        className="max-h-60 w-auto rounded-lg object-contain"
+                        className="h-40 max-w-full object-contain"
                       />
+                      <Button variant="tertiary" disabled={busy} onClick={() => setProofImageUrl('')}>Hapus screenshot</Button>
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
-
-                    {proofImageUrl && (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={busy}
-                        onClick={() => setProofImageUrl('')}
-                      >
-                        Hapus
-                      </Button>
-                    )}
+                  <FormField label="Catatan (opsional)">
+                    <TextInput
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Nama pengirim atau waktu bayar (opsional)"
+                    />
+                  </FormField>
+                  <div className="grid gap-2 @min-[700px]:flex @min-[700px]:flex-wrap">
+                    <Button disabled={busy || pickingProof || !proofImageUrl || cancelId === activeInvoice.id} onClick={() => void submitProof(activeInvoice.id)}>
+                      Kirim bukti bayar
+                    </Button>
+                    <Button variant="destructive" disabled={busy || pickingProof} aria-expanded={cancelId === activeInvoice.id} onClick={() => setCancelId(cancelId === activeInvoice.id ? null : activeInvoice.id)}>Batalkan tagihan</Button>
                   </div>
-                </div>
-
-                <label className="grid gap-1 text-sm">
-                  <span>Catatan (opsional)</span>
-                  <TextInput
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Nama pengirim atau waktu bayar (opsional)"
-                  />
-                </label>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    disabled={busy || pickingProof || !proofImageUrl}
-                    onClick={() => void submitProof(activeInvoice.id)}
-                  >
-                    Kirim bukti bayar
-                  </Button>
-                  <Button type="button" variant="destructive" disabled={busy} onClick={() => void cancelInvoice(activeInvoice.id)}>
-                    Batalkan tagihan
-                  </Button>
-                </div>
+                  {cancelId === activeInvoice.id && (
+                    <section aria-label="Konfirmasi pembatalan" className="grid gap-2">
+                      <h4 className="v8-type-card-title">Batalkan tagihan Pro ini?</h4>
+                      <p className="text-sm">Tagihan tidak bisa digunakan lagi. Bukti bayar dan catatan yang belum dikirim akan dihapus.</p>
+                      <ButtonGroup>
+                        <Button autoFocus variant="secondary" disabled={busy} onClick={() => setCancelId(null)}>Pertahankan tagihan</Button>
+                        <Button variant="danger-solid" disabled={busy || pickingProof} onClick={() => void cancelInvoice(activeInvoice.id)}>Ya, batalkan tagihan</Button>
+                      </ButtonGroup>
+                    </section>
+                  )}
+                </section>
               </div>
             )}
             {activeInvoice.status === 'submitted' && (
-              <div className="grid gap-2 text-sm text-[var(--color-text-secondary)]">
+              <div className="grid min-w-0 gap-2 wrap-anywhere text-sm text-[var(--color-text-secondary)]">
                 <p>
                   Bukti bayar QRIS sudah dikirim. Admin Posmivo akan memverifikasi dan mengirim pemberitahuan lewat WhatsApp.
                 </p>
                 {activeInvoice.proofImageUrl && (
-                  <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-background-subtle)] p-2">
+                  <div className="w-fit max-w-full rounded-[var(--radius-sm)] bg-[var(--color-background-well)] p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={String(activeInvoice.proofImageUrl)}
                       alt="Screenshot bukti bayar terkirim"
-                      className="max-h-48 w-auto rounded-lg object-contain"
+                      className="h-40 max-w-full object-contain"
                     />
                   </div>
                 )}
@@ -303,13 +288,16 @@ export function UpgradePanel() {
           </div>
         )}
 
-        {invoices.filter((i) => i.id !== activeInvoice?.id).length > 0 && (
-          <details className="text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-medium text-[var(--color-text-secondary)]">Riwayat tagihan upgrade ({invoices.filter((i) => i.id !== activeInvoice?.id).length})</summary>
-            <ul className="mt-2 grid gap-2">
-              {invoices.filter((i) => i.id !== activeInvoice?.id).map((inv) => (
-                <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border-subtle)] px-3 py-2 text-xs">
-                  <span>Pro {inv.outletLimit} outlet · {rupiah(inv.amount)} · {jakartaDateTime.format(new Date(inv.createdAt))} WIB</span>
+        {history.length > 0 && (
+          <details className="border-t border-[var(--color-border-subtle)] pt-2 text-sm">
+            <summary className="min-h-11 cursor-pointer content-center rounded-[var(--radius-sm)] px-2 font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)]">Riwayat tagihan upgrade ({history.length})</summary>
+            <ul className="mt-1 divide-y divide-[var(--color-border-subtle)]">
+              {history.map((inv) => (
+                <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-2 py-3">
+                  <div className="grid min-w-0 gap-1">
+                    <p className="font-medium">Pro · {inv.outletLimit} outlet · <span className="v8-tabular">{rupiah(inv.amount)}</span></p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">{jakartaDateTime.format(new Date(inv.createdAt))} WIB</p>
+                  </div>
                   <StatusBadge tone={invoiceLabels[inv.status]?.tone ?? 'neutral'}>{invoiceLabels[inv.status]?.label ?? inv.status}</StatusBadge>
                 </li>
               ))}
@@ -319,4 +307,5 @@ export function UpgradePanel() {
       </div>
     </SurfaceCard>
   );
+  return <PackageSummary subscription={sub} billing>{billingPanel}</PackageSummary>;
 }

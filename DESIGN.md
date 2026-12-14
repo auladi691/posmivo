@@ -32,80 +32,80 @@ colors:
 
 typography:
   hero-display:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: "clamp(2rem, 3.4vw, 2.75rem)"
     fontWeight: 600
     lineHeight: 1.08
     letterSpacing: -0.035em
   page-title:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: "clamp(1.375rem, 2vw, 1.75rem)"
     fontWeight: 600
     lineHeight: 1.22
     letterSpacing: -0.03em
   metric-amount:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: "clamp(1.875rem, 2.6vw, 2.5rem)"
     fontWeight: 500
     lineHeight: 1.0
     letterSpacing: -0.04em
     fontVariantNumeric: tabular-nums
   section-title:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 18px
     fontWeight: 600
     lineHeight: 1.32
     letterSpacing: -0.015em
   card-title:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 16px
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: -0.01em
   body-strong:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 15px
     fontWeight: 600
     lineHeight: 1.45
     letterSpacing: -0.01em
   body:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 15px
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: 0
   supporting:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: 0
   button-primary:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: 0
   caption:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 13px
     fontWeight: 400
     lineHeight: 1.45
     letterSpacing: 0
   nav-link:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 13px
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: 0
   table-head:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: 0
   badge:
-    fontFamily: "Geist, system-ui, -apple-system, sans-serif"
+    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
     fontSize: 12px
     fontWeight: 500
     lineHeight: 1.2
@@ -195,7 +195,7 @@ components:
 
 # DESIGN.md: Sistem Desain Velodrome Posmivo
 
-> **Override POS dan admin toko, 11 Des 2026:** mode Terang saja, Public Sans lokal, Blue Ribbon `#1D65F3`, Orange `#F05C06`, Calypso `#287192`, Lavender `#C78BFF`, tombol sekunder dan text field tanpa border saat diam, kartu tanpa bingkai dekoratif, gutter ponsel `12px`, dan splash awal minimal 5 detik hingga animasi selesai. Ketentuan tiga tema, Geist, lime, hero hijau, dan splash singkat di bawah tidak berlaku untuk POS. Status kerja: [checkpoint POS](docs/SESSION_POS_LIGHT_2026-12-11.md).
+> **Override POS dan admin toko, 11 Des 2026:** mode Terang saja, Public Sans lokal, Blue Ribbon `#1D65F3`, Orange `#F05C06`, Calypso `#287192`, Lavender `#C78BFF`, tombol sekunder dan text field tanpa border saat diam, kartu tanpa bingkai dekoratif, gutter ponsel `12px`, dan splash awal minimal 5 detik hingga animasi selesai. Ketentuan lime, hero hijau, dan splash singkat di bawah tidak berlaku untuk POS. Status kerja: [checkpoint POS](docs/SESSION_POS_LIGHT_2026-12-11.md).
 >
 > Status: Acuan visual resmi dan aktif untuk seluruh aplikasi Posmivo (Web, Mobile WebView, dan shell Android). Implementasi token executable ada di [apps/web/app/tokens.css](apps/web/app/tokens.css), kontrak lengkap di [design-system/foundations.md](design-system/foundations.md), [design-system/design-tokens.md](design-system/design-tokens.md), [design-system/layout.md](design-system/layout.md), [design-system/themes.md](design-system/themes.md), [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), dan [checkpoint Velodrome](docs/references/velodrome/README.md).
 
@@ -210,7 +210,7 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 **Karakteristik utama:**
 - Permukaan tenang berbasis warna Posmivo: kanvas `#f3f7fc` + kartu `#ffffff`, hanya mode Terang, tanpa inversi otomatis.
 - Satu hierarki aksi yang tegas: aksi primer Blue Ribbon (`#1D65F3` dengan teks putih), aksi pendamping `--primary-soft` dengan label `--primary-deep`, dan focus ring `--ring` (`#1D65F3`).
-- Tipografi tunggal **Geist** dengan tracking negatif pada judul/nominal besar dan `tabular-nums` wajib untuk setiap angka uang dan tabel.
+- Tipografi tunggal **Public Sans** dengan tracking negatif pada judul/nominal besar dan `tabular-nums` wajib untuk setiap angka uang dan tabel.
 - Elevasi minimal: kartu utilitas datar (`box-shadow: none` pada Beranda), `backdrop-filter` hanya untuk dock mengambang dan overlay fungsional.
 - Micro-interaction konsisten: `transform: scale(0.95)` saat tekan, durasi singkat `120–260ms`, dan turun ke `0ms` saat `prefers-reduced-motion: reduce`.
 - Identitas logo bulat dari folder `logo/`, satu varian untuk tampilan Terang, termasuk saat sidebar diciutkan ([panduan brand](BRAND_GUIDELINES.md)).
@@ -270,7 +270,7 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 ## Typography
 
 ### Font Family
-- **Keluarga tunggal**: **Geist** (`next/font/google`, bobot `300`, `400`, `500`, `600`, `700`, termasuk italic `600` untuk sapaan hero). Tidak memakai Inter, Plus Jakarta Sans, atau font campuran lain.
+- **Keluarga tunggal**: **Public Sans** lokal (`next/font/local`, bobot variabel `100–900`). Tidak memakai Inter, Plus Jakarta Sans, atau font campuran lain.
 - **OpenType / angka**: Wajib `font-variant-numeric: tabular-nums` (`.v8-tabular`) pada semua nominal rupiah, jumlah item, jam, persentase, dan kolom tabel agar angka rata vertikal saat dipindai.
 
 ### Hierarchy
@@ -306,7 +306,7 @@ Seperti `DESIGN-apple.md`, sistem ini membedakan dua mode permukaan:
 
 ### Grid & Container
 - **Desktop (`>= 1200px`):** Sidebar kiri mengambang (`.vdSidebar`, dapat diciutkan menjadi rel ikon `80px`) + area kerja fleksibel; grid Beranda 12 kolom (3 kartu sejajar di baris atas).
-- **Tablet (`768px–1199px`):** Grid Beranda 6 kolom (2 kartu sejajar); Kasir memakai split view katalog + keranjang; dock bawah tidak menimpa isi.
+- **Tablet (`768px–1199px`):** Grid Beranda 6 kolom (2 kartu sejajar); Kasir memakai split view katalog + keranjang; sidebar kiri dapat diciutkan.
 - **Ponsel (`< 768px`):** Tumpukan 1 kolom dengan kurasi konten utama dan dock bawah yang terpisah dari area gulir.
 - **Kontrak Beranda & ruang dock:** Saat dock bawah aktif (`data-home-dock`), shell menggunakan grid 2 baris (`minmax(0, 1fr) auto`) dengan tinggi `100vh` (ditingkatkan ke `100dvh` via `@supports (height: 100dvh)` agar tetap aman di Android WebView 95). Area gulir berakhir tepat di atas dock sehingga grafik dan kartu terakhir tidak pernah tertimpa bilah navigasi bawah. Tinggi tiap kartu mengikuti isi (`align-self: start; height: auto`). Detail lengkap ada di [design-system/layout.md](design-system/layout.md#kontrak-beranda).
 
@@ -349,8 +349,8 @@ Ruang kosong melayani keterbacaan angka dan kecepatan ketuk kasir. Kartu ringkas
 Semua kontrol bersama memakai satu sumber kanonik di `apps/web/components/design-system/`. Halaman tidak membuat varian tombol, dialog, atau tabel sendiri.
 
 ### Navigation
-- **`sidebar-desktop`** — Sidebar kiri mengambang (`>= 1200px`), radius `28px`, menampilkan logo bulat Posmivo dan grup navigasi; dapat diciutkan menjadi rel ikon `80px`.
-- **`floating-dock`** — Dock bawah liquid glass (`< 1200px`), target sentuh `>= 44px`, item aktif berlatar primer solid kontras tinggi, menu tambahan via `MobileMoreMenuSheet` / `TabletMorePopover`. Pada Beranda (`data-home-dock`), duduk di baris grid terpisah sehingga tidak menimpa grafik.
+- **`sidebar-desktop`** — Sidebar kiri mengambang untuk tablet dan desktop (`>= 768px`), dengan logo bulat Posmivo dan grup navigasi. Bisa diciutkan menjadi rel ikon.
+- **`floating-dock`** — Dock bawah liquid glass khusus ponsel (`< 768px`), target sentuh `>= 44px`, item aktif berlatar primer. Tombol Lainnya khusus peran Kasir, membuka halaman Semua menu. Lihat [kontrak navigasi](design-system/navigation.md).
 - **Topbar operasional** — Topbar polos `.vdTopbar` di luar Beranda; autentikasi memakai `AuthFrame`, ilustrasi kedai, dan identitas Posmivo di panel form.
 
 ### Buttons
@@ -377,10 +377,10 @@ Sumber: `apps/web/components/design-system/button.tsx`. Varian: `primary`, `seco
 - **Input multi-kolom & textarea** — Radius `14px–16px`, `min-height: 44px`, label jelas di atas field, pesan error menyebut langkah perbaikan konkret ([design-system/TONE_OF_VOICE.md](design-system/TONE_OF_VOICE.md)).
 - **Cetak struk (`@media print` & `/receipt/[id]`)** — Wajib tetap tinta gelap di atas kertas putih.
 
-### Tier langganan, Semua fitur, dan popup mobile (11 Des 2026)
+### Tier langganan, Semua menu, dan popup mobile
 
 - Kartu paket: Pro memakai `--tier-pro-background/foreground/border` (emas), Free memakai `--tier-free-*` (netral). Jangan hardcode warna tier.
-- Header Profil toko memakai `--primary`/`--primary-foreground` (inverse). Referensi eksternal berheader biru tidak menimpa palet Velodrome.
+- Akun pribadi terpisah dari Kelola toko. Pengelolaan paket ada di Kelola toko → Langganan.
 - Ikon pintasan mobile memakai ilustrasi objek datar dengan bidang pastel organik dari `mobile-home-icons.tsx` (aset dilindungi).
 - Mobile: tanpa modal/sheet/toast baru untuk alur operasional; pengecualian popup upgrade, coach mark, dialog OS. Tablet: dialog tengah. Detail: `docs/ux-flows.md`.
 
@@ -413,14 +413,14 @@ Sumber: `apps/web/components/design-system/button.tsx`. Varian: `primary`, `seco
 | :--- | :--- | :--- |
 | Ponsel kecil | `<= 419px` | Tumpukan 1 kolom; padding kartu `16px`; dock bawah terpisah dari area gulir |
 | Ponsel | `420–767px` | Tumpukan 1 kolom terkurasi; header ringkas; target sentuh `>= 44px` |
-| Tablet portrait | `768–1023px` | Grid 2 kolom (6-col); padding kartu `24px`; dock bawah aktif; label shift tetap terbaca |
-| Tablet landscape | `1024–1199px` | Grid 2 kolom; jam topbar tampil; Kasir split view katalog + keranjang; dock bawah aktif |
+| Tablet portrait | `768–1023px` | Grid 2 kolom (6-col); padding kartu `24px`; sidebar aktif; label shift tetap terbaca |
+| Tablet landscape | `1024–1199px` | Grid 2 kolom; jam topbar tampil; Kasir split view katalog + keranjang; sidebar aktif |
 | Desktop | `1200–1440px` | Sidebar mengambang kiri aktif (dock disembunyikan); grid Beranda 3 kolom (12-col) |
 | Desktop lebar | `>= 1441px` | Area konten teratur dengan ritme gutter `20px` dan margin lega |
 
 ### Touch Targets & Collapsing Strategy
 - **Target sentuh:** Minimal `44 × 44px` untuk semua tombol, tab dock, pemicu dropdown, dan input di seluruh ukuran layar.
-- **Navigasi:** Sidebar mengambang (`>= 1200px`, dapat diciutkan ke `80px`) → Dock bawah liquid glass + `TabletMorePopover` / `MobileMoreMenuSheet` (`< 1200px`).
+- **Navigasi:** Sidebar mengambang mulai `768px`; dock bawah dan `MobileMoreMenuSheet` khusus ponsel (`< 768px`).
 - **Tabel operasional:** Selalu berada di dalam wrapper gulir horizontal/vertikal aman (`min-width: 0; max-width: 100%`) agar tidak pernah memecahkan lebar halaman pada zoom `200%` atau ponsel.
 
 ## Iteration Guide

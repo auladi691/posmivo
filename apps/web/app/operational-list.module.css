@@ -121,6 +121,18 @@
   justify-content: center;
 }
 
+.desktopOrders:global(.ordersRevampLayout),
+.orderPanel {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.orderPanel:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .orderControls {
   min-inline-size: 0;
   display: grid;
@@ -138,14 +150,72 @@
   min-inline-size: 0;
 }
 
-.orderStages:global(.mobileOrdersSubStrip) {
-  min-inline-size: 0;
-  margin-inline: 0;
-  padding-inline: 0;
+.unpaidSummary:global(.mobileUnpaidBanner) {
+  flex-wrap: wrap;
+  margin: 0;
 }
 
-.orderStages :global(.mobileOrdersStagePill) {
-  min-block-size: var(--touch-target);
+.orderCard {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.orderIdentity {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.orderIdentity h4 {
+  margin: 0;
+}
+
+.orderCard :global(.statusBadges) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.orderCard :global(.orderStatusPaymentText),
+.orderCard :global(.statusBadges .badge) {
+  white-space: normal;
+}
+
+.orderCard :global(.mobileOrderActionStrip) {
+  margin-top: auto;
+}
+
+.orderCard :global(.mobileOrderActionStrip .rowActions) {
+  flex-wrap: wrap;
+}
+
+.orderCard :global(.mobileOrderActionStrip .actionBtn) {
+  flex: 1 1 auto;
+  min-inline-size: var(--touch-target);
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+
+@media screen and (max-width: 767px) {
+  :global(.pageContent):has(> .shiftCloseBar) {
+    padding-block-end: calc(142px + env(safe-area-inset-bottom));
+  }
+
+  .shiftCloseBar:global(.mobileShiftActionBar) {
+    position: fixed;
+    z-index: var(--z-floating);
+    inset-inline: var(--phone-left, var(--space-3)) var(--phone-right, var(--space-3));
+    /* Match cart bar clearance above phone dock. */
+    inset-block-end: calc(82px + env(safe-area-inset-bottom));
+    inline-size: auto;
+    margin: 0;
+  }
+}
+
+@media print {
+  .shiftCloseBar {
+    display: none;
+  }
 }
 
 .inventory {

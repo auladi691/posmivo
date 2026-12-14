@@ -128,6 +128,54 @@ async function render() {
     ),
   );
 }
+it('keeps stock and history search and filters in phone content, outside topbar', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    matches: query === '(max-width: 767px)',
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => true,
+  }));
+  const portal = document.createElement('div');
+  portal.id = 'mobile-topbar-portal';
+  container.before(portal);
+
+  try {
+    await render();
+    const control = (label: string) =>
+      container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(portal.querySelector('h1')?.textContent).toBe('Persediaan');
+    const search = (label: string) =>
+      container.querySelector<HTMLInputElement>(`input[type="search"][aria-label="${label}"]`);
+    expect(portal.querySelector('input[type="search"], button[aria-label^="Cari"], button[aria-label^="Filter"]')).toBeNull();
+    const stockSearch = search('Cari bahan');
+    expect(stockSearch).not.toBeNull();
+    expect(control('Cari bahan')).toBeNull();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(stockSearch, 'ONION');
+      stockSearch!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const stockList = container.querySelector('[aria-label="Daftar stok bahan"]');
+    expect(stockList?.textContent).toContain('Bawang Putih');
+    expect(stockList?.textContent).not.toContain('Air Mineral');
+    await act(async () => control('Hapus pencarian')!.click());
+    expect(stockList?.textContent).toContain('Air Mineral');
+    await act(async () => control('Filter area & kondisi stok')!.click());
+    expect(document.querySelector('dialog[open] h2')?.textContent).toBe('Filter & urutkan stok');
+    await act(async () => button('Terapkan').click());
+    await act(async () => button('Riwayat').click());
+    expect(portal.querySelector('input[type="search"], button[aria-label^="Cari"], button[aria-label^="Filter"]')).toBeNull();
+    expect(search('Cari riwayat bahan')).not.toBeNull();
+    expect(control('Cari riwayat bahan')).toBeNull();
+    expect(control('Filter riwayat bahan baku')).not.toBeNull();
+  } finally {
+    portal.remove();
+  }
+});
+
 describe('inventory tablet workflows', () => {
   it('offers a dedicated receipt form with only Bar/Kitchen materials and posts no master update', async () => {
     await render();
@@ -201,6 +249,24 @@ describe('inventory tablet workflows', () => {
       ingredientIds: ['water'],
       preparationArea: 'kitchen',
     });
+  });
+  it.each([
+    ['id', '14 Des 2026, 01.00'],
+    ['en', 'Dec 14, 2026, 1:00 AM'],
+  ])('shows Jakarta time in the %s history table', async (locale, expected) => {
+    vi.spyOn(document.documentElement, 'lang', 'get').mockReturnValue(locale);
+    const occurred_at = '2026-12-13T18:00:00Z';
+    read.mockReturnValue({
+      data: {
+        ingredients, expiryAlerts: [],
+        movements: [{ id: 'movement', name: 'Air', quantity: 1, occurred_at }],
+        pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+      },
+      error: '', reload: vi.fn(),
+    });
+    await render();
+    await act(async () => button('Riwayat bahan baku').click());
+    expect(container.querySelector(`time[datetime="${occurred_at}"]`)?.textContent).toBe(expected);
   });
   it('shows a filter-specific empty state and requests server-side history pages', async () => {
     await render();

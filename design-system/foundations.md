@@ -11,7 +11,7 @@ Velodrome menggunakan hierarki permukaan netral dengan dua aksen terbatas: **Lim
 
 ## 2. Tipografi
 
-- **Keluarga font**: **Geist** (`next/font/google`, `--font-geist`), bobot `300`, `400`, `500`, `600`, `700` (italic `600` khusus baris kedua sapaan hero).
+- **Keluarga font**: **Public Sans** lokal (`next/font/local`, `--font-public-sans`), bobot variabel `100–900`.
 - **Angka keuangan dan tabel**: Wajib `font-variant-numeric: tabular-nums` (`.v8-tabular`) dengan rata kanan pada kolom perbandingan tabel.
 - **Skala peran (`tokens.css`)**:
 

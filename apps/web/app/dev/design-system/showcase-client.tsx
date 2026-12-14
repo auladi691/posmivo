@@ -4,6 +4,7 @@ import { StateIllustration, stateArt, type IllustrationState } from '../../ui-il
 
 import { useState } from 'react';
 import { posmivoBrand } from '@pos/contracts';
+import { rupiah } from '../../lib';
 import { DashboardOutlets } from '../../dashboard-outlets';
 import {
   ArrowRight,
@@ -257,7 +258,7 @@ export function ShowcaseClient() {
       sortValue: (row) => row.price,
       align: 'right',
       tabular: true,
-      render: (row) => `Rp ${row.price.toLocaleString('id-ID')}`,
+      render: (row) => rupiah(row.price),
     },
     {
       key: 'status',
@@ -726,7 +727,7 @@ export function ShowcaseClient() {
                 invalid={isError}
                 options={[
                   { value: 'dine_in', label: 'Makan di tempat', description: 'Pilih nomor meja' },
-                  { value: 'take_away', label: 'Bawa pulang', description: 'Tanpa meja' },
+                  { value: 'take_away', label: 'Take away', description: 'Tanpa meja' },
                 ]}
               />
               <Switch
@@ -835,7 +836,7 @@ export function ShowcaseClient() {
               <Grid columns={3}>
                 <KpiSummaryCard
                   label="Omzet Hari Ini"
-                  value="Rp 1.840.000"
+                  value="Rp1.840.000"
                   detail="+14% vs kemarin"
                   badgeText="Naik"
                   badgeTone="success"
@@ -845,7 +846,7 @@ export function ShowcaseClient() {
                   label="Tagihan Lunas"
                   value="48"
                   unit="tagihan"
-                  detail="Rata-rata Rp 38.333"
+                  detail="Rata-rata Rp38.333"
                   icon={<CreditCard className="size-4" />}
                 />
                 <KpiSummaryCard
@@ -866,7 +867,7 @@ export function ShowcaseClient() {
                       leading={<MobileServiceIcon id="orders" size={38} />}
                       title="Meja 15 · Kopi Susu Gula Aren"
                       subtitle="10 Nov 2026, 15.04 · 3 item"
-                      trailing={<strong className="text-sm font-bold v8-tabular">Rp 78.000</strong>}
+                      trailing={<strong className="text-sm font-bold v8-tabular">Rp78.000</strong>}
                       showChevron
                       onClick={() => setRowDetail('order')}
                     />
@@ -1068,7 +1069,7 @@ export function ShowcaseClient() {
 
         <Dialog open={rowDetail !== null} onClose={() => setRowDetail(null)}
           title={rowDetail === 'order' ? 'Detail pesanan contoh' : 'Rekap shift contoh'}>
-          {rowDetail === 'order' ? <><strong>Meja 15 · Kopi Susu Gula Aren</strong><p>10 Nov 2026, 15.04 · 3 item</p><p>Total: Rp 78.000</p></> : <><strong>Rekap shift pagi</strong><p>Kasir: Arsyila</p><StatusBadge tone="success">Aktif</StatusBadge></>}
+          {rowDetail === 'order' ? <><strong>Meja 15 · Kopi Susu Gula Aren</strong><p>10 Nov 2026, 15.04 · 3 item</p><p>Total: Rp78.000</p></> : <><strong>Rekap shift pagi</strong><p>Kasir: Arsyila</p><StatusBadge tone="success">Aktif</StatusBadge></>}
         </Dialog>
         <Dialog
           open={dialogOpen}

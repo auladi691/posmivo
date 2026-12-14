@@ -355,10 +355,7 @@ export function PlatformClients() {
   return (
     <main className={`mx-auto grid w-full gap-6 p-4 sm:p-6 ${clients ? 'max-w-7xl' : 'max-w-xl'}`}>
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Image src="/images/brand/posmivo-symbol.svg" alt="" width={36} height={36} />
-          <span className="font-semibold">Posmivo</span>
-        </div>
+        <Image src="/images/brand/kafe/logo.svg" alt="Posmivo" width={146} height={32} />
         <div className="flex flex-wrap items-center gap-2">
           {clients && (
             <Button variant="secondary" disabled={busy} onClick={async () => {
