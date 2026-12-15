@@ -2,6 +2,11 @@
 
 ## 15 Desember 2026 · Mulai dari sini
 
+Untuk kerja paralel, gunakan dua checkout terpisah dari SHA yang sama di main. Pilih satu prompt sesuai tugas.
+
+- [Agent 1 · Website marketing](docs/agents/PROMPT-WEBSITE.md) · [ZIP dengan lima gambar referensi](output/agent-website.zip)
+- [Agent 2 · Super Admin](docs/agents/PROMPT-SUPER-ADMIN.md) · [ZIP Super Admin](output/agent-super-admin.zip)
+
 [Prompt awal agent dan lima gambar referensi](output/posmivo-agent/PROMPT-AWAL.md) · [Unduh paket ZIP](output/posmivo-agent.zip)
 
 [Handoff website dan Super Admin](docs/SESSION_WEBSITE_ADMIN_2026-12-15.md) memuat keputusan, status kode, bukti QA, cara menjalankan dan urutan pekerjaan berikutnya. Website 24 rute tersedia secara lokal. Admin masih dalam transisi dari enam menu ke sembilan. Belum deploy.
