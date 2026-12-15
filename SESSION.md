@@ -2,6 +2,8 @@
 
 ## 15 Desember 2026 · Mulai dari sini
 
+[Prompt awal agent dan lima gambar referensi](output/posmivo-agent/PROMPT-AWAL.md) · [Unduh paket ZIP](output/posmivo-agent.zip)
+
 [Handoff website dan Super Admin](docs/SESSION_WEBSITE_ADMIN_2026-12-15.md) memuat keputusan, status kode, bukti QA, cara menjalankan dan urutan pekerjaan berikutnya. Website 24 rute tersedia secara lokal. Admin masih dalam transisi dari enam menu ke sembilan. Belum deploy.
 
 ## Checkpoint (14 Desember 2026): Beranda dan rilis demo
