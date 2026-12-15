@@ -1890,3 +1890,113 @@ th[aria-sort='descending'] .thSort {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* ---------- Platform (Super Admin) shell ---------- */
+.platformStandalone {
+  display: grid;
+  gap: 24px;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 560px;
+  padding: 48px 16px;
+}
+.platformLogin {
+  min-height: 100dvh;
+  align-content: start;
+}
+
+.platformShell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  min-height: 100dvh;
+  background: var(--vd-canvas);
+}
+
+.platformSidebar {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: calc(100dvh - 24px);
+  width: 232px;
+  margin: 12px 0 12px 12px;
+  padding: 16px 12px 12px;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  border-radius: 28px;
+  background: var(--vd-surface);
+  border: 0;
+}
+.platformSidebar::-webkit-scrollbar { display: none; }
+.platformSidebar.collapsed { width: 68px; align-items: center; }
+.platformSidebar.collapsed .platformNavLink { justify-content: center; width: 48px; padding: 0; }
+.platformSidebar.collapsed .platformNavLink span { display: none; }
+.platformSidebar.collapsed .platformBrand { width: 40px; height: 40px; }
+.platformSidebar .platformCollapse { padding-inline: 8px; }
+
+.platformBrand { display: block; height: 32px; width: auto; }
+
+.platformNav {
+  display: grid;
+  gap: 4px;
+}
+.platformNavLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--vd-ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.platformNavLink:hover { background: var(--vd-subtle); }
+.platformNavLink[data-active] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.platformNavLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.platformNavLink svg { flex: none; }
+
+.platformMain {
+  min-width: 0;
+  padding: 12px clamp(12px, 2.4vw, 32px) 40px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+@media (max-width: 767px) {
+  .platformShell { grid-template-columns: 1fr; }
+  .platformSidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 12px 12px 0;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .platformSidebar .platformNav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    width: 100%;
+    padding-bottom: 4px;
+  }
+  .platformSidebar.collapsed { align-items: center; }
+  .platformSidebar.collapsed .platformNavLink { width: auto; padding: 0 12px; }
+  .platformSidebar.collapsed .platformNavLink span { display: inline; }
+  .platformMain { padding: 16px 12px 40px; }
+}

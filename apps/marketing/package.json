@@ -6,7 +6,8 @@
     "dev": "next dev -H 127.0.0.1 -p 3193",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test *.test.ts"
   },
   "dependencies": {
     "@pos/contracts": "workspace:*",

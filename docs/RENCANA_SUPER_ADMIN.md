@@ -2,6 +2,23 @@
 
 Draf perencanaan • 14 Desember 2026 • Ruang kerja internal di `/platform`
 
+## Status pengerjaan
+
+| Tahap | Status | Catatan |
+| --- | --- | --- |
+| Fondasi: login + MFA, panel tunggal, API dasar | Selesai | Sudah di `origin/main` (`4178c28`). |
+| Navigasi per menu: Beranda, Klien, Masalah, Upgrade, Analitik, Pengaturan | Selesai | Sidebar platform; gate login terpisah dari shell toko. |
+| Beranda: indikator, antrean, waktu Diperbarui per sumber | Selesai | Error per sumber tidak lagi ditampilkan sebagai daftar kosong. |
+| Perbaikan cacat tampilan: waitlist 10 entri, error jadi kosong, paginasi tagihan | Selesai | Waitlist memakai semua entri; tagihan memakai paginasi server; error menampilkan status dan tombol coba lagi. |
+| Menu Paket, Bantuan, Audit | Belum | Tahap berikut; tiket #31, #32. |
+| Detail klien sebagai halaman penuh | Belum | Masih dialog; tiket #30. |
+| Verifikasi BrowserOS Neo pada fixture lokal | Belum | Fixture tidak tersedia; perlu fixture baru. |
+
+## Batas yang tersisa
+
+- Pengukuran beban dengan banyak organisasi belum dilakukan (NOT TESTED).
+- Gambar bukti dibuka melalui detail. API daftar masih memilih proof_image_url. Verifikasi payload sebelum menyimpulkan bukti hanya dimuat sesuai permintaan.
+
 ## Tujuan dan batas
 
 Super Admin perlu bisa menjawab tiga pertanyaan dalam satu kunjungan. Pekerjaan apa yang perlu ditangani lebih dulu? Organisasi mana yang terdampak? Apakah tindakan terakhir berhasil?
@@ -12,7 +29,7 @@ Gunakan satu akun Super Admin dengan autentikator sesuai rancangan awal. Pisahka
 
 | Area | Sudah tersedia | Perubahan yang diusulkan |
 | --- | --- | --- |
-| [Panel utama](../apps/web/app/platform/platform-clients.tsx) | Login, ringkasan, daftar klien, CSV, undangan, antrean masalah, QRIS, upgrade dan pilot Free | Pisahkan halaman menurut tugas. Simpan filter saat kembali dari detail. |
+| [Panel utama](../apps/web/app/platform/page.tsx) | Login, ringkasan, daftar klien, CSV, undangan, antrean masalah, QRIS, upgrade dan pilot Free | Pisahkan halaman menurut tugas. Simpan filter saat kembali dari detail. |
 | [Detail klien](../apps/web/app/platform/client-detail.tsx) | Akses, sesi, perangkat, penangguhan, pembayaran, upgrade, audit | Satu halaman per Organisasi dengan tautan langsung ke objek terkait. Gunakan satu komponen pemeriksaan tagihan dari semua jalur masuk. |
 | [Operasi platform](../apps/api/src/modules/platform-operations.ts) | Tinjauan tagihan, koreksi, kapasitas Free, pengaturan pembayaran dan masalah | Daftar tagihan dibatasi 100. Sediakan paginasi dan hitungan seluruh hasil di server. Muat bukti ketika detail dibuka. |
 | [Bantuan](../apps/api/src/modules/support.ts) | Daftar tiket, percakapan, lampiran, perubahan status | Jadikan halaman khusus dengan tautan ke klien dan insiden. |

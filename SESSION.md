@@ -1,5 +1,9 @@
 # SESSION — catatan pekerjaan Posmivo
 
+## 15 Desember 2026 · Mulai dari sini
+
+[Handoff website dan Super Admin](docs/SESSION_WEBSITE_ADMIN_2026-12-15.md) memuat keputusan, status kode, bukti QA, cara menjalankan dan urutan pekerjaan berikutnya. Website 24 rute tersedia secara lokal. Admin masih dalam transisi dari enam menu ke sembilan. Belum deploy.
+
 ## Checkpoint (14 Desember 2026): Beranda dan rilis demo
 
 - Rilis publik terkonfirmasi terakhir: `32a91f3`, [demo InstaBox](https://3314-agrgfauwa6wennm43aua3ilcu4.instabox.tech/). Database dummy terisolasi dan hanya-baca; pertahankan akun, sesi, data, dan rollback. Kata sandi tidak dicatat di repo.
@@ -208,7 +212,7 @@
 
 Status pilot: **NO-GO**. Perubahan Tahap 1 + Tahap 2 masih **lokal saja** (belum di-commit, di-push, atau di-deploy). Gambar QRIS asli pemilik belum diterima, jadi kartu QRIS diuji dengan gambar sintetis.
 
-- **Perbaikan `/platform`** ([apps/web/app/platform/platform-clients.tsx](apps/web/app/platform/platform-clients.tsx)):
+- **Perbaikan `/platform`** ([apps/web/app/platform/klien/page.tsx](apps/web/app/platform/klien/page.tsx)):
   - Kartu `Ringkasan prioritas` tidak lagi tampil sebagai pill bergaris di dalam kartu (sebelumnya `Button` `secondary` dibungkus `SurfaceCard`). Kini satu tombol berpermukaan `v8-surface-solid`, radius `--radius-card`, rata kiri, `2` kolom di ponsel (ikon di atas label) dan `4` kolom di desktop.
   - Klik kartu KPI kini menggulir ke bagian terkait: `Masalah terbuka` ke `Antrean masalah`, `Upgrade perlu cek` ke `Verifikasi upgrade Pro`, sisanya ke `Daftar klien` dengan filter aktif (gulir halus dimatikan saat `prefers-reduced-motion`). Sebelumnya dua kartu pertama tidak melakukan apa pun.
   - Kartu `Antrean masalah` tidak lagi meregang setinggi kolom kanan (`items-start`). `aria-labelledby="platform-issue-queue"` yang menunjuk id tak ada diganti `aria-label`.

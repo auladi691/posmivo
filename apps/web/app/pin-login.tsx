@@ -8,6 +8,7 @@ import { PinPad } from './pin-pad';
 import { Button } from '@/components/design-system';
 import { AuthFrame } from './auth-frame';
 import styles from './pin-login.module.css';
+import signup from './signup.module.css';
 
 type Route = 'default' | 'account' | 'recover' | 'free' | 'pro';
 function readRoute(): Route {
@@ -188,8 +189,9 @@ export function PinLogin({
       Kembali ke masuk
     </Button>
   );
+  // Signup forms are taller; keep the brand in the panel so the form gets the first screen.
   return (
-    <AuthFrame title={title} description={description} brandOnBackdrop>
+    <AuthFrame title={title} description={description} brandOnBackdrop={!register}>
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -288,7 +290,7 @@ export function PinLogin({
             />}
             {destination && <Field label="Kode email enam digit" name="code" pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="one-time-code" />}
           </Form>}
-          <div className={styles.links}>
+          <div className={`${styles.links} ${signup.signupLinks}`}>
             {destination && queuePosition === null && <Button variant="link" disabled={busy} onClick={() => setDestination('')}>Ubah email atau minta kode lagi</Button>}
             {back}
           </div>

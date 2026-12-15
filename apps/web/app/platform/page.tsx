@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { PlatformClients } from './platform-clients';
+import { BerandaContent } from './beranda-content';
 
-export const metadata: Metadata = { title: 'Admin Platform | Posmivo', robots: { index: false } };
+export const metadata: Metadata = { title: 'Beranda Admin | Posmivo', robots: { index: false } };
 
 export default function PlatformPage() {
-  return <PlatformClients />;
+  return <BerandaContent />;
 }

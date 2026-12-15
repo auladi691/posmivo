@@ -1,0 +1,39 @@
+main:has(.signupLinks) header p {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 740px) {
+  main:has(.signupLinks) > picture {
+    height: clamp(8rem, 21svh, 12rem);
+  }
+  main:has(.signupLinks) > picture img {
+    object-position: center 18%;
+  }
+}
+
+@media (min-width: 741px) {
+  main:has(.signupLinks) {
+    padding-inline: max(4vw, env(safe-area-inset-left)) max(4vw, env(safe-area-inset-right));
+  }
+  main:has(.signupLinks) > picture::after {
+    background: linear-gradient(to top, var(--vd-ink), color-mix(in srgb, var(--vd-ink) 88%, transparent) 26%, transparent 50%);
+  }
+  main:has(.signupLinks) > div {
+    padding-inline-start: 0;
+  }
+  main:has(.signupLinks) h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2.75rem);
+  }
+}
+
+@media (min-width: 741px) and (max-width: 1023px), (max-height: 600px) {
+  main:has(.signupLinks) > div,
+  main:has(.signupLinks) > picture::after {
+    display: none;
+  }
+  main:has(.signupLinks) > section {
+    grid-column: -2;
+    align-self: end;
+  }
+}

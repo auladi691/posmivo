@@ -261,6 +261,8 @@ describe('Login access and phone signup', () => {
 
     expect(container.querySelector('dialog')).toBeNull();
     expect(container.querySelector('h1')?.textContent).toBe('Daftar Free');
+    expect(container.querySelector('main > img[alt="Posmivo"]')).toBeNull();
+    expect(container.querySelector('section img[alt="Posmivo"]')?.getAttribute('src')).toBe('/images/brand/kafe/logo.svg');
     expect(container.querySelectorAll('form')).toHaveLength(1);
     const form = container.querySelector('form')!;
     expect(form).not.toBeNull();
@@ -379,6 +381,7 @@ describe('Login access and phone signup', () => {
 
     expect(container.querySelector('dialog')).toBeNull();
     expect(container.querySelector('h1')?.textContent).toBe('Langganan Pro');
+    expect(container.querySelector('section img[alt="Posmivo"]')?.getAttribute('src')).toBe('/images/brand/kafe/logo.svg');
     const form = container.querySelector('form')!;
     expect(form).not.toBeNull();
     expect(form.querySelector('input[name="code"]')).toBeNull();

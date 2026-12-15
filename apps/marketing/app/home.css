@@ -1,0 +1,125 @@
+/* Beranda: manfaat, cerita sehari, solusi, demo, paket, FAQ, penutup malam. */
+
+.benefits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 1.5rem); }
+.benefit a { display: grid; gap: .625rem; height: 100%; padding: 1.25rem 1.5rem 1.75rem; border-radius: 28px; text-decoration: none; transition: transform .2s var(--m-ease); }
+.benefit[data-tone='blue'] a { background: var(--m-blue); }
+.benefit[data-tone='mint'] a { background: var(--m-mint); }
+.benefit[data-tone='peach'] a { background: var(--m-peach); }
+.benefit img { width: min(11rem, 70%); aspect-ratio: 1; margin: 0 auto .5rem; transition: transform .3s var(--m-ease); }
+.benefit a:hover img, .benefit a:focus-visible img { transform: translateY(-6px) rotate(-2deg); }
+.benefit h3 { font-size: 1.25rem; }
+
+/* Cerita sehari: dua rangkaian, tiga momen. */
+.dayStory { padding-bottom: 0; }
+.story { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; margin-bottom: clamp(3rem, 5vw, 5rem); }
+.storyStage { position: sticky; top: 6.5rem; }
+.storyFrame { position: relative; aspect-ratio: 3 / 2; border-radius: 32px; overflow: hidden; background: var(--m-warm); }
+.storyArt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .32s var(--m-ease); }
+.storyArt[data-on] { opacity: 1; }
+/* Posisi perangkat per jam diukur dari ilustrasi agar tidak menutup wajah. */
+.story { --x: 28%; --w: 44%; }
+:is(.storyFrame[data-hour='07.00'], #jam-0700) { --x: 4%; }
+:is(.storyFrame[data-hour='09.30'], #jam-0930) { --x: 32%; --w: 36%; }
+:is(.storyFrame[data-hour='12.00'], #jam-1200) { --x: 3%; }
+:is(.storyFrame[data-hour='14.00'], #jam-1400) { --x: 40%; --w: 40%; }
+:is(.storyFrame[data-hour='17.00'], #jam-1700) { --x: 30%; --w: 40%; }
+:is(.storyFrame[data-hour='21.00'], #jam-2100) { --x: 4%; --w: 16%; }
+.storyDevice { position: absolute; left: var(--x); bottom: 4%; width: var(--w); padding: clamp(4px, .6vw, 7px); border-radius: 18px; background: var(--vd-black); box-shadow: var(--m-shadow); }
+.storyDevice.phoneDevice { border-radius: 22px; padding: 4px; }
+.storyDevice img { width: 100%; border-radius: 12px; display: none; background: var(--vd-canvas); }
+.storyDevice.phoneDevice img { border-radius: 18px; }
+.storyDevice img[data-on] { display: block; animation: screenIn .28s var(--m-ease); }
+@keyframes screenIn { from { opacity: 0; translate: 0 8px; } }
+.storyClock { position: absolute; left: 1rem; top: 1rem; padding: .25rem .75rem; border-radius: 999px; background: var(--vd-surface); color: var(--vd-ink); font-weight: 650; font-size: 1.125rem; }
+.storyText { display: grid; gap: 0; }
+.clockPicker { position: relative; z-index: 2; display: flex; gap: .375rem; padding: .375rem; margin-bottom: 1rem; background: var(--vd-surface); border-radius: 999px; box-shadow: 0 0 0 1px var(--vd-track); width: max-content; max-width: 100%; }
+.clockPicker button { min-height: 44px; min-width: 64px; padding: 0 .875rem; border: 0; border-radius: 999px; background: none; font-weight: 600; color: var(--vd-ink-2); cursor: pointer; }
+.clockPicker button[aria-current] { background: var(--vd-ink); color: var(--vd-ink-inverse); }
+.moment { min-height: 40vh; display: grid; align-content: center; gap: .75rem; padding-block: 2rem; transition: transform .3s; }
+.moment[data-on] .momentTime { text-decoration: underline; text-underline-offset:.25em; }
+.moment h3 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem); letter-spacing: -.03em; }
+.momentTime { display: flex; align-items: center; gap: .5rem; font-weight: 650; color: var(--primary-deep); font-size: 1.125rem; }
+.momentNote { font-size: .9375rem; padding: .75rem 1rem; border-radius: 14px; background: var(--vd-subtle); }
+.momentFigure { display: none; margin: .5rem 0 0; position: relative; border-radius: 24px; overflow: hidden; }
+.momentFigure > img:first-child { aspect-ratio: 3 / 2; object-fit: cover; width: 100%; }
+.momentScreen { position: absolute; left: var(--x); bottom: 4%; width: var(--w); border-radius: 10px; border: 4px solid var(--vd-black); box-shadow: var(--m-shadow); }
+.momentScreen.phone { border-radius: 16px; }
+.panoramaBreak { margin: 0 0 clamp(3rem, 5vw, 5rem); }
+.panoramaBreak img { width: 100%; aspect-ratio: 2.4 / 1; object-fit: cover; }
+
+@media (max-width: 63.99rem), (prefers-reduced-motion: reduce) {
+  .story { grid-template-columns: 1fr; }
+  .storyStage { display: none; }
+  .clockPicker { position: static; overflow-x: auto; }
+  .moment { min-height: 0; opacity: 1; padding-block: 1.5rem; border-top: 1px solid var(--vd-track); }
+  .momentFigure { display: block; }
+}
+
+/* Solusi: tiga jendela menghadap jalan yang sama. */
+.windows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 1.75rem); }
+.window a { display: grid; gap: .5rem; text-decoration: none; }
+.windowGlass { display: block; padding: 6px; border-radius: 120px 120px 22px 22px; background: var(--vd-surface); box-shadow: var(--m-shadow); }
+.windowGlass img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 114px 114px 16px 16px; transition: transform .4s var(--m-ease); }
+/* Titik fokus per ilustrasi: wajah barista tetap utuh di potongan lengkung. */
+.window:nth-child(1) img { object-position: 66% center; }
+.window:nth-child(2) img { object-position: 96% center; }
+.window:nth-child(3) img { object-position: 20% center; }
+.window a:hover .windowGlass img, .window a:focus-visible .windowGlass img { transform: scale(1.03); }
+.windowLabel { font-size: .875rem; font-weight: 600; color: var(--primary-deep); margin-top: .5rem; }
+.window strong { font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; color: var(--vd-ink); }
+
+/* Undangan demo */
+.demoInvite { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+.demoStill { position: relative; margin: 0; aspect-ratio: 1; max-width: 26rem; justify-self: center; width: 100%; border-radius: 50%; background: var(--m-butter); display: grid; place-items: center; }
+.demoStill img { width: 62%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+.receiptMini { position: absolute; right: 0; bottom: 8%; padding: 1rem 1.25rem; border-radius: 6px 6px 18px 18px; background: var(--vd-surface); box-shadow: var(--m-shadow); display: grid; gap: .125rem; rotate: 4deg; font-size: .9375rem; }
+.receiptMini strong { font-size: 1.5rem; color: var(--vd-ink); }
+.demoCopy { display: grid; gap: 1rem; justify-items: start; }
+
+/* Paket di Beranda */
+.allPlans { margin-top: 1.5rem; display: flex; justify-content: center; }
+
+/* Penutup malam menyatu dengan footer */
+.nightClose { position: relative; isolation: isolate; min-height: clamp(34rem, 56vw, 44rem); display: grid; place-items: start center; padding: clamp(5rem, 8vw, 7rem) var(--m-gutter) 0; text-align: center; overflow: clip; }
+.nightClose::after { content: ''; position: absolute; inset: auto 0 0; height: 16%; z-index: -1; background: linear-gradient(to bottom, transparent, var(--vd-ink)); }
+.nightScene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.nightScene img {width:100%;height:100%;object-fit:cover;object-position:center bottom}
+.nightCopy { display: grid; gap: 1rem; justify-items: center; max-width: 40rem; padding: 1.75rem 2rem; }
+.nightCopy :is(h2,.lead) { margin-inline: auto; color:var(--vd-ink-inverse); text-shadow:0 1px 4px var(--vd-ink) }
+
+
+@media (max-width: 47.99rem) {
+  .benefits, .windows, .demoInvite { grid-template-columns: 1fr; }
+  .windowGlass img { aspect-ratio: 4 / 3; }
+  .window:nth-child(1) img { object-position: 50% center; }
+  .window:nth-child(3) img { object-position: 65% center; }
+  .nightClose { min-height: 36rem; }
+  .nightCopy { padding: 1.5rem 1.25rem; }
+}
+
+.storyCustomer {position:absolute;right:2%;bottom:2%;width:13%;border:4px solid var(--vd-black);border-radius:15px;z-index:1;box-shadow:var(--m-shadow)}
+@media(min-width:64rem) { .dayStory .wrap:last-child .storyStage {order:1} .dayStory .wrap:last-child .story {grid-template-columns:.85fr 1.15fr} }
+@media(prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .benefit {animation:revealIn linear both; animation-timeline:view(); animation-range:entry 0% entry 35%}
+    .benefit:nth-child(2) {animation-range:entry 5% entry 40%}
+    .benefit:nth-child(3) {animation-range:entry 10% entry 45%}
+  }
+}
+
+.shopSign {position:absolute;right:6%;top:7%;border-radius:6px;background:var(--service-ink);color:var(--vd-ink-inverse);font-weight:600;font-size:.875rem;padding:.35em 1em;transform:rotate(4deg);box-shadow:var(--panel-shadow)}
+.shopSign::before {content:'';position:absolute;left:25%;bottom:100%;width:50%;height:4rem;border-inline:2px solid var(--service-ink)}
+.storyFrame[data-hour="21.00"] .shopSign, #jam-2100 .shopSign {color:var(--vd-ink);background:var(--service-paper)}
+@media(prefers-reduced-motion:no-preference) {
+  .storyFrame .shopSign {animation:turnSign .3s var(--m-ease)}
+  @keyframes turnSign {from {transform:rotateX(84deg)}}
+}
+
+.openingDrawer {position:absolute;width:21%;bottom:-1%;right:1%;z-index:1;overflow:visible}
+@media(prefers-reduced-motion:no-preference){
+  .storyFrame .drawerContents {animation:openDrawer .42s var(--m-ease)}
+  @supports (animation-timeline:view()) {
+    .momentFigure .drawerContents {animation:openDrawer linear both;animation-timeline:view();animation-range:entry 0% entry 75%}
+  }
+  @keyframes openDrawer {from {transform:translate(-6px,-31px)}}
+}
