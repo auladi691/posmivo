@@ -1,5 +1,27 @@
 # Posmivo — Smart POS for Every Business
 
+## Untuk UMKM Indonesia
+
+Saya Aldi Auladi, pengelola utama Posmivo. Saya membangun aplikasi kasir ini agar pemilik warung, kedai kopi, dan toko kecil bisa mencatat penjualan dan memeriksa kas harian tanpa terbebani biaya langganan. **Target saya adalah membagikan aplikasi kasir Posmivo sepenuhnya gratis untuk UMKM.**
+
+Misalnya, saat kedai tutup, pemilik perlu tahu berapa uang tunai yang seharusnya ada di laci dan berapa bahan yang tersisa. Posmivo sudah menyediakan pencatatan transaksi, pengelolaan resep dan stok, pencatatan kas per sif, serta laporan penjualan. Kasir juga dapat mencetak struk dari tablet Android melalui printer termal Bluetooth atau LAN.
+
+## A point of sale for Indonesia’s small businesses
+
+I’m [Aldi Auladi](https://github.com/auladi691), Posmivo’s primary maintainer. My goal is to make the full point-of-sale app available free of charge to Indonesia’s micro, small, and medium enterprises (UMKM), with no subscription required.
+
+At closing time, a café owner needs to know how much cash should be in the drawer and how much stock is left. Posmivo brings checkout, recipes, inventory, shift cash records, and sales reports into one system. It also supports receipt printing from Android tablets over Bluetooth or LAN.
+
+### Maintenance priorities / Prioritas pemeliharaan
+
+I plan to use Codex to help write regression tests and review changes across the checkout, API, and inventory code. These are the first scenarios I want to verify.
+
+- **Payment retries / Pembayaran ulang** — Retrying a sale after a connection drops must record one payment and deduct stock only once.
+- **Shift closing / Tutup sif** — Cash totals must exclude non-cash payments and account for refunds.
+- **Outlet access / Akses gerai** — Staff assigned to one outlet must only see records they are authorized to access.
+
+For local setup and test commands, see the [development guide](docs/development.md). Untuk panduan penggunaan, lihat [buku panduan operasional](#peta-dokumentasi-resmi).
+
 **Posmivo** adalah platform Point of Sale (POS) dan manajemen operasional bisnis untuk F&B, kafe, restoran, dan ritel multi-outlet.
 
 [Lanjutkan sesi desain POS · 11 Desember 2026](docs/SESSION_CHECKPOINT_2026-12-11.md) untuk status warna, ilustrasi, splash, dan verifikasi MuMu.
